@@ -276,13 +276,15 @@ export function composeSubject(d: DigestData): string {
     parts.push(published.some((m) => m.kind === "final-published") ? "A final rule published" : "A proposed rule published");
   }
   if (d.frontierMonth) parts.push(`DOL at ${shortMonthLabel(d.frontierMonth)}`);
-  if (d.bulletinMonth && d.bulletinMoves) {
+  // A bulletin the last issue already carried is no part of the subject: nothing to say, say nothing.
+  if (d.bulletinMonth && d.bulletinMoves && !d.bulletinRepeat) {
     const mon = shortMonthLabel(d.bulletinMonth).slice(0, 3);
+    const { advanced, retrogressed } = d.bulletinMoves;
     parts.push(
-      d.bulletinRepeat
-        ? `${mon} bulletin, same as last week`
-        : d.bulletinMoves.advanced > 0
-          ? `${d.bulletinMoves.advanced} ${d.bulletinMoves.advanced === 1 ? "cutoff" : "cutoffs"} moved (${mon} bulletin)`
+      advanced > 0
+        ? `${advanced} ${advanced === 1 ? "cutoff" : "cutoffs"} moved (${mon} bulletin)`
+        : retrogressed > 0
+          ? `${retrogressed} ${retrogressed === 1 ? "cutoff" : "cutoffs"} went backwards (${mon} bulletin)`
           : `${mon} bulletin unchanged`,
     );
   }
@@ -327,14 +329,11 @@ export function composeText(d: DigestData): string {
     lines.push(`${SITE_URL}/perm-queue#wait`);
     lines.push("");
   }
-  if (d.bulletinMonth && d.bulletinMoves) {
+  // A bulletin the last issue already carried is left out, never printed as "the same as last week".
+  if (d.bulletinMonth && d.bulletinMoves && !d.bulletinRepeat) {
     const m = d.bulletinMoves;
     lines.push(`THE ${monthLabel(d.bulletinMonth).toUpperCase()} VISA BULLETIN`);
-    lines.push(
-      d.bulletinRepeat
-        ? "Same bulletin as last week's issue. Nothing has moved since, and the next one is normally out mid-month."
-        : `Final action dates: ${m.advanced} advanced, ${m.held} unchanged, ${m.retrogressed} went backwards, of ${m.total} cells.`,
-    );
+    lines.push(`Final action dates: ${m.advanced} advanced, ${m.held} unchanged, ${m.retrogressed} went backwards, of ${m.total} cells.`);
     lines.push(`${SITE_URL}/visa-bulletin/${d.bulletinMonth}`);
     lines.push("");
   }

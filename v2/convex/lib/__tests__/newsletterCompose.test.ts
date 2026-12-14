@@ -42,6 +42,15 @@ describe("newsletter composition", () => {
     );
   });
 
+  it("names cutoffs that went backwards, never calling that bulletin unchanged", () => {
+    expect(composeSubject({ ...full, bulletinMoves: { advanced: 0, held: 27, retrogressed: 3, total: 30 }, notices: [] })).toBe(
+      "DOL at Nov 2025, 3 cutoffs went backwards (Sep bulletin) · week of Sep 8",
+    );
+    expect(composeSubject({ ...full, bulletinMoves: { advanced: 0, held: 29, retrogressed: 1, total: 30 }, notices: [] })).toContain(
+      "1 cutoff went backwards (Sep bulletin)",
+    );
+  });
+
   it("leaves out a section with nothing to say instead of padding it", () => {
     const text = composeText({ ...full, bulletinMonth: null, bulletinMoves: null, notices: [] });
     expect(text).toContain("DOL'S QUEUE");
@@ -125,11 +134,15 @@ describe("newsletter composition, September 2026 fixes", () => {
 });
 
 describe("a bulletin already reported last week", () => {
-  it("says so in the subject and the text instead of restating the same moves as news", () => {
+  // Nothing to say, say nothing: the issue leaves the bulletin out rather than saying it's the same as last week's.
+  it("is left out of the subject and the text, with no line saying it's the same", () => {
     const repeat: DigestData = { ...full, bulletinRepeat: true };
-    expect(composeSubject(repeat)).toContain("Sep bulletin, same as last week");
+    const subject = composeSubject(repeat);
+    expect(subject).not.toMatch(/bulletin|same as last week/i);
+    expect(subject).toBe("DOL at Nov 2025, 1 new notice · week of Sep 8");
     const text = composeText(repeat);
-    expect(text).toContain("Same bulletin as last week's issue");
+    expect(text).not.toContain("VISA BULLETIN");
+    expect(text).not.toMatch(/same bulletin|same as last week|nothing has moved/i);
     expect(text).not.toContain("Final action dates: 5 advanced");
     // The first issue for a bulletin still reports the moves.
     expect(composeText(full)).toContain("Final action dates: 5 advanced");

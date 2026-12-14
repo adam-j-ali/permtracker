@@ -102,10 +102,13 @@ describe("BulletinWeekly", () => {
 });
 
 describe("BulletinWeekly, repeated bulletin", () => {
-  it("replaces the three figures with one line when the previous issue carried the same bulletin", async () => {
+  // Nothing to say, say nothing: a bulletin the previous issue carried is left out, not printed as "the same".
+  it("leaves the bulletin section out when the previous issue carried the same bulletin", async () => {
     const html = await render(BulletinWeekly({ ...base, bulletinRepeat: true }));
-    expect(html).toContain("Same bulletin as last week");
+    expect(html).not.toMatch(/same bulletin|same as last week|nothing has moved/i);
+    expect(html).not.toContain("/visa-bulletin/2026-09");
     expect(html).not.toContain("went backwards");
+    expect(html).not.toContain("Every cutoff");
     expect(html).toContain("Email preferences");
   });
 });

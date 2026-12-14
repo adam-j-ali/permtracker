@@ -108,20 +108,12 @@ export function BulletinWeekly(d: DigestData) {
         </Section>
       ) : null}
 
-      {d.bulletinMonth && d.bulletinMoves ? (
+      {/* A bulletin the last issue already carried is left out: nothing to say, say nothing. */}
+      {d.bulletinMonth && d.bulletinMoves && !d.bulletinRepeat ? (
         <Section>
           <Text className="em-text-secondary" style={styles.eyebrow}>
             The {monthLabel(d.bulletinMonth)} visa bulletin
           </Text>
-          {d.bulletinRepeat ? (
-            <Text className="em-text-secondary" style={styles.small}>
-              Same bulletin as last week&apos;s issue. Nothing has moved since, and the next one is normally out mid-month.{" "}
-              <Link href={`${site}/visa-bulletin/${d.bulletinMonth}`} style={styles.link}>
-                Every cutoff
-              </Link>
-            </Text>
-          ) : (
-          <>
           <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={styles.figures}>
             <tbody>
               <tr>
@@ -158,8 +150,6 @@ export function BulletinWeekly(d: DigestData) {
               Every cutoff and what moved
             </Link>
           </Text>
-          </>
-          )}
         </Section>
       ) : null}
 
