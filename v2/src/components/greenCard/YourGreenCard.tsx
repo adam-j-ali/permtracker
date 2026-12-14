@@ -126,7 +126,7 @@ export function YourGreenCard({
           </Sub>{" "}
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 [&>*]:min-w-0">
             {places.map((p) => (
-              <PlaceCard key={p.key} p={p} headingAs={Inner} said={data.nowLine ?? null} />
+              <PlaceCard key={p.key} p={p} headingAs={Inner} said={data.nowLine ?? null} aheadShown={p.key === "perm" || p.key === "pwd"} />
             ))}
           </div>
         </section>
@@ -597,7 +597,7 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
  * One line the person stands in, as a large figure: how many are ahead, DOL's queue month by month where it has one,
  * then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
  */
-function PlaceCard({ p, headingAs: H, said }: { p: HomePlace; headingAs: "h3" | "h4"; said: string | null }) {
+function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace; headingAs: "h3" | "h4"; said: string | null; aheadShown?: boolean }) {
   // The card's first line is its answer and leads; once the card above has said it, what's left is how it was counted,
   // and none of that is set in bold.
   const kept = p.lines.filter((l) => l !== said);
@@ -609,7 +609,8 @@ function PlaceCard({ p, headingAs: H, said }: { p: HomePlace; headingAs: "h3" | 
       <H className="font-heading text-lg font-bold">
         <KeepWhole>{p.title}</KeepWhole>
       </H>{" "}
-      {p.ahead && !queue ? (
+      {/* The answer card above already says how many are ahead: said once. */}
+      {p.ahead && !queue && !aheadShown ? (
         <p className="mt-3">
           <span className="block font-heading text-4xl font-bold leading-none tabular-nums">{p.ahead.figure}</span>{" "}
           <span className="mt-2 block text-base">{p.ahead.words}</span>

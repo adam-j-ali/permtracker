@@ -322,8 +322,8 @@ describe("BulkActions - Delete All Read", () => {
     await user.click(deleteButton);
 
     // Confirmation dialog should appear
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText(/delete read notifications/i)).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(/delete read notifications/i);
     expect(screen.getByText(/are you sure/i)).toBeInTheDocument();
   });
 

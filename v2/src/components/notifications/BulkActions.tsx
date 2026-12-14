@@ -107,8 +107,8 @@ export default function BulkActions({ className }: BulkActionsProps) {
 
   return (
     <>
-      {/* Side by side, a phone too: two short actions, not two full-width slabs. */}
-      <div className={cn("grid grid-cols-2 gap-2 sm:flex sm:items-center", className)}>
+      {/* Mark all read leads; deleting, rarer and final, waits behind More (one main action a row). */}
+      <div className={cn("flex flex-wrap items-center gap-2", className)}>
         {/* Mark All Read Button */}
         <Button
           variant="outline"
@@ -125,9 +125,13 @@ export default function BulkActions({ className }: BulkActionsProps) {
           )}
         </Button>
 
-        {/* Delete All Read Button */}
+        <details className="group relative">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center border-2 border-border px-3 text-sm font-semibold text-soft hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+            More
+          </summary>
+          <div className="absolute right-0 z-20 mt-1 min-w-56 border-2 border-border bg-background p-1 shadow-hard">
         <Button
-          variant="outline"
+          variant="ghost"
           size="default"
           onClick={() => setConfirmDeleteOpen(true)}
           disabled={isDeletingRead || readCount === 0}
@@ -136,11 +140,13 @@ export default function BulkActions({ className }: BulkActionsProps) {
           className="text-destructive hover:text-destructive-text hover:bg-destructive/10"
         >
           <Trash2 className="size-4" aria-hidden="true" />
-          Delete read
+          Delete read notifications
           {readCount > 0 && (
             <span className="text-muted-foreground tabular-nums"> {readCount}</span>
           )}
         </Button>
+          </div>
+        </details>
       </div>
 
       {/* Confirmation Dialog */}
