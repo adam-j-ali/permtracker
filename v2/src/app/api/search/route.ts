@@ -222,7 +222,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     // The courts' counts arrive with the monthly court load's first run that writes them: said in words until then.
     if (countsMissing(err)) {
       return NextResponse.json(
-        { error: "Immigration court decisions are being added to search: they'll be here after EOIR's next monthly file is loaded." },
+        { error: "Immigration court decisions are being added to search: they'll be here once the court figures are next loaded." },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
