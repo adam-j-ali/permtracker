@@ -899,7 +899,7 @@ describe("Scheduled Jobs", () => {
   });
 
   // ============================================================================
-  // sendWeeklyDigest — the waiting side's roads (Dec 13 2026)
+  // sendWeeklyDigest: the waiting side's roads (Dec 13 2026)
   // ============================================================================
 
   describe("sendWeeklyDigest: someone waiting on their own green card gets their roads", () => {
