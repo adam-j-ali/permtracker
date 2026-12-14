@@ -20,4 +20,16 @@ describe("the homepage FAQ", () => {
     expect(item.answer).toMatch(/on Mondays in any week something changed/);
     expect(words(container.textContent ?? "")).toMatch(/A weekly case summary arrives on Mondays in any week something changed/);
   });
+
+  it("names the privacy mask the same way on the page and in its structured data", () => {
+    // Arrange
+    const item = HOME_FAQS.find((f) => f.question === "Is my client data secure?")!;
+    const said = "A privacy mask in Settings blurs client names, case and receipt numbers and email addresses while you share your screen.";
+    // Act
+    const { container } = render(<>{item.rich}</>);
+    // Assert: and the idle sign-out stays beside it
+    expect(item.answer).toContain(said);
+    expect(words(container.textContent ?? "")).toContain(said);
+    expect(item.answer).toContain("Sessions end after 30 minutes without activity.");
+  });
 });
