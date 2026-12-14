@@ -66,7 +66,10 @@ const filing = (slug: string, href: string, label: string): FormFacts["whereToFi
 
 const page = (slug: string): FormFacts["page"] => ({ href: `${USCIS}/${slug}`, read: READ });
 
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
 const S = FEE_SCHEDULE;
+const FEE_WAIVER = "Some can ask for a fee waiver on Form I-912.";
 const ASYLUM_FEE = `Plus a $${S.asylumProgramFee.regular} Asylum Program Fee ($${S.asylumProgramFee.small} for a small employer or a self-petitioner, none for a nonprofit).`;
 
 /** By the form's name as the form pages print it (FormPage.form). */
@@ -290,13 +293,191 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     // USCIS gives online filing and the mailing address on the form's own page, under Where to File.
     whereToFile: filing("n-600k", "/n-600k", "Where to File, on USCIS's N-600K page"),
   },
+  "I-829": {
+    page: page("i-829"),
+    edition: edition(
+      "i-829",
+      "11/30/26",
+      "Printed at the foot of each page. From January 4, 2027, USCIS takes only this edition; before then, the 01/20/25 edition too.",
+    ),
+    fee: fee(97324, [{ paper: S.i829Paper }]),
+    // USCIS prints the I-829's address on the form's own page, under Where to File.
+    whereToFile: filing("i-829", "/i-829", "Where to File, on USCIS's I-829 page"),
+  },
+  "I-526E": {
+    page: page("i-526e"),
+    edition: edition("i-526e", "01/20/25"),
+    fee: fee(
+      97291,
+      [
+        { what: "A petition, the EB-5 Technology Fee included", paper: S.i526ePaper },
+        { what: "An amendment", paper: S.i526eAmendment },
+      ],
+      `A first petition adds a separate ${usd(S.i526eIntegrityFund)} Integrity Fund fee; an amendment doesn't.`,
+    ),
+    whereToFile: filing("i-526e", "/i-526-addresses", "USCIS's filing addresses for the I-526 and I-526E"),
+  },
+  "I-601A": {
+    page: page("i-601a"),
+    edition: edition("i-601a", "01/20/25"),
+    fee: fee(97302, [{ paper: S.i601aPaper }], "VAWA self-petitioners and special immigrant juveniles pay none."),
+    // USCIS prints the I-601A's address on the form's own page, under Where to File.
+    whereToFile: filing("i-601a", "/i-601a", "Where to File, on USCIS's I-601A page"),
+  },
+  "I-730": {
+    page: page("i-730"),
+    edition: edition("i-730", "01/20/25"),
+    fee: fee(97310, [{ paper: S.i730Paper }]),
+    // USCIS prints the I-730's address on the form's own page, under Where to File.
+    whereToFile: filing("i-730", "/i-730", "Where to File, on USCIS's I-730 page"),
+  },
+  "I-914": {
+    page: page("i-914"),
+    edition: edition("i-914", "09/14/26"),
+    fee: fee(97336, [{ paper: S.i914Paper }]),
+    // USCIS prints the I-914's addresses, by where you live, on the form's own page, under Where to File.
+    whereToFile: filing("i-914", "/i-914", "Where to File, on USCIS's I-914 page"),
+  },
+  "I-918": {
+    // USCIS's own address for the page is /I-918; /i-918 redirects there.
+    page: page("I-918"),
+    edition: edition(
+      "I-918",
+      "01/20/25",
+      "Printed at the foot of each page. USCIS says it will publish a new edition soon, and this one stays usable until then though its expiration date has passed.",
+    ),
+    fee: fee(97339, [{ paper: S.i918Paper }]),
+    // USCIS prints the I-918's addresses, by where you live, on the form's own page, under Where to File.
+    whereToFile: filing("I-918", "/I-918", "Where to File, on USCIS's I-918 page"),
+  },
+  "N-565": {
+    page: page("n-565"),
+    edition: edition("n-565", "02/27/25"),
+    fee: fee(
+      97355,
+      [
+        { paper: S.n565Paper, online: S.n565Online },
+        { what: "A certificate that's wrong through USCIS's error", paper: S.n565UscisError, online: S.n565UscisError },
+      ],
+      FEE_WAIVER,
+    ),
+    // USCIS gives online filing and the mailing address on the form's own page, under Where to File.
+    whereToFile: filing("n-565", "/n-565", "Where to File, on USCIS's N-565 page"),
+  },
+  "N-600": {
+    page: page("n-600"),
+    edition: edition("n-600", "01/20/25"),
+    fee: fee(
+      97356,
+      [
+        { paper: S.n600Paper, online: S.n600Online },
+        { what: "A current or former service member, for their own certificate", paper: S.n600ServiceMember, online: S.n600ServiceMember },
+        { what: "A child whose adoption is final, under INA section 101(b)(1)(E), (F) or (G)", paper: S.n600Adopted, online: S.n600Adopted },
+      ],
+      `A service member's children don't get the service member's exemption. ${FEE_WAIVER}`,
+    ),
+    // USCIS gives online filing and the mailing address on the form's own page, under Where to File.
+    whereToFile: filing("n-600", "/n-600", "Where to File, on USCIS's N-600 page"),
+  },
+  "I-102": {
+    page: page("i-102"),
+    edition: edition("i-102", "04/01/24"),
+    fee: fee(
+      97260,
+      [
+        { paper: S.i102Paper },
+        { what: "A first I-94 for a member of the armed forces, NATO or the Partnership for Peace", paper: S.i102ServiceMember },
+        { what: "A replacement after USCIS's error", paper: S.i102UscisError },
+      ],
+      `A replacement or first I-94 adds a separate ${usd(S.i102I94Fee)} fee (Pub. L. 119-21), service members included. Replacing a lost, stolen or damaged I-94W or I-95 doesn't.`,
+    ),
+    whereToFile: filing(
+      "i-102",
+      "/forms/all-forms/direct-filing-addresses-for-form-i-102-application-for-replacementinitial-nonimmigrant-departure",
+      "USCIS's filing addresses for the I-102",
+    ),
+  },
+  "I-600": {
+    page: page("i-600"),
+    edition: edition("i-600", "01/20/25"),
+    fee: fee(
+      97296,
+      [
+        { paper: S.i600Paper },
+        { what: "Your first I-600 while your I-600A approval lasts", paper: S.i600FirstInApproval },
+      ],
+      `Each later one while that approval lasts costs ${usd(S.i600Paper)} for a child who isn't a birth sibling, nothing for a birth sibling.`,
+    ),
+    whereToFile: filing(
+      "i-600",
+      "/forms/all-forms/filing-instructions-for-form-i-600-petition-to-classify-orphan-as-an-immediate-relative",
+      "USCIS's filing instructions for the I-600",
+    ),
+  },
+  "I-800": {
+    page: page("i-800"),
+    edition: edition("i-800", "01/20/25"),
+    fee: fee(
+      97314,
+      [
+        { paper: S.i800Paper },
+        { what: "Your first I-800 while your I-800A approval lasts", paper: S.i800FirstInApproval },
+      ],
+      `Each later one while that approval lasts costs ${usd(S.i800Paper)} for a child who isn't a birth sibling, nothing for a birth sibling.`,
+    ),
+    // USCIS prints the I-800's address on the form's own page, under Where to File.
+    whereToFile: filing("i-800", "/i-800", "Where to File, on USCIS's I-800 page"),
+  },
+  "I-817": {
+    page: page("i-817"),
+    edition: edition("i-817", "04/01/24"),
+    fee: fee(97320, [{ paper: S.i817Paper }], FEE_WAIVER),
+    whereToFile: filing(
+      "i-817",
+      "/forms/all-forms/direct-filing-addresses-for-form-i-817-application-for-family-unity-benefits",
+      "USCIS's filing addresses for the I-817",
+    ),
+  },
+  "I-929": {
+    page: page("i-929"),
+    edition: edition("i-929", "01/20/25"),
+    fee: fee(97342, [{ paper: S.i929Paper }]),
+    // USCIS prints the I-929's address on the form's own page, under Where to File.
+    whereToFile: filing("i-929", "/i-929", "Where to File, on USCIS's I-929 page"),
+  },
+  "I-956": {
+    page: page("i-956"),
+    edition: edition("i-956", "04/01/24"),
+    fee: fee(97345, [{ paper: S.i956Paper }, { what: "An amendment", paper: S.i956Amendment }]),
+    // USCIS prints the I-956's address on the form's own page, under Where to File.
+    whereToFile: filing("i-956", "/i-956", "Where to File, on USCIS's I-956 page"),
+  },
+  "I-956F": {
+    page: page("i-956f"),
+    edition: edition("i-956f", "04/01/24"),
+    fee: fee(97346, [{ paper: S.i956fPaper }]),
+    // USCIS prints the I-956F's address on the form's own page, under Where to File.
+    whereToFile: filing("i-956f", "/i-956f", "Where to File, on USCIS's I-956F page"),
+  },
+  "G-325A": {
+    page: page("g-325a"),
+    edition: edition("g-325a", "01/20/25"),
+    fee: fee(
+      97247,
+      [
+        { what: "A first or later request", paper: S.g325aPaper },
+        { what: "Asking for a work permit with it (Part 3, item 1)", paper: S.g325aWithWorkPermit },
+      ],
+      `None for a special immigrant juvenile asking for a work permit. ${FEE_WAIVER}`,
+    ),
+    // USCIS prints the G-325A's addresses, by where you live, on the form's own page, under Where to File.
+    whereToFile: filing("g-325a", "/g-325a", "Where to File, on USCIS's G-325A page"),
+  },
 };
 
 export function formFacts(form: string): FormFacts | null {
   return FORM_FACTS[form] ?? null;
 }
-
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /** "$715 on paper, $665 online", "$260 on paper or online", "$800 on paper". */
 export function feeWords(l: FeeLine): string {

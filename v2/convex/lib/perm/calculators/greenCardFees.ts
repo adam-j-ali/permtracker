@@ -96,6 +96,49 @@ export const FEE_SCHEDULE = {
   n600kOnline: 1335,
   /** A child whose adoption is final and who is a child under INA 101(b)(1)(E), (F) or (G), paper or online. */
   n600kAdopted: 0,
+  // Sixteen more form pages' fees, from the same edition, read Dec 14 2026. Each is paper only unless an online figure
+  // sits beside it, and $0 is the schedule's own figure for that filing.
+  i829Paper: 5000,
+  /** The regional center investor's petition, its EB-5 Technology Fee included. */
+  i526ePaper: 7850,
+  /** The EB-5 Reform and Integrity Act of 2022's Integrity Fund fee, paid apart with a first I-526E; none with an amendment. */
+  i526eIntegrityFund: 1100,
+  i526eAmendment: 7775,
+  i601aPaper: 795,
+  i730Paper: 0,
+  i914Paper: 0,
+  i918Paper: 0,
+  n565Paper: 555,
+  n565Online: 505,
+  /** A certificate that's wrong through USCIS's error, paper or online. */
+  n565UscisError: 0,
+  n600Paper: 1385,
+  n600Online: 1335,
+  /** A current or former service member asking for their own certificate (never their children's), paper or online. */
+  n600ServiceMember: 0,
+  /** A child whose adoption is final and who is a child under INA 101(b)(1)(E), (F) or (G), paper or online. */
+  n600Adopted: 0,
+  i102Paper: 560,
+  /** Pub. L. 119-21's fee for a replacement or first I-94, paid apart; none to replace an I-94W or I-95. */
+  i102I94Fee: 24,
+  /** A first I-94 for a nonimmigrant member of the armed forces, NATO or the Partnership for Peace (the I-94 fee still due). */
+  i102ServiceMember: 0,
+  i102UscisError: 0,
+  i600Paper: 920,
+  /** The first I-600 filed while the I-600A approval lasts. */
+  i600FirstInApproval: 0,
+  i800Paper: 920,
+  /** The first I-800 filed while the I-800A approval lasts. */
+  i800FirstInApproval: 0,
+  i817Paper: 760,
+  i929Paper: 0,
+  i956Paper: 44115,
+  i956Amendment: 9835,
+  i956fPaper: 42675,
+  /** A first or later deferred action request. */
+  g325aPaper: 0,
+  /** With a work permit asked for in Part 3, item 1, in every category but a special immigrant juvenile's ($0). */
+  g325aWithWorkPermit: 520,
 } as const;
 
 /** The State Department's fee for a green card through a consulate, from its own schedule. */
