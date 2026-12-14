@@ -182,18 +182,25 @@ describe("bestWindow: a request for evidence switches the step to the people who
   const filed = { i485FilingDate: "2026-03-01" };
 
   it("dates an answered RFE from the answer", () => {
-    const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ receivedDate: "2026-09-01", responseSubmittedDate: "2026-10-01" }] }, "2026-12-01");
+    const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ form: "I-485", receivedDate: "2026-09-01", responseSubmittedDate: "2026-10-01" }] }, "2026-12-01");
     expect(w).toMatchObject({ basis: "rfe", from: "2026-10-21", to: "2026-12-10" });
   });
 
   it("dates nothing while the RFE is unanswered, even with premium's clock", () => {
-    expect(bestWindow("i485", figures, { ...filed, rfeEntries: [{ receivedDate: "2026-09-01" }] }, "2026-12-01")).toBeNull();
+    expect(bestWindow("i485", figures, { ...filed, rfeEntries: [{ form: "I-485", receivedDate: "2026-09-01" }] }, "2026-12-01")).toBeNull();
     const premium = { i140FilingDate: "2026-11-20", i140PremiumProcessing: true, rfeEntries: [{ receivedDate: "2026-11-25" }] };
     expect(bestWindow("i140", figures, premium, "2026-11-28")).toBeNull();
   });
 
+  it("holds each RFE to its own form: the I-140's (entered in its tab, naming no form) never moves the I-485", () => {
+    // Filed together: the I-140's request for evidence came after the I-485 was filed, and isn't the I-485's.
+    const together = { i140FilingDate: "2026-03-01", i485FilingDate: "2026-03-01", rfeEntries: [{ receivedDate: "2026-09-01", responseSubmittedDate: "2026-10-01" }] };
+    expect(bestWindow("i485", figures, together, "2026-12-01")?.basis).not.toBe("rfe");
+    expect(bestWindow("i140", figures, together, "2026-12-01")).toMatchObject({ basis: "rfe" });
+  });
+
   it("ignores an RFE from before the step was filed", () => {
-    const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ receivedDate: "2025-12-01", responseSubmittedDate: "2026-01-01" }] }, "2026-12-01");
+    const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ form: "I-485", receivedDate: "2025-12-01", responseSubmittedDate: "2026-01-01" }] }, "2026-12-01");
     expect(w?.basis).not.toBe("rfe");
   });
 });

@@ -156,8 +156,11 @@ export interface EstimateCaseDates {
   i140Category?: string | null;
   /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
   ebCategory?: string | null;
-  /** Requests for evidence (the case's rfeEntries): one received after a step's filing switches its estimate. */
-  rfeEntries?: readonly { receivedDate?: string | null; responseSubmittedDate?: string | null }[] | null;
+  /**
+   * Requests for evidence (the case's rfeEntries): one received after a step's filing switches its estimate. An entry
+   * names its form; one that names none was entered in the I-140's tab and is the I-140's.
+   */
+  rfeEntries?: readonly { form?: string | null; receivedDate?: string | null; responseSubmittedDate?: string | null }[] | null;
   // A TPS road's I-821 and its country (convex/lib/tps.ts); its work permit uses the ead fields above.
   i821FilingDate?: string | null;
   i821ApprovalDate?: string | null;
@@ -393,7 +396,7 @@ export function bestWindow(
   // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
   // people whose case met one, or not at all until it's answered (the home says when the answer is due).
   if (step === "i140" || step === "i485") {
-    const rfe = rfeSince(c, filed, today);
+    const rfe = rfeSince(c, step === "i140" ? "I-140" : "I-485", filed, today);
     if (rfe) return rfe.answered ? rfeWindow(figures, rfe.answered) : null;
   }
   if (step === "i140") return i140Window(figures, c, filed, today);
@@ -437,9 +440,10 @@ function blendSpan(narrow: ReportedStep | null | undefined, wide: ReportedStep |
   return { from: plusDays(start, mix(narrow.p25, wide.p25)), to: plusDays(start, mix(narrow.p75, wide.p75)) };
 }
 
-/** The newest request for evidence received on or after the filing: its answer's day, if answered. Null without one. */
-function rfeSince(c: EstimateCaseDates, filed: string, today: string): { answered: string | null } | null {
+/** The step's form's newest request for evidence received on or after the filing: its answer's day, if answered. */
+function rfeSince(c: EstimateCaseDates, form: "I-140" | "I-485", filed: string, today: string): { answered: string | null } | null {
   const after = (c.rfeEntries ?? []).filter((e) => {
+    if ((e?.form || "I-140") !== form) return false;
     const got = day(e?.receivedDate);
     return got !== null && got >= filed && got <= today;
   });
