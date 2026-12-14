@@ -16,7 +16,6 @@ import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { SORTS, type Program, type SearchQuery, type Sort } from "./query";
-import type { Hidden } from "./records";
 import { statusSpellings } from "./statusWords";
 
 /**
@@ -291,8 +290,62 @@ function shortRange(q: SearchQuery): boolean {
   return days !== null && days >= 0 && days <= COUNT_WALK_DAYS;
 }
 
-/** The filters as one WHERE, leaving out `omit` (a facet's own filter); `shape` only changes how a list reads. */
-function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: ListShape): Where {
+/** A kind of entity the withheld lists hold ("attorney" is a firm). */
+type WithheldKind = keyof NonNullable<SearchQuery["withheld"]>;
+
+/**
+ * The kinds of withheld entity whose rows a view leaves out, where the owner's rule otherwise masks a name and keeps
+ * its row: a masked row these find would still say something of the real name. Words match an employer's and a
+ * firm's names, so a masked row they find says the name holds them; a first letter is the employer's, so one it finds
+ * says how the name begins; and in a list sorted by a name (`sorted`, its kind) a masked row's place says the same.
+ */
+function withheldKinds(q: SearchQuery, sorted: WithheldKind | null): WithheldKind[] {
+  const kinds = new Set<WithheldKind>();
+  if (q.text) kinds.add("employer").add("attorney");
+  if (q.letters.length) kinds.add("employer");
+  if (sorted) kinds.add(sorted);
+  return [...kinds];
+}
+
+type Test = { sql: string; args: Arg[] };
+
+/**
+ * The tests that find the rows of DOL's cases naming a withheld entity of these kinds (`q.withheld`, the read layer's
+ * own lists): every slug, every printed spelling (capitals aside, as the sort indexes compare them) and an employer's
+ * own case numbers, each on a column an index leads with. None when nothing is held.
+ *
+ * Their arguments are the entities' real slugs and spellings, so the read layer also drops any row a statement returns
+ * that names one by a spelling the lists don't hold (src/lib/db/client.ts; convex/lib/withheldNames.ts `byReal`):
+ * such a row is never shown, though a count still holds it.
+ */
+function withheldTests(q: SearchQuery, kinds: readonly WithheldKind[]): Test[] {
+  const tests: Test[] = [];
+  for (const kind of kinds) {
+    const hide = q.withheld?.[kind];
+    if (!hide) continue;
+    const column = kind === "employer" ? "employer" : "firm";
+    if (hide.slugs.length) tests.push({ sql: `${column}_slug IN (${marks(hide.slugs)})`, args: [...hide.slugs] });
+    if (hide.names.length) tests.push({ sql: `${column} COLLATE NOCASE IN (${marks(hide.names)})`, args: [...hide.names] });
+    if (kind === "employer" && hide.cases?.length) tests.push({ sql: `case_number IN (${marks(hide.cases)})`, args: [...hide.cases] });
+  }
+  return tests;
+}
+
+/**
+ * The withheld rows themselves, each test through its own index and their rowids joined: one OR of the tests takes
+ * no index once a part compares without capitals (Dec 14 2026, SQLite's plan for it: a scan of every case).
+ */
+const withheldRowids = (tests: readonly Test[], table: IndexTable): Test => ({
+  sql: tests.map((t) => `SELECT rowid FROM ${table} WHERE ${t.sql}`).join(" UNION "),
+  args: tests.flatMap((t) => t.args),
+});
+
+/**
+ * The filters as one WHERE, leaving out `omit` (a facet's own filter); `shape` only changes how a list reads. With
+ * words or a first letter, and in a list sorted by a name (`sorted`), the withheld entities' rows are left out
+ * (withheldKinds): every statement built here, rows, counts, bars and chips alike, agrees.
+ */
+function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: ListShape, sorted: WithheldKind | null = null): Where {
   if (table === "uscis_search") return receiptWhereOf(q, omit, shape);
   // A list of case numbers (Dec 2 2026) is read by the primary key, at most a few hundred lookups: every other term is
   // marked with a unary plus so it can't take an index of its own, and nothing walks the dates. A walk of the sort's
@@ -376,6 +429,11 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     const moved = movesWhere(q);
     add(`(${lead("program")}, ${lead("case_number")}) IN (SELECT program, case_number FROM ${table}_moves ${moved.clause})`, ...moved.args);
   }
+
+  // Tested on each case the statement reads. A row with a column a test can't read (no slug, no name) isn't a withheld
+  // one: IS NOT TRUE keeps it.
+  const withheld = withheldTests(q, withheldKinds(q, sorted));
+  if (withheld.length) add(`(${withheld.map((t) => t.sql).join(" OR ")}) IS NOT TRUE`, ...withheld.flatMap((t) => t.args));
 
   if (onlyWaiting(q) && (q.wageMin !== null || q.wageMax !== null)) {
     refused.push("A wage is known only once DOL publishes a decided case in its file, so no case still waiting has one");
@@ -520,16 +578,16 @@ export function countsOnly(q: SearchQuery): boolean {
   );
 }
 
-/** The programs and status groups as a WHERE over the counts table, leaving out `omit`. */
-function countsWhere(q: SearchQuery, omit?: FacetField): { clause: string; args: Arg[] } {
+/** The programs and status groups as a WHERE over the counts table, leaving out `omit`; `plus` marks each column. */
+function countsWhere(q: SearchQuery, omit?: FacetField, plus: "" | "+" = ""): { clause: string; args: Arg[] } {
   const parts: string[] = [];
   const args: Arg[] = [];
   if (q.programs.length && omit !== "program") {
-    parts.push(`program IN (${q.programs.map(() => "?").join(", ")})`);
+    parts.push(`${plus}program IN (${q.programs.map(() => "?").join(", ")})`);
     args.push(...q.programs);
   }
   if (q.groups.length && omit !== "status_group") {
-    parts.push(`status_group IN (${q.groups.map(() => "?").join(", ")})`);
+    parts.push(`${plus}status_group IN (${q.groups.map(() => "?").join(", ")})`);
     args.push(...q.groups);
   }
   return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args };
@@ -635,51 +693,16 @@ function orderOf(sort: Sort, q: SearchQuery, table: IndexTable): string {
 const andWhere = (clause: string, term: string) => (clause ? `${clause} AND ${term}` : `WHERE ${term}`);
 
 /** The withheld lists' kind for a list sorted by a name ("attorney" is a firm), or null for any other order. */
-function nameSortKind(sort: Sort): "employer" | "attorney" | null {
+function nameSortKind(sort: Sort): WithheldKind | null {
   const key = sortKeyOf(sort);
   return key === "employer" ? "employer" : key === "firm" ? "attorney" : null;
-}
-
-/**
- * The rows a list sorted by an employer's or a law firm's name leaves out: those of one withheld at its owner's
- * request, by every slug and spelling the read layer masks it by (`hidden`, src/lib/db/records.ts HIDDEN) and an
- * employer's own case numbers. The masked row shows a label, but its place in the order would still be its real
- * name's, so where it sat would say how that name begins. Only the list's rows leave them out: its count keeps them,
- * and every other order lists them masked. Null when nothing is withheld or the list isn't sorted by that name here.
- *
- * A spelling the lists don't hold, which only the masker's looser rule knows, gets past this test, never onto the
- * page: the statement carries the entities' real slugs and spellings as arguments, and the read layer drops every
- * row naming an entity a statement names by its real name (src/lib/db/client.ts, convex/lib/withheldNames.ts
- * `byReal`). withheld-name-order.test.ts holds both.
- */
-export function withheldOutOfOrder(sort: Sort, table: IndexTable, hidden: Hidden | undefined): { term: string; args: Arg[] } | null {
-  const kind = nameSortKind(sort);
-  const hide = kind && sortedHere(sort, table) ? hidden?.[kind] : undefined;
-  if (!hide) return null;
-  const column = kind === "employer" ? "employer" : "firm";
-  const either: string[] = [];
-  const args: Arg[] = [];
-  if (hide.slugs.length) {
-    either.push(`COALESCE(${column}_slug, '') IN (${marks(hide.slugs)})`);
-    args.push(...hide.slugs);
-  }
-  if (hide.names.length) {
-    either.push(`LOWER(TRIM(COALESCE(${column}, ''))) IN (${marks(hide.names)})`);
-    args.push(...hide.names);
-  }
-  if (hide.cases?.length) {
-    either.push(`case_number IN (${marks(hide.cases)})`);
-    args.push(...hide.cases);
-  }
-  return either.length ? { term: `NOT (${either.join(" OR ")})`, args } : null;
 }
 
 /**
  * One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here;
  * `broadAttrs`: the states, occupations or visas match over BROAD_ATTRS (planAttributeCount). `sortWalk`, for any
  * sort but DOL's filing and decision dates (which have their own rules below) and for every sort of the receipts: the
- * matches are many, so the sort's own index is walked (engine.ts decides it by the count, SORT_WALK_FROM). `hidden`:
- * the withheld entities a list sorted by their name leaves out (withheldOutOfOrder).
+ * matches are many, so the sort's own index is walked (engine.ts decides it by the count, SORT_WALK_FROM).
  */
 export function planList(
   q: SearchQuery,
@@ -689,10 +712,9 @@ export function planList(
   /** Broad words walk the dates; false lets another filter's index lead, the words a test on each case it reads. */
   walkWords = broadWords,
   sortWalk = false,
-  hidden?: Hidden,
 ): ListPlan {
   const sort = listedSort(q);
-  if (bySortIndex(q, table)) return planSorted(q, table, sort, sortWalk, hidden);
+  if (bySortIndex(q, table)) return planSorted(q, table, sort, sortWalk);
   // A search filtered by nothing but programs and statuses, or by states, occupations or visas that match many, walks
   // the date index: with a date range or any other filter, that filter's own index is the narrow way in (Dec 2 2026,
   // live: 13 s walked, 0.01 s by the index).
@@ -744,17 +766,41 @@ function movedOf(q: SearchQuery, table: IndexTable): { column: string; args: Arg
   };
 }
 
-/** A list's count: the counts table for programs and statuses alone, the words table for words alone, else counted. */
-function countOf(q: SearchQuery, table: IndexTable, where: Where, counting: Where): { countSql: string; countArgs: Arg[] } {
+/**
+ * A list's count: the counts table for programs and statuses alone, the words table for words alone, else counted.
+ * `sorted`: the kind of name a list sorted by a name leaves out (whereOf). The two tables hold every case, so the
+ * withheld ones are taken off them, found through their own columns' indexes.
+ */
+function countOf(
+  q: SearchQuery,
+  table: IndexTable,
+  where: Where,
+  counting: Where,
+  sorted: WithheldKind | null = null,
+): { countSql: string; countArgs: Arg[] } {
   const counted = countsOnly(q) ? countsWhere(q) : null;
-  if (counted) return { countSql: `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`, countArgs: counted.args };
+  const withheld = table === "uscis_search" ? [] : withheldTests(q, withheldKinds(q, sorted));
+  if (counted) {
+    const sql = `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`;
+    if (!withheld.length) return { countSql: sql, countArgs: counted.args };
+    // The withheld rows in the same programs and statuses, found through their own indexes.
+    const ids = withheldRowids(withheld, table);
+    const marked = countsWhere(q, undefined, "+");
+    const of = `SELECT COUNT(*) FROM ${table} ${andWhere(marked.clause, `rowid IN (${ids.sql})`)}`;
+    return { countSql: `SELECT (${sql}) - (${of}) AS n`, countArgs: [...counted.args, ...marked.args, ...ids.args] };
+  }
   // Words and nothing else: the words table holds a row for each case that has words, so it counts them alone
   // (Dec 2 2026: "google" counted through the cases took 1 s on the Mac, 0.01 s here). Receipts have no words table.
   const wordsAlone =
     table !== "uscis_search" && !where.direct && q.text && !q.programs.length && !q.groups.length && countsOnly({ ...q, text: null })
       ? wordQuery(q.text)
       : null;
-  if (wordsAlone) return { countSql: `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`, countArgs: [wordsAlone] };
+  if (wordsAlone) {
+    const sql = `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`;
+    if (!withheld.length) return { countSql: sql, countArgs: [wordsAlone] };
+    const ids = withheldRowids(withheld, table);
+    return { countSql: `${sql} AND rowid NOT IN (${ids.sql})`, countArgs: [wordsAlone, ...ids.args] };
+  }
   return { countSql: `SELECT COUNT(*) AS n FROM ${table} ${counting.clause}`, countArgs: [...counting.args] };
 }
 
@@ -765,12 +811,14 @@ function countOf(q: SearchQuery, table: IndexTable, where: Where, counting: Wher
  * the ones without it, by case number. Two parts in one statement, each cut to the page's end, so the order is the
  * fetched one exactly.
  */
-function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boolean, hidden?: Hidden): ListPlan {
+function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boolean): ListPlan {
   const col = SORT_COLUMNS[sortKeyOf(sort)];
   const has = col.tables.includes(table);
   const walk = sortWalk && q.numbers === null && !idOf(q.text);
-  const where = whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : undefined);
-  const counting = walk ? whereOf(q, table) : where;
+  // Sorted by an employer's or a firm's name: the withheld ones of that kind are left out of the rows and the count.
+  const sorted = has ? nameSortKind(sort) : null;
+  const where = whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : undefined, sorted);
+  const counting = walk ? whereOf(q, table, undefined, undefined, sorted) : where;
   const refused = [...where.refused];
   if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
   const moved = movedOf(q, table);
@@ -780,32 +828,28 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   const inOrder = has && expr !== "case_number" ? `${expr} ${dir}, case_number ${dir}` : `case_number ${dir}`;
   // The receipts' primary key leads with the program: named, the key gives the receipts in number order.
   const keyOrder = table === "uscis_search" ? "program = 'uscis'" : null;
-  // The rows' own filter: the count's, less any withheld entity sorted by its name.
-  const out = withheldOutOfOrder(sort, table, hidden);
-  const rowsWhere = out ? andWhere(where.clause, out.term) : where.clause;
-  const rowsArgs = out ? [...where.args, ...out.args] : where.args;
   let sql: string;
   let args: Arg[];
   if (!walk) {
-    sql = `SELECT *${moved.column} FROM ${table} ${rowsWhere} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...rowsArgs, ...page];
+    sql = `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
+    args = [...moved.args, ...where.args, ...page];
   } else if (!has || !col.present || !col.missing) {
     // A column every case has (the case number), or one this table lacks: one walk in case-number order.
-    const clause = keyOrder ? andWhere(rowsWhere, keyOrder) : rowsWhere;
+    const clause = keyOrder ? andWhere(where.clause, keyOrder) : where.clause;
     sql = `SELECT *${moved.column} FROM ${table} ${clause} ORDER BY ${inOrder} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...rowsArgs, ...page];
+    args = [...moved.args, ...where.args, ...page];
   } else {
     const end = q.page * q.per;
     const lacking = keyOrder ? `${keyOrder} AND ${col.missing}` : col.missing;
     const part = (n: number, test: string, order: string) =>
-      `SELECT * FROM (SELECT *${moved.column}, ${n} AS _part FROM ${table} ${andWhere(rowsWhere, test)} ORDER BY ${order} LIMIT ?)`;
+      `SELECT * FROM (SELECT *${moved.column}, ${n} AS _part FROM ${table} ${andWhere(where.clause, test)} ORDER BY ${order} LIMIT ?)`;
     sql = `SELECT * FROM (${part(0, col.present, inOrder)} UNION ALL ${part(1, lacking, `case_number ${dir}`)}) ORDER BY _part, ${inOrder} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...rowsArgs, end, ...moved.args, ...rowsArgs, end, ...page];
+    args = [...moved.args, ...where.args, end, ...moved.args, ...where.args, end, ...page];
   }
   return {
     sql,
     args,
-    ...countOf(q, table, where, counting),
+    ...countOf(q, table, where, counting, sorted),
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };

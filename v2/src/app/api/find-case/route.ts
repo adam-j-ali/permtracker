@@ -4,6 +4,7 @@ import { findCase } from "@/lib/findCase";
 import { NEARBY_DAYS } from "@/lib/caseFinder";
 import { FILING_PROGRAMS, shiftDay, type FilingProgram } from "@/lib/filingsByDay";
 import { rows } from "@/lib/db/client";
+import { HIDDEN } from "@/lib/db/records";
 import { seriesOf, type Reader } from "@/lib/search/engine";
 import { parseSearch } from "@/lib/search/query";
 import { searchOn } from "@/lib/search/switch";
@@ -50,7 +51,8 @@ async function nearby(program: FilingProgram, employer: string, day: string): Pr
     }),
   );
   try {
-    const points = await seriesOf(query, "day", "filed", read, easternDay());
+    // Asked by words: a name withheld at its owner's request counts nowhere in them (plan.ts whereOf).
+    const points = await seriesOf({ ...query, withheld: HIDDEN }, "day", "filed", read, easternDay());
     const days = points.filter((pt) => pt.total > 0).map((pt) => ({ day: pt.period.start, n: pt.total }));
     return NextResponse.json({ days }, { headers: CACHED });
   } catch (e) {

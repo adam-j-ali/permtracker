@@ -10,7 +10,7 @@ import { INITIAL_RE } from "@/lib/employerInitial";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
-import { EMPTY_RECORDS, readRecordAsk, RECORD_SET_KEYS, writeRecordAsk, type RecordAsk } from "./records";
+import { EMPTY_RECORDS, readRecordAsk, RECORD_SET_KEYS, writeRecordAsk, type Hidden, type RecordAsk } from "./records";
 
 export const PROGRAMS = ["perm", "pwd", "lca", "h2a", "h2b", "cw1", "uscis", "report"] as const;
 export type Program = (typeof PROGRAMS)[number];
@@ -138,6 +138,12 @@ export interface SearchQuery {
    * are the search's.
    */
   records: RecordAsk;
+  /**
+   * The server's own, never read from an address: the entities withheld at their owners' request (src/lib/db/records.ts
+   * HIDDEN), which a view with words or a first letter, and a list sorted by their name, leave out (plan.ts whereOf).
+   * Left out, nothing is.
+   */
+  withheld?: Hidden;
 }
 
 /** The search asks for DOL's cases: a DOL program is picked, or neither the courts nor a list of records is picked alone. */

@@ -202,7 +202,9 @@ export async function GET(request: Request): Promise<NextResponse> {
   try {
     const occupationRefused = await readOccupation(p);
     const parsed = parseSearch(p);
-    const query = parsed.query;
+    // A name withheld at its owner's request is masked by the read; a view with words or a first letter, and a list
+    // sorted by that name, leave its rows out too, so nothing they show says what the name is (plan.ts whereOf).
+    const query: SearchQuery = { ...parsed.query, withheld: HIDDEN };
     const refused = [...occupationRefused, ...parsed.refused];
     if (view === "courts") return await courtsView(request, p, query, refused);
     if (view === "court-names") return await courtNamesView(query);
@@ -229,9 +231,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-      // A name withheld at its owner's request is masked by the read, and a list sorted by that name leaves its rows
-      // out, so where a masked row sat would say nothing of the name (engine.ts searchCases).
-      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built, HIDDEN), indexUpdatedAt()]);
+      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built), indexUpdatedAt()]);
       // How long each wage request, LCA or seasonal case has held its status, from DOL's live record.
       const cases = answer.rows.map(caseOf);
       const since = await statusSinceOf(cases);
