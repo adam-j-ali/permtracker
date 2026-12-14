@@ -120,6 +120,42 @@ check("an older group with no employer joins the line's no-employer group",
       next((e["n"] for e in json.loads(f[6]) if e["slug"] is None), 0) == 2 + 2, f[6])
 check("the LCAs naming no firm, and an unmapped spelling, stay out", set(after) == set(built), str(sorted(after)))
 
+# An employer withheld at its owner's request (made up, never a real name) is never among a firm's busiest employers,
+# under the spelling the list holds, another spelling of its key, or a slug the page map gives its page; its filings
+# still count in the firm's totals, and the next busiest employer takes its place in the list.
+import lib_withheld  # noqa: E402
+
+ENV = {"WITHHELD_EMPLOYERS": "jane-q-example|Jane Q Example|Private household employer||1||"}
+con.execute("CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT, page_kind TEXT, key TEXT)")
+con.execute("INSERT INTO employer_page_map VALUES ('jq-example-household', 'jane-q-example', 'employer', '')")
+add("fragomen-llp", "jane-q-example", "Jane Q Example", "CERTIFIED", "2026-04-01", 30)
+add("fragomen-llp", "jane-q-example-inc", "JANE Q. EXAMPLE, INC.", "CERTIFIED", "2026-04-02", 20)
+add("fragomen-llp", "jq-example-household", "J Q E HOUSEHOLD", "CERTIFIED", "2026-04-03", 10)
+con.execute("DELETE FROM lca_cases")
+con.executemany("INSERT INTO lca_cases VALUES (?, ?, ?, ?, ?, ?)", rows)
+
+
+def sqlite_q(sql, args):
+    cur = con.execute(sql, args)
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+real_matcher_for = bfp.matcher_for
+bfp.matcher_for = lambda q, kind, log=None: lib_withheld.matcher_for(sqlite_q, kind, env=ENV, log=log)
+shielded = {(row[0], row[1]): row for row in bfp.build(None)}
+bfp.matcher_for = real_matcher_for
+g = shielded[("fragomen", "lca")]
+emp = json.loads(g[6])
+check("a withheld employer is in no firm's busiest employers, under any spelling or a mapped slug",
+      not any("jane" in (e["slug"] or "") or "jq-" in (e["slug"] or "") or "example" in e["name"].lower() for e in emp), g[6])
+check("its filings still count in the firm's totals", g[2] == f[2] + 60, f"{g[2]} vs {f[2]} + 60")
+check("the next busiest employer takes its place: the list is still full",
+      len(emp) == bfp.TOP_EMPLOYERS, str(len(emp)))
+open_built = {(row[0], row[1]): row for row in bfp.build(None)}
+check("without the settings, the same employers are listed as before (the check above is the setting's doing)",
+      any(e["slug"] == "jane-q-example" for e in json.loads(open_built[("fragomen", "lca")][6])))
+
 con.execute("DELETE FROM firm_page_map")
 try:
     bfp.build(None)

@@ -102,11 +102,15 @@ def history_groups(db: Database) -> list[tuple]:
 
 
 def roll_up(rows: list[tuple], page: dict[str, str], program: str, counts_certified: bool,
-            withheld: Matcher | None = None) -> list[list]:
+            withheld: Matcher | None = None, withheld_employers: Matcher | None = None) -> list[list]:
     """One row per firm page: totals, dates, and its busiest employers, the page's own query rolled up.
 
     A spelling lib_withheld.Matcher knows as a withheld firm's (a slug its entry carries, an alias, its entity key)
-    counts on that firm's page, whatever the page map says, so its line is whole and masked with the page."""
+    counts on that firm's page, whatever the page map says, so its line is whole and masked with the page.
+
+    An employer withheld at its owner's request is never among the busiest employers, under any spelling or slug
+    `withheld_employers` knows: the list names employers, and the master search finds firms by them. Its filings
+    still count in the firm's totals, which name no one; the next busiest takes its place."""
     total: dict[str, int] = defaultdict(int)
     certified: dict[str, int] = defaultdict(int)
     first: dict[str, str] = {}
@@ -137,8 +141,14 @@ def roll_up(rows: list[tuple], page: dict[str, str], program: str, counts_certif
     for p, n in sorted(total.items()):
         if n == 0:
             continue
-        # The busiest first; equal counts by slug, so a rebuild writes the same row.
-        top = sorted(by_employer[p].items(), key=lambda kv: (-kv[1][0], kv[0] is None, kv[0] or ""))[:TOP_EMPLOYERS]
+        # The busiest first; equal counts by slug, so a rebuild writes the same row. A withheld employer is left out
+        # before the cut, so the list still holds the busiest it may name.
+        shown = [
+            kv for kv in by_employer[p].items()
+            if not (withheld_employers and withheld_employers.entry_for(
+                name=None if kv[1][1] is None else str(kv[1][1]), slug=kv[0]))
+        ]
+        top = sorted(shown, key=lambda kv: (-kv[1][0], kv[0] is None, kv[0] or ""))[:TOP_EMPLOYERS]
         employers = [{"slug": s, "name": "" if v[1] is None else str(v[1]), "n": v[0]} for s, v in top]
         out.append([
             p, program, n, certified[p] if counts_certified else None,
@@ -153,13 +163,14 @@ def build(db: Database) -> list[list]:
     if not page:
         raise RuntimeError(f"{MAP} is empty: build_employer_map.py hasn't run, and a firm page would read nothing")
     withheld = matcher_for(lambda sql, args: dicts_of(db.execute(sql, args)), "firm", log=log)
+    withheld_employers = matcher_for(lambda sql, args: dicts_of(db.execute(sql, args)), "employer", log=log)
     want: list[list] = []
     for table, program in PROGRAM.items():
         started = time.time()
         rows = groups(db, table)
         if table == "lca_cases":
             rows += history_groups(db)
-        lines = roll_up(rows, page, program, CERTIFIED_SQL[table] != "NULL", withheld)
+        lines = roll_up(rows, page, program, CERTIFIED_SQL[table] != "NULL", withheld, withheld_employers)
         log(f"{table}: {len(rows):,} firm and employer groups, {len(lines):,} firm pages ({time.time() - started:.0f}s)")
         want.extend(lines)
     return want

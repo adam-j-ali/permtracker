@@ -55,6 +55,8 @@ export interface RecordField {
   column?: boolean;
   /** A text field naming entities of another kind than the set's own (a firm's employers): the withheld gate's kind. */
   names?: "employer" | "attorney";
+  /** A text field holding a JSON list: each element's name and slug, as JSON paths ("$.name"). */
+  list?: { name: string; slug: string };
 }
 
 export interface RecordSort {
@@ -422,9 +424,6 @@ export interface RecordPlan {
   refused: string[];
   /** Nothing can match: no read is needed. */
   empty: boolean;
-  /** The conditions every read of the view keeps, and their arguments, for a check over the same rows. */
-  conditions: string[];
-  conditionArgs: Arg[];
 }
 
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ");
@@ -443,11 +442,55 @@ function bandSql(f: RecordField): string {
 
 const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.sql);
 
+/**
+ * The entities withheld at their owners' request, by kind ("attorney" is a firm): every slug and every spelling (lower
+ * case, spacing evened) the read layer's masker knows. The server reads them from its settings and passes them in; a
+ * read leaves their rows out of every statement it runs, so rows, totals and counts agree and none says one matched.
+ */
+export type Hidden = Partial<Record<"employer" | "attorney", { slugs: readonly string[]; names: readonly string[] }>>;
+
+/** Each page table that maps a printed spelling's slug to its page, by the page's kind. */
+const PAGE_MAP: Record<"employer" | "attorney", string> = { employer: "employer_page_map", attorney: "firm_page_map" };
+
+/** "This slug or this name is none of the hidden ones", with its arguments; null when nothing is hidden. */
+function notHidden(slugSql: string | null, nameSql: string, hide: Hidden[keyof Hidden], args: Arg[], mappedKind?: "employer" | "attorney"): string | null {
+  if (!hide || (!hide.slugs.length && !hide.names.length)) return null;
+  const either: string[] = [];
+  if (slugSql && hide.slugs.length) {
+    either.push(`COALESCE(${slugSql}, '') IN (${marks(hide.slugs.length)})`);
+    args.push(...hide.slugs);
+    if (mappedKind) {
+      // A printed spelling's own slug, which the nightly map gives to a hidden page.
+      either.push(`COALESCE(${slugSql}, '') IN (SELECT source_slug FROM ${PAGE_MAP[mappedKind]} WHERE page_slug IN (${marks(hide.slugs.length)}))`);
+      args.push(...hide.slugs);
+    }
+  }
+  if (hide.names.length) {
+    either.push(`LOWER(TRIM(COALESCE(${nameSql}, ''))) IN (${marks(hide.names.length)})`);
+    args.push(...hide.names);
+  }
+  return either.length ? `NOT (${either.join(" OR ")})` : null;
+}
+
 /** The condition of one field's picks, or null for none. */
-function filterSql(f: RecordField, values: readonly string[], args: Arg[]): string | null {
+function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidden: Hidden): string | null {
   if (!values.length) return null;
   switch (f.kind) {
     case "text": {
+      if (f.list) {
+        // A list stored as JSON (a firm's employers): one element must hold every word and be none of the hidden.
+        const name = `json_extract(j.value, '${f.list.name}')`;
+        const slug = `json_extract(j.value, '${f.list.slug}')`;
+        const parts = values
+          .map((v) => words(v))
+          .filter((ws) => ws.length)
+          .map((ws) => {
+            const has = containsAll(name, ws, args);
+            const hide = f.names ? notHidden(slug, name, hidden[f.names], args) : null;
+            return `EXISTS (SELECT 1 FROM json_each(${f.sql}) AS j WHERE ${has}${hide ? ` AND ${hide}` : ""})`;
+          });
+        return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
+      }
       const parts = values.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(f.sql, ws, args)})`);
       return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
     }
@@ -480,10 +523,18 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[]): stri
 
 /**
  * The read for a search's set: its filters, its group and the box's words, one page in its order. `newest` is the
- * bound field's newest value, read by the caller, for a set read a few values at a time. Every value goes in as an
- * argument; the names of columns and tables are the set's declared ones.
+ * bound field's newest value, read by the caller, for a set read a few values at a time; `hidden` the withheld
+ * entities every statement leaves out. Every value goes in as an argument; the names of columns and tables are the
+ * set's declared ones.
  */
-export function planRecords(ask: RecordAsk, text: string | null, page: number, per: number, newest: number | null = null): RecordPlan {
+export function planRecords(
+  ask: RecordAsk,
+  text: string | null,
+  page: number,
+  per: number,
+  newest: number | null = null,
+  hidden: Hidden = {},
+): RecordPlan {
   const set = recordSet(ask.set);
   if (!set) throw new Error(`No set is called "${ask.set}"`);
   const refused: string[] = [];
@@ -497,7 +548,7 @@ export function planRecords(ask: RecordAsk, text: string | null, page: number, p
       refused.push(`${set.label} are read ${set.bound.max} ${f.label.toLowerCase()} values at a time: the first ${set.bound.max} picked are shown`);
       values = values.slice(0, set.bound.max);
     }
-    const sql = filterSql(f, values, args);
+    const sql = filterSql(f, values, args, hidden);
     if (sql) parts.push(sql);
   }
 
@@ -525,6 +576,11 @@ export function planRecords(ask: RecordAsk, text: string | null, page: number, p
     parts.push(either.length === 1 ? either[0]! : `(${either.join(" OR ")})`);
   }
 
+  // A withheld entity's own rows are in no statement of the view: rows, totals, groups and the file agree.
+  const ownKind = set.family === "firm" ? "attorney" : "employer";
+  const own = notHidden(set.link.slug, fieldOf(set, set.title)!.sql, hidden[ownKind], args, set.link.mapped ? set.link.kind : undefined);
+  if (own) parts.push(own);
+
   const where = parts.length ? `WHERE ${parts.join(" AND ")}` : "";
   const sort = sortOf(set, ask);
   const dir = sort.dir.toUpperCase();
@@ -549,8 +605,6 @@ export function planRecords(ask: RecordAsk, text: string | null, page: number, p
       countArgs: [...args],
       refused,
       empty,
-      conditions: [...parts],
-      conditionArgs: [...args],
     };
   }
 
@@ -576,8 +630,6 @@ export function planRecords(ask: RecordAsk, text: string | null, page: number, p
     countArgs: [...args],
     refused,
     empty,
-    conditions: [...parts],
-    conditionArgs: [...args],
   };
 }
 
@@ -626,7 +678,7 @@ export function recordRowOf(set: RecordSet, r: Record<string, unknown>, group: r
   if (group.length) {
     for (const k of group) values[k] = cellOf(fieldOf(set, k), r[k]);
     values.n = num(r.n);
-    for (const f of set.fields) if (f.kind === "number" && f.sum) values[`sum_${f.key}`] = num(r[`sum_${f.key}`]);
+    for (const f of set.fields) if (f.kind === "number" && f.sum) values[`sum_${f.key}`] = cellOf(f, r[`sum_${f.key}`]);
   } else {
     for (const f of columnsOf(set)) values[f.key] = cellOf(f, r[f.key]);
     values[set.link.slug] = r[set.link.slug] === null || r[set.link.slug] === undefined ? null : String(r[set.link.slug]);
@@ -646,9 +698,10 @@ export async function readRecordPage(
   per: number,
   read: RecordReader,
   newest: number | null = null,
+  hidden: Hidden = {},
 ): Promise<RecordAnswer> {
   const set = recordSet(ask.set)!;
-  const plan = planRecords(ask, text, page, per, newest);
+  const plan = planRecords(ask, text, page, per, newest, hidden);
   const sort = sortOf(set, ask);
   const base = { set: set.key, group: [...ask.group], sort, page, per, refused: plan.refused };
   if (plan.empty) return { ...base, rows: [], groups: 0, total: { n: 0, sums: {} } };
@@ -681,7 +734,7 @@ export function recordCsv(set: RecordSet, group: readonly string[], origin: stri
     row: (r: RecordRow): (string | number | null)[] => [
       ...groups.map((g) => valueWords(g, r.values[g.key], true)),
       r.values.n ?? 0,
-      ...sums.map((s) => r.values[`sum_${s.key}`] ?? 0),
+      ...sums.map((s) => r.values[`sum_${s.key}`] ?? null),
     ],
   };
 }

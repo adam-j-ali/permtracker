@@ -92,9 +92,14 @@ describe("the wiring", () => {
     expect(records).toMatch(/if \(withheldAsked\(set, ask, text\)\) return noMatch\(set, ask, page, per\);/);
     expect(records).toMatch(/return asked\.some\(\(v\) => !!v && isWithheldQuery\(kind, v\)\);/);
     expect(records).toMatch(/heldReader\(\{[^}]*withheld: "drop" \}\)/);
-    // Words that match a withheld entity without naming it whole: decided over the rows they match, counts included.
-    expect(records).toMatch(/if \(await withheldMatched\(set, ask, text, newest\)\) return noMatch\(set, ask, page, per\);/);
-    expect(records).toMatch(/const WITHHELD: readonly WithheldEntry\[\] = parseWithheldEnv\(process\.env\);/);
+    // Words that match a withheld entity without naming it whole: its rows are left out of every statement the view
+    // runs (rows, totals, groups, the file), from the same settings the masker reads, and a firm's employers one by one.
+    expect(records).toMatch(/readRecordPage\(ask, text, page, per, answers\.read, newest, HIDDEN\)/);
+    expect(records).toMatch(/const entries = parseWithheldEnv\(process\.env\)\.filter\(\(e\) => e\.kind === kind\);/);
+    const engine = read("src/lib/search/records.ts");
+    expect(engine).toMatch(/const own = notHidden\(set\.link\.slug, fieldOf\(set, set\.title\)!\.sql, hidden\[ownKind\], args/);
+    expect(engine).toMatch(/const hide = f\.names \? notHidden\(slug, name, hidden\[f\.names\], args\) : null;/);
+    expect(engine).toMatch(/const plan = planRecords\(ask, text, page, per, newest, hidden\);/);
     expect(read("src/lib/db/heldRows.ts")).toMatch(/rows\(sql, args, withheld \? \{ deadlineMs, withheld \} : \{ deadlineMs \}\)/);
     const claims = read("convex/firmClaims.ts");
     expect(claims.match(/maskerForEnv\(process\.env\)\.withheldBySlug\("firm", (args\.)?slug\)/g)?.length).toBe(2);

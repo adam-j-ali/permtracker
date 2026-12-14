@@ -178,15 +178,15 @@ describe("rows() and a withheld employer's enforcement records", () => {
     ]);
   });
 
-  // The master search's lists ask, by the withheld names themselves, whether a view's words matched one
-  // (src/lib/db/records.ts withheldMatched): the answer is a count alone, which the drop must keep.
-  it("keeps a count asked by a withheld name, which names no one, through a dropping read", async () => {
+  // The master search's lists leave a withheld entity out of every statement by its slugs and spellings themselves
+  // (src/lib/search/records.ts notHidden): a total, which names no one, must come through the dropping read whole.
+  it("keeps a total read with the withheld names as its exclusions, through a dropping read", async () => {
     const { rows } = await import("../client");
-    execute.mockResolvedValueOnce(answer(["n"], [[1]]));
+    execute.mockResolvedValueOnce(answer(["n_groups", "n", "sum_total"], [[4, 4, 1250]]));
     const sql =
-      "SELECT COUNT(*) AS n FROM (SELECT 1 FROM perm_entities WHERE kind = 'employer' AND name LIKE ? AND " +
-      "(slug IN (?) OR LOWER(TRIM(name)) IN (?)) LIMIT 1) AS hit";
-    expect(await rows(sql, ["%jane%", "jane-q-example", "jane q example"], { withheld: "drop" })).toEqual([{ n: 1 }]);
+      "SELECT COUNT(*) AS n_groups, COUNT(*) AS n, SUM(total) AS sum_total FROM perm_entities WHERE kind = 'employer' AND " +
+      "(name LIKE ? ESCAPE '\\') AND NOT (COALESCE(slug, '') IN (?) OR LOWER(TRIM(COALESCE(name, ''))) IN (?))";
+    expect(await rows(sql, ["%a%", "jane-q-example", "jane q example"], { withheld: "drop" })).toEqual([{ n_groups: 4, n: 4, sum_total: 1250 }]);
   });
 
   it("leaves another employer's record as it is", async () => {
