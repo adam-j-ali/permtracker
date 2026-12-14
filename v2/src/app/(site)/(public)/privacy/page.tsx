@@ -169,7 +169,7 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
-                  {"USCIS receipt numbers you enter for the I-130, the I-485, the work permit and the travel " +
+                  {"USCIS receipt numbers you enter for the I-130, the I-485 and its Supplement J (the I-485J), the work permit and the travel " +
                     "document. We use a receipt number only to show it on your case and to link it to the public " +
                     "status page you ask for"}
                 </KeepWhole>
@@ -2235,6 +2235,15 @@ export default function PrivacyPage() {
               <li>Stored lookups are deleted twelve months after the last lookup of that receipt, or sooner if you ask at <a href="mailto:support@permtracker.app?subject=USCIS%20lookup%20deletion" className="link">support@permtracker.app</a> with the receipt number.</li>{" "}
               <li>No email or notification is sent from a lookup. Receipt alerts are a separate subscription you opt in to, described next.</li>
             </ul>{" "}
+            <h3 id="posts-we-read" className="font-heading text-lg font-bold mt-6 mb-3">Posts people share about their own cases</h3>{" "}
+            <p className="text-soft leading-relaxed">
+              <KeepWhole>
+                {"We read people's posts about their own cases in public Reddit communities and in Telegram groups, " +
+                  "WhatsApp groups and Discord servers about green cards, and keep only the dates, categories, offices " +
+                  "and consulates they give, with a one-way code in place of the poster, never a name, a username, a " +
+                  "phone number or the words of a post."}
+              </KeepWhole>
+            </p>{" "}
             <h3 id="uscis-sample" className="font-heading text-lg font-bold mt-6 mb-3">Our sample of USCIS cases</h3>{" "}
             <p className="text-soft leading-relaxed">
               Each day we check a spread of USCIS receipt numbers on USCIS&apos;s public Case Status page and keep the
