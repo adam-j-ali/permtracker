@@ -51,6 +51,8 @@ import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { windowText } from "@/lib/reportedSummary";
+import type { AppCaseCorpus, ReportedSpan } from "@/lib/db/appCaseCorpus";
 
 export interface CaseEstimateSectionCase {
   _id: Id<"cases">;
@@ -454,6 +456,10 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         </div>
       ) : null}
 
+      {/* Beside our estimate, the other two sources for the same step: DOL's own word on its queue, and how long the step
+          took for the people who shared their dates. */}
+      {(est || pwd) && corpus ? <OtherSources step={pwd ? "pwd" : "perm"} corpus={corpus} /> : null}
+
       {est || pwd ? (
         <div className="border-t border-border px-5 py-3">
           <FinePrint summary="How this is worked out">
@@ -511,5 +517,33 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** "155 days, the middle half 120 to 210, from 64 people in the last 12 months" */
+function spanWords(r: ReportedSpan): string {
+  const middle = r.p25 !== null && r.p75 !== null ? `, the middle half ${int(r.p25)} to ${int(r.p75)}` : "";
+  return `${int(r.median)} days${middle}, from ${int(r.n)} ${r.n === 1 ? "person" : "people"} in ${windowText(r.windowDays)}`;
+}
+
+/** DOL's own sentence on the step's queue and people's reported span for it, each named for whose it is. */
+function OtherSources({ step, corpus }: { step: "perm" | "pwd"; corpus: AppCaseCorpus }) {
+  const dol = corpus.dolSays?.[step] ?? null;
+  const people = corpus.reported?.[step] ?? null;
+  if (!dol && !people) return null;
+  return (
+    <div className="space-y-2 border-t border-border px-5 py-4 text-sm leading-relaxed">
+      {dol ? (
+        <p>
+          <b className="font-semibold">DOL says:</b> {keepWhole(dol)}
+        </p>
+      ) : null}{" "}
+      {people ? (
+        <p>
+          <b className="font-semibold">People who shared their dates:</b>{" "}
+          {keepWhole(`${step === "pwd" ? "filed to the wage issued" : "PERM filed to decided"} took ${spanWords(people)}.`)}
+        </p>
+      ) : null}
+    </div>
   );
 }

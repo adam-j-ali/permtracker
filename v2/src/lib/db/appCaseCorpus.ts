@@ -16,6 +16,11 @@ import type { PwdDayData } from "@/lib/pwdDay";
 import type { StragglerRates } from "@/lib/stragglerRates";
 import type { DayCounts } from "@/lib/queueAhead";
 import { softFail } from "@/lib/softRead";
+import { getProcessingTimes } from "./processingTimes";
+import { getPermLine } from "./permLine";
+import { getReportedSummary } from "./reportedSummary";
+import { dolNow, dolPwdNow, pwdSentence, queueSentence } from "@/lib/dolNow";
+import type { StepFigure } from "@/lib/reportedSummary";
 
 /**
  * The case-INDEPENDENT corpus the signed-in app needs to estimate any case.
@@ -53,11 +58,29 @@ export interface AppCaseCorpus {
   stageStats: StageStats | null;
   /** The wage-request day queue + its backtest, for estimating a case still at the PWD step. */
   pwdDay: PwdDayData | null;
+  /** DOL's own word on each queue, as a dated sentence (src/lib/dolNow.ts): null when it can't be read. */
+  dolSays?: { perm: string | null; pwd: string | null };
+  /** People's reported spans for the same two steps (the hourly build's "perm" and "pwd"), null when too few. */
+  reported?: { perm: ReportedSpan | null; pwd: ReportedSpan | null };
+}
+
+/** One step's span as people reported it, in days. */
+export interface ReportedSpan {
+  n: number;
+  median: number;
+  p25: number | null;
+  p75: number | null;
+  windowDays: number | null;
+}
+
+function spanOf(steps: readonly StepFigure[] | undefined, id: string): ReportedSpan | null {
+  const st = steps?.find((x) => x.id === id);
+  return st && st.median !== null ? { n: st.n, median: st.median, p25: st.p25, p75: st.p75, windowDays: st.windowDays } : null;
 }
 
 /** Load the case-independent estimate corpus. Server-only; call it in a server component. */
 export async function getAppCaseCorpus(): Promise<AppCaseCorpus> {
-  const [backlog, estimator, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, stageStats, pwdDay] =
+  const [backlog, estimator, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, stageStats, pwdDay, times, line, summary] =
     await Promise.all([
       getLiveBacklog().catch(softFail("appCaseCorpus.getLiveBacklog", [] as LiveCohortMonth[])),
       getEstimatorData().catch(softFail("appCaseCorpus.getEstimatorData", null)),
@@ -69,6 +92,9 @@ export async function getAppCaseCorpus(): Promise<AppCaseCorpus> {
       getPermDayQueue().catch(softFail("appCaseCorpus.getPermDayQueue", null)),
       getStageStats().catch(softFail("appCaseCorpus.getStageStats", null)),
       getPwdDayData().catch(softFail("appCaseCorpus.getPwdDayData", null)),
+      getProcessingTimes().catch(softFail("appCaseCorpus.getProcessingTimes", null)),
+      getPermLine().catch(softFail("appCaseCorpus.getPermLine", null)),
+      getReportedSummary().catch(softFail("appCaseCorpus.getReportedSummary", null)),
     ]);
   return {
     backlog,
@@ -81,5 +107,10 @@ export async function getAppCaseCorpus(): Promise<AppCaseCorpus> {
     byDay,
     stageStats,
     pwdDay,
+    dolSays: {
+      perm: times || line ? queueSentence(dolNow(times, line)) : null,
+      pwd: times ? pwdSentence(dolPwdNow(times)) : null,
+    },
+    reported: { perm: spanOf(summary?.steps, "perm"), pwd: spanOf(summary?.steps, "pwd") },
   };
 }
