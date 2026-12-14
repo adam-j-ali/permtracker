@@ -110,11 +110,13 @@ const RULES: readonly Rule[] = [
   },
   {
     name: "the road's steps, their names and their order (D2)",
-    // The road (src/lib/road.ts) names each step, its menu group and its place; the site map, the step pages and the
-    // journey read it. A copied list of the menu's step groups in a test missed the I-485 and the consulate for a
-    // week (Nov 25 to Dec 1 2026). The tests that pin the names a reader sees (the planner's stages begin with the same
-    // words) are homes: they hold the words, not a list anything reads.
+    // The road (convex/lib/road/steps.ts, re-exported by src/lib/road.ts) names each step, its menu group and its
+    // place; the site map, the step pages, the journey and the weekly email read it. A copied list of the menu's step
+    // groups in a test missed the I-485 and the consulate for a week (Nov 25 to Dec 1 2026). The tests that pin the
+    // names a reader sees (the planner's stages begin with the same words) are homes: they hold the words, not a list
+    // anything reads.
     homes: [
+      "convex/lib/road/steps.ts",
       "src/lib/road.ts",
       "src/lib/__tests__/road.test.ts",
       "src/lib/__tests__/journey.test.ts",
