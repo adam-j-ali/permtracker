@@ -20,6 +20,7 @@ import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { HIDDEN, readRecords, recordsMissing } from "@/lib/db/records";
+import { withheldForBuiltIndexes } from "@/lib/search/withheldReady";
 import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
 import { SITE_URL } from "@/lib/constants/site";
 
@@ -204,7 +205,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     const parsed = parseSearch(p);
     // A name withheld at its owner's request is masked by the read; a view with words or a first letter, and a list
     // sorted by that name, leave its rows out too, so nothing they show says what the name is (plan.ts whereOf).
-    const query: SearchQuery = { ...parsed.query, withheld: HIDDEN };
+    const query: SearchQuery = { ...parsed.query, withheld: await withheldForBuiltIndexes(HIDDEN) };
     const refused = [...occupationRefused, ...parsed.refused];
     if (view === "courts") return await courtsView(request, p, query, refused);
     if (view === "court-names") return await courtNamesView(query);
