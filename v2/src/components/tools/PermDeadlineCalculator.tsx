@@ -514,7 +514,7 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
                 readOnly
                 value={copyState.text}
                 aria-label="Your PERM deadlines as text"
-                className="mt-3 h-48 w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-sm"
+                className="mt-3 h-48 w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base"
                 onFocus={(e) => e.currentTarget.select()}
               />
             ) : null}
