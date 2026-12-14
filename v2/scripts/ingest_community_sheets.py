@@ -108,6 +108,11 @@ class Refused(Exception):
     """The sheet can't be stored as it stands; the stored copy stays."""
 
 
+class LayoutChanged(Refused):
+    """The sheet's own owner changed its columns or renamed its tab: the stored copy stays, and the run says so in its
+    note (the morning report's email) without failing, so nobody is woken for a change only a parse setting can fix."""
+
+
 def norm(h: str) -> str:
     return re.sub(r"\s+", " ", (h or "").strip().lower())
 
@@ -151,7 +156,7 @@ def find_header(rows: list[list[str]], sheet: dict, tab: str) -> tuple[int, dict
         if all(f in cols for f in required):
             return i, cols
     first = next((r for r in rows if any(c.strip() for c in r)), [])
-    raise Refused(f"the sheet's columns changed: tab {tab!r} has no {', '.join(required)} column in "
+    raise LayoutChanged(f"the sheet's columns changed: tab {tab!r} has no {', '.join(required)} column in "
                   f"{[c for c in first if c.strip()][:20]}")
 
 
@@ -483,7 +488,7 @@ def chosen_tabs(sheet: dict, listed: list[tuple[str, str]]) -> list[tuple[str, s
     for spec in sheet["tabs"]:
         hits = [(n, g) for n, g in listed if re.search(spec["match"], n.strip(), re.I)]
         if not hits:
-            raise Refused(f"no tab matches {spec['match']!r} in {[n for n, _ in listed][:30]}")
+            raise LayoutChanged(f"no tab matches {spec['match']!r} in {[n for n, _ in listed][:30]}")
         out += [(n, g, spec.get("office")) for n, g in hits]
     return out
 
@@ -555,6 +560,7 @@ def main() -> int:
         ensure_table(db)
     failed: list[str] = []
     notes: list[str] = []
+    changed: list[str] = []
     for sheet in sheets:
         if time.time() - started > DEADLINE_S:
             msg = f"{sheet['name']}: not read, the run passed its {DEADLINE_S // 60}-minute deadline"
@@ -592,6 +598,11 @@ def main() -> int:
                                 source=f"https://docs.google.com/spreadsheets/d/{sheet['sheet_id']}",
                                 cadence="hourly", note=line, max_age_days=3)
             notes.append(line)
+        except LayoutChanged as e:
+            # Reported, never silent: a warning here and a CHANGED line in the run's note, which the morning report shows.
+            msg = f"{sheet['name']}: {e}"[:300]
+            print(f"::warning::{msg}", flush=True)
+            changed.append(msg)
         except Exception as e:  # noqa: BLE001
             # One sheet's trouble never costs the others, and never passes quietly: it ends the run red.
             msg = f"{sheet['name']}: {type(e).__name__}: {str(e)[:200]}"
@@ -600,9 +611,10 @@ def main() -> int:
     if db is not None:
         # The office pages read the merged list, so scripts/build_reported_cases.py (the next step) refreshes them.
         from lib_db import record_run
-        status = "ok" if not failed else ("partial" if notes else "failed")
+        status = "failed" if failed and not notes else "partial" if failed or changed else "ok"
         record_run(db, SCRIPT, status=status, rows_written=None,
-                   note="; ".join(notes + [f"FAILED: {f}" for f in failed]), started_at=started)
+                   note="; ".join(notes + [f"CHANGED: {c}" for c in changed] + [f"FAILED: {f}" for f in failed]),
+                   started_at=started)
     return 1 if failed else 0
 
 
