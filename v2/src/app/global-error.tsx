@@ -26,7 +26,7 @@ const CSS = `
 :root{--bg:#fafafa;--fg:#141414;--card:#fff;--soft:#5e5e5e;--lime:#2ecc40;--edge:#141414}
 @media (prefers-color-scheme:dark){:root{--bg:#0f0f0f;--fg:#f2f2f2;--card:#1b1b1b;--soft:#bdbdbd;--edge:#8a8a8a}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .pt-head{background:#141414;color:#fff;border-bottom:2px solid #000;padding:14px 20px;font-weight:700;font-size:1.05rem}
 .pt-head a{color:inherit;text-decoration:none}
 .pt-head b{color:var(--lime)}

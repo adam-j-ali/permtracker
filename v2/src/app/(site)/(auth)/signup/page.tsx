@@ -99,7 +99,8 @@ export default async function SignupPage() {
     // NOT cancelled is that layout's top padding, which reserves the fixed
     // header's 71px and is the number both route groups have to keep agreeing
     // on. The min-height subtracts the same expression, so the split fills
-    // exactly what is left of the viewport.
+    // exactly what is left of the viewport, measured with a phone's toolbars
+    // showing (svh): dvh grew the page as the toolbars slid away mid-scroll.
     //
     // 13:12: the pitch keeps the larger share by a hair and the form column
     // takes about 48%, with a 576px card. `minmax(28rem,12fr)` is the guard: a fixed fraction
@@ -111,7 +112,7 @@ export default async function SignupPage() {
       style={{
         marginTop: "calc(-1 * var(--auth-pad-top, 1.5rem))",
         minHeight:
-          "calc(100dvh - var(--site-header-h))",
+          "calc(100svh - var(--site-header-h))",
       }}
     >
       {/* LEFT: what you are waiting on. A band, not a card - it runs the full

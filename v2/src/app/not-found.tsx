@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
+    <div className="relative flex min-h-svh flex-col bg-background">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="relative flex-1 pt-(--site-header-h)">
         <NotFoundBody />

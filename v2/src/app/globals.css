@@ -1343,10 +1343,13 @@ html:has(.chapter-ground) {
     /* No overscroll-behavior here either — see the html comment. Root
        pull-to-refresh needs BOTH html and body clear of it; either one set to
        none (or contain) kills the gesture. */
-    /* Ensure height fills viewport */
+    /* Fills the screen, measured with the phone's toolbars showing (100svh), so a short page's foot sits on the
+       visible screen and nothing resizes as the toolbars slide away. The lines before it are the fallbacks for a
+       browser without svh; the last one it understands wins. */
     min-height: 100%;
     min-height: 100vh;
     min-height: -webkit-fill-available;
+    min-height: 100svh;
     /* No vertical overflow on body - html handles it. Sideways, clip: html's
        overflow-x: hidden doesn't stop iPhone Safari panning a page whose content
        is wider than the screen (the case list's pagination did it, Oct 17 2026),

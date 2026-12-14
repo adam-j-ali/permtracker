@@ -18,7 +18,7 @@ export default function OfflinePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+    <div className="min-h-svh bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         {/* Main card */}
         <div className="bg-card border border-border p-8">

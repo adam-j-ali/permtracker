@@ -63,7 +63,7 @@ function mustEmbed(slug: string): EmbedDef {
 export function EmbedFrame({ slug, children }: { slug: string; children: React.ReactNode }) {
   const def = mustEmbed(slug);
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
       <style dangerouslySetInnerHTML={{ __html: embedCss(slug) }} />
       <EmbedRuntime slug={slug} />
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-2 border-border bg-card px-4 py-2">

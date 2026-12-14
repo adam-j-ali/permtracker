@@ -17,7 +17,7 @@ export default function SiteLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
+    <div className="relative flex min-h-svh flex-col bg-background">
       {/* Skip link for keyboard users. Its target is the <main> in whichever
           child group is mounted. */}
       <a
