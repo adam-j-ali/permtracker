@@ -155,12 +155,13 @@ interface StepProps {
 
 /** Numbered steps. A step written without a number takes its place in the list, so no step draws an empty box. */
 function StepByStep({ children }: { children: React.ReactNode }) {
-  let place = 0;
-  const steps = Children.map(children, (child) => {
-    if (!isValidElement<StepProps>(child) || child.type !== Step) return child;
-    place += 1;
-    return child.props.number === undefined ? cloneElement(child, { number: place }) : child;
-  });
+  const all = Children.toArray(children);
+  const inOrder = all.filter((child) => isValidElement(child) && child.type === Step);
+  const steps = all.map((child) =>
+    isValidElement<StepProps>(child) && child.type === Step && child.props.number === undefined
+      ? cloneElement(child, { number: inOrder.indexOf(child) + 1 })
+      : child,
+  );
   return (
     <div className="my-6 space-y-4 border-l border-border pl-6">
       {steps}
