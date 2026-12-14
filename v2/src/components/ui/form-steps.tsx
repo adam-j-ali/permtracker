@@ -131,7 +131,9 @@ export function FormSteps({
         </div>
       ))}{" "}
       {beforeFinish && (current === last || finishAlways) ? beforeFinish : null}{" "}
-      <div className="flex flex-wrap items-center gap-3">
+      {/* On a phone the step's buttons stay in reach at the screen's foot, clear of the home bar; wider screens keep
+          them in the flow under the fields. */}
+      <div className="flex flex-wrap items-center gap-3 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-1 max-sm:border-t-2 max-sm:border-foreground max-sm:bg-background max-sm:px-1 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {current > 0 ? (
           <Button type="button" variant="outline" onClick={() => go(current - 1)}>
             Back
