@@ -82,7 +82,7 @@ export default function PriorityDateRetentionPage() {
         reading={[
           { href: "/guides/three-180-day-clocks", label: "The three 180-day clocks", note: "certification validity, I-140 protection, I-485 portability" },
           { href: "/tools/job-change-check", label: "Changing jobs or laid off?", note: "what a new job or a layoff does to each step" },
-          { href: "/tools/priority-date-calculator", label: "Priority date calculator", note: "whether your date is current this month" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "whether your date is current this month" },
         ]}
       />
     </div>

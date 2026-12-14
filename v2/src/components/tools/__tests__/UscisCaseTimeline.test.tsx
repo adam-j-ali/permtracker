@@ -189,7 +189,7 @@ describe("UscisCaseTimeline", () => {
   it("names the priority date as the thing the calendar can't see, on an adjustment by employment or family only", () => {
     mount();
     expect(screen.getByText(/One thing the dates above can't see: your priority date\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "priority date calculator" })).toHaveAttribute("href", "/tools/priority-date-calculator");
+    expect(screen.getByRole("link", { name: "place-in-line page" })).toHaveAttribute("href", "/tools/i485-queue-position");
     fireEvent.change(screen.getByLabelText("Form"), { target: { value: "I-140" } });
     expect(screen.queryByText(/your priority date\./)).toBeNull();
   });

@@ -73,7 +73,7 @@ describe("the case box on an article", () => {
 
   it("gives a visa bulletin article the bulletin's tools, and a consulate article the consulates", () => {
     const bulletin = page("guides", "how-the-visa-bulletin-works", { category: "green-card" });
-    expect(bulletin).toContain('href="/tools/priority-date-calculator"');
+    expect(bulletin).toContain('href="/tools/i485-queue-position"');
     expect(bulletin).not.toContain('action="/perm-case-status"');
     const consulate = page("guides", "nvc-and-ds-260-after-an-approved-i140", { category: "green-card" });
     expect(consulate).toContain('href="/consular-posts"');

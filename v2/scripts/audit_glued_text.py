@@ -81,7 +81,7 @@ WORD = re.compile(r"[A-Za-z0-9]")
 FALLBACK_PAGES = [
     "/", "/today", "/tools/perm-timeline-calculator", "/tools/pwd-calculator",
     "/tools/perm-deadline-calculator", "/tools/i140-calculator",
-    "/tools/priority-date-calculator", "/tools/green-card-timeline",
+    "/tools/i485-queue-position", "/tools/green-card-timeline",
     "/blog", "/tutorials", "/guides", "/changelog",
     "/resources", "/faq", "/login", "/signup", "/privacy", "/terms",
     "/security", "/contact",

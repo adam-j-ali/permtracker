@@ -349,6 +349,11 @@ const nextConfig: NextConfig = {
       { source: "/perm-updates", destination: "/perm-queue#today", permanent: true },
       { source: "/filings-by-day", destination: "/perm-queue#filings", permanent: true },
       { source: "/perm-processing-times", destination: "/perm-queue#wait", permanent: true },
+      // Your place in the green card line (Dec 13 2026): three pages asked where a priority date stands in the line,
+      // and they're one page at the address readers used most. Each old address lands on its own part, and its query
+      // (category, country, pd) carries over, so a shared link opens on the same line and date.
+      { source: "/tools/priority-date-calculator", destination: "/tools/i485-queue-position#bulletin", permanent: true },
+      { source: "/tools/green-card-line", destination: "/tools/i485-queue-position#people-ahead", permanent: true },
       // A short address to give out for DOL's PERM rule (RIN 1205-AC29): our explainer while it's a proposal.
       // Temporary on purpose, so it can point at the final rule's page once DOL publishes one.
       { source: "/perm-rule", destination: "/blog/proposed-perm-rule-rin-1205-ac29", permanent: false },

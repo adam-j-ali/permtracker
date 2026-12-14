@@ -49,6 +49,25 @@ import { FY_START_MONTH, monthFromIndex, monthIndex } from "@convex/lib/months";
 // Vocabulary
 // ---------------------------------------------------------------------------
 
+/** Rounded the way a count this uncertain deserves: tens, hundreds, then thousands. */
+export function roundPeople(n: number): string {
+  const step = n < 1000 ? 10 : n < 10000 ? 100 : 1000;
+  return (Math.round(n / step) * step).toLocaleString("en-US");
+}
+
+/** Years to one decimal under ten, whole above, and a ceiling past 99. */
+export function formatYears(y: number): string {
+  if (y > 99) return "more than 99";
+  return y < 10 ? y.toFixed(1) : String(Math.round(y));
+}
+
+/** A range of people, rounded; one figure when both ends round alike. */
+export function rangeText(low: number, high: number): string {
+  const a = roundPeople(low);
+  const b = roundPeople(high);
+  return a === b ? `about ${a}` : `${a} to ${b}`;
+}
+
 export type LineCategory = "EB2" | "EB3" | "EW3";
 export const LINE_CATEGORIES: readonly LineCategory[] = ["EB2", "EB3", "EW3"];
 

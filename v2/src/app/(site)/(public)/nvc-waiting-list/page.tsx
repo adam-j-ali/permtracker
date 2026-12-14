@@ -183,7 +183,7 @@ export default async function NvcWaitingListPage() {
             <p className="mt-2 max-w-3xl text-base text-soft">
               November {yearOf(series[0]!.asOf)} to November {yearOf(newest.asOf)}, one bar a year, all categories on one
               scale. People counted here are waiting abroad, and the{" "}
-              <Link href="/tools/green-card-line" className="link">
+              <Link href="/tools/i485-queue-position#people-ahead" className="link">
                 green card line
               </Link>{" "}
               counts the line as a whole.
@@ -260,7 +260,7 @@ export default async function NvcWaitingListPage() {
       <ToolPageFooter
         currentHref={PATH}
         reading={[
-          { href: "/tools/green-card-line", label: "The green card line", note: "everyone ahead of a priority date, adjusting and abroad" },
+          { href: "/tools/i485-queue-position#people-ahead", label: "Your place in the green card line", note: "everyone ahead of a priority date, adjusting and abroad" },
           { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa", note: "USCIS's count of the same wait, by petition" },
           { href: "/guides/eb3-other-workers", label: "EB-3 Other Workers", note: "the line that finishes mostly abroad" },
         ]}

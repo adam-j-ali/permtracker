@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FILING_WINDOW_WAIT_DAYS, JOB_ORDER_MIN_DAYS } from '../constants';
 import {
   buildPlan,
+  bulletinReach,
   CONSULAR_INTERVIEW_DAYS_ASSUMED,
   I140_FILE_BY_DAYS,
   milestoneLabel,
@@ -232,6 +233,33 @@ describe('buildPlan', () => {
       expect(plan.bulletin.gapDays).toBe(258);
       expect(step(plan, 'visa').end!.mid > '2028-03-01').toBe(true);
       expect(plan.greenCard).not.toBeNull();
+    });
+
+    it('names the same day range through bulletinReach, the rule a page uses to say when a date comes current', () => {
+      // Arrange
+      const cell = FIGURES.pace['EB2|worldwide']!;
+      const plan = buildPlan(past, { ...FIGURES, missMonthsAt: () => 3 });
+      // Act
+      const r = bulletinReach(cell, '2025-12-15', '2026-11-01', () => 3);
+      // Assert
+      expect(r).not.toBeNull();
+      expect(r!.months).toEqual(plan.bulletin.byPace);
+      expect(r!.gapDays).toBe(258);
+      expect(r!.reach).toEqual(plan.bulletin.reachByPace);
+    });
+
+    it('gives no reach for a line that is current, shut or stalled, and none widened without a measured miss', () => {
+      // Arrange
+      const stalled = { latest: { kind: 'date' as const, iso: '2025-04-01' }, movedDays: 0, spanMonths: 12, retrogressions: [] };
+      // Act
+      const current = bulletinReach(FIGURES.pace['EB3|worldwide']!, '2025-12-15', '2026-11-01', null);
+      const shut = bulletinReach(FIGURES.pace['EB2|india']!, '2025-12-15', '2026-11-01', null);
+      const still = bulletinReach(stalled, '2025-12-15', '2026-11-01', null);
+      const plain = bulletinReach(FIGURES.pace['EB2|worldwide']!, '2025-12-15', '2026-11-01', null);
+      // Assert
+      expect([current, shut, still]).toEqual([null, null, null]);
+      expect(plain!.months).toEqual({ low: 17.2, mid: 17.2, high: 17.2 });
+      expect(plain!.reach.low).toBe(plain!.reach.high);
     });
 
     it('can wait by the people ahead at the line\'s yearly issuance instead', () => {

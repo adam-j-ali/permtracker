@@ -58,7 +58,6 @@ export const STEP_PAGES: readonly string[] = [
   "/perm-rfi-audit",
   "/pwd-cases",
   "/tools/eb2-vs-eb3",
-  "/tools/green-card-line",
   "/tools/green-card-timeline",
   "/tools/i140-calculator",
   "/self-petition",

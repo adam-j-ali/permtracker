@@ -1,86 +1,135 @@
 import type { Metadata } from "next";
 
-import { I485QueuePosition } from "@/components/tools/I485QueuePosition";
-import { getBulletinBoard } from "@/lib/db/bulletin";
-import { getBulletinCheck } from "@/lib/db/bulletinCheck";
-import { paceByLine, type CountryKey } from "@/lib/perm";
-import { softFail } from "@/lib/softRead";
-
-/** The bulletin's country keys, spelled the way USCIS's inventory does. */
-const I485_COUNTRY: Record<CountryKey, string> = {
-  worldwide: "Rest of the World",
-  china: "China",
-  india: "India",
-  mexico: "Mexico",
-  philippines: "Philippines",
-};
-import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { FaqList } from "@/components/tools/FaqList";
-import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { getFAQPageSchema } from "@/lib/structuredData";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { BulletinBoard } from "@/components/bulletin/BulletinBoard";
+import { StepBothSources } from "@/components/community/StepBothSources";
+import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
+import { FaqList } from "@/components/tools/FaqList";
+import { GreenCardLine } from "@/components/tools/GreenCardLine";
+import { I485QueuePosition } from "@/components/tools/I485QueuePosition";
+import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
+import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
+import { PlaceInLineAnswer } from "@/components/tools/placeInLine/PlaceInLineAnswer";
+import { PlaceInLineForm, PlaceInLineProvider } from "@/components/tools/placeInLine/PlaceInLineContext";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { boardSummary, categoriesIn, getBulletinBoard } from "@/lib/db/bulletin";
+import { getBulletinCheck } from "@/lib/db/bulletinCheck";
+import { getLineSnapshot } from "@/lib/db/greenCardLine";
 import {
   getFreshness,
   getI485Cells,
+  getI485Change,
   getI485Options,
   getI485Trend,
-  getI485Change,
   getVisaBulletinSeries,
   type DatasetFreshness,
 } from "@/lib/db/publicData";
-import type { I485CellTable } from "@/lib/i485/position";
-import { withSocialCard } from "@/lib/socialCard";
-import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { StepBothSources } from "@/components/community/StepBothSources";
-import { KeepWhole } from "@/components/ui/keep-whole";
 import type { I485ChangeTable } from "@/lib/i485/change";
+import { pairKey, type I485CellTable } from "@/lib/i485/position";
+import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { paceByLine } from "@/lib/perm";
+import { PLACE_IN_LINE_PATH, PLACE_SECTION, i485LineOf, placeCategories } from "@/lib/placeInLine";
+import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
+import { getFAQPageSchema } from "@/lib/structuredData";
+import { easternDay } from "@/lib/time";
+import { getUscisCharts } from "@/lib/uscisChartsFetch";
 
 /**
- * Queue position inside USCIS's employment-based I-485 pending inventory.
+ * Your place in the green card line: one page for the one question three pages used to answer (Dec 13 2026). It asks
+ * a category, a country of birth and a priority date once, and answers on its first screen: both bulletin charts
+ * against the date and the chart USCIS takes I-485s by this month, the people ahead in the whole line, the I-485s
+ * pending ahead and when the date should come current. Below the answer, each part keeps its own working: the
+ * cutoff's history (what was the priority date calculator), who the people ahead are (the green card line), USCIS's
+ * inventory release by release (the I-485 queue position), and every line's board. The old addresses answer 308 here,
+ * to their own section, and their links' queries still open the page on the same line and date.
  *
- * The one page here whose answer is a RANGE rather than a figure. USCIS
- * replaces any cell holding 1 to 10 applications with the letter D, so an
- * exact total is not knowable from the release, and both bounds are published
- * instead of a midpoint dressed up as a measurement.
- *
- * It is also first-party and current: it reads USCIS's own newest release and
- * depends on nobody.
+ * Each part reads the shared selection (PlaceInLineProvider) and hides its own boxes; the embeds frame a marked part
+ * with the boxes above it, so an embedded tool still asks.
  */
 
-const TITLE = "I-485 Queue Position Calculator";
+const TITLE = "Your Place in the Green Card Line";
 const DESCRIPTION =
-  "How many employment-based I-485 applications USCIS had pending ahead of a priority date, published as a range because USCIS withholds its smallest counts.";
+  "Check an employment-based priority date against both visa bulletin charts, see how many people and I-485s are ahead of it, and when it should come current.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/tools/i485-queue-position" },
+  alternates: { canonical: PLACE_IN_LINE_PATH },
   openGraph: {
     ...openGraphBase,
     title: `${TITLE} | PERM Tracker`,
     description: DESCRIPTION,
-    url: "/tools/i485-queue-position",
+    url: PLACE_IN_LINE_PATH,
   },
-}, "i485-queue-position");
+}, "green-card-line");
 
-// USCIS publishes this monthly, so a day bounds staleness well below the
-// data's own cadence and costs one regeneration a day. The ingest revalidates
-// on demand when a new release lands.
+// The bulletin is monthly, USCIS's inventory monthly and the rest quarterly or yearly, so a day bounds staleness far
+// below the data's own cadence; the ingests expire the page on demand when their data moves (/api/revalidate-*).
 export const revalidate = 86400;
 
 const FAQS = [
+  {
+    q: "What’s a priority date?",
+    a: "For an employment-based case it’s the date DOL received the PERM application, or the date USCIS received the I-140 where no labor certification was required. It’s your place in the queue for a visa number, and it stays with you across most category changes.",
+  },
+  {
+    q: "Which chart should I use, final action or dates for filing?",
+    a: "Final action dates govern when a green card can be approved. Dates for filing govern when the adjustment application can be submitted, but only in months when USCIS says it’s honouring that chart, which it announces separately. The answer at the top names the chart USCIS takes this month.",
+  },
+  {
+    q: "Where do these cutoffs come from?",
+    a: "From the State Department's own bulletin pages, with most bulletins back to June 2005. State's site has turned away automated reads since November 2, 2026, so each new bulletin is copied from State's own page in a browser and shows here within a day of State posting it. Every figure is labelled with the bulletin it came from, and each bulletin is one click away on the State Department's own site.",
+  },
+  {
+    q: "What does it mean when a category shows U?",
+    a: "Unavailable. No visa numbers are being issued in that category that month, so no priority date is current, however early it is. It usually means the annual limit has been reached and it typically resets at the start of the next fiscal year in October.",
+  },
+  {
+    q: "Can a cutoff move backwards?",
+    a: "Yes, and it does. Retrogression happens when demand in a category turns out higher than expected, and a date that was current one month can stop being current the next. That’s the main reason this page shows the whole series.",
+  },
+  {
+    q: "The cutoff moved forward. Why is the wait no shorter?",
+    a: "Because a cutoff has to advance about thirty days a month just for the queue to stay the same length. It moves forward while a calendar month passes, so anyone holding a fixed priority date only gains ground when it advances faster than that. Many employment-based queues moved slower than that, so the date on the page went up while the wait got longer. The pace figures on this page measure it, and the board says how many queues lost ground.",
+  },
+  {
+    q: "How is the count of people ahead different from the I-485s pending?",
+    a: "The I-485s pending count only people who have already filed to adjust status in the US, which USCIS publishes by priority date. The people ahead are the whole line: those people, plus everyone with an approved I-140 who can't file yet, plus petitions still waiting for approval. For most priority dates the part that can't file yet is by far the largest.",
+  },
+  {
+    q: "Why is the count of people ahead a range?",
+    a: "USCIS counts approved petitions waiting for a visa number but doesn't say which priority dates they hold, so they're spread by when USCIS approved I-140s, moved back by the time the PERM took. That time is measured for petitions filed since October 2023 and assumed for older ones, and a family's size varies by year. The range carries all of it, and it never goes below USCIS's own count.",
+  },
+  {
+    q: "Does it count my spouse and children?",
+    a: "Yes. USCIS's count of approved petitions is primary applicants only, so each one is multiplied by the number of people DHS measured getting green cards per principal in this category in fiscal 2023 and 2024: about 2.0 for EB-2 and EB-3, and 2.3 to 2.5 for EB-3 Other Workers. The yearly green card figure beside it counts families too, so the two are in the same units.",
+  },
+  {
+    q: "Where do the years come from?",
+    a: "It's the people ahead divided by the green cards the line got in fiscal 2024, from Table V of the State Department's Report of the Visa Office (the newest year published). That's the pace of one past year. It isn't a forecast. Unused family numbers spill into employment categories after the fact. The bulletin doesn't move at a steady rate. The count also runs high where people give up or hold two petitions. So read it as how long the wait would be at last year's pace, and never as a date.",
+  },
+  {
+    q: "Why doesn't it subtract people who give up?",
+    a: "Because nobody publishes how many do. Some leave, some switch categories, and some get a green card through marriage or another employer. USCIS also says one person can hold more than one approved petition. All of that makes the count run high. Other calculators assume a rate. This one says the count is high and shows where USCIS's own figures let you check it.",
+  },
+  {
+    q: "Why does my line say the estimate is rough?",
+    a: "Where filing is open past the final action date, USCIS has counted everyone who filed, so the estimate can be checked against an actual count. EB-2 mostly adjusts inside the US. For it, a gap of more than double means the spread doesn't fit this line well. The page then shows what the estimate would be if it's off by the same amount everywhere.",
+  },
   {
     q: "What’s the pending inventory?",
     a: "A count USCIS publishes each month of every employment-based adjustment of status application it has on hand and hasn’t decided, broken down by country of chargeability, preference category and priority date. It’s a count of the queue, taken from USCIS’s own records.",
   },
   {
-    q: "Why a range instead of one number?",
+    q: "Why are the I-485s pending a range instead of one number?",
     a: "USCIS replaces any cell holding between 1 and 10 applications with the letter D, to avoid identifying the people in it. So the exact total isn’t in the release. The low figure counts every withheld cell as 1 and the high figure counts every one as 10, and the true total is somewhere between them. Other tools resolve each D to 5 and publish a single number, which isn’t a figure USCIS released.",
   },
   {
-    q: "Does this count people who haven't filed yet?",
+    q: "Do the I-485s pending count people who haven't filed yet?",
     a: "No, and that's the one gap worth knowing about. An I-485 can only be filed once the Dates for Filing chart reaches your priority date, so this inventory is the filed cohort. Anyone with an earlier priority date than yours is past that same gate by definition, so they're counted. Anyone who's eligible and hasn't filed isn't, and USCIS publishes nothing that would size that group.",
   },
   {
@@ -88,119 +137,160 @@ const FAQS = [
     a: "Usually because filing hasn’t opened for your priority date yet. USCIS publishes each category only as far as the priority dates it holds applications for, and it holds none past the Dates for Filing cutoff, because nobody past that cutoff has been allowed to file. India’s EB-2 chart stands at January 15, 2015 and its published inventory stops at 2015, which is the same boundary seen from two sides.",
   },
   {
-    q: "Does this tell me when I’ll get my green card?",
-    a: "No. It tells you how many applications sit in front of yours. Turning that into a date needs the rate at which visa numbers are issued in your category and country, which is set annually by statute and rationed month to month through the visa bulletin. The priority date calculator covers that half.",
+    q: "Do the I-485s pending tell me when I’ll get my green card?",
+    a: "No. They tell you how many applications sit in front of yours. Turning that into a date needs the rate at which visa numbers are issued in your category and country, which is set annually by statute and rationed month to month through the visa bulletin. The cutoff’s pace on this page covers that half.",
   },
   {
     q: "Does everyone in my family count separately?",
     a: "Yes. A spouse and each child file their own I-485, and each one is a separate pending application in this inventory. That’s why these figures are larger than the number of households waiting.",
   },
   {
-    q: "How current is this?",
+    q: "How current is the I-485 inventory?",
     a: "USCIS publishes the inventory monthly and every figure here carries the release date it came from. USCIS lists only its newest releases, so older ones come from the Internet Archive's copies of USCIS's own files, back to November 2022, and each new release is compared with the one before it.",
   },
 ];
 
-export default async function I485QueuePositionPage() {
-  const [board, check] = await Promise.all([
+export default async function PlaceInLinePage() {
+  const [bulletins, board, uscis, check, snapshot] = await Promise.all([
+    getVisaBulletinSeries(),
     getBulletinBoard().catch(softFail("tools/i485-queue-position/page.getBulletinBoard", null)),
+    // The newest bulletin month USCIS names and its chart for employment-based filings: the bulletin is
+    // forward-dated, so late in a month the next one is already out. Never fatal.
+    getUscisCharts(),
     getBulletinCheck().catch(softFail("tools/i485-queue-position/page.getBulletinCheck", null)),
+    getLineSnapshot(),
   ]);
-  // Keyed the way the tool keys its own table (USCIS spellings), so the
-  // client picks the cell with the same pairKey it already uses.
-  const pace = paceByLine(board?.finalAction ?? [], (c) => `${I485_COUNTRY[c.country]}|${c.category === "EB5" ? "EB5U" : c.category}`);
-  const [cells, options, trend, freshness, bulletins, change] = await Promise.all([
-    // Every read is defaulted and recorded rather than allowed to throw. A frontend
-    // deployed ahead of its data hits exactly this window, and the component
-    // renders its own empty state from an empty table.
+  const [cells, options, trend, freshness, change] = await Promise.all([
+    // Every inventory read is defaulted and recorded rather than allowed to throw: a frontend deployed ahead of its
+    // data hits exactly this window, and the tool renders its own empty state from an empty table.
     getI485Cells().catch(softFail<I485CellTable>("tools/i485-queue-position/page.getI485Cells", {})),
     getI485Options().catch(softFail<{ country: string; categories: string[] }[]>("tools/i485-queue-position/page.getI485Options", [])),
     getI485Trend().catch(softFail<{ asOf: string; total: number }[]>("tools/i485-queue-position/page.getI485Trend", [])),
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("tools/i485-queue-position/page.getFreshness", {})),
-    getVisaBulletinSeries().catch(softFail("tools/i485-queue-position/page.getVisaBulletinSeries", [])),
     getI485Change().catch(softFail<I485ChangeTable | null>("tools/i485-queue-position/page.getI485Change", null)),
   ]);
 
-  const asOf = freshness["i485-inventory"]?.asOf ?? null;
+  // The selector offers what the archive holds, computed here rather than declared: a hardcoded list offered lines
+  // the archive didn't hold, and each rendered an empty answer. USCIS's inventory adds its religious workers line.
+  const categoryCodes = categoriesIn(bulletins);
+  const categories = placeCategories(categoryCodes, options.flatMap((o) => o.categories));
 
-  // The newest Dates for Filing chart, which explains the state most visitors
-  // land in. Someone holding a 2019 priority date is beyond what USCIS
-  // publishes BECAUSE filing has not opened for them yet, and the cutoff that
-  // decides it is a figure this project already holds.
-  //
-  // The two boundaries coincide and that is worth stating: India EB-2's chart
-  // reads 15JAN15 and USCIS publishes its inventory through 2015. So anyone
-  // AHEAD of a given date is past the same gate by definition and IS counted;
-  // the undercount is only people who could file and have not.
+  // Each chart's pace per line, in the bulletin's keys for the answer and the line count, and in USCIS's for the
+  // inventory tool (its own table's keys). Only the four fields a pace needs travel, never a cell's history.
+  const pace = paceByLine(board?.finalAction ?? [], (c) => `${c.category}|${c.country}`);
+  const filingPace = paceByLine(board?.datesForFiling ?? [], (c) => `${c.category}|${c.country}`);
+  const i485Pace = paceByLine(board?.finalAction ?? [], (c) => {
+    const pair = i485LineOf(c.category, c.country);
+    return pairKey(pair.country, pair.category);
+  });
+
+  // A mirror records itself as "<source> (mirror; original: ...)", so the word is the shape to test for. Counted
+  // here, so it can't drift when the ingest changes.
+  const isMirror = (url: string) => url.toLowerCase().includes("mirror");
+  const provenance =
+    bulletins.length > 0
+      ? {
+          newestIsMirror: isMirror(bulletins[bulletins.length - 1]!.sourceUrl),
+          mirrored: bulletins.filter((b) => isMirror(b.sourceUrl)).length,
+          total: bulletins.length,
+        }
+      : null;
+
+  // Decided once, on the server, and passed down: a client component reading the clock on an otherwise static page
+  // disagrees with the server render across midnight.
+  const today = easternDay();
+  // The newest Dates for Filing chart explains the state most I-485 readers land in: past what USCIS publishes
+  // because filing hasn't opened for their date.
   const newestBulletin = bulletins[bulletins.length - 1] ?? null;
-
-  const faqSchema = getFAQPageSchema(FAQS);
-
+  const i485AsOf = freshness["i485-inventory"]?.asOf ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={faqSchema} />
-
-      <header>
-        <h1 className={PAGE_TITLE}>
-          <KeepWhole>{"I-485 queue position"}</KeepWhole>
-        </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          How many employment-based adjustment applications USCIS had pending
-          ahead of a priority date, from the inventory USCIS publishes each
-          month.
-        </p>{" "}
-      </header>
-
-      <section data-embed="i485-position" className="mt-10">
-        {/* useSearchParams needs a boundary, same as the salary explorer and
-            the case browser, and its fallback is the tool with no parameters
-            (see SearchParamsBoundary). The shared (public)/loading.tsx used to satisfy
-            it for the whole group; when that file was removed (it was masking
-            real 404 statuses on the entity routes), this page was the one
-            mount without its own wrap and the build failed on it. */}
-        <SearchParamsBoundary>
-          <I485QueuePosition
-            cells={cells}
-            options={options}
-            asOf={asOf}
-            trend={trend}
-            change={change}
-            filingChart={newestBulletin?.datesForFiling ?? null}
-            filingChartMonth={newestBulletin?.bulletinMonth ?? null}
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+      <PlaceInLineProvider categories={categories}>
+        <header>
+          <h1 className={PAGE_TITLE}>Your place in the green card line</h1>{" "}
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            Your priority date against the visa bulletin, and who stands ahead of it.
+          </p>
+        </header>{" "}
+        {/* The boxes the whole page answers from, and the answer. Each embed shows both above its own part. */}
+        <section id={PLACE_SECTION.form} data-embed="priority-date i485-position" className="mt-6 scroll-mt-24 object p-5 sm:p-6">
+          <PlaceInLineForm />
+        </section>{" "}
+        <section data-embed="priority-date i485-position" className="mt-4">
+          <PlaceInLineAnswer
+            bulletins={bulletins}
+            uscis={uscis ? { month: uscis.month, employment: uscis.employment } : null}
             pace={pace}
+            filingPace={filingPace}
+            paceMonth={board?.lastMonth ?? null}
             check={check}
+            snapshot={snapshot}
+            cells={cells}
+            i485AsOf={i485AsOf}
+            today={today}
           />
-        </SearchParamsBoundary>
-      </section>{" "}
-
-      <StepBothSources here="/tools/i485-queue-position" groups={["i485"]} />{" "}
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
-        <FaqList items={FAQS} />
-      </section>
-
-      <DataProvenance datasets={["i485-inventory"]} />
-
-      <ToolPageFooter
-        currentHref={"/tools/i485-queue-position"}
-        reading={[
-          {
-            href: "/tools/priority-date-calculator",
-            label: "Whether your date is current",
-            note: "This page counts who’s ahead. The bulletin decides when the queue moves.",
-          },
-          {
-            href: "/tools/green-card-timeline",
-            label: "The whole timeline",
-            note: "Where the wait for a visa number sits against every stage before it.",
-          },          {
-            href: "/tools/green-card-line",
-            label: "Your place in the whole line",
-            note: "These I-485s plus the approved and pending I-140s still waiting their turn.",
-          },
-        ]}
-      />
+        </section>{" "}
+        {/* A date current abroad isn't an interview yet: the pause qualifies the answer, so it follows it. */}
+        <ConsularPauseNote className="mt-6" />{" "}
+        <section id={PLACE_SECTION.bulletin} data-embed="priority-date" className="mt-12 scroll-mt-24">
+          <PriorityDateEstimator
+            bulletins={bulletins}
+            categoryCodes={categoryCodes}
+            today={today}
+            currentBulletinMonth={uscis?.month ?? null}
+            currentEmploymentChart={uscis?.employment ?? null}
+            provenance={provenance}
+          />
+        </section>{" "}
+        <section id={PLACE_SECTION.line} className="mt-12 scroll-mt-24">
+          <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} />
+        </section>{" "}
+        <section id={PLACE_SECTION.i485} data-embed="i485-position" className="mt-12 scroll-mt-24">
+          {/* useSearchParams needs a boundary; its fallback is the tool with no parameters (see SearchParamsBoundary). */}
+          <SearchParamsBoundary>
+            <I485QueuePosition
+              cells={cells}
+              options={options}
+              asOf={i485AsOf}
+              trend={trend}
+              change={change}
+              filingChart={newestBulletin?.datesForFiling ?? null}
+              filingChartMonth={newestBulletin?.bulletinMonth ?? null}
+              pace={i485Pace}
+              check={check}
+            />
+          </SearchParamsBoundary>
+        </section>{" "}
+        {board ? (
+          <section id={PLACE_SECTION.board} data-embed="visa-bulletin" className="mt-12 scroll-mt-24">
+            <BulletinBoard board={boardSummary(board)} />
+          </section>
+        ) : null}{" "}
+        {/* The alert, after the answer: a bulletin watcher's next question is "will you tell me when it moves". */}
+        <section className="mt-12">
+          <BulletinAlertForm source="priority-date-calculator" />
+        </section>{" "}
+        <StepBothSources here={PLACE_IN_LINE_PATH} groups={["i485"]} />{" "}
+        <section className="mt-12">
+          <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+          <FaqList items={FAQS} />
+        </section>
+        <DataProvenance
+          datasets={["visa-bulletin", "uscis-eb-awaiting-visa", "uscis-i140-class-country", "i485-inventory", "visa-annual-limits"]}
+        />
+        <ToolPageFooter
+          currentHref={PLACE_IN_LINE_PATH}
+          reading={[
+            { href: "/tools/green-card-timeline", label: "The whole timeline", note: "Where the wait for a visa number sits against every stage before it." },
+            { href: "/tools/eb2-vs-eb3", label: "EB-2 and EB-3 side by side", note: "The same count for both lines at one priority date." },
+            { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa", note: "USCIS's count the people-ahead figure spreads, by category and country." },
+            { href: "/guides/ultimate-perm-guide-2026", label: "The full PERM guide", note: "How the priority date is set, and what preserves it." },
+          ]}
+        />
+      </PlaceInLineProvider>
     </div>
   );
 }

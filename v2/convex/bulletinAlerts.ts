@@ -341,7 +341,7 @@ export const sendConfirmation = internalAction({
           "If you didn't ask for this, ignore this message. Nothing further will be sent.",
           "",
           "PERM Tracker",
-          `${SITE_URL}/tools/priority-date-calculator`,
+          `${SITE_URL}/tools/i485-queue-position`,
           TEXT_LEGAL_LINE,
         ].join("\n"),
       });

@@ -191,8 +191,7 @@ export default async function BulletinCategoriesPage() {
         currentHref={PATH}
         reading={[
           { href: "/visa-bulletin", label: "What the next bulletin usually does", note: "every earlier same-month bulletin, and the inventory ahead of each cutoff" },
-          { href: "/tools/priority-date-calculator", label: "Priority date calculator", note: "your own date against any line, month by month" },
-          { href: "/tools/green-card-line", label: "The green card line", note: "everyone ahead of your date in EB-2, EB-3 and Other Workers" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "your own date against any line, month by month, and everyone ahead of it in EB-2, EB-3 and Other Workers" },
         ]}
       />
     </div>

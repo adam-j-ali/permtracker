@@ -323,7 +323,7 @@ describe("the page", () => {
     const html = await tap(denied, { r: "1" });
     expect(html).toContain("/guides/perm-denied-what-happens-next");
     expect(html).not.toContain("/guides/waiting-on-your-green-card");
-    expect(html).not.toContain("/tools/green-card-line");
+    expect(html).not.toContain("/tools/i485-queue-position");
   });
 
   it("takes the note from the thanks page and stops asking for one", async () => {

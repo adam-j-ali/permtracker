@@ -147,8 +147,8 @@ const READING = [
     note: "USCIS's published I-140 volumes and processing times, which is what a receipt number is waiting in.",
   },
   {
-    href: "/tools/i485-queue-position",
-    label: "I-485 queue position",
+    href: "/tools/i485-queue-position#i485-ahead",
+    label: "Your place in the green card line",
     note: "Where a priority date stands in USCIS's own pending inventory.",
   },
 ] as const;

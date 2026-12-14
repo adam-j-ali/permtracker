@@ -132,7 +132,7 @@ export default async function UscisCaseInquiryPage() {
         reading={[
           { href: "/guides/uscis-congressional-inquiry", label: "Congressional inquiry for a USCIS case", note: "when and how an office asks for you, and what comes after" },
           { href: "/uscis-processing-times", label: "USCIS processing times", note: "every posted time, and how each has moved" },
-          { href: "/tools/priority-date-calculator", label: "Priority date calculator", note: "whether your date is current this month" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "whether your date is current this month" },
         ]}
       />
     </div>

@@ -105,7 +105,7 @@ describe("what comes next after a case alert", () => {
     expect(bulletinAlertUrl("2026-3-1")).toBe("https://permtracker.app/visa-bulletin#bulletin-alert");
     const hrefs = next.links.map((l) => l.href);
     expect(hrefs[0]).toBe("https://permtracker.app/guides/perm-certified-what-next");
-    expect(hrefs).toContain("https://permtracker.app/tools/green-card-line");
+    expect(hrefs).toContain("https://permtracker.app/tools/i485-queue-position#people-ahead");
     // USCIS's I-140 figures are on the I-140 wait page, the first step's link.
     expect(allLinks(next).map((l) => l.href)).toContain("https://permtracker.app/tools/i140-calculator");
   });
@@ -385,7 +385,7 @@ describe("what comes next after a USCIS receipt moves", () => {
 describe("what comes next after the bulletin moves", () => {
   it("reads your own date first, then the planner", () => {
     expect(bulletinNextSteps().steps.map((s) => s.link?.href)).toEqual([
-      "https://permtracker.app/tools/priority-date-calculator",
+      "https://permtracker.app/tools/i485-queue-position#bulletin",
       "https://permtracker.app/tools/green-card-timeline",
     ]);
   });

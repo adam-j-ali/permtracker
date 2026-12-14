@@ -128,7 +128,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     ],
     links: [
       { href: "/i485-by-field-office", label: "The I-485 at each field office" },
-      { href: "/tools/green-card-line", label: "How many people are ahead of you in line" },
+      { href: "/tools/i485-queue-position", label: "How many people are ahead of you in line" },
       YOUR_DATE,
       LOOKUP,
       REACHED,

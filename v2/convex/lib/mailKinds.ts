@@ -96,7 +96,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
     one: "Visa bulletin alert",
     what: "When the cutoff date you watch moves in a new bulletin.",
     when: "When it moves",
-    start: { label: "Priority date calculator", href: "/tools/priority-date-calculator" },
+    start: { label: "Your place in the green card line", href: "/tools/i485-queue-position" },
   },
   employer: {
     name: "Employer alerts",

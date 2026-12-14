@@ -20,6 +20,7 @@ import {
 } from "@/lib/visaChooser";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
+import { placeInLineHref } from "@/lib/placeInLine";
 
 /** A category with its own page for how long USCIS takes with it. */
 const TIME_PAGE: Partial<Record<CategoryCode, string>> = { EB2NIW: "/niw-processing-time" };
@@ -287,7 +288,7 @@ export function VisaChooser({
                       </Link>{" "}
                       {f.bulletin !== "EB1" ? (
                         <Link
-                          href={`/tools/green-card-line?category=${encodeURIComponent(f.bulletin)}&country=${encodeURIComponent(country)}`}
+                          href={placeInLineHref({ category: f.bulletin, country })}
                           className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}
                         >
                           People ahead in it <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />

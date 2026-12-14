@@ -1537,7 +1537,7 @@ http.route({
       "You're on the list",
       `We'll email you when the State Department moves the final-action cutoff for ${result.series
         .map(escapeHtml)
-        .join(", ")}. The full board is always on permtracker.app/tools/priority-date-calculator.`,
+        .join(", ")}. The full board is always on permtracker.app/tools/i485-queue-position.`,
       undefined,
       confirmOffers("bulletin"),
     );

@@ -103,12 +103,12 @@ describe("a bulletin line page", () => {
   });
 
   it("offers the green card line only for the lines it covers", async () => {
-    expect(await page("eb3-other-workers-rest-of-world")).toContain("/tools/green-card-line?category=EW3&amp;country=worldwide");
+    expect(await page("eb3-other-workers-rest-of-world")).toContain("/tools/i485-queue-position?category=EW3&amp;country=worldwide");
     vi.mocked(getVisaBulletins).mockResolvedValue([
       ...ARCHIVE.map((b) => ({ ...b, finalAction: { ...b.finalAction, EB1: { india: "01JAN23" } } })),
     ] as never);
     // The bare path is in every tool footer's list; the deep link carries the line.
-    expect(await page("eb1-india")).not.toContain("/tools/green-card-line?");
+    expect(await page("eb1-india")).not.toContain("/tools/i485-queue-position?");
   });
 
   it("links the same category's other countries and the country's other categories", async () => {

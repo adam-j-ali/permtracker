@@ -60,7 +60,7 @@ describe("sectionForPath", () => {
   });
 
   it("files every calculator under the step it serves, by the longest match", () => {
-    expect(sectionForPath("/tools/priority-date-calculator")?.key).toBe("priority-dates");
+    expect(sectionForPath("/tools/i485-queue-position")?.key).toBe("green-card-line");
     expect(sectionForPath("/tools/perm-timeline-calculator")?.group).toBe("PERM");
     expect(sectionForPath("/tools/rfi-deadline")?.group).toBe("PERM");
     expect(sectionPages("/tools/rfi-deadline")?.title).toBe("PERM");

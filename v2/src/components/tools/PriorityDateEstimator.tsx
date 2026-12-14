@@ -22,7 +22,6 @@ import { CalendarBlankIcon as CalendarRange, ClockCounterClockwiseIcon as Histor
 
 import {
   estimatePriorityDate,
-  parseCutoff,
   type BulletinMonth,
   type CountryKey,
   type ChartKind,
@@ -42,6 +41,8 @@ import { CaveatBox } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
 import { MS_PER_DAY, daysBetween } from "@/lib/time";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
+import { filingVerdict } from "@/lib/placeInLine";
 
 export interface PriorityDateEstimatorProps {
   bulletins: readonly BulletinMonth[];
@@ -312,19 +313,24 @@ export function PriorityDateEstimator({
   const hatchId = useId();
   const clipId = useId();
 
-  const [priorityDate, setPriorityDate] = useState("");
+  // On the place-in-line page the line and the date are asked once, at the top, and this reads them from there.
+  const linked = usePlaceInLine();
+  const [ownPriorityDate, setPriorityDate] = useState("");
   // EB-2 is the category most people arrive asking about, so it opens there
   // when the archive holds it, and falls back to whatever the archive does
   // hold rather than opening on a code that renders nothing.
-  const [category, setCategory] = useState(
+  const [ownCategory, setCategory] = useState(
     () =>
       categoryCodes.find((c) => c === initialCategory) ??
       categoryCodes.find((c) => c === "EB2") ??
       categoryCodes[0] ??
       "EB2",
   );
-  const [country, setCountry] = useState<CountryKey>(initialCountry);
+  const [ownCountry, setCountry] = useState<CountryKey>(initialCountry);
   const [chart, setChart] = useState<ChartKind>("finalAction");
+  const priorityDate = linked ? linked.priorityDate : ownPriorityDate;
+  const category = linked ? linked.category : ownCategory;
+  const country = linked ? linked.country : ownCountry;
 
   const pdWellFormed = DATE_RE.test(priorityDate);
 
@@ -363,19 +369,14 @@ export function PriorityDateEstimator({
 
   // Whether an I-485 can be filed for the bulletin month USCIS names: that month's cell on the chart USCIS says to
   // use for employment-based filings. Only when the archive holds that month; otherwise nothing is said.
-  const i485 = useMemo(() => {
-    if (!pdUsable || !currentBulletinMonth || !currentEmploymentChart) return null;
-    const month = bulletins.find((b) => b.bulletinMonth === currentBulletinMonth);
-    if (!month) return null;
-    const key: ChartKind = currentEmploymentChart === "Final Action Dates" ? "finalAction" : "datesForFiling";
-    const cutoff = parseCutoff(month[key]?.[category]?.[country]);
-    if (!cutoff) return null;
-    // "Earlier than" the cutoff, as State prints on every chart.
-    const can = cutoff.kind === "current" || (cutoff.kind === "date" && priorityDate < cutoff.iso);
-    const daysLate =
-      cutoff.kind === "date" && !can ? daysBetween(cutoff.iso, priorityDate) : null;
-    return { month: currentBulletinMonth, chart: currentEmploymentChart, cutoff, can, daysLate };
-  }, [pdUsable, currentBulletinMonth, currentEmploymentChart, bulletins, category, country, priorityDate]);
+  // On the place-in-line page the same verdict leads the page's answer, so it isn't repeated here.
+  const i485 = useMemo(
+    () =>
+      pdUsable && !linked
+        ? filingVerdict(bulletins, currentBulletinMonth, currentEmploymentChart, category, country, priorityDate)
+        : null,
+    [pdUsable, linked, currentBulletinMonth, currentEmploymentChart, bulletins, category, country, priorityDate],
+  );
 
   // How stale, stated in the two units that are actually true at once: the
   // newest bulletin here versus today's calendar month, and versus the newest
@@ -587,8 +588,11 @@ export function PriorityDateEstimator({
           Checked against the newest bulletin, with which way the cutoff has
           been moving: cutoffs go backwards as well as forwards.
         </p>{" "}
+        <PlaceSelectionNote className="mt-2" />{" "}
 
         <div className="mt-6 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+          {linked ? null : (
+          <>
           <div>
             <Label htmlFor={dateId} className="text-sm font-bold">
               Your priority date
@@ -636,6 +640,8 @@ export function PriorityDateEstimator({
               ))}
             </select>
           </div>
+          </>
+          )}
           <div>
             {/* The bulletin's two charts, one tap each. */}
             <ChoiceRow

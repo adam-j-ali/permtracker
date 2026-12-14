@@ -18,9 +18,7 @@ export const BULLETIN_PAGES = [
   "/visa-bulletin",
   "/visa-bulletin/family",
   "/visa-bulletin/categories",
-  "/tools/green-card-line",
   "/tools/i485-queue-position",
-  "/tools/priority-date-calculator",
   // EB-2 and EB-3 side by side for one country, from the newest bulletin.
   "/tools/eb2-vs-eb3",
   // The green card quiz shows each fit's final action date in the newest bulletin.

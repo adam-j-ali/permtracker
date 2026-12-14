@@ -601,11 +601,11 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             ? `USCIS's quarterly data for ${f.quarter} puts employment-based I-485 applications pending at ${f.empPending} across every office and service center${f.famPending ? `, with ${f.famPending} family-based` : ""}.`
             : "USCIS publishes the count every quarter, and the newest is at the top of this page.")}{" "}
           Your place inside that pile by
-          priority date is on the{" "}
-          <Link href="/tools/i485-queue-position" className={link}>
-            <KeepWhole>{"I-485 queue position"}</KeepWhole>
-          </Link>{" "}
-          page, from USCIS&apos;s monthly inventory.
+          priority date is on{" "}
+          <Link href="/tools/i485-queue-position#i485-ahead" className={link}>
+            your place in the green card line
+          </Link>
+          , from USCIS&apos;s monthly inventory.
         </>
       ),
     },
@@ -643,7 +643,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             : "USCIS counts approved petitions for India-born beneficiaries in EB-2 every quarter, before dependents, and the newest count is at the top of this page.")}{" "}
           USCIS publishes the count. It doesn&apos;t publish a wait in years.
           The{" "}
-          <Link href="/tools/green-card-line" className={link}>
+          <Link href="/tools/i485-queue-position#people-ahead" className={link}>
             green card line
           </Link>{" "}
           divides it by last year&apos;s green cards, and how the cutoff has
@@ -744,8 +744,8 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             <KeepWhole>{"I-140 queue"}</KeepWhole>
           </Link>{" "}
           and{" "}
-          <Link href="/tools/i485-queue-position" className={link}>
-            <KeepWhole>{"I-485 queue position"}</KeepWhole>
+          <Link href="/tools/i485-queue-position#i485-ahead" className={link}>
+            green card line
           </Link>{" "}
           pages read USCIS&apos;s published figures for those stages.
         </>

@@ -170,7 +170,7 @@ describe("I485QueuePosition", () => {
     expect(screen.getByText(/September 2026 bulletin/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /track that cutoff/i })).toHaveAttribute(
       "href",
-      "/tools/priority-date-calculator",
+      "/tools/i485-queue-position#bulletin",
     );
   });
 

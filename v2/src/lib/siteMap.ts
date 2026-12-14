@@ -76,7 +76,6 @@ export type DataSection =
   | "compare-offer"
   | "wage-sources"
   | "visa-bulletin"
-  | "priority-dates"
   | "green-card-line"
   | "awaiting-visa"
   | "niw-time"
@@ -111,7 +110,6 @@ export type DataSection =
   | "i140-trends"
   | "retention"
   | "eb2-vs-eb3"
-  | "i485-position"
   | "fees"
   | "ead-extension"
   | "job-change"
@@ -237,8 +235,9 @@ export const SECTIONS: DataNavSection[] = [
   t("cspa-age", "I-140", "Will my child age out?", "/tools/cspa-age-calculator", "Whether a child still counts as under 21."),
 
   s("visa-bulletin", "Green card line", "Visa bulletin", "/visa-bulletin"),
-  t("priority-dates", "Green card line", "Priority date calculator", "/tools/priority-date-calculator", "Your date against every bulletin."),
-  t("green-card-line", "Green card line", "Your place in line", "/tools/green-card-line", "Everyone ahead of your priority date."),
+  // One page for "where am I in the line?" (Dec 13 2026): the priority date calculator, the green card line and the
+  // I-485 queue position answer 308 to it, each to its own part, at the address readers used most.
+  t("green-card-line", "Green card line", "Your place in the green card line", "/tools/i485-queue-position", "Your date against both charts, and everyone ahead of it."),
   t("eb2-vs-eb3", "Green card line", "EB-2 or EB-3", "/tools/eb2-vs-eb3", "Which line has fewer people ahead of your date."),
   // Approved I-140s waiting for a visa number are the line itself (moved Dec 9 2026, when the I-140 group took the NIW
   // page at its ten).
@@ -251,7 +250,6 @@ export const SECTIONS: DataNavSection[] = [
   // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-account-reader", "I-485", "Your USCIS account updates", "/uscis-account-reader"),
-  t("i485-position", "I-485", "I-485 queue position", "/tools/i485-queue-position", "Adjustment applications pending ahead of you."),
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
   s("consular-posts", "Consulate", "Consulates", "/consular-posts"),
@@ -482,7 +480,7 @@ function normalisePath(pathname: string): string {
 /**
  * Which section a URL belongs to, or null off the data surface.
  *
- * LONGEST MATCH WINS: `/tools/priority-date-calculator` is in the Green card
+ * LONGEST MATCH WINS: `/tools/i485-queue-position` is in the Green card
  * line group by its own entry. A calculator with no entry of its own (an
  * address under TOOLS_PREFIX) falls under Calculators.
  */

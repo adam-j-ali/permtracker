@@ -18,6 +18,9 @@ import {
   LINE_COUNTRY_LABEL,
   PERM_MONTHS_BEFORE_MEASURED,
   estimateLine,
+  formatYears,
+  rangeText,
+  roundPeople,
   type LineCategory,
   type LineSnapshot,
 } from "@/lib/greenCardLine";
@@ -26,27 +29,14 @@ import { monthsToReach, whenCurrent, type CountryKey, type PaceBasis, type WhenC
 import { cn } from "@/lib/utils";
 import { DAYS_PER_MONTH_2DP } from "@/lib/time";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
 
 const SELECT_CLASS =
   "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
 const EYEBROW_CLASS = "text-sm font-semibold text-muted-foreground";
 
-/** Rounded the way a count this uncertain deserves: tens, hundreds, then thousands. */
-export function roundPeople(n: number): string {
-  const step = n < 1000 ? 10 : n < 10000 ? 100 : 1000;
-  return (Math.round(n / step) * step).toLocaleString("en-US");
-}
-
-export function formatYears(y: number): string {
-  if (y > 99) return "more than 99";
-  return y < 10 ? y.toFixed(1) : String(Math.round(y));
-}
-
-export function rangeText(low: number, high: number): string {
-  const a = roundPeople(low);
-  const b = roundPeople(high);
-  return a === b ? `about ${a}` : `${a} to ${b}`;
-}
+// The line's number words live with its model (pure), so the place-in-line answer reads them on the server too.
+export { formatYears, rangeText, roundPeople };
 
 function yearsText(low: number, high: number): string {
   const a = formatYears(low);
@@ -91,9 +81,11 @@ export function GreenCardLine({
   className,
 }: GreenCardLineProps) {
   const uid = useId();
-  const [category, setCategory] = useState<LineCategory>(defaultCategory);
-  const [country, setCountry] = useState<CountryKey>(defaultCountry);
-  const [priorityDate, setPriorityDate] = useState("");
+  // On the place-in-line page the line and the date are asked once, at the top, and the URL is that page's to keep.
+  const linked = usePlaceInLine();
+  const [ownCategory, setCategory] = useState<LineCategory>(defaultCategory);
+  const [ownCountry, setCountry] = useState<CountryKey>(defaultCountry);
+  const [ownPriorityDate, setPriorityDate] = useState("");
   // Nothing is written to the URL until it has been read. Without this the
   // writer below ran in the same commit as the reader, with the INITIAL state,
   // and replaced a shared ?category=EW3 link with EB2/India; StrictMode's
@@ -103,6 +95,7 @@ export function GreenCardLine({
   // Read ?category=&country=&pd= AFTER mount, so the page stays static: a
   // server read of searchParams would make it a render per visit.
   useEffect(() => {
+    if (linked) return;
     const q = new URLSearchParams(window.location.search);
     const c = q.get("category");
     if (c && (LINE_CATEGORIES as readonly string[]).includes(c) && !lockCategory) setCategory(c as LineCategory);
@@ -111,21 +104,28 @@ export function GreenCardLine({
     const pd = q.get("pd");
     if (pd && /^\d{4}-\d{2}-\d{2}$/.test(pd)) setPriorityDate(pd);
     setReady(true);
-  }, [lockCategory]);
+  }, [lockCategory, linked]);
 
   // Keep the URL shareable without a navigation.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || linked) return;
     const q = new URLSearchParams();
-    if (!lockCategory) q.set("category", category);
-    q.set("country", country);
-    if (priorityDate) q.set("pd", priorityDate);
+    if (!lockCategory) q.set("category", ownCategory);
+    q.set("country", ownCountry);
+    if (ownPriorityDate) q.set("pd", ownPriorityDate);
     window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}`);
-  }, [ready, category, country, priorityDate, lockCategory]);
+  }, [ready, ownCategory, ownCountry, ownPriorityDate, lockCategory, linked]);
+
+  // The shared selection can name a line this count doesn't cover (EB-1, EB-4, EB-5): it says so instead.
+  const sharedLine = linked && (LINE_CATEGORIES as readonly string[]).includes(linked.category) ? (linked.category as LineCategory) : null;
+  const category: LineCategory = linked ? (sharedLine ?? defaultCategory) : ownCategory;
+  const country = linked ? linked.country : ownCountry;
+  const priorityDate = linked ? linked.priorityDate : ownPriorityDate;
+  const uncounted = linked !== null && sharedLine === null;
 
   const result = useMemo(
-    () => (priorityDate ? estimateLine({ category, country, priorityDate }, snapshot) : null),
-    [category, country, priorityDate, snapshot],
+    () => (priorityDate && !uncounted ? estimateLine({ category, country, priorityDate }, snapshot) : null),
+    [category, country, priorityDate, snapshot, uncounted],
   );
 
   const paceCell = pace[`${category}|${country}`] ?? null;
@@ -148,6 +148,8 @@ export function GreenCardLine({
           <UsersThreeIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
           <h2 className="font-heading text-2xl font-bold leading-tight">Who&apos;s ahead of you?</h2>
         </div>{" "}
+        <PlaceSelectionNote className="mt-3" />{" "}
+        {linked ? null : (
         <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
           {lockCategory ? null : (
             // Three lines, one tap each, across the top so their names fit.
@@ -189,9 +191,20 @@ export function GreenCardLine({
             />
           </div>
         </div>
+        )}
       </div>
 
-      {!result ? (
+      {uncounted ? (
+        <div className="p-6 sm:p-8">
+          <p className="text-base leading-relaxed text-soft">
+            <KeepWhole>
+              {"This count covers EB-2, EB-3 and EB-3 Other Workers: the lines where USCIS publishes approved petitions " +
+                "waiting, petitions pending and I-485s, by country. The cutoffs and the I-485s pending on this page " +
+                "cover every line."}
+            </KeepWhole>
+          </p>
+        </div>
+      ) : !result ? (
         // BEFORE A DATE, THE ANSWER'S SHAPE: the count of people ahead, then
         // the line split into the three places they wait, hatched, with the
         // sentence that says what fills it in. Nothing in it is a figure.
@@ -241,7 +254,7 @@ export function GreenCardLine({
           lineLabel={lineLabel}
           category={category}
           reach={reach}
-          when={when}
+          when={linked ? null : when}
           priorityDate={priorityDate}
           showYears={showYears}
           check={check}

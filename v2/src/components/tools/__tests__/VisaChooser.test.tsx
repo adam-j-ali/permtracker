@@ -31,7 +31,7 @@ describe("VisaChooser", () => {
     render(<VisaChooser />);
     fireEvent.change(screen.getByLabelText("Country of chargeability"), { target: { value: "india" } });
     expect(screen.getByRole("link", { name: /This line in the bulletin/ })).toHaveAttribute("href", "/visa-bulletin/categories/eb3-india");
-    expect(screen.getByRole("link", { name: /People ahead in it/ })).toHaveAttribute("href", "/tools/green-card-line?category=EB3&country=india");
+    expect(screen.getByRole("link", { name: /People ahead in it/ })).toHaveAttribute("href", "/tools/i485-queue-position?category=EB3&country=india");
   });
 
   it("links the national interest waiver to how long it takes at USCIS, and only that category", () => {

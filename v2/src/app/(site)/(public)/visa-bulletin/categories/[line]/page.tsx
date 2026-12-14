@@ -51,6 +51,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
+import { placeInLineHref } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -370,7 +371,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           </p>{" "}
           {GREEN_CARD_LINE.has(category) ? (
             <Link
-              href={`/tools/green-card-line?category=${category}&country=${country}`}
+              href={placeInLineHref({ category, country })}
               // Wraps on a phone: on one line it ran 85px past a 320px screen (the phone sweep, Nov 29 2026).
               className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS, "mt-4")}
             >

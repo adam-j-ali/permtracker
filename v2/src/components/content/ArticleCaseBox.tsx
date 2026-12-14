@@ -33,7 +33,7 @@ export function ArticleCaseBox({ stage = "perm" }: { stage?: Stage }) {
           <TopLinks
             question="Waiting for your priority date?"
             links={[
-              { href: "/tools/priority-date-calculator", label: "Check your date against every bulletin" },
+              { href: "/tools/i485-queue-position", label: "Check your date against every bulletin" },
               { href: "/visa-bulletin#bulletin-alert", label: "Email me when my cutoff moves" },
             ]}
           />

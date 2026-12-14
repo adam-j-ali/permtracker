@@ -28,7 +28,7 @@
     { "question": "Is my priority date current?", "page": "/visa-bulletin" },
     { "question": "Can I get a green card without an employer, as a self-petition (EB-2 NIW or EB-1A)?", "page": "/self-petition" },
     { "question": "When will NVC schedule my interview after the DS-260?", "page": "/consular-posts#interview" },
-    { "question": "How many people are ahead of my priority date?", "page": "/tools/green-card-line" },
+    { "question": "How many people are ahead of my priority date?", "page": "/tools/i485-queue-position" },
     { "question": "How long does USCIS take with the I-140?", "page": "/uscis-processing-times" },
     { "question": "How long does an O-1 visa take?", "page": "/o1-visa-processing-time" },
     { "question": "How long does an NIW take?", "page": "/niw-processing-time" },

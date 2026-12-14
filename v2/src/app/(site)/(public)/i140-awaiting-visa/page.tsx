@@ -378,7 +378,7 @@ export default async function I140AwaitingVisaPage() {
             </Link>
           </li>{" "}
           <li>
-            <Link href="/tools/i485-queue-position" className="link">
+            <Link href="/tools/i485-queue-position#i485-ahead" className="link">
               <KeepWhole>{"The I-485 inventory ahead of a priority date"}</KeepWhole>
             </Link>
           </li>

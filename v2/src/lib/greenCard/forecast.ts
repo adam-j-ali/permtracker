@@ -25,6 +25,7 @@ import {
   type QueueDating,
 } from "@/lib/perm";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
+import { casePlaceHref } from "@/lib/placeInLine";
 import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
 import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
@@ -367,8 +368,6 @@ export function homeForecast(input: ForecastInput): Forecast {
   return { nowLine, next, places: placesFor(input, dol, run, nowId), lineCurrent };
 }
 
-const LINE_HREF = "/tools/green-card-line";
-
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */
 function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowId: CaseRoadStepId | null): HomePlace[] {
   const { main, road, corpus } = input;
@@ -415,7 +414,8 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
 /** The green card line: the people ahead of the case's priority date and when the bulletin should reach it. */
 function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const f = fieldsOf(input.main);
-  const place: HomePlace = { key: "line", title: "The green card line", ahead: null, lines: [], href: LINE_HREF };
+  // The place-in-line page, opened on the case's own line and date as far as the case holds them.
+  const place: HomePlace = { key: "line", title: "The green card line", ahead: null, lines: [], href: casePlaceHref(f) };
   const pd = casePriorityDate(f);
   const bl = bulletinLineOf(f);
   if (!pd) {

@@ -414,6 +414,27 @@ function paceMonths(cell: PaceBasis, pd: string, missAt: PlanFigures['missMonths
   return { months: orderedSpan({ low: r.months - miss, mid: r.months, high: r.months + miss }), gapDays: r.gapDays };
 }
 
+/** The days `m` months after `from`, the first day of the bulletin the cutoff's pace ends at. */
+function reachFrom(from: string, m: Span): DayRange {
+  return { low: plusDays(from, monthsToDays(m.low)), mid: plusDays(from, monthsToDays(m.mid)), high: plusDays(from, monthsToDays(m.high)) };
+}
+
+/**
+ * When a line's cutoff should reach `pd` at its past pace: the months (widened by how far off that pace has been at
+ * this distance past the cutoff, the bulletin backtest's miss) counted from `from`, the first day of the bulletin the
+ * pace ends at. Null when the cutoff isn't a date that moved (current, shut or stalled). The one rule for the planner's
+ * bulletin step and for every page that says when a priority date should come current.
+ */
+export function bulletinReach(
+  cell: PaceBasis,
+  pd: string,
+  from: string,
+  missAt: PlanFigures['missMonthsAt'],
+): { months: Span; gapDays: number; reach: DayRange } | null {
+  const m = paceMonths(cell, pd, missAt);
+  return m ? { ...m, reach: reachFrom(from, m.months) } : null;
+}
+
 /** Months to clear the people ahead at the line's yearly issuance. */
 function supplyMonths(supply: PlanFigures['supply']): Span | null {
   if (!supply || !(supply.perYear > 0)) return null;
@@ -633,8 +654,7 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
   const byPace = cell && pdMid && !current ? paceMonths(cell, pdMid, figures.missMonthsAt) : null;
   const bySupply = pdMid && !current ? supplyMonths(figures.supply) : null;
   const bulletinFrom = figures.bulletinMonth ? `${figures.bulletinMonth}-01` : today;
-  const reachIn = (m: Span | null): DayRange | null =>
-    m ? { low: plusDays(bulletinFrom, monthsToDays(m.low)), mid: plusDays(bulletinFrom, monthsToDays(m.mid)), high: plusDays(bulletinFrom, monthsToDays(m.high)) } : null;
+  const reachIn = (m: Span | null): DayRange | null => (m ? reachFrom(bulletinFrom, m) : null);
   const reachByPace = current ? null : reachIn(byPace?.months ?? null);
   const reachBySupply = current ? null : reachIn(bySupply);
   const reach: DayRange | null = current ? fixed(bulletinFrom) : method === 'supply' ? reachBySupply : reachByPace;

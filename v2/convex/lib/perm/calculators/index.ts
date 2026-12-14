@@ -147,6 +147,7 @@ export {
 } from './i140Queue';
 export {
   buildPlan,
+  bulletinReach,
   CONSULAR_INTERVIEW_DAYS_ASSUMED,
   CONSULAR_STAGE,
   I140_FILE_BY_DAYS,

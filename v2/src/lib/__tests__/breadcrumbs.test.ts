@@ -30,7 +30,7 @@ describe("breadcrumbTrail", () => {
     // A calculator nothing files under a step still has the calculators index above it.
     ["/tools/not-a-real-calculator", ["Home", "Where every step stands", "Calculators"]],
     // A calculator past PERM sits under After PERM alone, though its address is under /tools.
-    ["/tools/priority-date-calculator", ["Home", "USCIS and visas", "Priority date calculator"]],
+    ["/tools/i485-queue-position", ["Home", "USCIS and visas", "Your place in the green card line"]],
     // An article's own page renders the bar with its title (SiteBreadcrumbs pageName).
     ["/guides/what-emma-told-you", ["Home", "Guides"]],
     ["/privacy/", ["Home", "Privacy policy"]],

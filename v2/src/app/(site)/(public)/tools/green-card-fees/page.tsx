@@ -91,7 +91,7 @@ export default function GreenCardFeesPage() {
         reading={[
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "how long each of these stages takes" },
           { href: "/tools/i140-calculator", label: "I-140 queue", note: "what premium processing skips" },
-          { href: "/tools/i485-queue-position", label: "I-485 queue position", note: "the wait no fee shortens" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the wait no fee shortens" },
         ]}
       />
     </div>

@@ -18,7 +18,7 @@ describe("the box each data page ends with", () => {
       ["/tools/n400-early-filing", "receipt"],
       ["/opt-employers", "receipt"],
       ["/green-card-timelines", "receipt"],
-      ["/tools/green-card-line", "bulletin"],
+      ["/tools/i485-queue-position", "bulletin"],
       ["/tools/eb2-vs-eb3", "bulletin"],
       ["/consular-posts", "consulate"],
       ["/nvc-waiting-list", "consulate"],

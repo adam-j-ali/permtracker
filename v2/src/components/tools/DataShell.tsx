@@ -29,9 +29,9 @@ const OWN_LOOKUP: readonly RegExp[] = [
   /^\/today$/,
   /^\/perm-case-status/,
   /^\/uscis-case-status/,
-  // The bulletin's own pages and the priority date calculator carry the bulletin alert already.
+  // The bulletin's own pages and the place-in-line page carry the bulletin alert already.
   /^\/visa-bulletin/,
-  /^\/tools\/priority-date-calculator/,
+  /^\/tools\/i485-queue-position/,
   /^\/perm-case-alerts$/,
   /^\/case-search/,
   /^\/perm-employers\/(?!compare$|under-review$|browse$)[^/]+$/,

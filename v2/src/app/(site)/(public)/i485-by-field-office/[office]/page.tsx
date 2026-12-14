@@ -840,7 +840,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             </Link>
           </li>{" "}
           <li>
-            <Link href="/tools/i485-queue-position" className="link">
+            <Link href="/tools/i485-queue-position#i485-ahead" className="link">
               <KeepWhole>{"Your place in USCIS's I-485 inventory by priority date"}</KeepWhole>
             </Link>
           </li>{" "}

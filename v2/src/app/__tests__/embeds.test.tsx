@@ -51,7 +51,7 @@ describe("the embed registry", () => {
       expect(markers, `${pagePath} marks the section ${slug} shows`).toContain(slug);
       if (m) {
         // The usual embed frames the whole page and shows only its marked section.
-        expect(m[1]).toBe(def.href === "/visa-bulletin" ? "/tools/priority-date-calculator" : def.href.split("#")[0]);
+        expect(m[1]).toBe(def.href === "/visa-bulletin" ? "/tools/i485-queue-position" : def.href.split("#")[0]);
       } else {
         // A tool that became one section of a bigger page frames that section's own component instead, so the embed
         // stays light; the page must render the same component inside its marked section (the salary explorer, a

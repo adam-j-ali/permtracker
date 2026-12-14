@@ -13,6 +13,7 @@ import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { LINE_COUNTRIES, LINE_COUNTRY_LABEL, type LineResult, type LineSnapshot } from "@/lib/greenCardLine";
 import { compareLines, plausibleRange, type Fewer } from "@/lib/greenCardLineCompare";
 import type { CountryKey } from "@/lib/perm";
+import { placeInLineHref } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -174,7 +175,7 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
               <li>People who leave the line. Nobody publishes how many, so nobody is taken out.</li>{" "}
               <li>
                 Each count is worked out the same way as{" "}
-                <Link href="/tools/green-card-line" className="link">
+                <Link href="/tools/i485-queue-position#people-ahead" className="link">
                   the green card line
                 </Link>
                 , which shows the method and where each part comes from.
@@ -320,7 +321,7 @@ function LineCard({
   const fa = snapshot.latest?.finalAction[line]?.[country] ?? null;
   const dff = snapshot.latest?.datesForFiling[line]?.[country] ?? null;
   const month = snapshot.latest?.bulletinMonth;
-  const href = `/tools/green-card-line?category=${encodeURIComponent(line)}&country=${encodeURIComponent(country)}&pd=${encodeURIComponent(priorityDate)}`;
+  const href = placeInLineHref({ category: line, country, priorityDate });
   return (
     <section
       className={cn(

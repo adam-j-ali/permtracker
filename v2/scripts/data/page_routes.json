@@ -150,19 +150,16 @@
     "/tools/ead-extension",
     "/tools/eb2-vs-eb3",
     "/tools/green-card-fees",
-    "/tools/green-card-line",
     "/tools/green-card-timeline",
     "/tools/h1b-lottery-odds-calculator",
     "/tools/h1b-six-year-limit",
     "/tools/i140-calculator",
     "/tools/i140-trends",
-    "/tools/i485-queue-position",
     "/tools/i751-filing-window",
     "/tools/job-change-check",
     "/tools/n400-early-filing",
     "/tools/perm-deadline-calculator",
     "/tools/perm-timeline-calculator",
-    "/tools/priority-date-calculator",
     "/tools/priority-date-retention",
     "/tools/pwd-calculator",
     "/tools/pwd-validity",
@@ -243,6 +240,10 @@
     "/cases/shared/[linkId]": {
       "day": "2026-12-07",
       "reason": "Where does the case my lawyer keeps for me stand? A case another account shared with yours, read-only: its stage, DOL's live status, the road, the timeline and its numbers, with its alert and a way to leave. The case page is the owner's and edits; this one only reads."
+    },
+    "/tools/i485-queue-position": {
+      "day": "2026-12-13",
+      "reason": "Where am I in the green card line? A priority date against both visa bulletin charts and the chart USCIS takes I-485s by this month, current or how far behind, the people ahead in the whole line, the I-485s pending ahead and when the date should come current, with each part's working below. The priority date calculator and the green card line answered the same question and answer 308 here, each to its own part."
     }
   }
 }

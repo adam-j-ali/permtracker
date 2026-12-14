@@ -63,7 +63,7 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
   "Green card line": {
     lead: "The visa bulletin decides when a priority date can move to a green card. These show who's ahead of yours and how the cutoff has moved.",
     picture: CALCULATOR_SHOTS.line,
-    url: "permtracker.app/tools/green-card-line",
+    url: "permtracker.app/tools/i485-queue-position",
     caption: "Captured October 21, 2026, for a sample EB-2 India priority date of June 15, 2019.",
   },
   "I-485": {

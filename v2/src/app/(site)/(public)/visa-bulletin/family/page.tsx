@@ -192,10 +192,10 @@ export default async function FamilyBulletinPage() {
           </KeepWhole>
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
-          Each bulletin is read from the State Department&apos;s pages the day it appears. Employment history is
-          on{" "}
-          <Link href="/tools/priority-date-calculator" className="link">
-            the priority date calculator
+          Each bulletin is read from the State Department&apos;s pages the day it appears. The employment cutoffs,
+          month by month, are on{" "}
+          <Link href="/tools/i485-queue-position#bulletin" className="link">
+            your place in the green card line
           </Link>{" "}
           and the coming month&apos;s pattern on{" "}
           <Link href="/visa-bulletin" className="link">

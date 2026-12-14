@@ -239,7 +239,7 @@ export interface BulletinBoardSummary extends Omit<BulletinBoard, "finalAction" 
 
 /**
  * The board for a client component. Each cell's `states` holds every bulletin since 2005, and across both charts
- * that was 0.76 MB of /tools/priority-date-calculator's 1.61 MB (Nov 23 2026) for a drawing that reads none of it.
+ * that was 0.76 MB of the priority date page's 1.61 MB (Nov 23 2026; that page is now part of /tools/i485-queue-position) for a drawing that reads none of it.
  */
 export function boardSummary(board: BulletinBoard): BulletinBoardSummary {
   const slim = (cells: readonly BoardCell[]): BoardCellSummary[] =>

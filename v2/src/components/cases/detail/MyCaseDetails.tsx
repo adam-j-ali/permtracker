@@ -3,6 +3,7 @@
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { BulletinLineCard } from "./GreenCardTab";
+import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
 import { useRouter } from "next/navigation";
 import { useFillFromDol } from "@/lib/myCase/fillFromDol";
@@ -722,7 +723,7 @@ function RoadStep({
           // charts against it, the chart USCIS takes I-485s by this month, and the alert (the attorney side's own card).
           <div className="mt-3">
             <BulletinLineCard caseData={caseData as unknown as CaseDetailData} />{" "}
-            <Link href="/tools/green-card-line" className="link mt-2 inline-flex min-h-11 items-center gap-1 font-semibold">
+            <Link href={casePlaceHref(caseData as unknown as CaseDetailData)} className="link mt-2 inline-flex min-h-11 items-center gap-1 font-semibold">
               How many people are ahead of you <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
             </Link>
           </div>

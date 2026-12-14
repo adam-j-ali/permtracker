@@ -150,8 +150,8 @@ const UNGRADED: readonly { name: string; href: string; why: string }[] = [
     why: "USCIS's own posted time, and the day you can ask. The same sample's rechecks will show how often a decision came by then.",
   },
   {
-    name: "Your place in line",
-    href: "/tools/green-card-line",
+    name: "Your place in the green card line",
+    href: "/tools/i485-queue-position#people-ahead",
     why: "The people ahead of a priority date and the years at last year's pace. Each is graded only when that date becomes current, which can take years.",
   },
   {

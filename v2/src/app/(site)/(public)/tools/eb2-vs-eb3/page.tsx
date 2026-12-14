@@ -93,8 +93,8 @@ export default async function Eb2VsEb3Page() {
         currentHref={PATH}
         reading={[
           {
-            href: "/tools/green-card-line",
-            label: "The green card line",
+            href: "/tools/i485-queue-position#people-ahead",
+            label: "Your place in the green card line",
             note: "One line at a time, with where the people ahead sit by priority date.",
           },
           {

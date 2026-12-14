@@ -364,6 +364,7 @@ export {
   PWD_DAY_MAX_AGE_DAYS,
   estimateI140Queue,
   buildPlan,
+  bulletinReach,
   CONSULAR_INTERVIEW_DAYS_ASSUMED,
   CONSULAR_STAGE,
   I140_FILE_BY_DAYS,

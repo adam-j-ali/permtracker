@@ -421,7 +421,7 @@ export default async function BulletinMonthPage({
             {bulletinMonthLabel(nextMonth)} <ArrowRightIcon className="size-4" aria-hidden="true" />
           </Link>
         ) : null}{" "}
-        <Link href="/tools/priority-date-calculator" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <Link href="/tools/i485-queue-position" className={buttonVariants({ variant: "outline", size: "lg" })}>
           Is my priority date current?
         </Link>
       </nav>{" "}
@@ -441,8 +441,7 @@ export default async function BulletinMonthPage({
         currentHref={`/visa-bulletin/${month}`}
         reading={[
           { href: "/visa-bulletin", label: "What the next bulletin usually does", note: "every earlier same-month bulletin, and the inventory ahead of each cutoff" },
-          { href: "/tools/i485-queue-position", label: "I-485 queue position", note: "the whole inventory ahead of your own priority date" },
-          { href: "/tools/priority-date-calculator", label: "Priority dates, every bulletin since 2014", note: "the month-by-month cutoff history behind this table" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the month-by-month cutoff history behind this table, and the whole inventory ahead of your own priority date" },
         ]}
       />
     </div>

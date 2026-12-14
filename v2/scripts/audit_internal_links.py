@@ -44,7 +44,7 @@ from lib_audit import audit_headers, audit_urlopen  # noqa: E402
 TOPICS: dict[str, set[str]] = {
     "processing time": {"/perm-queue#wait", "/perm-queue"},
     "processing times": {"/perm-queue#wait", "/perm-queue"},
-    "visa bulletin": {"/tools/priority-date-calculator", "/guides/how-the-visa-bulletin-works", "/visa-bulletin", "/visa-bulletin/family"},
+    "visa bulletin": {"/tools/i485-queue-position", "/guides/how-the-visa-bulletin-works", "/visa-bulletin", "/visa-bulletin/family"},
     "prevailing wage request": {"/pwd-cases", "/tools/pwd-calculator"},
     # The decisions page's day browser is the one list of each wage request DOL moved on a day (the wage board counts
     # them); a link to it names the program in its address (?program=pwd), which opens the list on wage requests.

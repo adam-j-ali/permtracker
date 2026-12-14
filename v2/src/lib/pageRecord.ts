@@ -318,14 +318,6 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     about: "PWD queue position and expiration under the OEWS wage-year rule.",
   },
   {
-    path: "/tools/priority-date-calculator",
-    sitemap: 36,
-    card: "priority-date-calculator",
-    llms: "data",
-    about:
-      "Whether a priority date is current, and which way the cutoff has been moving across stored visa bulletins. Cutoffs move backwards as well as forwards.",
-  },
-  {
     path: "/tools/i140-calculator",
     sitemap: 12,
     card: "i140-calculator",
@@ -706,18 +698,10 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   {
     path: "/tools/i485-queue-position",
     sitemap: 13,
-    card: "i485-queue-position",
-    llms: "data",
-    about:
-      "Where an adjustment-of-status filing sits against USCIS's published pending inventory, by category and country of chargeability.",
-  },
-  {
-    path: "/tools/green-card-line",
-    sitemap: 14,
     card: "green-card-line",
     llms: "data",
     about:
-      "Everyone ahead of a priority date in EB-2, EB-3 and EB-3 Other Workers by country: approved I-140s waiting (USCIS's count, spread by the measured PERM time), pending I-140s, and current I-485s, with families counted from DHS and years at State's FY2024 Table V pace. A range, checked against USCIS's I-485 counts where both exist.",
+      "A priority date against both visa bulletin charts and the chart USCIS takes I-485s by this month, with which way each cutoff has moved across every stored bulletin (backwards too); everyone ahead of it in EB-2, EB-3 and EB-3 Other Workers by country (approved I-140s waiting, spread by the measured PERM time, pending I-140s and current I-485s, families counted from DHS, years at State's Table V pace); the I-485s USCIS had pending ahead of it, as a range where USCIS withholds small counts; and when the date should come current at the cutoff's past pace. Every line's newest cutoffs on one board.",
   },
   {
     path: "/tools/eb2-vs-eb3",

@@ -47,7 +47,7 @@ export const CALCULATOR_SHOTS: Record<CalculatorShot, { shots: WindowShots; alt:
       light: { src: "/images/calculators/i485-light.webp", width: 1800, height: 1724 },
       dark: { src: "/images/calculators/i485-dark.webp", width: 1800, height: 1724 },
     },
-    alt: "The I-485 queue position calculator for an India EB-2 priority date of January 2013: at least 418 and at most 877 employment-based adjustment applications pending ahead of it, from USCIS's inventory of October 5, 2026.",
+    alt: "The I-485s pending ahead of an India EB-2 priority date of January 2013, as the place-in-line page showed them: at least 418 and at most 877 employment-based adjustment applications pending ahead of it, from USCIS's inventory of October 5, 2026.",
     captured: "2026-11-25",
   },
   "line": {

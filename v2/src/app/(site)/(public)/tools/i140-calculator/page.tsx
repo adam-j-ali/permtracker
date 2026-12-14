@@ -168,7 +168,7 @@ export default async function I140CalculatorPage() {
                 {"If the bulletin reaches the date before a regular I-140 would be decided, premium can be the " +
                   "difference between filing the green card application this month or later."}
               </KeepWhole>{" "}
-              <Link href="/tools/priority-date-calculator" className="link">
+              <Link href="/tools/i485-queue-position" className="link">
                 Is it current?
               </Link>
             </p>

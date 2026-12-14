@@ -28,7 +28,7 @@ describe("the After PERM hub", () => {
     expect(hubFor("/i485-by-field-office/tampa")).toEqual(AFTER_PERM);
     expect(hubFor("/uscis-case-status")).toEqual(AFTER_PERM);
     expect(hubFor("/uscis-receipt-blocks/IOE0000")).toEqual(AFTER_PERM);
-    expect(hubFor("/tools/priority-date-calculator")).toEqual(AFTER_PERM);
+    expect(hubFor("/tools/i485-queue-position")).toEqual(AFTER_PERM);
     expect(hubFor("/pwd-cases").href).toBe("/today");
     expect(hubFor("/perm-queue/2026-04").href).toBe("/today");
   });

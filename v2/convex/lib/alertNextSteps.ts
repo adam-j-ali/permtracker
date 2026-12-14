@@ -102,10 +102,10 @@ export const NEXT_PATHS = {
   queueAlert: "/tools/perm-timeline-calculator#queue-alert",
   certifiedGuide: "/guides/perm-certified-what-next",
   waitingGuide: "/guides/waiting-on-your-green-card",
-  greenCardLine: "/tools/green-card-line",
+  greenCardLine: "/tools/i485-queue-position#people-ahead",
   planner: "/tools/green-card-timeline",
   i140Wait: "/tools/i140-calculator",
-  priorityDates: "/tools/priority-date-calculator",
+  priorityDates: "/tools/i485-queue-position#bulletin",
   uscisTimes: "/uscis-processing-times",
   i129Times: "/uscis-processing-times/i-129",
   uscisLookup: "/uscis-case-status",
@@ -148,7 +148,7 @@ export const NEXT_LINKS = {
   },
   priorityDates: {
     href: at(NEXT_PATHS.priorityDates),
-    text: "Priority date calculator: your date against every bulletin",
+    text: "Your place in the green card line: your date against every bulletin",
   },
   rfeDeadline: {
     href: at(NEXT_PATHS.rfeDeadline),
@@ -294,7 +294,7 @@ function permCertified(input: NextStepInput): NextSteps {
     ],
     links: [
       { href: at(NEXT_PATHS.certifiedGuide), text: "What happens after a PERM is certified, step by step" },
-      { href: at(NEXT_PATHS.greenCardLine), text: "Your place in line: everyone ahead of your priority date" },
+      { href: at(NEXT_PATHS.greenCardLine), text: "Your place in the green card line: everyone ahead of your priority date" },
       { href: at(NEXT_PATHS.shareTimeline), text: "Add your dates to the green card timelines as your case moves" },
     ],
   };

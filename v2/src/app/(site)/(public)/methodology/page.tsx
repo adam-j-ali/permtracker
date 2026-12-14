@@ -184,13 +184,13 @@ const TRACE: {
   },
   {
     figure: "Applications ahead of a priority date",
-    where: { href: "/tools/i485-queue-position", label: "I-485 queue position" },
+    where: { href: "/tools/i485-queue-position#i485-ahead", label: "Your place in the green card line" },
     how: "USCIS suppresses its smallest counts, so a total built from published cells has a known floor and an unknown remainder. So the answer is a range, from a floor to a ceiling.",
     population: "USCIS's published employment-based adjustment inventory.",
   },
   {
     figure: "Visa bulletin cutoff history",
-    where: { href: "/tools/priority-date-calculator", label: "Priority dates" },
+    where: { href: "/tools/i485-queue-position#bulletin", label: "Your place in the green card line" },
     how: "Parsed from the published charts. A cell reading C means the category was open to every priority date. U means it was shut to all of them. Those are opposites, so they're drawn as two different states.",
     population: "Both charts, employment and family, as the State Department published them, read from its own pages each month as a bulletin appears. Months before the direct read came from the Internet Archive's copies of the same pages.",
   },

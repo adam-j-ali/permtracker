@@ -53,6 +53,8 @@ import { MONTH_NAMES } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { I485ReleaseChange } from "@/components/tools/I485ReleaseChange";
 import { lineChange, type I485ChangeTable } from "@/lib/i485/change";
+import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
+import { PLACE_IN_LINE_PATH, PLACE_SECTION, countryKeyOf, i485LineOf } from "@/lib/placeInLine";
 
 export interface I485QueuePositionProps {
   /** How the past-pace arithmetic held on past bulletins (scripts/backtest_bulletin.py). */
@@ -114,15 +116,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS);
 
-/** I-485 inventory country names to the visa bulletin's column keys. */
-const BULLETIN_COUNTRY: Record<string, string> = {
-  China: "china",
-  India: "india",
-  Mexico: "mexico",
-  Philippines: "philippines",
-  "Rest of the World": "worldwide",
-};
-
 /**
  * The years the form offers, deliberately WIDER than any one category's
  * published span.
@@ -180,6 +173,10 @@ export function I485QueuePosition({
   const monthId = useId();
   const router = useRouter();
   const params = useUrlSearchParams();
+  // On the place-in-line page the line and the date are asked once, at the top, and the URL is that page's to keep.
+  const linked = usePlaceInLine();
+  const shared = linked ? i485LineOf(linked.category, linked.country) : null;
+  const sharedDate = linked && /^\d{4}-\d{2}-\d{2}$/.test(linked.priorityDate) ? linked.priorityDate : null;
 
   // A priority date cannot be later than the release that is answering about
   // it, so the last offerable month is the release's own. Without this the
@@ -199,16 +196,20 @@ export function I485QueuePosition({
   // in: PERM filers are overwhelmingly EB-2 and EB-3, and India is the backlog
   // they arrive asking about. 2013 sits inside its published span, so the tool
   // opens on a real answer rather than on its own out-of-range state.
-  const [country, setCountry] = useState(
+  const [ownCountry, setCountry] = useState(
     () =>
       params.get("country") ||
       options.find((o) => o.country === "India")?.country ||
       options[0]?.country ||
       "",
   );
-  const [category, setCategory] = useState(() => params.get("category") || "EB2");
-  const [year, setYear] = useState(() => Number(params.get("year")) || 2013);
-  const [month, setMonth] = useState(() => Number(params.get("month")) || 1);
+  const [ownCategory, setCategory] = useState(() => params.get("category") || "EB2");
+  const [ownYear, setYear] = useState(() => Number(params.get("year")) || 2013);
+  const [ownMonth, setMonth] = useState(() => Number(params.get("month")) || 1);
+  const country = shared ? shared.country : ownCountry;
+  const category = shared ? shared.category : ownCategory;
+  const year = sharedDate ? Number(sharedDate.slice(0, 4)) : ownYear;
+  const month = sharedDate ? Number(sharedDate.slice(5, 7)) : ownMonth;
 
   const categories = useMemo(
     () => sortCategories(options.find((o) => o.country === country)?.categories ?? []),
@@ -222,11 +223,15 @@ export function I485QueuePosition({
   // fallback is now the lowest preference number rather than whichever code
   // sorted first alphabetically.
   const activeCategory = categories.includes(category) ? category : (categories[0] ?? "");
+  // The shared selection never falls back to another line: a line USCIS doesn't publish for a country is said so.
+  const unpublished = linked !== null && !categories.includes(category);
+  const awaitingDate = linked !== null && sharedDate === null;
 
   // The whole selection lives in the URL, so a position can be bookmarked,
   // filed in a case note, or sent to a client. An attorney checking five
   // clients could not do any of that before.
   useEffect(() => {
+    if (linked) return;
     const next = new URLSearchParams(Array.from(params.entries()));
     next.set("country", country);
     next.set("category", activeCategory);
@@ -235,7 +240,7 @@ export function I485QueuePosition({
     if (next.toString() !== params.toString()) {
       router.replace(`?${next.toString()}`, { scroll: false });
     }
-  }, [country, activeCategory, year, month, params, router]);
+  }, [country, activeCategory, year, month, params, router, linked]);
 
   const clampedMonth = year === lastYear ? Math.min(month, lastMonth) : month;
 
@@ -260,7 +265,7 @@ export function I485QueuePosition({
 
   /** The Dates for Filing cutoff for this pair, when the bulletin carries one. */
   const filing = useMemo(() => {
-    const key = BULLETIN_COUNTRY[country];
+    const key = countryKeyOf(country);
     const cell = key ? filingChart?.[activeCategory]?.[key] : undefined;
     if (!cell) return null;
     const trimmed = cell.trim().toUpperCase();
@@ -282,6 +287,20 @@ export function I485QueuePosition({
     if (next.year !== undefined) setYear(next.year);
     if (next.month !== undefined) setMonth(next.month);
   }, []);
+
+  if (unpublished || (linked && !position)) {
+    return (
+      <div className={cn("object p-6 sm:p-8", className)}>
+        <h2 className="font-heading text-2xl font-bold leading-tight">
+          <KeepWhole>{"I-485s pending ahead of you"}</KeepWhole>
+        </h2>{" "}
+        <PlaceSelectionNote className="mt-3" />{" "}
+        <p className="mt-3 text-base leading-relaxed text-soft">
+          {`USCIS's pending inventory${asOfLabel ? ` of ${asOfLabel}` : ""} carries no applications in this line for this country, so there's nothing to count ahead of a date.`}
+        </p>
+      </div>
+    );
+  }
 
   if (!position) {
     // The deploy-skew window: a frontend live before its data, or a release
@@ -327,7 +346,7 @@ export function I485QueuePosition({
         <div className="flex items-center gap-3">
           <UsersIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
           <h2 className="font-heading text-2xl font-bold leading-tight">
-            How many are ahead of you?
+            <KeepWhole>{"I-485s pending ahead of you"}</KeepWhole>
           </h2>
         </div>{" "}
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
@@ -335,7 +354,9 @@ export function I485QueuePosition({
           priority date earlier than yours
           {asOfLabel ? `, as of ${asOfLabel}` : ""}.
         </p>{" "}
+        <PlaceSelectionNote className="mt-2" />{" "}
 
+        {linked ? null : (
         <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Label htmlFor={countryId} className="text-sm font-bold">
@@ -406,9 +427,24 @@ export function I485QueuePosition({
             </select>
           </div>
         </div>
+        )}
       </div>
 
-      {position.beyondPublished ? (
+      {awaitingDate ? (
+        // The whole line stands on its own; the place in it waits for the date asked at the top.
+        <div className="border-b-2 border-border p-6 sm:p-8">
+          <p className={EYEBROW_CLASS}>{`${country}, ${label(activeCategory)}`}</p>{" "}
+          <p className="mt-2 font-heading text-3xl font-bold leading-none tabular-nums">
+            {position.categorySuppressedCells > 0
+              ? `${position.categoryLow.toLocaleString("en-US")} to ${position.categoryHigh.toLocaleString("en-US")}`
+              : position.categoryLow.toLocaleString("en-US")}
+          </p>{" "}
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            {label(activeCategory)} applications pending for {country}, at every priority date USCIS publishes,{" "}
+            {coverageLabel}. Add your priority date at the top and this counts the ones ahead of it and behind it.
+          </p>
+        </div>
+      ) : position.beyondPublished ? (
         /*
          * The out-of-range answer REPLACES the figures rather than warning
          * above them. There is no number being withheld: USCIS publishes no
@@ -433,7 +469,7 @@ export function I485QueuePosition({
               {formatAsOf(filing.iso)}
               {filingChartMonth ? ` in the ${formatMonth(filingChartMonth)} bulletin` : ""}<KeepWhole>{", and an I-485 can only be filed once that chart reaches your priority date. So nobody at your date has filed one, which is why USCIS publishes no inventory for it."}</KeepWhole>{" "}
               <a
-                href="/tools/priority-date-calculator"
+                href={linked ? `#${PLACE_SECTION.bulletin}` : `${PLACE_IN_LINE_PATH}#${PLACE_SECTION.bulletin}`}
                 className="link"
               >
                 Track that cutoff

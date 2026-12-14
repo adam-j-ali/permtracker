@@ -67,7 +67,7 @@
   },
   "calculators/line": {
     "capture": {
-      "url": "/tools/green-card-line",
+      "url": "/tools/i485-queue-position",
       "clip": "fromm:Your place in the green card line",
       "maxHeight": 1150,
       "fill": [

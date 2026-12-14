@@ -150,7 +150,7 @@ describe("Your green card, dated", () => {
     expect(within(dol).getByRole("link", { name: "Your case's estimate, in full" })).toHaveAttribute("href", "/cases/sample-perm");
     const line = within(place).getByRole("heading", { name: "The green card line, EB-2 India" }).closest("article")!;
     expect(within(line).getByText("41,000 to 58,000")).toBeInTheDocument();
-    expect(within(line).getByRole("link", { name: "The green card line, in full" })).toHaveAttribute("href", "/tools/green-card-line");
+    expect(within(line).getByRole("link", { name: "The green card line, in full" })).toHaveAttribute("href", "/tools/i485-queue-position");
   });
 
   it("says what to add when a line can't place the person, with no figure", () => {

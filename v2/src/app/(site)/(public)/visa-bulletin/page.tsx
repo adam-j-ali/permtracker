@@ -336,8 +336,7 @@ export default async function VisaBulletinPage() {
       {/* Where the reader's own date stands, as two ways in right after the answer. */}
       <nav aria-label="Your priority date" className="mt-5 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {[
-          { href: "/tools/priority-date-calculator", name: "Is your date current?", note: "Your priority date against this bulletin and every one before it." },
-          { href: "/tools/green-card-line", name: "Who's ahead of your date", note: "Everyone in your line with an earlier priority date, from USCIS's counts." },
+          { href: "/tools/i485-queue-position", name: "Your place in the green card line", note: "Your priority date against this bulletin and every one before it, and everyone in your line ahead of it." },
         ].map((l) => (
           <Link key={l.href} href={l.href} className="object group flex min-h-11 items-start justify-between gap-3 p-4 hover:bg-tint">
             <span className="min-w-0">
@@ -451,9 +450,8 @@ export default async function VisaBulletinPage() {
 
       <MoreText gist={"Bulletins are the State Department's. The line ahead is USCIS's monthly inventory."} className="mt-6">
         <p className="text-sm text-muted-foreground">
-          Bulletin figures are the State Department&apos;s, one row per published bulletin since {monthLabel(series[0]!.bulletinMonth)}<KeepWhole>{". Inventory figures are USCIS's monthly pending I-485 counts. Every month-by-month cutoff, both charts, is on the"}</KeepWhole>{" "}
-          <Link href="/tools/priority-date-calculator" className="link">priority date page</Link>, and the queue ahead of your own date on the{" "}
-          <Link href="/tools/i485-queue-position" className="link"><KeepWhole>{"I-485 queue position tool"}</KeepWhole></Link>.
+          Bulletin figures are the State Department&apos;s, one row per published bulletin since {monthLabel(series[0]!.bulletinMonth)}<KeepWhole>{". Inventory figures are USCIS's monthly pending I-485 counts. Every month-by-month cutoff, both charts, and the queue ahead of your own date are on"}</KeepWhole>{" "}
+          <Link href="/tools/i485-queue-position" className="link">your place in the green card line</Link>.
         </p>
       </MoreText>
 
@@ -564,9 +562,8 @@ export default async function VisaBulletinPage() {
         currentHref="/visa-bulletin"
         reading={[
           { href: `/visa-bulletin/${last.bulletinMonth}`, label: `The ${monthLabel(last.bulletinMonth)} bulletin, every cutoff`, note: "both charts, all nine categories, five countries, and what each cell did since the month before" },
-          { href: "/tools/priority-date-calculator", label: "Priority dates, every bulletin since 2014", note: "the month-by-month cutoffs both tables above are summarised from" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the month-by-month cutoffs both tables above are summarised from, and the whole inventory ahead of your own priority date" },
           { href: "/visa-bulletin/family", label: "Family-sponsored cutoffs", note: "F1 to F4 by country, how far each moved, month by month" },
-          { href: "/tools/i485-queue-position", label: "I-485 queue position", note: "the whole inventory ahead of your own priority date" },
           { href: pdHref(), label: "People with your priority date", note: "how many who share your date reported filing the I-485, a work permit, an interview and a green card" },
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "the whole road from PERM to adjustment, with the wait at each stage" },
         ]}

@@ -9,7 +9,6 @@
  */
 export const I485_PAGES = [
   "/tools/i485-queue-position",
-  "/tools/green-card-line",
   "/tools/eb2-vs-eb3",
   "/visa-bulletin",
   // The queue position embed other sites carry.

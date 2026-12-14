@@ -78,8 +78,6 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
   // The green card line
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },
-  "/tools/priority-date-calculator": { exempt: "a date against the bulletin's cutoffs" },
-  "/tools/green-card-line": { groups: ["i485"], reported: true },
   "/tools/eb2-vs-eb3": { groups: ["i485"], reported: true },
   "/i485-by-field-office": { groups: ["i485"], reported: true },
   "/uscis-processing-times/i-485": { exempt: "shows USCIS's figures and the steps people reported for the form itself" },

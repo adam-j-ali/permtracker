@@ -74,7 +74,7 @@ export const PERM_WAITING: GreenCardHomeData = {
         "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
         "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
       ],
-      href: "/tools/green-card-line",
+      href: "/tools/i485-queue-position",
     },
   ],
   peers: {
@@ -91,7 +91,7 @@ export const PERM_WAITING: GreenCardHomeData = {
   },
   next: [
     { label: "I-140", window: "April to August 2027", note: "USCIS's medians and its 80% figure" },
-    { label: "Green card line", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/green-card-line" },
+    { label: "Green card line", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/i485-queue-position" },
     { label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's employment-based medians, the last four quarters" },
   ],
   doNow: null,
@@ -166,11 +166,11 @@ export const I140_REGULAR: GreenCardHomeData = {
       title: "The green card line",
       ahead: null,
       lines: ["Add your country of birth to the case, and this shows your place in the green card line."],
-      href: "/tools/green-card-line",
+      href: "/tools/i485-queue-position",
     },
   ],
   next: [
-    { label: "Green card line", window: null, note: "Add your country of birth to the case to date this step.", href: "/tools/green-card-line" },
+    { label: "Green card line", window: null, note: "Add your country of birth to the case to date this step.", href: "/tools/i485-queue-position" },
     { label: "I-485 or consulate", window: null, note: "Add your country of birth to the case to date this step." },
   ],
   doNow: null,

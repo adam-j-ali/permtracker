@@ -43,7 +43,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     aka: ["I-485", "AOS"],
     definition:
       "Becoming a permanent resident from inside the United States on Form I-485, once a visa number is available for the priority date. The alternative is consular processing abroad. USCIS's pending inventory of employment-based I-485s is published monthly by category and country.",
-    see: [{ label: "I-485 queue position", href: "/tools/i485-queue-position" }],
+    see: [{ label: "Your place in the green card line", href: "/tools/i485-queue-position#i485-ahead" }],
   },
   {
     term: "Advance parole",
@@ -116,7 +116,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     aka: ["cross-chargeability"],
     definition:
       "The country a visa number is counted against, normally the applicant's country of birth. Citizenship doesn't decide it. A spouse's country of birth can be used instead (cross-chargeability), which is how a family can move from an oversubscribed country's cutoff to the worldwide one.",
-    see: [{ label: "Priority date calculator", href: "/tools/priority-date-calculator" }],
+    see: [{ label: "Your place in the green card line", href: "/tools/i485-queue-position" }],
   },
   {
     term: "Consular processing",
@@ -138,7 +138,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     aka: ["final action date", "date for filing"],
     definition:
       "The visa bulletin's line: a priority date earlier than it may proceed, and one on or after it waits. The final action date governs approvals. Dates for filing, when USCIS says to use that chart, govern when an I-485 may be filed.",
-    see: [{ label: "Priority date history", href: "/tools/priority-date-calculator" }],
+    see: [{ label: "Priority date history", href: "/tools/i485-queue-position#bulletin" }],
   },
   {
     term: "Denied",
@@ -469,7 +469,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "retrogression",
     definition:
       "A cutoff date moving backwards from one visa bulletin to the next, so a priority date that was current stops being current. It happens when demand at the earlier dates exceeds the numbers left in the year. It's visible in the cutoff history.",
-    see: [{ label: "Priority date history", href: "/tools/priority-date-calculator" }],
+    see: [{ label: "Priority date history", href: "/tools/i485-queue-position#bulletin" }],
   },
   {
     term: "Schedule A",

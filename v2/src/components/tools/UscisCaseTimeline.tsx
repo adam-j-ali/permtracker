@@ -231,7 +231,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
         <p className="max-w-3xl border-l-[6px] border-l-data-warn pl-4 text-base leading-relaxed">
           <b className="font-bold">One thing the dates above can&apos;t see: your priority date.</b> USCIS can approve this application
           only while a visa number is available for it. The{" "}
-          <Link href="/tools/priority-date-calculator" className="link">priority date calculator</Link>{" "}
+          <Link href="/tools/i485-queue-position" className="link">place-in-line page</Link>{" "}
           checks yours against this month&apos;s visa bulletin.
         </p>
       ) : null}{" "}

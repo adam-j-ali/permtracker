@@ -342,25 +342,10 @@
   ]
  },
  {
-  "slug": "i485-queue-position",
-  "path": "/tools/i485-queue-position",
-  "title": "I-485 queue position",
-  "label": "How many applicants are ahead of your priority date, from USCIS's inventory.",
-  "shot": "i485-queue-position.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1004
-  ],
-  "from": "The whole pending inventory",
-  "mask": "figures"
- },
- {
   "slug": "green-card-line",
-  "path": "/tools/green-card-line?category=EB2&country=india&pd=2014-06-15",
+  "path": "/tools/i485-queue-position?category=EB2&country=india&pd=2014-06-15",
   "title": "Your place in the green card line",
-  "label": "Everyone ahead of a priority date in EB-2 and EB-3, by country, as a range.",
+  "label": "A priority date against both bulletin charts, and the people and I-485s ahead of it.",
   "shot": "green-card-line.png",
   "crop": [
    0,
@@ -368,7 +353,7 @@
    2200,
    1496
   ],
-  "from": "Who is ahead of you?",
+  "from": "Your place in the green card line",
   "viewport": 1440,
   "maxWidth": 1100,
   "mask": "figures"
@@ -766,20 +751,6 @@
   "fromEl": "main ul:has(> li > a[href$=\"/browse/a\"])",
   "viewport": 1440,
   "maxWidth": 1100
- },
- {
-  "slug": "priority-date-calculator",
-  "path": "/tools/priority-date-calculator",
-  "title": "Is your priority date current?",
-  "label": "Your date against this month's cutoffs, and how the line has moved.",
-  "shot": "priority-date-calculator.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1158
-  ],
-  "from": "How the cutoff has moved"
  },
  {
   "slug": "job-change-check",
