@@ -82,6 +82,7 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
       suggestText={(p) => p.name}
       searchPlaceholder="Manila, Mumbai, Ciudad Juárez…"
       initialSort="employmentIssued"
+      address=""
       caption="Every consulate: the month NVC is scheduling in each category, and the immigrant visas it issued"
       noun="consulates"
       csv={csv}

@@ -65,6 +65,7 @@ export function OfficeTable({ rows }: { rows: OfficeRow[] }) {
       suggestText={(r) => r.office}
       searchPlaceholder="Office, state or code"
       initialSort="pending"
+      address=""
       caption="Every USCIS field office and service center, employment-based I-485 counts for the quarter"
       noun="offices"
       facets={OFFICE_FACETS}

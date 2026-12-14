@@ -110,6 +110,7 @@ export function StageExitBrowser({ slug, status, seed, totalCount, asOf }: Stage
       suggestText={(r) => r.employer ?? r.caseNumber}
       searchPlaceholder="Search by case number, employer or job title"
       initialSort="left"
+      address="exits"
       caption={`Every PERM case that left ${status.toLowerCase()} since August 30, 2026, from DOL's live record${asOf ? ` as of ${asOf}` : ""}`}
       noun="cases"
       facets={FACETS}

@@ -25,6 +25,7 @@ import { wilsonInterval } from "@convex/lib/wilson";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { formatInt } from "@/lib/format";
+import { compareNullsLast } from "@/lib/tableSort";
 
 import { BaselineMultiple } from "./Insight";
 import { DataView, ScopeSelect } from "./DataView";
@@ -159,16 +160,10 @@ export function RateTable({
   const [desc, setDesc] = useState(true);
 
   const sorted = useMemo(() => {
-    const out = [...rows];
-    out.sort((a, b) => {
-      let cmp: number;
-      if (sortKey === "label") cmp = a.label.localeCompare(b.label);
-      else if (sortKey === "decided") cmp = a.decided - b.decided;
-      else if (sortKey === "denied") cmp = (a.denied ?? 0) - (b.denied ?? 0);
-      else cmp = a.rate - b.rate;
-      return desc ? -cmp : cmp;
-    });
-    return out;
+    // A group whose denials aren't published sorts last either way, never as zero denials.
+    const value = (r: RateRow): string | number | null =>
+      sortKey === "label" ? r.label : sortKey === "decided" ? r.decided : sortKey === "denied" ? (r.denied ?? null) : r.rate;
+    return [...rows].sort((a, b) => compareNullsLast(value(a), value(b), desc ? -1 : 1));
   }, [rows, sortKey, desc]);
 
   if (rows.length === 0) return null;
@@ -316,6 +311,7 @@ export function RankedRateViews({
   facetLabel,
   defaultFloor = DEFAULT_RATE_FLOOR,
   pageSize = 50,
+  address,
 }: {
   label: string;
   rows: RateRow[];
@@ -327,6 +323,8 @@ export function RankedRateViews({
   searchPlaceholder: string;
   csvFilename: string;
   chartLimit?: number;
+  /** The word this table's view goes under in the address, one a table on the page (FilterableStatTable's `address`). */
+  address?: string;
   /** When set, `row.group` becomes a facet with this label. */
   facetLabel?: string;
   defaultFloor?: number;
@@ -525,6 +523,7 @@ export function RankedRateViews({
           suggestText={(r) => r.label}
           searchPlaceholder={searchPlaceholder}
           initialSort="rate"
+          address={address}
           caption={`${unitLabel} denial rates with their decided-case counts and 95% ranges`}
           noun={noun}
           pageSize={pageSize}

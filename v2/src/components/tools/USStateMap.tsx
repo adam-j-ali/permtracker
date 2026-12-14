@@ -679,6 +679,7 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
       suggestText={(s) => s.name}
       searchPlaceholder="California, TX, Midwest…"
       initialSort="total"
+      address="states"
       caption="Every state and territory with PERM filings, certifications, denials, withdrawals, approval rate, median days and median offered wage"
       noun="states and territories"
       // Every state and territory in one page, so all of them are in the

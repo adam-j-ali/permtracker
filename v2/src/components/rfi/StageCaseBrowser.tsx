@@ -121,6 +121,7 @@ export function StageCaseBrowser({ slug, status, seed, totalCount, asOf }: Stage
       suggestText={(r) => r.employer ?? r.caseNumber}
       searchPlaceholder="Search by case number, employer or job title"
       initialSort="days"
+      address="cases"
       caption={`Every PERM case at ${status.toLowerCase()}, from DOL's live record${asOf ? ` as of ${asOf}` : ""}`}
       noun="cases"
       facets={FACETS}

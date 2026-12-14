@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { DidYouMean, nameSuggestionChips, useNameSuggestions } from "@/components/search/DidYouMean";
@@ -15,7 +15,8 @@ import { compareNullsLast } from "@/lib/tableSort";
 import { toCsv, type CsvSpec } from "@/lib/lists/csv";
 import { downloadListCsv, fetchListSlice, type ListSlice, type ListSliceAsk } from "@/lib/lists/fetchListSlice";
 import { CSV_ROW_CAP, csvCapNote, csvFilename } from "@/lib/lists/serverList";
-import { NARROW_HIDDEN, Pagination, useNarrowScreen } from "@/components/ui/pagination";
+import { isOpeningView, readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
+import { NARROW_HIDDEN, Pagination, useNarrowScreen, useQueryString, writeQuery } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { SortMark } from "@/components/ui/sort-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -159,6 +160,12 @@ export interface FilterableStatTableProps<T> {
    * A table showing four or five columns on a phone keeps the floor and scrolls; say `false` to force that.
    */
   fitPhone?: boolean;
+  /**
+   * Keep the reader's view in the address: the sort and its direction, each filter, the page, the rows a page and the
+   * search (src/lib/lists/tableAddress.ts), so a reload, a shared link and Back keep it. "" for a page's one table, a
+   * word for each table when a page holds two, so neither reads the other's. Left out, the view lives in the table.
+   */
+  address?: string;
 }
 
 /** `0` means every row on one page: the "show all" a reader asks for when a cohort is a few thousand rows. */
@@ -193,27 +200,82 @@ export function FilterableStatTable<T>({
   suggestKind,
   suggestText,
   fitPhone: fitPhoneAsked,
+  address,
 }: FilterableStatTableProps<T>) {
   const fitPhone = fitPhoneAsked ?? columns.filter((c) => !c.secondary).length <= PHONE_FIT_COLUMNS;
   const [query, setQuery] = useState("");
   useEffect(() => {
-    if (!queryFromUrl) return;
+    if (!queryFromUrl || address !== undefined) return;
     const fromUrl = new URLSearchParams(window.location.search).get("q");
     if (fromUrl) setQuery(fromUrl.slice(0, SEARCH_TEXT_MAX));
-  }, [queryFromUrl]);
-  const [sortKey, setSortKey] = useState(initialSort);
-  const [sortDesc, setSortDesc] = useState(true);
-  const [page, setPage] = useState(0);
+  }, [queryFromUrl, address]);
+
+  // THE VIEW: the sort, the page, the rows a page and the filters. With `address` it lives in the address and the
+  // table reads it from there; without, in the table. Keyed on the columns' and filters' names, which callers build
+  // afresh each render.
+  const columnSig = columns.map((c) => `${c.key}${c.numeric ? "#" : ""}`).join(",");
+  const facetSig = facets.map((f) => f.key).join(",");
+  const shape = useMemo<TableAddressShape | null>(() => {
+    if (address === undefined) return null;
+    const numeric = new Set(columnSig.split(",").filter((k) => k.endsWith("#")).map((k) => k.slice(0, -1)));
+    return {
+      prefix: address,
+      sortKeys: columnSig.split(",").map((k) => k.replace(/#$/, "")),
+      descFirst: (k) => numeric.has(k),
+      facetKeys: facetSig ? facetSig.split(",") : [],
+      sizes: PAGE_SIZES,
+      initialSort,
+      initialDesc: true,
+    };
+  }, [address, columnSig, facetSig, initialSort]);
+  const addressText = useQueryString();
+  const urlView = useMemo(() => (shape ? readTableView(addressText, shape) : null), [shape, addressText]);
+  const [ownSort, setOwnSort] = useState({ key: initialSort, desc: true });
+  const [ownPage, setOwnPage] = useState(0);
+  const [ownSize, setOwnSize] = useState<number | null>(null);
+  const [ownFacets, setOwnFacets] = useState<Record<string, string>>({});
+  const sortKey = urlView ? urlView.sort : ownSort.key;
+  const sortDesc = urlView ? urlView.desc : ownSort.desc;
+  const page = urlView ? urlView.page : ownPage;
+  const facetValues = urlView ? urlView.facets : ownFacets;
+  /** A new view, in the address or the table; `replace` for a change that isn't a step of its own. */
+  const setView = (next: Partial<TableView>, replace = false) => {
+    if (shape) {
+      writeQuery(tableViewPatch(next, shape), { replace });
+      return;
+    }
+    if (next.sort !== undefined || next.desc !== undefined) {
+      setOwnSort((s) => ({ key: next.sort ?? s.key, desc: next.desc ?? s.desc }));
+    }
+    if (next.page !== undefined) setOwnPage(next.page);
+    if (next.per !== undefined) setOwnSize(next.per);
+    if (next.facets !== undefined) setOwnFacets(next.facets);
+  };
+  const setPage = (p: number, replace = false) => setView({ page: p }, replace);
+  // The search in the address: read when it changes (a link, Back), written once typing settles, in place.
+  const urlQuery = urlView?.q ?? null;
+  const takeUrlQuery = useEffectEvent((q: string) => {
+    if (q !== query.trim()) setQuery(q.slice(0, SEARCH_TEXT_MAX));
+  });
+  useEffect(() => {
+    if (urlQuery !== null) takeUrlQuery(urlQuery);
+  }, [urlQuery]);
+  useEffect(() => {
+    if (!shape) return;
+    const t = setTimeout(() => {
+      if (query.trim() !== (readTableView(window.location.search, shape).q)) writeQuery(tableViewPatch({ q: query }, shape), { replace: true });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [shape, query]);
+
   const tableTop = useRef<HTMLDivElement>(null);
   // ROWS A PAGE. The reader's pick once they make one; until then the table's own size on a wide screen and at most
   // PHONE_ROWS on a phone, where a 100-row page ran five screens. The server renders the table's own size and marks
   // the rows past a phone's page hidden there, so the phone never paints the long page and nothing jumps.
-  const [pickedSize, setPickedSize] = useState<number | null>(null);
+  const pickedSize = urlView ? urlView.per : ownSize;
   const narrow = useNarrowScreen();
   const phoneSize = initialPageSize === 0 ? PHONE_ROWS : Math.min(initialPageSize, PHONE_ROWS);
   const pageSize = pickedSize ?? (narrow ? phoneSize : initialPageSize);
-  const setPageSize = setPickedSize;
-  const [facetValues, setFacetValues] = useState<Record<string, string>>({});
 
   const [allRows, setAllRows] = useState<T[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -275,6 +337,12 @@ export function FilterableStatTable<T>({
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, [serverEndpoint, loadAll, allRows]);
+  // An address naming a sort, a filter, a search or a page past the first reads the whole list at once, as a press
+  // would: a seed sorted or filtered alone would answer for the whole list with a slice of it.
+  const wantsWhole = urlView !== null && shape !== null && !isOpeningView(urlView, shape);
+  useEffect(() => {
+    if (wantsWhole) ensureAll();
+  }, [wantsWhole, ensureAll]);
 
   const working = serverPhase ? serverAnswer.rows : (allRows ?? rows);
 
@@ -396,9 +464,14 @@ export function FilterableStatTable<T>({
   // A filter that shortens the list can strand the viewer on a page past the
   // end, which renders as an empty table over a non-empty result.
   const safePage = Math.min(page, pageCount - 1);
+  // Put back only once the count is the whole list's: an address naming page 7 of a list still on its way would
+  // otherwise be cut to the seed's last page before the list arrived.
+  const countSettled =
+    serverEndpoint !== null ? !serverOn || (serverAnswer?.key === serverKey && !serverBusy) : !partial || allRows !== null;
+  const putPageBack = useEffectEvent((p: number) => setPage(p, true));
   useEffect(() => {
-    if (page !== safePage) setPage(safePage);
-  }, [page, safePage]);
+    if (countSettled && page !== safePage) putPageBack(safePage);
+  }, [countSettled, page, safePage]);
 
   const pageRows = useMemo(
     () => (serverPaged ? shown : shown.slice(safePage * effectiveSize, safePage * effectiveSize + effectiveSize)),
@@ -421,13 +494,7 @@ export function FilterableStatTable<T>({
 
   const toggleSort = (key: string, numeric: boolean | undefined) => {
     ensureAll();
-    if (key === sortKey) {
-      setSortDesc((d) => !d);
-    } else {
-      setSortKey(key);
-      setSortDesc(Boolean(numeric));
-    }
-    setPage(0);
+    setView(key === sortKey ? { sort: key, desc: !sortDesc, page: 0 } : { sort: key, desc: Boolean(numeric), page: 0 });
   };
 
   // THE DOWNLOAD CSV holds at most CSV_ROW_CAP rows, in the order and with the filters on screen (owner, Nov 29
@@ -511,7 +578,7 @@ export function FilterableStatTable<T>({
             onRestore={(v) => {
               ensureAll();
               setQuery(v);
-              setPage(0);
+              setPage(0, true);
             }}
             className="flex-[2_1_18rem]"
           >
@@ -527,7 +594,7 @@ export function FilterableStatTable<T>({
                 onChange={(e) => {
                   ensureAll();
                   setQuery(e.target.value);
-                  setPage(0);
+                  setPage(0, true);
                 }}
                 placeholder={searchPlaceholder}
                 className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -546,8 +613,7 @@ export function FilterableStatTable<T>({
                 onFocus={ensureAll}
                 onChange={(e) => {
                   ensureAll();
-                  setFacetValues((v) => ({ ...v, [f.key]: e.target.value }));
-                  setPage(0);
+                  setView({ facets: { ...facetValues, [f.key]: e.target.value }, page: 0 });
                 }}
                 // A select is as wide as its longest option unless held: a NAICS
                 // title made this one 615px on a 320px phone (Oct 17 2026).
@@ -678,8 +744,7 @@ export function FilterableStatTable<T>({
               <select
                 value={pageSize}
                 onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(0);
+                  setView({ per: Number(e.target.value), page: 0 });
                 }}
                 className="min-h-11 w-24 border-2 border-input bg-card px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >

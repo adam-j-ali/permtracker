@@ -364,6 +364,7 @@ export function StateLeaders({ states, className }: StateProfilesProps) {
         suggestText={(r) => r.name}
         searchPlaceholder="Georgia, Software Developers, Microsoft…"
         initialSort="total"
+        address="leaders"
         caption="Every state's biggest occupation and biggest employer, with each one's share of the state"
         noun="states"
         facets={[

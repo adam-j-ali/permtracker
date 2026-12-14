@@ -91,6 +91,7 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
       suggestText={(r) => r.company}
       searchPlaceholder="Employer, site or county"
       initialSort="notice"
+      address=""
       caption="WARN notices filed by PERM sponsors, as each state published them"
       noun="notices"
       facets={WARN_FACETS}

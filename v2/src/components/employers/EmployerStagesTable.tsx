@@ -145,6 +145,7 @@ export function EmployerStagesTable({
       searchText={(r) => r.name}
       searchPlaceholder="Search by employer"
       initialSort="review"
+      address=""
       caption={`Employers with five or more pending PERM cases, by cases outside the normal queue, as of ${asOf}`}
       noun="employers"
       facets={STAGE_FACETS}

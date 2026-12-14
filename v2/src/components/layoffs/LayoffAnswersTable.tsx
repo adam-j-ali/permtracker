@@ -85,6 +85,7 @@ export function LayoffAnswersTable({ rows, fy, through }: { rows: LayoffEmployer
       searchText={(r) => r.name}
       searchPlaceholder="Search by employer"
       initialSort="yes"
+      address=""
       caption={`Employers whose PERM applications decided in fiscal year ${fy} reported a layoff, through ${through}`}
       noun="employers"
       facets={FACETS}

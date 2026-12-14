@@ -132,6 +132,7 @@ export function EntityExplorer({
       searchText={cfg.searchText}
       searchPlaceholder={cfg.placeholder}
       initialSort="total"
+      address=""
       caption={cfg.caption}
       noun={cfg.noun}
       totalCount={total}

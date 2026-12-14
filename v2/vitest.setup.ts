@@ -22,6 +22,10 @@ afterEach(() => {
   } catch {
     // A test that swapped storage for one that throws cleans up after itself.
   }
+  // A view a table kept in the address (a sort, a filter, a page) must not open the next test's table on it.
+  if (typeof window !== "undefined" && window.location.search) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  }
 });
 import "@testing-library/jest-dom/vitest";
 import React from "react";

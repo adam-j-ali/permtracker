@@ -584,6 +584,7 @@ export default async function PermDenialRiskPage() {
                   facetLabel="Job family"
                   searchPlaceholder="Software developers, 15-1252…"
                   csvFilename="perm-denial-rate-by-occupation.csv"
+                  address="occupations"
                 />
               </div>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -616,6 +617,7 @@ export default async function PermDenialRiskPage() {
                   facetLabel="Region"
                   searchPlaceholder="California, Texas…"
                   csvFilename="perm-denial-rate-by-state.csv"
+                  address="states"
                   chartLimit={10}
                   pageSize={100}
                 />

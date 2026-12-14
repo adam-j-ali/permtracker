@@ -509,3 +509,30 @@ describe("FilterableStatTable's width on a phone", () => {
     expect(classes()).toContain("min-w-[560px]");
   });
 });
+
+describe("a table that keeps its view in the address", () => {
+  const all: Row[] = Array.from({ length: 30 }, (_, i) => ({ name: `Firm ${String(i).padStart(2, "0")}`, total: 30 - i, state: i % 2 ? "WA" : "CA", days: i }));
+
+  it("opens a link's sort, filter and page over the whole list, never the slice drawn first", async () => {
+    window.history.replaceState(null, "", "/x?sort=name&dir=desc&state=WA&page=2&per=10");
+    const loadAll = vi.fn(async () => all);
+    render(<FilterableStatTable rows={all.slice(0, 5)} {...base()} facets={[STATE_FACET]} totalCount={30} loadAll={loadAll} address="" />);
+    await waitFor(() => expect(loadAll).toHaveBeenCalledTimes(1));
+    // 15 in WA, Z to A, ten a page: the second page is the last five, and the page isn't cut back while loading.
+    await waitFor(() => expect(bodyOrder()).toHaveLength(5));
+    expect(bodyOrder()[0]).toContain("Firm 09");
+    expect(bodyOrder()[4]).toContain("Firm 01");
+  });
+
+  it("writes the reader's picks to the address, and nothing for the table's own view", () => {
+    window.history.replaceState(null, "", "/x");
+    render(<FilterableStatTable rows={ROWS} {...base()} facets={[STATE_FACET]} address="firms" />);
+    fireEvent.click(screen.getByRole("button", { name: /Name/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: /State/ }), { target: { value: "WA" } });
+    expect(window.location.search).toBe("?firms-sort=name&firms-dir=asc&firms-state=WA");
+    fireEvent.change(screen.getByRole("combobox", { name: /State/ }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /Total/ }));
+    expect(window.location.search).toBe("");
+  });
+});
+

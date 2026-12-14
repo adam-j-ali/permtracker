@@ -46,16 +46,31 @@ export function useQueryParam(key: string): [string, (updates: Record<string, st
     () => new URLSearchParams(window.location.search).get(key) ?? "",
     () => "",
   );
-  const update = useCallback((updates: Record<string, string | null>) => {
-    const url = new URL(window.location.href);
-    for (const [k, v] of Object.entries(updates)) {
-      if (v === null || v === "") url.searchParams.delete(k);
-      else url.searchParams.set(k, v);
-    }
-    if (url.href !== window.location.href) window.history.pushState(window.history.state, "", url.href);
-    window.dispatchEvent(new Event(CHANGE));
-  }, []);
+  const update = useCallback((updates: Record<string, string | null>) => writeQuery(updates), []);
   return [raw, update];
+}
+
+/** The address's whole query string ("?sort=wage&page=2"), read as useQueryParam reads one key: "" on the server. */
+export function useQueryString(): string {
+  return useSyncExternalStore(subscribe, () => window.location.search, () => "");
+}
+
+/**
+ * Change several keys of the address in one step (null or "" removes one). Each change is a step in the history, so
+ * Back undoes the reader's last pick; `replace` is for a change that isn't a step of its own (a search as it's typed,
+ * a page number put back inside a list that got shorter).
+ */
+export function writeQuery(updates: Record<string, string | null>, { replace = false }: { replace?: boolean } = {}): void {
+  const url = new URL(window.location.href);
+  for (const [k, v] of Object.entries(updates)) {
+    if (v === null || v === "") url.searchParams.delete(k);
+    else url.searchParams.set(k, v);
+  }
+  if (url.href !== window.location.href) {
+    if (replace) window.history.replaceState(window.history.state, "", url.href);
+    else window.history.pushState(window.history.state, "", url.href);
+  }
+  window.dispatchEvent(new Event(CHANGE));
 }
 
 /** The page in the address, 1 when absent (see useQueryParam). */

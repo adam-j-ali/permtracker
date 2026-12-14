@@ -104,6 +104,7 @@ export function GroupIndexTable({
       // The header's search box submits here with ?q=, so the table opens filtered.
       queryFromUrl
       initialSort="total"
+      address=""
       caption={caption}
       noun={noun}
       totalCount={rows.length}

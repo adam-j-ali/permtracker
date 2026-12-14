@@ -69,6 +69,7 @@ export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
       searchPlaceholder="Mumbai, Manila, Ciudad Juárez…"
       // The longest wait for a work visa first: the table sorts high to low, and a name is found by typing it.
       initialSort={WAIT_COLUMNS[0].key}
+      address=""
       caption="The wait for a visa interview at each U.S. embassy and consulate, by visa"
       noun="consulates"
       csv={csv}
