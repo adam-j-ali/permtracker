@@ -636,6 +636,7 @@ def main() -> int:
 
     check_freshness_verdict()
     check_capped_partial_is_not_broken()
+    check_frequent_reader_one_partial_is_a_watch()
     check_one_source_of_many_is_a_watch()
     check_hand_read_figures()
     check_consular_record()
@@ -818,6 +819,36 @@ def check_capped_partial_is_not_broken() -> None:
           run([("sweep_serial_gaps.py", "partial", capped_note, int(NOW) - 3 * 3_600_000)]) == 0)
     check("a partial run WITHOUT the cap phrase still fails",
           run([("sweep_serial_gaps.py", "partial", "probed 2998, found 2113", int(NOW) - 3 * 3_600_000)]) == 1)
+
+
+def check_frequent_reader_one_partial_is_a_watch() -> None:
+    """A reader that runs every few hours and finishes `partial` once after a clean run (one refused fetch) is a watch:
+    its next run decides (Dec 10 2026, ingest_flag_notice failed the whole morning check). Two in a row, a reader that
+    runs less often, a capped or refresh-refused run, and a `failed` run keep their verdicts."""
+    import contextlib
+    import io
+
+    def said(rows) -> tuple[int, str]:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = run(rows)
+        return code, buf.getvalue()
+
+    def notice(hours_ago: float, status: str = "ok", note: str = "read 3 notices") -> tuple:
+        return ("ingest_flag_notice.py", status, note, int(NOW - hours_ago * H))
+
+    refused = "read 2 notices; refused: https://flag.dol.gov/news (403)"
+    code, out = said([notice(1, "partial", refused), notice(4), notice(7), notice(10)])
+    check("a frequent reader's one partial run after a clean one doesn't fail the check", code == 0, out[-300:])
+    check("and it's named as a watch", any(l.startswith("::warning::") and "ingest_flag_notice.py" in l for l in out.splitlines()), out[-300:])
+    code, out = said([notice(1, "partial", refused), notice(4, "partial", refused), notice(7), notice(10)])
+    check("two partial runs in a row are a break", code == 1 and "RUNS BROKEN: 1" in out, out[-300:])
+    code, _ = said([notice(1, "partial", refused), notice(1 + 48), notice(1 + 96)])
+    check("a reader that runs every two days gets no leniency", code == 1)
+    code, _ = said([notice(1, "failed", "crashed"), notice(4), notice(7)])
+    check("a failed run is a break as before", code == 1)
+    code, _ = said([notice(1, "partial", f"{health.REFRESH_REFUSED_NOTE}flag"), notice(4), notice(7)])
+    check("a refresh the pages refused is a break as before", code == 1)
 
 
 def check_one_source_of_many_is_a_watch() -> None:

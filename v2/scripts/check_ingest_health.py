@@ -118,6 +118,20 @@ PART_MANY = 5
 # (lib_dol_records.NOT_REFRESHED; test_ingest_health.py pins the two equal). That's a break, never a one-source watch:
 # the pages print the old records for up to their 30-day window.
 REFRESH_REFUSED_NOTE = "pages not refreshed: "
+# A FREQUENT READER'S ONE REFUSED FETCH. A reader that runs every few hours and finishes `partial` once, right after a
+# clean run, is a watch: its next run, hours away, decides (Dec 10 2026: ingest_flag_notice's one refused fetch failed
+# the whole morning check). A second partial run in a row is a break, and so is one from a reader that runs less often
+# than every FREQUENT_HOURS (its next run is too far off to wait for).
+FREQUENT_HOURS = 6
+
+
+def one_off_partial(runs: list[tuple[str, str, int]]) -> bool:
+    """`runs` is one reader's (status, note, finished), newest first: True when the newest is its first `partial`
+    after a clean run and the reader's recent runs come at most FREQUENT_HOURS apart."""
+    if len(runs) < 3 or runs[0][0] != "partial" or runs[1][0] != "ok":
+        return False
+    gaps = sorted((runs[i][2] - runs[i + 1][2]) / 3_600_000 for i in range(min(len(runs) - 1, 6)))
+    return gaps[len(gaps) // 2] <= FREQUENT_HOURS
 
 
 def parts_failed(note: str) -> list[str]:
@@ -182,8 +196,9 @@ def check_runs(db) -> int:
         run = (str(status), str(note or ""), int(finished))
         if key not in newest:                       # rows arrive newest first
             newest[key] = run
-        if key in MANY_SOURCE_SCRIPTS:
-            history.setdefault(key, []).append(run)
+        # Every reader's last few runs: the many-source streaks and a frequent reader's one partial read them.
+        if len(history.setdefault(key, [])) < 8:
+            history[key].append(run)
 
     # A row with no mode can share no later run's key, so any later clean run
     # of the same filename supersedes it. Mode-keyed rows keep the exact-key
@@ -219,17 +234,22 @@ def check_runs(db) -> int:
         age_h = (NOW_MS - finished) / 3_600_000
         capped = status == "partial" and SWEEP_CAP_NOTE in note
         # One source of many, not yet PART_STREAK runs running and not PART_MANY at once: a watch.
-        streaks = part_streaks(history.get(key, [])) if status == "partial" else {}
+        streaks = part_streaks(history.get(key, [])) if status == "partial" and key in MANY_SOURCE_SCRIPTS else {}
         watch = (bool(streaks) and max(streaks.values()) < PART_STREAK and len(streaks) < PART_MANY
                  and REFRESH_REFUSED_NOTE not in note)
-        broken = status in BROKEN_STATUSES and not capped and not watch
+        once = (status == "partial" and not capped and not streaks and REFRESH_REFUSED_NOTE not in note
+                and one_off_partial(history.get(key, [])))
+        broken = status in BROKEN_STATUSES and not capped and not watch and not once
         verdict = "BROKEN" if broken else ("ok (capped)" if capped else (
-            "watching" if watch else ("ok" if status == "ok" else status)))
+            "watching" if watch or once else ("ok" if status == "ok" else status)))
         print(f"{key:38s} {status:8s} {age_h:5.1f}h ago  {verdict}")
         if broken:
             bad.append((key, status, note))
         elif watch:
             watching.append((key, streaks))
+        elif once:
+            print(f"::warning::{key}: its newest run finished partial ({note[:120]}) after a clean one; it runs every "
+                  f"few hours, so its next run decides. Two in a row is a failure")
     for key, streaks in watching:
         named = ", ".join(f"{name} ({'1 run so far' if n == 1 else f'{n} runs in a row'})"
                           for name, n in sorted(streaks.items()))
