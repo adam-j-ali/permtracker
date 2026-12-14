@@ -10,6 +10,7 @@
  */
 
 import type { RecordField, RecordSet } from "./records";
+import { KIND_WORDS } from "@/lib/capExempt";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
@@ -22,6 +23,9 @@ const STATES: Record<string, string> = Object.fromEntries(
 const COUNT_BANDS = [1, 2, 10, 100, 1000] as const;
 const WAGE_BANDS = [0, 50_000, 100_000, 150_000, 200_000] as const;
 const DAY_BANDS = [0, 180, 365, 540, 730] as const;
+
+/** The panel's headings for the lists, in the order it shows them. */
+const ENTITIES = "Employers and law firms, as rows";
 
 const count = (key: string, label: string, over: Partial<RecordField> = {}): RecordField => ({
   key,
@@ -45,6 +49,7 @@ const PERM_EMPLOYERS: RecordSet = {
   label: "Employers with PERM filings",
   one: "employer",
   many: "employers",
+  shelf: ENTITIES,
   family: "employer",
   table: "perm_entities",
   base: "kind = 'employer'",
@@ -78,6 +83,7 @@ const H1B_RANKS: RecordSet = {
   label: "H-1B employer rankings",
   one: "ranked employer",
   many: "ranked employers",
+  shelf: ENTITIES,
   family: "employer",
   table: "h1b_employer_ranks",
   fields: [
@@ -137,6 +143,7 @@ const H1B_APPROVALS: RecordSet = {
   label: "USCIS H-1B approvals by petitioner",
   one: "petitioner row",
   many: "petitioner rows",
+  shelf: ENTITIES,
   family: "employer",
   table: "uscis_h1b_employers",
   fields: [
@@ -182,6 +189,7 @@ const PERM_FIRMS: RecordSet = {
   label: "Law firms with PERM filings",
   one: "law firm",
   many: "law firms",
+  shelf: ENTITIES,
   family: "firm",
   table: "perm_entities",
   base: "kind = 'attorney'",
@@ -216,6 +224,7 @@ const FIRM_RANKS: RecordSet = {
   label: "Law firm rankings",
   one: "ranked law firm",
   many: "ranked law firms",
+  shelf: ENTITIES,
   family: "firm",
   table: "firm_ranks",
   fields: [
@@ -267,6 +276,7 @@ const FIRM_PROGRAMS: RecordSet = {
   label: "Law firms in H-1B, wage request and seasonal filings",
   one: "firm and program",
   many: "firms and programs",
+  shelf: ENTITIES,
   family: "firm",
   table: "firm_programs",
   fields: [
@@ -304,4 +314,193 @@ const FIRM_PROGRAMS: RecordSet = {
     "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 disclosure files, worked out each night: one row for each law firm page and program, the filings that name the firm under any of its spellings. Certified is blank for wage requests, whose outcome is a wage.",
 };
 
-export const RECORD_SETS: readonly RecordSet[] = [PERM_EMPLOYERS, H1B_RANKS, H1B_APPROVALS, PERM_FIRMS, FIRM_RANKS, FIRM_PROGRAMS];
+/** Each first letter of a slug as a range of the slug's index: "a" is every slug from "a" up to "b". */
+const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
+const LETTER_CHOICES: Record<string, string> = { ...Object.fromEntries(LETTERS.map((c) => [c, c.toUpperCase()])), "0-9": "0 to 9" };
+// A slug holds only a to z, 0 to 9 and hyphens, all below "{", the character after "z".
+const LETTER_RANGES: Record<string, readonly [string, string]> = {
+  ...Object.fromEntries(LETTERS.map((c) => [c, [c, String.fromCharCode(c.charCodeAt(0) + 1)] as const])),
+  "0-9": ["0", ":"],
+};
+
+/**
+ * Employers with no PERM page: those whose filings are H-1B LCAs, wage requests, or H-2A, H-2B and CW-1 applications
+ * only, one row per employer page (scripts/build_employer_map.py writes `employer_other_index` each night, 440,000
+ * rows). Read one letter at a time through the slug's own index, unless a page narrows it (Dec 14 2026 on the live
+ * database: a word looked for across every row took 6.6 s; one letter's figures 0.15 to 0.35 s, its rows sorted by
+ * filings 1.1 s for A, the biggest letters, until the index named in the notes exists).
+ */
+const OTHER_EMPLOYERS: RecordSet = {
+  key: "other-employers",
+  label: "Employers with H-1B, wage request or seasonal filings only",
+  one: "employer",
+  many: "employers",
+  shelf: ENTITIES,
+  family: "employer",
+  table: "employer_other_index",
+  fields: [
+    {
+      key: "letter",
+      label: "First letter",
+      kind: "choice",
+      sql: "slug",
+      choices: LETTER_CHOICES,
+      ranges: LETTER_RANGES,
+      note: "The list is read one letter at a time. An employer's own page, picked by its name, reads whatever its letter.",
+    },
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    count("cases", "Filings, every program", { bands: [1, 10, 100, 1000, 10_000] }),
+    count("lca", "H-1B LCAs", { bands: [0, 1, 10, 100, 1000] }),
+    count("pwd", "Wage requests", { bands: [0, 1, 10, 100] }),
+    count("h2a", "H-2A filings"),
+    count("h2b", "H-2B filings"),
+    count("cw1", "CW-1 filings"),
+    count("perm", "PERM cases in older files"),
+    { key: "first_filed", label: "First filed", kind: "date", sql: "first_filed" },
+    employerPage("slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug", mapped: true },
+  tie: ["slug"],
+  sort: { key: "cases", dir: "desc" },
+  lead: ["cases", "lca", "pwd"],
+  bound: { field: "letter", max: 1, unless: ["page"], open: "a", words: { one: "letter", many: "letters" } },
+  unpublishedOnly: true,
+  source:
+    "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 files, worked out each night: one row for each employer page with no PERM case in DOL's current files or its live record, counting every spelling DOL printed for it. PERM cases in older files are those in DOL's FY2008 to FY2023 files under a spelling no PERM page answers to.",
+};
+
+/**
+ * H-1B lottery registrations per employer name and lottery year, FY2021 to FY2024, from USCIS's records released
+ * under FOIA (scripts/ingest_h1b_lottery_foia.py writes `h1b_lottery_employers`, about 200,000 rows). The whole table
+ * read with a word in 0.16 s on the live database (Dec 14 2026), so it has no bound.
+ */
+const H1B_LOTTERY: RecordSet = {
+  key: "h1b-lottery",
+  label: "H-1B lottery registrations by employer",
+  one: "employer and year",
+  many: "employers and years",
+  shelf: ENTITIES,
+  family: "employer",
+  table: "h1b_lottery_employers",
+  fields: [
+    { key: "employer", label: "Employer", kind: "text", sql: "employer", words: true, group: true },
+    { key: "fy", label: "Lottery year", kind: "choice", sql: "fy", numeric: true, choices: { "2024": "FY2024", "2023": "FY2023", "2022": "FY2022", "2021": "FY2021" } },
+    count("registrations", "Registrations", { bands: [1, 10, 100, 1000, 10_000] }),
+    count("selected", "Selected"),
+    count("petitioned", "Petitions filed"),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    {
+      key: "selected_share",
+      label: "Share selected",
+      kind: "number",
+      sql: "ROUND(100.0 * selected / NULLIF(registrations, 0), 1)",
+      unit: "percent",
+      bands: [0, 10, 25, 50, 75],
+    },
+    employerPage("employer_slug IN (SELECT source_slug FROM employer_page_map WHERE page_slug = ? UNION SELECT ?)"),
+  ],
+  title: "employer",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["fy", "employer"],
+  sort: { key: "registrations", dir: "desc" },
+  lead: ["fy", "registrations", "selected", "approved"],
+  pageView: { group: ["fy"], sort: { key: "fy", dir: "desc" } },
+  source:
+    "From USCIS's H-1B cap registrations for lottery years FY2021 to FY2024, released under the Freedom of Information Act (sourced from USCIS and obtained by Bloomberg): each employer name's registrations, how many were selected, the petitions filed and USCIS's first decision on them. A frozen snapshot USCIS queried in May 2024. Registrations USCIS withheld carry no employer and aren't in it.",
+};
+
+/** A cap-exempt employer's name, from its page: the table keys each row by the page alone. */
+const CAP_EXEMPT_NAME =
+  "COALESCE((SELECT name FROM perm_entities WHERE kind = 'employer' AND slug = cap_exempt_employers.slug), " +
+  "(SELECT name FROM perm_live_only_index WHERE slug = cap_exempt_employers.slug), " +
+  "(SELECT name FROM employer_other_index WHERE slug = cap_exempt_employers.slug), cap_exempt_employers.slug)";
+
+/**
+ * Employers likely exempt from the H-1B cap: each employer page whose wage requests mostly say the American
+ * Competitiveness and Workforce Improvement Act covers it (scripts/build_cap_exempt.py writes `cap_exempt_employers`).
+ */
+const CAP_EXEMPT: RecordSet = {
+  key: "cap-exempt",
+  label: "Employers likely exempt from the H-1B cap",
+  one: "employer",
+  many: "employers",
+  shelf: ENTITIES,
+  family: "employer",
+  table: "cap_exempt_employers",
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: CAP_EXEMPT_NAME, words: true },
+    {
+      key: "kind",
+      label: "Kind",
+      kind: "choice",
+      sql: "kind",
+      choices: Object.fromEntries(Object.entries(KIND_WORDS).map(([k, w]) => [k, w.one])),
+    },
+    count("requests", "Wage requests saying it's covered", { bands: [1, 10, 100, 1000] }),
+    count("answered", "Wage requests answering"),
+    {
+      key: "covered_share",
+      label: "Share saying it's covered",
+      kind: "number",
+      sql: "ROUND(100.0 * requests / NULLIF(answered, 0), 1)",
+      unit: "percent",
+      bands: [50, 75, 90, 100],
+    },
+    employerPage("slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug", mapped: true },
+  tie: ["slug"],
+  sort: { key: "requests", dir: "desc" },
+  lead: ["kind", "requests", "answered"],
+  source:
+    "From DOL's prevailing wage requests, each of which asks whether the American Competitiveness and Workforce Improvement Act covers the employer: an employer is listed when most of its requests that answer say it does, under the kind it named most (a college or university, a nonprofit affiliated with one, or a research organization). That's the employer's own answer to DOL, not a USCIS finding, so it's likely exempt from the H-1B cap, not certainly.",
+};
+
+/**
+ * ICE's yearly lists of the 200 employers with the most F-1 students on OPT (with its STEM extension) and on CPT
+ * (scripts/ingest_sevp_top_employers.py writes `sevp_top_employers`). ICE names an employer its own way ("Amazon"),
+ * never a legal entity, so a row links to the lists' page rather than claim an employer page.
+ */
+const OPT_EMPLOYERS: RecordSet = {
+  key: "opt-employers",
+  label: "ICE's top OPT and CPT employers",
+  one: "listed employer",
+  many: "listed employers",
+  shelf: ENTITIES,
+  family: "employer",
+  table: "sevp_top_employers",
+  fields: [
+    { key: "employer", label: "Employer, as ICE names it", kind: "text", sql: "employer", words: true, group: true },
+    { key: "year", label: "Year", kind: "choice", sql: "year", numeric: true, choices: { "2024": "2024", "2019": "2019", "2018": "2018", "2017": "2017" }, pattern: /^\d{4}$/ },
+    { key: "list", label: "List", kind: "choice", sql: "list", choices: { opt: "OPT and STEM OPT", cpt: "CPT" } },
+    { key: "rank", label: "Rank", kind: "number", sql: "rank", unit: "rank" },
+    count("total", "Students", { bands: [1, 100, 500, 1000, 5000] }),
+    count("opt", "On OPT"),
+    count("stem_opt", "On the STEM OPT extension"),
+    count("cpt", "On CPT"),
+  ],
+  title: "employer",
+  rowLink: { path: "/opt-employers" },
+  tie: ["year", "list", "rank"],
+  sort: { key: "year", dir: "desc" },
+  lead: ["year", "list", "rank", "total"],
+  start: { filters: { list: ["opt"] } },
+  source:
+    "From ICE's yearly SEVIS by the Numbers release: the 200 employers with the most F-1 students on Optional Practical Training (with its STEM extension) and on Curricular Practical Training, under ICE's own names, for the years ICE published. A student at one employer in both OPT and the STEM extension counts once in each, so the two can add up to more than the combined count. A sum over years counts a student once for each year.",
+};
+
+export const RECORD_SETS: readonly RecordSet[] = [
+  PERM_EMPLOYERS,
+  OTHER_EMPLOYERS,
+  H1B_RANKS,
+  H1B_APPROVALS,
+  H1B_LOTTERY,
+  CAP_EXEMPT,
+  OPT_EMPLOYERS,
+  PERM_FIRMS,
+  FIRM_RANKS,
+  FIRM_PROGRAMS,
+];

@@ -1,7 +1,9 @@
 /**
  * The record lists' test tables, in the shape their scripts write them (perm_entities: scripts/db_migrate_public.py;
  * h1b_employer_ranks: scripts/build_h1b_ranks.py; uscis_h1b_employers: scripts/ingest_uscis_h1b_hub.py;
- * employer_page_map: scripts/build_employer_map.py), from a few rows worked out by hand below.
+ * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
+ * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
+ * scripts/ingest_sevp_top_employers.py), from a few rows worked out by hand below.
  */
 
 import type { DatabaseSync } from "node:sqlite";
@@ -68,5 +70,46 @@ export function makeRecords(db: DatabaseSync): void {
       ('acme-corp', 'acme-corp', 'employer', 'acme'),
       ('acme-corporation', 'acme-corp', 'employer', 'acme'),
       ('zenith-health', 'zenith-health', 'employer', 'zenith');
+
+    CREATE TABLE employer_other_index (slug TEXT PRIMARY KEY, name TEXT NOT NULL, cases INTEGER NOT NULL, perm INTEGER NOT NULL,
+      lca INTEGER NOT NULL, pwd INTEGER NOT NULL, h2a INTEGER NOT NULL, h2b INTEGER NOT NULL, cw1 INTEGER NOT NULL,
+      first_filed TEXT, rank INTEGER NOT NULL, last_changed TEXT);
+    INSERT INTO employer_other_index VALUES
+      ('alpine-farms', 'Alpine Farms', 40, 0, 0, 0, 40, 0, 0, '2019-02-01', 1, '2026-03-01'),
+      ('apex-data-inc', 'Apex Data Inc', 300, 2, 280, 18, 0, 0, 0, '2012-05-05', 2, '2026-11-01'),
+      ('azure-ski-resort', 'Azure Ski Resort', 12, 0, 0, 4, 0, 8, 0, '2021-10-10', 3, '2025-12-01'),
+      ('beacon-labs', 'Beacon Labs', 25, 0, 25, 0, 0, 0, 0, '2016-01-15', 4, '2024-01-15'),
+      ('zephyr-co', 'Zephyr Co', 3, 0, 0, 0, 0, 0, 3, '2023-07-01', 5, '2024-07-01'),
+      ('7-seas-shipping', '7 Seas Shipping', 9, 0, 9, 0, 0, 0, 0, '2018-03-03', 6, '2020-01-01');
+
+    CREATE TABLE perm_live_only_index (slug TEXT PRIMARY KEY, name TEXT NOT NULL, cases INTEGER NOT NULL, first_filed TEXT,
+      rank INTEGER NOT NULL, last_changed TEXT);
+    INSERT INTO perm_live_only_index VALUES ('new-lab-llc', 'New Lab LLC', 2, '2026-01-01', 1, '2026-02-01');
+
+    CREATE TABLE h1b_lottery_employers (fy INTEGER NOT NULL, employer TEXT NOT NULL, employer_slug TEXT,
+      registrations INTEGER NOT NULL, selected INTEGER NOT NULL, petitioned INTEGER NOT NULL, approved INTEGER NOT NULL,
+      denied INTEGER NOT NULL, PRIMARY KEY (fy, employer));
+    CREATE INDEX h1b_lottery_employers_emp ON h1b_lottery_employers (employer_slug, fy);
+    INSERT INTO h1b_lottery_employers VALUES
+      (2024, 'ACME CORP', 'acme-corp', 1000, 250, 240, 230, 5),
+      (2024, 'ACME CORPORATION', 'acme-corporation', 40, 10, 10, 9, 1),
+      (2024, 'ZENITH HEALTH', 'zenith-health', 8, 4, 4, 4, 0),
+      (2023, 'ACME CORP', 'acme-corp', 900, 300, 290, 280, 4),
+      (2021, 'APEX DATA INC', 'apex-data-inc', 20, 10, 9, 9, 0);
+
+    CREATE TABLE cap_exempt_employers (slug TEXT PRIMARY KEY, kind TEXT, requests INTEGER NOT NULL, answered INTEGER NOT NULL);
+    INSERT INTO cap_exempt_employers VALUES
+      ('zenith-health', 'affiliated', 9, 10),
+      ('apex-data-inc', 'research', 18, 20),
+      ('new-lab-llc', 'research', 2, 2),
+      ('state-university', 'higher-ed', 1200, 1210);
+
+    CREATE TABLE sevp_top_employers (year INTEGER NOT NULL, list TEXT NOT NULL, rank INTEGER NOT NULL, employer TEXT NOT NULL,
+      total INTEGER NOT NULL, opt INTEGER, stem_opt INTEGER, cpt INTEGER, source_file TEXT NOT NULL, PRIMARY KEY (year, list, rank));
+    INSERT INTO sevp_top_employers VALUES
+      (2024, 'opt', 1, 'Amazon', 10000, 5000, 6000, NULL, 'a.pdf'),
+      (2024, 'opt', 2, 'Acme', 900, 600, 400, NULL, 'a.pdf'),
+      (2024, 'cpt', 1, 'Amazon', 3000, NULL, NULL, 3000, 'b.pdf'),
+      (2019, 'opt', 1, 'Amazon', 7000, 4000, 3500, NULL, 'c.pdf');
   `);
 }

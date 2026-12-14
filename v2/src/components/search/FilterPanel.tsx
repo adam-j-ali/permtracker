@@ -16,7 +16,7 @@ import {
   SOURCE_LABEL,
 } from "@/lib/search/address";
 import { EMPTY_COURT } from "@/lib/search/courts";
-import { EMPTY_RECORDS, RECORD_SET_KEYS, recordSet, startRecords } from "@/lib/search/records";
+import { EMPTY_RECORDS, RECORD_SHELVES, recordSet, startRecords } from "@/lib/search/records";
 import type { FacetField } from "@/lib/search/plan";
 import { dolAsked, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
@@ -158,16 +158,20 @@ export function FilterPanel({
         checked={query.court.on}
         onChange={() => set({ court: query.court.on ? EMPTY_COURT : { ...EMPTY_COURT, on: true, group: ["fy"] } })}
       />{" "}
-      {/* Employers and law firms as rows (records.ts): one list at a time, so a pick takes the place of another. */}
-      <p className="mt-3 text-sm font-semibold text-soft">Employers and law firms, as rows</p>{" "}
-      {RECORD_SET_KEYS.map((k) => recordSet(k)!).map((s) => (
-        <Tick
-          key={s.key}
-          id={`${idPrefix}-program-${s.key}`}
-          label={s.label}
-          checked={query.records.set === s.key}
-          onChange={() => set({ records: query.records.set === s.key ? EMPTY_RECORDS : startRecords(s.key) })}
-        />
+      {/* Lists of records (records.ts), under their shelves: one list at a time, so a pick takes the place of another. */}
+      {RECORD_SHELVES.map((shelf) => (
+        <Fragment key={shelf.title}>
+          <p className="mt-3 text-sm font-semibold text-soft">{shelf.title}</p>{" "}
+          {shelf.sets.map((s) => (
+            <Tick
+              key={s.key}
+              id={`${idPrefix}-program-${s.key}`}
+              label={s.label}
+              checked={query.records.set === s.key}
+              onChange={() => set({ records: query.records.set === s.key ? EMPTY_RECORDS : startRecords(s.key) })}
+            />
+          ))}{" "}
+        </Fragment>
       ))}
     </Group>
   );

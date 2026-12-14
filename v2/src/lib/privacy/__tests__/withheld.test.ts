@@ -94,10 +94,15 @@ describe("the wiring", () => {
     expect(records).toMatch(/heldReader\(\{[^}]*withheld: "drop" \}\)/);
     // Words that match a withheld entity without naming it whole: its rows are left out of every statement the view
     // runs (rows, totals, groups, the file), from the same settings the masker reads, and a firm's employers one by one.
-    expect(records).toMatch(/readRecordPage\(ask, text, page, per, answers\.read, newest, HIDDEN\)/);
+    // A list of employers or law firms (a set with a family) reads through the reader that drops them; figures that
+    // name no one read through the usual masking.
+    expect(records).toMatch(/readRecordPage\(ask, text, page, per, readerOf\(set\), newest, HIDDEN\)/);
+    expect(records).toMatch(/const readerOf = \(set: RecordSet\) => \(set\.family \? answers\.read : figures\.read\);/);
     expect(records).toMatch(/const entries = parseWithheldEnv\(process\.env\)\.filter\(\(e\) => e\.kind === kind\);/);
     const engine = read("src/lib/search/records.ts");
-    expect(engine).toMatch(/const own = notHidden\(set\.link\.slug, fieldOf\(set, set\.title\)!\.sql, hidden\[ownKind\], args/);
+    expect(engine).toMatch(
+      /if \(set\.family\) \{\s+const ownKind = [^\n]+\n\s+const own = notHidden\(set\.link\?\.slug \?\? null, fieldOf\(set, set\.title\)!\.sql, hidden\[ownKind\], args/,
+    );
     expect(engine).toMatch(/const hide = f\.names \? notHidden\(slug, name, hidden\[f\.names\], args\) : null;/);
     expect(engine).toMatch(/const plan = planRecords\(ask, text, page, per, newest, hidden\);/);
     expect(read("src/lib/db/heldRows.ts")).toMatch(/rows\(sql, args, withheld \? \{ deadlineMs, withheld \} : \{ deadlineMs \}\)/);

@@ -17,7 +17,7 @@ const SETS_OF: Record<"employer" | "firm", RecordSet[]> = {
 for (const k of RECORD_SET_KEYS) {
   const s = recordSet(k)!;
   // A list read by a page only through a full walk of its table isn't offered from a name (records.ts `lookup`).
-  if (s.fields.some((f) => f.kind === "page") && s.lookup !== false) SETS_OF[s.family].push(s);
+  if (s.family && s.fields.some((f) => f.kind === "page") && s.lookup !== false) SETS_OF[s.family].push(s);
 }
 
 /** How many names of each kind the box shows. */
@@ -75,7 +75,7 @@ export function RecordNameMatches({
                     </button>
                   ) : null}{" "}
                   {g.sets
-                    .filter((s) => !s.publishedOnly || n.published)
+                    .filter((s) => (!s.publishedOnly || n.published) && (!s.unpublishedOnly || !n.published))
                     .map((s) => (
                       <Fragment key={s.key}>
                         <button type="button" onClick={() => onRows(s.key, n.slug, n.name)} className={BUTTON}>

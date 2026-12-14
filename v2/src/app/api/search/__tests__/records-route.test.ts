@@ -11,11 +11,10 @@ import { makeRecords } from "@/lib/search/__tests__/recordsFixture";
 
 const db = new DatabaseSync(":memory:");
 makeRecords(db);
-// The tables the page links read (src/lib/db/entityLinks.ts), empty here.
+// The tables the page links read (src/lib/db/entityLinks.ts) and the fixture doesn't hold, empty here.
 db.exec(`
   CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target TEXT);
   CREATE TABLE perm_live_recent (employer_slug TEXT);
-  CREATE TABLE employer_other_index (slug TEXT PRIMARY KEY, name TEXT);
 `);
 // A made-up employer withheld at its owner's request (never a real name), with a row in two lists. The settings are
 // read when the privacy module loads, so they're set before the route is imported.
@@ -25,6 +24,9 @@ db.exec(`
   INSERT INTO firm_programs VALUES ('other-law', 'lca', 4, 4, '2025-01-02', '2025-02-03', '[{"slug":"jane-q-example","name":"Jane Q Example","n":4}]');
   -- The withheld employer under another spelling, known by its slug, beside an employer anyone may see.
   INSERT INTO firm_programs VALUES ('mixed-law', 'lca', 3, 3, '2025-01-02', '2025-02-03', '[{"slug":"jane-q-example","name":"JANE Q. EXAMPLE, INC.","n":2},{"slug":"acme-corp","name":"Acme Corp","n":1}]');
+  -- In the lottery by its slug, and on ICE's list by its name alone (ICE's lists carry no slug).
+  INSERT INTO h1b_lottery_employers VALUES (2024, 'JANE Q EXAMPLE', 'jane-q-example', 5, 5, 5, 5, 0);
+  INSERT INTO sevp_top_employers VALUES (2024, 'opt', 3, 'Jane Q Example', 50, 50, NULL, NULL, 'a.pdf');
 `);
 process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||";
 const missing = { current: false };
@@ -165,6 +167,34 @@ describe("GET /api/search, a list of records", () => {
     // A firm that filed for the withheld employer and another is found by the other.
     expect(await programs("acme")).toEqual(["acme-law", "mixed-law"]);
     expect(await programs("zenith")).toEqual(["acme-law"]);
+  });
+
+  it("opens employers with no PERM page on the letter A, each row linked to its own page", async () => {
+    const body = (await (await GET(get("view=records&programs=other-employers"))).json()) as Body;
+    expect(body.rows.map((r) => [r.values.name, r.href])).toEqual([
+      ["Apex Data Inc", "/perm-employers/apex-data-inc"],
+      ["Alpine Farms", "/perm-employers/alpine-farms"],
+      ["Azure Ski Resort", "/perm-employers/azure-ski-resort"],
+    ]);
+    expect(body.refused.some((s) => /this shows A/.test(s))).toBe(true);
+  });
+
+  it("links ICE's listed employers to the lists' page, and leaves a withheld name out of the lottery and ICE's lists alike", async () => {
+    const opt = (await (await GET(get("view=records&programs=opt-employers&opt-employers.year=2024&opt-employers.list=opt"))).json()) as Body;
+    expect(opt.rows.map((r) => [r.values.employer, r.href])).toEqual([
+      ["Amazon", "/opt-employers"],
+      ["Acme", "/opt-employers"],
+    ]);
+    const lottery = (await (await GET(get("view=records&programs=h1b-lottery&h1b-lottery.fy=2024&q=e"))).json()) as Body & {
+      total: { n: number; sums: Record<string, number> };
+    };
+    expect(lottery.rows.map((r) => r.values.employer)).toEqual(["ACME CORP", "ACME CORPORATION", "ZENITH HEALTH"]);
+    expect(lottery.total.sums.registrations).toBe(1048);
+    expect(lottery.rows[0]!.href).toBe("/perm-employers/acme-corp");
+    const { rows } = await import("@/lib/db/client");
+    vi.mocked(rows).mockClear();
+    expect(((await (await GET(get("view=records&programs=opt-employers&q=jane q example"))).json()) as Body).groups).toBe(0);
+    expect(vi.mocked(rows)).not.toHaveBeenCalled();
   });
 
   it("says in words, never as nothing, when a list's table isn't built yet", async () => {

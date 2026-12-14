@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
 import { isWithheldQuery, parseWithheldEnv } from "@/lib/privacy/withheld";
 import {
@@ -8,11 +9,16 @@ import {
   recordSet,
   RECORD_SET_KEYS,
   sortOf,
+  sourceOf,
   type Hidden,
   type RecordAnswer,
   type RecordAsk,
+  type RecordRow,
   type RecordSet,
+  type RowPage,
 } from "@/lib/search/records";
+import { FORM_PAGES } from "@/lib/uscisForms";
+import { officeHref } from "@/lib/uscisOffices";
 
 import { heldReader } from "./heldRows";
 import { linkTargets } from "./entityLinks";
@@ -24,8 +30,9 @@ import { linkTargets } from "./entityLinks";
  *
  * An answer is held for ANSWER_TTL_MS under its own statement, so the same view asked again (a link, the next page's
  * count) isn't read again; the tables change at most once a night. Each row links to its page: a set's own slug, a
- * ranking's only where it has a page (`linked`), and a printed spelling through the nightly map (linkTargets). A failed
- * read throws, never an empty answer.
+ * ranking's only where it has a page (`linked`), a printed spelling through the nightly map (linkTargets), and a row of
+ * figures to the page that holds them (a USCIS form's, an office's, a bulletin month's: ROW_PAGES). A failed read
+ * throws, never an empty answer.
  */
 
 const ANSWER_TTL_MS = 10 * 60_000;
@@ -36,6 +43,9 @@ const READ_DEADLINE_MS = 12_000;
 // A list of employers or law firms is a list of entities: a withheld one's row is left out, never shown masked
 // (as the A to Z pages and the name suggestions do). Totals and counts by group carry no name and stay whole.
 const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS, withheld: "drop" });
+// Figures that name no one (a bulletin's cutoffs, USCIS's counts) read through the client's usual masking.
+const figures = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS });
+const readerOf = (set: RecordSet) => (set.family ? answers.read : figures.read);
 
 /**
  * The search asks by a withheld entity's real name or slug: the box's words, a name field's letters, or a page. It
@@ -46,6 +56,7 @@ export function withheldAsked(set: RecordSet, ask: RecordAsk, text: string | nul
   for (const f of set.fields) {
     if (f.kind === "text" && f.names && (ask.filters[f.key] ?? []).some((v) => isWithheldQuery(f.names!, v))) return true;
   }
+  if (!set.family) return false;
   const kind = set.family === "firm" ? "attorney" : "employer";
   const asked = [
     text,
@@ -54,30 +65,64 @@ export function withheldAsked(set: RecordSet, ask: RecordAsk, text: string | nul
   return asked.some((v) => !!v && isWithheldQuery(kind, v));
 }
 
-/** The bound field's newest value (a set read a few years at a time opens on its newest), or null. */
-async function newestOf(set: RecordSet): Promise<number | null> {
+/**
+ * The value a set read a few values at a time opens on: its bound's own (`open`, a first letter), else the bound
+ * field's newest (a year, a posting day); null when there's no bound or none is held.
+ */
+async function newestOf(set: RecordSet): Promise<number | string | null> {
   if (!set.bound) return null;
+  if (set.bound.open !== undefined) return set.bound.open;
   const f = fieldOf(set, set.bound.field)!;
   // One MAX alone, which SQLite answers from the index its table leads with; MIN and MAX together walk the table.
-  const got = await answers.read(`SELECT MAX(${f.sql}) AS v FROM ${set.table}`, []);
-  const v = Number(got[0]?.v);
-  return Number.isFinite(v) && got[0]?.v !== null ? v : null;
+  const got = await readerOf(set)(`SELECT MAX(${f.sql}) AS v FROM ${sourceOf(set)}`, []);
+  const raw = got[0]?.v;
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (f.kind === "date" || (f.kind === "choice" && !f.numeric)) return String(raw);
+  const v = Number(raw);
+  return Number.isFinite(v) ? v : null;
 }
+
+/** A USCIS form's page ("I-485" to /uscis-processing-times/i-485), for the forms that have one. */
+const FORM_HREF: ReadonlyMap<string, string> = new Map(FORM_PAGES.map((p) => [p.form.toUpperCase(), `/uscis-processing-times/${p.slug}`]));
+
+/** A row's page drawn from its own values, by the kind its set names (records.ts RowPage). */
+const ROW_PAGES: Record<RowPage, (v: RecordRow["values"]) => string | null> = {
+  // An employment chart's month has its own page; the family charts are read on one page.
+  "bulletin-month": (v) => {
+    const month = typeof v.month === "string" ? v.month.slice(0, 7) : "";
+    if (!ISO_MONTH_RE.test(month)) return null;
+    return v.family === "family" ? "/visa-bulletin/family" : `/visa-bulletin/${month}`;
+  },
+  "uscis-form": (v) => FORM_HREF.get(String(v.form ?? "").toUpperCase()) ?? null,
+  "uscis-office": (v) => (typeof v.code === "string" ? officeHref(v.code) : null),
+};
 
 /** Each row's page: its own slug, a ranking's where it has one, a printed spelling's through the nightly map. */
 async function linked(set: RecordSet, answer: RecordAnswer): Promise<RecordAnswer> {
   if (answer.group.length) return answer;
+  const rowLink = set.rowLink;
+  if (rowLink) {
+    return {
+      ...answer,
+      rows: answer.rows.map((r) => {
+        const href = "path" in rowLink ? rowLink.path : ROW_PAGES[rowLink.to](r.values);
+        return href ? { ...r, href } : r;
+      }),
+    };
+  }
+  const link = set.link;
+  if (!link) return answer;
   const slugOf = (r: RecordAnswer["rows"][number]) => {
-    const s = r.values[set.link.slug];
+    const s = r.values[link.slug];
     return typeof s === "string" && s ? s : null;
   };
-  if (set.link.mapped) {
-    const targets = await linkTargets(set.link.kind, answer.rows.map(slugOf));
+  if (link.mapped) {
+    const targets = await linkTargets(link.kind, answer.rows.map(slugOf));
     return {
       ...answer,
       rows: answer.rows.map((r) => {
         const page = targets.get(slugOf(r) ?? "");
-        return page ? { ...r, href: entityHref(set.link.kind, page) } : r;
+        return page ? { ...r, href: entityHref(link.kind, page) } : r;
       }),
     };
   }
@@ -85,8 +130,8 @@ async function linked(set: RecordSet, answer: RecordAnswer): Promise<RecordAnswe
     ...answer,
     rows: answer.rows.map((r) => {
       const slug = slugOf(r);
-      const ok = slug && (!set.link.linked || r.values.linked === 1);
-      return ok ? { ...r, href: entityHref(set.link.kind, slug) } : r;
+      const ok = slug && (!link.linked || r.values.linked === 1);
+      return ok ? { ...r, href: entityHref(link.kind, slug) } : r;
     }),
   };
 }
@@ -102,7 +147,7 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
   if (!set) throw new Error(`No set is called "${ask.set}"`);
   if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
   const newest = await newestOf(set);
-  return linked(set, await readRecordPage(ask, text, page, per, answers.read, newest, HIDDEN));
+  return linked(set, await readRecordPage(ask, text, page, per, readerOf(set), newest, HIDDEN));
 }
 
 /** A name as the masker compares it: case and spacing don't count (convex/lib/withheldNames.ts squash). */
@@ -128,6 +173,7 @@ export const HIDDEN: Hidden = (() => {
 /** Forget every held answer (tests). */
 export function resetRecordCachesForTests(): void {
   answers.clear();
+  figures.clear();
 }
 
 /** The set a missing table belongs to (before its loader's first run): said in words, never "nothing". */

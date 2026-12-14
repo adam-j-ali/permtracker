@@ -184,7 +184,7 @@ export function MasterSearch({
   const recordShown = recordAnswer.data ?? recordAnswer.previous;
   const pagesOnRows = useMemo(() => {
     const out: Record<string, string> = {};
-    if (!recordList || !recordShown || recordShown.group.length) return out;
+    if (!recordList?.link || !recordShown || recordShown.group.length) return out;
     for (const r of recordShown.rows) {
       const slug = r.values[recordList.link.slug];
       const name = r.values[recordList.title];

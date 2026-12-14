@@ -54,7 +54,7 @@ export function RecordFilters({
   return (
     <div id={id} className="scroll-mt-4 space-y-6">
       <p className="text-sm text-soft">{keepWhole(`Filters for ${/^[A-Z][a-z]/.test(set.label) ? set.label.charAt(0).toLowerCase() + set.label.slice(1) : set.label}`)}</p>{" "}
-      {page ? (
+      {page && set.link ? (
         <Fold title={page.label} active={values(page).length > 0} onOpen={() => {}}>
           <PickNames
             id={`${pre}-page`}
@@ -187,19 +187,23 @@ function ChoiceFilter({
 
 /** A date's range: from, through, either or both, each a day picked in the browser's own date box. */
 function DateFilter({ id, field, value, onChange }: { id: string; field: RecordField; value: string | null; onChange: (v: string | null) => void }) {
-  const [from, to] = value ? value.split("..") : ["", ""];
+  const [from0, to0] = value ? value.split("..") : ["", ""];
+  // A month's field is picked by month: the address keeps each end's day, the box shows its month.
+  const month = field.grain === "month";
+  const [from, to] = month ? [(from0 ?? "").slice(0, 7), (to0 ?? "").slice(0, 7)] : [from0 ?? "", to0 ?? ""];
   const set = (a: string, b: string) => onChange(a || b ? `${a}..${b}` : null);
+  const type = month ? "month" : "date";
   return (
     <fieldset>
       <legend className="font-heading text-base font-bold">{field.label}</legend>{" "}
       <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
         <label htmlFor={`${id}-from`} className="text-sm">
           From{" "}
-          <input id={`${id}-from`} type="date" value={from ?? ""} onChange={(e) => set(e.target.value, to ?? "")} className={cn(FIELD, "mt-1 block min-w-0")} />
+          <input id={`${id}-from`} type={type} value={from} onChange={(e) => set(e.target.value, to)} className={cn(FIELD, "mt-1 block min-w-0")} />
         </label>{" "}
         <label htmlFor={`${id}-to`} className="text-sm">
           Through{" "}
-          <input id={`${id}-to`} type="date" value={to ?? ""} onChange={(e) => set(from ?? "", e.target.value)} className={cn(FIELD, "mt-1 block min-w-0")} />
+          <input id={`${id}-to`} type={type} value={to} onChange={(e) => set(from, e.target.value)} className={cn(FIELD, "mt-1 block min-w-0")} />
         </label>
       </div>
     </fieldset>

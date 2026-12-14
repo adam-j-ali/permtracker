@@ -3,16 +3,23 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import {
   bandWords,
+  choicesOf,
+  columnsOf,
   EMPTY_RECORDS,
   fieldOf,
+  groupable,
   planRecords,
   readRecordAsk,
   readRecordPage,
   readRecordValue,
   recordSet,
+  sourceOf,
+  valueWords,
   type RecordAsk,
+  type RecordField,
   type RecordReader,
 } from "@/lib/search/records";
+import { RECORD_SETS } from "@/lib/search/recordSets";
 import { parseSearch, searchToParams } from "@/lib/search/query";
 import { makeRecords } from "./recordsFixture";
 
@@ -28,7 +35,8 @@ afterAll(() => db.close());
 
 const read: RecordReader = async (sql, args) => db.prepare(sql).all(...(args as never[])) as Record<string, unknown>[];
 const ask = (set: string, over: Partial<RecordAsk> = {}): RecordAsk => ({ ...EMPTY_RECORDS, set, ...over });
-const page = (a: RecordAsk, text: string | null = null, newest: number | null = null, p = 1, per = 25) => readRecordPage(a, text, p, per, read, newest);
+const page = (a: RecordAsk, text: string | null = null, newest: number | string | null = null, p = 1, per = 25) =>
+  readRecordPage(a, text, p, per, read, newest);
 const names = (got: Awaited<ReturnType<typeof page>>, key = "name") => got.rows.map((r) => r.values[key]);
 
 describe("PERM employers as rows", () => {
@@ -188,6 +196,161 @@ describe("law firms as rows", () => {
     expect(readRecordValue(f, "2024-03-05..")).toBe("2024-03-05..");
     expect(readRecordValue(f, "2024-02-30")).toBeNull();
     expect(readRecordValue(f, "2025..2024")).toBeNull();
+  });
+});
+
+describe("employers outside PERM", () => {
+  it("reads employers with no PERM page one letter at a time, through the slug's own range", async () => {
+    const a = await page(ask("other-employers"), null, "a");
+    expect(names(a)).toEqual(["Apex Data Inc", "Alpine Farms", "Azure Ski Resort"]);
+    expect(a.refused.join(" ")).toMatch(/read one letter at a time, so this shows A: pick another under First letter/);
+    expect(planRecords(ask("other-employers"), null, 1, 25, "a").sql).toMatch(/slug >= \? AND slug < \?/);
+    expect(names(await page(ask("other-employers", { filters: { letter: ["z"] } }), null, "a"))).toEqual(["Zephyr Co"]);
+    expect(names(await page(ask("other-employers", { filters: { letter: ["0-9"] } }), null, "a"))).toEqual(["7 Seas Shipping"]);
+    const two = await page(ask("other-employers", { filters: { letter: ["b", "z"] } }), null, "a");
+    expect(names(two)).toEqual(["Beacon Labs"]);
+    expect(two.refused.join(" ")).toMatch(/read one letter at a time: the first one picked is shown/);
+    // An employer's page reads its row whatever its letter; the box's words look within the letter.
+    const zephyr = await page(ask("other-employers", { filters: { page: ["zephyr-co"] } }), null, "a");
+    expect([names(zephyr), zephyr.refused]).toEqual([["Zephyr Co"], []]);
+    expect(names(await page(ask("other-employers"), "ski", "a"))).toEqual(["Azure Ski Resort"]);
+    const byLca = await page(ask("other-employers", { group: ["lca"] }), null, "a");
+    expect(byLca.rows.map((r) => [r.values.lca, r.values.n, r.values.sum_cases])).toEqual([
+      [0, 2, 52],
+      [100, 1, 300],
+    ]);
+    // A letter is a filter, never a column or a group.
+    expect(columnsOf(recordSet("other-employers")!).map((f) => f.key)).not.toContain("letter");
+    expect(groupable(fieldOf(recordSet("other-employers")!, "letter")!)).toBe(false);
+  });
+
+  it("counts the lottery by employer and year, an employer page through every spelling the map gives it", async () => {
+    const all = await page(ask("h1b-lottery"));
+    expect(all.rows.map((r) => [r.values.employer, r.values.fy, r.values.selected_share])).toEqual([
+      ["ACME CORP", 2024, 25],
+      ["ACME CORP", 2023, 33.3],
+      ["ACME CORPORATION", 2024, 25],
+      ["APEX DATA INC", 2021, 50],
+      ["ZENITH HEALTH", 2024, 50],
+    ]);
+    const acme = await page(ask("h1b-lottery", { filters: { page: ["acme-corp"] }, group: ["fy"], sort: { key: "fy", dir: "desc" } }));
+    expect(acme.rows.map((r) => [r.values.fy, r.values.n, r.values.sum_registrations])).toEqual([
+      [2024, 2, 1040],
+      [2023, 1, 900],
+    ]);
+    expect(names(await page(ask("h1b-lottery", { filters: { selected_share: ["30.."] } })), "employer")).toEqual(["ACME CORP", "APEX DATA INC", "ZENITH HEALTH"]);
+    expect(valueWords(fieldOf(recordSet("h1b-lottery")!, "selected_share")!, 33.3)).toBe("33.3%");
+  });
+
+  it("names each likely cap-exempt employer from its page, whichever list holds it", async () => {
+    const all = await page(ask("cap-exempt"));
+    expect(names(all)).toEqual(["state-university", "Apex Data Inc", "Zenith Health", "New Lab LLC"]);
+    expect(all.rows.map((r) => r.values.covered_share)).toEqual([99.2, 90, 90, 100]);
+    expect(names(await page(ask("cap-exempt", { filters: { kind: ["research"] } })))).toEqual(["Apex Data Inc", "New Lab LLC"]);
+    expect(names(await page(ask("cap-exempt"), "lab"))).toEqual(["New Lab LLC"]);
+    const byKind = await page(ask("cap-exempt", { group: ["kind"] }));
+    expect(byKind.rows.map((r) => [r.values.kind, r.values.n, r.values.sum_requests])).toEqual([
+      ["research", 2, 20],
+      ["affiliated", 1, 9],
+      ["higher-ed", 1, 1200],
+    ]);
+  });
+
+  it("lists ICE's OPT and CPT employers under ICE's own names, by year and list", async () => {
+    const all = await page(ask("opt-employers"));
+    expect(all.rows.map((r) => [r.values.year, r.values.list, r.values.employer])).toEqual([
+      [2024, "cpt", "Amazon"],
+      [2024, "opt", "Amazon"],
+      [2024, "opt", "Acme"],
+      [2019, "opt", "Amazon"],
+    ]);
+    expect(names(await page(ask("opt-employers", { filters: { list: ["opt"], year: ["2024"] } })), "employer")).toEqual(["Amazon", "Acme"]);
+    const byName = await page(ask("opt-employers", { group: ["employer"] }));
+    expect(byName.rows.map((r) => [r.values.employer, r.values.n, r.values.sum_total])).toEqual([
+      ["Amazon", 3, 20000],
+      ["Acme", 1, 900],
+    ]);
+  });
+});
+
+/** A value each kind of filter takes, for the checks below that every filter reads. */
+function sampleValue(f: RecordField): string | null {
+  switch (f.kind) {
+    case "text":
+      return "a";
+    case "number":
+      return "0..";
+    case "date":
+      return "1990..";
+    case "choice":
+      return choicesOf(f, 2026)[0]?.value ?? null;
+    case "page":
+      return "acme-corp";
+  }
+}
+
+describe("every list", () => {
+  // The value a bound set opens on, as the read layer finds it (src/lib/db/records.ts newestOf).
+  const opening = (key: string): number | string | null => {
+    const set = recordSet(key)!;
+    if (!set.bound) return null;
+    if (set.bound.open !== undefined) return set.bound.open;
+    const f = fieldOf(set, set.bound.field)!;
+    const got = db.prepare(`SELECT MAX(${f.sql}) AS v FROM ${sourceOf(set)}`).get() as { v: number | string | null };
+    return got.v;
+  };
+
+  it.each(RECORD_SETS.map((s) => [s.key]))("%s reads every column's order both ways, every group and every filter", async (key) => {
+    const set = recordSet(key)!;
+    const newest = opening(key);
+    // Whoever reads it starts with rows: the tables above hold some for each list's first view.
+    expect((await page(ask(key), null, newest)).groups).toBeGreaterThan(0);
+    for (const f of columnsOf(set)) {
+      for (const dir of ["asc", "desc"] as const) {
+        const got = await page(ask(key, { sort: { key: f.key, dir } }), null, newest);
+        expect(got.sort, `${key} ${f.key} ${dir}`).toEqual({ key: f.key, dir });
+      }
+    }
+    for (const f of set.fields.filter(groupable)) {
+      const got = await page(ask(key, { group: [f.key] }), null, newest);
+      expect(got.groups, `${key} by ${f.key}`).toBeGreaterThan(0);
+    }
+    for (const f of set.fields) {
+      const v = sampleValue(f);
+      if (v === null) continue;
+      const value = readRecordValue(f, v);
+      expect(value, `${key}.${f.key}`).not.toBeNull();
+      await expect(page(ask(key, { filters: { [f.key]: [value!] } }), "a", newest)).resolves.toBeDefined();
+    }
+  });
+
+  it.each(RECORD_SETS.map((s) => [s.key]))("%s is declared whole: its title, sort, ties and pages name its own columns", (key) => {
+    const set = recordSet(key)!;
+    const cols = columnsOf(set).map((f) => f.key);
+    expect(cols).toContain(set.title);
+    expect(cols).toContain(set.sort.key);
+    for (const k of set.lead) expect(fieldOf(set, k), `${key} lead ${k}`).not.toBeNull();
+    if (set.bound) expect(fieldOf(set, set.bound.field)).not.toBeNull();
+    // A page filter reads an entity's page, so its set links to that kind's pages; a list of entities has a family,
+    // so a withheld one's rows are left out of every read.
+    if (set.fields.some((f) => f.kind === "page")) expect(set.link, key).toBeDefined();
+    if (set.link) expect(set.family, key).toBeDefined();
+    if (set.rowLink && "cols" in set.rowLink) for (const c of set.rowLink.cols) expect(cols, `${key} rowLink ${c}`).toContain(c);
+    expect(set.link && set.rowLink, `${key} links one way`).toBeFalsy();
+  });
+
+  it.each(RECORD_SETS.map((s) => [s.key]))("%s writes no request's value into a statement", (key) => {
+    const set = recordSet(key)!;
+    const evil = "x' OR 1=1 --";
+    const filters: RecordAsk["filters"] = {};
+    for (const f of set.fields) {
+      if (f.kind === "text") filters[f.key] = [evil];
+      // A choice, a number, a date and a page refuse it before any plan.
+      else expect(readRecordValue(f, evil), `${key}.${f.key}`).toBeNull();
+    }
+    const plan = planRecords(ask(key, { filters }), evil, 1, 25, opening(key));
+    expect(plan.sql).not.toContain("OR 1=1");
+    expect(plan.countSql).not.toContain("OR 1=1");
   });
 });
 

@@ -314,7 +314,9 @@ function Rows({
     );
   };
   const rowKey = (r: RecordRow, i: number) =>
-    grouped ? group.map((k) => String(r.values[k] ?? "")).join("|") || "all" : `${String(r.values[set.link.slug] ?? "")}-${i}`;
+    grouped
+      ? group.map((k) => String(r.values[k] ?? "")).join("|") || "all"
+      : `${set.link ? String(r.values[set.link.slug] ?? "") : set.tie.map((c) => String(r.values[c] ?? "")).join("|")}-${i}`;
   // A phone's card: the name (or the groups), then the set's lead figures.
   const cardKeys = grouped ? ["n", ...set.lead.filter((k) => fieldOf(set, k)?.sum && !group.includes(k))] : set.lead;
   return (
