@@ -45,9 +45,14 @@ export default async function CourtDecisionsPage() {
   const doc = await getEoirCourts().catch(softFail("immigration-courts/explore.getEoirCourts", null));
   const n = doc?.national;
   const decided = n?.decisions ?? 0;
+  // The answer in one short line (the page shape allows 25 words), its detail in the line after.
   const answer =
     doc && n && decided > 0
-      ? `In FY${doc.fy}, immigration judges decided ${formatInt(decided)} removal, deportation and exclusion cases. ${formatShareOf(n.outcomes.removal, decided)} ended in a removal order and ${formatShareOf(n.outcomes.relief + n.outcomes.protection, decided)} in relief or protection.${n.in_absentia !== null ? ` ${formatShare(n.in_absentia)} were removal orders made in absentia, with the person not in court.` : ""}`
+      ? `In FY${doc.fy}, immigration judges decided ${formatInt(decided)} removal cases, and ${formatShareOf(n.outcomes.removal, decided)} ended in a removal order.`
+      : null;
+  const detail =
+    doc && n && decided > 0
+      ? `${formatShareOf(n.outcomes.relief + n.outcomes.protection, decided)} ended in relief or protection${n.in_absentia !== null ? `, and ${formatShare(n.in_absentia)} were removal orders made in absentia, with the person not in court` : ""}. Deportation and exclusion cases count with removal cases.`
       : null;
 
   return (
@@ -59,6 +64,7 @@ export default async function CourtDecisionsPage() {
             {answer}
           </p>
         ) : null}{" "}
+        {detail ? <p className="mt-3 text-base leading-relaxed">{detail}</p> : null}{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           Count them any way below: by court, judge, year, nationality, outcome, representation, custody or case type, one
           at a time or mixed.

@@ -133,7 +133,7 @@ export function CourtDecisions({
   return (
     <section aria-labelledby="court-decisions-heading" className="scroll-mt-24">
       <h2 id="court-decisions-heading" className={cn("font-heading text-2xl font-bold", !heading && "sr-only")}>
-        Immigration court decisions
+        Decisions counted by the groups you pick
       </h2>{" "}
       {heading}{" "}
       <AnswerLine answer={answer} first={first} yearsPicked={ask.filters.fy.length > 0} />{" "}
@@ -195,7 +195,7 @@ export function CourtDecisions({
               const [key, dir] = [e.target.value.replace(/-(asc|desc)$/, ""), e.target.value.endsWith("-asc") ? "asc" : "desc"] as const;
               set({ sort: { key: key as CourtSortKey, dir } });
             }}
-            className="mt-1 block h-11 min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-1 block h-11 w-full max-w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {sortOptions.flatMap((key) =>
               (["desc", "asc"] as const).map((dir) => (
