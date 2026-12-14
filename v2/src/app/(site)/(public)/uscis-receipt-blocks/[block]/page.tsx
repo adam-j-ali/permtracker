@@ -11,7 +11,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -130,6 +130,8 @@ export async function generateMetadata({ params }: { params: Promise<{ block: st
 
 export default async function UscisReceiptBlockPage({ params }: { params: Promise<{ block: string }> }) {
   const { block } = await params;
+  // A block typed in lower case (as people paste it from a notice or a message) opens its page.
+  if (block !== block.toUpperCase() && parseBlock(block.toUpperCase())) permanentRedirect(`/uscis-receipt-blocks/${block.toUpperCase()}`);
   const parsed = parseBlock(block);
   if (!parsed) notFound();
   const online = parsed.series === "online";

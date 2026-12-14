@@ -90,6 +90,18 @@ export async function linkableSlugs(
 }
 
 /**
+ * Null each row's law-firm slug that has no page, so a case lookup prints the firm's name as text instead of linking a
+ * 404 (Dec 14 2026: 241 firm slugs from the lookups answered 404 in two weeks). A failed check keeps the links.
+ */
+export async function withFirmPages<T extends { attorneySlug: string | null }>(rows: T[]): Promise<T[]> {
+  const slugs = rows.map((r) => r.attorneySlug).filter((s): s is string => !!s);
+  if (slugs.length === 0) return rows;
+  const pages = await linkableSlugs("attorney", slugs).catch(() => null);
+  if (!pages) return rows;
+  return rows.map((r) => (r.attorneySlug && !pages.has(r.attorneySlug) ? { ...r, attorneySlug: null } : r));
+}
+
+/**
  * Point each employer slug at its page, and null out the employer and
  * law-firm slugs that have no page, so the tables that render them print the
  * name as text instead of linking a 404.

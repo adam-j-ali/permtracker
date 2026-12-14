@@ -87,11 +87,12 @@ describe("getPermCaseDetail", () => {
     expect(await getPermCaseDetail("A-17001-00003")).toMatchObject({ attorneySlug: "firm-llp" });
   });
 
-  it("asks nothing more for a current case, whose slug is always a page's", async () => {
-    rows
-      .mockResolvedValueOnce([{ ...JOB, pwd_number: null }]);
-    await getPermCaseDetail("G-100-25318-409609");
-    expect(linkable).not.toHaveBeenCalled();
+  it("checks a current case's firm page too, and links no firm that has none", async () => {
+    rows.mockResolvedValueOnce([{ ...JOB, pwd_number: null }]);
+    linkable.mockResolvedValueOnce(new Set());
+    const d = await getPermCaseDetail("G-100-25318-409609");
+    expect(linkable).toHaveBeenCalled();
+    expect(d?.attorneySlug).toBeNull();
   });
 
   it("says nothing when neither table holds the case, and never asks the older table after a failed read", async () => {

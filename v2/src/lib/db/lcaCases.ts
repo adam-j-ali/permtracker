@@ -2,6 +2,7 @@ import "server-only";
 import { wageRequestNumber } from "@/lib/caseLinks";
 import { LCA_NUMBER_RE } from "@/lib/flagCaseNumber";
 import { one } from "./client";
+import { withFirmPages } from "./entityLinks";
 import { makeFlagProgram } from "./flagCases";
 
 /**
@@ -114,6 +115,7 @@ export async function lookupLcaRecord(input: string): Promise<LcaRecordDetail | 
   if (!r) return null;
   const other = [cell(r.pw_other_source), cell(r.pw_survey_publisher), cell(r.pw_survey_name)].filter(Boolean).join(", ");
   const otherYear = cell(r.pw_other_year);
+  const [firm] = await withFirmPages([{ attorneySlug: cell(r.attorney_slug) }]);
   return {
     wageRequest: wageRequestNumber(cell(r.pw_case)),
     level: cell(r.wage_level),
@@ -127,7 +129,7 @@ export async function lookupLcaRecord(input: string): Promise<LcaRecordDetail | 
     begins: cell(r.begin_date)?.slice(0, 10) ?? null,
     ends: cell(r.end_date)?.slice(0, 10) ?? null,
     attorneyName: cell(r.attorney_name),
-    attorneySlug: cell(r.attorney_slug),
+    attorneySlug: firm?.attorneySlug ?? null,
     naics: cell(r.naics),
     h1bDependent: yes(r.h1b_dependent),
     willfulViolator: yes(r.willful_violator),

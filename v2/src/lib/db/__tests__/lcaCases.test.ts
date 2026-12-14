@@ -8,6 +8,8 @@ vi.mock("server-only", () => ({}));
 const rows = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown[]>>();
 const one = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown>>();
 const exec = vi.fn<(sql: string, args?: unknown[]) => Promise<number>>();
+// The firm-page check has its own test (permCaseDetail.test.ts); here every firm has a page.
+vi.mock("../entityLinks", () => ({ withFirmPages: async <T,>(r: T[]) => r }));
 vi.mock("../client", () => ({
   rows,
   one,

@@ -7,6 +7,7 @@ import { slugify } from "@/lib/entitySlug";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { LIVE_SEARCH_MAX, narrowingClauses } from "./cases";
 import { askDol, logBudgetRefusal, underDailyBudget, type DiscoveryMiss } from "./caseDiscovery";
+import { withFirmPages } from "./entityLinks";
 import { laterDate } from "./sweepCoverage";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
@@ -695,18 +696,18 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
       `SELECT ${DISCLOSED_COLS} FROM ${disclosureTable} WHERE case_number = ?`,
       [cn],
     );
-    if (r) return toDisclosed(r);
+    if (r) return (await withFirmPages([toDisclosed(r)]))[0]!;
     const extra = config.disclosureExtra;
     if (extra) {
       const x = await one<DisclosedDbRow>(`SELECT ${DISCLOSED_COLS} FROM ${extra.table} WHERE case_number = ? AND ${extra.own()}`, [cn]);
-      if (x) return toDisclosed(x);
+      if (x) return (await withFirmPages([toDisclosed(x)]))[0]!;
     }
     if (!historyTable) return null;
     const old = await fromHistory(
       () => one<DisclosedDbRow>(`SELECT ${DISCLOSED_COLS} FROM ${historyTable} WHERE case_number = ?`, [cn]),
       null,
     );
-    return old ? toDisclosed(old) : null;
+    return old ? (await withFirmPages([toDisclosed(old)]))[0]! : null;
   };
 
   const searchDisclosed = async (args: SearchFlagArgs): Promise<FlagDisclosedRow[]> => {
@@ -775,7 +776,7 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     // files (FY2019 and earlier against FY2020 on), so appending them keeps the list newest first, and a name
     // that fills its limit from the current files never reads them. One employer's own range on `_emp`, so
     // the sort is bounded by that employer's older filings.
-    if (!historyTable || found.length >= take) return found.map(toDisclosed);
+    if (!historyTable || found.length >= take) return withFirmPages(found.map(toDisclosed));
     const seen = new Set(found.map((r) => String(r.case_number)));
     const readOlder = (onIndex: string) =>
       rows<DisclosedDbRow>(
@@ -797,7 +798,7 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
         throw e;
       }
     }, [] as DisclosedDbRow[]);
-    return [...found, ...older.filter((r) => !seen.has(String(r.case_number)))].map(toDisclosed);
+    return withFirmPages([...found, ...older.filter((r) => !seen.has(String(r.case_number)))].map(toDisclosed));
   };
 
   // A program whose older files have a table of their own has a summary for each, and counts both

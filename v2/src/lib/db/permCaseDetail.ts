@@ -16,7 +16,7 @@ import { getPwdDetail, type PwdDetail } from "./pwdDetail";
  * level and dates), read apart so a table that hasn't gained those columns costs only them. Keyed reads by case
  * number; a failed read is null, so the page keeps its decision section.
  *
- * A current case's firm slug is always its page's. An older case's is its page's when the firm has one, else the
+ * A firm slug links only once `linkableSlugs` finds its page (a current case's slug can name a firm with no page). An older case's is its page's when the firm has one, else the
  * firm's own name (`firm_slug_for` in scripts/ingest_perm_history.py, so the rankings count the firm), and it links
  * only once `linkableSlugs` finds the page; a check that fails keeps the link, as `keepLinkableSlugs` does.
  */
@@ -83,7 +83,7 @@ export async function getPermCaseDetail(caseNumber: string): Promise<PermCaseDet
   const r = got?.[0] ?? older?.[0];
   if (!r) return null;
   let attorneySlug = text(r.attorney_slug);
-  if (attorneySlug && !got?.length) {
+  if (attorneySlug) {
     const pages = await linkableSlugs("attorney", [attorneySlug]).catch(softFail("permCaseDetail.firmPage", null));
     if (pages && !pages.has(attorneySlug)) attorneySlug = null;
   }
