@@ -514,11 +514,27 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "N-400",
   "I-821",
   "I-821D",
+  "I-829",
+  "I-526E",
+  "I-601A",
+  "I-730",
+  "I-914",
+  "I-918",
+  "N-565",
+  "N-600",
+  "I-102",
+  "I-600",
+  "I-800",
+  "I-817",
+  "I-929",
+  "I-956",
+  "I-956F",
+  "G-325A",
 ];
 
-/** The form a USCIS receipt is for, as its page names it ("I-485"), or null. */
+/** The form a USCIS receipt is for, as its page names it ("I-485", "G-325A"), or null. */
 function formOf(form: string | null): string | null {
-  const m = /^\s*([IN])-?(\d+[A-Z]?)\b/i.exec(form ?? "");
+  const m = /^\s*([GIN])-?(\d+[A-Z]?)\b/i.exec(form ?? "");
   return m ? `${m[1]!.toUpperCase()}-${m[2]!.toUpperCase()}` : null;
 }
 
