@@ -42,6 +42,7 @@ export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
     ["I-130", c.i130ReceiptNumber],
     ["I-140", c.i140ReceiptNumber],
     ["I-485", c.i485ReceiptNumber],
+    ["I-485J", c.i485jReceiptNumber],
     ["Work permit", c.eadReceiptNumber],
     ["Travel document", c.apReceiptNumber],
   ] as const) {

@@ -78,6 +78,7 @@ export interface StatusCalculationInput extends GreenCardFields {
   i130ReceiptNumber?: string | null;
   i140ReceiptNumber?: string | null;
   i485ReceiptNumber?: string | null;
+  i485jReceiptNumber?: string | null;
   eadReceiptNumber?: string | null;
   apReceiptNumber?: string | null;
 
@@ -245,8 +246,9 @@ const held = (v: string | null | undefined): boolean => typeof v === 'string' &&
 function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null {
   const path = greenCardPathOf(input);
   if (!hasGreenCardDates(input)) {
-    // An I-485, work permit or travel document receipt on the case: the I-485 is filed, its dates or not.
-    if (held(input.i485ReceiptNumber) || held(input.eadReceiptNumber) || held(input.apReceiptNumber)) {
+    // An I-485, its Supplement J, a work permit or travel document receipt on the case: the I-485 is filed, its dates
+    // or not.
+    if (held(input.i485ReceiptNumber) || held(input.i485jReceiptNumber) || held(input.eadReceiptNumber) || held(input.apReceiptNumber)) {
       return { caseStatus: 'i485', progressStatus: 'filed' };
     }
     if (path && petitionApproved(input)) {

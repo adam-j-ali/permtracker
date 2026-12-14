@@ -74,6 +74,11 @@ export interface GreenCardSectionProps {
   onBlur?: (field: string, value: string | undefined) => void;
   /** An immigration court case's hearings, as a whole list; the form's own handler when absent. */
   onHearingsChange?: (hearings: CourtHearingEntry[]) => void;
+  /**
+   * Whether a case may keep the I-485's Supplement J receipt yet (I485J_RECEIPTS_OPEN, convex/lib/i485jReceipts.ts).
+   * Closed, the box shows only on a case that already holds one, so it can be read and cleared.
+   */
+  i485jOpen?: boolean;
 }
 
 /**
@@ -261,6 +266,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("i485FilingDate", "When USCIS received the I-485")}
             {dateField("i485ReceiptDate", "The date on the receipt notice (optional)")}
             {receiptField("i485ReceiptNumber")}
+            {props.i485jOpen || values.i485jReceiptNumber ? receiptField("i485jReceiptNumber") : null}
             {dateField("i485BiometricsDate", "The fingerprint appointment (optional)")}
             {dateField("i485TransferDate", "When USCIS moved it to a field office, the newest move (optional)")}
             {dateField("i485InterviewDate", "Only when USCIS calls one (optional)")}

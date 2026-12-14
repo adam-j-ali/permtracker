@@ -604,6 +604,9 @@ export default defineSchema({
     i485FilingDate: v.optional(v.string()),
     i485ReceiptDate: v.optional(v.string()),
     i485ReceiptNumber: v.optional(v.string()),
+    // The I-485's Supplement J (the I-485J), a receipt of its own that looks like an I-485's. Kept only while
+    // I485J_RECEIPTS_OPEN is on and the Privacy Policy names it (lib/i485jReceipts.ts).
+    i485jReceiptNumber: v.optional(v.string()),
     i485BiometricsDate: v.optional(v.string()),
     i485InterviewDate: v.optional(v.string()),
     // The day USCIS moved the I-485 to a field office (the newest move, when it moved more than once).

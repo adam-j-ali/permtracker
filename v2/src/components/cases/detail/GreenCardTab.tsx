@@ -64,11 +64,17 @@ const ADJUSTMENT_ROWS: readonly Row[] = [
   { field: "i485FilingDate" },
   { field: "i485ReceiptDate" },
   { receipt: "i485ReceiptNumber" },
+  { receipt: "i485jReceiptNumber" },
   { field: "i485BiometricsDate" },
   { field: "i485InterviewDate" },
   { field: "i485ApprovalDate" },
   { field: "i485DenialDate" },
 ];
+
+/** The I-485's rows; its Supplement J's receipt only on a case that holds one (convex/lib/i485jReceipts.ts). */
+function adjustmentRows(caseData: CaseDetailData): readonly Row[] {
+  return ADJUSTMENT_ROWS.filter((row) => !("receipt" in row) || row.receipt !== "i485jReceiptNumber" || !!caseData.i485jReceiptNumber);
+}
 
 const PERMIT_ROWS: readonly Row[] = [
   { field: "eadFilingDate" },
@@ -351,7 +357,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           {path === "adjustment" ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}><KeepWhole>{"I-485"}</KeepWhole></div>
-              <Cells rows={ADJUSTMENT_ROWS} caseData={caseData} />
+              <Cells rows={adjustmentRows(caseData)} caseData={caseData} />
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>
                 Work permit and travel document
               </div>

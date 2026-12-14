@@ -79,6 +79,7 @@ import { RecruitmentSection } from "./sections/RecruitmentSection";
 import { ETA9089Section } from "./sections/ETA9089Section";
 import { I140Section } from "./sections/I140Section";
 import { GreenCardSection } from "./sections/GreenCardSection";
+import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
@@ -566,6 +567,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const removeMutation = useMutation(api.cases.remove);
+  // The I-485's Supplement J receipt, offered only while a case may keep one (convex/lib/i485jReceipts.ts).
+  const i485jOpen = useI485jReceiptsOpen();
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!caseId) return;
@@ -765,7 +768,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         {/* Green card Section: the I-485 or the consulate, and the card */}
         {workVisa ? null : (
         <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
-          <GreenCardSection />
+          <GreenCardSection i485jOpen={i485jOpen} />
         </CollapsibleSection>
         )}
 

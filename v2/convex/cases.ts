@@ -38,6 +38,7 @@ import {
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
+import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
@@ -552,6 +553,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // So do the days a passport, an I-94 and a visa stamp end (PERSONAL_DOC_DATES_OPEN: lib/personalDocDates.ts).
   const docRefusal = personalDocDatesRefused(args, personalDocDatesOpen());
   if (docRefusal) validationErrors.push(`[V-DOC-01] personal_doc_dates: ${docRefusal}`);
+  // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN: lib/i485jReceipts.ts).
+  const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
+  if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
@@ -562,6 +566,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
     i130ReceiptNumber: args.i130ReceiptNumber,
     i140ReceiptNumber: args.i140ReceiptNumber,
     i485ReceiptNumber: args.i485ReceiptNumber,
+    i485jReceiptNumber: args.i485jReceiptNumber,
     eadReceiptNumber: args.eadReceiptNumber,
     apReceiptNumber: args.apReceiptNumber,
     // RFI/RFE entries
@@ -1013,6 +1018,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // So do the days a passport, an I-94 and a visa stamp end (lib/personalDocDates.ts); a clear is taken.
   const docRefusal = personalDocDatesRefused(args, personalDocDatesOpen());
   if (docRefusal) validationErrors.push(`[V-DOC-01] personal_doc_dates: ${docRefusal}`);
+  // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear is taken.
+  const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
+  if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
   if (!isMetadataOnlyUpdate) {
     // Today, Eastern: a decision can't be dated after it (V-DT-02).
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData), { today: easternDay() });
@@ -1037,6 +1045,7 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     i130ReceiptNumber: resolve(args.i130ReceiptNumber, caseDoc.i130ReceiptNumber),
     i140ReceiptNumber: resolve(args.i140ReceiptNumber, caseDoc.i140ReceiptNumber),
     i485ReceiptNumber: resolve(args.i485ReceiptNumber, caseDoc.i485ReceiptNumber),
+    i485jReceiptNumber: resolve(args.i485jReceiptNumber, caseDoc.i485jReceiptNumber),
     eadReceiptNumber: resolve(args.eadReceiptNumber, caseDoc.eadReceiptNumber),
     apReceiptNumber: resolve(args.apReceiptNumber, caseDoc.apReceiptNumber),
     // RFI/RFE entries (merged)
@@ -2547,6 +2556,8 @@ export const importCases = mutation({
             "i485FilingDate",
             "i485ReceiptDate",
             "i485ReceiptNumber",
+            // The I-485's Supplement J (taken only while I485J_RECEIPTS_OPEN is on)
+            "i485jReceiptNumber",
             "i485BiometricsDate",
             "i485InterviewDate",
             "i485ApprovalDate",
@@ -2640,6 +2651,12 @@ export const importCases = mutation({
       if (held.length > 0) {
         throw new ConvexError(`This file holds ${held.join(", ")}, which a case can't keep yet. Remove it and import the rest.`);
       }
+    }
+    // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN).
+    const i485jOpen = i485jReceiptsOpen();
+    for (const c of args.cases) {
+      const refused = i485jReceiptRefused(c, i485jOpen);
+      if (refused) throw new ConvexError(`${refused} Remove it from the file and import the rest.`);
     }
     // And the H-1B and H-2 kinds and fields (WORK_VISA_CASES_OPEN).
     for (const c of args.cases) {

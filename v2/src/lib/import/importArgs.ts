@@ -93,6 +93,7 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     i485FilingDate: pick("i485FilingDate"),
     i485ReceiptDate: pick("i485ReceiptDate"),
     i485ReceiptNumber: pick("i485ReceiptNumber"),
+    i485jReceiptNumber: pick("i485jReceiptNumber"),
     i485BiometricsDate: pick("i485BiometricsDate"),
     i485InterviewDate: pick("i485InterviewDate"),
     i485ApprovalDate: pick("i485ApprovalDate"),

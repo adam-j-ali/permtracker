@@ -106,7 +106,7 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
 
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
-  "i485ReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
+  "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
   "eadReceiptNumber", "eadApprovalDate", "apReceiptNumber", "apApprovalDate",
 ] as const;
 
@@ -117,7 +117,14 @@ const CONSULAR_FIELDS = [
   "visaIssuedDate", "usEntryDate",
 ] as const;
 
-export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: ReadonlySet<string> } = {}): MyRoad {
+/**
+ * `i485j`: whether a case may keep the I-485's Supplement J receipt yet (I485J_RECEIPTS_OPEN,
+ * convex/lib/i485jReceipts.ts). Closed, the I-485 step shows it only when the case already holds one.
+ */
+export function myCaseRoad(
+  c: CaseLike,
+  { skip = new Set<string>(), i485j = false }: { skip?: ReadonlySet<string>; i485j?: boolean } = {},
+): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
     if (typeof v === "boolean") return v ? "yes" : "no";
@@ -216,6 +223,8 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
         one("i485ReceiptNumber", "number", "I-485 receipt number"),
         one("eadReceiptNumber", "number", "Work permit receipt number"),
         one("apReceiptNumber", "number", "Travel document receipt number"),
+        // The I-485's Supplement J, a receipt of its own: after the I-485's, so it's never the step's first question.
+        ...(i485j || val("i485jReceiptNumber") ? [one("i485jReceiptNumber", "number", "Supplement J (I-485J) receipt number")] : []),
         // Which field office has the case: its posted times and its page on the site (Privacy Policy, Dec 9 2026).
         one("i485FieldOffice", "office", "Field office"),
       ],

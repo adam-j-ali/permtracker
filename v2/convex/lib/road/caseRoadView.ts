@@ -249,18 +249,22 @@ function accountEvents(c: RoadCase, id: CaseRoadStepId, steps: readonly CaseRoad
   });
 }
 
-/** A step's own receipt or case number, when the case holds one: the step was filed even with no date typed yet. */
-const NUMBER_OF: Partial<Record<CaseRoadStepId, string>> = {
-  i130: "i130ReceiptNumber",
-  asylum: "i589ReceiptNumber",
-  i140: "i140ReceiptNumber",
-  i485: "i485ReceiptNumber",
+/**
+ * A step's own receipt or case number, when the case holds one: the step was filed even with no date typed yet. The
+ * I-485's Supplement J rides on the I-485, so its receipt says the I-485 was filed too.
+ */
+const NUMBER_OF: Partial<Record<CaseRoadStepId, readonly string[]>> = {
+  i130: ["i130ReceiptNumber"],
+  asylum: ["i589ReceiptNumber"],
+  i140: ["i140ReceiptNumber"],
+  i485: ["i485ReceiptNumber", "i485jReceiptNumber"],
 };
 
 function heldNumber(c: RoadCase, id: CaseRoadStepId): boolean {
-  const field = NUMBER_OF[id];
-  const v = field ? c[field] : null;
-  return typeof v === "string" && v.trim() !== "";
+  return (NUMBER_OF[id] ?? []).some((field) => {
+    const v = c[field];
+    return typeof v === "string" && v.trim() !== "";
+  });
 }
 
 function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | "done" | "closed" {

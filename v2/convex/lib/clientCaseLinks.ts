@@ -276,6 +276,8 @@ export const CLIENT_CASE_FIELDS = [
   "i485FilingDate",
   "i485ReceiptDate",
   "i485ReceiptNumber",
+  // The I-485's Supplement J: a case holds one only while I485J_RECEIPTS_OPEN is on (lib/i485jReceipts.ts).
+  "i485jReceiptNumber",
   "i485BiometricsDate",
   "i485TransferDate",
   "i485InterviewDate",
@@ -417,6 +419,7 @@ export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly Shared
       "i140ReceiptNumber",
       "i130ReceiptNumber",
       "i485ReceiptNumber",
+      "i485jReceiptNumber",
       "eadReceiptNumber",
       "apReceiptNumber",
     ],

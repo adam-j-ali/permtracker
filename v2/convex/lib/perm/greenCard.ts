@@ -407,8 +407,17 @@ export type PermitExpirationDateField = (typeof PERMIT_EXPIRATION_DATE_FIELDS)[n
 export const GREEN_CARD_DATE_FIELDS = [...I130_DATE_FIELDS, ...GREEN_CARD_STEP_DATE_FIELDS, ...PERMIT_EXPIRATION_DATE_FIELDS] as const;
 export type GreenCardDateField = (typeof GREEN_CARD_DATE_FIELDS)[number];
 
-/** USCIS receipt numbers: a family case's I-130, and the three adjustment forms. */
-export const GREEN_CARD_RECEIPT_FIELDS = ["i130ReceiptNumber", "i485ReceiptNumber", "eadReceiptNumber", "apReceiptNumber"] as const;
+/**
+ * USCIS receipt numbers: a family case's I-130, and the adjustment forms: the I-485, its Supplement J (the I-485J,
+ * kept only while I485J_RECEIPTS_OPEN is on: ../i485jReceipts.ts), the work permit and the travel document.
+ */
+export const GREEN_CARD_RECEIPT_FIELDS = [
+  "i130ReceiptNumber",
+  "i485ReceiptNumber",
+  "i485jReceiptNumber",
+  "eadReceiptNumber",
+  "apReceiptNumber",
+] as const;
 export type GreenCardReceiptField = (typeof GREEN_CARD_RECEIPT_FIELDS)[number];
 
 /** Two-letter country codes (ISO 3166-1 alpha-2). */
@@ -480,6 +489,7 @@ export const GREEN_CARD_FIELD_LABELS: Record<
   i485FilingDate: "I-485 filed",
   i485ReceiptDate: "I-485 receipt date",
   i485ReceiptNumber: "I-485 receipt number",
+  i485jReceiptNumber: "Supplement J (I-485J) receipt number",
   i485BiometricsDate: "I-485 fingerprints (biometrics)",
   i485InterviewDate: "I-485 interview",
   i485TransferDate: "Moved to a field office",

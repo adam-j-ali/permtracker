@@ -34,8 +34,9 @@ import { captureError } from "@/lib/sentry";
  * i130. v5 (Dec 7 2026) adds the consular path's steps: NVC's welcome letter and fees, documentarily complete, the
  * interview letter, a 221(g), and the consulate, the visa and the entry (empty until the Privacy Policy names them,
  * CONSULAR_DETAILS_OPEN). Each version keeps every older field by the same name and meaning, and the CSV adds its new
- * columns after the old ones. The work permit card's and the travel document's end dates (Dec 9 2026) joined v5 at its
- * end, as the I-485 denial joined v3: no older field moved, so the version stays.
+ * columns after the old ones. The work permit card's and the travel document's end dates (Dec 9 2026) and the I-485's
+ * Supplement J receipt (Dec 14 2026) joined v5 at its end, as the I-485 denial joined v3: no older field moved, so the
+ * version stays.
  */
 export const EXPORT_VERSION = "v5";
 
@@ -204,6 +205,7 @@ export interface ExportedCase {
   i485FilingDate?: string;
   i485ReceiptDate?: string;
   i485ReceiptNumber?: string;
+  i485jReceiptNumber?: string;
   i485BiometricsDate?: string;
   i485InterviewDate?: string;
   i485TransferDate?: string;
@@ -371,6 +373,7 @@ export interface FullCaseData {
   i485FilingDate?: string;
   i485ReceiptDate?: string;
   i485ReceiptNumber?: string;
+  i485jReceiptNumber?: string;
   i485BiometricsDate?: string;
   i485InterviewDate?: string;
   i485TransferDate?: string;
@@ -543,6 +546,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     i485FilingDate: caseData.i485FilingDate,
     i485ReceiptDate: caseData.i485ReceiptDate,
     i485ReceiptNumber: caseData.i485ReceiptNumber,
+    i485jReceiptNumber: caseData.i485jReceiptNumber,
     i485BiometricsDate: caseData.i485BiometricsDate,
     i485InterviewDate: caseData.i485InterviewDate,
     i485TransferDate: caseData.i485TransferDate,
@@ -730,6 +734,8 @@ const FULL_CSV_COLUMNS = [
   // Added after the rest of v5, so every column before it stays where it was: the two cards' ends
   "eadExpirationDate",
   "apExpirationDate",
+  // The I-485's Supplement J receipt (Dec 14 2026), after every older column
+  "i485jReceiptNumber",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

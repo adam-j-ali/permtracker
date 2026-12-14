@@ -4,6 +4,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
+import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
@@ -429,7 +430,8 @@ export function MyCaseDetails({
   answer?: ReactNode;
 }): ReactNode {
   const [skip, addSkip] = useSkips(String(caseId));
-  const road = myCaseRoad(caseData, { skip });
+  // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts).
+  const road = myCaseRoad(caseData, { skip, i485j: useI485jReceiptsOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;

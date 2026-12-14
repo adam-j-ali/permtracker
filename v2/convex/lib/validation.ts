@@ -69,6 +69,7 @@ export interface CaseText {
   i140ReceiptNumber?: string | null;
   i130ReceiptNumber?: string | null;
   i485ReceiptNumber?: string | null;
+  i485jReceiptNumber?: string | null;
   eadReceiptNumber?: string | null;
   apReceiptNumber?: string | null;
 }
@@ -92,6 +93,7 @@ export function validateCaseText(c: CaseText): void {
     { value: c.i140ReceiptNumber, name: "I-140 receipt number", limit: INPUT_LIMITS.SHORT },
     { value: c.i130ReceiptNumber, name: "I-130 receipt number", limit: INPUT_LIMITS.SHORT },
     { value: c.i485ReceiptNumber, name: "I-485 receipt number", limit: INPUT_LIMITS.SHORT },
+    { value: c.i485jReceiptNumber, name: "Supplement J (I-485J) receipt number", limit: INPUT_LIMITS.SHORT },
     { value: c.eadReceiptNumber, name: "Work permit receipt number", limit: INPUT_LIMITS.SHORT },
     { value: c.apReceiptNumber, name: "Travel document receipt number", limit: INPUT_LIMITS.SHORT },
   ]);

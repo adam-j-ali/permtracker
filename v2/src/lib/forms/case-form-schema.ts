@@ -357,6 +357,7 @@ export const caseFormSchema = z
     cardProducedDate: optionalIsoDateSchema,
     cardReceivedDate: optionalIsoDateSchema,
     i485ReceiptNumber: z.string().max(50, 'I-485 receipt number must be 50 characters or less').optional(),
+    i485jReceiptNumber: z.string().max(50, 'Supplement J receipt number must be 50 characters or less').optional(),
     eadReceiptNumber: z.string().max(50, 'Work permit receipt number must be 50 characters or less').optional(),
     apReceiptNumber: z.string().max(50, 'Travel document receipt number must be 50 characters or less').optional(),
 

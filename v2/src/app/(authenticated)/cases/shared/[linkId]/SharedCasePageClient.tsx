@@ -80,6 +80,7 @@ function caseNumbers(c: SharedCase): { label: string; value: string }[] {
     ["I-130 receipt", c.i130ReceiptNumber],
     ["I-140 receipt", c.i140ReceiptNumber],
     ["I-485 receipt", c.i485ReceiptNumber],
+    ["Supplement J (I-485J) receipt", c.i485jReceiptNumber],
     ["Work permit receipt", c.eadReceiptNumber],
     ["Travel document receipt", c.apReceiptNumber],
   ];
