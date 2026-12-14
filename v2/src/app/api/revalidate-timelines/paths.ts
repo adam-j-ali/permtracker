@@ -18,6 +18,8 @@ export const LIST_PAGES: readonly string[] = [
   "/uscis-processing-times/i-485",
   "/uscis-processing-times/i-765",
   "/uscis-processing-times/i-131",
+  // The work permit tool shows what people reported for their H-4 papers.
+  "/tools/ead-extension",
   "/uscis-processing-times/i-129",
   "/consular-posts",
   // The NIW page sets the reported NIW approvals beside USCIS's posted time.

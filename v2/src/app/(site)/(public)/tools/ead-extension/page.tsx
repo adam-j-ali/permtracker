@@ -9,7 +9,10 @@ import { EadExtensionCalculator } from "@/components/tools/EadExtensionCalculato
 import { FaqList } from "@/components/tools/FaqList";
 import { H4EadCheck } from "@/components/tools/H4EadCheck";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
+import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { formatInt } from "@/lib/format";
+import { softFail } from "@/lib/softRead";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { h4EadTimes } from "@/lib/uscisPosted";
 import { longDate } from "@convex/lib/months";
@@ -68,6 +71,12 @@ const FAQS = [
 
 export default async function EadExtensionPage() {
   const h4 = h4EadTimes(await getUscisPosted(), new Date().toISOString().slice(0, 10));
+  // What people reported for their own H-4 papers (scripts/lib_reported_summary.py's side figures), each route with
+  // a median: the same figures the green card timelines page shows.
+  const summary = await getReportedSummary().catch(softFail("tools/ead-extension.getReportedSummary", null));
+  const reportedH4 = ["h4-ead-together", "h4-ead-alone", "h4-i539"]
+    .map((id) => summary?.side?.find((f) => f.id === id))
+    .filter((f): f is NonNullable<typeof f> => Boolean(f && f.median !== null));
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -144,6 +153,18 @@ export default async function EadExtensionPage() {
             <KeepWhole>{"(Form I-765, category (c)(26))."}</KeepWhole>
           </p>
         )}{" "}
+        {reportedH4.length > 0 ? (
+          <>
+            <h3 className="mt-6 font-heading text-lg font-bold">What people reported</h3>{" "}
+            <ul className="mt-2 space-y-1 text-base leading-relaxed">
+              {reportedH4.map((f) => (
+                <li key={f.id}>
+                  <KeepWhole>{`${f.label}: ${formatInt(f.median ?? 0)} days at the median, from ${formatInt(f.n)} ${f.n === 1 ? "case" : "cases"}.`}</KeepWhole>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>{"People also add their own H-4 work permit dates on"}</KeepWhole>{" "}
           <Link href="/green-card-timelines" className="link">
