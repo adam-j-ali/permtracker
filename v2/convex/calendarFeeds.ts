@@ -46,21 +46,6 @@ async function ownedCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">
   return c && c.userId === userId && !c.deletedAt ? c : null;
 }
 
-/** Whether a case of yours has an address on, and since when. Never the address itself: it's shown once. */
-export const status = query({
-  args: { caseId: v.id("cases") },
-  returns: v.union(v.object({ createdAt: v.number() }), v.null()),
-  handler: async (ctx, args) => {
-    const userId = await getCurrentUserId(ctx);
-    if (!(await ownedCase(ctx, userId, args.caseId))) return null;
-    const feed = await ctx.db
-      .query("calendarFeeds")
-      .withIndex("by_case", (q) => q.eq("caseId", args.caseId))
-      .first();
-    return feed ? { createdAt: feed.createdAt } : null;
-  },
-});
-
 /** Your saved cases, each with whether its address is on: the Settings list. */
 export const listMine = query({
   args: {},

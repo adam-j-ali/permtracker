@@ -37,7 +37,7 @@
  */
 import { v } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
@@ -487,16 +487,3 @@ export async function webhookHealth(ctx: QueryCtx, since: number) {
   };
 }
 
-export const health = internalQuery({
-  args: { since: v.number() },
-  returns: v.object({
-    endpoints: v.number(),
-    paused: v.number(),
-    pending: v.number(),
-    held: v.number(),
-    deliveredSince: v.number(),
-    failedSince: v.number(),
-    watches: v.number(),
-  }),
-  handler: async (ctx, args) => await webhookHealth(ctx, args.since),
-});

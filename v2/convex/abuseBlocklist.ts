@@ -16,7 +16,6 @@ import {
   mutation,
   query,
   internalMutation,
-  internalQuery,
   type QueryCtx,
   type MutationCtx,
 } from "./_generated/server";
@@ -231,14 +230,3 @@ export const cleanupExpiredBlocks = internalMutation({
   },
 });
 
-/** Internal: raw lookup for use inside other Convex functions. */
-export const getBlockInternal = internalQuery({
-  args: { ip: v.string() },
-  handler: async (ctx, { ip }) => {
-    const normalized = normalizeIp(ip);
-    return await ctx.db
-      .query("abuseBlocklist")
-      .withIndex("by_ip", (q) => q.eq("ip", normalized))
-      .unique();
-  },
-});

@@ -15,7 +15,7 @@
  */
 
 import { v, ConvexError } from "convex/values";
-import { query, mutation, internalMutation } from "./_generated/server";
+import { query, mutation } from "./_generated/server";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { rateLimiter } from "./rateLimitConfig";
@@ -367,49 +367,3 @@ export const recordUsage = mutation({
 // INTERNAL MUTATIONS (for chatbot and other server-side callers)
 // ============================================================================
 
-/**
- * Internal: Create template from chatbot.
- * Accepts userId directly instead of extracting from auth context.
- * Performs same validation as public create mutation.
- */
-export const internalCreate = internalMutation({
-  args: {
-    userId: v.id("users"),
-    name: v.string(),
-    description: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const name = args.name.trim();
-    const description = args.description.trim();
-
-    if (!name || !description) {
-      throw new ConvexError("Name and description are required");
-    }
-
-    // Check for duplicate
-    const existingTemplates = await ctx.db
-      .query("jobDescriptionTemplates")
-      .withIndex("by_user_id", (q) => q.eq("userId", args.userId))
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .collect();
-
-    const duplicate = existingTemplates.find(
-      (t) => t.name.toLowerCase() === name.toLowerCase()
-    );
-    if (duplicate) {
-      throw new ConvexError(`Template "${name}" already exists`);
-    }
-
-    const now = Date.now();
-    const templateId = await ctx.db.insert("jobDescriptionTemplates", {
-      userId: args.userId,
-      name,
-      description,
-      usageCount: 0,
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    return templateId;
-  },
-});

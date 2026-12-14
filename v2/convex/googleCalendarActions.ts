@@ -523,62 +523,6 @@ export const deleteCalendarEvent = internalAction({
   },
 });
 
-/**
- * Update a calendar event by deleting the old one and creating a new one
- *
- * This simple delete-and-recreate approach:
- * - Is more reliable than PATCH operations
- * - Matches the v1 implementation pattern
- * - Handles date changes cleanly (event moves to new date)
- *
- * @param userId - The user ID to update event for
- * @param oldEventId - The existing event ID to delete (optional)
- * @param event - The new event data to create
- * @returns Result with new event ID or error
- */
-export const updateCalendarEvent = internalAction({
-  args: {
-    userId: v.id("users"),
-    oldEventId: v.optional(v.string()),
-    event: v.object({
-      eventType: v.string(),
-      date: v.string(),
-      caseId: v.id("cases"),
-      employerName: v.string(),
-      beneficiaryIdentifier: v.string(),
-      caseNumber: v.optional(v.string()),
-      internalCaseNumber: v.optional(v.string()),
-      entryId: v.optional(v.string()),
-      hearingKind: v.optional(hearingKindValidator),
-    }),
-  },
-  handler: async (ctx, args): Promise<CalendarEventOperationResult> => {
-    const { userId, oldEventId, event } = args;
-
-    // Delete old event if it exists
-    if (oldEventId) {
-      const deleteResult = await ctx.runAction(
-        internal.googleCalendarActions.deleteCalendarEvent,
-        { userId, eventId: oldEventId }
-      );
-
-      if (!deleteResult.success) {
-        // Log but don't block - continue with creating new event
-        log.warn('Failed to delete old event', {
-          eventId: oldEventId,
-          error: deleteResult.error,
-        });
-      }
-    }
-
-    // Create new event
-    return await ctx.runAction(
-      internal.googleCalendarActions.createCalendarEvent,
-      { userId, event }
-    );
-  },
-});
-
 // ============================================================================
 // BULK SYNC ACTION
 // ============================================================================

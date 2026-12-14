@@ -253,33 +253,6 @@ export const settleRetry = internalMutation({
   },
 });
 
-/** What the admin page and the morning report show. */
-export const retrySummary = internalQuery({
-  args: {},
-  returns: v.object({
-    waiting: v.number(),
-    oldestQueuedAt: v.union(v.number(), v.null()),
-    usedToday: v.number(),
-    retriedToday: v.number(),
-    lostToday: v.number(),
-  }),
-  handler: async (ctx) => {
-    const now = Date.now();
-    const rows = await ctx.db.query("emailRetries").withIndex("by_queuedAt").take(RETRY_MAX_ROWS);
-    const day = await ctx.db
-      .query("emailDays")
-      .withIndex("by_day", (q) => q.eq("day", utcDay(now)))
-      .unique();
-    return {
-      waiting: rows.length,
-      oldestQueuedAt: rows[0]?.queuedAt ?? null,
-      usedToday: day ? Math.max(day.sent, day.reported ?? 0) : 0,
-      retriedToday: day?.retried ?? 0,
-      lostToday: day?.lost ?? 0,
-    };
-  },
-});
-
 /**
  * Send up to `room` due retries. Returns how many left. Called by the drain in
  * convex/confirmationQueue.ts, which has already measured the day's room.

@@ -366,16 +366,6 @@ export const settle = internalMutation({
   },
 });
 
-/** What the admin page shows: how many wait, and since when. */
-export const summary = internalQuery({
-  args: {},
-  returns: v.object({ waiting: v.number(), oldestQueuedAt: v.union(v.number(), v.null()) }),
-  handler: async (ctx) => {
-    const rows = await ctx.db.query("confirmationQueue").withIndex("by_queuedAt").take(QUEUE_MAX);
-    return { waiting: rows.length, oldestQueuedAt: rows[0]?.queuedAt ?? null };
-  },
-});
-
 async function replay(
   ctx: Pick<ActionCtx, "runMutation">,
   kind: string,
