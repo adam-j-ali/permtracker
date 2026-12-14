@@ -221,7 +221,8 @@ export function MasterSearch({
   const chipCounts: Record<string, number> = {};
   for (const v of counts.facets.program ?? []) chipCounts[`program:${v.value}`] = v.n;
   for (const v of counts.facets.status_group ?? []) chipCounts[`group:${v.value}`] = v.n;
-  const refused = [...new Set([...addressRefused, ...(answer?.refused ?? [])])];
+  // What the search left out, said once: the address's, DOL's list's and the court counts' (courts.ts planCourts).
+  const refused = [...new Set([...addressRefused, ...(answer?.refused ?? []), ...((courtAnswer.data ?? courtAnswer.previous)?.refused ?? [])])];
   const searched = chipsOf(query, {}).length > 0;
   const merged = tablesFor(query).length > 1;
   const pageCount = Math.max(1, Math.min(Math.ceil((answer?.total ?? 0) / per), merged ? MERGED_PAGE_MAX : PAGE_MAX));

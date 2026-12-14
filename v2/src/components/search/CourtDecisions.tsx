@@ -136,7 +136,7 @@ export function CourtDecisions({
         Immigration court decisions
       </h2>{" "}
       {heading}{" "}
-      <AnswerLine answer={answer} first={first} />{" "}
+      <AnswerLine answer={answer} first={first} yearsPicked={ask.filters.fy.length > 0} />{" "}
       <fieldset className="mt-5">
         <legend className="font-heading text-base font-bold">Group by</legend>{" "}
         <p className="text-sm text-soft">Pick one or several: each row is one mix of them.</p>{" "}
@@ -155,7 +155,9 @@ export function CourtDecisions({
                     on ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground",
                   )}
                 >
-                  {COURT_DIM_LABEL[d]}
+                  {/* Named apart from the filter buttons that share its word ("Court"). */}
+                  <span className="sr-only">Group by</span>{" "}
+                  <span>{COURT_DIM_LABEL[d]}</span>
                 </button>{" "}
               </Fragment>
             );
@@ -184,13 +186,6 @@ export function CourtDecisions({
           })}
         </ul>
       </nav>{" "}
-      {answer?.refused.length ? (
-        <ul className="mt-4 space-y-1 bg-tint p-4 text-sm" aria-label="What this view left out">
-          {answer.refused.map((r) => (
-            <li key={r}>{r}.</li>
-          ))}
-        </ul>
-      ) : null}{" "}
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-foreground pb-4">
         <label className="block text-sm font-semibold sm:hidden">
           Sort{" "}
@@ -269,11 +264,12 @@ export function CourtDecisions({
 }
 
 /** How many decisions match and how they ended, in one sentence, before anything to pick. */
-function AnswerLine({ answer, first }: { answer: CourtWire | undefined; first: number | null }) {
+function AnswerLine({ answer, first, yearsPicked }: { answer: CourtWire | undefined; first: number | null; yearsPicked: boolean }) {
   if (!answer) return <p className="mt-3 min-h-7 text-lg text-soft" aria-hidden="true" />;
   const t = answer.total;
   if (t.decisions === 0) return null;
-  const years = first && answer.fy ? ` from FY${first} to FY${answer.fy}` : "";
+  // The file's whole span, unless the reader picked years (their chips say which).
+  const years = first && answer.fy && !yearsPicked ? ` from FY${first} to FY${answer.fy}` : "";
   const part = (m: Share, words: string) => {
     const [n, whole] = shareParts(t, m);
     return t.shares[SHARE_OF[m]] === null ? null : `${formatShareOf(n, whole)} ${words}`;
@@ -285,7 +281,7 @@ function AnswerLine({ answer, first }: { answer: CourtWire | undefined; first: n
       <strong className="font-mono tabular-nums">{formatInt(t.decisions)}</strong>
       {` ${t.decisions === 1 ? "decision matches" : "decisions match"}${years}`}
       {answer.groups > 1 ? `, in ${formatInt(answer.groups)} rows` : ""}
-      {ends.length ? `. Of those EOIR's outcome table sorts, ${ends.join(", ")}` : ""}
+      {ends.length ? `. In the removal, deportation and exclusion cases among them, ${ends.join(", ")}` : ""}
       {rep ? `, and ${rep}` : ""}
       {"."}
     </p>

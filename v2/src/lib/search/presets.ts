@@ -85,7 +85,7 @@ export const SEASONAL_CASES: SearchPreset = { scope: { programs: ["h2a", "h2b", 
  */
 export const COURT_DECISIONS: SearchPreset = {
   scope: { courts: true },
-  defaults: { court: { ...EMPTY_COURT, on: true, group: ["fy"] } },
+  defaults: { court: { ...EMPTY_COURT, on: true, group: ["fy"], sort: { key: "fy", dir: "desc" } } },
 };
 
 /** /perm-queue/<month>: the PERM cases filed in that month, from DOL's files and its live record alike. */
