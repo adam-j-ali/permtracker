@@ -871,7 +871,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS form",
     about:
-      `A page for each of the ${FORM_PAGES.map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them.`,
+      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it.`,
   },
   {
     path: "/i485-by-field-office",

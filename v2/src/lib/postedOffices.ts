@@ -6,12 +6,18 @@
  * Service Centers to Service Center Operations between its July 28 and September 5, 2025 postings), so an office whose
  * last figure is older than USCIS's newest posting has stopped posting the row: that figure is history, never "now".
  * Pure: the reader is `getPostedReadings` (src/lib/db/uscisPosted.ts).
+ *
+ * Also the newest posting office by office for a form page whose only figure is the posted time (`postedAtOffices`,
+ * `postedLead`). Those sit here, not in uscisPosted.ts, because Convex compiles that file and can't resolve this one's
+ * imports.
  */
 
 import { longDate } from "@convex/lib/months";
 import { andList } from "@/lib/describe";
 import type { TrendReading } from "@/lib/figureTrend";
 import { monthsLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
+import { formatAsOf } from "@/lib/dolFormat";
+import type { UscisPosted } from "@/lib/uscisPosted";
 
 /** One posting of the row at one office, as `uscis_posted_times` holds it. */
 export interface PostedReading {
@@ -152,4 +158,73 @@ export function officeMove(times: OfficeTimes | null): OfficeMove | null {
     until,
     centers: andList([...times.ended].sort((a, b) => a.name.localeCompare(b.name)).map((l) => `the ${l.name}`)),
   };
+}
+
+/** One row of USCIS's newest posting, one office's figure for one category, as a form page lists it. */
+export interface PostedAtOffice {
+  form: string;
+  subtype: string;
+  /** USCIS's own name for the category, or its code where the posting gave none. */
+  label: string;
+  /** USCIS's own name for the office, or its code. */
+  office: string;
+  months: number | null;
+  /** The figure as USCIS prints it, said in a sentence ("2 weeks", "43.5 months"); its note where it prints no figure. */
+  text: string | null;
+  requestDate: string | null;
+}
+
+/**
+ * Every row of USCIS's newest posting for these forms, office by office, in the posting's own order. A form with no
+ * quarterly median shows each office's own figure, since that figure is the whole answer.
+ */
+export function postedAtOffices(doc: UscisPosted | null, forms: readonly string[]): PostedAtOffice[] {
+  if (!doc) return [];
+  return forms.flatMap((form) =>
+    doc.newest
+      .filter((r) => r.form === form)
+      .map((r) => ({
+        form,
+        subtype: r.subtype,
+        label: r.label ?? r.subtype,
+        office: r.officeLabel ?? r.office,
+        months: r.posted,
+        text: r.posted === null ? r.postedText : postedWords(r.postedText, r.posted),
+        requestDate: r.requestDate,
+      })),
+  );
+}
+
+const withFigures = (rows: readonly PostedAtOffice[]) =>
+  rows.filter((r): r is PostedAtOffice & { months: number; text: string } => r.months !== null && r.text !== null);
+
+/**
+ * The quickest and the slowest figure among these rows in USCIS's words ("2 months", "2.5 to 22.5 months", "2 weeks to
+ * 79.5 months"), and whether they differ. Null when none carries a figure.
+ */
+export function postedSpan(rows: readonly PostedAtOffice[]): { text: string; range: boolean; slowest: number } | null {
+  const figures = withFigures(rows);
+  if (figures.length === 0) return null;
+  const lo = figures.reduce((a, b) => (b.months < a.months ? b : a));
+  const hi = figures.reduce((a, b) => (b.months > a.months ? b : a));
+  if (lo.months === hi.months) return { text: hi.text, range: false, slowest: hi.months };
+  const months = / months$/;
+  const from = months.test(lo.text) && months.test(hi.text) ? lo.text.replace(months, "") : lo.text;
+  return { text: `${from} to ${hi.text}`, range: true, slowest: hi.months };
+}
+
+/**
+ * A form page's opening line when USCIS's posted time is its only figure: "USCIS decided 8 in 10 I-407s within
+ * 2 months, its December 9, 2026 posting says." Across several categories or offices it gives the range and says by
+ * what. Null when no row of the form carries a figure, so the page never opens on a blank or a zero.
+ */
+export function postedLead(form: string, rows: readonly PostedAtOffice[], published: string): string | null {
+  const mine = rows.filter((r) => r.form === form);
+  const span = postedSpan(mine);
+  if (!span) return null;
+  const figures = withFigures(mine);
+  const categories = new Set(figures.map((r) => r.subtype)).size;
+  const offices = new Set(figures.map((r) => r.office)).size;
+  const by = !span.range ? "" : categories > 1 && offices > 1 ? ", by category and office" : categories > 1 ? ", by category" : ", by office";
+  return `USCIS decided 8 in 10 ${form}s within ${span.text}${by}, its ${formatAsOf(published) ?? published} posting says.`;
 }

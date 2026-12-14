@@ -76,6 +76,26 @@ export const FEE_SCHEDULE = {
   i821Reregistration: 0,
   i821Biometrics: 30,
   i821dPaper: 85,
+  // The forms whose pages carry USCIS's posted time only, from the same edition, read Dec 14 2026.
+  i129cwPaper: 1015,
+  i129cwOnline: 965,
+  /** A small employer or a nonprofit, paper or online. */
+  i129cwSmall: 510,
+  /** Pub. L. 110-229's supplemental educational funding fee, for each worker, each year. */
+  i129cwEducation: 210,
+  /** The Fraud Prevention and Detection Fee, each petition. */
+  i129cwFraud: 50,
+  i212Paper: 1175,
+  i407Paper: 0,
+  i600aPaper: 920,
+  i601Paper: 1050,
+  i612Paper: 1100,
+  i765vPaper: 0,
+  i800aPaper: 920,
+  n600kPaper: 1385,
+  n600kOnline: 1335,
+  /** A child whose adoption is final and who is a child under INA 101(b)(1)(E), (F) or (G), paper or online. */
+  n600kAdopted: 0,
 } as const;
 
 /** The State Department's fee for a green card through a consulate, from its own schedule. */

@@ -208,6 +208,88 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
       "USCIS's filing addresses for the I-821D",
     ),
   },
+  "I-129CW": {
+    page: page("i-129cw"),
+    edition: edition("i-129cw", "01/20/25"),
+    fee: fee(
+      97266,
+      [
+        { paper: S.i129cwPaper, online: S.i129cwOnline },
+        { what: "A small employer or a nonprofit", paper: S.i129cwSmall, online: S.i129cwSmall },
+      ],
+      `Plus a $${S.i129cwEducation} educational funding fee for each worker, each year, a $${S.i129cwFraud} fraud prevention and detection fee, and a $${S.asylumProgramFee.regular} Asylum Program Fee ($${S.asylumProgramFee.small} for a small employer, none for a nonprofit).`,
+    ),
+    // USCIS prints the I-129CW's address on the form's own page, under Where to File.
+    whereToFile: filing("i-129cw", "/i-129cw", "Where to File, on USCIS's I-129CW page"),
+  },
+  "I-212": {
+    page: page("i-212"),
+    edition: edition("i-212", "01/20/25"),
+    fee: fee(
+      97279,
+      [{ paper: S.i212Paper }],
+      "Some pay none, among them certain Afghan and Iraqi special immigrants and VAWA self-petitioners.",
+    ),
+    whereToFile: filing(
+      "i-212",
+      "/forms/all-forms/direct-filing-addresses-for-form-i-212-application-for-permission-to-reapply-for-admission-into-the",
+      "USCIS's filing addresses for the I-212",
+    ),
+  },
+  "I-407": {
+    page: page("i-407"),
+    edition: edition("i-407", "09/25/24"),
+    fee: fee(97285, [{ paper: S.i407Paper }]),
+    // USCIS prints the I-407's address on the form's own page, under Where to File.
+    whereToFile: filing("i-407", "/i-407", "Where to File, on USCIS's I-407 page"),
+  },
+  "I-600A": {
+    page: page("i-600a"),
+    edition: edition("i-600a", "01/20/25"),
+    fee: fee(97297, [{ paper: S.i600aPaper }]),
+    whereToFile: filing("i-600a", "/i-600a-addresses", "USCIS's filing instructions for the I-600A"),
+  },
+  "I-601": {
+    page: page("i-601"),
+    edition: edition("i-601", "01/20/25"),
+    fee: fee(
+      97301,
+      [{ paper: S.i601Paper }],
+      "Some pay none, among them special immigrant juveniles, T and U applicants and VAWA self-petitioners.",
+    ),
+    whereToFile: filing("i-601", "/i-601-addresses", "USCIS's filing addresses for the I-601"),
+  },
+  "I-612": {
+    page: page("i-612"),
+    edition: edition("i-612", "04/01/24"),
+    fee: fee(97304, [{ paper: S.i612Paper }]),
+    // USCIS prints the I-612's addresses, by where you live, on the form's own page, under Where to File.
+    whereToFile: filing("i-612", "/i-612", "Where to File, on USCIS's I-612 page"),
+  },
+  "I-765V": {
+    page: page("i-765v"),
+    edition: edition("i-765v", "01/20/25"),
+    fee: fee(97313, [{ paper: S.i765vPaper }]),
+    // USCIS prints the I-765V's address on the form's own page, under Where to File.
+    whereToFile: filing("i-765v", "/i-765v", "Where to File, on USCIS's I-765V page"),
+  },
+  "I-800A": {
+    page: page("i-800a"),
+    edition: edition("i-800a", "01/20/25"),
+    fee: fee(97316, [{ paper: S.i800aPaper }]),
+    // USCIS prints the I-800A's addresses on the form's own page, under Where to File.
+    whereToFile: filing("i-800a", "/i-800a", "Where to File, on USCIS's I-800A page"),
+  },
+  "N-600K": {
+    page: page("n-600k"),
+    edition: edition("n-600k", "01/20/25"),
+    fee: fee(97357, [
+      { paper: S.n600kPaper, online: S.n600kOnline },
+      { what: "A child whose adoption is final, under INA section 101(b)(1)(E), (F) or (G)", paper: S.n600kAdopted, online: S.n600kAdopted },
+    ]),
+    // USCIS gives online filing and the mailing address on the form's own page, under Where to File.
+    whereToFile: filing("n-600k", "/n-600k", "Where to File, on USCIS's N-600K page"),
+  },
 };
 
 export function formFacts(form: string): FormFacts | null {

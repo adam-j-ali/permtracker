@@ -54,6 +54,16 @@ export interface FormPage {
   /** `premium`: that premium cases count in each month too, decided in weeks, so the newest months run ahead of a
    *  regular case (a reader asking about regular processing reads the bars as theirs otherwise). */
   sampleMix?: { noun: string; kinds: string; line?: string; paper?: "ead" | "ap"; premium?: string };
+  /**
+   * USCIS's quarterly workbook has no row of its own for this form, so `lines` is empty and the page leads with the time
+   * USCIS posts for it, office by office. Its page draws no quarterly chart and never says the workbook hasn't arrived.
+   */
+  postedOnly?: true;
+  /**
+   * Other codes USCIS posts this form's times under, listed beside its own: a supplement filed on an approved form is
+   * posted as a form of its own ("I-600A3", Supplement 3 to the I-600A, on USCIS's I-600A page).
+   */
+  alsoPosted?: readonly string[];
   /** Words people search with, for the site search. */
   terms: string;
 }
@@ -525,6 +535,100 @@ export const FORM_PAGES: readonly FormPage[] = [
     lines: [{ key: "all", label: "Every G-325A", inSentence: "G-325As", titles: ["Biographic Information (for Deferred Action)"] }],
     links: [HUB],
     terms: "g-325a g325a deferred action sij special immigrant juvenile military labor investigation processing time backlog pending waiting how many",
+  },
+  // The forms USCIS posts a time for, office by office, but gives no row of their own in its quarterly workbook
+  // (read Dec 14 2026: its December 9, 2026 posting, and the FY2026 Q3 workbook).
+  {
+    slug: "i-129cw",
+    form: "I-129CW",
+    postedOnly: true,
+    name: "Petition for a CNMI-Only Nonimmigrant Transitional Worker",
+    who: "An employer files it for a worker who doesn't qualify for another work visa, to work for a time in the Northern Mariana Islands (CNMI) as a CW-1 worker.",
+    lines: [],
+    links: [LOOKUP, HUB],
+    terms: "i-129cw i129cw cw-1 cw1 cnmi northern mariana islands saipan transitional worker processing time how long",
+  },
+  {
+    slug: "i-212",
+    form: "I-212",
+    postedOnly: true,
+    name: "Application for Permission to Reapply for Admission into the United States After Deportation or Removal",
+    who: "Someone barred after a deportation or removal (INA section 212(a)(9)(A) or (C)) files it to ask for permission to reapply for admission, so they can return lawfully.",
+    lines: [],
+    links: [LOOKUP, HUB],
+    terms: "i-212 i212 permission to reapply consent to reapply deportation removal waiver processing time how long",
+  },
+  {
+    slug: "i-407",
+    form: "I-407",
+    postedOnly: true,
+    name: "Record of Abandonment of Lawful Permanent Resident Status",
+    who: "A permanent resident files it to give up that status voluntarily, and USCIS updates its records to show they no longer hold it.",
+    lines: [],
+    links: [LOOKUP, HUB],
+    terms: "i-407 i407 abandon give up green card permanent resident status record of abandonment processing time how long",
+  },
+  {
+    slug: "i-600a",
+    form: "I-600A",
+    postedOnly: true,
+    alsoPosted: ["I-600A3"],
+    name: "Application for Advance Processing of an Orphan Petition",
+    who: "A U.S. citizen planning to adopt an orphan from a country outside the Hague Adoption Convention files it first, for USCIS to decide whether they're suitable and eligible to adopt.",
+    lines: [],
+    links: [{ href: "/uscis-processing-times/i-600", label: "The I-600 orphan petition that follows it" }, LOOKUP, HUB],
+    terms: "i-600a i600a adoption orphan advance processing non-hague suitability supplement 3 extension processing time how long",
+  },
+  {
+    slug: "i-601",
+    form: "I-601",
+    postedOnly: true,
+    name: "Application for Waiver of Grounds of Inadmissibility",
+    who: "Someone who is inadmissible files it to ask for a waiver of certain grounds, when seeking an immigrant visa, a green card or certain other statuses or benefits.",
+    lines: [],
+    links: [{ href: "/uscis-processing-times/i-601a", label: "The provisional waiver, filed before leaving for the visa interview" }, LOOKUP, HUB],
+    terms: "i-601 i601 waiver of inadmissibility grounds of inadmissibility hardship waiver processing time how long",
+  },
+  {
+    slug: "i-612",
+    form: "I-612",
+    postedOnly: true,
+    name: "Application for Waiver of the Foreign Residence Requirement (under Section 212(e) of the Immigration and Nationality Act, as Amended)",
+    who: "A J-1 exchange visitor files it to ask for a waiver of the two-year foreign residence requirement in INA section 212(e).",
+    lines: [],
+    links: [LOOKUP, HUB],
+    terms: "i-612 i612 j-1 j1 two-year home residence requirement 212(e) waiver exceptional hardship persecution processing time how long",
+  },
+  {
+    slug: "i-765v",
+    form: "I-765V",
+    postedOnly: true,
+    name: "Application for Employment Authorization for Abused Nonimmigrant Spouse",
+    who: "The abused spouse of an A, E-3, G or H nonimmigrant, who came with or later joined that spouse in the U.S., files it for a work permit.",
+    lines: [],
+    links: [LOOKUP, HUB],
+    terms: "i-765v i765v abused spouse battered spouse work permit ead e-3 h-4 nonimmigrant processing time how long",
+  },
+  {
+    slug: "i-800a",
+    form: "I-800A",
+    postedOnly: true,
+    alsoPosted: ["I-800A3"],
+    name: "Application for Determination of Suitability to Adopt a Child from a Convention Country",
+    who: "A U.S. citizen who wants to adopt a child living in a Hague Adoption Convention country files it first, for USCIS to decide whether they're eligible and suitable to adopt.",
+    lines: [],
+    links: [{ href: "/uscis-processing-times/i-800", label: "The I-800 petition that follows it" }, LOOKUP, HUB],
+    terms: "i-800a i800a adoption hague convention suitability supplement 3 extension processing time how long",
+  },
+  {
+    slug: "n-600k",
+    form: "N-600K",
+    postedOnly: true,
+    name: "Application for Citizenship and Issuance of Certificate Under Section 322",
+    who: "Filed for a child who regularly lives outside the U.S., to apply for citizenship and a certificate based on a U.S. citizen parent (INA section 322).",
+    lines: [],
+    links: [LOOKUP, HUB],
+    terms: "n-600k n600k citizenship child abroad section 322 certificate citizen parent processing time how long",
   },
 ];
 

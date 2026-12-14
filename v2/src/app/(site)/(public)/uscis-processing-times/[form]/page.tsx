@@ -67,6 +67,7 @@ import {
   type Slot,
 } from "@/lib/uscisForms";
 import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
+import { postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
 import { WaitAnswers } from "@/components/uscis/WaitAnswers";
 import { QuarterFigures } from "@/components/uscis/QuarterFigures";
@@ -105,12 +106,19 @@ export async function generateStaticParams() {
 
 // Every form page answers how long and how many are waiting (the backlog people search for), and a form people report
 // their own dates for says so in its title: the page holds both USCIS's median and theirs.
+// A form USCIS gives no quarterly row has no backlog count: its page holds the posted time alone.
 const titleOf = (p: FormPage) =>
-  FORM_STEPS[p.form] ? `${p.form} Processing Time, Backlog and Real Cases` : `${p.form} Processing Time and Backlog`;
+  FORM_STEPS[p.form]
+    ? `${p.form} Processing Time, Backlog and Real Cases`
+    : p.postedOnly
+      ? `${p.form} Processing Time`
+      : `${p.form} Processing Time and Backlog`;
 const descriptionOf = (p: FormPage) =>
   FORM_STEPS[p.form]
     ? `How long the ${p.form} takes and how many are waiting: USCIS's median and backlog, and each step's days from thousands of reported cases, updated hourly.`
-    : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`;
+    : p.postedOnly
+      ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
+      : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`;
 
 export async function generateMetadata({ params }: { params: Promise<{ form: string }> }): Promise<Metadata> {
   const page = formPage((await params).form);
@@ -148,6 +156,58 @@ function postedRows(categories: readonly PostedCategory[]): BarRow[] {
       text: c.min === null || c.max === null ? "" : c.min === c.max ? monthsPhrase(c.max) : `${monthsLabel(c.min)} to ${monthsPhrase(c.max)}`,
     };
   });
+}
+
+/** Up to this many offices posting one category are drawn office by office; more get one range bar and a list. */
+const OFFICE_BARS = 4;
+
+/**
+ * A form with no quarterly median, office by office: the posted figure is its whole answer, so each office's figure is
+ * its own bar, in USCIS's words, with the receipt date a question may be asked about. A category posted at many offices
+ * (the N-600K at 90 field offices) is one bar from the quickest to the slowest, and every office goes in a list under it.
+ */
+function officeRows(rows: readonly PostedAtOffice[]): { bars: BarRow[]; lists: { key: string; label: string; offices: PostedAtOffice[] }[] } {
+  const groups = new Map<string, PostedAtOffice[]>();
+  for (const r of rows) {
+    const key = `${r.form}|${r.subtype}`;
+    const held = groups.get(key);
+    if (held) held.push(r);
+    else groups.set(key, [r]);
+  }
+  const bars: BarRow[] = [];
+  const lists: { key: string; label: string; offices: PostedAtOffice[] }[] = [];
+  for (const [key, group] of groups) {
+    const head = group[0]!;
+    if (group.length <= OFFICE_BARS) {
+      for (const r of group) {
+        const asked = r.requestDate ? formatAsOf(r.requestDate) : null;
+        bars.push({
+          key: `${key}|${r.office}`,
+          label: keepWhole(r.label),
+          sub: asked ? `${r.office}. USCIS takes a question about a case it received before ${asked}` : r.office,
+          value: r.months,
+          nullText: r.text ?? "No figure posted",
+          text: r.months === null ? "" : (r.text ?? monthsPhrase(r.months)),
+        });
+      }
+      continue;
+    }
+    const span = postedSpan(group);
+    bars.push({
+      key,
+      label: keepWhole(head.label),
+      sub: `The quickest and the slowest of ${group.length} offices, each listed below`,
+      value: span?.slowest ?? null,
+      nullText: "No figure posted",
+      text: span?.text ?? "",
+    });
+    lists.push({
+      key,
+      label: head.label,
+      offices: [...group].sort((a, b) => (a.months ?? Infinity) - (b.months ?? Infinity) || a.office.localeCompare(b.office)),
+    });
+  }
+  return { bars, lists };
 }
 
 /**
@@ -236,8 +296,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
   const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen] = await Promise.all([
-    getUscisFormRows(page.form),
-    getHistoricalMedians().catch(softFail("uscis-processing-times/[form]/page.getHistoricalMedians", null)),
+    // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
+    page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
+    page.postedOnly
+      ? Promise.resolve(null)
+      : getHistoricalMedians().catch(softFail("uscis-processing-times/[form]/page.getHistoricalMedians", null)),
     // Throws on a failed read, like the rows: the page keeps its last good render for the week.
     getUscisPosted(),
     // USCIS's monthly report to Congress, for the six forms it covers. A failed read loses only its section.
@@ -299,7 +362,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const fresh = posted && isCurrent(posted, easternDay()) ? posted : null;
   // The I-140's newest figures, read by hand, when USCIS posted again after the copies stopped (Nov 19 and 20 2026).
   const i140Read = page.form === "I-140" && fresh !== null && i140ReadIsNewer(fresh);
-  const categories = fresh ? (i140Read ? readI140Rows() : postedRows(postedByCategory(fresh, page.form))) : [];
+  // The codes USCIS posts this form under: its own, and a supplement it posts as a form of its own.
+  const postedForms = [page.form, ...(page.alsoPosted ?? [])];
+  // A form with no quarterly median is answered by its posted time alone, office by office.
+  const atOffices = page.postedOnly ? postedAtOffices(fresh, postedForms) : [];
+  const byOffice = page.postedOnly ? officeRows(atOffices) : null;
+  const categories = fresh
+    ? i140Read
+      ? readI140Rows()
+      : byOffice
+        ? byOffice.bars
+        : postedRows(postedForms.flatMap((f) => postedByCategory(fresh, f)))
+    : [];
+  const officeLists = byOffice?.lists ?? [];
+  const postedFirst = page.postedOnly && fresh ? postedLead(page.form, atOffices, fresh.published) : null;
   // The row most people on the I-765 and I-131 pages wait on while an I-485 is pending, answered first.
   const papers = waitPapers(fresh);
   const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
@@ -401,6 +477,87 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     { id: "next", label: "Where to go next" },
   ];
 
+  // USCIS's posted time by category: beside the median where the form has one, and the answer itself where it has none.
+  const postedSection =
+    categories.length > 0 && posted ? (
+      <PageSection
+        id="posted"
+        title="USCIS's posted time, by category"
+        lede={
+          i140Read
+            ? `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. USCIS has posted since the ${formatAsOf(posted.published)} posting our daily copy holds. These are the figures read on its page on ${formatAsOf(PROCESSING_TIMES_AS_OF)}, for Service Center Operations.`
+            : `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. Posted ${formatAsOf(posted.published)}.`
+        }
+      >
+        {key && keyHistory.length > 1 ? (
+          <div className="mb-5 max-w-3xl">
+            <PostedI140History
+              label={`USCIS's posted time for ${key.what} at ${key.at}, every posting since ${formatAsOf(keyHistory[0]![0])}`}
+              series={[
+                {
+                  form: page.form,
+                  subtype: key.time.subtype,
+                  office: key.time.code,
+                  label: null,
+                  officeLabel: key.time.office,
+                  points: keyHistory,
+                  code: key.time.subtype,
+                  name: `${key.name}, ${key.time.office}`,
+                },
+              ]}
+            />
+          </div>
+        ) : null}{" "}
+        <div className="object p-4 sm:p-5">
+          <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
+        </div>{" "}
+        {officeLists.map((l) => (
+          <FinePrint key={l.key} summary={officeLists.length > 1 ? `${l.label}: each office, quickest first` : "Each office's posted time, quickest first"} className="mt-2">
+            <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+              {l.offices.map((o) => (
+                <li key={o.office} className="flex items-baseline justify-between gap-3 border-b border-border/30 py-1.5 text-base">
+                  <span>{o.office}{" "}</span>{" "}
+                  <span className="shrink-0 font-bold tabular-nums">{o.text ?? "No figure posted"}{" "}</span>
+                </li>
+              ))}
+            </ul>
+          </FinePrint>
+        ))}{" "}
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold">
+            Put your own {keepWhole(page.form)} on the calendar
+          </Link>
+        </p>{" "}
+        <FinePrint summary={rows.length > 0 ? "How these differ from the median, and their source" : "What these are, and their source"} className="mt-1">
+          <p>
+            {rows.length > 0 ? (
+              <>
+                The median above is one figure over every {keepWhole(page.form)} USCIS decided in a quarter. These are by category,
+                and each is the time for 8 cases in 10.
+              </>
+            ) : (
+              <>Each is the time within which USCIS decided 8 cases in 10 over the past six months, for that category at that office.</>
+            )}{" "}
+            From{" "}
+            <a href={PROCESSING_TIMES_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="link">
+              USCIS&apos;s processing-times page
+            </a>
+            {i140Read ? (
+              <>, read there {formatAsOf(PROCESSING_TIMES_AS_OF)}.</>
+            ) : (
+              <>
+                , as copied each day by the open-source{" "}
+                <a href={posted.project} target="_blank" rel="noopener noreferrer" className="link">
+                  jzebedee/uscis project
+                </a>
+                .
+              </>
+            )}
+          </p>
+        </FinePrint>
+      </PageSection>
+    ) : null;
+
   return (
     <StepPage
       answer={answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : undefined}
@@ -414,7 +571,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       lead={
         lead && leadNow?.row?.medianMonths != null
           ? keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))
-          : keepWhole(`How long USCIS takes to decide the ${page.form}, from its own figures.`)
+          : postedFirst
+            ? keepWhole(postedFirst)
+            : keepWhole(`How long USCIS takes to decide the ${page.form}, from its own figures.`)
       }
       chapters={chapters}
       yourCase={
@@ -455,7 +614,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         </p>
       ) : null}
           </div>{" "}
-          {rows.length === 0 ? <QuarterlyEmpty file="quarterly_all_forms" /> : null}{" "}
+          {/* No quarterly row: the posted time is the answer, so it comes first. A form that has rows but whose workbook
+              hasn't been read says so, and still shows what USCIS posts. */}
+          {rows.length === 0 && !page.postedOnly ? <QuarterlyEmpty file="quarterly_all_forms" /> : null}{" "}
+          {rows.length === 0 ? postedSection : null}{" "}
           {rows.length > 0 ? (
             <>
           <FigureRow className="mt-8">
@@ -534,65 +696,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
           {rows.length > 0 ? (
             <>
-          {categories.length > 0 && posted ? (
-            <PageSection
-              id="posted"
-              title="USCIS's posted time, by category"
-              lede={
-                i140Read
-                  ? `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. USCIS has posted since the ${formatAsOf(posted.published)} posting our daily copy holds. These are the figures read on its page on ${formatAsOf(PROCESSING_TIMES_AS_OF)}, for Service Center Operations.`
-                  : `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. Posted ${formatAsOf(posted.published)}.`
-              }
-            >
-              {key && keyHistory.length > 1 ? (
-                <div className="mb-5 max-w-3xl">
-                  <PostedI140History
-                    label={`USCIS's posted time for ${key.what} at ${key.at}, every posting since ${formatAsOf(keyHistory[0]![0])}`}
-                    series={[
-                      {
-                        form: page.form,
-                        subtype: key.time.subtype,
-                        office: key.time.code,
-                        label: null,
-                        officeLabel: key.time.office,
-                        points: keyHistory,
-                        code: key.time.subtype,
-                        name: `${key.name}, ${key.time.office}`,
-                      },
-                    ]}
-                  />
-                </div>
-              ) : null}{" "}
-              <div className="object p-4 sm:p-5">
-                <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
-              </div>{" "}
-              <p className="mt-3 max-w-3xl text-base leading-relaxed">
-                <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold">
-                  Put your own {keepWhole(page.form)} on the calendar
-                </Link>
-              </p>{" "}
-              <FinePrint summary="How these differ from the median, and their source" className="mt-1">
-                <p>
-                  The median above is one figure over every {keepWhole(page.form)} USCIS decided in a quarter. These are by category,
-                  and each is the time for 8 cases in 10. From{" "}
-                  <a href={PROCESSING_TIMES_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="link">
-                    USCIS&apos;s processing-times page
-                  </a>
-                  {i140Read ? (
-                    <>, read there {formatAsOf(PROCESSING_TIMES_AS_OF)}.</>
-                  ) : (
-                    <>
-                      , as copied each day by the open-source{" "}
-                      <a href={posted.project} target="_blank" rel="noopener noreferrer" className="link">
-                        jzebedee/uscis project
-                      </a>
-                      .
-                    </>
-                  )}
-                </p>
-              </FinePrint>
-            </PageSection>
-          ) : null}{" "}
+          {postedSection}{" "}
               <WaitAnswers form={page.form} />{" "}
           <PageSection
             id="median"
@@ -807,17 +911,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {page.form === "I-485" ? <FormPicture form="card" title="What it ends with" /> : null}
         </div>
       ) : null}{" "}
-      <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
-        <p className="max-w-2xl text-base leading-relaxed">
-          The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
-          processing-times page prints a different figure, the time within which it finished 80% of recent cases, one
-          for each category, so the two rarely match. Both are USCIS&apos;s, and{" "}
-          <Link href="/uscis-processing-times" className="link">
-            the hub
-          </Link>{" "}
-          <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
-        </p>
-      </FinePrint>{" "}
+      {page.postedOnly ? (
+        <FinePrint summary="Why there's no median here" className="mt-2">
+          <p className="max-w-2xl text-base leading-relaxed">
+            <KeepWhole>{`USCIS's quarterly workbook, which gives most forms a median and a count of cases waiting, has no row of its own for the ${page.form}. The time its processing-times page posts is its only figure for it.`}</KeepWhole>
+          </p>
+        </FinePrint>
+      ) : (
+        <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
+          <p className="max-w-2xl text-base leading-relaxed">
+            The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
+            processing-times page prints a different figure, the time within which it finished 80% of recent cases, one
+            for each category, so the two rarely match. Both are USCIS&apos;s, and{" "}
+            <Link href="/uscis-processing-times" className="link">
+              the hub
+            </Link>{" "}
+            <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
+          </p>
+        </FinePrint>
+      )}{" "}
         </>
       }
       questions={
@@ -837,7 +949,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       sources={
         <>
-  <DataProvenance datasets={sampleSection ? ["uscis-form-quarters", "uscis-posted-times", "uscis-sample"] : ["uscis-form-quarters", "uscis-posted-times"]} />
+  <DataProvenance
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(sampleSection ? ["uscis-sample"] : [])]}
+  />
         </>
       }
       end={

@@ -332,7 +332,25 @@ export default async function UscisProcessingTimesPage() {
             <nav aria-label="Each form, quarter by quarter" className="mt-6">
               <p className="text-sm font-bold">Each form, quarter by quarter</p>{" "}
               <ul className="mt-2 flex flex-wrap gap-2">
-                {FORM_PAGES.map((f) => (
+                {FORM_PAGES.filter((f) => !f.postedOnly).map((f) => (
+                  <Fragment key={f.slug}>
+                    <li>
+                      <Link
+                        href={`/uscis-processing-times/${f.slug}`}
+                        className="inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-semibold hover:border-foreground"
+                      >
+                        {f.form}
+                      </Link>{" "}
+                    </li>
+                  </Fragment>
+                ))}
+              </ul>
+            </nav>{" "}
+            {/* The forms USCIS posts a time for but gives no quarterly row: their pages hold that time alone. */}
+            <nav aria-label="Forms with a posted time only" className="mt-4">
+              <p className="text-sm font-bold">Forms with a posted time only</p>{" "}
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {FORM_PAGES.filter((f) => f.postedOnly).map((f) => (
                   <Fragment key={f.slug}>
                     <li>
                       <Link

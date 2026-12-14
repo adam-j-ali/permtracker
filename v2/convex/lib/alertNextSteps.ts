@@ -530,11 +530,20 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "I-956",
   "I-956F",
   "G-325A",
+  "I-129CW",
+  "I-212",
+  "I-407",
+  "I-600A",
+  "I-601",
+  "I-612",
+  "I-765V",
+  "I-800A",
+  "N-600K",
 ];
 
-/** The form a USCIS receipt is for, as its page names it ("I-485", "G-325A"), or null. */
+/** The form a USCIS receipt is for, as its page names it ("I-485", "G-325A", "I-129CW"), or null. */
 function formOf(form: string | null): string | null {
-  const m = /^\s*([GIN])-?(\d+[A-Z]?)\b/i.exec(form ?? "");
+  const m = /^\s*([GIN])-?(\d+[A-Z]{0,2})\b/i.exec(form ?? "");
   return m ? `${m[1]!.toUpperCase()}-${m[2]!.toUpperCase()}` : null;
 }
 
@@ -601,7 +610,8 @@ function waitStep(form: string | null): NextStep {
   if (form && USCIS_FORMS_WITH_PAGES.includes(form)) {
     return {
       title: `How long the ${form} takes`,
-      body: "USCIS publishes how long it takes to decide one, quarter by quarter.",
+      // Some forms' pages carry only the time USCIS posts (no quarterly row of their own), so no "quarter by quarter".
+      body: "USCIS publishes how long it takes to decide one.",
       link: { href: at(`${NEXT_PATHS.uscisTimes}/${form.toLowerCase()}`), text: `${form} processing time: USCIS's own figures` },
     };
   }

@@ -47,6 +47,12 @@ describe("one page per USCIS form", () => {
     for (const p of FORM_PAGES) {
       for (const l of p.links) {
         const href = l.href.split("#")[0]!;
+        // Another form's page is the [form] route, one per slug here.
+        const form = /^\/uscis-processing-times\/([a-z0-9-]+)$/.exec(href);
+        if (form) {
+          expect(formPage(form[1]!), `${p.form} -> ${l.href}`).not.toBeNull();
+          continue;
+        }
         const page = href.startsWith("/guides/")
           ? join(process.cwd(), "content/guides", `${href.slice("/guides/".length)}.mdx`)
           : join(app, href, "page.tsx");

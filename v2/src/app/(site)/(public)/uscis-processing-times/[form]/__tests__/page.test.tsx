@@ -398,6 +398,86 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
   });
 });
 
+describe("a form USCIS posts a time for but gives no quarterly row", () => {
+  // Dec 14 2026: the I-212 and eight others had posted times and no page, because the page needed workbook rows.
+  const at = (form: string, subtype: string, office: string, posted: number | null, postedText: string | null, label: string, officeLabel: string) => ({
+    form, subtype, office, posted, postedText, requestDate: "2022-08-31", label, officeLabel,
+  });
+  const reapply = "Permission to reapply for admission after deportation and removal";
+  const POSTED_ONLY = {
+    ...POSTED,
+    newest: [
+      ...POSTED.newest,
+      at("I-212", "144B", "FOD", 45, "45 Months", reapply, "All Field Offices"),
+      at("I-212", "144B", "SCD", 43.5, "43.5 Months", reapply, "Service Center Operations (SCOPS)"),
+      at("I-600A", "134-A", "NBC", 10, "10 Months", "U.S. citizen who plans to adopt a foreign-born child", "National Benefits Center"),
+      at("I-600A3", "134C", "NBC", 5, "5 Months", "Request for Action on Approved Form I-600A/I-600", "National Benefits Center"),
+      ...["Des Moines IA", "Tucson AZ", "Kansas City MO", "Newark NJ", "Seattle WA"].map((office, i) =>
+        at("N-600K", "161B", `O${i}`, [0.46, 3, 3.5, 79.5, null][i]!, ["2 Weeks", "3 Months", "3.5 Months", "79.5 Months", "See notes"][i]!, "Citizenship under section 322", office),
+      ),
+    ],
+  };
+  const answer = async (form: string) => {
+    const { container } = render(await UscisFormPage({ params: Promise.resolve({ form }) }));
+    const text = (container.textContent ?? "").replace(/\s+/g, " ");
+    return { container, text, lead: (container.querySelector("[data-answer]")?.textContent ?? "").replace(/\s+/g, " ").trim() };
+  };
+  beforeEach(() => {
+    getUscisFormRows.mockClear();
+    getUscisPosted.mockResolvedValue(POSTED_ONLY);
+  });
+
+  it("opens on USCIS's posted time with its day, office by office, and reads no quarterly table", async () => {
+    const { container, text, lead } = await answer("i-212");
+    expect(lead).toBe("USCIS decided 8 in 10 I-212s within 43.5 to 45 months, by office, its October 19, 2026 posting says.");
+    expect(lead.split(/\s+/).length).toBeLessThanOrEqual(25);
+    expect(getUscisFormRows).not.toHaveBeenCalled();
+    const posted = (container.querySelector("#posted")?.textContent ?? "").replace(/\s+/g, " ");
+    expect(posted).toContain("All Field Offices. USCIS takes a question about a case it received before August 31, 2022");
+    expect(posted).toContain("45 months");
+    expect(posted).toContain("Service Center Operations (SCOPS)");
+    expect(posted).toContain("43.5 months");
+    // No empty chart, no "file hasn't arrived", no median that isn't there, and no figure typed as zero.
+    expect(container.querySelector("#median")).toBeNull();
+    expect(container.querySelector("#workload")).toBeNull();
+    expect(text).not.toContain("quarterly figures will show here");
+    expect(text).not.toContain("The median above");
+    expect(text).not.toMatch(/(?<![\d.])0(?:\.0)? months/);
+  });
+
+  it("gives a supplement USCIS posts as a form of its own beside the form, and never opens on it", async () => {
+    const { container, lead } = await answer("i-600a");
+    expect(lead).toBe("USCIS decided 8 in 10 I-600As within 10 months, its October 19, 2026 posting says.");
+    const posted = container.querySelector("#posted")?.textContent ?? "";
+    expect(posted).toContain("Request for Action on Approved Form I-600A/I-600");
+    expect(posted).toContain("5 months");
+  });
+
+  it("puts a category posted at many offices in one bar from the quickest to the slowest, every office listed, in USCIS's words", async () => {
+    const { container, lead, text } = await answer("n-600k");
+    expect(lead).toBe("USCIS decided 8 in 10 N-600Ks within 2 weeks to 79.5 months, by office, its October 19, 2026 posting says.");
+    const posted = (container.querySelector("#posted")?.textContent ?? "").replace(/\s+/g, " ");
+    expect(posted).toContain("The quickest and the slowest of 5 offices");
+    expect(posted).toContain("Des Moines IA 2 weeks");
+    expect(posted).toContain("Seattle WA See notes");
+    expect(posted.indexOf("Des Moines IA")).toBeLessThan(posted.indexOf("Newark NJ"));
+    expect(text).not.toMatch(/(?<![\d.])0(?:\.\d)? months/);
+  });
+
+  it("says nothing of a time when USCIS's newest posting is too old to stand for now", async () => {
+    getUscisPosted.mockResolvedValue({ ...POSTED_ONLY, published: "2026-06-01", postings: ["2026-06-01"] });
+    const { container, lead } = await answer("i-212");
+    expect(lead).toBe("How long USCIS takes to decide the I-212, from its own figures.");
+    expect(container.querySelector("#posted")).toBeNull();
+  });
+
+  it("names the posted time alone in its title, with no backlog it doesn't hold", async () => {
+    const meta = await formMetadata({ params: Promise.resolve({ form: "i-212" }) });
+    expect(meta.title).toBe("I-212 Processing Time");
+    expect(String(meta.description)).not.toMatch(/backlog|quarter/);
+  });
+});
+
 describe("every form page's title and description fit a search result", () => {
   it("keeps each description within 155 characters and each title within 60 with the brand", async () => {
     for (const f of FORM_PAGES) {
