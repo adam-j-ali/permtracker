@@ -183,7 +183,7 @@
    "clip": "h:Its newest filings"
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "The newest PERM filings at Microsoft from DOL's case-status service, a table of case number, job, filing date and status"
+  "alt": "The newest PERM filings at Microsoft from DOL's case-status service. Each row gives the case number, job, filing date and status."
  },
  "guides/the-data-pages-and-what-each-answers/sponsor-finder": {
   "capture": {
@@ -493,7 +493,7 @@
    "maxHeight": 1000
   },
   "credit": "Screenshot of permtracker.app, December 14, 2026",
-  "alt": "Cases still waiting by filing month on one scale, each bar coloured by where its cases stand, with the month DOL is working marked and a slider to see the queue on an earlier day"
+  "alt": "Cases still waiting by filing month on one scale, each bar coloured by where its cases stand. The month DOL is working is marked, and a slider shows the queue on an earlier day."
  },
  "guides/waiting-on-your-green-card/awaiting-visa": {
   "capture": {
