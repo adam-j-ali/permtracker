@@ -212,6 +212,7 @@ import type * as lib_ownRoad from "../lib/ownRoad.js";
 import type * as lib_ownerMail from "../lib/ownerMail.js";
 import type * as lib_ownerWorker from "../lib/ownerWorker.js";
 import type * as lib_perm_ac21 from "../lib/perm/ac21.js";
+import type * as lib_perm_calculators_affidavitOfSupport from "../lib/perm/calculators/affidavitOfSupport.js";
 import type * as lib_perm_calculators_conditionalResidence from "../lib/perm/calculators/conditionalResidence.js";
 import type * as lib_perm_calculators_cspa from "../lib/perm/calculators/cspa.js";
 import type * as lib_perm_calculators_decisionPace from "../lib/perm/calculators/decisionPace.js";
@@ -230,6 +231,7 @@ import type * as lib_perm_calculators_index from "../lib/perm/calculators/index.
 import type * as lib_perm_calculators_jobChange from "../lib/perm/calculators/jobChange.js";
 import type * as lib_perm_calculators_jobChangeRules from "../lib/perm/calculators/jobChangeRules.js";
 import type * as lib_perm_calculators_naturalization from "../lib/perm/calculators/naturalization.js";
+import type * as lib_perm_calculators_naturalizationTrips from "../lib/perm/calculators/naturalizationTrips.js";
 import type * as lib_perm_calculators_premiumClock from "../lib/perm/calculators/premiumClock.js";
 import type * as lib_perm_calculators_priorityDate from "../lib/perm/calculators/priorityDate.js";
 import type * as lib_perm_calculators_priorityDateRetention from "../lib/perm/calculators/priorityDateRetention.js";
@@ -633,6 +635,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ownerMail": typeof lib_ownerMail;
   "lib/ownerWorker": typeof lib_ownerWorker;
   "lib/perm/ac21": typeof lib_perm_ac21;
+  "lib/perm/calculators/affidavitOfSupport": typeof lib_perm_calculators_affidavitOfSupport;
   "lib/perm/calculators/conditionalResidence": typeof lib_perm_calculators_conditionalResidence;
   "lib/perm/calculators/cspa": typeof lib_perm_calculators_cspa;
   "lib/perm/calculators/decisionPace": typeof lib_perm_calculators_decisionPace;
@@ -651,6 +654,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/jobChange": typeof lib_perm_calculators_jobChange;
   "lib/perm/calculators/jobChangeRules": typeof lib_perm_calculators_jobChangeRules;
   "lib/perm/calculators/naturalization": typeof lib_perm_calculators_naturalization;
+  "lib/perm/calculators/naturalizationTrips": typeof lib_perm_calculators_naturalizationTrips;
   "lib/perm/calculators/premiumClock": typeof lib_perm_calculators_premiumClock;
   "lib/perm/calculators/priorityDate": typeof lib_perm_calculators_priorityDate;
   "lib/perm/calculators/priorityDateRetention": typeof lib_perm_calculators_priorityDateRetention;
