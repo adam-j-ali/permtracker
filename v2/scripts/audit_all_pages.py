@@ -147,7 +147,13 @@ def prose_em_dashes(html: str) -> list[str]:
 # day either side of the sitemap's; more than this and the two disagree.
 DATE_SLACK_DAYS = 2
 
-SOCIAL_TAGS = ("og:title", "og:description", "og:image", "og:url", "twitter:card")
+# Every tag a link preview reads: the Open Graph set (Facebook, WhatsApp, Slack, LinkedIn) and X's card and picture.
+SOCIAL_TAGS = ("og:title", "og:description", "og:image", "og:url", "twitter:card", "twitter:image")
+
+
+def missing_social_tags(html: str) -> list[str]:
+    """The link-preview tags a page leaves out, or sends empty."""
+    return [tag for tag in SOCIAL_TAGS if not re.search(rf'<meta (?:property|name)="{re.escape(tag)}" content="[^"]+', html)]
 
 
 # The page's own node: a WebPage or one of schema.org's WebPage kinds (https://schema.org/WebPage, "More specific
@@ -221,9 +227,7 @@ def audit(base: str, path: str, lastmod: str | None = None) -> list[str]:
         out.append(f"{path}: page is {size / 1e6:.1f} MB; Googlebot reads only the first 2 MB")
 
     out.extend(check_dates(path, html, lastmod))
-    for tag in SOCIAL_TAGS:
-        if not re.search(rf'<meta (?:property|name)="{re.escape(tag)}" content="[^"]+', html):
-            out.append(f"{path}: no {tag}")
+    out.extend(f"{path}: no {tag}" for tag in missing_social_tags(html))
 
     m = re.search(r"<title>(.*?)</title>", html, re.S)
     title = html_mod.unescape(m.group(1)).strip() if m else ""
