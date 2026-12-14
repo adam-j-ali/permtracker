@@ -14,6 +14,7 @@ import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } fro
 import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
+import { h1bSteps } from "./road/h1bSteps";
 import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, type RoadCase } from "./road/caseRoadView";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
@@ -81,7 +82,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   const day = (d: string) => formatWeekdayDay(d) ?? d;
   const uses = new Map<string, number>();
   for (const { title } of titled) uses.set(title, (uses.get(title) || 0) + 1);
-  return titled.map(({ c, title }) => {
+  const rows: DigestRoadRow[] = titled.map(({ c, title }) => {
     const who = typeof c.beneficiaryIdentifier === "string" ? c.beneficiaryIdentifier.trim() : "";
     const wasUpdated = updated.has(String(c._id));
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
@@ -103,7 +104,28 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
       caseNumber: typeof number === "string" && number.trim() !== "" ? number.trim() : null,
     };
   });
+  // The person's own H-1B, after their roads, on the step the home's H-1B lane shows (h1bSteps): an account whose only
+  // case is its own H-1B gets this email rather than the case manager's summary.
+  const visa = live.find((c) => {
+    const v = c as unknown as Record<string, unknown>;
+    return v.ownVisa === true && v.isSample !== true && !v.duplicateOf;
+  });
+  if (visa) {
+    const now = h1bSteps(visa as unknown as Record<string, unknown>, today).find((st) => st.state === "now");
+    const said = now && !H1B_NOTES_SAYING_NOTHING.has(now.note);
+    rows.push({
+      title: roadNameOf(visa, "Your H-1B"),
+      step: now ? (said ? `${now.name}, ${lowerFirst(now.note)}` : now.name) : null,
+      moves: updated.has(String(visa._id)) ? [UPDATED_LINE] : [],
+      href: `/cases/${visa._id}`,
+      caseNumber: null,
+    });
+  }
+  return rows;
 }
+
+/** A step's note that adds nothing beside its name. */
+const H1B_NOTES_SAYING_NOTHING: ReadonlySet<string> = new Set(["Ahead", "Its number starts it", "Filed"]);
 
 export function digestRoadsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoad[] {
   return digestRoadRowsOf(cases, updated, today).map(({ caseNumber: _n, ...road }) => road);

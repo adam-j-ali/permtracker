@@ -80,16 +80,25 @@ describe("digestRoadsOf: one road per green card the account keeps", () => {
     expect(roads([sam, lee]).map((r) => r.title)).toEqual(["Your child's green card (Sam)", "Your child's green card (Lee)"]);
   });
 
-  it("never reads the sample, a duplicate, the person's own H-1B, an H-1B case or a closed case as a road", () => {
+  it("never reads the sample, a duplicate, someone else's H-1B case or a closed case as a road", () => {
     const cases = [
       row("sample", 1, { isSample: true }),
       row("duplicate", 2, { duplicateOf: "mine" }),
-      row("visa", 3, { ownVisa: true }),
       row("h1b", 4, { caseType: "h1b" }),
       row("closed", 5, { caseStatus: "closed" }),
     ];
-    expect(roads(cases, ["sample", "duplicate", "visa", "h1b", "closed"])).toEqual([]);
+    expect(roads(cases, ["sample", "duplicate", "h1b", "closed"])).toEqual([]);
     expect(roads([...cases, approvedThisWeek]).map((r) => r.href)).toEqual(["/cases/mine"]);
+  });
+
+  it("tells the person's own H-1B after their roads, on the step the home shows, and alone when it's all they keep", () => {
+    const visa = row("visa", 3, { ownVisa: true, caseType: "h1b", lcaCertificationDate: "2026-10-01", h1bFilingDate: "2026-12-01" });
+    expect(roads([visa], ["visa"])).toEqual([
+      { title: "Your H-1B", step: "I-129 petition, filed December 1, 2026", moves: [UPDATED_LINE], href: "/cases/visa" },
+    ]);
+    expect(roads([approvedThisWeek, visa]).map((r) => r.title)).toEqual(["Your green card", "Your H-1B"]);
+    // The sample's own H-1B is never told.
+    expect(roads([{ ...visa, isSample: true }])).toEqual([]);
   });
 
   it("gives no step line to a road that stopped at a denial", () => {
