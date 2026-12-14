@@ -114,7 +114,7 @@ export function FormSteps({
                 )}
               >
                 {`${i + 1}. ${s.title}`}
-              </button>
+              </button>{" "}
             </li>
           ))}
         </ol>
@@ -127,7 +127,7 @@ export function FormSteps({
           }}
           hidden={i !== current}
         >
-          {s.content}
+          {s.content}{" "}
         </div>
       ))}{" "}
       {beforeFinish && (current === last || finishAlways) ? beforeFinish : null}{" "}
