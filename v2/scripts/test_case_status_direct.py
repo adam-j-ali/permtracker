@@ -724,6 +724,38 @@ def main() -> int:
     check("the builder hands every employer move the DOL day (observed_day), the daily series' own rule",
           src.count("observed_day(int(at))") >= 3, str(src.count("observed_day(int(at))")))
 
+    # EVERY HELD EMPLOYER, NOT ONLY THE CENSUS. The census lists the employers with the most cases outside the queue,
+    # five pending at least and a thousand at most, so a small employer with its cases on hold isn't in it. The
+    # under-review page answers "is this employer on hold?" for any name: without the rest it would call a held
+    # employer "not on hold" for being small.
+    all_pending = csd.employer_stage_rows([
+        ("Big Hold Inc", "big-hold", csd.HOLD_STATUS, 40),
+        ("Listed RFI Co", "listed-rfi", "ANALYST REVIEW", 30),
+        ("Listed RFI Co", "listed-rfi", "RFI ISSUED", 3),
+        ("Small Held LLC", "small-held", csd.HOLD_STATUS, 2),
+        ("Small Held LLC", "small-held", "ANALYST REVIEW", 1),
+        ("Small Clean LLC", "small-clean", "ANALYST REVIEW", 3),
+        ("Past Cap Corp", "past-cap", csd.HOLD_STATUS, 1),
+        ("Past Cap Corp", "past-cap", "ANALYST REVIEW", 20),
+        ("Unresolved Spelling", None, csd.HOLD_STATUS, 1),
+    ], floor=1, cap=None)
+    listed = [r for r in all_pending if r["pending"] >= csd.EMPLOYER_STAGES_MIN_PENDING][:2]
+    csd.annotate_holds(all_pending, [("Small Held LLC", "small-held", "2026-10-08", "2026-10-01")] * 2, "2026-08-27")
+    extra = csd.held_beyond_census(all_pending, listed)
+    check("held_beyond_census lists every held employer the census leaves out, most held first",
+          [r["name"] for r in extra] == ["Small Held LLC", "Past Cap Corp", "Unresolved Spelling"],
+          str([r["name"] for r in extra]))
+    check("held_beyond_census never repeats a census row or lists an employer with nothing on hold",
+          not any(r["name"] in ("Big Hold Inc", "Listed RFI Co", "Small Clean LLC") for r in extra), str(extra))
+    small = next(r for r in extra if r["slug"] == "small-held")
+    check("held_beyond_census keeps the census's own row shape, hold dates included",
+          (small["pending"], small["review"], small["byStatus"].get(csd.HOLD_STATUS), small.get("holdSince"))
+          == (3, 2, 2, "2026-10-08") and "share" in small, str(small))
+    check("held_beyond_census writes no private keys",
+          all(not k.startswith("_") for r in extra for k in r), str(extra[:1]))
+    check("the census document carries the held employers it leaves out",
+          '"alsoHeld": held_beyond_census(everyone, employers)' in src, "")
+
     # Eastern dates across daylight time: 11:30 PM EDT and 11:30 PM EST both
     # stay on their own calendar day.
     check("et_date keeps a late-evening EDT event on its own day",

@@ -796,6 +796,21 @@ def employer_stage_rows(rows, floor: int = EMPLOYER_STAGES_MIN_PENDING,
     return out if cap is None else out[:cap]
 
 
+def held_beyond_census(everyone: list[dict], employers: list[dict]) -> list[dict]:
+    """Every employer with a case on hold that the census leaves out, most held first.
+
+    The census lists employers with five or more pending cases, a thousand at most, so an employer with two cases
+    pending and both on hold isn't in it. The under-review page answers "is this employer's PERM on hold?" for any
+    name it's given, and without these rows it would call a held employer "not on hold" for being small. `employers`
+    holds the same dicts as `everyone`, so a row is left out by identity; the rows keep the census's shape, hold
+    dates included (annotate_holds dates every pending employer in place).
+    """
+    listed = {id(r) for r in employers}
+    out = [r for r in everyone if id(r) not in listed and r["byStatus"].get(HOLD_STATUS, 0) > 0]
+    out.sort(key=lambda r: (-r["byStatus"][HOLD_STATUS], -r["pending"], r["name"].lower()))
+    return strip_private(out)
+
+
 def _row_index(employers: list[dict]) -> tuple[dict, dict]:
     by_slug = {r["slug"]: r for r in employers if r.get("slug")}
     by_name: dict[str, dict] = {}
@@ -1081,7 +1096,8 @@ def write_employer_stages(db) -> None:
     doc = {"asOf": today.isoformat(), "source": SOURCE,
            "pendingTotal": pending_total, "nationwide": nationwide,
            "minPending": EMPLOYER_STAGES_MIN_PENDING,
-           "employers": strip_private(employers), **history}
+           "employers": strip_private(employers),
+           "alsoHeld": held_beyond_census(everyone, employers), **history}
     payload = json.dumps(doc, separators=(",", ":"))
     write_doc(db, "employer_stages", payload)
     got = db.scalar("SELECT length(json) FROM perm_docs WHERE key = ?",
@@ -1090,6 +1106,7 @@ def write_employer_stages(db) -> None:
         raise SystemExit("FATAL: employer_stages read-back does not match write")
     log(f"wrote     employer_stages ({len(employers)} employers with >= "
         f"{EMPLOYER_STAGES_MIN_PENDING} pending, "
+        f"{len(doc['alsoHeld'])} more with a case on hold, "
         f"{len(history.get('holdMoves') or [])} employer-wide hold moves, "
         f"{len(history.get('decisionMoves') or [])} decision batches, "
         f"{len(payload):,} bytes)")
