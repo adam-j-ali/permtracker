@@ -1,4 +1,20 @@
+import { isBlock } from "@convex/lib/receiptBlocks";
 import { BADGE_KINDS } from "@/lib/badge";
+
+/** The most pages one narrow call may expire: an asked block's load names at most 50 blocks, two pages each. */
+export const BLOCK_PATHS_MAX = 120;
+
+/**
+ * A page an asked block's own load may expire (`{ paths }`, scripts/sample_pages.py's list): the receipt blocks list,
+ * or a real block's page or its numbers page.
+ */
+export function blockPagePath(path: unknown): path is string {
+  if (typeof path !== "string" || path.length > 60) return false;
+  const [lead, list, block, numbers, ...more] = path.split("/");
+  if (lead !== "" || list !== "uscis-receipt-blocks" || more.length > 0) return false;
+  if (block === undefined) return true;
+  return isBlock(block) && (numbers === undefined || numbers === "numbers");
+}
 
 /** The pages that print the USCIS sample's figures, expired after each load (`permtracker-uscis uscis-sample`). */
 export const USCIS_SAMPLE_PAGES = [

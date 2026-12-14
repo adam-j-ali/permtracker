@@ -683,7 +683,8 @@ export function receiptBlocksFaq(
       q: "How often do these figures change?",
       a:
         "Every morning. We check receipt numbers on USCIS's Case Status page through each day, and the newest day's " +
-        "answers load here the next morning, with the day they're from.",
+        "answers load here the next morning, with the day they're from. A block someone asks us to check shows its " +
+        "counts within about 15 minutes of its last number.",
     },
   );
   return out;

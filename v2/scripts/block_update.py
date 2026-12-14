@@ -9,6 +9,7 @@ as the pages read them, so Convex finds the month USCIS has reached by the pages
 
     python3 scripts/block_update.py <sample-figures.json>          # send
     python3 scripts/block_update.py <sample-figures.json> --dry    # print the body, send nothing
+    python3 scripts/block_update.py <written.json> --blocks --check-pages  # an asked block's own load (Dec 14 2026)
 
 The estimate (sample-figures.json) covers the online blocks. A paper block (Nov 29 2026) is counted from the cases the
 load just stored ('uscis_sample_block_mix'), until the estimate reaches paper numbers too. If that read fails the
@@ -162,29 +163,60 @@ def page_text(block: str) -> str:
         return r.read().decode("utf-8", "replace")
 
 
-def pages_show_day(as_of: str, blocks: list[str], fetch=page_text, sleep=time.sleep, tries: int = PAGE_TRIES) -> bool:
-    """Whether the live block pages print this load's day. An email about a block goes only once its page shows what
-    the email tells: right after a load the pages are expired, and the first request may still be answered from the
-    old render while the new one builds, so each page is read again until it shows the day or the tries run out."""
-    words = day_words(as_of)
-    if not words or not blocks:
+def pages_show(expect: dict[str, list[str]], fetch=page_text, sleep=time.sleep, tries: int = PAGE_TRIES) -> bool:
+    """Whether each block's live page prints every one of its words. An email about a block goes only once its page
+    shows what the email tells: right after a load the pages are expired, and the first request may still be answered
+    from the old render while the new one builds, so each page is read again until it shows them or the tries run out."""
+    if not expect or not all(expect.values()):
         return False
-    pending = list(dict.fromkeys([blocks[0], blocks[-1]]))
+    pending = dict(expect)
     for attempt in range(tries):
-        still = []
-        for block in pending:
+        still = {}
+        for block, words in pending.items():
             try:
-                shows = words in fetch(block)
-            except Exception:  # noqa: BLE001 - an unreadable page is a page that doesn't show the day yet
+                text = fetch(block)
+                shows = all(w in text for w in words)
+            except Exception:  # noqa: BLE001 - an unreadable page is a page that doesn't show them yet
                 shows = False
             if not shows:
-                still.append(block)
+                still[block] = words
         pending = still
         if not pending:
             return True
         if attempt < tries - 1:
             sleep(PAGE_WAIT_S)
     return False
+
+
+def pages_show_day(as_of: str, blocks: list[str], fetch=page_text, sleep=time.sleep, tries: int = PAGE_TRIES) -> bool:
+    """Whether the live block pages print this load's day: the first block's page and the last's."""
+    words = day_words(as_of)
+    if not words or not blocks:
+        return False
+    return pages_show({b: [words] for b in dict.fromkeys([blocks[0], blocks[-1]])}, fetch, sleep, tries)
+
+
+def card_words(block: str, as_of: str, cases: int) -> list[str] | None:
+    """What a block's card prints once every number is checked, from the counts just written (BlockStatusCard): the
+    day, and the card's case count. A page still on the last load's render prints an older day or count."""
+    words = day_words(as_of)
+    return [f"Every number checked, {words}", f"The {cases:,} cases in {block} by status"] if words else None
+
+
+def asked_blocks_body(figures: dict) -> tuple[dict, dict[str, list[str]]]:
+    """--blocks: an asked block's own load (ingest_uscis_sample.py blocks, its written.json). Only the blocks every
+    number of which is checked go: a walk still under way would tell followers a share its later numbers change. Each
+    with the words its page must print first (card_words), from the card's count the load wrote."""
+    body = block_body({"as_of": figures.get("as_of"), "by_block": figures.get("by_block") or {}})
+    totals = figures.get("totals") or {}
+    expect: dict[str, list[str]] = {}
+    kept = []
+    for b in body["blocks"]:
+        words = card_words(b["block"], body["asOf"], int(totals.get(b["block"]) or 0)) if b["every"] else None
+        if words and int(totals.get(b["block"]) or 0) > 0:
+            kept.append(b)
+            expect[b["block"]] = words
+    return {"asOf": body["asOf"], "blocks": kept}, expect
 
 
 def convex_site() -> str:
@@ -209,14 +241,34 @@ def send(body: dict, path: str = "/block-update") -> dict:
         return json.loads(r.read() or b"{}")
 
 
+def send_asked(figures: dict, check_pages: bool, fetch=page_text, sleep=time.sleep) -> int:
+    """--blocks: the finished asked blocks of one block load (asked_blocks_body) to Convex, once each one's page prints
+    its new counts. No stored counts, day's moves or months: the next full load sends those."""
+    body, expect = asked_blocks_body(figures)
+    if not body["blocks"]:
+        print("no asked block in this load has every number checked; nothing to tell")
+        return 0
+    if check_pages and not pages_show(expect, fetch, sleep):
+        print(f"the live pages of {', '.join(expect)} don't show their new counts yet, so nothing was sent; "
+              "it goes after the next load")
+        return 1
+    got = send(body)
+    print(f"block update: {int(got.get('stored', 0) or 0)} asked blocks stored, {int(got.get('scheduled', 0) or 0)} with followers")
+    return 0 if got.get("ok") else 1
+
+
 def main(argv: list[str]) -> int:
     check_pages = "--check-pages" in argv
-    argv = [a for a in argv if a != "--check-pages"]
+    asked = "--blocks" in argv
+    argv = [a for a in argv if a not in ("--check-pages", "--blocks")]
     if not argv or len(argv) > 2:
-        print("usage: block_update.py <sample-figures.json> [--dry] [--check-pages]")
+        print("usage: block_update.py <sample-figures.json> [--dry] [--check-pages]\n"
+              "       block_update.py <written.json> --blocks [--check-pages]")
         return 2
     with open(argv[0]) as f:
         figures = json.load(f)
+    if asked:
+        return send_asked(figures, check_pages)
     mix_failed = False
     try:
         mix = read_mix()

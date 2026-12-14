@@ -166,6 +166,36 @@ def main() -> int:
         rc, out, ran, recorded = run(root, "uscis-sample", "block_update.py")
         check("a failed block update fails the unit and records why",
               rc == 1 and any("block_update.py" in r for r in recorded), f"{rc} {recorded} {out[-300:]}")
+        rc, out, ran, recorded = run(root, "uscis-sample", "")
+        check("a clean load puts back the asked blocks' newer readings (blocks --after-load)",
+              ran.count("ingest_uscis_sample.py") == 2 and "--after-load" in SCRIPT.read_text(), str(ran))
+
+        print("uscis-blocks")
+        inbox = root / "srv" / "permtracker" / "inbox" / "uscis-sample-blocks"
+        inbox.mkdir(parents=True)
+        curl_seen = lambda: (root / "curl").read_text().splitlines() if (root / "curl").exists() else []  # noqa: E731
+        rc, out, ran, recorded = run(root, "uscis-blocks", "")
+        check("an asked blocks' load that wrote nothing refreshes no page and tells nobody",
+              rc == 0 and ran.count("ingest_uscis_sample.py") == 2 and "block_update.py" not in ran, f"{rc} {ran}")
+        (inbox / "written.json").write_text("{}")
+        rc, out, ran, recorded = run(root, "uscis-blocks", "")
+        check("a written block's pages are refreshed through nginx and purged, then Convex is told",
+              rc == 0 and curl_seen() == ["http://127.0.0.1:8081/api/revalidate-uscis-sample"]
+              and ran[-3:] == ["sample_pages.py", "purge_edge.py", "block_update.py"] and not recorded, f"{rc} {ran} {recorded}")
+        rc, out, ran, recorded = run(root, "uscis-blocks", "", curl_code="400")
+        check("a refused refresh fails the unit and records why",
+              rc == 1 and any("refused the refresh (400)" in r for r in recorded), f"{rc} {recorded}")
+        rc, out, ran, recorded = run(root, "uscis-blocks", "ingest_uscis_sample.py")
+        check("a refused blocks file fails the unit with a failure row and tells nobody",
+              rc == 1 and any("ingest_uscis_sample.py:blocks" in r for r in recorded) and "block_update.py" not in ran,
+              f"{rc} {ran} {recorded}")
+        rc, out, ran, recorded = run(root, "uscis-blocks", "block_update.py")
+        check("a failed block update fails the unit and records why",
+              rc == 1 and any("block_update.py" in r for r in recorded), f"{rc} {recorded}")
+        unit = (HERE / "systemd" / "permtracker-uscis-blocks.path").read_text()
+        check("the path unit starts this job when the blocks file arrives",
+              "PathChanged=/srv/permtracker/inbox/uscis-sample-blocks/block-figures.json" in unit
+              and "Unit=permtracker-uscis@uscis-blocks.service" in unit)
 
         print("quarterly figures' pages")
         curl_log = lambda: (root / "curl").read_text().splitlines() if (root / "curl").exists() else []  # noqa: E731

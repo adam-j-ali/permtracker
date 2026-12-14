@@ -5,6 +5,8 @@
     python3 scripts/ingest_uscis_sample.py load <dir> --dry-run  # check and count, write nothing
     python3 scripts/ingest_uscis_sample.py load <dir> --figures-only  # the figures now, the cases table at night
     python3 scripts/ingest_uscis_sample.py typed <dir>           # typed-cases.csv, the typed numbers in minutes
+    python3 scripts/ingest_uscis_sample.py blocks <dir>          # block-figures.json, an asked block's figures in minutes
+    python3 scripts/ingest_uscis_sample.py blocks <dir> --after-load  # put back those a full load read before their walk
     python3 scripts/ingest_uscis_sample.py history <dir>         # sample-history.csv and the step times (plan N27 E)
     python3 scripts/ingest_uscis_sample.py history <dir> --dry-run  # what comes next after each status, counted per form
 
@@ -528,11 +530,12 @@ BLOCK_ROWS_DDL = ("CREATE TABLE IF NOT EXISTS uscis_sample_block_rows (kind TEXT
                   "as_of TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (kind, block))")
 
 
-def write_block_rows(db, as_of: str, kinds: dict[str, dict]) -> None:
+def write_block_rows(db, as_of: str, kinds: dict[str, dict], prune: bool = True) -> None:
     """Each block's part of the figures in a row of its own, by kind ("online", "paper", "mix"), so a block page reads
     one row by its key: its part of a 2.5 to 4.7 MB document cost SQLite a parse of the whole of it, 19 ms against 5 ms,
     about 600 times an hour each (Nov 30 2026). A kind's new rows go in first, then the rows its older loads left, so a
-    page always finds one; a page that finds none reads the document."""
+    page always finds one; a page that finds none reads the document. `prune` False (an asked block's own load, `blocks`)
+    writes the blocks given and leaves every other row as it is."""
     from lib_db import run_stmts, stmt
 
     db.execute(BLOCK_ROWS_DDL)
@@ -542,7 +545,8 @@ def write_block_rows(db, as_of: str, kinds: dict[str, dict]) -> None:
         run_stmts(db, (stmt("INSERT OR REPLACE INTO uscis_sample_block_rows (kind, block, as_of, json) VALUES (?, ?, ?, ?)",
                             [kind, block, as_of, json.dumps(part, separators=(",", ":"))])
                        for block, part in by_block.items()), one_commit=True)
-        db.execute("DELETE FROM uscis_sample_block_rows WHERE kind = ? AND as_of <> ?", [kind, as_of])
+        if prune:
+            db.execute("DELETE FROM uscis_sample_block_rows WHERE kind = ? AND as_of <> ?", [kind, as_of])
 
 
 # SQLite refuses a value over 5,000,000 bytes ("string or blob too big"), and a refused document fails the whole load:
@@ -764,6 +768,226 @@ def load_typed(folder: str) -> int:
     print(f"{len(rows):,} typed and nearby cases put in place")
     return 0 if record_run(db, f"{SCRIPT}:typed", status="ok", rows_written=len(rows),
                            note=f"{len(rows):,} typed and nearby cases", started_at=started) else 1
+
+
+# ---- An asked block's figures in minutes (Dec 14 2026) ----
+# The sample sends block-figures.json once an asked block's walk is over, or many more of its numbers were answered
+# (until then the block waited for the morning's file): each block's entry as sample-figures.json's by_block holds it
+# (the sample's own estimate, its numbers checked and received days), with the day and the time it was made. Each block's
+# estimate row and its card's counts are put in place, the card counted from the block's cases in uscis_sample_cases
+# (block_mix, as a full load counts it from its file), which the typed lane fills in minutes. No other block, document
+# or move is touched. written.json, beside the file, names what was written for the pages' refresh and the block update
+# (sample_pages.py, block_update.py --blocks); loaded/blocks-recent.json keeps each block's newest entry, put back
+# after a full load whose export read the block before its walk was over (--after-load).
+BLOCKS_FILE = "block-figures.json"
+BLOCKS_WRITTEN = "written.json"
+BLOCKS_RECENT = "blocks-recent.json"
+BLOCKS_MAX = 50
+BLOCKS_KEEP_DAYS = 2
+# A block's card counts its cases from the table, its figures from the sample's own reading. With fewer cases in the table
+# than this share of the figures' count, its walk's numbers haven't reached the table yet, and the card would say every
+# number was checked over the few cases a draw found: the block waits for them.
+BLOCK_CASES_FLOOR = 0.9
+ONLINE_BLOCK = re.compile(r"^IOE[0-9]{5}$")
+BLOCK_COUNTS = ("_checked", "_skipped", "_draws")
+BLOCK_DAYS = ("_received_from", "_received_to")
+
+
+def _number(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _entry_ok(entry) -> bool:
+    """A block's entry shaped as the sample's estimate makes it: its counts, its walked share, its received days and a
+    figure per form (cases counted, and each group's figures)."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("_checked"), int):
+        return False
+    for k, v in entry.items():
+        if k in BLOCK_COUNTS:
+            ok = isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 100_000
+        elif k == "_walked_share":
+            ok = _number(v) and 0 <= v <= 1.000001
+        elif k in BLOCK_DAYS:
+            ok = isinstance(v, str) and bool(DAY.match(v))
+        elif k.startswith("_") or len(k) > 40:
+            ok = False
+        else:
+            groups = v.get("groups") if isinstance(v, dict) else None
+            ok = (isinstance(v.get("counted") if isinstance(v, dict) else None, int) and v["counted"] >= 0
+                  and isinstance(groups, dict)
+                  and all(isinstance(g, dict) and all(x is None or _number(x) for x in g.values()) for g in groups.values()))
+        if not ok:
+            return False
+    return True
+
+
+def check_blocks(bundle, *, last_as_of: str | None) -> None:
+    """Raises SampleError for a blocks file the site mustn't show: no day or time made, no blocks or too many, a name
+    that isn't an online block, an entry not shaped as the estimate makes it, any receipt number, or a day older than
+    the last full load's."""
+    if not isinstance(bundle, dict) or not isinstance(bundle.get("as_of"), str) or not DAY.match(bundle["as_of"]):
+        raise SampleError(f"{BLOCKS_FILE} names no day")
+    try:
+        made = dt.datetime.fromisoformat(str(bundle.get("made_at")))
+    except ValueError:
+        made = None
+    if made is None or made.tzinfo is None:
+        raise SampleError(f"{BLOCKS_FILE} says no time it was made")
+    by = bundle.get("by_block")
+    if not isinstance(by, dict) or not 0 < len(by) <= BLOCKS_MAX:
+        raise SampleError(f"{BLOCKS_FILE} holds no blocks, or more than {BLOCKS_MAX}")
+    if ANY_RECEIPT.search(json.dumps(bundle)):
+        raise SampleError(f"{BLOCKS_FILE} holds a receipt number; only a number's own lookup may show one")
+    for block, entry in by.items():
+        if not ONLINE_BLOCK.match(str(block)):
+            raise SampleError(f"{BLOCKS_FILE} names {str(block)[:12]!r}, not an online block")
+        if not _entry_ok(entry):
+            raise SampleError(f"{block}'s figures aren't shaped as the sample's estimate makes them")
+    if last_as_of and bundle["as_of"] < last_as_of:
+        raise SampleError(f"the blocks are for {bundle['as_of']}, older than the last load's {last_as_of} (out of order)")
+
+
+def _counted(entry: dict) -> int:
+    return sum(int(v.get("counted") or 0) for k, v in entry.items() if not k.startswith("_") and isinstance(v, dict))
+
+
+def _mix_total(mix: dict | None) -> int:
+    return sum(int(n) for rows in (mix or {}).values() for _g, _s, n in rows)
+
+
+def _stored_rows(db, kind: str, blocks: list[str]) -> dict[str, dict]:
+    from lib_db import query_rows
+
+    if not blocks:
+        return {}
+    got = query_rows(db, f"SELECT block, json FROM uscis_sample_block_rows WHERE kind = ? AND block IN "
+                         f"({', '.join('?' * len(blocks))})", [kind, *blocks])
+    return {str(b): json.loads(str(j)) for b, j in got}
+
+
+def table_mix(db, blocks: list[str]) -> dict[str, dict[str, list[list]]]:
+    """block_mix over the blocks' cases as the table holds them now: the night's load and the typed lane's rows since."""
+    from lib_db import query_rows
+
+    if not blocks:
+        return {}
+    got = query_rows(db, f"SELECT receipt, form, grp, status FROM uscis_sample_cases WHERE block IN "
+                         f"({', '.join('?' * len(blocks))})", list(blocks))
+    return block_mix({str(r): {"form": f or "", "grp": str(g), "status": str(s)} for r, f, g, s in got})
+
+
+def put_blocks(db, entries: dict[str, dict], as_of: dict[str, str], after_load: bool) -> tuple[dict, dict, list[str]]:
+    """Each block's estimate row and its card's counts, where they're newer than what's stored: the estimate when more
+    of the block's numbers are checked (as many, from the sample's own file; a full load's reading wins a tie after it),
+    the card when it has more cases than the stored card (always with a new estimate, unless the table lacks the walk's
+    cases, BLOCK_CASES_FLOOR). Returns (estimates written, cards written, blocks held for their cases)."""
+    blocks = sorted(entries)
+    stored = _stored_rows(db, "online", blocks)
+    stored_mix = _stored_rows(db, "mix", blocks)
+    mix = table_mix(db, blocks)
+    online: dict[str, dict] = {}
+    cards: dict[str, dict] = {}
+    held: list[str] = []
+    for b in blocks:
+        e, have = entries[b], stored.get(b) or {}
+        newer = int(e.get("_checked") or 0) - int(have.get("_checked") or 0)
+        cases = _mix_total(mix.get(b))
+        if b not in stored or newer > 0 or (newer == 0 and not after_load):
+            if cases < BLOCK_CASES_FLOOR * _counted(e):
+                held.append(b)
+                continue
+            online[b] = e
+            if mix.get(b):
+                cards[b] = mix[b]
+        elif mix.get(b) and cases > _mix_total(stored_mix.get(b)):
+            cards[b] = mix[b]
+    for day in sorted({as_of[b] for b in [*online, *cards]}):
+        write_block_rows(db, day, {"online": {b: e for b, e in online.items() if as_of[b] == day},
+                                   "mix": {b: m for b, m in cards.items() if as_of[b] == day}}, prune=False)
+    return online, cards, held
+
+
+def _keep_recent(path: str, bundle: dict, written: dict[str, dict]) -> None:
+    """Each block's newest entry written, for --after-load, the ones older than BLOCKS_KEEP_DAYS dropped."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            recent = json.load(f)
+    except (OSError, ValueError):
+        recent = {}
+    for b, e in written.items():
+        recent[b] = {"as_of": bundle["as_of"], "made_at": bundle["made_at"], "entry": e}
+    floor = (dt.date.fromisoformat(bundle["as_of"]) - dt.timedelta(days=BLOCKS_KEEP_DAYS)).isoformat()
+    recent = {b: r for b, r in recent.items() if isinstance(r, dict) and str(r.get("as_of")) >= floor}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(recent, f, separators=(",", ":"))
+    os.replace(path + ".tmp", path)
+
+
+def load_blocks(folder: str, after_load: bool = False) -> int:
+    """block-figures.json's blocks put in place (put_blocks), written.json naming them for the pages and the block
+    update. --after-load: loaded/blocks-recent.json's blocks put back where a full load just wrote an older reading,
+    with nothing named (the full load refreshes every page and tells Convex itself). A refused file changes nothing and
+    exits 1; a block held for its cases is named in a failed run row, the rest written."""
+    from lib_db import Database, read_doc, record_run
+
+    started = time.time()
+    db = Database()
+    recent_path = os.path.join(folder, LOADED, BLOCKS_RECENT)
+    written_path = os.path.join(folder, BLOCKS_WRITTEN)
+    last = read_doc(db, "uscis_sample") or {}
+    if after_load:
+        try:
+            with open(recent_path, encoding="utf-8") as f:
+                recent = json.load(f)
+        except (OSError, ValueError):
+            print("no asked blocks kept; nothing to put back")
+            return 0
+        floor = str(last.get("as_of") or "")
+        floor = (dt.date.fromisoformat(floor) - dt.timedelta(days=BLOCKS_KEEP_DAYS)).isoformat() if DAY.match(floor) else ""
+        entries = {b: r["entry"] for b, r in recent.items() if ONLINE_BLOCK.match(b) and isinstance(r, dict)
+                   and _entry_ok(r.get("entry")) and str(r.get("as_of")) >= floor}
+        days = {b: str(recent[b]["as_of"]) for b in entries}
+        bundle = None
+    else:
+        path = os.path.join(folder, BLOCKS_FILE)
+        if not os.path.exists(path):
+            print(f"no {BLOCKS_FILE}; nothing to do")
+            return 0
+        try:
+            with open(path, encoding="utf-8") as f:
+                bundle = json.load(f)
+            check_blocks(bundle, last_as_of=str(last.get("as_of") or "") or None)
+        except (SampleError, ValueError) as exc:
+            record_run(db, f"{SCRIPT}:blocks", status="failed", rows_written=0, note=f"refused: {exc}"[:500],
+                       started_at=started)
+            print(f"refused: {exc}", file=sys.stderr)
+            return 1
+        entries = bundle["by_block"]
+        days = {b: bundle["as_of"] for b in entries}
+    if not entries:
+        print("no asked blocks to put back")
+        return 0
+    db.execute(BLOCK_ROWS_DDL)
+    db.script(DDL)
+    online, cards, held = put_blocks(db, entries, days, after_load)
+    if bundle is not None:
+        if os.path.exists(written_path):
+            os.remove(written_path)
+        if online:
+            mix_totals = {b: _mix_total(m) for b, m in cards.items()}
+            with open(written_path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump({"as_of": bundle["as_of"], "made_at": bundle["made_at"], "by_block": online,
+                           "totals": mix_totals}, f, separators=(",", ":"))
+            os.replace(written_path + ".tmp", written_path)
+            _keep_recent(recent_path, bundle, online)
+    note = (f"{'after a full load: ' if after_load else ''}{len(online)} block estimates and {len(cards)} cards written"
+            + (f" ({', '.join(sorted(online))})" if online else "")
+            + (f"; held for their cases, not yet in the table: {', '.join(held)}" if held else ""))
+    print(note)
+    landed = record_run(db, f"{SCRIPT}:blocks", status="failed" if held else "ok", rows_written=len(online) + len(cards),
+                        note=note[:500], started_at=started)
+    return 0 if landed else 1
 
 
 # ---- Each receipt's history, and how long each step takes (plan N27 E, Nov 29 2026) ----
@@ -1144,6 +1368,10 @@ def main() -> int:
     p.add_argument("--full", action="store_true", help="load the cases table outside the night window too (by hand)")
     t = sub.add_parser("typed", help="the typed numbers' answers (typed-cases.csv), put in place in minutes")
     t.add_argument("folder")
+    b = sub.add_parser("blocks", help="an asked block's figures (block-figures.json), put in place in minutes")
+    b.add_argument("folder")
+    b.add_argument("--after-load", action="store_true",
+                   help="put back the kept blocks a full load just wrote an older reading of (loaded/blocks-recent.json)")
     h = sub.add_parser("history", help="each receipt's statuses (sample-history.csv) and the step times worked out from them")
     h.add_argument("folder")
     h.add_argument("--budget-min", type=float, default=None,
@@ -1167,6 +1395,8 @@ def main() -> int:
         return 0
     if args.cmd == "typed":
         return load_typed(args.folder)
+    if args.cmd == "blocks":
+        return load_blocks(args.folder, args.after_load)
     if args.cmd == "history" and args.dry_run:
         return dry_run_history(args.folder)
     if args.cmd == "history":

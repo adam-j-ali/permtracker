@@ -1,0 +1,9 @@
+[Unit]
+Description=PERM Tracker: load an asked block's figures as they arrive from the sample's checker
+
+[Path]
+PathChanged=/srv/permtracker/inbox/uscis-sample-blocks/block-figures.json
+Unit=permtracker-uscis@uscis-blocks.service
+
+[Install]
+WantedBy=multi-user.target

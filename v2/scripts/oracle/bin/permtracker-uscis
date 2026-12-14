@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|i140|uscis-typed|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|eoir-courts|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|eoir-courts|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -514,6 +514,35 @@ case "$job" in
     # request, so no page needs expiring.
     timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py typed "${2:-/srv/permtracker/inbox/uscis-sample-typed}" \
       || { rc=1; fail "ingest_uscis_sample.py:typed" "exited non-zero or ran past 5m"; } ;;
+  uscis-blocks)
+    # An asked block's figures in minutes (Dec 14 2026): the sample sends block-figures.json once a block's walk is over
+    # (or many more of its numbers were answered), and permtracker-uscis-blocks.path starts this. The typed lane's newest
+    # file first, since a block's card is counted from its cases in the table (a repeat of rows already in place); then
+    # the blocks' own rows; then only their pages are expired (/api/revalidate-uscis-sample with their paths) and
+    # purged at the edge; then a block every number of which is checked goes to Convex once its live page prints its new
+    # counts (block_update.py --blocks --check-pages: nobody is emailed about counts the page doesn't show). Counts only.
+    bdir="${2:-/srv/permtracker/inbox/uscis-sample-blocks}"
+    timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py typed /srv/permtracker/inbox/uscis-sample-typed \
+      || { rc=1; fail "ingest_uscis_sample.py:typed" "exited non-zero or ran past 5m before an asked block's load"; }
+    if timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py blocks "$bdir"; then
+      if [ -s "$bdir/written.json" ]; then
+        site_refresh_env
+        pages="$(mktemp)"
+        if python3 scripts/sample_pages.py "$bdir/written.json" > "$pages"; then
+          code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \
+            -H "Content-Type: application/json" -H "x-revalidate-secret: $REVALIDATE_SECRET" --data-binary "@$pages" \
+            http://127.0.0.1:8081/api/revalidate-uscis-sample || echo 000)
+          echo "revalidate-uscis-sample: the asked blocks' pages, refresh $code"
+          [ "$code" = 200 ] || { rc=1; fail "ingest_uscis_sample.py:blocks" "the asked blocks' pages refused the refresh ($code)"; }
+          timeout 2m python3 scripts/purge_edge.py "$pages" || echo "edge purge of the asked blocks' pages skipped or refused"
+        fi
+        rm -f "$pages"
+        ( convex_export_env && timeout 6m python3 scripts/block_update.py "$bdir/written.json" --blocks --check-pages ) \
+          || { rc=1; fail block_update.py "the update after an asked block's load failed; its followers hear after the next load"; }
+      fi
+    else
+      rc=1; fail "ingest_uscis_sample.py:blocks" "the asked blocks' file was refused or didn't load; their pages keep the last load"
+    fi ;;
   uscis-sample)
     # After a load, the pages that print the sample are expired (Nov 26 2026: a block checked in the day otherwise waited
     # for its page's hour, and a page pre-rendered by a build before the load kept the morning's figures).
@@ -529,6 +558,10 @@ case "$job" in
     lrc=0
     timeout 70m nice -n 10 python3 scripts/ingest_uscis_sample.py load "${2:-/srv/permtracker/inbox/uscis-sample}" || lrc=$?
     if [ "$lrc" -eq 0 ]; then
+      # An asked block sent after this load's export read it keeps its newer reading (uscis-blocks above), before the
+      # pages are expired below.
+      timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py blocks /srv/permtracker/inbox/uscis-sample-blocks --after-load \
+        || { rc=1; fail "ingest_uscis_sample.py:blocks" "the asked blocks' newer readings weren't put back after the sample load"; }
       REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
       [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
         -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \

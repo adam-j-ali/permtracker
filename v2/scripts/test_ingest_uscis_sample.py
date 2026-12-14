@@ -1106,8 +1106,90 @@ def test_a_decision_takes_the_day_uscis_dates_it():
     check(db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = 'IOE0000000002'") == "2026-12-05",
           "a move written before the column existed takes its sighting day")
 
+def test_an_asked_blocks_load():
+    """An asked block's figures in minutes (Dec 14 2026): block-figures.json's blocks get their estimate row and a card
+    counted from their own cases in the table, every other block's rows stay, and written.json names what was written.
+    A block whose walk's cases haven't reached the table waits; a file with a receipt number, a malformed entry, a block
+    that isn't online or an older day is refused whole; and a full load that read a block before its walk was over
+    gets the newer reading put back."""
+    import json
+    import lib_db
+    import ingest_uscis_sample as m
+
+    def entry(checked: int, cases: int) -> dict:
+        return {"_checked": checked, "_walked_share": checked / 100_000, "_skipped": 0, "_draws": 0,
+                "I-129": {"counted": cases, "walked_cases": cases, "drawn_cases": 0, "rest_unknown": False,
+                          "rest_share": None, "groups": {"approved": {"count": cases, "estimated": float(cases),
+                                                                       "share": 1.0, "low": 1.0, "high": 1.0}}}}
+
+    def rows(db) -> dict:
+        return {(k, b): (d, json.loads(j)) for k, b, d, j in
+                lib_db.query_rows(db, "SELECT kind, block, as_of, json FROM uscis_sample_block_rows")}
+
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        db.script(m.DDL)
+        lib_db.write_doc(db, "uscis_sample", {"as_of": "2026-12-13", "cases": 10, "made_at": "2026-12-13T06:00:00-05:00"})
+        m.write_block_rows(db, "2026-12-13", {"online": {"IOE09366": {"_checked": 100000}, "IOE86544": entry(40_000, 2)},
+                                              "mix": {"IOE09366": {"I-485": [["approved", "", 5]]}}})
+        stmts = m.case_statements([{"receipt": f"IOE865440{i:04d}", "form": "I-129", "grp": "approved",
+                                    "status": "Case Was Approved", "checked_on": "2026-12-14", "since_on": "2026-12-14",
+                                    "month": "", "kind": "priority"} for i in range(30)], [], [])
+        lib_db.run_stmts(db, stmts, one_commit=True)
+        bundle = {"as_of": "2026-12-14", "made_at": "2026-12-14T21:05:00.123456-05:00",
+                  "by_block": {"IOE86544": entry(100_000, 30), "IOE09093": entry(11_124, 40)}}
+
+        def send(b) -> int:
+            with open(os.path.join(folder, m.BLOCKS_FILE), "w") as f:
+                json.dump(b, f)
+            return m.load_blocks(folder)
+
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            check(send(bundle) == 0, "the asked blocks' file loads")
+            got = rows(db)
+            check(got.get(("online", "IOE86544")) == ("2026-12-14", bundle["by_block"]["IOE86544"]),
+                  "the walked block's estimate row is the file's entry, with the file's day")
+            card = got.get(("mix", "IOE86544"), ("", {}))
+            check(card[0] == "2026-12-14" and card[1] == {"I-129": [["approved", "", 30]]},
+                  f"its card counted from its 30 cases in the table: {card}")
+            check(got.get(("online", "IOE09366")) == ("2026-12-13", {"_checked": 100000})
+                  and ("mix", "IOE09366") in got, "every other block's rows stay as they were")
+            check(("online", "IOE09093") not in got,
+                  "a block with far fewer cases in the table than its figures count waits for them")
+            run = lib_db.query_rows(db, "SELECT status, note FROM ingest_runs WHERE script = ? ORDER BY id DESC LIMIT 1",
+                                    [f"{m.SCRIPT}:blocks"])[0]
+            check(run[0] == "failed" and "IOE09093" in run[1], f"and the run says so, red: {run}")
+            written = json.load(open(os.path.join(folder, m.BLOCKS_WRITTEN)))
+            check(set(written["by_block"]) == {"IOE86544"} and written["totals"] == {"IOE86544": 30}
+                  and written["as_of"] == "2026-12-14", f"written.json names what was written: {written.get('totals')}")
+            before = rows(db)
+            bad = {**bundle, "by_block": {"IOE86544": {**entry(100_000, 30), "note": "IOE8654400001"}}}
+            check(send(bad) == 1 and rows(db) == before, "a file holding a receipt number is refused whole")
+            for name, b in (("a walked share past one", {**bundle, "by_block": {"IOE86544": {**entry(100_000, 30), "_walked_share": 2}}}),
+                            ("an unknown field", {**bundle, "by_block": {"IOE86544": {**entry(100_000, 30), "_secret": 1}}}),
+                            ("a paper block", {**bundle, "by_block": {"EAC359021": entry(10_000, 3)}}),
+                            ("no day", {k: v for k, v in bundle.items() if k != "as_of"}),
+                            ("a day older than the last load's", {**bundle, "as_of": "2026-12-12"})):
+                check(send(b) == 1 and rows(db) == before, f"{name} is refused, nothing written")
+            # A full load whose export read the block before its walk was over writes its older reading ...
+            m.write_block_rows(db, "2026-12-15", {"online": {"IOE86544": entry(60_000, 12)},
+                                                  "mix": {"IOE86544": {"I-129": [["approved", "", 12]]}}})
+            lib_db.write_doc(db, "uscis_sample", {"as_of": "2026-12-15", "cases": 10})
+            check(m.load_blocks(folder, after_load=True) == 0, "the put-back after a full load runs")
+            got = rows(db)
+            check(got[("online", "IOE86544")][1]["_checked"] == 100_000 and got[("mix", "IOE86544")][1] == {"I-129": [["approved", "", 30]]},
+                  f"... and the newer reading is put back: {got[('online', 'IOE86544')][1]['_checked']}")
+            m.write_block_rows(db, "2026-12-15", {"online": {"IOE86544": entry(100_000, 30)}})
+            m.load_blocks(folder, after_load=True)
+            check(rows(db)[("online", "IOE86544")][0] == "2026-12-15", "a full load's reading as far along wins after it")
+        finally:
+            lib_db.Database = was
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+    for fn in (test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent):

@@ -225,6 +225,35 @@ def test_the_page_check_holds_every_send():
         bu.pages_show_day = shown
 
 
+def test_an_asked_block_is_told_only_once_its_page_shows_its_new_counts():
+    """An asked block's own load (Dec 14 2026) comes the same day as the morning's, so the page printing the day proves
+    nothing: its followers hear only once the page prints the card's new count, and only for a block every number of
+    which is checked (a walk under way would tell a share its later numbers change)."""
+    written = {"as_of": "2026-12-14", "made_at": "2026-12-14T21:05:00-05:00", "totals": {"IOE86544": 1263, "IOE09093": 40},
+               "by_block": {"IOE86544": {"_checked": 100000, "_walked_share": 1.0,
+                                         "I-129": {"counted": 1200, "groups": g(approved=900, waiting=300)}},
+                            "IOE09093": {"_checked": 11124, "I-765": {"counted": 40, "groups": g(waiting=40)}}}}
+    old = "Every number checked, December 14, 2026 ... The 263 cases in IOE86544 by status"
+    new = "Every number checked, December 14, 2026 ... The 1,263 cases in IOE86544 by status"
+    reads: list[str] = []
+    sent: list[dict] = []
+    was = bu.send
+    bu.send = lambda body, path="/block-update": sent.append({"path": path, **body}) or {"ok": True, "stored": 1}
+    try:
+        stale = lambda block: reads.append(block) or old  # noqa: E731
+        assert bu.send_asked(written, True, fetch=stale, sleep=lambda s: None) == 1
+        assert sent == [] and set(reads) == {"IOE86544"}, "nothing goes while the page shows the morning's count"
+        assert bu.send_asked(written, True, fetch=lambda block: new, sleep=lambda s: None) == 0
+        assert [b["block"] for b in sent[0]["blocks"]] == ["IOE86544"] and sent[0]["path"] == "/block-update"
+        assert sent[0]["asOf"] == "2026-12-14" and sent[0]["blocks"][0]["every"]
+        sent.clear()
+        unchecked = {**written, "totals": {}}
+        assert bu.send_asked(unchecked, True, fetch=lambda block: new, sleep=lambda s: None) == 0 and sent == [], \
+            "a block with no card count written has nothing its page can be checked against: never told"
+    finally:
+        bu.send = was
+
+
 if __name__ == "__main__":
     test_months_carry_only_the_followed_forms_and_what_the_rule_reads()
     test_the_followed_forms_are_convex_own_list()
@@ -238,4 +267,5 @@ if __name__ == "__main__":
     test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read()
     test_nothing_is_sent_until_the_live_pages_show_the_day()
     test_the_page_check_holds_every_send()
+    test_an_asked_block_is_told_only_once_its_page_shows_its_new_counts()
     print("ok")

@@ -1,13 +1,15 @@
 /**
  * Expire the pages that print the USCIS sample's figures, after the server's sample load
  * (`permtracker-uscis uscis-sample`), so a block checked in the day shows within minutes, not after the page's hour.
- * Takes no input: a caller knows the secret and expires this set, or does nothing.
+ * With no body, a caller that knows the secret expires this whole set. With `{ paths }` (an asked block's own load,
+ * `permtracker-uscis uscis-blocks`, Dec 14 2026: scripts/sample_pages.py's list for the blocks it wrote), only those
+ * pages: the receipt blocks list and named blocks' pages, nothing else.
  */
 
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { USCIS_SAMPLE_PAGE_FAMILIES, USCIS_SAMPLE_PAGES } from "./paths";
+import { BLOCK_PATHS_MAX, blockPagePath, USCIS_SAMPLE_PAGE_FAMILIES, USCIS_SAMPLE_PAGES } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -15,6 +17,24 @@ export async function POST(request: Request): Promise<NextResponse> {
   const expected = process.env.REVALIDATE_SECRET;
   if (!(await secretMatches(secret, expected))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const text = await request.text().catch(() => "");
+  if (text.trim()) {
+    let paths: unknown;
+    try {
+      paths = (JSON.parse(text) as { paths?: unknown } | null)?.paths;
+    } catch {
+      paths = undefined;
+    }
+    if (!Array.isArray(paths) || paths.length === 0 || paths.length > BLOCK_PATHS_MAX || !paths.every(blockPagePath)) {
+      return NextResponse.json(
+        { error: `Expected { paths: [...] }: the receipt blocks list and block pages, at most ${BLOCK_PATHS_MAX}` },
+        { status: 400 },
+      );
+    }
+    const unique = [...new Set(paths)];
+    for (const path of unique) revalidatePath(path);
+    return NextResponse.json({ revalidated: unique.length, paths: unique, now: Date.now() });
   }
   for (const path of USCIS_SAMPLE_PAGES) revalidatePath(path);
   for (const family of USCIS_SAMPLE_PAGE_FAMILIES) revalidatePath(family, "page");

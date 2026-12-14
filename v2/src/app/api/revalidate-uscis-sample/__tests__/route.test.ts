@@ -48,6 +48,23 @@ describe("POST /api/revalidate-uscis-sample", () => {
     expect(revalidatePath).toHaveBeenCalledTimes(USCIS_SAMPLE_PAGES.length + USCIS_SAMPLE_PAGE_FAMILIES.length);
   });
 
+  it("an asked block's load expires its own pages and nothing else, and refuses any other path", async () => {
+    const narrow = (body: unknown) =>
+      new Request("https://permtracker.app/api/revalidate-uscis-sample", {
+        method: "POST",
+        headers: { "x-revalidate-secret": SECRET, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const paths = ["/uscis-receipt-blocks", "/uscis-receipt-blocks/IOE86544", "/uscis-receipt-blocks/IOE86544/numbers"];
+    expect((await POST(narrow({ paths }))).status).toBe(200);
+    expect(revalidatePath.mock.calls).toEqual(paths.map((p) => [p]));
+    revalidatePath.mockReset();
+    for (const bad of [["/"], ["/uscis-receipt-blocks/NOTABLOCK"], ["/uscis-receipt-blocks/IOE86544/../.."], [], "x"]) {
+      expect((await POST(narrow({ paths: bad }))).status).toBe(400);
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("each family is the file path of a real page, route groups included", () => {
     for (const f of USCIS_SAMPLE_PAGE_FAMILIES) {
       expect(statSync(join(appDir, f, "page.tsx")).isFile()).toBe(true);
