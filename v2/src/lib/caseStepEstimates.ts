@@ -112,6 +112,16 @@ export interface I140Lanes {
   regularNiw: ReportedStep | null;
 }
 
+/** One fiscal quarter of USCIS's N-400 office file at one office, civilian and military together; null where withheld. */
+export interface N400QuarterCounts {
+  fy: number;
+  quarter: number;
+  received: number | null;
+  approved: number | null;
+  denied: number | null;
+  pending: number | null;
+}
+
 export interface StepFiguresPayload {
   steps: Record<EstimateStep, StepFigureSet>;
   /** The I-140's reported lanes; the case's own lane is chosen by bestWindow. */
@@ -142,6 +152,14 @@ export interface StepFiguresPayload {
    * read or isn't current.
    */
   petitions?: Record<string, OfficialTime> | null;
+  /**
+   * USCIS's quarterly N-400 counts at the field office the page asked for (src/lib/n400Office.ts n400Here): its newest
+   * quarter and the one right before. Sent for a naturalization road only; null with no office asked, or one the
+   * newest file doesn't list.
+   */
+  n400Quarter?: { office: string; name: string; now: N400QuarterCounts; before: N400QuarterCounts | null } | null;
+  /** USCIS's median months for the DACA requests (I-821D) it completed in its newest quarter; sent for a DACA road only. */
+  dacaQuarter?: { fy: number; quarter: number; medianMonths: number } | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */

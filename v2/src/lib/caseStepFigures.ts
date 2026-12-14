@@ -22,6 +22,7 @@ import { petitionPostedKey } from "@/lib/caseInquiry";
 import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
 
 /**
@@ -185,6 +186,23 @@ export function petitionPostedTimes(posted: UscisPosted | null, today: string): 
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** USCIS's newest quarter of form figures, the parts read here (src/lib/db/uscisQuarterly.ts UscisFormQuarter). */
+export interface FormQuarterRows {
+  fy: number;
+  quarter: number;
+  forms: readonly { form: string; title: string; medianMonths: number | null }[];
+}
+
+/**
+ * The I-821D's median months in USCIS's newest quarter (one row, "Consideration of Deferred Action for Childhood
+ * Arrivals": first requests and renewals together; 4.1 months in FY2026 Q3, April to June 2026). Null with no row or
+ * no median printed.
+ */
+export function dacaQuarterOf(q: FormQuarterRows | null): StepFiguresPayload["dacaQuarter"] {
+  const row = q ? pickFormRow(q.forms, { form: "I-821D" }) : null;
+  return q && row && row.medianMonths !== null ? { fy: q.fy, quarter: q.quarter, medianMonths: row.medianMonths } : null;
+}
+
 function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
   // The I-130's time differs by category, so it comes by the case's own one (`petitions`), never one for all.
   if (step === "i130" || !posted || !isCurrent(posted, today)) return null;
@@ -253,6 +271,10 @@ export function buildStepFigures(input: {
   unreadable?: StepFiguresPayload["unreadable"];
   /** The case's field office and its own reported figures, when the page asked for one. */
   office?: { code: string; name: string; summary: PlaceSummary | null } | null;
+  /** A naturalization road's field office in USCIS's quarterly N-400 file (the route reads it; the email doesn't). */
+  n400Quarter?: StepFiguresPayload["n400Quarter"];
+  /** USCIS's newest quarter of form figures (getUscisFormQuarter), read for a DACA road. */
+  formQuarter?: FormQuarterRows | null;
 }): StepFiguresPayload {
   const set = (step: GreenCardStep): StepFigureSet => ({
     official: official(step, input.posted, input.today),
@@ -293,6 +315,8 @@ export function buildStepFigures(input: {
     o1: o1PostedTime(input.posted, input.today),
     opt: optPostedTime(input.posted, input.today),
     petitions: petitionPostedTimes(input.posted, input.today),
+    ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
+    ...(input.formQuarter ? { dacaQuarter: dacaQuarterOf(input.formQuarter) } : {}),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),
   };

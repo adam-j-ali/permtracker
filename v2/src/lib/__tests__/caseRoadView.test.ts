@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepLines } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -293,5 +293,39 @@ describe("roadEstimateWindow: the road's estimate as days a timeline can draw", 
   it("has no window without a dated estimate or the figures", () => {
     expect(roadEstimateWindow({ step: "perm", perm: { estimate: { kind: "no-date" } } }, null, {})).toBeNull();
     expect(roadEstimateWindow({ step: null }, null, { i485FilingDate: "2026-07-15" })).toBeNull();
+  });
+});
+
+describe("roadStepFacts: USCIS's quarterly counts beside a road's pending step", () => {
+  const base = { steps: {}, unreadable: [] } as unknown as StepFiguresPayload;
+  const quarter = (pending: number | null, denied: number | null = 258) => ({ fy: 2026, quarter: 3, received: 3710, approved: 1059, denied, pending });
+  const n400 = (now: ReturnType<typeof quarter>, before: ReturnType<typeof quarter> | null = quarter(14776)) =>
+    ({ ...base, n400Quarter: { office: "ATL", name: "Atlanta", now, before: before && { ...before, quarter: 2 } } }) as StepFiguresPayload;
+  // At the interview: filed, biometrics done, not decided.
+  const atInterview = { caseBasis: "n400", n400FilingDate: "2026-05-01", n400BiometricsDate: "2026-06-01", n400InterviewDate: "2026-11-02", i485FieldOffice: "ATL" };
+
+  it("puts the case's field office's N-400 quarter under the naturalization step the person is at", () => {
+    expect(roadStepFacts(n400(quarter(17300)), atInterview)).toEqual({
+      n400Interview:
+        "USCIS's count of N-400s at the Atlanta field office in Apr to Jun 2026: 3,710 received, 1,059 approved, 258 denied. At the quarter's end 17,300 were waiting, up from 14,776 the quarter before.",
+    });
+  });
+
+  it("leaves a withheld cell out, and says nothing for another office's counts or a decided N-400", () => {
+    expect(roadStepFacts(n400(quarter(null, null), null), atInterview).n400Interview).toBe(
+      "USCIS's count of N-400s at the Atlanta field office in Apr to Jun 2026: 3,710 received, 1,059 approved.",
+    );
+    expect(roadStepFacts(n400(quarter(17300)), { ...atInterview, i485FieldOffice: "CHI" })).toEqual({});
+    expect(roadStepFacts(n400(quarter(17300)), { ...atInterview, n400ApprovalDate: "2026-12-01" })).toEqual({});
+  });
+
+  it("gives a DACA renewal waiting on its decision the I-821D's quarterly median, and a first request none", () => {
+    const figures = { ...base, dacaQuarter: { fy: 2026, quarter: 3, medianMonths: 4.1 } } as StepFiguresPayload;
+    const renewal = { caseBasis: "daca", dacaRequestType: "renewal", i821dFilingDate: "2026-09-01", i821dBiometricsDate: "2026-10-01" };
+    expect(roadStepFacts(figures, renewal)).toEqual({
+      dacaDecision: "USCIS's median for the DACA requests (I-821D) it completed in Apr to Jun 2026 was 4.1 months, first requests and renewals together.",
+    });
+    expect(roadStepFacts(figures, { ...renewal, dacaRequestType: "initial" })).toEqual({});
+    expect(roadStepFacts(null, renewal)).toEqual({});
   });
 });

@@ -6,7 +6,7 @@ import { longDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { needsStepFigures, roadStepLines } from "@/lib/caseRoadView";
+import { needsStepFigures, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,10 +30,21 @@ export function RoadStepEstimate({
   // or OPT step (needsStepFigures, the one rule).
   const { figures } = useStepFigures(needsStepFigures(caseData), office, caseData.caseBasis ?? null);
   const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
-  if (!line) return null;
+  // Beside it, USCIS's quarterly counts for the step (a field office's N-400s, the I-821D's median): roadStepFacts.
+  const fact = roadStepFacts(figures, caseData)[step];
+  if (!line && !fact) return null;
   return (
-    <p className={cn("text-base", className)}>
-      <KeepWhole>{line}</KeepWhole>
-    </p>
+    <div className={cn("space-y-2 text-base", className)}>
+      {line ? (
+        <p>
+          <KeepWhole>{line}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {fact ? (
+        <p>
+          <KeepWhole>{fact}</KeepWhole>
+        </p>
+      ) : null}
+    </div>
   );
 }

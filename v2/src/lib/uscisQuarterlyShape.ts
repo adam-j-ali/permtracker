@@ -43,6 +43,11 @@ export function quarterLabel(fy: number, quarter: number): string {
   return `FY${fy} Q${quarter} (${months[0]} to ${months[1]} ${year})`;
 }
 
+/** A fiscal quarter's months in words: FY2026 Q3 -> "Apr to Jun 2026" (quarterLabel's own months). */
+export function quarterMonths(fy: number, quarter: number): string {
+  return quarterLabel(fy, quarter).replace(/^FY\d+ Q\d \((.*)\)$/, "$1");
+}
+
 /** "2026-06" -> "June 2026"; anything else verbatim. */
 export function monthLabel(asOf: string): string {
   return monthYear(asOf) ?? asOf;

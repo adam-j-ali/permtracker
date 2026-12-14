@@ -20,6 +20,11 @@ export interface StepFiguresRequest {
   reported: ReportedGroup | null;
   /** A known field office, whose own figures come along; null with none asked or a code the office list doesn't know. */
   office: { code: string; name: string } | null;
+  /**
+   * USCIS's quarterly counts a road's step shows beside its estimate: a naturalization road's field office's N-400s, or
+   * a DACA road's I-821D median; null for every other road.
+   */
+  quarterly: "n400" | "daca" | null;
 }
 
 /**
@@ -34,6 +39,7 @@ export function stepFiguresRequest(q: { office?: string | null; basis?: string |
   return {
     reported: basis === "family" ? "family" : basis === "employment" ? "employment" : null,
     office: known ? { code: known.code, name: known.name } : null,
+    quarterly: basis === "n400" || basis === "daca" ? basis : null,
   };
 }
 

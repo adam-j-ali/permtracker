@@ -8,13 +8,17 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReported
 import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { n400Here, type N400Quarter } from "@/lib/n400Office";
 
 /**
  * GET /api/step-estimates
  *
  * The three kinds of figure for the I-485 and the work permit (src/lib/caseStepFigures.ts): USCIS's posted time, our
  * receipt sample by the month USCIS received each case, and the cases people reported. The case page's green card tab
- * reads it in the browser and works the case's own dates out there, so it takes no case data. Aggregates only.
+ * reads it in the browser and works the case's own dates out there, so it takes no case data. Aggregates only. For a
+ * naturalization road it adds its field office's quarterly N-400 counts, and for a DACA road the I-821D's quarterly
+ * median, each shown beside the step's estimate.
  *
  * Each source reads on its own: one that fails is named in `unreadable` and the others still answer. With all three
  * failed it answers 503 and says so, never an empty set of figures.
@@ -28,7 +32,7 @@ export async function GET(request: Request) {
   // The case's field office, when the page sends one (a known office's code only, so its own figures come along), and
   // whose reports date it, by its basis: the one rule the Monday email reads too (stepFiguresRequest).
   const params = new URL(request.url).searchParams;
-  const { reported, office: known } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis") });
+  const { reported, office: known, quarterly } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis") });
   const reportedOf = reported === "family" ? getFamilySummary : reported === "employment" ? getReportedSummary : async () => null;
   const officeOf = reported === "family" ? getOfficeFamilySummary : reported === "employment" ? getOfficeSummary : async () => null;
   const unreadable: Source[] = [];
@@ -41,12 +45,17 @@ export async function GET(request: Request) {
       return null;
     }
   };
-  const [posted, sample, summary, officeSummary] = await Promise.all([
+  // USCIS's quarterly counts, only for the road whose step shows them: a field office's N-400s, the I-821D's median.
+  const [posted, sample, summary, officeSummary, n400Rows, formQuarter] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", reportedOf),
     known ? officeOf(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
+    quarterly === "n400" && known ? getN400OfficeQuarters(known.code).catch(softFail("step-estimates.n400Quarter", null)) : Promise.resolve(null),
+    quarterly === "daca" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
   ]);
+  const here = n400Rows ? n400Here(n400Rows) : null;
+  const counts = ({ fy, quarter, received, approved, denied, pending }: N400Quarter) => ({ fy, quarter, received, approved, denied, pending });
   if (unreadable.length === 3) {
     return NextResponse.json(
       { ok: false, message: "The figures couldn't be read just now. Try again in a minute." },
@@ -62,6 +71,8 @@ export async function GET(request: Request) {
     today: easternDay(),
     unreadable,
     office: known ? { code: known.code, name: known.name, summary: officeSummary } : null,
+    n400Quarter: here && known ? { office: known.code, name: known.name, now: counts(here.now), before: here.before ? counts(here.before) : null } : null,
+    formQuarter,
   });
   return NextResponse.json(
     { ok: true, ...figures },

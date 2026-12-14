@@ -55,7 +55,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import {
   monthsPhrase,
   officeYear,
-  quarterLabel,
+  quarterMonths,
   quartersOfWork,
   splitOffices,
   standing,
@@ -172,7 +172,7 @@ function yearTrend(c: YearChange): FigureTrend {
 }
 
 /** The quarter in words alone: "April to June 2026". */
-const quarterWords = (fy: number, quarter: number) => quarterLabel(fy, quarter).replace(/^FY\d+ Q\d \((.*)\)$/, "$1");
+const quarterWords = quarterMonths;
 
 
 /** Each N-400 figure's small mark: what came in, what was approved or denied, and who's still waiting. */

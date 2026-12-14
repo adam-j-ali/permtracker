@@ -3,8 +3,11 @@
  * types) lives in convex/lib/road/caseRoadView.ts, so the server reads the same road the pages draw; it's re-exported
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
+import { initialRequestWaiting } from "@convex/lib/daca";
 import { ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import { bestWindow, estimatePending, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
+import { formatInt } from "./format";
+import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
 
 export * from "@convex/lib/road/caseRoadView";
 
@@ -45,6 +48,53 @@ export function roadStepLines(
     if (w) out[step] = windowLine(w, day);
   }
   return out;
+}
+
+/**
+ * USCIS's quarterly counts beside a road's pending step, under the step its estimate goes under: a naturalization road's
+ * field office's N-400s in USCIS's newest quarter (what it received, approved and denied, and how many waited at the
+ * quarter's end against the quarter before), and a DACA road's median for the I-821D while it waits on its decision.
+ * Nothing without the figures, for another office's counts, or once the step is decided. A cell USCIS withheld is left
+ * out, never read as zero.
+ */
+export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCaseDates): Partial<Record<CaseRoadStepId, string>> {
+  const own = ownEstimatesOf(c);
+  if (!figures || !own) return {};
+  const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
+  const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim().toUpperCase() : "";
+  const out: Partial<Record<CaseRoadStepId, string>> = {};
+  for (const { step, estimate, whileNow } of own) {
+    if ((whileNow && states[step] !== "now") || !estimatePending(estimate, c)) continue;
+    const n400 = figures.n400Quarter;
+    const line =
+      estimate === "n400" && n400 && n400.office === office
+        ? n400QuarterLine(n400)
+        : // A first request waits on USCIS's own sentence instead (convex/lib/daca.ts): it isn't deciding them.
+          estimate === "i821d" && figures.dacaQuarter && !initialRequestWaiting(c)
+          ? `USCIS's median for the DACA requests (I-821D) it completed in ${quarterMonths(figures.dacaQuarter.fy, figures.dacaQuarter.quarter)} was ${monthsPhrase(figures.dacaQuarter.medianMonths)}, first requests and renewals together.`
+          : null;
+    if (line) out[step] = line;
+  }
+  return out;
+}
+
+/** A field office's quarter of N-400s in two sentences: what it did, then how many waited. */
+function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): string | null {
+  const { now, before } = q;
+  const did = [
+    now.received !== null ? `${formatInt(now.received)} received` : null,
+    now.approved !== null ? `${formatInt(now.approved)} approved` : null,
+    now.denied !== null ? `${formatInt(now.denied)} denied` : null,
+  ].filter((x): x is string => x !== null);
+  const when = quarterMonths(now.fy, now.quarter);
+  const first = did.length > 0 ? `USCIS's count of N-400s at the ${q.name} field office in ${when}: ${did.join(", ")}.` : null;
+  let second: string | null = null;
+  if (now.pending !== null) {
+    const was = before?.pending ?? null;
+    const move = was === null ? "" : now.pending > was ? `, up from ${formatInt(was)}` : now.pending < was ? `, down from ${formatInt(was)}` : ", as many as";
+    second = `At the quarter's end ${formatInt(now.pending)} were waiting${move}${was === null ? "" : " the quarter before"}.`;
+  }
+  return [first, second].filter(Boolean).join(" ") || null;
 }
 
 /** A best window in one sentence under its step. */

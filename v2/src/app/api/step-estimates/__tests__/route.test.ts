@@ -15,6 +15,9 @@ const getOfficeFamilySummary = vi.fn();
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted }));
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummary, getFamilySummary, getOfficeFamilySummary }));
+const getN400OfficeQuarters = vi.fn();
+const getUscisFormQuarter = vi.fn();
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getN400OfficeQuarters, getUscisFormQuarter }));
 
 const ask = (query = "") => new Request(`https://permtracker.app/api/step-estimates${query}`);
 
@@ -38,6 +41,24 @@ describe("GET /api/step-estimates", () => {
       cases: 40,
       steps: [{ ...SUMMARY.steps[0], n: 13, median: 113, p25: 90, p75: 150 }],
     });
+    const n400Row = (quarter: number, pending: number) => ({ fy: 2026, quarter, quarterEnd: "", sourceFile: "", received: 3710, approved: 1059, denied: 258, pending });
+    getN400OfficeQuarters.mockReset().mockResolvedValue({ newest: { fy: 2026, quarter: 3 }, rows: [n400Row(2, 14776), n400Row(3, 17300)] });
+    getUscisFormQuarter.mockReset().mockResolvedValue({ fy: 2026, quarter: 3, forms: [{ form: "I-821D", title: "Consideration of Deferred Action for Childhood Arrivals", medianMonths: 4.1 }] });
+  });
+
+  it("reads USCIS's quarterly counts only for the road whose step shows them", async () => {
+    const n400 = await (await GET(ask("?basis=n400&office=atl"))).json();
+    expect(getN400OfficeQuarters).toHaveBeenCalledWith("ATL");
+    expect(n400.n400Quarter).toMatchObject({ office: "ATL", now: { quarter: 3, pending: 17300 }, before: { quarter: 2, pending: 14776 } });
+    expect(n400.n400Quarter.now).not.toHaveProperty("sourceFile");
+    const daca = await (await GET(ask("?basis=daca"))).json();
+    expect(daca.dacaQuarter).toEqual({ fy: 2026, quarter: 3, medianMonths: 4.1 });
+    getN400OfficeQuarters.mockClear();
+    getUscisFormQuarter.mockClear();
+    const employment = await (await GET(ask("?basis=employment&office=atl"))).json();
+    expect(getN400OfficeQuarters).not.toHaveBeenCalled();
+    expect(getUscisFormQuarter).not.toHaveBeenCalled();
+    expect(employment).not.toHaveProperty("n400Quarter");
   });
 
   it("brings a known field office's own figures when the page names it, and reads no office for an unknown code", async () => {
