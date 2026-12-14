@@ -373,7 +373,11 @@ export function I485QueuePosition({
                   {o.country}
                 </option>
               ))}
-            </select>
+            </select>{" "}
+            <p className="mt-1 text-sm text-muted-foreground">
+              Usually where you were born. Born somewhere other than your spouse and immigrating together? You can
+              usually use your spouse&apos;s country.
+            </p>
           </div>
           <div>
             <Label htmlFor={categoryId} className="text-sm font-bold">

@@ -93,6 +93,14 @@ const FAQS = [
     a: "Yes, and it does. Retrogression happens when demand in a category turns out higher than expected, and a date that was current one month can stop being current the next. That’s the main reason this page shows the whole series.",
   },
   {
+    q: "My date went backwards after I filed my I-485. What happens now?",
+    a: "Your I-485 stays pending. USCIS can't approve it while your priority date isn't current, so it holds the case until a visa is available again: at the service center where you filed if no interview is needed, or at the National Benefits Center after an interview. You can still renew your work permit and travel document while you wait, and a request for evidence or an interview notice can still come, so keep your address current with USCIS. Dates usually, but not always, come back when the new fiscal year starts on October 1 (USCIS, Visa Retrogression, updated October 11, 2024).",
+  },
+  {
+    q: "Can I use my spouse's country instead of mine?",
+    a: "Often, yes. When you and your spouse were born in different countries and you're immigrating together, the law lets you be counted against your spouse's country, so the two of you aren't separated, as long as your spouse qualifies for the green card too (8 U.S.C. 1152(b)(2)). A child can use a parent's country the same way, and someone born where neither parent was born or living can use a parent's country (1152(b)(1) and (4)). Pick that country in the box above. Your attorney confirms it when you file.",
+  },
+  {
     q: "The cutoff moved forward. Why is the wait no shorter?",
     a: "Because a cutoff has to advance about thirty days a month just for the queue to stay the same length. It moves forward while a calendar month passes, so anyone holding a fixed priority date only gains ground when it advances faster than that. Many employment-based queues moved slower than that, so the date on the page went up while the wait got longer. The pace figures on this page measure it, and the board says how many queues lost ground.",
   },
