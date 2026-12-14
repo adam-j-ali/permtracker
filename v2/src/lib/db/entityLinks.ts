@@ -1,6 +1,7 @@
 import "server-only";
 
 import { rows } from "@/lib/db/client";
+import { softFail } from "@/lib/softRead";
 
 /**
  * Which of these slugs have a page to link to.
@@ -96,7 +97,7 @@ export async function linkableSlugs(
 export async function withFirmPages<T extends { attorneySlug: string | null }>(rows: T[]): Promise<T[]> {
   const slugs = rows.map((r) => r.attorneySlug).filter((s): s is string => !!s);
   if (slugs.length === 0) return rows;
-  const pages = await linkableSlugs("attorney", slugs).catch(() => null);
+  const pages = await linkableSlugs("attorney", slugs).catch(softFail("withFirmPages", null));
   if (!pages) return rows;
   return rows.map((r) => (r.attorneySlug && !pages.has(r.attorneySlug) ? { ...r, attorneySlug: null } : r));
 }

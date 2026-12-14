@@ -43,9 +43,9 @@ describe("what PostHog's free allowance carries", () => {
   // Nov 5 2026: in cookie-free mode no event carries a session id when before_send runs (PostHog adds it on its
   // server), and keeping every such event kept them all.
   it("samples vitals with no session id by the page load's draw", () => {
-    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.1)).toBe(false);
-    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.6)).toBe(true);
-    expect(droppedForAllowance({ event: "$web_vitals", properties: { $session_id: "" } }, 0.9)).toBe(true);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.1, Date.UTC(2026, 11, 22))).toBe(false);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.6, Date.UTC(2026, 11, 22))).toBe(true);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: { $session_id: "" } }, 0.9, Date.UTC(2026, 11, 22))).toBe(true);
   });
 
   it("a session id, where there is one, decides it whatever the draw", () => {
@@ -90,7 +90,7 @@ describe("what PostHog's free allowance carries", () => {
 describe("a sampled event says how far it was sampled", () => {
   const tagged = (event: string, properties: Record<string, unknown> = {}) => {
     const e = { event, properties: { ...properties } };
-    tagSampleRate(e);
+    tagSampleRate(e, Date.UTC(2026, 11, 22));
     return e.properties.sampled_one_in;
   };
 

@@ -1589,29 +1589,36 @@ export default function PrivacyPage() {
               Telegram Messages
             </h3>{" "}
             <p className="text-soft leading-relaxed">
-              Our Telegram bot can send you an alert as a message, without an account or an email address. It can
-              follow one DOL case, one USCIS receipt, one receipt block, one visa bulletin line, the month DOL&apos;s
-              queue reaches, or one employer&apos;s PERM cases. For a wage request it follows, it also tells you about
-              a PERM case that may follow it. The link on our page
-              carries a one-time code that works once, within an hour, and never what you follow. You can also send the bot a DOL case number, a USCIS receipt number, a receipt block or a visa bulletin line, and it follows that for the chat; /list shows what the chat follows. A message it can&apos;t read as one of those is answered and not kept. Send /daily and the bot sends the day&apos;s figures each evening, the parts you choose, until you send /daily off or /stop. Once you start the
-              chat, we keep its Telegram chat ID and what you asked to follow. We also keep the last status or news we
-              told you about. Telegram also sends us your name and username, which we don&apos;t keep. Your IP address
-              is used only to limit how many links one address can make, and that record is deleted within a day. Send
-              /stop in the chat to stop every alert there, or /stop and a number to stop just that one. Alerts also stop if you block the bot or if messages to the
-              chat keep failing. A case&apos;s alerts stop when DOL decides the case, except a wage request&apos;s, which
-              keeps looking for the PERM case that may follow it until the wage determination expires. A
-              receipt&apos;s alerts stop a year after USCIS&apos;s final decision. A stopped alert is kept in our
-              records, marked stopped and never used again,
-              and deleted 90 days after it stopped. A 1 to 5 rating you tap under a decision in Telegram is kept with
-              the kind of alert, the day and the time you tapped, never with your chat ID, name or case. If you link the
-              chat to your PERM Tracker account (Connect Telegram in Settings, then the one-time code in the chat), we
-              keep which account the chat belongs to and when you linked it. The code is kept only as a keyed hash,
-              works once and stops working after 15 minutes. In a linked chat, /mine shows your account&apos;s green
-              card roads, the step each is on, and the case and receipt numbers and visa bulletin line on them. It also
-              shows your H-1B&apos;s numbers and the alerts we email you, but never your email address. /mine follow
-              follows those numbers and lines in the chat. Send /unlink or /stop in the chat, choose Disconnect in
-              Settings, or delete your account, and the link is deleted. Telegram
-              delivers the messages and can read them, under its own privacy policy.
+              <KeepWhole>
+                {"Our Telegram bot can send you an alert as a message, without an account or an email address. It " +
+                  "can follow one DOL case, one USCIS receipt, one receipt block, one visa bulletin line, the " +
+                  "month DOL's queue reaches, or one employer's PERM cases. For a wage request it follows, it also " +
+                  "tells you about a PERM case that may follow it. The link on our page carries a one-time code " +
+                  "that works once, within an hour, and never what you follow. You can also send the bot a DOL " +
+                  "case number, a USCIS receipt number, a receipt block or a visa bulletin line, and it follows " +
+                  "that for the chat; /list shows what the chat follows. A message it can't read as one of those " +
+                  "is answered and not kept. Send /daily and the bot sends the day's figures each evening, the " +
+                  "parts you choose, until you send /daily off or /stop. Once you start the chat, we keep its " +
+                  "Telegram chat ID and what you asked to follow. We also keep the last status or news we told you " +
+                  "about. Telegram also sends us your name and username, which we don't keep. Your IP address is " +
+                  "used only to limit how many links one address can make, and that record is deleted within a " +
+                  "day. Send /stop in the chat to stop every alert there, or /stop and a number to stop just that " +
+                  "one. Alerts also stop if you block the bot or if messages to the chat keep failing. A case's " +
+                  "alerts stop when DOL decides the case, except a wage request's, which keeps looking for the " +
+                  "PERM case that may follow it until the wage determination expires. A receipt's alerts stop a " +
+                  "year after USCIS's final decision. A stopped alert is kept in our records, marked stopped and " +
+                  "never used again, and deleted 90 days after it stopped. A 1 to 5 rating you tap under a " +
+                  "decision in Telegram is kept with the kind of alert, the day and the time you tapped, never " +
+                  "with your chat ID, name or case. If you link the chat to your PERM Tracker account (Connect " +
+                  "Telegram in Settings, then the one-time code in the chat), we keep which account the chat " +
+                  "belongs to and when you linked it. The code is kept only as a keyed hash, works once and stops " +
+                  "working after 15 minutes. In a linked chat, /mine shows your account's green card roads, the " +
+                  "step each is on, and the case and receipt numbers and visa bulletin line on them. It also shows " +
+                  "your H-1B's numbers and the alerts we email you, but never your email address. /mine follow " +
+                  "follows those numbers and lines in the chat. Send /unlink or /stop in the chat, choose " +
+                  "Disconnect in Settings, or delete your account, and the link is deleted. Telegram delivers the " +
+                  "messages and can read them, under its own privacy policy."}
+              </KeepWhole>
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">

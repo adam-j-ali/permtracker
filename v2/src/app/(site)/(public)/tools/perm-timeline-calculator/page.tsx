@@ -132,9 +132,6 @@ export default async function PermTimelineCalculatorPage() {
         {/* Where DOL is leads: the answer before the box that works out one case's date. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {queueLine(dolNow(times, permLine))}
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Enter your filing date below for an estimate of when DOL will decide your case.
         </p>
       </header>
 

@@ -200,7 +200,7 @@ export default async function UscisCaseStatusPage({
   const faqSchema = getFAQPageSchema(faqs);
 
   const prefixes = Object.entries(RECEIPT_PREFIXES);
-  // With a number typed, its answer comes first and this line follows it (first things first on a phone).
+  // With a number typed, its answer comes first and the intro goes: it only says what to type.
   // One drawing of the intro, shared with the loading state (UscisStatusShell.tsx).
   const intro = <UscisStatusIntro live={enabled} />;
 
@@ -271,7 +271,6 @@ export default async function UscisCaseStatusPage({
 
       {receipt ? (
         <div className="mt-8">
-          {intro}{" "}
           <UscisStatusAlso />
         </div>
       ) : null}
