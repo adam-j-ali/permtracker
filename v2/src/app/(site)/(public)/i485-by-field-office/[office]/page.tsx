@@ -1,11 +1,13 @@
 /**
  * One USCIS office's I-485 numbers: a page for each field office and service center.
  *
- * People waiting on an I-485 ask about one office at a time ("is Hartford slow?", "how long at Portland, Maine?").
- * The index page holds every office in one table; this page gives one office its own address, its last four
- * quarters, where it stands among the others, and the one processing time USCIS posts for employment-based cases.
- * Under USCIS's figures sit the timelines people shared from this office (components/community/OfficeTimelines.tsx):
- * self-reported, checked before they show, and kept apart from USCIS's counts.
+ * People waiting on an I-485 ask about one office at a time ("how long at Santa Ana?", "is Hartford slow?"). The
+ * first screen answers that: USCIS's posted times (the employment-based one for every field office together, this
+ * office's own family-based one) with their postings' dates, and how long people here report the steps took to the
+ * interview and the green card. Under the answer: the office's last quarters from USCIS's file, where its pile stands
+ * among the others, the posted time's history, each step as people report it, and the timelines and cases people
+ * shared from here (components/community/OfficeTimelines.tsx, OfficeReportedCases.tsx), self-reported and kept apart
+ * from USCIS's counts. How each figure is made, and what it can't say, waits in a fold beside it.
  *
  * Every count is USCIS's, from its quarterly file. What the page won't do is the same as the index: it never turns
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
@@ -14,6 +16,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Fragment, type ReactNode } from "react";
+import { HourglassMediumIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 
 import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -21,6 +25,9 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { FinePrint } from "@/components/data/FinePrint";
+import { Fold, FoldList } from "@/components/data/Fold";
+import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { OfficeReportedCases } from "@/components/community/OfficeReportedCases";
 import { OfficeTimelines, type OfficeTimelineView } from "@/components/community/OfficeTimelines";
 import { NoteBanner } from "@/components/ui/note";
@@ -37,13 +44,14 @@ import { slotShort } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { getI485OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
-import { changeWords, officeStanding, waitPapers, yearChange } from "@/lib/uscisPosted";
+import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import {
+  monthsPhrase,
   officeYear,
   quarterLabel,
   quartersOfWork,
@@ -58,8 +66,8 @@ import { formatInt } from "@/lib/format";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { WhoIsWaiting } from "@/components/community/TimelineBoard";
 import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
-import type { PlaceSummary } from "@/lib/reportedSummary";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { stepTrend, windowText, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const INDEX = "/i485-by-field-office";
@@ -69,6 +77,11 @@ const USCIS_OFFICE_FINDER = "https://www.uscis.gov/about-us/find-a-uscis-office/
 /** USCIS posts one employment-based I-485 time for every field office together, under this office code. */
 const ALL_FIELD_OFFICES = "FOD";
 const EB_I485 = "131A";
+/**
+ * The steps people reported that answer "how long here" on the first screen, in this order, each only while it has a
+ * figure: to the green card, from the move here to the green card, to the interview, and from the interview on.
+ */
+const ANSWER_STEPS = ["i485-gc", "office-gc", "i485-interview", "interview-gc"] as const;
 
 export const revalidate = 604800;
 export const dynamicParams = false;
@@ -118,6 +131,11 @@ export async function generateMetadata({ params }: { params: Promise<{ office: s
 /** USCIS withholds a small cell; it prints as "withheld", never as 0. */
 const count = (n: number | null) => (n === null ? "withheld" : formatInt(n));
 
+/** "December 9, 2026", or the ISO day when it can't be read as one. */
+const day = (iso: string) => formatAsOf(iso) ?? iso;
+
+const daysWord = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+
 /** "1st", "2nd", "3rd", "12th". */
 function ordinal(n: number): string {
   const tens = n % 100;
@@ -138,6 +156,17 @@ function reportedAnswer(o: UscisOffice, summary: PlaceSummary | null): string {
     return `USCIS doesn't publish a wait for one office. The ${formatInt(merged.n)} people who reported a finished I-485 at ${theOffice(o)} in ${REPORTED_COMMUNITY_PLACES} and on this site report a median of ${formatInt(merged.median)} days from filing the I-485 to the green card${window}. ${caveat}`;
   }
   return `USCIS doesn't publish a wait for one office. People whose I-485 was at ${theOffice(o)} can share their own dates on this page, and it shows a median once five have.`;
+}
+
+/** The posted time a year before against the newest, as the figure's chip: "9.5 months on December 8, 2025". */
+function yearTrend(c: YearChange): FigureTrend {
+  const dir = c.now > c.then ? "up" : c.now < c.then ? "down" : "level";
+  return {
+    text: `${monthsPhrase(c.then)} on ${day(c.thenOn)}`,
+    dir,
+    // A longer posted time is worse for the person waiting.
+    tone: dir === "up" ? "bad" : dir === "down" ? "good" : "neutral",
+  };
 }
 
 /** The quarter in words alone: "April to June 2026". */
@@ -255,7 +284,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     const prior = before ? slotShort(before) : "";
     if (r.empPending !== null) {
       figures.push({
-        href: "#quarters",
+        href: "#quarters-table",
         value: r.empPending,
         label: "employment-based I-485s pending here",
         asOf: current.quarterEnd,
@@ -265,7 +294,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     }
     if (r.empApproved !== null && r.empApproved > 0) {
       figures.push({
-        href: "#quarters",
+        href: "#quarters-table",
         value: r.empApproved,
         label: "approved here in the quarter",
         asOf: current.quarterEnd,
@@ -275,7 +304,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     }
     if (r.empReceived !== null && r.empReceived > 0) {
       figures.push({
-        href: "#quarters",
+        href: "#quarters-table",
         value: r.empReceived,
         label: "received here in the quarter",
         asOf: current.quarterEnd,
@@ -289,7 +318,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const postedRow = !center && posted ? posted.newest.find((r) => r.form === "I-485" && r.subtype === EB_I485 && r.office === ALL_FIELD_OFFICES) : undefined;
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
   const papers = waitPapers(posted);
-  const ownNow = ownPosted.length > 0 ? ownPosted[ownPosted.length - 1]! : null;
+  // A field office's own family-based posting; a center's page claims no field-office time.
+  const ownNow = !center && ownPosted.length > 0 ? ownPosted[ownPosted.length - 1]! : null;
   const ownYear = yearChange(ownPosted);
   const ownPlace = officeStanding(posted, "I-485", "131A-FAM", office.code);
   const ownPlaceText = ownPlace
@@ -297,10 +327,45 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         ownPlace.shorter === 0 ? "none posts" : ownPlace.shorter === 1 ? "one posts" : `${ownPlace.shorter} post`
       } a shorter one.`
     : "";
+  // The steps people here reported that answer the page's question, each with its figure.
+  const answerSteps: StepFigure[] = summary
+    ? ANSWER_STEPS.flatMap((id) => {
+        const s = summary.steps.find((st) => st.id === id);
+        return s && s.median !== null ? [s] : [];
+      })
+    : [];
+  const gcStep = answerSteps.find((s) => s.id === "i485-gc") ?? null;
 
   const neighbours = center
     ? USCIS_OFFICES.filter((o) => isCenter(o) && o.code !== office.code)
     : USCIS_OFFICES.filter((o) => o.state === office.state && o.code !== office.code);
+
+  /**
+   * The line under the heading, 25 words at most, and the page's answer: USCIS's posted time for a field office (and
+   * this office's own family-based one when the same posting carries it); else what people here report; else the
+   * office's own counts. Every figure in it is shown again, with its date, in the cards under it.
+   */
+  let lead: ReactNode = null;
+  if (postedMonths !== null && posted) {
+    const famHere = ownNow && ownNow[0] === posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : "";
+    lead = keepWhole(
+      `USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office${famHere}, as of ${day(posted.published)}.`,
+    );
+  } else if (gcStep && gcStep.median !== null) {
+    lead = keepWhole(
+      `People whose I-485 was here report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`,
+    );
+  } else if (current && current.row.empPending !== null) {
+    lead = (
+      <>
+        {/* 25 words at most with the longest place on the list (five words), the page shape's opening line. */}
+        The {center ? office.name : `field office in ${place}`} held{" "}
+        <b className="font-bold text-foreground">{formatInt(current.row.empPending)}</b><KeepWhole>{" employment-based I-485s"}</KeepWhole>
+        {" on "}{formatAsOf(current.quarterEnd)}, by USCIS&apos;s own count
+        {current.row.empApproved !== null ? <>. It approved {formatInt(current.row.empApproved)} in the three months before</> : null}.
+      </>
+    );
+  }
 
   const quarterName = current ? quarterWords(current.fy, current.quarter) : null;
   const faqs = [
@@ -343,6 +408,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     variableMeasured: ["applications received", "approved", "denied", "pending", "category of admission"],
   });
 
+  // Field offices only: postedMonths and ownNow are both null on a center's page.
+  const postedShown = postedMonths !== null || ownNow !== null;
+  const answerShown = postedShown || answerSteps.length > 0;
+
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={datasetSchema} />
@@ -351,89 +420,208 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-485s at "}</KeepWhole>{theOffice(office)}
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {current && current.row.empPending !== null ? (
-            <>
-              {/* 25 words at most with the longest place on the list (five words), the page shape's opening line. */}
-              The {center ? office.name : `field office in ${place}`} held{" "}
-              <b className="font-bold text-foreground">{formatInt(current.row.empPending)}</b><KeepWhole>{" employment-based I-485s"}</KeepWhole>
-              {" on "}{formatAsOf(current.quarterEnd)}, by USCIS&apos;s own count
-              {current.row.empApproved !== null ? <>. It approved {formatInt(current.row.empApproved)} in the three months before</> : null}.
-            </>
-          ) : (
-            <>What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.</>
-          )}
-        </p>{" "}
-        {/* Standalone links, so each is a 44px target. */}
-        <p className="mt-4 flex flex-wrap gap-x-6 text-base">
-          <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
-            Every office in one table
-          </Link>{" "}
-          <a href="#timelines" className="link inline-flex min-h-11 items-center font-bold">
-            Timelines people shared from here
-          </a>{" "}
-          {reported && reported.length > 0 ? (
+        {lead ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+            {lead}
+          </p>
+        ) : (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.
+          </p>
+        )}
+      </header>{" "}
+
+      {answerShown ? (
+        <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-6">
+          <FigureRow>
+            {postedMonths !== null && posted ? (
+              <>
+                <Figure
+                  kind="official"
+                  label="Posted time, employment-based"
+                  icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
+                  value={monthsPhrase(postedMonths)}
+                  note={`For every field office together, in USCIS's ${day(posted.published)} posting.`}
+                />{" "}
+              </>
+            ) : null}
+            {ownNow ? (
+              <>
+                <Figure
+                  kind="official"
+                  label={`Posted time, family-based, ${office.name}`}
+                  icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
+                  value={monthsPhrase(ownNow[1])}
+                  trend={ownYear ? yearTrend(ownYear) : undefined}
+                  note={`For this office alone, in USCIS's ${day(ownNow[0])} posting.`}
+                />{" "}
+              </>
+            ) : null}
+            {answerSteps.map((s) => (
+              <Fragment key={s.id}>
+                <Figure
+                  kind="community"
+                  label={s.label}
+                  icon={<UsersIcon weight="bold" className="text-primary-text" />}
+                  // An element, so the card sets it at the size USCIS's "10.5 months" takes beside it: a bare
+                  // "356 days" reads as a number and printed larger, people's figure louder than USCIS's.
+                  value={<>{daysWord(s.median!)}</>}
+                  trend={stepTrend(s) ?? undefined}
+                  note={`The median of ${formatInt(s.n)} people here, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.`}
+                />{" "}
+              </Fragment>
+            ))}
+          </FigureRow>{" "}
+          {!center ? (
+            <p className="mt-4 max-w-3xl text-base leading-relaxed">
+              {papers && (papers.ead || papers.ap) ? (
+                <>
+                  <KeepWhole>{`While an I-485 waits, USCIS posts ${[
+                    papers.ead ? `${papers.ead.months} months for a work permit based on it (I-765, category (c)(9), at the ${papers.ead.office})` : null,
+                    papers.ap ? `${papers.ap.months} months for advance parole (I-131, at ${papers.ap.office})` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" and ")}, as of its ${formatAsOf(papers.published)} posting.`}</KeepWhole>{" "}
+                </>
+              ) : null}
+              <Link href="/uscis-processing-times/i-485" className="link font-bold">
+                <KeepWhole>{"Every I-485 time USCIS posts"}</KeepWhole>
+              </Link>
+            </p>
+          ) : null}{" "}
+          {postedShown ? (
+            <FinePrint summary="What USCIS's posted times mean" className="mt-2">
+              <p>
+                {postedMonths !== null && posted ? (
+                  <>
+                    <KeepWhole>
+                      {"USCIS posts one time for employment-based I-485s at every field office together:"}
+                    </KeepWhole>{" "}
+                    {postedMonths} months, as of its {formatAsOf(posted.published)} posting. That&apos;s the time within which it
+                    decided 8 cases in 10. It posts no separate time for {office.name}.
+                  </>
+                ) : (
+                  <><KeepWhole>{"USCIS posts one time for employment-based I-485s at every field office together, and no separate time for "}</KeepWhole>{office.name}.</>
+                )}
+              </p>{" "}
+              {ownNow ? (
+                <p>
+                  <KeepWhole>{`The one time USCIS posts for ${office.name} alone is for family-based I-485s: ${ownNow[1]} months, as of its ${formatAsOf(ownNow[0])} posting${ownYear ? `, ${changeWords(ownYear)}` : ""}.${ownPlaceText} It isn't the wait for an employment-based case, but it moves with how busy this office is, so its history below is the closest public measure of this office's own pace.`}</KeepWhole>
+                </p>
+              ) : null}
+            </FinePrint>
+          ) : null}
+        </section>
+      ) : null}{" "}
+
+      {/* Standalone links, so each is a 44px target. */}
+      <p className="mt-6 flex flex-wrap gap-x-6 text-base">
+        <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
+          Every office in one table
+        </Link>{" "}
+        <a href="#timelines" className="link inline-flex min-h-11 items-center font-bold">
+          Timelines people shared from here
+        </a>{" "}
+        {reported && reported.length > 0 ? (
+          <>
             <a href="#reported-cases" className="link inline-flex min-h-11 items-center font-bold">
               {formatInt(reported.length)} cases people reported here
-            </a>
-          ) : null}
-        </p>{" "}
-        {neighbours.length > 0 ? (
-          <p className="mt-2 text-base">
-            <span className="text-muted-foreground">{center ? "The other centers:" : `Also in ${office.state}:`}</span>{" "}
-            {neighbours.map((o, i) => (
-              <span key={o.code}>
-                {i > 0 ? ", " : ""}
-                <Link href={`${INDEX}/${o.slug}`} className="link">
-                  {o.name}
-                </Link>
-              </span>
-            ))}
-          </p>
+            </a>{" "}
+          </>
         ) : null}
-      </header>
+        {famFigures.length > 0 ? (
+          <a href="#family" className="link inline-flex min-h-11 items-center font-bold">
+            Filed through a relative? The family-based figures
+          </a>
+        ) : null}
+      </p>{" "}
+      {neighbours.length > 0 ? (
+        <p className="mt-2 text-base">
+          <span className="text-muted-foreground">{center ? "The other centers:" : `Also in ${office.state}:`}</span>{" "}
+          {neighbours.map((o, i) => (
+            <span key={o.code}>
+              {i > 0 ? ", " : ""}
+              <Link href={`${INDEX}/${o.slug}`} className="link">
+                {o.name}
+              </Link>
+            </span>
+          ))}
+        </p>
+      ) : null}
 
       {!current ? (
         <QuarterlyEmpty file="i485_performance_data" />
       ) : (
         <>
-          {figures.length > 0 ? <RecordStrip record={figures} label={`The quarter at ${theOffice(office)}`} /> : null}
-
-          {work !== null && decided ? (
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-              {center ? "This center" : "This office"} decided {formatInt(decided)} cases in its latest quarter. At
-              that pace, it would need <b className="font-bold text-foreground">about {work.toFixed(1)} quarters</b>,
-              or {spanWords(work)}, to get through every case it has waiting.
-              {pendingPlace ? (
-                <>
-                  {" "}That&apos;s {largest(pendingPlace.rank)} pile of {pendingPlace.of} {kindWord}.
-                </>
+          <section id="quarters" className="mt-12 scroll-mt-24">
+            <h2 className="font-heading text-2xl font-bold">The last {year.length === 1 ? "quarter" : `${year.length} quarters`}</h2>{" "}
+            {figures.length > 0 ? <RecordStrip record={figures} label={`The quarter at ${theOffice(office)}`} className="mt-4" /> : null}{" "}
+            {work !== null && decided ? (
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+                {center ? "This center" : "This office"} decided {formatInt(decided)} cases in its latest quarter. At
+                that pace, it would need <b className="font-bold text-foreground">about {work.toFixed(1)} quarters</b>,
+                or {spanWords(work)}, to get through every case it has waiting.
+                {pendingPlace ? (
+                  <>
+                    {" "}That&apos;s {largest(pendingPlace.rank)} pile of {pendingPlace.of} {kindWord}.
+                  </>
+                ) : null}
+              </p>
+            ) : pendingPlace ? (
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+                It&apos;s the {ordinal(pendingPlace.rank)} largest pile of {pendingPlace.of} {kindWord}.
+              </p>
+            ) : null}{" "}
+            <div id="quarters-table" className="scroll-mt-24">
+              <ScrollBox label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
+                <table className="w-full min-w-[640px] border-collapse text-left text-base">
+                  <caption className="sr-only"><KeepWhole>{"Employment-based I-485s received, approved, denied and pending at "}</KeepWhole>{theOffice(office)}, by quarter</caption>
+                  <thead className="dark border-b border-black bg-[#141414] text-foreground">
+                    <tr>
+                      <th scope="col" className="px-3 py-3 text-sm font-bold">Quarter{" "}</th>
+                      <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Received{" "}</th>
+                      <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Approved{" "}</th>
+                      <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied{" "}</th>
+                      <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Pending{" "}</th>
+                      <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Family pending{" "}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-card">
+                    {[...year].reverse().map((p) => (
+                      <tr key={`${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">
+                        <th scope="row" className="px-3 py-3 font-semibold">{quarterWords(p.fy, p.quarter)}{" "}</th>
+                        <td className="px-3 py-3 text-right tabular-nums">{count(p.row.empReceived)}{" "}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">{count(p.row.empApproved)}{" "}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">{count(p.row.empDenied)}{" "}</td>
+                        <td className="px-3 py-3 text-right font-bold tabular-nums">{count(p.row.empPending)}{" "}</td>
+                        <td className="px-3 py-3 text-right tabular-nums text-soft">{count(p.row.famPending)}{" "}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollBox>
+            </div>{" "}
+            <FinePrint summary="What these counts mean, and their source" className="mt-3">
+              {work !== null && decided ? (
+                <p>This compares how busy offices are. It doesn&apos;t tell you how long any one case will take.</p>
               ) : null}{" "}
-              This compares how busy offices are. It doesn&apos;t tell you how long any one case will take.
-            </p>
-          ) : pendingPlace ? (
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-              It&apos;s the {ordinal(pendingPlace.rank)} largest pile of {pendingPlace.of} {kindWord}.
-            </p>
-          ) : null}
-
-          {famFigures.length > 0 ? (
-            <p className="mt-3 text-base">
-              <a href="#family" className="link font-bold">
-                Filed through a relative? The family-based figures
-              </a>
-            </p>
-          ) : null}{" "}
+              <p>
+                <KeepWhole>
+                  {"Employment-based I-485s at this office, newest quarter first, with family-based cases beside them " +
+                    "for comparison. Pending means still waiting on the last day of that quarter."}
+                </KeepWhole>
+              </p>{" "}
+              <p>
+                Source: USCIS, {newest!.sourceFile}, through {formatAsOf(current.quarterEnd)}. &ldquo;Withheld&rdquo; is a cell USCIS
+                prints as D because it holds one to nine cases.
+              </p>
+            </FinePrint>
+          </section>
 
           {famFigures.length > 0 ? (
             <section id="family" className="mt-12 scroll-mt-24">
               <h2 className="font-heading text-2xl font-bold"><KeepWhole>{"Family-based I-485s here"}</KeepWhole></h2>{" "}
-              <p className="mt-2 max-w-2xl text-base leading-relaxed">
-                {"These are green card cases filed through a relative, such as a husband, wife or parent who's a US citizen or holds a green card."}
-              </p>{" "}
-              <div className="mt-4">
-                <RecordStrip record={famFigures} label={`Family-based, the quarter at ${theOffice(office)}`} />
-              </div>{" "}
+              <RecordStrip record={famFigures} label={`Family-based, the quarter at ${theOffice(office)}`} className="mt-4" />{" "}
               {famWork !== null && famDecided ? (
                 <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
                   {center ? "This center" : "This office"} decided {formatInt(famDecided)} family-based cases in its
@@ -444,8 +632,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                     <>
                       {" "}That&apos;s {largest(famPlace.rank)} family-based pile of {famPlace.of} {kindWord}.
                     </>
-                  ) : null}{" "}
-                  It doesn&apos;t tell you how long any one case will take.
+                  ) : null}
                 </p>
               ) : null}{" "}
               <div id="family-quarters" className="scroll-mt-24">
@@ -481,139 +668,48 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               {famStepsMeasured ? (
                 <div className="mt-8">
                   <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
-                  <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                    {`From the ${formatInt(famSummary!.cases)} family-based cases people reported at ${theOffice(office)}, each person once.`}
-                  </p>
                   <div className="mt-5">
                     <StepsByStage steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
                   </div>
                 </div>
-              ) : null}
+              ) : null}{" "}
+              <FinePrint summary="What these figures mean" className="mt-3">
+                <p>
+                  {"These are green card cases filed through a relative, such as a husband, wife or parent who's a US citizen or holds a green card."}
+                </p>{" "}
+                {/* The pace's caveat is said once on the page: here only when the employment-based pace above has none. */}
+                {famWork !== null && famDecided && !(work !== null && decided) ? (
+                  <p>This compares how busy offices are. It doesn&apos;t tell you how long any one case will take.</p>
+                ) : null}{" "}
+                {famStepsMeasured ? (
+                  <p>{`From the ${formatInt(famSummary!.cases)} family-based cases people reported at ${theOffice(office)}, each person once.`}</p>
+                ) : null}
+              </FinePrint>
             </section>
           ) : null}
 
-          <section id="quarters" className="mt-12 scroll-mt-24">
-            <h2 className="font-heading text-2xl font-bold">The last {year.length === 1 ? "quarter" : `${year.length} quarters`}</h2>{" "}
-            <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              <KeepWhole>
-                {"Employment-based I-485s at this office, newest quarter first, with family-based cases beside them " +
-                  "for comparison. Pending means still waiting on the last day of that quarter."}
-              </KeepWhole>
-            </p>{" "}
-            <ScrollBox label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
-              <table className="w-full min-w-[640px] border-collapse text-left text-base">
-                <caption className="sr-only"><KeepWhole>{"Employment-based I-485s received, approved, denied and pending at "}</KeepWhole>{theOffice(office)}, by quarter</caption>
-                <thead className="dark border-b border-black bg-[#141414] text-foreground">
-                  <tr>
-                    <th scope="col" className="px-3 py-3 text-sm font-bold">Quarter{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Received{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Approved{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Pending{" "}</th>
-                    <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Family pending{" "}</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-card">
-                  {[...year].reverse().map((p) => (
-                    <tr key={`${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">
-                      <th scope="row" className="px-3 py-3 font-semibold">{quarterWords(p.fy, p.quarter)}{" "}</th>
-                      <td className="px-3 py-3 text-right tabular-nums">{count(p.row.empReceived)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{count(p.row.empApproved)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{count(p.row.empDenied)}{" "}</td>
-                      <td className="px-3 py-3 text-right font-bold tabular-nums">{count(p.row.empPending)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums text-soft">{count(p.row.famPending)}{" "}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollBox>{" "}
-            <p className="mt-3 text-sm text-muted-foreground">
-              Source: USCIS, {newest!.sourceFile}, through {formatAsOf(current.quarterEnd)}. &ldquo;Withheld&rdquo; is a cell USCIS
-              prints as D because it holds one to nine cases.
-            </p>
-          </section>
-
-          {!center ? (
+          {ownNow ? (
             <section id="posted-time" className="mt-12 scroll-mt-24">
               <h2 className="font-heading text-2xl font-bold">The processing time USCIS posts</h2>{" "}
-              <p className="mt-2 max-w-2xl text-base leading-relaxed">
-                {postedMonths !== null && posted ? (
-                  <>
-                    <KeepWhole>
-                      {"USCIS posts one time for employment-based I-485s at every field office together:"}
-                    </KeepWhole>{" "}
-                    <b className="font-bold">{postedMonths} months</b>, as of its {formatAsOf(posted.published)} posting. That&apos;s
-                    the time within which it decided 8 cases in 10. It posts no separate time for {office.name}.
-                  </>
-                ) : (
-                  <><KeepWhole>{"USCIS posts one time for employment-based I-485s at every field office together, and no separate time for "}</KeepWhole>{office.name}.</>
-                )}{" "}
-                <Link href="/uscis-processing-times/i-485" className="link font-bold">
-                  <KeepWhole>{"Every I-485 time USCIS posts"}</KeepWhole>
-                </Link>
-              </p>{" "}
-              {ownNow ? (
-                <>
-                  <p className="mt-4 max-w-2xl text-base leading-relaxed">
-                    <KeepWhole>{`The one time USCIS posts for ${office.name} alone is for family-based I-485s: ${ownNow[1]} months, as of its ${formatAsOf(ownNow[0])} posting${ownYear ? `, ${changeWords(ownYear)}` : ""}.${ownPlaceText} It isn't the wait for an employment-based case, but it moves with how busy this office is, so its history below is the closest public measure of this office's own pace.`}</KeepWhole>
-                  </p>{" "}
-                  <div className="mt-4 max-w-3xl">
-                    <PostedI140History
-                      label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
-                      series={[
-                        {
-                          form: "I-485",
-                          subtype: "131A-FAM",
-                          office: office.code,
-                          label: null,
-                          officeLabel: office.name,
-                          points: ownPosted,
-                          code: "family",
-                          name: `Family-based, ${office.name}`,
-                        },
-                      ]}
-                    />
-                  </div>
-                </>
-              ) : null}{" "}
-              {papers && (papers.ead || papers.ap) ? (
-                <p className="mt-4 max-w-2xl text-base leading-relaxed">
-                  <KeepWhole>{`While an I-485 waits, USCIS posts ${[
-                    papers.ead ? `${papers.ead.months} months for a work permit based on it (I-765, category (c)(9), at the ${papers.ead.office})` : null,
-                    papers.ap ? `${papers.ap.months} months for advance parole (I-131, at ${papers.ap.office})` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" and ")}, as of its ${formatAsOf(papers.published)} posting.`}</KeepWhole>
-                </p>
-              ) : null}
+              <div className="mt-4 max-w-3xl">
+                <PostedI140History
+                  label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
+                  series={[
+                    {
+                      form: "I-485",
+                      subtype: "131A-FAM",
+                      office: office.code,
+                      label: null,
+                      officeLabel: office.name,
+                      points: ownPosted,
+                      code: "family",
+                      name: `Family-based, ${office.name}`,
+                    },
+                  ]}
+                />
+              </div>
             </section>
           ) : null}
-
-          <section id="limits" className="mt-12 scroll-mt-24">
-            <h2 className="font-heading text-2xl font-bold">What these numbers can&apos;t tell you</h2>{" "}
-            <ul className="mt-3 max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed">
-              <li>
-                <b className="font-bold">How long your own case will take.</b> USCIS publishes a pile and a quarter&apos;s decisions per
-                office. It doesn&apos;t publish a wait per office.
-              </li>{" "}
-              <li>
-                <b className="font-bold">Where your case is.</b> USCIS can move a case between offices while it waits, and this file
-                counts it wherever it sits on the quarter&apos;s last day. USCIS says it sends a transfer notice when it moves a case,
-                and an interview or appointment notice names the office to go to.
-              </li>{" "}
-              <li>
-                <b className="font-bold">Why a count moved.</b> Cases sent in from another office and cases newly filed both show as
-                received.
-              </li>
-            </ul>{" "}
-            <p className="mt-4 max-w-2xl text-base leading-relaxed">
-              For the office&apos;s address, hours and the area it serves, use{" "}
-              <a href={USCIS_OFFICE_FINDER} target="_blank" rel="noopener" className="link font-bold">
-                USCIS&apos;s own list of field offices
-              </a>
-              .
-            </p>
-          </section>
         </>
       )}
 
@@ -622,18 +718,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <h2 id="sample-h" className="font-heading text-2xl font-bold">
             <KeepWhole>{"How far USCIS has got with online I-485s"}</KeepWhole>
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            <KeepWhole>
-              {"Our own daily sample of USCIS's Case Status page, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
-            </KeepWhole>
-          </p>{" "}
           <div className="mt-5">
             <SampleMonthProgress
               doc={sample}
               form="I-485"
               note="The sample can't tell which office holds a case, so these are every office's online I-485s together, not this center's alone."
             />
-          </div>
+          </div>{" "}
+          <FinePrint summary="Where this comes from" className="mt-3">
+            <p>
+              <KeepWhole>
+                {"Our own daily sample of USCIS's Case Status page, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
+              </KeepWhole>
+            </p>
+          </FinePrint>
         </section>
       ) : null}
 
@@ -642,12 +740,14 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <h2 id="reported-figures-h" className="font-heading text-2xl font-bold">
             How long each step took here, as people report it
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-            {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
-          </p>
           <div className="mt-5">
             <StepsByStage steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
           </div>{" "}
+          <FinePrint summary="How these are counted" className="mt-3">
+            <p>
+              {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
+            </p>
+          </FinePrint>{" "}
           {waiting ? (
             <div className="mt-8">
               <h3 className="font-heading text-xl font-bold">Who&apos;s waiting here</h3>{" "}
@@ -691,6 +791,35 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       ) : (
         <OfficeReportedCases cases={reported} builtAt={reportedAt} officeName={theOffice(office)} />
       )}
+
+      {current ? (
+        <FoldList>
+          <Fold id="limits" title="What these numbers can't tell you" hint="Your own case's wait, where it sits, and why a count moved">
+            <ul className="max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed">
+              <li>
+                <b className="font-bold">How long your own case will take.</b> USCIS publishes a pile and a quarter&apos;s decisions per
+                office. It doesn&apos;t publish a wait per office.
+              </li>{" "}
+              <li>
+                <b className="font-bold">Where your case is.</b> USCIS can move a case between offices while it waits, and this file
+                counts it wherever it sits on the quarter&apos;s last day. USCIS says it sends a transfer notice when it moves a case,
+                and an interview or appointment notice names the office to go to.
+              </li>{" "}
+              <li>
+                <b className="font-bold">Why a count moved.</b> Cases sent in from another office and cases newly filed both show as
+                received.
+              </li>
+            </ul>{" "}
+            <p className="mt-4 max-w-2xl text-base leading-relaxed">
+              For the office&apos;s address, hours and the area it serves, use{" "}
+              <a href={USCIS_OFFICE_FINDER} target="_blank" rel="noopener" className="link font-bold">
+                USCIS&apos;s own list of field offices
+              </a>
+              .
+            </p>
+          </Fold>
+        </FoldList>
+      ) : null}
 
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Questions about this office</h2>

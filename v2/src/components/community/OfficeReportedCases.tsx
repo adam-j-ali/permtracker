@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { OfficeCaseTable } from "@/components/community/OfficeCaseTable";
+import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { PagedTable } from "@/components/ui/paged-table";
 import { sheetFor } from "@/lib/communitySheets";
@@ -8,12 +9,13 @@ import { formatInt } from "@/lib/format";
 import { MEDIAN_FROM, reportedIn, shortSourceName, sourcesIn, transferCohorts, type ReportedCase } from "@/lib/reportedCases";
 import { emailStamp } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * The cases people reported for this office, from every source, each person once (src/lib/reportedCases.ts): when
  * each group that moved here was approved, then every case with its dates and where it was reported. Nothing here is
- * checked, so the section says where the cases come from and links each source that has a public page.
+ * checked, so the section says where the cases come from and links each source that has a public page, in a fold
+ * above the tables.
  */
 
 const TH = "py-1.5 pr-3 text-left font-bold";
@@ -40,29 +42,32 @@ export function OfficeReportedCases({
     <PageSection
       id="reported-cases"
       title="Cases people reported here"
-      lede={`${formatInt(cases.length)} employment-based I-485s at ${officeName}, reported by the people themselves in ${reportedIn(sources)}. ${formatInt(approved)} say they were approved.`}
+      lede={`${formatInt(cases.length)} employment-based I-485s at ${officeName}, reported by the people themselves. ${formatInt(approved)} say they were approved.`}
     >
-      <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-        Nothing here is checked. People with a fast or a stuck case are likelier to report it. A case reported in two
-        places is counted once when three of its dates match, and names, usernames and receipt numbers stay where they
-        were posted.
-        {builtAt ? ` Updated ${emailStamp(builtAt)}.` : ""}
-      </p>{" "}
-      {sheets.length > 0 ? (
-        <p className="mt-2 flex flex-wrap gap-x-6 text-base">
-          {sheets.map((s) => (
-            <Fragment key={s.key}>
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
-                Open the {s.name} sheet
-              </a>{" "}
-            </Fragment>
-          ))}
-        </p>
-      ) : null}{" "}
+      {/* Where the cases come from and how they're counted: one fold, so the two tables come first. */}
+      <FinePrint summary="Where these cases come from, and how they're counted">
+        {/* Sheet names carry form names ("I-485 Status Update Sheet"), so the line keeps them whole. */}
+        <p>{keepWhole(`Reported in ${reportedIn(sources)}.`)}</p>{" "}
+        <p>
+          Nothing here is checked. People with a fast or a stuck case are likelier to report it. A case reported in two
+          places is counted once when three of its dates match, and names, usernames and receipt numbers stay where they
+          were posted.
+          {builtAt ? ` Updated ${emailStamp(builtAt)}.` : ""}
+        </p>{" "}
+        {sheets.length > 0 ? (
+          <p className="flex flex-wrap gap-x-6">
+            {sheets.map((s) => (
+              <Fragment key={s.key}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+                  Open the {s.name} sheet
+                </a>{" "}
+              </Fragment>
+            ))}
+          </p>
+        ) : null}{" "}
+        <p>A median shows once {MEDIAN_FROM} cases from one day were approved after the move.</p>
+      </FinePrint>{" "}
       <h3 className="mt-8 font-heading text-xl font-bold">By the day each case moved here</h3>{" "}
-      <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        A median shows once {MEDIAN_FROM} cases from one day were approved after the move.
-      </p>{" "}
       <PagedTable
         className="mt-4"
         label={`Cases people reported by the day they moved to ${officeName}`}

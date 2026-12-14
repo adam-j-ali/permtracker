@@ -1,6 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@convex/_generated/api";
+import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { NoteBanner } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -19,8 +20,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * report it (convex/communityTimelines.ts, `office`), with the form to add one.
  *
  * SELF-REPORTED, AND SAID SO. USCIS publishes a pile and a quarter's decisions per office, never a wait. These
- * rows fill that gap from visitors, so the section says whose they are and keeps them apart from USCIS's counts
- * above it.
+ * rows fill that gap from visitors, so the section says whose they are (in its fold, "How these timelines are
+ * checked") and keeps them apart from USCIS's counts above it.
  *
  * THE FLOORS ARE THE QUERY'S AND THE BUILD'S. The query sends rows only once three people at the office have shared
  * theirs, and approved timelines only; every figure is the hourly build's (scripts/lib_reported_summary.py), a
@@ -56,18 +57,14 @@ export function OfficeTimelines({
   /**
    * This office's steps from the hourly build's summary, which counts these timelines with every other source (D7,
    * Nov 25 2026), when none has a figure yet: each step's count is listed here, under the timelines. An empty list is
-   * an office too few people have reported for a summary. Null when the page already shows the office's figures.
+   * an office too few people have reported for a summary, and shows nothing (a line saying only that nothing is known
+   * yet went, Dec 13 2026). Null when the page already shows the office's figures.
    */
   steps?: readonly StepFigure[] | null;
 }) {
   const sharePath = `/i485-by-field-office/${office.slug}#timelines`;
   return (
-    <PageSection
-      id="timelines"
-      title={`Timelines people shared from ${place(office)}`}
-      className="scroll-mt-24"
-      lede="USCIS doesn't publish how long one office takes, so this part comes from people whose I-485 was here. Their dates are self-reported, and each timeline is checked before it shows."
-    >
+    <PageSection id="timelines" title={`Timelines people shared from ${place(office)}`} className="scroll-mt-24">
       {view === null ? (
         <NoteBanner alert className="max-w-2xl">
           <p>The shared timelines can&apos;t be read right now. Try again in a few minutes.</p>
@@ -81,30 +78,27 @@ export function OfficeTimelines({
           <b className="font-semibold text-foreground">
             {formatInt(view.total)} {view.total === 1 ? "timeline" : "timelines"}
           </b>{" "}
-          so far{view.capped ? ", counting the newest" : ""}<KeepWhole>{". Each step is counted in days from the day the I-485 was filed."}</KeepWhole>
+          so far{view.capped ? ", counting the newest" : ""}.
         </p>
       )}
 
-      {/* The way in comes before the figures: one folded line, so it costs a phone almost nothing. */}
+      {/* The way in comes before the figures: one folded line, so it costs a phone almost nothing. With nobody yet,
+          the line above already says so and invites the first, so no "0 people have shared" goes under it. */}
       <ShareTimeline
         office={office.code}
         sharePath={sharePath}
         shareLabel={`${office.name}'s timelines`}
-        progress={view ? shareProgress(view.shared, view.opensAt, "this office's list") : undefined}
+        progress={view && view.total > 0 ? shareProgress(view.shared, view.opensAt, "this office's list") : undefined}
         className="mt-4 max-w-3xl"
       />
 
       {view && view.total > 0 ? (
         <>
-          {steps === null ? null : steps.length ? (
+          {steps && steps.length ? (
             <div className="mt-6">
               <StepsByStage steps={steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
             </div>
-          ) : (
-            <p className="mt-6 max-w-2xl text-base text-muted-foreground">
-              Too few cases from {place(office)} yet for a figure: each step needs 5.
-            </p>
-          )}{" "}
+          ) : null}{" "}
           {/* Optional: a backend older than Nov 17 2026 sends no codes. */}
           <AccountCodes codes={view.codes ?? []} where={`timelines from ${place(office)}`} className="mt-6" />{" "}
           {view.open ? (
@@ -157,13 +151,27 @@ export function OfficeTimelines({
                 </tbody>
               </table>
             </ScrollBox>
-          ) : (
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-soft">
-              The list of rows opens at {view.opensAt} shared timelines, so no one row stands alone. {formatInt(view.shared)} so far.
-            </p>
-          )}
+          ) : null}
         </>
-      ) : null}
+      ) : null}{" "}
+      {/* How the section's dates are read and checked: one fold at its foot, so the way in and the rows come first. */}
+      <FinePrint summary="How these timelines are checked" className="mt-4">
+        <p>
+          <KeepWhole>
+            {"USCIS doesn't publish how long one office takes, so this part comes from people whose I-485 was here. Their dates are self-reported, and each timeline is checked before it shows."}
+          </KeepWhole>
+        </p>{" "}
+        {view && view.total > 0 ? (
+          <p>
+            <KeepWhole>{"Each step is counted in days from the day the I-485 was filed."}</KeepWhole>
+          </p>
+        ) : null}{" "}
+        {view && view.total > 0 && !view.open ? (
+          <p>
+            The list of rows opens at {view.opensAt} shared timelines, so no one row stands alone. {formatInt(view.shared)} so far.
+          </p>
+        ) : null}
+      </FinePrint>
     </PageSection>
   );
 }

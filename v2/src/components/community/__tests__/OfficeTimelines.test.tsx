@@ -52,7 +52,9 @@ describe("OfficeTimelines", () => {
     const out = html(viewOf([]));
     expect(out).toContain('id="timelines"');
     expect(out).toContain("Timelines people shared from the Hartford office");
-    expect(out).toMatch(/self-reported, and each timeline is checked before it shows/);
+    // Said in the section's fold, which starts shut, after what the section has to show.
+    expect(out).toMatch(/<details[^>]*>(?:(?!<\/details>)[\s\S])*self-reported, and each timeline is checked before it shows/);
+    expect(out.indexOf("How these timelines are checked")).toBeGreaterThan(out.indexOf("Nobody has shared a timeline"));
     expect(html(viewOf([]), NBC)).toContain("Timelines people shared from the National Benefits Center");
   });
 
@@ -106,8 +108,10 @@ describe("OfficeTimelines", () => {
     // Each step's row: its name, then its count under it.
     expect(listed).toMatch(/I-485 filed to biometrics\s+3 ever reported/);
     expect(listed).toMatch(/I-485 filed to green card\s+none reported yet/);
-    const none = htmlText(renderToStaticMarkup(<OfficeTimelines office={HAR} view={view} steps={[]} />));
-    expect(none).toContain("Too few cases from the Hartford office yet for a figure: each step needs 5.");
+    // An office too few people reported for a summary: nothing to say, so the section says nothing about figures.
+    const noneHtml = renderToStaticMarkup(<OfficeTimelines office={HAR} view={view} steps={[]} />);
+    expect(htmlText(noneHtml)).not.toMatch(/Too few cases|enough cases|Median/);
+    expect(noneHtml).toContain("Timelines shared from");
     // The page already shows the office's figures above: nothing about them here, and the list stays.
     const shown = htmlText(html(view));
     expect(shown).not.toMatch(/Median|enough cases|Too few cases/);
