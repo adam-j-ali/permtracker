@@ -4,6 +4,7 @@
  * An LCA number and an I-129 receipt go on the person's own H-1B; an H-2 filing is an employer's, looked up, not added.
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
+import { SITE_URL } from "./links";
 import { petitionFormOf } from "./perm/greenCard";
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
@@ -152,4 +153,16 @@ export function classifyRoadNumber(raw: string, form?: string | null): RoadNumbe
     kind: "other",
     message: "That isn't a DOL case number (like G-100-26059-671463) or a USCIS receipt (three letters and ten digits).",
   };
+}
+
+/**
+ * Sign-up on the waiting side (or sign-in) with a number carried onto the person's road, for links in alert emails
+ * and alert pages; src/lib/carriedCase.ts reads `road` on the other side. Null for a number that can't be a step of
+ * a green card road (an LCA, an employer's H-2 filing), so those links simply don't appear.
+ */
+export function roadAuthUrl(path: "/signup" | "/login", raw: string): string | null {
+  const placed = classifyRoadNumber(raw);
+  if (placed.kind !== "perm" && placed.kind !== "pwd" && placed.kind !== "receipt" && placed.kind !== "needsForm") return null;
+  const road = encodeURIComponent(placed.value);
+  return path === "/signup" ? `${SITE_URL}/signup?side=waiting&road=${road}` : `${SITE_URL}/login?road=${road}`;
 }

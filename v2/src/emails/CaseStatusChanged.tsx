@@ -47,6 +47,7 @@ import type { FigureRow } from "./components/FigureTable";
 import { RatingRow } from "./components/RatingRow";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
 import { SITE_URL } from "../../convex/lib/links";
+import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import type { NextLink, NextSteps } from "../../convex/lib/alertNextSteps";
 
 export interface CaseStatusChangedProps {
@@ -158,6 +159,7 @@ export function CaseStatusChanged({
   const showEmployer =
     employerRows !== null && employerRows.length > 0 && rfiRows === null;
 
+  const roadUrl = roadAuthUrl("/signup", caseNumber);
   return (
     <EmailLayout
       previewText={
@@ -293,6 +295,7 @@ export function CaseStatusChanged({
       <EmailLinkList
         label="Also on PERM Tracker"
         items={[
+          ...(roadUrl ? [{ href: roadUrl, text: "See this case on your own road: when it's likely decided and what comes next" }] : []),
           ...(showEmployer && employerUrl
             ? [
                 {

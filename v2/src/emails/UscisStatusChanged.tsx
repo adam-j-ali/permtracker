@@ -21,6 +21,7 @@
  * @module
  */
 
+import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import { Link, Section, Text } from "react-email";
 import { EmailButton, EmailLayout, EmailLinkList, NextStepsBlock, StatusRail } from "./components";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
@@ -149,8 +150,14 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
           first
             ? [
                 { href: `${new URL(first.statusUrl).origin}/uscis-case-statuses`, text: "What each USCIS case status means" },
-                // Every receipt this address follows shows in an account opened with it (caseReceipts.mine's followed).
-                { href: `${new URL(first.statusUrl).origin}/signup`, text: "Every receipt and case in one place, in an account" },
+                // Every receipt this address follows shows in an account opened with it (caseReceipts.mine's followed);
+                // one receipt rides along onto the person's road.
+                {
+                  href: (!several && roadAuthUrl("/signup", first.receipt)) || `${new URL(first.statusUrl).origin}/signup?side=waiting`,
+                  text: several
+                    ? "Every receipt on your own road: when each is likely decided and what comes next"
+                    : "See this receipt on your own road: when it's likely decided and what comes next",
+                },
               ]
             : [],
         )}

@@ -18,7 +18,7 @@
  */
 
 import { SITE_URL } from "./links";
-import { classifyRoadNumber } from "./roadNumbers";
+import { roadAuthUrl } from "./roadNumbers";
 import { allLinks, NEXT_PATHS, nextStepsFor, type ConfirmOffer } from "./alertNextSteps";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "../../src/lib/alertChannels";
@@ -125,12 +125,11 @@ export function messagePage(
  */
 export function roadOfferHtml(numbers: readonly string[]): string {
   const only = numbers.length === 1 ? numbers[0] : undefined;
-  if (!only) return "";
-  const placed = classifyRoadNumber(only);
-  if (placed.kind !== "perm" && placed.kind !== "pwd" && placed.kind !== "receipt" && placed.kind !== "needsForm") return "";
-  const road = encodeURIComponent(placed.value);
-  const signup = escapeHtml(`${SITE_URL}/signup?side=waiting&road=${road}`);
-  const login = escapeHtml(`${SITE_URL}/login?road=${road}`);
+  const signupUrl = only ? roadAuthUrl("/signup", only) : null;
+  const loginUrl = only ? roadAuthUrl("/login", only) : null;
+  if (!signupUrl || !loginUrl) return "";
+  const signup = escapeHtml(signupUrl);
+  const login = escapeHtml(loginUrl);
   return `<div class="road"><p><b>See it on your own road.</b> When it&rsquo;s likely decided, how people like you are doing, and what to do next. Free.</p><p class="actions"><a class="btn go" href="${signup}">Save it to my road</a> <a href="${login}">Have an account? Sign in</a></p></div>`;
 }
 
