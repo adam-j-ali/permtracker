@@ -47,6 +47,20 @@ afterEach(() => {
 
 const saveCall = () => calls.find((c) => c.url.includes("/timeline/save"));
 
+/** The form shows one group at a time; the board box, the consent and the save sit on its last step. Walk there. */
+function toLastStep(): void {
+  for (let i = 0; i < 6; i++) {
+    const next = screen.queryByRole("button", { name: "Next" });
+    if (!next) return;
+    fireEvent.click(next);
+  }
+}
+async function lastStep(): Promise<void> {
+  await screen.findByText(/^Step 1 of/);
+  toLastStep();
+}
+
+
 describe("ShareTimeline", () => {
   it("renders nothing when the build has no backend to post to", async () => {
     vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "");
@@ -89,15 +103,18 @@ describe("ShareTimeline", () => {
 
   it("leaves sharing in the lists to the person: the box starts unticked", async () => {
     render(el());
+    await lastStep();
     expect(await screen.findByRole("checkbox", { name: /show my timeline in the public lists/i })).not.toBeChecked();
   });
 
   it("refuses to send a timeline with no date, and a case number that isn't a PERM number", async () => {
     render(el());
+    await lastStep();
     fireEvent.click(await screen.findByRole("button", { name: "Save my timeline" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/at least one date/i);
     fireEvent.change(screen.getByLabelText("I-485 filed"), { target: { value: "2025-05-01" } });
     fireEvent.change(screen.getByLabelText("PERM case number, if the case has one"), { target: { value: "12345" } });
+    toLastStep();
     fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/isn't a PERM case number/i);
     expect(saveCall()).toBeUndefined();
@@ -107,6 +124,7 @@ describe("ShareTimeline", () => {
     render(el());
     fireEvent.change(await screen.findByLabelText("I-485 filed"), { target: { value: "2025-05-01" } });
     fireEvent.change(screen.getByLabelText("Biometrics appointment"), { target: { value: "2025-06-10" } });
+    toLastStep();
     fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
     await waitFor(() => expect(saveCall()).toBeDefined());
     const sent = saveCall()!.body!;
@@ -126,6 +144,7 @@ describe("ShareTimeline", () => {
     render(el());
     fireEvent.change(await screen.findByLabelText("I-485 filed"), { target: { value: "2025-05-01" } });
     fireEvent.change(screen.getByLabelText("PERM case number, if the case has one"), { target: { value: " g-100-25324-425560 " } });
+    toLastStep();
     fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
     await waitFor(() => expect(saveCall()).toBeDefined());
     const sent = saveCall()!.body!;
@@ -136,6 +155,7 @@ describe("ShareTimeline", () => {
   it("after a save, copies the list's canonical link and the edit code", async () => {
     render(el());
     fireEvent.change(await screen.findByLabelText("I-485 filed"), { target: { value: "2025-05-01" } });
+    toLastStep();
     fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
     fireEvent.click(await screen.findByRole("button", { name: "Copy the link to Hartford's timelines" }));
     await waitFor(() => expect(copied).toEqual(["https://permtracker.app/i485-by-field-office/hartford-connecticut#timelines"]));
@@ -244,17 +264,20 @@ describe("ShareTimeline", () => {
 
     it("starts unticked, with its line on what's kept, and sends nothing until it's ticked", async () => {
       render(withReading());
+      await lastStep();
       const yes = await screen.findByRole("checkbox", { name: CONSENT.label });
       expect(yes).not.toBeChecked();
       expect(yes).toHaveAccessibleDescription(CONSENT.note);
-      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      toLastStep();
+    fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(/Tick the box/);
       expect(saveCall()).toBeUndefined();
 
       const before = Date.now();
       fireEvent.click(yes);
       const after = Date.now();
-      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      toLastStep();
+    fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
       await waitFor(() => expect(saveCall()).toBeDefined());
       expect(saveCall()!.body).toMatchObject({ i485FiledOn: "2026-03-02", i485Center: "NSC", accountEvents: READING.accountEvents });
       // The tick's own time goes with the save, so the timeline keeps when the box was ticked.
@@ -265,6 +288,7 @@ describe("ShareTimeline", () => {
 
     it("asks again for a new reading", async () => {
       const { rerender } = render(withReading());
+      await lastStep();
       fireEvent.click(await screen.findByRole("checkbox", { name: CONSENT.label }));
       expect(screen.getByRole("checkbox", { name: CONSENT.label })).toBeChecked();
       rerender(

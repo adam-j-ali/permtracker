@@ -47,6 +47,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The form shows one group at a time; the board box, the consent and the save sit on its last step. Walk there. */
+function toLastStep(): void {
+  for (let i = 0; i < 6; i++) {
+    const next = screen.queryByRole("button", { name: "Next" });
+    if (!next) return;
+    fireEvent.click(next);
+  }
+}
+
 describe("CaseMilestones (the timeline form)", () => {
   it("says a returning visitor's saved timeline is loading, not \"Add your dates\"", async () => {
     window.localStorage.setItem(`pt-timeline-key:${CASE}`, "a".repeat(64));
@@ -90,11 +99,13 @@ describe("CaseMilestones (the timeline form)", () => {
 
   it("starts with the public box unticked", () => {
     render(<CaseMilestones caseNumber={CASE} />);
+    toLastStep();
     expect(screen.getByRole("checkbox", { name: /show my timeline in the public lists/i })).not.toBeChecked();
   });
 
   it("refuses to send a timeline with no date after PERM", async () => {
     render(<CaseMilestones caseNumber={CASE} />);
+    toLastStep();
     fireEvent.click(screen.getByRole("button", { name: /save my timeline/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/at least one date/i);
     expect(calls.some((c) => c.url.includes("/timeline/save"))).toBe(false);
@@ -103,6 +114,7 @@ describe("CaseMilestones (the timeline form)", () => {
   it("sends a 64-hex key with the fields and keeps the key for next time", async () => {
     render(<CaseMilestones caseNumber={CASE} />);
     fireEvent.change(screen.getByLabelText("I-140 filed"), { target: { value: "2026-05-01" } });
+    toLastStep();
     fireEvent.click(screen.getByRole("button", { name: /save my timeline/i }));
     await waitFor(() => expect(calls.some((c) => c.url.includes("/timeline/save"))).toBe(true));
     const sent = calls.find((c) => c.url.includes("/timeline/save"))!.body!;

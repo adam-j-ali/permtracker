@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretRightIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
+import { FormSteps } from "@/components/ui/form-steps";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -668,6 +669,16 @@ function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set; kept:
   );
 }
 
+/** A caller's save for the stepped form (ShareTimeline, CaseMilestones). */
+export interface TimelineSteps {
+  /** The form's own save (and remove) buttons. */
+  finish: ReactNode;
+  /** A consent box shown above the save. */
+  beforeFinish?: ReactNode;
+  /** A timeline saved before: every step opens at once and the save shows on each. */
+  saved: boolean;
+}
+
 export function TimelineFormFields({
   uid,
   variant,
@@ -675,6 +686,7 @@ export function TimelineFormFields({
   set,
   caseNumber,
   onCaseNumber,
+  steps,
 }: {
   uid: string;
   variant: "case" | "open";
@@ -683,6 +695,8 @@ export function TimelineFormFields({
   /** "open" only: the optional PERM case number, as typed. */
   caseNumber?: string;
   onCaseNumber?: (v: string) => void;
+  /** Show the form one group at a time, with the caller's save on the last step. */
+  steps?: TimelineSteps;
 }) {
   const route = form.route === "consular" ? "consular" : "adjustment";
   // A family-based case asks for the I-130 and has no I-140, premium processing, PERM number or H-4 papers.
@@ -697,10 +711,33 @@ export function TimelineFormFields({
     if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
   };
 
-  if (variant === "case") {
-    return (
+  // The form one group at a time: an easy first question, then the dates, then what's optional, then sharing.
+  const show = (about: ReactNode, dates: ReactNode, more: ReactNode, share: ReactNode) =>
+    steps ? (
+      <FormSteps
+        reachedAll={steps.saved}
+        finishAlways={steps.saved}
+        finish={steps.finish}
+        beforeFinish={steps.beforeFinish}
+        steps={[
+          { key: "case", title: "Your case", content: <div className="space-y-6">{about}</div> },
+          { key: "dates", title: "Your dates", content: <div className="space-y-6">{dates}</div> },
+          { key: "more", title: "Other details", content: <div className="space-y-6">{more}</div> },
+          { key: "share", title: "Share it", content: <div className="space-y-6">{share}</div> },
+        ]}
+      />
+    ) : (
       <>
-        <fieldset className={fieldGridCls}>
+        {about}{" "}
+        {dates}{" "}
+        {more}{" "}
+        {share}
+      </>
+    );
+
+  if (variant === "case") {
+    return show(
+      <fieldset className={fieldGridCls}>
           <legend className={legendCls}>About the case</legend>
           <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES.filter((c) => c.perm)} onChange={(v) => set("category", v || null)} />{" "}
           <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
@@ -710,8 +747,8 @@ export function TimelineFormFields({
           {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
           {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
           <Premium uid={uid} form={form} set={set} />
-        </fieldset>{" "}
-        <fieldset className={fieldGridCls}>
+        </fieldset>,
+      <fieldset className={fieldGridCls}>
           <legend className={legendCls}>Dates, only the ones that have happened</legend>
           {nvc ? (
             <>
@@ -723,20 +760,30 @@ export function TimelineFormFields({
             <Dates uid={uid} ids={forRoute} form={form} set={set} />
           )}{" "}
           <Details uid={uid} form={form} set={set} route={route} />
-        </fieldset>{" "}
+        </fieldset>,
+      <>
         <AccountUpdates uid={uid} form={form} set={set} />{" "}
         <Contacts uid={uid} form={form} set={set} />{" "}
         <H4 uid={uid} form={form} set={set} />{" "}
-        <Rfe uid={uid} form={form} set={set} />{" "}
+        <Rfe uid={uid} form={form} set={set} />
+      </>,
+      <>
         <Hints form={form} />{" "}
         <ShowOnBoard form={form} set={set} kept={kept} />
-      </>
+      </>,
     );
   }
 
   const first = I485_FIRST.filter((id) => forRoute.includes(id));
   const rest = forRoute.filter((id) => !first.includes(id));
-  return (
+  return show(
+    <fieldset className={fieldGridCls}>
+        <legend className={legendCls}>About the case</legend>
+        <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES} onChange={(v) => set("category", v || null)} />{" "}
+        <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
+        <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />
+        <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} />
+      </fieldset>,
     <>
       <fieldset className={fieldGridCls}>
         <legend className={legendCls}>
@@ -754,20 +801,12 @@ export function TimelineFormFields({
         <Dates uid={uid} ids={first} form={form} set={set} />{" "}
         <Details uid={uid} form={form} set={set} route={route} />
       </fieldset>{" "}
-      <AccountUpdates uid={uid} form={form} set={set} />{" "}
-      <Contacts uid={uid} form={form} set={set} />{" "}
-      <fieldset className={fieldGridCls}>
-        <legend className={legendCls}>About the case</legend>
-        <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES} onChange={(v) => set("category", v || null)} />{" "}
-        <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
-        <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />
-      </fieldset>{" "}
       <details className="group/more border-2 border-border p-2">
         <summary className={foldCls}>
           <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" /><KeepWhole>{family ? " More, if you have it: the I-130, the work permit, the travel document" : " More, if you have it: the I-140, the work permit, the travel document"}</KeepWhole>
         </summary>
         <div className={`mt-3 ${gridCls}`}>
-          <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} />{" "}
+          
           {family ? null : <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />}{" "}
           <Dates uid={uid} ids={rest} form={form} set={set} />{" "}
           {family ? null : <Premium uid={uid} form={form} set={set} />}{" "}
@@ -794,11 +833,17 @@ export function TimelineFormFields({
           </div>
           )}
         </div>
-      </details>{" "}
+      </details>
+    </>,
+    <>
+      <AccountUpdates uid={uid} form={form} set={set} />{" "}
+      <Contacts uid={uid} form={form} set={set} />{" "}
       {family ? null : <H4 uid={uid} form={form} set={set} />}{" "}
-      <Rfe uid={uid} form={form} set={set} />{" "}
+      <Rfe uid={uid} form={form} set={set} />
+    </>,
+    <>
       <Hints form={form} />{" "}
       <ShowOnBoard form={form} set={set} kept={kept} />
-    </>
+    </>,
   );
 }

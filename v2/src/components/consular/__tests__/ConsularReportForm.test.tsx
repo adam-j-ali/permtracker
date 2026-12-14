@@ -45,7 +45,17 @@ afterEach(() => {
 
 const pick = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const sent = () => calls.find((c) => c.url.includes("/consular-report/save"))?.body ?? null;
-const saveButton = () => screen.getByRole("button", { name: /save my report|save changes/i });
+/** The form shows one group at a time and saves on its last step: walk there the way a person would. */
+function saveButton(): HTMLElement {
+  for (let i = 0; i < 6; i++) {
+    const save = screen.queryByRole("button", { name: /save my report|save changes/i });
+    if (save) return save;
+    const next = screen.queryByRole("button", { name: "Next" });
+    if (!next) break;
+    fireEvent.click(next);
+  }
+  return screen.getByRole("button", { name: /save my report|save changes/i });
+}
 
 describe("ConsularReportForm", () => {
   it("renders nothing for a slug that isn't one", () => {
@@ -55,8 +65,10 @@ describe("ConsularReportForm", () => {
 
   it("refuses to send a report with no kind of visa, result or date, and sends nothing", async () => {
     render(<ConsularReportForm post={POST} name="Mumbai" />);
-    fireEvent.click(saveButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent(/kind of visa/i);
+    // No kind of visa: Next keeps the first step, so there's nothing to save yet.
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText(/^Step 1 of/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save my report/i })).toBeNull();
     pick("Kind of visa", "h1b");
     pick("Result", "waiting");
     fireEvent.click(saveButton());

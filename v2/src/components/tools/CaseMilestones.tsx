@@ -224,18 +224,27 @@ export function CaseMilestones({ caseNumber, className }: { caseNumber: string; 
         ) : null}
 
         <form onSubmit={save} className="mt-4 space-y-6" noValidate>
-          <TimelineFormFields uid={uid} variant="case" form={form} set={set} />{" "}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" variant="outline" loading={state.kind === "sending"}>
-              {mine ? "Save changes" : "Save my timeline"}
-            </Button>{" "}
-            {mine ? (
-              <Button type="button" variant="ghost" onClick={remove} disabled={state.kind === "sending"}>
-                Remove my timeline
-              </Button>
-            ) : null}
-          </div>{" "}
+          <TimelineFormFields
+            uid={uid}
+            variant="case"
+            form={form}
+            set={set}
+            steps={{
+              saved: Boolean(mine),
+              finish: (
+                <>
+                  <Button type="submit" loading={state.kind === "sending"}>
+                    {mine ? "Save changes" : "Save my timeline"}
+                  </Button>{" "}
+                  {mine ? (
+                    <Button type="button" variant="ghost" onClick={remove} disabled={state.kind === "sending"}>
+                      Remove my timeline
+                    </Button>
+                  ) : null}
+                </>
+              ),
+            }}
+          />{" "}
           {state.kind === "done" ? (
             <p role="status" className="flex items-start gap-2 text-base">
               <CheckIcon size={18} weight="bold" className="mt-1 shrink-0 text-primary-text" aria-hidden="true" /> {state.message}

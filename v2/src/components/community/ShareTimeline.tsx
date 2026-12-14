@@ -244,9 +244,17 @@ export function ShareTimeline({
         </summary>
 
         <form onSubmit={save} className="mt-4 space-y-6" noValidate>
-          <TimelineFormFields uid={uid} variant="open" form={form} set={set} caseNumber={caseNumber} onCaseNumber={setCaseNumber} />{" "}
-          {asked !== null ? (
-            <div className="border-2 border-border bg-background p-4">
+          <TimelineFormFields
+            uid={uid}
+            variant="open"
+            form={form}
+            set={set}
+            caseNumber={caseNumber}
+            onCaseNumber={setCaseNumber}
+            steps={{
+              saved,
+              beforeFinish: asked !== null ? (
+                <div className="border-2 border-border bg-background p-4">
               <label className="flex min-h-11 items-start gap-3 text-base">
                 <input
                   type="checkbox"
@@ -264,9 +272,10 @@ export function ShareTimeline({
                 {keepWhole(asked.note)}
               </p>
             </div>
-          ) : null}{" "}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" loading={state.kind === "sending"}>
+              ) : null,
+              finish: (
+                <>
+                  <Button type="submit" loading={state.kind === "sending"}>
               {saved ? "Save changes" : "Save my timeline"}
             </Button>{" "}
             {saved ? (
@@ -274,7 +283,10 @@ export function ShareTimeline({
                 Remove my timeline
               </Button>
             ) : null}
-          </div>{" "}
+                </>
+              ),
+            }}
+          />{" "}
           {state.kind === "done" ? (
             <p role="status" className="flex items-start gap-2 text-base">
               <CheckIcon size={18} weight="bold" className="mt-1 shrink-0 text-primary-text" aria-hidden="true" /> {state.message}

@@ -93,6 +93,9 @@ describe("the USCIS account reader", () => {
       render(<UscisAccountReader />);
       fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: named } });
       fireEvent.click(screen.getByRole("button", { name: "Add these to my timeline" }));
+      // The form shows one group at a time; the box and the save sit on its last step.
+      await screen.findByText(/^Step 1 of/);
+      for (let i = 0; i < 6 && screen.queryByRole("button", { name: "Next" }); i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
       const yes = await screen.findByRole("checkbox", { name: "Save the updates from my USCIS account with my timeline" });
       expect(yes).not.toBeChecked();
       expect((yes as HTMLInputElement).getAttribute("aria-describedby")).toBeTruthy();
