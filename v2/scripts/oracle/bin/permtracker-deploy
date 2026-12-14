@@ -247,6 +247,18 @@ staged_unreleased(){ # true when a staged release sits on a copy that doesn't se
   local s_rel s_idle rest; read -r s_rel s_idle rest < "$STAGED" || return 1
   [ "$s_idle" != "$active" ]
 }
+drop_unshipped(){ # a held release's folders, once no slot runs them: the prune runs only after a release ships
+  # Three held releases on Dec 14 2026 (6:06 to 8:53 AM) left about 18 GB of folders and took the disk to 9 GB free.
+  local r keep
+  [[ "$1" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || return 0
+  keep=$(for s in blue blue2 green green2; do readlink "$A/slots/$s" 2>/dev/null | xargs -r basename || true; done)
+  for r in "$1" "$1.w2"; do
+    [ -d "$A/releases/$r" ] || continue
+    if echo "$keep" | grep -qx "$r"; then continue; fi
+    ionice -c3 nice -n 15 rm -rf "${A:?}/releases/${r:?}" && log "removed $r: it never shipped"
+  done
+}
+
 unstage_current(){ # put the idle slot back as the marker says it was; a released stage only loses its marker
   local s_rel s_idle p1 p2 up
   read -r s_rel s_idle p1 p2 up < "$STAGED"
@@ -254,6 +266,7 @@ unstage_current(){ # put the idle slot back as the marker says it was; a release
   if [ "$s_idle" != "$active" ]; then
     restore_idle "$s_idle" "$p1" "$p2" "$up"
     log "unstaged $s_rel; $s_idle holds what it held before"
+    drop_unshipped "$s_rel"
   fi
   rm -f "$STAGED"
 }

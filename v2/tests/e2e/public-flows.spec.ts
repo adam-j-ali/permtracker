@@ -335,8 +335,10 @@ test("the USCIS account reader lays out a paste by date and fills the timeline f
   await expect(page.getByTestId("reading").getByText(/DATABASE CHECKS RECEIVED/)).toBeVisible();
   await page.getByRole("button", { name: "Add these to my timeline" }).click();
   // The form goes one step at a time: the account updates sit on its third step, past the case and the dates.
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  // The account codes list below has a pager with its own Next, so the steps are read inside the form.
+  const timeline = page.getByRole("form", { name: "Your timeline" });
+  await timeline.getByRole("button", { name: "Next" }).click();
+  await timeline.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("group", { name: "Account update 2" })).toBeVisible();
   // Reading a paste and filling the form send nothing (analytics may still post its page view).
   expect(sent.filter((u) => !/\/ingest\//.test(u))).toEqual([]);

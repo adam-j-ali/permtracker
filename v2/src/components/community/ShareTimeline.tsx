@@ -243,7 +243,7 @@ export function ShareTimeline({
           {saved ? "Your timeline" : loading ? "Loading your timeline…" : "Add your dates"}
         </summary>
 
-        <form onSubmit={save} className="mt-4 space-y-6" noValidate>
+        <form onSubmit={save} aria-label="Your timeline" className="mt-4 space-y-6" noValidate>
           <TimelineFormFields
             uid={uid}
             variant="open"

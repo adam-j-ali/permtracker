@@ -31,9 +31,9 @@ def run(marker, active, prev=True):
     stubs = (
         f'A="{tmp}"\nSTAGED="$A/staged"\nactive={active}\n'
         'stop_copy(){ echo "stop $1"; }\nsystemctl(){ echo "systemctl $*"; }\n'
-        'healthy(){ return 0; }\nport_of(){ echo 3002; }\nlog(){ echo "log $*"; }\n'
+        'healthy(){ return 0; }\nport_of(){ echo 3002; }\nlog(){ echo "log $*"; }\nionice(){ shift; "$@"; }\n'
     )
-    body = (stubs + lifted("restore_idle") + lifted("staged_unreleased") + lifted("unstage_current")
+    body = (stubs + lifted("restore_idle") + lifted("staged_unreleased") + lifted("drop_unshipped") + lifted("unstage_current")
             + 'if staged_unreleased; then echo before=unreleased; else echo before=none; fi\n'
             + '[ -f "$STAGED" ] && unstage_current\n'
             + 'if staged_unreleased; then echo after=unreleased; else echo after=none; fi\n')
@@ -59,6 +59,35 @@ check(s1 is None and "stays empty" in out and not left,
 
 rc, out, s1, left = run("", active="blue")
 check("before=none" in out and "after=none" in out and s1.endswith("new-2"), "no marker: nothing staged, nothing done", out)
+
+
+def held(names, staged, active, slotted):
+    """A releases folder with these names, slots linked as given, and a marker for `staged` on green."""
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    (tmp / "slots").mkdir()
+    for n in names:
+        (tmp / "releases" / n).mkdir(parents=True)
+    for slot, n in slotted.items():
+        os.symlink(tmp / "releases" / n, tmp / "slots" / slot)
+    (tmp / "staged").write_text(f"{staged} green {tmp}/releases/aaaaaaa1-1 {tmp}/releases/aaaaaaa1-1.w2 1\n")
+    stubs = (f'A="{tmp}"\nSTAGED="$A/staged"\nactive={active}\n'
+             'stop_copy(){ :; }\nsystemctl(){ :; }\nhealthy(){ return 0; }\nport_of(){ echo 3002; }\n'
+             'log(){ echo "log $*"; }\nionice(){ shift; "$@"; }\n')
+    body = stubs + lifted("restore_idle") + lifted("drop_unshipped") + lifted("unstage_current") + "unstage_current\n"
+    r = subprocess.run(["bash", "-c", body], capture_output=True, text=True, timeout=30)
+    return sorted(p.name for p in (tmp / "releases").iterdir()), r.stdout + r.stderr
+
+
+rels = ["aaaaaaa1-1", "aaaaaaa1-1.w2", "bbbbbbb2-2", "bbbbbbb2-2.w2", "ccccccc3-3", "ccccccc3-3.w2"]
+left, out = held(rels, "ccccccc3-3", "blue", {"blue": "bbbbbbb2-2", "blue2": "bbbbbbb2-2.w2",
+                                               "green": "ccccccc3-3", "green2": "ccccccc3-3.w2"})
+check(left == ["aaaaaaa1-1", "aaaaaaa1-1.w2", "bbbbbbb2-2", "bbbbbbb2-2.w2"] and "removed ccccccc3-3: it never shipped" in out,
+      "a held release's two folders go once the idle slot is back on the release before; live and previous stay", f"{left} {out}")
+left, out = held(rels, "bbbbbbb2-2", "blue", {"blue": "bbbbbbb2-2", "blue2": "bbbbbbb2-2.w2",
+                                               "green": "bbbbbbb2-2", "green2": "bbbbbbb2-2.w2"})
+check("bbbbbbb2-2" in left and "bbbbbbb2-2.w2" in left, "a release a slot still runs is never removed", f"{left} {out}")
+left, out = held(rels, "", "blue", {"blue": "bbbbbbb2-2", "green": "ccccccc3-3"})
+check(len(left) == 6 and "removed" not in out, "an empty or odd name removes nothing", f"{left} {out}")
 
 print(f"\n{failures} failure(s)")
 sys.exit(1 if failures else 0)
