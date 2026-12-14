@@ -215,6 +215,57 @@ describe("an opening quote mark hangs in the margin", () => {
   });
 });
 
+describe("an icon beside text sits on the text's first line", () => {
+  // The type scale's sizes and line heights (globals.css), and Tailwind's leading steps.
+  const SIZE: Record<string, [number, number]> = {
+    "text-xs": [14, 20],
+    "text-sm": [14, 20],
+    "text-base": [16, 26],
+    "text-lg": [18, 28],
+    "text-xl": [18, 28],
+  };
+  const LEAD: Record<string, number> = { "leading-tight": 1.25, "leading-snug": 1.375, "leading-normal": 1.5, "leading-relaxed": 1.625 };
+  const has = (cls: string, token: string) => new RegExp(`(?<![\\w-])${token}(?![\\w-])`).test(cls);
+
+  /** Each icon nudged down with mt-* in an items-start row: its offset, and the one that centres it on line one. */
+  function nudges(): { at: string; mt: number; want: number }[] {
+    const out: { at: string; mt: number; want: number }[] = [];
+    for (const { rel, src } of FILES) {
+      for (const m of src.matchAll(/<([A-Z]\w*Icon)\b([^>]*?)className="([^"]*)"([^>]*)\/>/g)) {
+        const cls = m[3]!;
+        const mt = /(?<![\w-])mt-([0-9.]+)(?![\w.])/.exec(cls);
+        if (!mt) continue;
+        const before = src.slice(Math.max(0, m.index! - 1200), m.index!);
+        const row = [...before.matchAll(/<\w+[^<>]*className="([^"]*items-start[^"]*)"/g)].pop()?.[1];
+        if (!row) continue;
+        const size = Object.keys(SIZE).find((k) => has(row, k));
+        if (!size) continue;
+        const [font, base] = SIZE[size]!;
+        const lead = Object.keys(LEAD).find((k) => has(row, k));
+        const line = lead ? font * LEAD[lead]! : base;
+        const attrs = m[2]! + m[4]!;
+        const sized = /\bsize=\{(\d+)\}/.exec(attrs)?.[1] ?? null;
+        const cls4 = /(?<![\w-])(?:size|h)-(\d+(?:\.\d+)?)(?![\w.])/.exec(cls)?.[1] ?? null;
+        const icon = sized ? Number(sized) : cls4 ? Number(cls4) * 4 : font;
+        out.push({ at: `${rel}: ${m[1]}`, mt: Number(mt[1]) * 4, want: (line - icon) / 2 });
+      }
+    }
+    return out;
+  }
+
+  it("nudges each icon to within a pixel or so of centring it on the first line", () => {
+    const off = nudges()
+      .filter((n) => Math.abs(n.want - n.mt) >= 2)
+      .map((n) => `${n.at} (mt ${n.mt}px, wants ${n.want}px)`);
+    expect(off).toEqual([]);
+  });
+
+  it("finds the nudged icons it checks", () => {
+    // Guards the scan: a pattern that stopped matching would pass every row.
+    expect(nudges().length).toBeGreaterThan(40);
+  });
+});
+
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
   // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
   const PENDING = new Set(["app/(authenticated)/layout.tsx"]);

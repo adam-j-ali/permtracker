@@ -115,7 +115,7 @@ export function LevelEstimator({
         <p className="mt-4 text-base text-muted-foreground">Reading DOL&apos;s occupation table…</p>
       ) : basis.kind === "error" ? (
         <p className="mt-4 flex items-start gap-2 text-base" role="alert">
-          <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {basis.message}
+          <WarningIcon size={18} weight="bold" className="mt-1 shrink-0" aria-hidden="true" /> {basis.message}
         </p>
       ) : usable.length === 0 ? (
         <p className="mt-4 text-base text-muted-foreground">

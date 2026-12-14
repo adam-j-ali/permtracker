@@ -84,7 +84,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
 
       {carried ? (
         <div className="mb-6 flex w-full max-w-sm items-start gap-3 border-2 border-border bg-tint p-3 text-sm">
-          <CalendarCheckIcon className="mt-0.5 size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
+          <CalendarCheckIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
           <p>
             From the deadline calculator: {carriedSummary(carried)}. They&rsquo;re saved with this case.
           </p>

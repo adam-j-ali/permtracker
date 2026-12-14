@@ -169,7 +169,7 @@ function WaitingInfoDisplay({ waitingInfo }: WaitingInfoDisplayProps) {
             key={idx}
             className="flex items-start gap-2 text-sm text-muted-foreground"
           >
-            <InfoIcon className="h-3 w-3 mt-0.5 shrink-0" />
+            <InfoIcon className="mt-1 h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{tip}</span>
           </div>
         ))}
