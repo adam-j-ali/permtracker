@@ -79,6 +79,8 @@ export const PERM_WAITING: GreenCardHomeData = {
   ],
   peers: {
     line: "61% of PERM cases filed in April 2026 are decided. Yours is among the 39% still waiting.",
+    share: 0.61,
+    standing: "waiting",
     rows: [
       { kind: "official", text: "DOL's posted analyst review time, read from its page each day." },
       { kind: "measured", text: "4,102 April cases still in review today, from our daily read of DOL's case records." },
@@ -147,6 +149,8 @@ export const I140_REGULAR: GreenCardHomeData = {
   ],
   peers: {
     line: "44% of I-140s filed in September are decided. Yours is among the 56% still waiting.",
+    share: 0.44,
+    standing: "waiting",
     rows: [
       { kind: "official", text: "8 in 10 EB-2 I-140s decided within 3.5 months, USCIS's posted time on November 20." },
       { kind: "measured", text: "Half the I-140s filed online in August are decided, premium and regular together." },
@@ -232,6 +236,8 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
   ],
   peers: {
     line: "30% of I-485s filed in May are decided. Yours is among the 70% still waiting.",
+    share: 0.3,
+    standing: "waiting",
     rows: [
       { kind: "official", text: "Employment-based I-485s decided in a median 6 months, April to June." },
       { kind: "measured", text: "52% of I-485s filed online in March are decided, every kind together." },
@@ -287,6 +293,8 @@ export const CONSULATE_PAUSED: GreenCardHomeData = {
   ],
   peers: {
     line: "At your post, Mumbai, employment interviews have been scheduled for cases complete by March 2026. Yours was complete in July.",
+    share: null,
+    standing: null,
     rows: [
       { kind: "official", text: "Immigrant visa interviews postponed worldwide from about August 25, 2026, no end date named." },
       { kind: "measured", text: "Mumbai's scheduling month hasn't moved since July 8, from State's own scheduling tool." },

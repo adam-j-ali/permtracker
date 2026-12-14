@@ -136,20 +136,92 @@ describe("people like you, from the receipt's own month", () => {
     })!;
     expect(h.peers).toMatchObject({
       line: "38% of the I-485s filed online in May 2026 are decided. Yours is among the 62% still waiting.",
+      share: 0.38,
+      standing: "waiting",
       href: "/uscis-processing-times/i-485",
     });
     expect(h.peers!.rows).toEqual([{ kind: "measured", text: "Our daily check of USCIS's Case Status page, every one of the 45,720 cases filed that month." }]);
   });
 
-  it("says a decided receipt is among the decided, and names a sampled month as a draw", () => {
-    const decided = { ...watched, status: "Case Was Approved", group: "approved" };
-    const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", decided)], figures: { [I485]: withCohort(I485, "I-485", 0.38, false) }, alerts: [], today: TODAY })!;
-    expect(h.peers!.line).toBe("38% of the I-485s filed online in May 2026 are decided. Yours is among them.");
+  it("puts an approved receipt ahead of the ones still waiting, and names a sampled month as a draw", () => {
+    const approved = { ...watched, status: "Case Was Approved", group: "approved" };
+    const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", approved)], figures: { [I485]: withCohort(I485, "I-485", 0.38, false) }, alerts: [], today: TODAY })!;
+    expect(h.peers!.line).toBe("38% of the I-485s filed online in May 2026 are decided. Yours is among them, ahead of the 62% still waiting.");
+    expect(h.peers!.standing).toBe("ahead");
     expect(h.peers!.rows[0]!.text).toMatch(/a random daily draw/);
+  });
+
+  it("never calls a denied receipt ahead of anyone", () => {
+    const denied = { ...watched, status: "Case Was Denied", group: "denied" };
+    const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", denied)], figures: { [I485]: withCohort(I485, "I-485", 0.38) }, alerts: [], today: TODAY })!;
+    expect(h.peers).toMatchObject({ line: "38% of the I-485s filed online in May 2026 are decided. Yours is among them.", standing: "decided" });
+  });
+
+  it("says a waiting receipt is still waiting when every counted case of its month is decided", () => {
+    const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", watched)], figures: { [I485]: withCohort(I485, "I-485", 1) }, alerts: [], today: TODAY })!;
+    expect(h.peers).toMatchObject({ line: "100% of the I-485s filed online in May 2026 are decided. Yours is still waiting.", standing: "waiting" });
   });
 
   it("is nothing without a receipt month on record", () => {
     expect(buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485")], figures: {}, alerts: [], today: TODAY })!.peers).toBeNull();
+  });
+});
+
+describe("people like you, from the PERM filing month", () => {
+  const month = { month: "2025-09", total: 12000, pending: 4200, decided: 7800, decidedPct: 65, analystReview: 4000 };
+  const corpus = { backlog: [{ ...month, month: "2025-08" }, month] } as never;
+  const pending = { ...permCase, caseStatus: "perm" as const, eta9089CertificationDate: undefined, i140FilingDate: undefined };
+  const home = (cases: readonly object[], c: unknown = corpus) =>
+    buildGreenCardHome({ cases: cases as never, receipts: [], figures: {}, alerts: [], corpus: c as never, today: TODAY })!;
+
+  it("places a pending PERM case among the applications filed the same month, from DOL's records we read", () => {
+    expect(home([pending]).peers).toEqual({
+      line: "65% of the PERM applications filed in September 2025 are decided. Yours is among the 35% still waiting.",
+      share: 0.65,
+      standing: "waiting",
+      rows: [{ kind: "measured", text: "Our daily read of DOL's case records: 12,000 PERM applications filed that month." }],
+      source: "Our daily read of DOL's case records",
+      href: "/perm-queue",
+    });
+  });
+
+  it("puts a certified PERM case ahead of the ones still waiting", () => {
+    expect(home([permCase]).peers).toMatchObject({
+      line: "65% of the PERM applications filed in September 2025 are decided. Yours is among them, ahead of the 35% still waiting.",
+      standing: "ahead",
+    });
+  });
+
+  it("never calls a denied PERM case ahead of anyone", () => {
+    expect(home([{ ...pending, eta9089DenialDate: "2026-06-01" }]).peers).toMatchObject({
+      line: "65% of the PERM applications filed in September 2025 are decided. Yours is among them.",
+      standing: "decided",
+    });
+  });
+
+  it("says a waiting case is still waiting when every counted case of its month is decided", () => {
+    const all = { backlog: [{ ...month, pending: 0, decided: 12000, decidedPct: 100 }] };
+    expect(home([pending], all).peers!.line).toBe("100% of the PERM applications filed in September 2025 are decided. Yours is still waiting.");
+  });
+
+  it("lets the furthest receipt speak when there is one", () => {
+    const h = buildGreenCardHome({
+      cases: [permCase],
+      receipts: [receipt(I485, "I-485", watched)],
+      figures: { [I485]: { ...figure(I485, "I-485"), reached: null, cohort: { month: "2026-05", decided: 0.38, counted: 45720, full: true } } },
+      alerts: [],
+      corpus,
+      today: TODAY,
+    })!;
+    expect(h.peers!.line).toMatch(/^38% of the I-485s/);
+  });
+
+  it("is nothing without the month in DOL's record, an empty month, a road with no PERM, or the sample", () => {
+    expect(home([pending], { backlog: [{ ...month, month: "2025-10" }] }).peers).toBeNull();
+    expect(home([pending], { backlog: [{ ...month, total: 0, pending: 0, decided: 0, decidedPct: null }] }).peers).toBeNull();
+    expect(home([pending], null).peers).toBeNull();
+    expect(home([{ ...pending, eta9089FilingDate: undefined, caseBasis: "niw" }]).peers).toBeNull();
+    expect(home([{ ...pending, isSample: true }]).peers).toBeNull();
   });
 });
 

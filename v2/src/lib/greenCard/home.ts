@@ -69,6 +69,12 @@ export interface HomePlace {
 export interface HomePeers {
   /** One sentence: how many are past this step, and where the person stands. */
   line: string;
+  /** The share of the group already decided, 0 to 1, for the bar under the sentence; null when the sentence isn't a
+   *  share (a consulate's scheduling month). */
+  share: number | null;
+  /** Where the person's own case is in that group: still waiting, decided with a good outcome (so ahead of the ones
+   *  still waiting), decided otherwise, or unknown. A denial is never "ahead". */
+  standing: PeerStanding | null;
   /** One row per kind of source, each in the site's own words for it (src/lib/sourceView.ts): the agency's figure,
    *  our count, people's reports. A kind with nothing to say is left out, never filled in. */
   rows: { kind: SourceKind; text: string }[];
@@ -76,6 +82,8 @@ export interface HomePeers {
   source: string;
   href: string;
 }
+
+export type PeerStanding = "waiting" | "ahead" | "decided";
 
 /** Something the person follows, and how it reaches them. */
 export interface HomeAlert {

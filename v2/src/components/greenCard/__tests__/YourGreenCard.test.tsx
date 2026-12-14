@@ -66,6 +66,19 @@ describe("Your green card", () => {
     expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
   });
 
+  it("marks the person's own side of the people-like-you bar, and a decided case on the decided side", () => {
+    const side = (standing: "waiting" | "ahead" | "decided" | null) => {
+      cleanup();
+      render(<YourGreenCard data={{ ...I140_REGULAR, peers: { ...I140_REGULAR.peers!, share: 0.6, standing } }} />);
+      const peers = screen.getByRole("region", { name: "People like you" });
+      return within(peers).queryByText("You")?.closest("[data-peer-side]")?.getAttribute("data-peer-side") ?? null;
+    };
+    expect(side("waiting")).toBe("waiting");
+    expect(side("ahead")).toBe("decided");
+    expect(side("decided")).toBe("decided");
+    expect(side(null)).toBeNull();
+  });
+
   it("says how to turn alerts on when the person follows nothing yet", () => {
     render(<YourGreenCard data={{ ...I140_REGULAR, alerts: [] }} />);
     const alerts = screen.getByRole("region", { name: "Your alerts" });

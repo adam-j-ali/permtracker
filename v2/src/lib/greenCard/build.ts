@@ -14,7 +14,7 @@ import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
-import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers } from "./home";
+import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 
 /**
  * "Your green card" from what an account holds: its saved cases (the road comes from the person's own road, mainCaseOf), its
@@ -149,25 +149,43 @@ const PEER_RANK: Record<string, number> = { "I-485": 4, "I-765": 3, "I-131": 3, 
 const DECIDED_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdrawn", "closed", "revoked", "rejected"]);
 
 /**
+ * Where the person's own case stands in its group, after the group's decided share: still waiting, or decided. Only an
+ * approval is "ahead of" the ones still waiting; a denial or a withdrawal is among the decided and nothing more. A
+ * waiting case in a group the count has wholly decided is "still waiting" (the count can lag the person's own record).
+ */
+function yoursClause(standing: PeerStanding | null, waiting: number, counted: number): string {
+  if (standing === null) return "";
+  if (standing === "waiting") return waiting > 0 ? ` Yours is among the ${progressShare(waiting, counted)} still waiting.` : " Yours is still waiting.";
+  if (standing === "ahead" && waiting > 0) return ` Yours is among them, ahead of the ${progressShare(waiting, counted)} still waiting.`;
+  return " Yours is among them.";
+}
+
+const standingOfGroup = (grp: string): PeerStanding => (grp === "approved" ? "ahead" : DECIDED_GROUPS.has(grp) ? "decided" : "waiting");
+
+/**
  * The cases like the person's: those filed online the same month as their furthest receipt, and the share USCIS has
  * decided (our own daily count, src/lib/myReceipts.ts `cohort`), with where their own receipt stands among them.
+ * With no receipt month on record, their PERM application among those filed the same month (permPeers).
  */
-function peersFrom(receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): HomePeers | null {
+function peersFrom(
+  receipts: readonly HomeReceiptInput[],
+  figures: Readonly<Record<string, ReceiptFigures>>,
+  main: { c: HomeCaseInput; road: RoadViewStep[] } | null,
+  corpus: AppCaseCorpus | null,
+): HomePeers | null {
   const placed = receipts
     .map((r) => ({ r, f: figures[r.receipt] }))
     .filter((x): x is { r: HomeReceiptInput; f: ReceiptFigures & { cohort: NonNullable<ReceiptFigures["cohort"]> } } => !!x.f?.cohort);
-  if (placed.length === 0) return null;
+  if (placed.length === 0) return main ? permPeers(main.c, main.road, corpus) : null;
   const pick = placed.reduce((a, b) => ((PEER_RANK[b.r.form] ?? 0) > (PEER_RANK[a.r.form] ?? 0) ? b : a));
   const c = pick.f.cohort;
   const month = monthYear(c.month) ?? c.month;
   const shown = shownStatus(pick.r.watch, pick.f.seen);
-  const yours = !shown
-    ? ""
-    : DECIDED_GROUPS.has(shown.grp)
-      ? " Yours is among them."
-      : ` Yours is among the ${progressShare(1 - c.decided, c.counted)} still waiting.`;
+  const standing = shown ? standingOfGroup(shown.grp) : null;
   return {
-    line: `${progressShare(c.decided, c.counted)} of the ${pick.r.form}s filed online in ${month} are decided.${yours}`,
+    line: `${progressShare(c.decided, c.counted)} of the ${pick.r.form}s filed online in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
+    share: c.decided,
+    standing,
     rows: [
       {
         kind: "measured",
@@ -178,6 +196,38 @@ function peersFrom(receipts: readonly HomeReceiptInput[], figures: Readonly<Reco
     ],
     source: "Our daily check of USCIS's Case Status page",
     href: `/uscis-processing-times/${pick.r.form.toLowerCase()}`,
+  };
+}
+
+/**
+ * The person's PERM application among the applications filed the same month, from our daily read of DOL's case
+ * records (the corpus's `backlog`, the same counts /perm-queue shows). Where theirs stands comes from DOL's status
+ * for their case when we have it, else from the road: certified is ahead, denied or withdrawn is decided.
+ */
+function permPeers(c: HomeCaseInput, road: readonly RoadViewStep[], corpus: AppCaseCorpus | null): HomePeers | null {
+  const filed = c.eta9089FilingDate;
+  if (typeof filed !== "string" || filed.length < 7 || !corpus?.backlog) return null;
+  const m = corpus.backlog.find((b) => b.month === filed.slice(0, 7));
+  if (!m || m.total <= 0) return null;
+  const perm = road.find((s) => s.id === "perm");
+  const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
+  const standing: PeerStanding | null = grp
+    ? standingOfGroup(grp)
+    : perm?.state === "done"
+      ? "ahead"
+      : perm?.state === "stopped"
+        ? "decided"
+        : perm
+          ? "waiting"
+          : null;
+  const share = m.decided / m.total;
+  return {
+    line: `${progressShare(share, m.total)} of the PERM applications filed in ${monthYear(m.month) ?? m.month} are decided.${yoursClause(standing, m.pending / m.total, m.total)}`,
+    share,
+    standing,
+    rows: [{ kind: "measured", text: `Our daily read of DOL's case records: ${formatInt(m.total)} PERM applications filed that month.` }],
+    source: "Our daily read of DOL's case records",
+    href: "/perm-queue",
   };
 }
 
@@ -223,7 +273,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     numbers: sample
       ? []
       : [...own.flatMap((c) => caseNumbers(c, ctx)), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, caseOf))],
-    peers: peersFrom(input.receipts, input.figures),
+    peers: peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null),
     next: forecast?.next ?? labelsOnly,
     doNow: null,
     alerts: [...input.alerts],

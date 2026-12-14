@@ -591,26 +591,38 @@ function PlaceCard({ p, headingAs: H, said }: { p: HomePlace; headingAs: "h3" | 
 
 /** People like you: the share of their month decided, drawn as a bar with them in it, then every source named. */
 function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData["peers"]>; headingAs: "h2" | "h3" }) {
-  const decided = Number(/^(\d{1,3})%/.exec(peers.line)?.[1] ?? NaN);
+  const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
+  const yoursDecided = peers.standing === "ahead" || peers.standing === "decided";
+  // The person's own side of the bar, in lime: the house colour for "you". The sentence under it says the same in words.
+  const you = (
+    <>
+      {" "}
+      <span className="border-2 border-foreground bg-primary px-1.5 text-primary-foreground">You</span>
+    </>
+  );
   return (
     <section aria-labelledby="people-like-you" data-tour="gc-peers">
       <Sub id="people-like-you" className="font-heading text-xl font-bold">
         People like you
       </Sub>{" "}
-      {Number.isFinite(decided) && decided >= 0 && decided <= 100 ? (
+      {decided === null ? null : (
         <div aria-hidden="true" className="mt-4">
           <div className="flex h-5 border-2 border-foreground">
             <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
-            <span className="relative flex-1 bg-[var(--chart-yellow)]">
-              <span className="absolute inset-y-0 left-0 w-1 bg-foreground" />
-            </span>
+            <span className="flex-1 bg-[var(--chart-yellow)]" />
           </div>{" "}
-          <div className="mt-1 flex justify-between text-sm font-semibold">
-            <span>{`${decided}% decided`}</span>{" "}
-            <span>You, still waiting</span>
+          <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm font-semibold">
+            <span data-peer-side="decided">
+              Decided
+              {yoursDecided ? you : null}
+            </span>{" "}
+            <span data-peer-side="waiting">
+              Still waiting
+              {peers.standing === "waiting" ? you : null}
+            </span>
           </div>
         </div>
-      ) : null}{" "}
+      )}{" "}
       <p className="mt-3 text-base leading-relaxed">
         <KeepWhole>{peers.line}</KeepWhole>
       </p>{" "}
