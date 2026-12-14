@@ -30,11 +30,25 @@ async function stepsFor(place: string | undefined): Promise<{ steps: StepFigure[
   return s ? { steps: s.steps, cases: s.headline.cases } : null;
 }
 
-export async function ReportedStepsNow({ steps, place }: { steps: string; place?: string }) {
+export async function ReportedStepsNow({
+  steps,
+  place,
+  quiet = false,
+  heading,
+}: {
+  steps: string;
+  place?: string;
+  /** Leave everything out (heading too) when the figures can't be read. */
+  quiet?: boolean;
+  /** A section heading drawn only with the figures, for a page outside an article. */
+  heading?: string;
+}) {
   const got = await stepsFor(place);
   const ids = steps.split(",").map((s) => s.trim()).filter(Boolean);
   const chosen = got ? ids.flatMap((id) => got.steps.find((s) => s.id === id) ?? []) : [];
   if (!got || chosen.length === 0) {
+    // A page where the figures sit under another answer leaves them out rather than say they can't be read.
+    if (quiet) return null;
     return (
       <p className="my-6 text-base text-muted-foreground">
         The figures people reported can&apos;t be read right now. They&apos;re on the{" "}
@@ -45,7 +59,7 @@ export async function ReportedStepsNow({ steps, place }: { steps: string; place?
       </p>
     );
   }
-  return (
+  const figure = (
     // prose-reset: the article's unlayered list rules otherwise put a square marker and an indent on every step card.
     <figure className="not-prose prose-reset my-8">
       <StepFigures steps={chosen} />{" "}
@@ -61,6 +75,15 @@ export async function ReportedStepsNow({ steps, place }: { steps: string; place?
         .
       </figcaption>
     </figure>
+  );
+  if (!heading) return figure;
+  return (
+    <section aria-labelledby="reported-steps-now-h" className="mt-10">
+      <h2 id="reported-steps-now-h" className="font-heading text-2xl font-bold">
+        {heading}
+      </h2>
+      {figure}
+    </section>
   );
 }
 

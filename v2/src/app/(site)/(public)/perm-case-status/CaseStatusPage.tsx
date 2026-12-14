@@ -5,6 +5,8 @@ import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+
+import { ReportedStepsNow } from "@/components/content/ReportedStepsNow";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -292,6 +294,18 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
           </Suspense>
         )}
       </div>
+
+      {/* Under a PERM or wage request result: how long the step took for the people who shared their dates, beside DOL's
+          own figures in the result. Left out when the figures can't be read. */}
+      {caseNumber || pwdNumber ? (
+        <Suspense fallback={null}>
+          <ReportedStepsNow
+            steps={pwdNumber ? "pwd" : "perm,perm-audit"}
+            heading={pwdNumber ? "How long wage requests took for people who shared their dates" : "How long PERM took for people who shared their dates"}
+            quiet
+          />
+        </Suspense>
+      ) : null}
 
       {hasNumber ? <CheckAnother typed={typed} /> : null}
 

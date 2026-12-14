@@ -98,5 +98,5 @@ export const STEP_PAGES: Record<string, StepPage> = {
   // Your case
   "/green-card-timelines": { groups: ["pwd", "perm", "i140", "i485", "consular"], reported: false },
   "/tools/green-card-timeline": { groups: ["pwd", "perm", "i140", "i485", "consular"], reported: true },
-  "/perm-case-status": { exempt: "one case's own page; its case-level figures are its own section" },
+  "/perm-case-status": { exempt: "one case's own page: DOL's figures are in its result, and people's reported PERM or wage request times sit under it (ReportedStepsNow)" },
 };
