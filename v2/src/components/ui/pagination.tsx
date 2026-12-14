@@ -394,7 +394,7 @@ export function Pagination({
           <CaretLeftIcon aria-hidden="true" weight="bold" className="size-4" />
           <span className="hidden sm:inline">Previous</span>
         </button>{" "}
-        <span className="text-sm font-semibold tabular-nums sm:hidden">{`Page ${page} of ${pageCount}`}</span>{" "}
+        <span className="text-sm font-semibold tabular-nums sm:hidden">{`Page ${page.toLocaleString("en-US")} of ${pageCount.toLocaleString("en-US")}`}</span>{" "}
         <ul className="hidden items-center gap-2 sm:flex">
           {pageItems(page, pageCount).map((item, i) =>
             item === "gap" ? (
@@ -410,8 +410,8 @@ export function Pagination({
                   aria-label={item === page ? `Page ${item}, this page` : `Page ${item}`}
                   className={button(item === page)}
                 >
-                  {item}
-                </button>
+                  {item.toLocaleString("en-US")}
+                </button>{" "}
               </li>
             ),
           )}

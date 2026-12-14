@@ -83,8 +83,10 @@ const PERM_EMPLOYERS: RecordSet = {
 const H1B_RANKS: RecordSet = {
   key: "h1b-ranks",
   label: "H-1B employer rankings",
-  one: "ranked employer",
-  many: "ranked employers",
+  // A row is one employer's place in one year and place's list, so Infosys is many rows: "148,999 ranked employers"
+  // over-counted the employers.
+  one: "ranking",
+  many: "rankings",
   shelf: ENTITIES,
   family: "employer",
   table: "h1b_employer_ranks",

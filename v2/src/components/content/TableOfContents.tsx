@@ -92,7 +92,7 @@ export default function TableOfContents() {
               )}
             >
               {keepWhole(heading.text)}
-            </a>
+            </a>{" "}
           </li>
         ))}
       </ul>

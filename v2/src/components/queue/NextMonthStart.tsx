@@ -150,31 +150,32 @@ export function NextMonthStart({
             </span>
           ) : null}
         </figcaption>{" "}
-        <ChartTips label={`${monthYear(est.current)}: decided, and where ${next} began before`} className="mt-10">
-          <div className="relative" aria-hidden="true">
-            {/* Where the month before stood at each recent start: two ink rules and the span between. */}
-            <div
-              className="absolute -top-8 bottom-0 border-x-2 border-foreground bg-foreground/15"
-              style={{ left: `${lowPct}%`, width: `max(2px, ${highPct - lowPct}%)` }}
-              data-tip={`Where ${lastOnes(est.basedOn.length, "month")} began\nThe month before had about ${lineSpan(est)} in analyst review`}
-            />{" "}
-            <span
-              className="absolute -top-8 whitespace-nowrap pr-2 text-sm font-bold leading-6"
-              style={{ right: `${100 - lowPct}%` }}
-            >
-              {lastOnes(est.basedOn.length, "month").replace(/^the/, "The")} began here
-            </span>{" "}
-            <div className="flex h-10 w-full overflow-hidden border border-input sm:h-12">
-              {SEGMENTS.map((s) =>
-                split[s.key] > 0 ? (
-                  <div
-                    key={s.key}
-                    className={cn("h-full", s.tone)}
-                    style={{ width: pct(split[s.key]) }}
-                    data-tip={`${s.label}\n${formatInt(split[s.key])} of ${formatInt(workable)} in ${monthYear(est.current)}`}
-                  />
-                ) : null,
-              )}
+        <ChartTips label={`${monthYear(est.current)}: decided, and where ${next} began before`} className="mt-2">
+          <div aria-hidden="true">
+            {/* The label ends at the marker and wraps in the room left of it. Placed on one line by its right edge, it
+                ran off the screen's left edge at 320px ("ast three months began here"). */}
+            <p className="mb-2 text-right text-sm font-bold leading-6" style={{ paddingRight: `${100 - lowPct}%` }}>
+              <span className="inline-block pr-2">{lastOnes(est.basedOn.length, "month").replace(/^the/, "The")} began here</span>
+            </p>{" "}
+            <div className="relative">
+              {/* Where the month before stood at each recent start: two ink rules and the span between. */}
+              <div
+                className="absolute -top-8 bottom-0 border-x-2 border-foreground bg-foreground/15"
+                style={{ left: `${lowPct}%`, width: `max(2px, ${highPct - lowPct}%)` }}
+                data-tip={`Where ${lastOnes(est.basedOn.length, "month")} began\nThe month before had about ${lineSpan(est)} in analyst review`}
+              />{" "}
+              <div className="flex h-10 w-full overflow-hidden border border-input sm:h-12">
+                {SEGMENTS.map((s) =>
+                  split[s.key] > 0 ? (
+                    <div
+                      key={s.key}
+                      className={cn("h-full", s.tone)}
+                      style={{ width: pct(split[s.key]) }}
+                      data-tip={`${s.label}\n${formatInt(split[s.key])} of ${formatInt(workable)} in ${monthYear(est.current)}`}
+                    />
+                  ) : null,
+                )}
+              </div>
             </div>
           </div>
         </ChartTips>{" "}

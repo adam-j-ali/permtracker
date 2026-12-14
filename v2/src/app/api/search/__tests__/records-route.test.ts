@@ -91,7 +91,7 @@ describe("GET /api/search, a list of records", () => {
     expect(lines[1]).toMatch(/,https?:\/\/[^,]+\/perm-employers\/acme-corp$/);
     const counted = await GET(get("view=records&format=csv&programs=h1b-ranks&h1b-ranks.by=fy&h1b-ranks.state=US&h1b-ranks.sort=fy-desc"));
     expect((await counted.text()).trim().split("\n")).toEqual([
-      expect.stringMatching(/^Fiscal year,Ranked employers,Certified H-1B LCAs \(total\),/),
+      expect.stringMatching(/^Fiscal year,Rankings,Certified H-1B LCAs \(total\),/),
       expect.stringMatching(/^FY2026,2,5300,/),
       expect.stringMatching(/^FY2025,2,4100,/),
     ]);
