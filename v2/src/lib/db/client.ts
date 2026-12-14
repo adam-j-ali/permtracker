@@ -31,6 +31,7 @@ import { maskRowsIndexed, prepareStatement, type MaskOptions } from "@/lib/priva
 
 import { lcaJoins, searchFallback, statementHome, type DatabaseHome } from "./lcaRoute";
 import { LocalDeadlineError, localPathFor, localRead, objectsOf } from "./localReads";
+import { buildReadLimit, readLimiter } from "./buildReadLimit";
 
 let client: Client | null = null;
 let lcaClient: Client | null = null;
@@ -332,6 +333,10 @@ async function httpRows(home: DatabaseHome, sql: string, args: unknown[], what: 
   });
 }
 
+// During `next build` only, a few reads at a time per worker (buildReadLimit.ts): the build reads the live database,
+// and its prerender burst queued the live site's own reads past their deadline on every deploy.
+const BUILD_READS = process.env.NEXT_PHASE === "phase-production-build" ? readLimiter(buildReadLimit()) : null;
+
 async function readRows<T>(
   sql: string,
   args: unknown[],
@@ -342,7 +347,9 @@ async function readRows<T>(
   // asked by its neutral slug reads the real record.
   const prepared = prepareStatement(sql, args);
   const home = homeOf(prepared.sql);
-  const raw = (await localRows(home, prepared.sql, prepared.args, opts.deadlineMs)) ?? (await httpRows(home, prepared.sql, prepared.args, sql));
+  const read = async () =>
+    (await localRows(home, prepared.sql, prepared.args, opts.deadlineMs)) ?? (await httpRows(home, prepared.sql, prepared.args, sql));
+  const raw = BUILD_READS ? await BUILD_READS(read) : await read();
   const out = raw.map((r) => {
     const o: Record<string, unknown> = {};
     for (const [c, v] of Object.entries(r)) {
