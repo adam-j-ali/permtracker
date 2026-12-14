@@ -270,8 +270,9 @@ case "$action" in
   deploy)
     # Both halves in one call (a run by hand, or a workflow from before the stage): stage, then release.
     [[ "$rel" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || { log "bad release id"; exit 2; }
-    "$(readlink -f "$0")" "stage $rel" || exit $?
-    exec "$(readlink -f "$0")" "release $rel" ;;
+    # Through bash, so the halves never depend on the file's execute bit (the guard test runs a copy with bash).
+    bash "$(readlink -f "$0")" "stage $rel" || exit $?
+    exec bash "$(readlink -f "$0")" "release $rel" ;;
   stage)
     [[ "$rel" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || { log "bad release id"; exit 2; }
     # A stage left behind by a run that stopped halfway goes first, so "what the idle slot held" below is the
