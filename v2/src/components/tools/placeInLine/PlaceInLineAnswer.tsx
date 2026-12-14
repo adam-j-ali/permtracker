@@ -210,7 +210,7 @@ export function PlaceInLineAnswer({
     tone = "good";
   } else {
     const late = fa.daysFromCutoff === null ? null : -fa.daysFromCutoff;
-    headline = late === 0 || late === null ? "Not current yet" : `Not current yet: ${gapWords(late)} behind`;
+    headline = late === 0 || late === null ? "Not current yet" : `Not current yet: ${gapWords(late)} behind the final action date`;
     tone = "wait";
   }
 
@@ -242,11 +242,20 @@ export function PlaceInLineAnswer({
           }
         : { value: span(i485.low, i485.high), note: `Filed and pending with an earlier priority date, ${asOfWords}. Each family member files one.` };
 
+  const filingWords = !filingReach
+    ? "has no pace to date it"
+    : filingReach.kind === "now"
+      ? "is there now"
+      : filingReach.kind === "shut"
+        ? "shows no numbers this month"
+        : filingReach.kind === "stalled"
+          ? "hasn't moved enough to date it"
+          : `should reach it about ${monthWindow(filingReach.mid, filingReach.mid)}`;
   const when: { value: string; note: string } = !pd
     ? { value: "Needs your date", note: "Each chart's past pace, carried on from the newest bulletin." }
     : {
         value: reachWords(finalReach),
-        note: `${finalReach?.kind === "window" ? "On the final action chart, at its past pace; the range is how far off that pace has run for dates this far back." : "On the final action chart."} The filing chart: ${filingReach ? reachWords(filingReach).replace(/^Now$/, "now") : "no pace for this line"}.`,
+        note: `${finalReach?.kind === "window" && finalReach.low !== finalReach.high ? "The final action date, at its past pace. The range is how far off that pace has run for dates this far back." : "The final action date, at its past pace."} The dates for filing chart ${filingWords}.`,
       };
 
   return (
