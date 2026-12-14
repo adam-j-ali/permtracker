@@ -429,6 +429,14 @@ def write_live_recent(db: Database, live: list[dict],
     status moved keeps its number, and a membership-only diff would leave the
     old status in the search index forever.
     """
+    # Read before any write. A failed read never costs the live remainder: the busiest still expire, and the run ends
+    # red with the reason.
+    try:
+        head, head_ok = employer_head(db), True
+    except Exception as exc:  # noqa: BLE001
+        log(f"  the employer head read FAILED, so only the busiest by live cases expire tonight: {exc}")
+        head, head_ok = [], False
+
     for ddl in LIVE_RECENT_DDL:
         db.execute(ddl)
     ensure_live_recent_columns(db)
@@ -464,8 +472,8 @@ def write_live_recent(db: Database, live: list[dict],
     ok = got == len(live)
     log(f"  {'ok ' if ok else 'MISMATCH'} perm_live_recent       {got:>7,} of {len(live):,} "
         f"({len(changed):,} written, {len(gone):,} removed)")
-    write_changed_slugs(changed, gone, stored, extra_changed, busiest=busiest_employers(live))
-    return ok
+    write_changed_slugs(changed, gone, stored, extra_changed, busiest=head + busiest_employers(live))
+    return ok and head_ok
 
 
 LIVE_ONLY_DDL = [
@@ -566,6 +574,18 @@ MAX_CHANGED_SLUGS = 800
 # beside its statuses ("data through"), and check_page_dates read Google's a day behind on Dec 5 and Dec 7 2026, the
 # nights none of its cases moved. They're the pages read most; each costs one render, on its first visit.
 ALWAYS_BUSIEST = 100
+
+# The employer pages the build prerenders (the head by rank, `PRERENDERED_ENTITY_HEAD` in src/lib/db/entities.ts, one
+# number held equal by test_live_recent.py) are expired every night too. Busiest by live cases isn't read most: Google
+# ranks 17th with 33 live cases, none of them moved from Dec 11 to Dec 13 2026, and its page kept the Dec 11 build's
+# render, printing DOL's Dec 10 date, until the next release. check_page_dates named it on Dec 12.
+PRERENDERED_HEAD = 25
+
+
+def employer_head(db: Database, n: int = PRERENDERED_HEAD) -> list[str]:
+    """The employers whose pages the build prerenders, by rank (`entityStaticParams`, src/lib/entityPage.ts)."""
+    return [str(r[0]) for r in rows_of(db.execute(
+        "SELECT slug FROM perm_entities WHERE kind = 'employer' ORDER BY rank LIMIT ?", [n]))]
 
 
 def busiest_employers(live: list[dict], n: int = ALWAYS_BUSIEST) -> list[str]:

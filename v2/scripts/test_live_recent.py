@@ -219,10 +219,92 @@ def check_busiest_expire_nightly() -> None:
             os.chdir(was)
 
 
+class Lite:
+    """Database.execute and scalar over SQLite, in the shape rows_of and raw_rows read, so the writer runs real SQL."""
+
+    def __init__(self) -> None:
+        import sqlite3
+        self.c = sqlite3.connect(":memory:")
+
+    def execute(self, sql, args=()):
+        cur = self.c.execute(sql, list(args or []))
+        data = cur.fetchall()
+        return {"response": {"result": {
+            "cols": [{"name": d[0]} for d in (cur.description or [])],
+            "rows": [[{"type": "null"} if v is None else {"type": "text", "value": str(v)} for v in r] for r in data]}}}
+
+    def scalar(self, sql, args=None):
+        row = self.c.execute(sql, list(args or [])).fetchone()
+        return row[0] if row else None
+
+
+def check_head_expires_nightly() -> None:
+    """The pages the build prerenders (the employer head by rank) are expired every night too. Google's page printed
+    DOL's Dec 10 date until Dec 13 6:56 PM EST: it ranks 17th of the head but had 33 live cases, so it was never among
+    the busiest by live cases, none of its cases moved, and a prerendered page keeps the build's render for its 30 days.
+    """
+    import json
+    import os
+    import re
+    import tempfile
+    db = Lite()
+    db.c.executescript("""
+        CREATE TABLE perm_entities (kind TEXT, slug TEXT, rank INTEGER, PRIMARY KEY (kind, slug));
+        INSERT INTO perm_entities VALUES ('employer', 'google-llc', 2), ('employer', 'microsoft-corporation', 1),
+          ('employer', 'tail-employer', 3), ('attorney', 'a-firm', 1);
+    """)
+    check("the employer head by rank, firms left out", build_entity_detail.employer_head(db, 2),
+          ["microsoft-corporation", "google-llc"])
+
+    # The whole writer, so the head is wired into what it expires and not only computed.
+    db.c.executescript("""
+        CREATE TABLE perm_live_recent (case_number TEXT PRIMARY KEY, filing_date TEXT, status TEXT, is_final INTEGER,
+          employer_name TEXT, employer_slug TEXT, job_title TEXT, decided_seen TEXT);
+    """)
+    live = [{"case_number": f"G-{i}", "filing_date": "2026-12-01", "status": "Analyst Review", "is_final": 0,
+             "employer_name": "Busy", "employer_slug": "busy-employer", "job_title": "Engineer", "decided_seen": None}
+            for i in range(3)]
+    for row in live:
+        db.c.execute("INSERT INTO perm_live_recent VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [row[c] for c in LIVE_COLS])
+    was_write, was_cwd = build_entity_detail.write_rows, os.getcwd()
+    build_entity_detail.write_rows = lambda *a, **k: None
+    with tempfile.TemporaryDirectory() as d:
+        os.chdir(d)
+        try:
+            ok = build_entity_detail.write_live_recent(db, live)
+            got = json.load(open(build_entity_detail.CHANGED_SLUGS_PATH))["slugs"]
+        finally:
+            os.chdir(was_cwd)
+            build_entity_detail.write_rows = was_write
+    check("the writer's run is ok", ok, True)
+    check("a head employer none of whose cases moved still expires, the head first, then the busiest",
+          got[:4], ["microsoft-corporation", "google-llc", "tail-employer", "busy-employer"])
+
+    # A head that can't be read costs neither the live remainder nor the busiest pages' refresh, and ends the run red.
+    db.c.execute("DROP TABLE perm_entities")
+    build_entity_detail.write_rows = lambda *a, **k: None
+    with tempfile.TemporaryDirectory() as d:
+        os.chdir(d)
+        try:
+            ok = build_entity_detail.write_live_recent(db, live)
+            got = json.load(open(build_entity_detail.CHANGED_SLUGS_PATH))["slugs"]
+        finally:
+            os.chdir(was_cwd)
+            build_entity_detail.write_rows = was_write
+    check("an unreadable head: the busiest still expire, and the run ends red", (got, ok), (["busy-employer"], False))
+
+    # One number: the head the build prerenders is the head the sweep expires.
+    ts = (pathlib.Path(__file__).resolve().parent.parent / "src" / "lib" / "db" / "entities.ts").read_text()
+    m = re.search(r"export const PRERENDERED_ENTITY_HEAD = (\d+);", ts)
+    check("the sweep's head is the build's prerendered head (PRERENDERED_ENTITY_HEAD)",
+          build_entity_detail.PRERENDERED_HEAD, int(m.group(1)) if m else None)
+
+
 def main() -> int:
     print("live_recent diff normaliser")
     check_decided_seen_days()
     check_busiest_expire_nightly()
+    check_head_expires_nightly()
 
     # THE REGRESSION. These two describe the same row and must compare equal;
     # they did not, and that was the whole bug.
