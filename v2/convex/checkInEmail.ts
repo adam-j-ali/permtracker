@@ -11,6 +11,8 @@
  * - active: signed in, or a case alert (a `status_change` notification), within the last 60 days;
  * - not in a week the Monday summary carried news for it (`userProfiles.mondayNewsWeekOf`, set by the summary's run):
  *   it waits for the next week;
+ * - not while the one catch-up note is still owed to it (`catchUpOwed`, convex/daySevenEmail.ts): an older waiting
+ *   account gets that note first, and its check-in comes 60 days after it;
  * - only while CHECK_IN_EMAIL is "on" (its Privacy Policy line goes live first).
  * When it's sent, an address that turned product updates off gets nothing: the Privacy Policy files the note among
  * them, as it does the day-7 note.
@@ -27,7 +29,7 @@ import { render } from "react-email";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
-import { contentValidator, noteContentFor } from "./daySevenEmail";
+import { catchUpOwed, contentValidator, noteContentFor } from "./daySevenEmail";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { isEmailVerified } from "./lib/auth";
 import {
@@ -105,6 +107,7 @@ export const candidatePage = internalQuery({
     for (const p of page.page) {
       if (p.deletedAt !== undefined || p.emailNotificationsEnabled !== true) continue;
       if (mondayCarriedNews(p, today) || checkInDueAt(p, p._creationTime) > now) continue;
+      if (catchUpOwed(p._creationTime, p, today)) continue;
       if (!(await isActive(ctx, p, now))) continue;
       ids.push(p.userId);
     }
@@ -131,6 +134,7 @@ export const claimFor = internalMutation({
     if (profile.emailNotificationsEnabled !== true || isUserSuspended(profile)) return "skipped";
     const now = Date.now();
     if (mondayCarriedNews(profile, today) || checkInDueAt(profile, user._creationTime) > now) return "skipped";
+    if (catchUpOwed(user._creationTime, profile, today)) return "skipped";
     if (!(await isActive(ctx, profile, now))) return "skipped";
     if (!(await isEmailVerified(ctx, userId))) return "skipped";
 

@@ -168,7 +168,7 @@ export const claimFor = internalMutation({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
     if (!profile || profile.deletedAt !== undefined) return "skipped";
-    if (catchUp && sideOf(profile) !== "waiting") return "skipped";
+    if (catchUp && (sideOf(profile) !== "waiting" || profile.lastCheckInAt !== undefined)) return "skipped";
     if (profile.daySevenEmailSentAt !== undefined) return "skipped";
     if (profile.emailNotificationsEnabled !== true) return "skipped";
     if (isUserSuspended(profile)) return "skipped";
@@ -201,6 +201,20 @@ const CATCH_UP_SCAN = 4000;
 /** After this day the catch-up has nobody left to reach and the run does nothing. */
 const CATCH_UP_UNTIL = "2027-02-26";
 
+/**
+ * Whether the one catch-up note is still owed to an account: a waiting-side account made before the day-7 email went
+ * live, with no day-7 note yet, while the catch-up still runs. The check-in note (convex/checkInEmail.ts) waits for it,
+ * and the catch-up skips an account that already had a check-in, so nobody gets the two notes days apart.
+ */
+export function catchUpOwed(
+  madeAt: number,
+  profile: Parameters<typeof sideOf>[0] & { daySevenEmailSentAt?: number },
+  today: string,
+): boolean {
+  if (!profile || today > CATCH_UP_UNTIL || easternDay(madeAt) >= CATCH_UP_MADE_BEFORE) return false;
+  return profile.daySevenEmailSentAt === undefined && sideOf(profile) === "waiting";
+}
+
 export const catchUpCandidates = internalQuery({
   args: {},
   returns: v.array(v.id("users")),
@@ -215,7 +229,7 @@ export const catchUpCandidates = internalQuery({
         .query("userProfiles")
         .withIndex("by_user_id", (q) => q.eq("userId", u._id))
         .first();
-      if (!p || p.daySevenEmailSentAt !== undefined || sideOf(p) !== "waiting") continue;
+      if (!p || p.daySevenEmailSentAt !== undefined || p.lastCheckInAt !== undefined || sideOf(p) !== "waiting") continue;
       out.push(u._id);
     }
     return out;

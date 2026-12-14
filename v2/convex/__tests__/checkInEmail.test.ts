@@ -41,8 +41,8 @@ const RECENTLY = Date.parse("2026-12-10T15:00:00Z");
 type Ctx = ReturnType<typeof createTestContext>;
 
 interface AccountOpts {
-  /** The day-7 note's day: October 5 unless said, so the check-in is owed from December 4. */
-  daySevenAt?: number;
+  /** The day-7 note's day: October 5 unless said, so the check-in is owed from December 4; null for never sent. */
+  daySevenAt?: number | null;
   lastActiveAt?: number;
   emailOn?: boolean;
   mondayNewsWeekOf?: string;
@@ -88,7 +88,7 @@ async function makeAccount(t: Ctx, name: string, opts: AccountOpts = {}): Promis
       dismissedDeadlines: [],
       darkModeEnabled: false,
       autoDeadlineEnforcementEnabled: false,
-      daySevenEmailSentAt: opts.daySevenAt ?? Date.parse("2026-10-05T15:30:00Z"),
+      ...(opts.daySevenAt === null ? {} : { daySevenEmailSentAt: opts.daySevenAt ?? Date.parse("2026-10-05T15:30:00Z") }),
       lastActiveAt: opts.lastActiveAt ?? RECENTLY,
       ...(opts.mondayNewsWeekOf ? { mondayNewsWeekOf: opts.mondayNewsWeekOf } : {}),
       createdAt: now,
@@ -183,6 +183,36 @@ describe("the check-in note", () => {
     // The next Tuesday: the second account's turn, and still not the first's
     expect(await runOn(t, "2026-12-22")).toMatchObject({ scheduled: 1 });
     expect((await scheduledSends(t)).map((s) => s.to)).toEqual([early.email, later.email]);
+  });
+
+  it("waits for the one catch-up note an older waiting account is owed, so nobody gets both days apart", async () => {
+    // Arrange: two waiting accounts made September 28, before the day-7 note existed, neither sent it
+    vi.stubEnv("DAY_SEVEN_EMAIL", "on");
+    const t = createTestContext();
+    const owed = await makeAccount(t, "Owed Person", { daySevenAt: null, cases: [ROAD_CASE] });
+    const checked = await makeAccount(t, "Checked Person", { daySevenAt: null, cases: [ROAD_CASE] });
+    await t.run(async (ctx) => {
+      const p = await ctx.db
+        .query("userProfiles")
+        .withIndex("by_user_id", (q) => q.eq("userId", checked.userId))
+        .first();
+      await ctx.db.patch(p!._id, { lastCheckInAt: Date.parse("2026-12-01T17:45:00Z") });
+    });
+
+    // Act + Assert: Tuesday's check-in skips the account the catch-up still owes
+    expect(await runOn(t, "2026-12-15")).toMatchObject({ scheduled: 0 });
+    expect(await markerOf(t, owed.userId)).toBeNull();
+
+    // The catch-up reaches it, and skips the account that already had a check-in
+    vi.setSystemTime(Date.parse("2026-12-15T17:00:00Z"));
+    const claim = (userId: Id<"users">) =>
+      t.mutation(internal.daySevenEmail.claimFor, { userId, today: "2026-12-15", delayMs: 0, catchUp: true });
+    expect(await claim(owed.userId)).toBe("scheduled");
+    expect(await claim(checked.userId)).toBe("skipped");
+
+    // The day-7 note now counts as sent: the check-in waits its 60 days
+    expect(await runOn(t, "2026-12-16")).toMatchObject({ scheduled: 0 });
+    expect(await markerOf(t, owed.userId)).toBeNull();
   });
 
   it("waits a week when the Monday summary carried news for the person", async () => {
