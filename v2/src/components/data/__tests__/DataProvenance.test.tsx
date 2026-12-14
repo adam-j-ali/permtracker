@@ -24,6 +24,7 @@ function row(over: Record<string, unknown> = {}) {
     maxAgeDays: 7,
     ageDays: 2,
     stale: false,
+    readRecently: false,
     ...over,
   };
 }
@@ -91,7 +92,7 @@ describe("DataProvenance", () => {
 
   it("says the source is behind, not us, when we read it within the last day", async () => {
     await renderProvenance({
-      "perm-month-stats": row({ stale: true, ageDays: 44, maxAgeDays: 30, asOf: "2026-10-31", fetchedAt: Date.now() - 3_600_000 }),
+      "perm-month-stats": row({ stale: true, ageDays: 44, maxAgeDays: 30, asOf: "2026-10-31", readRecently: true }),
     });
     expect(screen.getByText(/Pending case counts hasn't changed at its source since Oct 31, 2026\./)).toBeInTheDocument();
     expect(screen.getByText(/We read it in the last day, so these are the newest figures it has posted\./)).toBeInTheDocument();

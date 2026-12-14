@@ -8,7 +8,7 @@ import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { coverageFor, datasetLabel, isNewsFeed } from "@/lib/datasetCoverage";
 import { cn } from "@/lib/utils";
 import { MONTH_ABBR } from "@convex/lib/months";
-import { easternDay, MS_PER_DAY } from "@convex/lib/time";
+import { easternDay } from "@convex/lib/time";
 import { softFail } from "@/lib/softRead";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -139,7 +139,7 @@ function latest(rows: DatasetFreshness[]): string | null {
 function StaleLine({ r }: { r: DatasetFreshness }) {
   // Read within the last day: the source itself has posted nothing newer (an agency between updates), so the line says
   // that, rather than calling our own reading stopped.
-  if (r.fetchedAt > 0 && Date.now() - r.fetchedAt < MS_PER_DAY) {
+  if (r.readRecently) {
     return (
       <p className="mt-2 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-3 py-2 text-sm text-soft first:mt-0" {...stamped(r)}>
         <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
