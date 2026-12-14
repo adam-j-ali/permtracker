@@ -368,8 +368,8 @@ jobs:
             exit 1
           fi
 
-      # The build runs while the test suite does (test.yml, about 4 minutes in
-      # three parts); nothing reaches the server until the suite has passed
+      # The build runs while the test suite does (test.yml, in four parts; about
+      # 4 minutes in three until Dec 13 2026); nothing reaches the server until the suite has passed
       # for this exact commit. A failed or cancelled suite stops the deploy
       # here, with the live site untouched.
       - name: Wait for the full test suite to pass for this commit

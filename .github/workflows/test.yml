@@ -67,18 +67,27 @@ jobs:
       # Every script test, found by name, so a new test runs the day it lands,
       # and all of them run even after one fails. None touches the network: each
       # substitutes the far end. openpyxl reads the spreadsheets, pdfplumber the
-      # PDFs.
+      # PDFs. Four at a time, one a core, each into its own log, then every log
+      # in its own group in name order: one after another they took 1.7 minutes
+      # typical (20 runs to Dec 13 2026), the job's longest step. `pnpm check`
+      # has run the same tests fourteen at a time since Nov 24 2026
+      # (scripts/check.sh); each makes its own temporary folder.
       - name: Data script tests
         if: ${{ !cancelled() }}
         run: |
           python3 -m pip install --quiet openpyxl pdfplumber numpy
-          n=0; failed=0
-          for t in scripts/test_*.py scripts/oracle/test_*.py; do
-            n=$((n + 1))
+          logs="$RUNNER_TEMP/script-tests"; rm -rf "$logs"; mkdir -p "$logs"
+          ls scripts/test_*.py scripts/oracle/test_*.py > "$logs/list"
+          n=$(grep -c . "$logs/list" || true)
+          xargs -P 4 -I{} sh -c 'python3 "$1" > "$2/$(echo "$1" | tr / _).log" 2>&1 || echo "$1" >> "$2/failed"' \
+            sh {} "$logs" < "$logs/list"
+          failed=0
+          while read -r t; do
             echo "::group::$t"
-            python3 "$t" || { echo "::error::$t failed"; failed=$((failed + 1)); }
+            cat "$logs/$(echo "$t" | tr / _).log"
             echo "::endgroup::"
-          done
+            if grep -qxF "$t" "$logs/failed" 2>/dev/null; then echo "::error::$t failed"; failed=$((failed + 1)); fi
+          done < "$logs/list"
           echo "$n script tests, $failed failed"
           [ "$n" -ge 40 ] || { echo "::error::only $n tests found; the glob is wrong"; exit 1; }
           [ "$failed" -eq 0 ]
@@ -136,16 +145,19 @@ jobs:
       - name: eslint
         run: pnpm exec eslint --max-warnings 0 .
 
-  # The whole vitest suite in three parts at once: about 6 minutes in one job,
-  # about a third of that each here, so the suite finishes before the deploy's
-  # build does and the deploy never waits on it.
+  # The whole vitest suite in four parts at once, so the suite finishes before
+  # the deploy's build does and the deploy never waits on it. Convex deploys only
+  # once this run is green, so its length is a Convex change's way to live: three
+  # parts ended 3.2 to 3.8 minutes into the run (20 runs to Dec 13 2026), the
+  # last of them the run's end. Four split the 1,861 test files 466, 465, 465
+  # and 465 (`vitest list --filesOnly --shard`), every file in exactly one part.
   vitest:
-    name: Vitest ${{ matrix.shard }} of 3
+    name: Vitest ${{ matrix.shard }} of 4
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: v2
@@ -176,11 +188,11 @@ jobs:
       - name: Run this part of the test suite
         # --retry=2 re-runs only a test that fails, a net for rare runner
         # hiccups in a deterministic suite.
-        run: pnpm test:run --retry=2 --shard=${{ matrix.shard }}/3
+        run: pnpm test:run --retry=2 --shard=${{ matrix.shard }}/4
 
       # The CI reporters print only failures, so a part that ran nothing would
-      # read exactly like one that passed. Each part runs about a third of the
-      # suite (9,026 tests on Oct 8 2026); under 1,000 means the split is wrong.
+      # read exactly like one that passed. Each part runs about a quarter of the
+      # suite (19,621 tests on Dec 8 2026); under 1,000 means the split is wrong.
       - name: Count what this part ran
         if: ${{ !cancelled() }}
         run: |
