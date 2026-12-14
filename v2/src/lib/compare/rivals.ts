@@ -100,6 +100,12 @@ import type { Tracker } from "./trackers";
  * name some, or say it follows any USCIS receipt without naming them; and no where it follows none. Three marks read
  * again that day no longer held as first read (TrackPetition's free checks, PermWatch's free alerts, TrackMyI140's
  * lookup words) and were brought up to date the same way.
+ *
+ * Later on December 14, Immivi joins the PERM list: case management software for law firms whose free tools include a
+ * PERM tracker built on DOL's case status. Its row was read whole that day the same way, signed out: 36 public pages
+ * and its llms.txt, its sitemap index and the sitemaps under it, in the same folder (`r4` to `r8`). Its pages name no
+ * company. Its USCIS lookup and USCIS approvals tracker say they aren't connected to USCIS yet, so both are marked
+ * from those words.
  */
 
 const PU ="https://permupdate.com";
@@ -127,6 +133,7 @@ const PMT = "https://permtime.com";
 const TMP = "https://trackmyperm.com";
 const IG = "https://www.inmigreat.com";
 const MC = "https://migraconnect.us";
+const IM = "https://immivi.com";
 /** App store listings, kept in one object so the stores' own hosts never read as a tracker's address. */
 const STORE = {
   tmvIos: "https://apps.apple.com/us/app/track-my-visa/id6802897282",
@@ -665,6 +672,142 @@ export const RIVALS: readonly Tracker[] = [
       "How each filing month was decided: certified, denied, and the day half were decided",
       "Employer records with the certified share, median days and median offered wage",
       "A free connector for Claude and ChatGPT with five read-only tools",
+    ],
+  },
+  {
+    slug: "immivi",
+    name: "Immivi",
+    url: IM,
+    operator: null,
+    price: "Free tools, and case management software for law firms at $99 a month after a 14-day trial",
+    group: "perm",
+    checkedOn: "2026-12-14",
+    newestData: {
+      day: "2026-12-14",
+      note: "Its PERM backlog from DOL's case status, scanned the same morning",
+      evidence: { url: `${IM}/perm-tracker`, quote: "Updated from DOL's case status lookup Dec 14, 2026, 8:05 AM ET." },
+    },
+    cells: {
+      lookup: {
+        mark: "yes",
+        note: "Any DOL number, up to 50 at once: PERM, wage request, LCA, H-2A, H-2B or CW-1",
+        evidence: { url: `${IM}/dol-case-status`, quote: "The live status of any case number DOL's Foreign Labor Application Gateway handles, from DOL's own lookup." },
+      },
+      pending: {
+        mark: "yes",
+        note: "PERM cases filed since September 2025, from a daily scan of DOL's case status",
+        evidence: { url: `${IM}/perm-tracker`, quote: "Every PERM application filed in a month, pending ones included, and how far DOL has got through them." },
+      },
+      source: { mark: "yes", evidence: { url: `${IM}/dol-case-status`, quote: "From DOL's own public case status lookup on flag.dol.gov, the same one its website uses." } },
+      uscis: {
+        mark: "no",
+        note: "Its USCIS lookup page says the lookups aren't switched on yet, and sends you to USCIS's own page",
+        evidence: { url: `${IM}/uscis-case-status`, quote: "USCIS lookups aren't switched on here yet" },
+      },
+      blocks: {
+        mark: "no",
+        note: "Its USCIS approvals tracker held no receipts: it says the site isn't connected to USCIS's Case Status API yet",
+        evidence: { url: `${IM}/uscis-approvals-tracker`, quote: "0 receipts tracked, 0 rechecked daily." },
+      },
+      accountCodes: {
+        mark: "yes",
+        note: "A decoder for the case data in your own USCIS account, read in your browser",
+        evidence: { url: `${IM}/uscis-api-decoder`, quote: "The case data in your own myUSCIS account, with its event codes, notices and silent updates, explained in plain English." },
+      },
+      roads: {
+        mark: "partial",
+        note: "Family green card cases (F1 to F4) on their own steps in its paid firm software, and an N-400 trips check. For TPS and DACA, free tools only: a country tracker and a renewal calculator",
+        evidence: { url: `${IM}/case-types`, quote: "Brothers and sisters of citizens, with the whole family tracked through a long wait." },
+      },
+      nvc: {
+        mark: "partial",
+        note: "Only in its paid firm software, where a case can run through consular processing with NVC",
+        evidence: { url: `${IM}/case-types`, quote: "Each case type runs on its own steps and deadlines, through an I-485 in the US or consular processing with NVC." },
+      },
+      court: { mark: "no", note: "No court figures or hearing tracking among the 566 addresses in its main sitemap, beyond news articles. Its free tools include an asylum clock calculator", evidence: { url: `${IM}/sitemap.xml` } },
+      wage: {
+        mark: "yes",
+        note: "The month DOL's wage center is on, the requests waiting and an estimate, an email when DOL reaches your month, and a request's status by its number",
+        evidence: { url: `${IM}/prevailing-wage-processing-times`, quote: "how many PERM requests are still waiting, and an email when it reaches yours." },
+      },
+      lca: {
+        mark: "yes",
+        note: "An LCA's status by its number, a search of DOL's LCA files and DOL's monthly certification times",
+        evidence: { url: `${IM}/llms.txt`, quote: "How long DOL takes to certify H-1B, H-1B1 and E-3 LCAs each month, and when it should decide yours." },
+      },
+      seasonal: {
+        mark: "yes",
+        note: "An H-2A, H-2B or CW-1 case's status by its number, and a search of DOL's files",
+        evidence: { url: `${IM}/dol-case-status`, quote: "PERM, prevailing wage requests, H-1B, H-1B1 and E-3 LCAs, H-2A, H-2B and CW-1." },
+      },
+      alerts: {
+        mark: "yes",
+        note: "Free: one email when a DOL case's status moves, asked of DOL daily while someone watches it",
+        evidence: { url: `${IM}/dol-case-status`, quote: "We ask DOL again every day for an undecided case someone is watching, and email once when the status moves." },
+      },
+      push: {
+        mark: "partial",
+        note: "In its paid firm software, alerts to the firm's team by text, WhatsApp, chat apps or phone apps such as ntfy. None for a person following a case for free",
+        evidence: { url: `${IM}/immigration-software-integrations`, quote: "Text messages and WhatsApp to your team through your firm's own Twilio account, and push alerts through Pushover or ntfy." },
+      },
+      bulletinAlerts: {
+        mark: "yes",
+        note: "By email, when a date you pick moves",
+        evidence: { url: `${IM}/visa-bulletin`, quote: "Select any date to see its history since 2015 and get an email when it moves." },
+      },
+      employers: {
+        mark: "yes",
+        note: "64,112 employer pages in its sitemaps",
+        evidence: { url: `${IM}/llms.txt`, quote: "Everything on one employer: H-1B approvals by year since FY2009, LCAs, green card filings and WARN layoffs." },
+      },
+      bulletin: { mark: "yes", note: "Both charts every month since 2015, and the December 2026 bulletin", evidence: { url: `${IM}/visa-bulletin`, quote: "Visa bulletin for December 2026" } },
+      forms: {
+        mark: "yes",
+        note: "53 form pages with each form's fee (from USCIS's 10/26/26 fee schedule, checked November 14) and edition date, and USCIS's processing times for every form",
+        evidence: { url: `${IM}/forms/i-130`, quote: "Form I-130 costs $675 on paper or $625 online." },
+      },
+      community: {
+        mark: "partial",
+        note: "Forms for people to share their H-1B, I-485 and consular timelines. None was shared yet on the trackers read",
+        evidence: { url: `${IM}/i485-tracker`, quote: "0 cases shared · 0 added or updated in the last 30 days." },
+      },
+      attorney: {
+        mark: "yes",
+        note: "Paid, $99 a month for a firm: PERM windows counted from the case's dates, and DOL and USCIS numbers checked for changes",
+        evidence: { url: `${IM}/case-types`, quote: "Prevailing wage, recruitment and filing windows counted from the dates you enter." },
+      },
+      firmLink: {
+        mark: "partial",
+        note: "Only when the firm uses it: each client of a firm on its paid plan gets a page to follow the case",
+        evidence: { url: `${IM}/immigration-client-portal`, quote: "Each client gets a page under your firm's name." },
+      },
+      app: { mark: "no", note: "No app-store app or install offer on the pages read", evidence: { url: IM } },
+      languages: { mark: "no", note: "English only, on the pages read", evidence: { url: IM } },
+      noAccount: { mark: "yes", evidence: { url: `${IM}/llms.txt`, quote: "The tools and data pages are free and need no account." } },
+      free: {
+        mark: "partial",
+        note: "The tools are free. Its software for firms is $99 a month for up to 5 team members",
+        evidence: { url: `${IM}/pricing`, quote: "Try any paid plan free for 14 days, no card needed." },
+      },
+      noAds: { mark: "yes", evidence: { url: `${IM}/privacy`, quote: "We don't sell your information, share it for advertising, or show ads." } },
+      openData: {
+        mark: "no",
+        note: "No public download or API on the pages read. A firm can export its own cases",
+        evidence: { url: `${IM}/pricing`, quote: "Cases, contacts, reports and the audit log as CSV, Excel or JSON" },
+      },
+    },
+    bestFor: "Law firms running H-1B, PERM and green card cases, with free DOL lookups for anyone",
+    dataFrom: "DOL's case-status service and files, USCIS's reports and State's data",
+    beatsUs: [
+      "Fills USCIS forms from one client questionnaire, on its paid firm plan. Ours doesn't fill forms",
+      "Client billing and payment plans for law firms. Ours has none",
+      "An unlawful presence calculator, and a comparison of the K-1, the CR-1 and a marriage green card. Ours has neither",
+    ],
+    strengths: [
+      "A free DOL lookup for up to 50 numbers at once, with an email when a status moves",
+      "What DOL decided on PERM each day, and the backlog by filing month",
+      "Form pages with each form's fee and edition date",
+      "Calculators for STEM OPT, CPT days, the N-400 date with trips, and the I-864 income test",
     ],
   },
   {

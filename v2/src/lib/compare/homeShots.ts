@@ -16,7 +16,7 @@
  * PERMTime's, Track My PERM's and Inmigreat's were taken on Dec 6 2026 in a headless Chrome at 1440 by 900, each
  * site's robots.txt allowing it, and cut to the top 810 rows before scaling, so they match the others' first screen.
  * MyCasesHub's was taken the same way on Dec 7 2026, when its row was read again, and MigraConnect's the same day, when
- * its row was first read.
+ * its row was first read. Immivi's was taken the same way on Dec 14 2026, signed out, the day its row was first read.
  */
 export interface HomeShot {
   src: string;
@@ -189,5 +189,12 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
     width: 960,
     height: 540,
     alt: "MigraConnect's homepage: a dark purple page headed Your case, in good hands, beside a phone showing an immigration court alert that a court date changed.",
+  },
+  immivi: {
+    src: "/images/compare/immivi.webp",
+    captured: "2026-12-14",
+    width: 960,
+    height: 540,
+    alt: "Immivi's homepage: the heading Run every immigration case from intake to approval, beside a sample law firm case card for an EB-2 PERM case at step 5 of 9.",
   },
 };
