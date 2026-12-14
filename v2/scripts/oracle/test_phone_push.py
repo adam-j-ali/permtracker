@@ -17,6 +17,7 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -25,6 +26,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "lib"))
 import phone_push  # noqa: E402
 
+# The alarm's copy kept on disk goes to a throwaway folder, never the server's /var/lib.
+os.environ["PT_ALARM_KEEP"] = str(pathlib.Path(tempfile.mkdtemp()) / "alarm.json")
 loader = importlib.machinery.SourceFileLoader("alarm", str(HERE / "bin" / "permtracker-alarm"))
 spec = importlib.util.spec_from_loader("alarm", loader)
 assert spec

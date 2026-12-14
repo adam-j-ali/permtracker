@@ -71,7 +71,7 @@
       "level": "high",
       "remindHours": 6,
       "section": "server",
-      "what": "A timed job on the server failed two runs in a row.",
+      "what": "A timed job on the server failed two runs in a row and has been failing for 30 minutes or more.",
       "repeat": "Once when it starts and once when it clears. The email comes again only when a newer run has failed too, 6 hours apart at least."
     },
     {
@@ -79,7 +79,7 @@
       "runs": "alarm",
       "channel": "report",
       "section": "server",
-      "what": "A timed job on the server failed one run. The next run usually fixes it.",
+      "what": "A timed job on the server failed one run, or a few runs within half an hour. The next run usually fixes it.",
       "repeat": "Listed in the next morning's report."
     },
     {
@@ -89,7 +89,7 @@
       "level": "high",
       "remindHours": 6,
       "section": "server",
-      "what": "The disk is low: under 25 GB free, or full within a day at the last two hours' rate. The page-cache cap is started first.",
+      "what": "The disk is low at two checks in a row: under 25 GB free, or full within a day at the last two hours' rate. The page-cache cap is started at the first.",
       "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
     },
     {
@@ -109,7 +109,7 @@
       "level": "high",
       "remindHours": 6,
       "section": "server",
-      "what": "Memory is short: under 500 MB available, or swap moving while under 2 GB is available.",
+      "what": "Memory is short at two checks in a row: under 500 MB available, or swap moving while under 2 GB is available.",
       "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
     },
     {

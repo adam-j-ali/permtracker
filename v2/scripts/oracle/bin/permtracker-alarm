@@ -8,11 +8,15 @@ once a day, by the 7:30 AM report, and every monitor on the box (the watchdog,
 the defense, the health sampler) kept its state on the same disk and went
 blind with it. The database refused writes for three hours before anyone knew.
 
-So this job never touches the disk: its own memory is in /run (RAM), it reads
+So this job never depends on the disk: its own memory is in /run (RAM), it reads
 only what the kernel and systemd report, and it emails through Resend's API
-directly. It runs as root (systemd: permtracker-alarm.timer).
+directly. It runs as root (systemd: permtracker-alarm.timer). A copy of its memory
+is kept on disk (KEEP) only so a restart, which empties /run, doesn't send every
+alarm already on as new; a write that fails leaves the copy old and changes nothing.
 
-CHECKS. Each is one alarm: emailed when it starts, again every 6 hours while it
+CHECKS. A disk or memory reading over its line starts its alarm only when the
+next check (5 minutes on) reads it too; under 10 GB free never waits. Each is one
+alarm: emailed when it starts, again every 6 hours while it
 lasts (a timed job's only when a newer run has failed again: one failed daily run
 sent 5 emails on Nov 22 2026), and once when it clears. A unit's email carries
 the job's own failure lines from its journal and what to do; disk and memory
@@ -61,7 +65,8 @@ WHAT IT FIXES before it emails:
 WHERE EACH GOES. Every alarm is one kind in the routing list (scripts/data/alert_routes.json, read through
 lib/alert_routes.py): its channel says whether it goes by phone and email, waits for the morning report, or stays on
 the admin page, and its level and reminder hours come from there too. A timed job's first failed run waits for the
-report (the next run usually fixes it); two failed runs in a row go by phone and email. Every alarm's start is kept a
+report (the next run usually fixes it); two failed runs in a row, failing for 30 minutes or more, go by phone and
+email (a job every 5 minutes caught in a 20-minute outage of an outside source stays in the report). Every alarm's start is kept a
 day in this job's memory (`events`), which the health sampler copies into the server's report, so the morning report
 lists what didn't go out at once. A list that can't be read sends every alarm by email and phone, as before the
 list, and the email says why.
@@ -175,8 +180,18 @@ UNIT_CLEAR_S = 45 * 60
 # systemd lists as failed (fwupd, PCP's loggers) is the OS's business.
 OUR_UNITS = ("permtracker", "nginx", "cloudflared", "sqld")
 PUSHES_PER_DAY = 12
-# A timed job pushes once this many of its runs in a row have failed.
+# A timed job pushes once this many of its runs in a row have failed ...
 JOB_FAILS_TO_PUSH = 2
+# ... and it has been failing this long. Dec 11 2026, 2:44 to 3:05 PM EST: DOL's site answered 503 for 20 minutes,
+# and two jobs that run every 5 and 15 minutes each failed two runs in a row inside it, so each pushed a start and a
+# clear for an outage that ended on its own. A job that runs hourly or less often reaches this with its second run.
+JOB_FAIL_MIN_S = 30 * 60
+# A copy of this job's memory on disk, read only when /run is empty after a restart. Dec 13 2026, 1:30 AM EST: the
+# Sunday restart emptied /run, and the disk alarm on since Dec 11 emailed and pushed as new at 1:33 AM. Writing the
+# copy is best effort: a full disk leaves the copy old and changes nothing else.
+KEEP = pathlib.Path(os.environ.get("PT_ALARM_KEEP", "/var/lib/permtracker-alarm/alarm.json"))
+KEEP_MAX_S = 6 * 3600
+BOOT_ID = pathlib.Path("/proc/sys/kernel/random/boot_id")
 # What to do, in each alarm's push (a unit's is built in todo_of).
 TODO = {
     "disk": "The page-cache cap was started. If free space keeps falling, follow the runbook's disk steps.",
@@ -311,15 +326,39 @@ ROUTE_OF = {
 }
 
 
-def route_of(key: str, info: dict[str, dict], runs: dict[str, dict]) -> str:
+def route_of(key: str, info: dict[str, dict], runs: dict[str, dict], now: float | None = None) -> str:
     """The routing list's kind for one alarm. A timed job is alarm.job-once until two of its runs in a row have
-    failed, then alarm.job-twice; any other unit is a service (alarm.service), whose type systemd may not report."""
+    failed and it has been failing JOB_FAIL_MIN_S, then alarm.job-twice; any other unit is a service
+    (alarm.service), whose type systemd may not report."""
     if not key.startswith("unit:"):
         return ROUTE_OF[key]
     unit = key[5:] + ".service"
     if (info.get(unit) or {}).get("type") == "oneshot":
-        return "alarm.job-twice" if (runs.get(unit) or {}).get("fails", 0) >= JOB_FAILS_TO_PUSH else "alarm.job-once"
+        run = runs.get(unit) or {}
+        twice = run.get("fails", 0) >= JOB_FAILS_TO_PUSH and failing_long_enough(run, now)
+        return "alarm.job-twice" if twice else "alarm.job-once"
     return "alarm.service"
+
+
+# Alarms read from one reading of the machine, which a build or a backup writing for a few minutes can cross and
+# leave. They start only when the next check reads them too.
+CONFIRM_TWICE = ("disk", "memory")
+
+
+def confirmed(on: dict[str, str], state: dict) -> tuple[dict[str, str], list[str]]:
+    """The alarms that may go out now, and the ones held for the next check's second look. A disk or memory alarm
+    that isn't already on waits one check: Dec 3 to 13 2026, free space sat on the 25 GB line and single 5-minute
+    readings under it sent 16 pushed starts in ten days, eight over within 20 minutes. Under 10 GB free never waits,
+    and the low-disk alarm goes with it."""
+    shown = set(state.get("alarms") or {}) | set(state.get("phone") or {})
+    held = set(state.get("pending") or [])
+    out, pending = dict(on), []
+    for key in CONFIRM_TWICE:
+        if key not in on or key in shown or key in held or (key == "disk" and "disk-crit" in on):
+            continue
+        del out[key]
+        pending.append(key)
+    return out, pending
 
 
 def units_seen(prev: dict | None, snap: dict, now: float) -> dict[str, float]:
@@ -416,9 +455,10 @@ def unit_info(show: str) -> dict[str, dict]:
     return out
 
 
-def job_runs(prev: dict | None, info: dict[str, dict]) -> dict[str, dict]:
-    """How many runs in a row each failed timed job has failed. A run that ends well drops the job,
-    so a failure, a success and a failure count as one; a job running now keeps its count."""
+def job_runs(prev: dict | None, info: dict[str, dict], now: float | None = None) -> dict[str, dict]:
+    """How many runs in a row each failed timed job has failed, and since when (`first`, the check that first saw
+    the streak's first failed run). A run that ends well drops the job, so a failure, a success and a failure count
+    as one; a job running now keeps its count."""
     out = {}
     for unit, i in info.items():
         if i.get("type") != "oneshot":
@@ -427,11 +467,22 @@ def job_runs(prev: dict | None, info: dict[str, dict]) -> dict[str, dict]:
         if i.get("state") == "failed":
             if before and before.get("start") == i.get("start"):
                 out[unit] = before
+            elif before:
+                out[unit] = {**before, "start": i.get("start"), "fails": before.get("fails", 0) + 1}
             else:
-                out[unit] = {"start": i.get("start"), "fails": (before or {}).get("fails", 0) + 1}
+                out[unit] = {"start": i.get("start"), "fails": 1, "first": now}
         elif i.get("state") == "activating" and before:
             out[unit] = before
     return out
+
+
+def failing_long_enough(run: dict, now: float | None) -> bool:
+    """Whether a job's streak of failed runs has lasted JOB_FAIL_MIN_S. A streak recorded before its first time was
+    kept (or a caller with no clock) keeps the plain two-in-a-row rule."""
+    first = run.get("first")
+    if now is None or not isinstance(first, (int, float)):
+        return True
+    return now - first >= JOB_FAIL_MIN_S
 
 
 # Each kind's push before the routing list, kept for a list that can't be read: a service systemd has given up
@@ -439,9 +490,9 @@ def job_runs(prev: dict | None, info: dict[str, dict]) -> dict[str, dict]:
 LEVEL_WITHOUT_LIST = {"alarm.service": "urgent", "alarm.job-once": None}
 
 
-def push_level(key: str, info: dict[str, dict], runs: dict[str, dict]) -> str | None:
+def push_level(key: str, info: dict[str, dict], runs: dict[str, dict], now: float | None = None) -> str | None:
     """urgent, high, or None (no push) for one alarm that is on: its kind's level in the routing list."""
-    rid = route_of(key, info, runs)
+    rid = route_of(key, info, runs, now)
     if not ROUTES.ok:
         return LEVEL_WITHOUT_LIST.get(rid, "high")
     return ROUTES.level(rid)
@@ -467,6 +518,9 @@ def record_events(events: list[dict] | None, on: dict[str, str], routes: dict[st
     for e in kept:
         if "over" not in e and (e.get("key") not in on or runs.get(e["key"]) != e.get("run")):
             e["over"] = now
+        elif "over" not in e and routes.get(e["key"], e.get("route")) != e.get("route"):
+            # A job's failed run that has now failed long enough to page is the same run, gone up a kind.
+            e["route"] = routes[e["key"]]
     live = {(e["key"], e.get("run")) for e in kept if "over" not in e}
     for key, reason in on.items():
         # A job whose run has since passed is held on a while (UNIT_CLEAR_S): that's its event ending, not a new one.
@@ -857,6 +911,56 @@ def compose(mail: list[tuple[str, str, str]], snap: dict, rate: float | None,
     return subject, "\n".join(lines)
 
 
+def boot_id() -> str | None:
+    """This boot's id from the kernel, or None where there is none (a Mac running the tests)."""
+    try:
+        return BOOT_ID.read_text().strip() or None
+    except OSError:
+        return None
+
+
+def load_state(now: float, boot: str | None, run_text: str | None, kept_text: str | None) -> dict:
+    """This job's memory: /run's copy, or after a restart (an empty /run in a new boot) the copy kept on disk, if it's
+    under KEEP_MAX_S old. In the same boot an empty /run starts fresh, as before the copy, so a run never revives what
+    it dropped. Pure, for the test: the texts are the files' contents, None when unread."""
+    if run_text is not None:
+        try:
+            state = json.loads(run_text)
+            if isinstance(state, dict):
+                return state
+        except ValueError:
+            pass
+    if kept_text is None or boot is None:
+        return {}
+    try:
+        kept = json.loads(kept_text)
+    except ValueError:
+        return {}
+    if (not isinstance(kept, dict) or kept.get("boot") in (None, boot)
+            or not isinstance(kept.get("kept_at"), (int, float)) or now - kept["kept_at"] > KEEP_MAX_S):
+        return {}
+    return {k: v for k, v in kept.items() if k not in ("boot", "kept_at")}
+
+
+def read_text(path: pathlib.Path) -> str | None:
+    try:
+        return path.read_text()
+    except OSError:
+        return None
+
+
+def keep_copy(state: dict, now: float, boot: str | None) -> str | None:
+    """Write the copy kept on disk; None when written, else why not (for the log line). Never raises."""
+    try:
+        KEEP.parent.mkdir(parents=True, exist_ok=True)
+        tmp = KEEP.with_suffix(".tmp")
+        tmp.write_text(json.dumps({**state, "boot": boot, "kept_at": now}))
+        os.replace(tmp, KEEP)
+        return None
+    except OSError as exc:
+        return f"no copy kept on disk ({exc.__class__.__name__})"
+
+
 def read_journal(unit: str) -> str:
     """The unit's last 40 journal messages, or "" when they can't be read."""
     try:
@@ -869,10 +973,8 @@ def read_journal(unit: str) -> str:
 def main() -> int:
     now = time.time()
     RUN.mkdir(parents=True, exist_ok=True)
-    try:
-        state = json.loads(STATE.read_text())
-    except (OSError, ValueError):
-        state = {}
+    boot = boot_id()
+    state = load_state(now, boot, read_text(STATE), read_text(KEEP))
     snap = snapshot(now)
     points = [p for p in state.get("disk", []) if now - p[0] <= HISTORY_S]
     points.append([now, round(snap["disk_free_gb"], 2)])
@@ -887,13 +989,16 @@ def main() -> int:
     if snap.get("swap_pages") is not None:
         state["swap"] = [now, snap["swap_pages"]]
     on = evaluate(snap, rate, state.get("alarms", {}))
+    # The fixes act on the first reading (starting the page-cache cap costs nothing); the email and the push wait
+    # for a second reading of the disk or the memory.
     actions = heal(on)
+    on, state["pending"] = confirmed(on, state)
     info = snap.get("unit_info") or {}
-    state["job_runs"] = job_runs(state.get("job_runs"), info)
-    levels = {k: push_level(k, info, state["job_runs"]) for k in on}
+    state["job_runs"] = job_runs(state.get("job_runs"), info, now)
+    levels = {k: push_level(k, info, state["job_runs"], now) for k in on}
     runs = {unit_key(u): r.get("start") for u, r in state["job_runs"].items()}
     # Each alarm's kind in the routing list decides whether the email deals with it and how often it reminds.
-    routes = {k: route_of(k, info, state["job_runs"]) for k in on}
+    routes = {k: route_of(k, info, state["job_runs"], now) for k in on}
     remind = {k: ROUTES.remind_s(routes[k]) for k in on}
     mail, planned = plan(mailable(on, routes, state), state, now, runs, remind)
     # Why each failed unit failed, from its own log, for the email that names it.
@@ -919,15 +1024,19 @@ def main() -> int:
     state, pushed = send_pushes(state, on, levels, now)
     # Every start, sent or not, for the morning report (the health sampler copies it into the server's report).
     state["events"] = record_events(state.get("events"), on, routes, runs, now)
+    kept = None
     if not DRY_RUN:
         STATE.write_text(json.dumps(state))
+        kept = keep_copy(state, now, boot)
     print(f"free {snap['disk_free_gb']:.1f} GB, rate "
           f"{'n/a' if rate is None else f'{rate:+.2f} GB/h'}, alarms {sorted(on) or 'none'}"
           + (f", emailed {[(k, kind) for k, kind, _ in mail]}" if mail and not (undelivered or capped) else "")
           + (f", over today's {EMAILS_PER_DAY}-email cap, not sent: {[(k, kind) for k, kind, _ in mail]}"
              if capped else "")
           + (", an email was due and could NOT be sent" if undelivered else "")
-          + (f", pushed {pushed}" if pushed else ""))
+          + (f", pushed {pushed}" if pushed else "")
+          + (f", held for a second reading: {state['pending']}" if state.get("pending") else "")
+          + (f", {kept}" if kept else ""))
     return 1 if undelivered else 0
 
 

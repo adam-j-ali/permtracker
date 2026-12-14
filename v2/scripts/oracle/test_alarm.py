@@ -22,10 +22,14 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import os
 import pathlib
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
+# The alarm's copy kept on disk goes to a throwaway folder, never the server's /var/lib.
+os.environ["PT_ALARM_KEEP"] = str(pathlib.Path(tempfile.mkdtemp()) / "alarm.json")
 loader = importlib.machinery.SourceFileLoader("alarm", str(HERE / "bin" / "permtracker-alarm"))
 spec = importlib.util.spec_from_loader("alarm", loader)
 assert spec
@@ -351,10 +355,103 @@ alarm.send = lambda subject, text: _sent.append(subject) or True
 _os.remove(alarm.STATE)
 alarm.snapshot = lambda now: healthy(disk_free_gb=24.0)
 alarm.main()
+alarm.main()
 alarm.snapshot = lambda now: healthy(disk_free_gb=27.0)
 alarm.main()
 check("a run at 27 GB keeps the disk alarm started at 24 GB, without a clear",
       len(_sent) == 1 and "back to normal" not in _sent[0], str(_sent))
+
+# Dec 3 to 13 2026: free space sat at the 25 GB line, and one 5-minute reading under it (23.9 GB, then 26.6 GB five
+# minutes on) emailed and pushed a start and, at 30 GB, a clear: 16 pushed starts in ten days, eight of them over in
+# 20 minutes or less. A disk or memory reading starts its alarm only when the next check reads it too.
+_sent.clear()
+_os.remove(alarm.STATE)
+_pushed: list[str] = []
+_real_push = alarm.phone_push.push if alarm.phone_push else None
+if alarm.phone_push:
+    alarm.phone_push.push = lambda title, message, level: _pushed.append(title) or (True, "")
+for _free in (26.2, 23.9, 26.6, 27.0):
+    alarm.snapshot = lambda now, f=_free: healthy(disk_free_gb=f)
+    alarm.main()
+check("Dec 3: one reading under 25 GB, then 26.6 GB, emails and pushes nothing", _sent == [] and _pushed == [],
+      str((_sent, _pushed)))
+check("...and leaves no event for the morning report",
+      not any(e["key"] == "disk" for e in alarm.json.loads(alarm.STATE.read_text()).get("events", [])),
+      str(alarm.json.loads(alarm.STATE.read_text()).get("events")))
+for _free in (24.6, 23.2):
+    alarm.snapshot = lambda now, f=_free: healthy(disk_free_gb=f)
+    alarm.main()
+check("two readings in a row under the line start it, once", len(_sent) == 1 and "disk" in _sent[0].lower(), str(_sent))
+_sent.clear()
+_os.remove(alarm.STATE)
+alarm.snapshot = lambda now: healthy(disk_free_gb=8.0)
+alarm.main()
+check("under 10 GB never waits: the critical alarm and the low one go in the first email",
+      len(_sent) == 1 and "the disk is nearly full" in _sent[0] and "the disk is filling" in _sent[0], str(_sent))
+_sent.clear()
+_os.remove(alarm.STATE)
+for _mem in (300, 3000):
+    alarm.snapshot = lambda now, m=_mem: healthy(mem_available_mb=m)
+    alarm.main()
+check("Dec 4: memory short for one reading (a 5-minute start and clear) sends nothing", _sent == [], str(_sent))
+_pure_on, _pure_held = alarm.confirmed({"disk": "24 GB free", "backup": "x"}, {})
+check("the hold is the disk's and memory's alone: a backup alarm goes at once",
+      "backup" in _pure_on and "disk" not in _pure_on and _pure_held == ["disk"], str((_pure_on, _pure_held)))
+_pure_on, _pure_held = alarm.confirmed({"disk": "24 GB free"}, {"pending": ["disk"]})
+check("...and a reading held last check goes on the second", "disk" in _pure_on and _pure_held == [], str(_pure_on))
+_pure_on, _ = alarm.confirmed({"disk": "27 GB free"}, {"alarms": {"disk": {"since": T0}}})
+check("...and an alarm already on is never held back", "disk" in _pure_on)
+if alarm.phone_push and _real_push:
+    alarm.phone_push.push = _real_push
+
+# Dec 13 2026, 1:30 AM EST: the Sunday restart emptied /run, and the disk alarm on since Fri Dec 11 emailed and pushed
+# as new at 1:33 AM. A copy kept on disk carries the alarms across a restart; it's read only when /run is empty after
+# a new boot, so a run in the same boot never revives what it dropped.
+_sent.clear()
+_keep_dir = pathlib.Path(_tf.mkdtemp())
+alarm.KEEP = _keep_dir / "alarm.json"
+_os.remove(alarm.STATE)
+alarm.boot_id = lambda: "boot-1"
+alarm.snapshot = lambda now: healthy(disk_free_gb=22.0)
+alarm.main()
+alarm.main()
+check("the disk alarm starts once before the restart", len(_sent) == 1, str(_sent))
+check("...and a copy of the state is kept on disk", alarm.KEEP.exists())
+_os.remove(alarm.STATE)  # the restart empties /run
+alarm.boot_id = lambda: "boot-2"
+alarm.main()
+alarm.main()
+check("after a restart, an alarm still on sends nothing new, at the first reading or the second", len(_sent) == 1,
+      str(_sent))
+alarm.snapshot = lambda now: healthy(disk_free_gb=40.0)
+alarm.main()
+check("...and its clear still goes, once", len(_sent) == 2 and "back to normal" in _sent[1], str(_sent))
+_sent.clear()
+alarm.snapshot = lambda now: healthy(disk_free_gb=22.0)
+alarm.main()
+alarm.main()
+_old = alarm.json.loads(alarm.KEEP.read_text())
+_old["kept_at"] = _old["kept_at"] - alarm.KEEP_MAX_S - 60
+alarm.KEEP.write_text(alarm.json.dumps(_old))
+_os.remove(alarm.STATE)
+alarm.boot_id = lambda: "boot-3"
+alarm.main()
+alarm.main()
+check("a copy older than its limit is ignored: the alarm starts again", len(_sent) == 2, str(_sent))
+_sent.clear()
+_os.remove(alarm.STATE)
+alarm.main()
+alarm.main()
+check("in the same boot, an emptied /run starts fresh (the copy isn't read)", len(_sent) == 1, str(_sent))
+_restored = alarm.load_state(T0, "boot-x", run_text=None, kept_text="not json")
+check("an unreadable copy starts fresh", _restored == {}, str(_restored))
+alarm.KEEP = _keep_dir / "no-such-folder" / "x" / "alarm.json"
+_keep_dir.chmod(0o500)
+try:
+    check("a copy that can't be written changes nothing else", alarm.keep_copy({"alarms": {}}, T0, "boot-x") is not None)
+finally:
+    _keep_dir.chmod(0o700)
+alarm.KEEP = _keep_dir / "alarm.json"
 
 
 # With the mail Worker set up, an alarm goes there (free); when it fails,
@@ -468,6 +565,9 @@ _asked: list[str] = []
 alarm.read_journal = lambda unit: _asked.append(unit) or JOURNAL
 _job = "permtracker-cron@ingest-health.service"
 _JKEY = "unit:permtracker-cron@ingest-health"
+_clock = [T0]
+_real_time = alarm.time
+alarm.time = type("_FakeTime", (), {"time": staticmethod(lambda: _clock[0])})
 alarm.snapshot = lambda now: healthy(failed_units=[_job], stopped_units=[],
                                      unit_info={_job: {"state": "failed", "type": "oneshot", "start": "111"}})
 alarm.main()
@@ -475,15 +575,44 @@ _saved = alarm.json.loads(alarm.STATE.read_text())
 check("a timed job's first failed run emails nothing", _mails == [] and _asked == [], str(_mails))
 check("...and is kept as a job-once event for the morning report",
       [(e["key"], e["route"]) for e in _saved.get("events", [])] == [(_JKEY, "alarm.job-once")], str(_saved.get("events")))
+# Dec 11 2026, 2:44 to 3:05 PM EST: DOL's site answered 503 for 20 minutes. Two jobs that run every 5 and 15 minutes
+# failed two runs in a row inside it and each pushed a start and a clear. A job pages once it has failed two runs in a
+# row AND has been failing for 30 minutes; a daily job's second failure is a day on, so it pages at once as before.
+_clock[0] = T0 + 600
 alarm.snapshot = lambda now: healthy(failed_units=[_job], stopped_units=[],
                                      unit_info={_job: {"state": "failed", "type": "oneshot", "start": "222"}})
 alarm.main()
-check("its second failed run in a row reads the journal and emails why",
+check("a second failed run ten minutes after the first emails nothing yet", _mails == [] and _asked == [],
+      str(_mails))
+_clock[0] = T0 + alarm.JOB_FAIL_MIN_S + 60
+alarm.main()
+check("its failing past 30 minutes reads the journal and emails why",
       _asked == [_job] and len(_mails) == 1 and "RUNS BROKEN: 1" in _mails[0][1], str((_asked, _mails[-1:])))
 _saved = alarm.json.loads(alarm.STATE.read_text())
 check("...as a job-twice event, the first one over",
       [(e["route"], "over" in e) for e in _saved["events"]] == [("alarm.job-once", True), ("alarm.job-twice", False)],
       str(_saved["events"]))
+alarm.time = _real_time
+_runs = alarm.job_runs(None, {_job: {"state": "failed", "type": "oneshot", "start": "1"}}, T0)
+_runs = alarm.job_runs(_runs, {_job: {"state": "failed", "type": "oneshot", "start": "2"}}, T0 + 300)
+_runs = alarm.job_runs(_runs, {_job: {"state": "failed", "type": "oneshot", "start": "3"}}, T0 + 600)
+_ji = {_job: {"type": "oneshot"}}
+check("three failed runs of a 5-minute job in 10 minutes are still one failure's worth",
+      alarm.route_of(_JKEY, _ji, _runs, T0 + 600) == "alarm.job-once" and alarm.push_level(_JKEY, _ji, _runs, T0 + 600) is None,
+      str(_runs))
+check("...and the streak keeps the time of its first failed run", _runs[_job].get("first") == T0, str(_runs))
+check("...until it has failed for 30 minutes",
+      alarm.route_of(_JKEY, _ji, _runs, T0 + alarm.JOB_FAIL_MIN_S) == "alarm.job-twice"
+      and alarm.push_level(_JKEY, _ji, _runs, T0 + alarm.JOB_FAIL_MIN_S) == "high")
+_daily = alarm.job_runs(None, {_job: {"state": "failed", "type": "oneshot", "start": "1"}}, T0)
+_daily = alarm.job_runs(_daily, {_job: {"state": "failed", "type": "oneshot", "start": "2"}}, T0 + 86_400)
+check("a daily job's second failure in a row pages at once", alarm.route_of(_JKEY, _ji, _daily, T0 + 86_400) == "alarm.job-twice")
+_fine = alarm.job_runs(_runs, {_job: {"state": "inactive", "result": "success", "type": "oneshot", "start": "4"}}, T0 + 900)
+_fresh = alarm.job_runs(_fine, {_job: {"state": "failed", "type": "oneshot", "start": "5"}}, T0 + 1200)
+check("a run that passes starts the clock again", _fresh[_job]["first"] == T0 + 1200, str(_fresh))
+_legacy = {_job: {"start": "2", "fails": 2}}
+check("a streak recorded before this rule (no first time) keeps the old two-in-a-row rule",
+      alarm.route_of(_JKEY, _ji, _legacy, T0) == "alarm.job-twice")
 
 # Every kind the alarm can raise is in the list, so none goes by the "unlisted, so loud" fallback.
 _info = {"a.service": {"type": "oneshot"}, "b.service": {"type": "notify"}}
