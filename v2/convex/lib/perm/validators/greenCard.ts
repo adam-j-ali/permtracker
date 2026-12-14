@@ -133,6 +133,30 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-GC-15', 'consular_admin_processing_date', input.consular_admin_processing_date, input.consular_interview_date, '221(g) administrative processing cannot begin before the interview');
   notBefore('V-GC-16', 'visa_issued_date', input.visa_issued_date, latest(input.consular_interview_date, input.consular_admin_processing_date), 'The visa cannot be issued before the interview or before administrative processing began');
   notBefore('V-GC-17', 'us_entry_date', input.us_entry_date, input.visa_issued_date, 'The entry to the US cannot be before the visa was issued');
+  // The whole chain, not only each step's neighbour: with a step left blank, a later date still can't come before an
+  // earlier one (Dec 13 2026: a DS-260 dated before NVC made the case saved while the fees date was blank). Only a date
+  // no rule above already flagged.
+  const consular: readonly (readonly [keyof GreenCardValidationInput, string])[] = [
+    ['nvc_received_date', 'NVC made the case'],
+    ['nvc_welcome_letter_date', 'the NVC welcome letter'],
+    ['nvc_fees_paid_date', 'the NVC fees were paid'],
+    ['ds260_submitted_date', 'the DS-260 was submitted'],
+    ['nvc_documentarily_complete_date', 'the case was documentarily complete'],
+    ['consular_interview_letter_date', 'the interview letter'],
+    ['consular_interview_date', 'the consular interview'],
+    ['consular_admin_processing_date', 'administrative processing began'],
+    ['visa_issued_date', 'the visa was issued'],
+    ['us_entry_date', 'the entry to the US'],
+  ];
+  let before: { at: string; name: string } | null = null;
+  for (const [field, name] of consular) {
+    const at = day(input[field] as string | null | undefined);
+    if (!at) continue;
+    if (before && at < before.at && !errors.some((e) => e.field === field)) {
+      errors.push(error('V-GC-28', field, `This date cannot be before ${before.name} (${before.at})`));
+    }
+    if (!before || at > before.at) before = { at, name };
+  }
   // The two cards' ends: neither can come before the approval that issued it.
   // Each petition's own dates after its filing, the asylum steps in their order, and the card after the approval.
   notBefore('V-GC-22', 'i140_denial_date', input.i140_denial_date, input.i140_filing_date, 'I-140 denial date cannot be before its filing date');

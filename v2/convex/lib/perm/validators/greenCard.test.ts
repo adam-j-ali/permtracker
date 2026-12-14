@@ -109,3 +109,20 @@ describe("validateGreenCard", () => {
     expect(ruleIds(r)).toEqual(expect.arrayContaining(["V-GC-20", "V-GC-21"]));
   });
 });
+
+describe("the consular dates as one chain", () => {
+  it("refuses a DS-260 dated before NVC made the case, even with the fees date blank", () => {
+    const r = validateGreenCard({ nvc_received_date: "2026-03-10", ds260_submitted_date: "2026-03-01" });
+    expect(r.errors.some((e) => e.ruleId === "V-GC-28" && e.field === "ds260_submitted_date")).toBe(true);
+  });
+
+  it("flags a date only once when a step's own rule already did", () => {
+    const r = validateGreenCard({ nvc_fees_paid_date: "2026-03-10", ds260_submitted_date: "2026-03-01" });
+    expect(r.errors.filter((e) => e.field === "ds260_submitted_date")).toHaveLength(1);
+  });
+
+  it("lets a chain in order with steps left blank through", () => {
+    const r = validateGreenCard({ nvc_received_date: "2026-03-01", ds260_submitted_date: "2026-04-01", consular_interview_date: "2026-09-01", visa_issued_date: "2026-09-04" });
+    expect(r.errors.filter((e) => e.ruleId === "V-GC-28")).toEqual([]);
+  });
+});
