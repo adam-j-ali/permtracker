@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cutoffsFrom, inquiryAsks, inquirySentence, postedDecisionLine, stepInquiry, type InquiryAsk, type PostedCutoffs } from "../caseInquiry";
+import { cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry, type InquiryAsk, type PostedCutoffs } from "../caseInquiry";
 import { inquiryHref } from "@/hooks/useCaseInquiries";
 import type { UscisPosted } from "../uscisPosted";
 
@@ -285,37 +285,5 @@ describe("inquirySentence: the words each answer shows", () => {
 
   it("a failed read", () => {
     expect(words(ask, "unreadable")).toBe("USCIS's cutoff for asking about your I-485 couldn't be read just now.");
-  });
-});
-
-describe("postedDecisionLine: when USCIS's posted time puts a pending step's decision", () => {
-  const posting = (rows: { form: string; subtype: string; office: string; posted: number | null }[]) =>
-    ({ published: PUBLISHED, postings: [PUBLISHED], series: [], longestGapDays: 40, project: "", newest: rows.map((r) => ({ ...r, postedText: "", requestDate: null, label: "", officeLabel: "" })) }) as unknown as UscisPosted;
-
-  it("counts the posted months from the receipt day, as one month or a span across offices", () => {
-    const c = { ebCategory: "EB-2", i140ReceiptDate: "2026-09-01" };
-    expect(postedDecisionLine(c, posting([{ form: "I-140", subtype: "136A-E21", office: "SCD", posted: 6 }]), "2026-12-14")).toBe(
-      "USCIS's posted time puts a decision on your I-140 around March 2027, counted from its receipt date.",
-    );
-    const two = posting([
-      { form: "I-140", subtype: "136A-E21", office: "NSC", posted: 4 },
-      { form: "I-140", subtype: "136A-E21", office: "TSC", posted: 8 },
-    ]);
-    expect(postedDecisionLine(c, two, "2026-12-14")).toBe(
-      "USCIS's posted time puts a decision on your I-140 between January 2027 and May 2027, counted from its receipt date.",
-    );
-  });
-
-  it("says nothing once the posted time has passed, without a posting, or with no posted time for the category", () => {
-    const c = { ebCategory: "EB-2", i140ReceiptDate: "2025-01-01" };
-    const p = posting([{ form: "I-140", subtype: "136A-E21", office: "SCD", posted: 6 }]);
-    expect(postedDecisionLine(c, p, "2026-12-14")).toBeNull();
-    expect(postedDecisionLine({ ebCategory: "EB-2", i140ReceiptDate: "2026-09-01" }, null, "2026-12-14")).toBeNull();
-    expect(postedDecisionLine({ ebCategory: "EB-2", i140ReceiptDate: "2026-09-01" }, posting([{ form: "I-140", subtype: "136A-E21", office: "SCD", posted: null }]), "2026-12-14")).toBeNull();
-  });
-
-  it("never dates a decided step", () => {
-    const c = { ebCategory: "EB-2", i140ReceiptDate: "2026-09-01", i140ApprovalDate: "2026-11-01" };
-    expect(postedDecisionLine(c, posting([{ form: "I-140", subtype: "136A-E21", office: "SCD", posted: 6 }]), "2026-12-14")).toBeNull();
   });
 });

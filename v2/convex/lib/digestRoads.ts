@@ -10,7 +10,7 @@
  * (convex/lib/optRoad.ts). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
-import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, postedDecisionLine, stepInquiry } from "../../src/lib/caseInquiry";
+import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
 import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
@@ -89,12 +89,9 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
     const number = (c as { caseNumber?: unknown }).caseNumber;
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
-    // Until it can be asked about, when USCIS's posted time puts the pending step's decision.
-    const likely = ask ? null : postedDecisionLine(c as unknown as Record<string, unknown>, posted, today);
     const notes = [
       ...(OWN_ROAD_WEEK_LINES[String(c.caseBasis)]?.(c, today, day) ?? []),
       ...(ask ? [ask] : []),
-      ...(likely ? [likely] : []),
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),
     ];
     return {
