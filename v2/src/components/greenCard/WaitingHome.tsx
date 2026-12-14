@@ -74,12 +74,15 @@ export function WaitingHome(): ReactNode {
   ];
   return (
     <div className="space-y-12">
-      <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
-        {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
-      </header>{" "}
-      <RoadAsk cases={rows as never} />{" "}
-      <JourneyMap lanes={lanes} today={today} />{" "}
+      {/* The title sits with the map it heads, closer than the blocks after it. */}
+      <div className="space-y-6">
+        <header>
+          <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
+          {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
+        </header>{" "}
+        <RoadAsk cases={rows as never} />{" "}
+        <JourneyMap lanes={lanes} today={today} />
+      </div>{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}

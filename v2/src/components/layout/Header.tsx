@@ -9,7 +9,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { handleOperationError } from "@/lib/errors";
 import { CaretDownIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
 import { usePrivacyMask } from "@/components/security/PrivacyMask";
-import { PRIVACY_MASK_SHORTCUT } from "@/lib/privacyMask";
+import { PRIVACY_MASK_SHORTCUT, privacyMaskLabel } from "@/lib/privacyMask";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
@@ -45,6 +45,7 @@ function UserMenu({ userName }: UserMenuProps) {
   const { isNavigating: isNavigatingToSettings, navigateTo } = useNavigationLoading();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const privacy = usePrivacyMask();
+  const maskLabel = privacyMaskLabel(useOnboardingOptional()?.side ?? null);
 
   const isOnSettingsPage = pathname === "/settings";
 
@@ -121,7 +122,7 @@ function UserMenu({ userName }: UserMenuProps) {
           aria-keyshortcuts={PRIVACY_MASK_SHORTCUT}
           className="min-h-11 border-b border-border text-sm hover:bg-muted md:py-3"
         >
-          Blur client details
+          {maskLabel}
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuItem
@@ -324,7 +325,7 @@ export default function Header(): React.ReactElement {
                   className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft"
                 >
                   <EyeSlashIcon className="size-5" aria-hidden="true" />
-                  <span>Blur client details</span>{" "}
+                  <span>{privacyMaskLabel(side)}</span>{" "}
                   {privacy.on ? <span className="ml-auto text-sm font-semibold text-foreground">On</span> : null}
                 </button>
                 <button

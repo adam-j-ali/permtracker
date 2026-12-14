@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { CalendarBlankIcon, CalendarPlusIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { longDate } from "@convex/lib/months";
+import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import { caseRoadView, roadWindowWords } from "@/lib/caseRoadView";
+import { longDate, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { myTimeline, type MyTimeline as MyTimelineData, type TimelineEvent } from "@/lib/myCase/timeline";
 import { dayCount } from "@/lib/myCase/roadGlance";
@@ -47,6 +49,10 @@ export function MyCalendar({
   timeline?: MyTimelineData;
 }): ReactNode {
   const { events } = timeline ?? myTimeline(caseData, today);
+  // When the step the road is on is likely decided: the case page's own estimate, the timeline's hatched window.
+  const window = useRoadWindow(caseData, !timeline);
+  const windowStep = window ? (caseRoadView(caseData as never).find((s) => s.id === window.step)?.name ?? null) : null;
+  const likely = window && windowStep && window.to >= today ? { ...window, stepName: windowStep } : null;
   const ahead = events.filter((e) => e.ahead);
   // The green card road's deadlines (an RFE's answer, the I-140's filing, a denied PERM's review), the home's "To do
   // now" rule: the dates that matter most come first.
@@ -71,8 +77,24 @@ export function MyCalendar({
         <h2 id="coming-up" className="font-heading text-2xl font-bold">
           Coming up
         </h2>{" "}
-        {ahead.length > 0 || due.length > 0 ? (
+        {ahead.length > 0 || due.length > 0 || likely ? (
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            {likely ? (
+              // An estimate, said as one: a window, hatched like the timeline's, never a day on the calendar.
+              <li className={due.length === 0 ? "object object-mine p-5" : "bg-tint p-5"} data-likely-window>
+                <p className="font-mono text-sm font-bold text-muted-foreground">{likely.source === "posted" ? "USCIS's posted time" : "Our estimate"}</p>{" "}
+                <p className="mt-1 font-heading text-2xl font-bold leading-tight">
+                  <KeepWhole>{roadWindowWords(likely, (d) => shortDate(d) ?? d)}</KeepWhole>
+                </p>{" "}
+                <p className="mt-1 text-base font-semibold">
+                  <KeepWhole>{`${likely.stepName}: likely decided`}</KeepWhole>
+                </p>{" "}
+                <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                  <span aria-hidden="true" className="bg-hatch inline-block h-3 w-8 border-2 border-input text-input" />
+                  {likely.source === "posted" ? "USCIS's posted time for a decision, not a set day" : "An estimate, not a set day"}
+                </p>
+              </li>
+            ) : null}
             {due.map((d) => (
               <li key={`${d.what}-${d.due}`} className="object object-todo p-5">
                 <p className="font-mono text-sm font-bold text-muted-foreground">{`Due in ${dayCount(daysBetween(today, d.due))}`}</p>{" "}
@@ -92,7 +114,7 @@ export function MyCalendar({
               </li>
             ))}
             {ahead.map((e, i) => (
-              <li key={`${e.step}-${e.label}-${e.date}`} className={i === 0 && due.length === 0 ? "object object-mine p-5" : "bg-tint p-5"}>
+              <li key={`${e.step}-${e.label}-${e.date}`} className={i === 0 && due.length === 0 && !likely ? "object object-mine p-5" : "bg-tint p-5"}>
                 <p className="font-mono text-sm font-bold text-muted-foreground">{`In ${dayCount(daysBetween(today, e.date))}`}</p>{" "}
                 <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(e.date)}</p>{" "}
                 <p className="mt-1 text-base font-semibold">
@@ -105,7 +127,8 @@ export function MyCalendar({
               </li>
             ))}
           </ul>
-        ) : (
+        ) : null}{" "}
+        {ahead.length > 0 || due.length > 0 ? null : (
           <p className="mt-4 bg-tint p-5 text-base">
             <KeepWhole>
               {timeline

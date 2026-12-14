@@ -28,6 +28,14 @@ export const MASKED_TAB_TITLE = "PERM Tracker";
  */
 export const MASKED_TITLE_ATTRIBUTE = "data-private-title";
 
+/**
+ * The mask's one name, wherever it's offered (Settings, the account menu, the phone menu): a case manager blurs their
+ * clients' details; someone waiting on their own green card has no clients, and blurs their own.
+ */
+export function privacyMaskLabel(side: "waiting" | "managing" | null): string {
+  return side === "waiting" ? "Blur your case details" : "Blur client details";
+}
+
 /** The shortcut, as a screen reader names it (`aria-keyshortcuts`) and as the page prints it. */
 export const PRIVACY_MASK_SHORTCUT = "Alt+Shift+P";
 export const PRIVACY_MASK_SHORTCUT_MAC = "Option+Shift+P";
