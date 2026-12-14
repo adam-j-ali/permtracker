@@ -65,6 +65,7 @@ import { CaseListEmptyState } from "@/components/cases/CaseListEmptyState";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { CasesLoadingSkeleton, NewUserEmptyState } from "./components";
 import { sortCases } from "@convex/lib/caseListHelpers";
 import { compareByCustomOrder, orderLookup } from "@/lib/cases/customOrder";
@@ -185,6 +186,8 @@ function CaseManagerCases() {
 
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedCaseIds, setSelectedCaseIds] = useState<Set<string>>(new Set());
+  // On a phone, Select is an item of the Import / export menu (the header's button is hidden below md).
+  const isPhone = useIsMobile();
 
   // ============================================================================
   // IMPORT MODAL STATE
@@ -1000,11 +1003,12 @@ function CaseManagerCases() {
           </div>
           <ViewToggle view={viewMode} onChange={handleViewModeChange} />
         </div>
-        {/* Phone: the primary action first and full width, the two tools under it. */}
+        {/* Phone: the primary action first, the import and export menu beside it on one row, and Select inside that
+            menu, so the first case sits a row higher. A wider screen keeps Select as its own button. */}
         <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0 md:flex md:flex-wrap md:items-center">
           <Button
             variant="outline"
-            className="h-11"
+            className="h-11 max-md:hidden"
             aria-pressed={selectionMode}
             onClick={handleToggleSelectionMode}
             aria-label={selectionMode ? "Exit selection mode" : "Enter selection mode"}
@@ -1014,13 +1018,22 @@ function CaseManagerCases() {
           </Button>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-11" loading={exportLoading} loadingText="Exporting...">
+              <Button variant="outline" className="h-11 max-md:h-12" loading={exportLoading} loadingText="Exporting...">
                 <ArrowsDownUpIcon className="max-sm:hidden" aria-hidden="true" />
                 Import / export
                 <CaretDownIcon aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
+              {isPhone ? (
+                <>
+                  <DropdownMenuItem onSelect={handleToggleSelectionMode} className="min-h-11 gap-2">
+                    <CheckSquareIcon className="size-4" aria-hidden="true" />
+                    {selectionMode ? "Done selecting" : "Select cases"}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              ) : null}
               <DropdownMenuItem onSelect={() => setByNumberOpen(true)} className="min-h-11 gap-2">
                 <ListNumbersIcon className="size-4" aria-hidden="true" />
                 Add cases by number
@@ -1055,7 +1068,7 @@ function CaseManagerCases() {
           </DropdownMenu>
           <Button
             size="lg"
-            className="order-first col-span-2 md:order-none md:col-span-1"
+            className="order-first md:order-none"
             onClick={handleAddCase}
             loading={isAddingCase}
             loadingText="Adding..."
