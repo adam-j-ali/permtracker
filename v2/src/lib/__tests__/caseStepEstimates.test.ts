@@ -124,7 +124,9 @@ describe("bestWindow: the best figure with enough people dates a pending I-485",
 
   it("takes the office's own reports first, then everyone's, then USCIS's posted time", () => {
     expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150) }), pending)).toMatchObject({ basis: "office", from: "2026-08-30", to: "2026-10-29" });
-    expect(bestWindow("i485", figures({ i485: step(5, 113, 90, 150) }), pending)?.basis).toBe("reported");
+    // Five people at the office: too few alone, so weighted with everyone's; two: everyone's alone.
+    expect(bestWindow("i485", figures({ i485: step(5, 113, 90, 150) }), pending)?.note).toMatch(/weighted with everyone's/);
+    expect(bestWindow("i485", figures({ i485: step(2, 113, 90, 150) }), pending)?.basis).toBe("reported");
     expect(bestWindow("i485", figures(null, 10), pending)?.basis).toBe("posted");
   });
 
@@ -193,5 +195,22 @@ describe("bestWindow: a request for evidence switches the step to the people who
   it("ignores an RFE from before the step was filed", () => {
     const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ receivedDate: "2025-12-01", responseSubmittedDate: "2026-01-01" }] }, "2026-12-01");
     expect(w?.basis).not.toBe("rfe");
+  });
+});
+
+describe("bestWindow: a field office with too few people to stand alone is weighted with everyone's", () => {
+  const office = (n: number) => ({ code: "TAM", name: "Tampa", i485: { median: 100, p25: 80, p75: 120, n, windowDays: 365 }, interview: null });
+  const c = { i485FilingDate: "2026-01-01" };
+
+  it("moves part of the way toward the office: 4 people weigh 4 against everyone's 8", () => {
+    // Everyone's: p25 360, p75 470 (FIGURES). Weight 4/12: 80*1/3 + 360*2/3 = 266.7; 120/3 + 470*2/3 = 353.3.
+    const w = bestWindow("i485", { ...FIGURES, office: office(4) }, c, "2026-06-01");
+    expect(w).toMatchObject({ basis: "office", from: "2026-09-25", to: "2026-12-20" });
+    expect(w?.note).toMatch(/^4 people's reported cases at Tampa, weighted with everyone's/);
+  });
+
+  it("takes the office alone from 8 people, and ignores it under 3", () => {
+    expect(bestWindow("i485", { ...FIGURES, office: office(8) }, c, "2026-06-01")?.note).toMatch(/^The middle half of 8 people's reported cases at Tampa/);
+    expect(bestWindow("i485", { ...FIGURES, office: office(2) }, c, "2026-06-01")?.basis).toBe("reported");
   });
 });

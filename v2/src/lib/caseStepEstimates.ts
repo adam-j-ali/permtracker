@@ -295,11 +295,33 @@ export function bestWindow(
     }
     const fromFiling = reportedSpan(office.i485, filed, OFFICE_MIN_PEOPLE);
     if (fromFiling) return { ...fromFiling, basis: "office", note: `${people(office.i485!.n, ` at ${office.name}`)}, counted from your filing` };
+    // Too few at the office to stand alone: its figure weighted with everyone's by how many people stand behind it.
+    const blended = blendSpan(office.i485, figures.steps[step]?.community, filed);
+    if (blended) {
+      return { ...blended, basis: "office", note: `${formatInt(office.i485!.n)} people's reported cases at ${office.name}, weighted with everyone's, counted from your filing` };
+    }
   }
   const everyone = reportedSpan(figures.steps[step]?.community, reportedFrom, REPORTED_MIN_PEOPLE);
   if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from your I-485 filing` };
   const posted = officialWindow(step, figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
+}
+
+/** The fewest people a narrow group needs before it counts at all, blended or alone. */
+const BLEND_MIN_PEOPLE = 3;
+
+/**
+ * A narrow group with too few people to stand alone, blended with the wide one it belongs to (shrinkage: each figure
+ * weighted by the people behind it, the wide one counting as OFFICE_MIN_PEOPLE people), so five reports at a field
+ * office move the estimate part of the way toward that office and eight take it there. Null unless the narrow group
+ * has BLEND_MIN_PEOPLE to OFFICE_MIN_PEOPLE - 1 people and the wide one stands on its own.
+ */
+function blendSpan(narrow: ReportedStep | null | undefined, wide: ReportedStep | null | undefined, start: string): { from: string; to: string } | null {
+  if (!narrow || !wide || narrow.median === null || wide.median === null) return null;
+  if (narrow.n < BLEND_MIN_PEOPLE || narrow.n >= OFFICE_MIN_PEOPLE || wide.n < REPORTED_MIN_PEOPLE) return null;
+  const w = narrow.n / (narrow.n + OFFICE_MIN_PEOPLE);
+  const mix = (a: number | null, b: number | null) => w * (a ?? narrow.median!) + (1 - w) * (b ?? wide.median!);
+  return { from: plusDays(start, mix(narrow.p25, wide.p25)), to: plusDays(start, mix(narrow.p75, wide.p75)) };
 }
 
 /** The newest request for evidence received on or after the filing: its answer's day, if answered. Null without one. */
