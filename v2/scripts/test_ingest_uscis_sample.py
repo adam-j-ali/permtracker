@@ -658,9 +658,8 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             check(status == "ok" and "busy" in (note or ""), f"recorded ok, naming why it stopped: {status} {note}")
             check(sent == [] and db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is None,
                   f"nothing written and no step times from a stopped load: {sent}")
-            check(not os.path.exists(os.path.join(folder, m.LOADED, "sample-history.csv")) or
-                  open(os.path.join(folder, m.LOADED, "sample-history.csv")).read().count("WAC559") == 0,
-                  "a stopped load isn't marked loaded")
+            kept = m.kept_copy(folder, "sample-history.csv")
+            check(kept is None or m.open_csv(kept).read().count("WAC559") == 0, "a stopped load isn't marked loaded")
 
             # Its time budget spent: the same clean stop, then a later run finishes what's left.
             m.write_probe = lambda db_: 0.01
@@ -671,8 +670,9 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             m.HISTORY_BUDGET_S = budget
             check(m.load_history(folder) == 0 and int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 4,
                   "the next run resumes and writes d")
-            loaded = os.path.join(folder, m.LOADED, "sample-history.csv")
-            check(os.path.exists(loaded) and not os.path.exists(loaded + ".prev"), "a whole load leaves its file as the last load's")
+            loaded = os.path.join(folder, m.LOADED, "sample-history.csv.gz")
+            check(os.path.exists(loaded) and not os.path.exists(loaded + ".prev") and m.is_packed(loaded),
+                  "a whole load leaves its file as the last load's, compressed")
 
             # The day's load after a whole one diffs against that file, a local read, never the whole table.
             table = m.table_history
@@ -859,7 +859,9 @@ def test_a_stopped_cases_load_resumes_where_it_stopped():
             m.time = real_time
             new_days = int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'"))
             check(0 < new_days < 1200, f"some of the night's writes are in, not all: {new_days}")
-            base = open(os.path.join(folder, "loaded", "sample-cases.csv")).read().splitlines()[1:]
+            check(not os.path.exists(os.path.join(folder, "loaded", "sample-cases.csv")),
+                  "the stopped load's file for the next one is the compressed one alone")
+            base = m.open_csv(os.path.join(folder, "loaded", "sample-cases.csv.gz")).read().splitlines()[1:]
             table = {str(r[0]): str(r[1]) for r in ldb_rows(db, "SELECT receipt, checked_on FROM uscis_sample_cases")}
             differ = [b.split(",")[0] for b in base if table[b.split(",")[0]] != b.split(",")[4]]
             check(len(base) == 1200 and len(differ) <= 1,
@@ -891,6 +893,100 @@ def test_a_stopped_cases_load_resumes_where_it_stopped():
             _ = real_run
         finally:
             lib_db.Database, m.time = was, real_time
+
+
+def test_the_last_load_is_kept_compressed():
+    """The last whole load's copy, which the next load diffs against, is kept compressed (Dec 14 2026: the plain copies
+    of the cases and history files held 5.2 GB of the server's disk beside the inbox's own two). An older loader's plain
+    copy is still read and then replaced; the inbox's own files are never removed; a copy that doesn't read back as its
+    file never replaces the last one."""
+    import gzip
+    import json
+    import lib_db
+    import ingest_uscis_sample as m
+    row = lambda i, st="Case Was Received": f"IOE00000{i:05d},I-765,waiting,{st},2026-11-25,2026-11-20,2026-10,daily\n"  # noqa: E731
+    with tempfile.TemporaryDirectory() as folder:
+        cases, kept = os.path.join(folder, "sample-cases.csv"), os.path.join(folder, m.LOADED, "sample-cases.csv.gz")
+        plain = os.path.join(folder, m.LOADED, "sample-cases.csv")
+
+        def night(as_of: str, rows: str) -> None:
+            with open(cases, "w") as f:
+                f.write(HEAD + rows)
+            with open(os.path.join(folder, "sample-figures.json"), "w") as f:
+                json.dump({"as_of": as_of, "cases": 50, "by_month": {}, "by_block": {"IOE00000": {}}}, f)
+
+        db = _shim_db()
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        note = lambda: db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py' ORDER BY id DESC LIMIT 1")  # noqa: E731
+        try:
+            night("2026-11-25", "".join(row(i) for i in range(50)))
+            check(m.load(folder, dry_run=False) == 0, "the first night loads")
+            check(os.path.exists(kept) and m.is_packed(kept) and not os.path.exists(plain),
+                  "the loaded copy is kept compressed, no plain copy beside it")
+            check(gzip.open(kept, "rb").read() == open(cases, "rb").read() and os.path.exists(cases),
+                  "it reads back as the file loaded, and the inbox's file stays")
+
+            # An older loader's plain copy: read as the last load, then replaced by the compressed one.
+            with gzip.open(kept, "rb") as src, open(plain, "wb") as out:
+                out.write(src.read())
+            os.remove(kept)
+            night("2026-11-26", "".join(row(i, "Case Was Approved" if i == 7 else "Case Was Received") for i in range(50)))
+            check(m.load(folder, dry_run=False) == 0 and ", 1 written, 0 deleted, 1 moves" in (note() or ""),
+                  f"an older plain copy is diffed against, so only the change is written: {note()}")
+            check(os.path.exists(kept) and not os.path.exists(plain), "and the compressed copy replaces it")
+
+            # The next night diffs against the compressed copy.
+            night("2026-11-27", "".join(row(i, "Case Was Approved" if i in (7, 8) else "Case Was Received") for i in range(50)))
+            check(m.load(folder, dry_run=False) == 0 and ", 1 written, 0 deleted, 1 moves" in (note() or ""),
+                  f"the compressed copy is diffed against: {note()}")
+            moves = int(db.scalar("SELECT count(*) FROM uscis_sample_events"))
+            check(moves == 2, f"each move recorded once over the three nights: {moves}")
+
+            # A copy that doesn't read back never replaces the last one.
+            before = open(kept, "rb").read()
+            real_open = m.gzip.open
+
+            def bad_open(path, mode="rb", **kw):
+                if str(path).endswith(".tmp") and "r" in mode:
+                    import io
+                    return io.BytesIO(b"not the file")
+                return real_open(path, mode, **kw)
+
+            m.gzip.open = bad_open
+            try:
+                m.keep_loaded(cases, folder, "sample-cases.csv")
+                check(False, "a copy that doesn't read back is refused")
+            except OSError:
+                check(True, "a copy that doesn't read back is refused")
+            finally:
+                m.gzip.open = real_open
+            check(open(kept, "rb").read() == before and not os.path.exists(kept + ".tmp"),
+                  "the last copy stays and no part-written copy is left")
+        finally:
+            lib_db.Database = was
+
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "sample-history.csv")
+        with open(path, "w") as f:
+            f.write(HHEAD + "\n".join((a, c)) + "\n")
+        os.makedirs(os.path.join(folder, m.LOADED))
+        hkept = m.keep_loaded(path, folder, "sample-history.csv")
+        check(m.same_as_kept(path, hkept), "the history file compares equal to its compressed copy")
+        with open(path, "a") as f:
+            f.write("LIN5590000001,I-765,Case Was Approved,approved,,2026-12-24,2026-12-24,\n")
+        check(not m.same_as_kept(path, hkept), "and a changed file doesn't")
+        with open(path, "w") as f:
+            f.write(HHEAD + "\n".join((a, c)) + "\n" + "x")
+        check(not m.same_as_kept(path, hkept), "nor one a byte longer")
+        hplain = os.path.join(folder, m.LOADED, "sample-history.csv")
+        with open(hplain, "w") as f:
+            f.write(HHEAD + "\n".join((a, c)) + "\n")
+        os.remove(hkept)
+        check(m.kept_copy(folder, "sample-history.csv") == hplain and len(list(m.iter_history(hplain))) == 2,
+              "an older plain copy is still found and read")
 
 
 def test_a_history_file_already_loaded_is_skipped_at_once():
@@ -1192,7 +1288,8 @@ def main() -> int:
     for fn in (test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
-               test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent):
+               test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent,
+               test_the_last_load_is_kept_compressed):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

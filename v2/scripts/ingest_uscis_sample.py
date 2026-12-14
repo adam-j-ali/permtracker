@@ -16,7 +16,7 @@ this server and copied into <dir>:
   status was first seen;
 - sample-figures.json: the estimated shares by receipt month and by block, each with its margin, and the day it's for.
 
-Each load writes only what changed since the last one (the last loaded file is kept beside the new one): a changed row
+Each load writes only what changed since the last one (the last loaded file is kept compressed in loaded/): a changed row
 is upserted into uscis_sample_cases, a number gone from the file deleted, and a status that changed recorded in
 uscis_sample_events (a first sighting isn't a move), with the days the old status was first and last seen. Each block's
 I-485s filed with an I-485J go to 'uscis_sample_eb_split' (scripts/lib_eb_split.py). The figures go to perm_docs 'uscis_sample_months' and
@@ -32,10 +32,11 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import gzip
+import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 import time
 from itertools import islice
@@ -77,6 +78,84 @@ REDATE_BUDGET_S = 5 * 60
 
 class SampleError(ValueError):
     """A file the loader refuses; the last good load stays."""
+
+
+# The last whole load's copy of each file, which the next load diffs against, is kept compressed in the loaded folder
+# (Dec 14 2026: the plain copies of the cases and history files held 5.2 GB of the server's disk beside the inbox's own
+# two, and the disk alarm kept firing). Level 6, measured on 256 MiB of the real cases file on the server that day:
+# 5.8% of the size at 77 MB/s, where level 9 kept 5.1% at 30 MB/s and level 1 8.5% at 208 MB/s.
+KEPT_LEVEL = 6
+GZIP_MAGIC = b"\x1f\x8b"
+
+
+def is_packed(path: str) -> bool:
+    """Whether a file is gzip-compressed, told by its first two bytes, so a copy set aside under another name (.prev)
+    reads the same as the kept one."""
+    with open(path, "rb") as f:
+        return f.read(2) == GZIP_MAGIC
+
+
+def open_csv(path: str):
+    """A sample file opened to read as text, through gzip when it's compressed."""
+    if is_packed(path):
+        return gzip.open(path, "rt", newline="", encoding="utf-8")
+    return open(path, newline="", encoding="utf-8")
+
+
+def kept_copy(folder: str, name: str) -> str | None:
+    """The last whole load's copy of `name`: the compressed one, else a plain one an earlier loader kept, else None."""
+    base = os.path.join(folder, LOADED, name)
+    for path in (base + ".gz", base):
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def _read_full(f, size: int) -> bytes:
+    parts, got = [], 0
+    while got < size:
+        part = f.read(size - got)
+        if not part:
+            break
+        parts.append(part)
+        got += len(part)
+    return b"".join(parts)
+
+
+def keep_loaded(src: str, folder: str, name: str) -> str:
+    """Keep the file a whole load just loaded as the next load's copy, compressed (loaded/<name>.gz) and read back
+    against the source before it replaces the last one; a plain copy an earlier loader kept goes. The source itself, the
+    inbox's file, is left as it is. The kept path."""
+    os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
+    kept = os.path.join(folder, LOADED, name + ".gz")
+    tmp = kept + ".tmp"
+    want, got = hashlib.sha256(), hashlib.sha256()
+    with open(src, "rb") as f, gzip.open(tmp, "wb", compresslevel=KEPT_LEVEL) as out:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            want.update(block)
+            out.write(block)
+    with gzip.open(tmp, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            got.update(block)
+    if got.digest() != want.digest():
+        os.remove(tmp)
+        raise OSError(f"the compressed copy of {name} doesn't read back as the file it came from; the last copy stays")
+    os.replace(tmp, kept)
+    plain = os.path.join(folder, LOADED, name)
+    if os.path.exists(plain):
+        os.remove(plain)
+    return kept
+
+
+def same_as_kept(path: str, kept: str, block: int = 1 << 20) -> bool:
+    """Whether a file is byte for byte the kept copy (compressed or plain), read side by side to the first difference."""
+    with open(path, "rb") as a, (gzip.open(kept, "rb") if is_packed(kept) else open(kept, "rb")) as b:
+        while True:
+            x, y = _read_full(a, block), _read_full(b, block)
+            if x != y:
+                return False
+            if not x:
+                return True
 
 
 # The service centers' letters; a paper number from any other letters has no block (convex/lib/receiptBlocks.ts).
@@ -202,7 +281,7 @@ class Case(tuple):
 def read_cases(path: str) -> dict[str, Case]:
     """Every case in the file, keyed by receipt, each field but the receipt one shared string (sys.intern): a
     status, a form or a day repeats across hundreds of thousands of rows."""
-    with open(path, newline="", encoding="utf-8") as f:
+    with open_csv(path) as f:
         reader = csv.reader(f)
         head = tuple(next(reader, ()))
         if head != CASE_FIELDS:
@@ -227,7 +306,7 @@ def read_cases(path: str) -> dict[str, Case]:
 def iter_cases(path: str):
     """Each case in the file as (receipt, Case), checked as read_cases checks it, and in receipt order: the checker writes
     the file sorted, which lets two nights' files be compared as streams (merge_diff)."""
-    with open(path, newline="", encoding="utf-8") as f:
+    with open_csv(path) as f:
         reader = csv.reader(f)
         head = tuple(next(reader, ()))
         if head != CASE_FIELDS:
@@ -315,16 +394,23 @@ CASES_BUDGET_S = 40 * 60
 CASES_PAUSE_S = 0.02
 
 
-def rebase_cases(base_path: str, new_path: str, upto: str, moved: set | None = None) -> int:
+def rebase_cases(base_path: str | None, new_path: str, upto: str, moved: set | None = None,
+                 out_path: str | None = None) -> int:
     """The next load's file after a stop at `upto`: the new file's cases before it, the old file's from it on (it may be
     written in part; an upsert and an event written twice change nothing), except the cases the first pass wrote
     (`moved`: new, gone or a changed status), which are the new file's wherever they fall (a gone one is left out). Both
-    files are in receipt order, so the result is too. The number of cases it holds."""
+    files are in receipt order, so the result is too. Written to `out_path` (compressed when it ends .gz; the base file
+    itself when none), and a base file of another name then goes. The number of cases it holds."""
     import heapq
     moved = moved or set()
-    tmp = base_path + ".tmp"
+    out_path = out_path or base_path
+    if out_path is None:
+        raise ValueError("rebase_cases needs a file to write")
+    tmp = out_path + ".tmp"
     n = 0
-    with open(tmp, "w", newline="", encoding="utf-8") as f:
+    packed = out_path.endswith(".gz")
+    with (gzip.open(tmp, "wt", newline="", encoding="utf-8", compresslevel=KEPT_LEVEL) if packed
+          else open(tmp, "w", newline="", encoding="utf-8")) as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(CASE_FIELDS)
         rows = iter_cases(new_path)
@@ -346,7 +432,7 @@ def rebase_cases(base_path: str, new_path: str, upto: str, moved: set | None = N
                     yield receipt, row
 
         def base_kept():
-            if os.path.exists(base_path):
+            if base_path and os.path.exists(base_path):
                 for receipt, row in iter_cases(base_path):
                     if receipt >= upto and receipt not in moved:
                         yield receipt, row
@@ -354,7 +440,9 @@ def rebase_cases(base_path: str, new_path: str, upto: str, moved: set | None = N
         for _, row in heapq.merge(new_moved(), base_kept(), key=lambda item: item[0]):
             w.writerow(row)
             n += 1
-    os.replace(tmp, base_path)
+    os.replace(tmp, out_path)
+    if base_path and base_path != out_path and os.path.exists(base_path):
+        os.remove(base_path)
     return n
 
 
@@ -662,8 +750,8 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
             write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
             record_run(db, SCRIPT, status="ok", rows_written=3, note=f"{figures['as_of']}: figures only", started_at=started)
         return 0
-    prev_path = os.path.join(folder, LOADED, "sample-cases.csv")
-    prev = CaseFile(prev_path) if os.path.exists(prev_path) and last else None
+    prev_path = kept_copy(folder, "sample-cases.csv")
+    prev = CaseFile(prev_path) if prev_path and last else None
     if prev is not None:
         len(prev)  # the whole last file checked, in order, before anything is written
     changes = lambda part="all": merge_diff(prev.items() if prev is not None else iter(()), new.items(), part)  # noqa: E731
@@ -701,8 +789,12 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
         if stopped:
             # The figures go in (every page reads them); the table resumes the next night from where this one stopped.
             write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
-            kept = (rebase_cases(prev_path, cases_path, drawn[0] if drawn[0] is not None else "", moved)
-                    if drawn[0] is not None or moved else None)
+            if drawn[0] is not None or moved:
+                os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
+                kept = rebase_cases(prev_path, cases_path, drawn[0] if drawn[0] is not None else "", moved,
+                                    out_path=os.path.join(folder, LOADED, "sample-cases.csv.gz"))
+            else:
+                kept = None
             done = (f"{counts.get('put', 0):,} written, {counts.get('delete', 0):,} deleted, {counts.get('move', 0):,} "
                     f"moves")
             note = (f"{figures['as_of']}: stopped, {stopped}, after {done}; the next load resumes from there"
@@ -718,9 +810,7 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
         return 0
     write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
     write_doc(db, "uscis_sample_load", {"as_of": figures["as_of"], "cases": len(new), "loaded_at": int(time.time() * 1000)})
-    os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
-    shutil.copyfile(cases_path, prev_path + ".tmp")
-    os.replace(prev_path + ".tmp", prev_path)
+    keep_loaded(cases_path, folder, "sample-cases.csv")
     note = f"{figures['as_of']}: {len(new):,} cases, {upserts:,} written, {deletes:,} deleted, {events:,} moves"
     status = "failed" if day_failed else "ok"
     if day_note:  # counted after the first pass (a load with a file to diff against)
@@ -1007,7 +1097,7 @@ OFFICE = re.compile(r"^[A-Za-z .,'&()-]{0,80}$")
 
 def iter_history(path: str):
     """Each history row as ((receipt, first_seen, status), row), checked and in order; raises SampleError."""
-    with open(path, newline="", encoding="utf-8") as f:
+    with open_csv(path) as f:
         reader = csv.reader(f)
         head = tuple(next(reader, ()))
         if head != HISTORY_FIELDS:
@@ -1195,8 +1285,8 @@ def dry_run_history(folder: str) -> int:
     from lib_step_times import history_from_rows
 
     path = os.path.join(folder, "sample-history.csv")
-    path = path if os.path.exists(path) else os.path.join(folder, LOADED, "sample-history.csv")
-    if not os.path.exists(path):
+    path = path if os.path.exists(path) else kept_copy(folder, "sample-history.csv")
+    if not path:
         print("no sample-history.csv yet; nothing to count")
         return 0
     newest = {"day": ""}
@@ -1228,8 +1318,6 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
     the writes cleanly within the caller's own limit; HISTORY_BUDGET_S otherwise."""
-    import filecmp
-
     from lib_db import Database, read_doc, record_run, write_doc
     import lib_next_statuses
     import lib_premium_clock
@@ -1241,8 +1329,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         print("no sample-history.csv yet; nothing to do")
         return 0
     db = Database()
-    loaded_copy = os.path.join(folder, LOADED, "sample-history.csv")
-    if os.path.exists(loaded_copy) and filecmp.cmp(path, loaded_copy, shallow=False):
+    loaded_copy = kept_copy(folder, "sample-history.csv")
+    if loaded_copy and same_as_kept(path, loaded_copy):
         note = "the same file as the last whole load, already loaded; nothing to do"
         print(note)
         return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=0, note=note, started_at=started) else 1
@@ -1300,15 +1388,17 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
         print(f"refused: {exc}", file=sys.stderr)
         return 1
-    prev_path = os.path.join(folder, LOADED, "sample-history.csv")
-    held = prev_path + ".prev"
     db.script(HISTORY_DDL)
     # The day's load diffs against the last whole load's file, a local read. With none (the first load, or one that
     # stopped) it diffs against the table. The file is set aside while this load writes and replaced only once the load
     # is whole, so a load that stops leaves no file, and the next one reads the table rather than a file it outran.
-    if os.path.exists(held) and not os.path.exists(prev_path):
-        os.remove(held)
-    if os.path.exists(prev_path) and last:
+    for name in ("sample-history.csv.gz", "sample-history.csv"):
+        kept_path = os.path.join(folder, LOADED, name)
+        if os.path.exists(kept_path + ".prev") and not os.path.exists(kept_path):
+            os.remove(kept_path + ".prev")
+    prev_path = kept_copy(folder, "sample-history.csv")
+    held = prev_path + ".prev" if prev_path else None
+    if prev_path and held and last:
         os.replace(prev_path, held)
         prev = iter_history(held)
     else:
@@ -1332,10 +1422,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         return 0
     write_doc(db, "uscis_sample_steps", figs)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
-    os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
-    shutil.copyfile(path, prev_path + ".tmp")
-    os.replace(prev_path + ".tmp", prev_path)
-    if os.path.exists(held):
+    kept = keep_loaded(path, folder, "sample-history.csv")
+    if held and os.path.exists(held):
         os.remove(held)
     # The night unit's sign that the first history load has run (HISTORY_STARTED): unlike the copy above, which a
     # stopped load sets aside, it stays, so one stopped night never ends the nightly history loads.
@@ -1349,7 +1437,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     # The history brings each notice's own date: the last weeks' decisions take USCIS's day (small keyed writes).
     from lib_days import today_et
 
-    note += redate(db, prev_path, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
+    note += redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
     print(note)
     return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()),
                            note=note, started_at=started) else 1
@@ -1394,7 +1482,7 @@ def main() -> int:
     h.add_argument("--dry-run", action="store_true",
                    help="count what comes next after each status, per form, from the file; write nothing")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
-    r.add_argument("folder", help="the sample's folder (its loaded/sample-history.csv is read)")
+    r.add_argument("folder", help="the sample's folder (its loaded copy of sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
     args = ap.parse_args()
     if args.cmd == "redate":
@@ -1405,7 +1493,7 @@ def main() -> int:
         db = Database()
         ensure_events(db)
         fill_decided(db, args.since)
-        path = os.path.join(args.folder, LOADED, "sample-history.csv")
+        path = kept_copy(args.folder, "sample-history.csv") or os.path.join(args.folder, LOADED, "sample-history.csv.gz")
         print(f"since {args.since}" + redate(db, path, args.since, budget_s=40 * 60))
         return 0
     if args.cmd == "typed":
