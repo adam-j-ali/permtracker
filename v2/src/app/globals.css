@@ -568,6 +568,23 @@ html:has(.chapter-ground) {
     font-feature-settings: "zero";
   }
 
+  /* A label that turns bold when picked keeps one width: a hidden bold copy of it (its data-label) sets the width,
+     so picking never pushes the next option sideways. Hidden from sight and from screen readers alike. The visible
+     label goes in one child element, so it's one grid item. */
+  .steady-bold {
+    display: inline-grid;
+    justify-items: center;
+  }
+  .steady-bold::after {
+    content: attr(data-label);
+    font-weight: 700;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
+  }
+
   /* Skeleton placeholder: the card's own muted ground, with a slow band that
      sweeps across it while the content loads. The owner's call, Oct 6 2026:
      flat boxes read as a page that froze. It is a sweep, never a pulse:

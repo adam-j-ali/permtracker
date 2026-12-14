@@ -121,6 +121,35 @@ describe("a control that drops the browser's outline shows focus another way", (
   });
 });
 
+describe("a picked option sticks out without moving", () => {
+  const WEIGHT = /(?<=["'`\s])font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?=["'`\s])/g;
+  const weights = (s: string) => [...s.matchAll(WEIGHT)].map((m) => m[0]).sort();
+
+  it("gives a choice one weight picked or not, so the choices after it hold their places", async () => {
+    const { choiceVariants } = await import("@/components/ui/choice");
+    expect(weights(` ${choiceVariants({ on: true })} `)).toEqual(weights(` ${choiceVariants({ on: false })} `));
+  });
+
+  it("keeps one weight across a state switch in the rows that sit side by side", () => {
+    // Each row of options laid out in a line, and the ternary that styles its picked state.
+    const ROWS: [string, RegExp][] = [
+      ["components/search/FilterPanel.tsx", /on \? ("[^"]*") : ("[^"]*")/],
+      ["components/layout/SiteHeader.tsx", /current \? ("border-primary-text[^"]*") : ("[^"]*")/],
+    ];
+    for (const [rel, re] of ROWS) {
+      const m = re.exec(read(rel));
+      expect(m, rel).not.toBeNull();
+      expect(weights(m![1]!), rel).toEqual(weights(m![2]!));
+    }
+  });
+
+  it("reserves a bold label's width where the picked one does turn bold", () => {
+    const css = stripCssComments(read("app/globals.css"));
+    expect(css).toMatch(/\.steady-bold::after\s*\{[^}]*content:\s*attr\(data-label\);[^}]*font-weight:\s*700;[^}]*visibility:\s*hidden;/);
+    expect(read("components/tools/ViewToggle.tsx")).toMatch(/className="steady-bold" data-label=\{o\.label\}/);
+  });
+});
+
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
   // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
   const PENDING = new Set(["app/(authenticated)/layout.tsx"]);

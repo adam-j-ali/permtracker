@@ -284,7 +284,8 @@ export function FilterPanel({
                   onClick={() => set({ changedStart: start, changedEnd: null })}
                   className={cn(
                     "min-h-11 border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    on ? "border-foreground bg-primary font-semibold text-primary-foreground" : "border-border bg-card hover:border-foreground",
+                    // One weight in both states, so picking a window never nudges the ones after it.
+                    on ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground",
                   )}
                 >
                   {w.label}

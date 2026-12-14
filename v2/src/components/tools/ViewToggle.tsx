@@ -67,7 +67,10 @@ export function ViewToggle<T extends string>({
               active ? "bg-tint font-semibold text-foreground" : "bg-card text-soft hover:text-foreground",
             )}
           >
-            {keepWhole(o.label)}
+            {/* One grid item: keepWhole can return several pieces, and each would take a row of its own. */}
+            <span className="steady-bold" data-label={o.label}>
+              <span>{keepWhole(o.label)}</span>
+            </span>
             </button>
           </Fragment>
         );

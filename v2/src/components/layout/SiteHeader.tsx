@@ -82,7 +82,10 @@ function LinkPending({ kind }: { kind: "bar" | "button" | "row" }) {
   return <CircleNotchIcon aria-label="Loading" weight="bold" className={cn("ml-auto size-4 shrink-0", spin)} />;
 }
 
-/** A link in the bar: the current page (or one under it) marked by a green rule under it. */
+/**
+ * A link in the bar: the current page (or one under it) marked by a green rule under it, at the same weight as the
+ * rest, so the bar's links hold their places from page to page.
+ */
 function BarLink({ page, current }: { page: SitePage; current: boolean }) {
   return (
     <IntentLink
@@ -90,7 +93,7 @@ function BarLink({ page, current }: { page: SitePage; current: boolean }) {
       aria-current={current ? "page" : undefined}
       className={cn(
         "relative flex h-11 items-center whitespace-nowrap border-b-2 px-2 text-[15px] transition-colors",
-        current ? "border-primary-text font-semibold text-foreground" : "border-transparent text-soft hover:text-foreground",
+        current ? "border-primary-text text-foreground" : "border-transparent text-soft hover:text-foreground",
       )}
     >
       <span className={current ? undefined : "hover-underline"}>{page.name}</span>
