@@ -187,13 +187,6 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
   return asks;
 }
 
-/** The route an ask reads: its form, category and office, never its receipt date. */
-export function inquiryHref(ask: Pick<InquiryAsk, "form" | "category" | "office">): string {
-  const q = new URLSearchParams({ form: ask.form });
-  if (ask.category) q.set("category", ask.category);
-  if (ask.office) q.set("office", ask.office);
-  return `/api/uscis-inquiry?${q.toString()}`;
-}
 
 /**
  * The posting's date fields for one ask: USCIS's posting day, whether it posts the form at all, and each office's

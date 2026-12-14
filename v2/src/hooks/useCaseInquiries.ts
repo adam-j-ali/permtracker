@@ -2,12 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { inquiryAsks, inquiryHref, stepInquiry, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
+import { inquiryAsks, stepInquiry, type InquiryAsk, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { easternDay } from "@/lib/time";
 
 type Got = PostedCutoffs | "unreadable";
 
+
+/**
+ * The route an ask reads: its form, category and office, never its receipt date. Kept here, beside the one fetch that
+ * asks it, so a page that only borrows caseInquiry's types (an embed on another site) never names the checked route.
+ */
+export function inquiryHref(ask: Pick<InquiryAsk, "form" | "category" | "office">): string {
+  const q = new URLSearchParams({ form: ask.form });
+  if (ask.category) q.set("category", ask.category);
+  if (ask.office) q.set("office", ask.office);
+  return `/api/uscis-inquiry?${q.toString()}`;
+}
 /** An answer is the route's own shape, or the read counts as failed. */
 function isCutoffs(body: unknown): body is PostedCutoffs {
   const b = body as Partial<PostedCutoffs> | null;

@@ -157,7 +157,10 @@ def probe(routes: list[dict], framed: dict[str, set[pathlib.Path]], extension: s
         row.pop("callers")
 
     def stale(rows: list[dict]) -> None:
-        next(r for r in rows if r["nginx"] == "plan")["callers"].append("embed/visa-bulletin")
+        # A frame that really doesn't read the route, picked each run: a named one went stale when the visa bulletin
+        # frame took the place-in-line page, which does read /api/plan (Dec 13 2026).
+        row = next(r for r in rows if r["nginx"] == "plan")
+        row["callers"].append(next(f for f, files in sorted(framed.items()) if not reads(files, row)))
 
     def unexplained(rows: list[dict]) -> None:
         next(r for r in rows if r["nginx"] == "priority-date-cohorts").pop("hiddenIn")

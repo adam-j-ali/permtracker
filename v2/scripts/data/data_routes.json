@@ -109,8 +109,8 @@
       "nginx": "plan",
       "paths": ["/api/plan"],
       "challenge": false,
-      "callers": ["embed/green-card-timeline"],
-      "why": "The green card planner asks it, and the planner is a frame."
+      "callers": ["embed/green-card-timeline", "embed/i485-position", "embed/priority-date", "embed/visa-bulletin"],
+      "why": "The green card planner and the place-in-line page (its when-current range) ask it, and each is a frame."
     },
     { "nginx": "uscis-case-status", "paths": ["/api/uscis-case-status"], "challenge": true },
     { "nginx": "search", "paths": ["/api/search"], "challenge": true }
