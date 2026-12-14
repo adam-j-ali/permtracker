@@ -68,6 +68,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   today: string,
   posted: UscisPosted | null = null,
   news: readonly WeekNotice[] = [],
+  { ownH1b = true }: { ownH1b?: boolean } = {},
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
@@ -106,7 +107,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   });
   // The person's own H-1B, after their roads, on the step the home's H-1B lane shows (h1bSteps): an account whose only
   // case is its own H-1B gets this email rather than the case manager's summary.
-  const visa = live.find((c) => {
+  const visa = ownH1b && live.find((c) => {
     const v = c as unknown as Record<string, unknown>;
     return v.ownVisa === true && v.isSample !== true && !v.duplicateOf;
   });
@@ -127,8 +128,13 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
 /** A step's note that adds nothing beside its name. */
 const H1B_NOTES_SAYING_NOTHING: ReadonlySet<string> = new Set(["Ahead", "Its number starts it", "Filed"]);
 
-export function digestRoadsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoad[] {
-  return digestRoadRowsOf(cases, updated, today).map(({ caseNumber: _n, ...road }) => road);
+export function digestRoadsOf<T extends DigestRoadCase>(
+  cases: readonly T[],
+  updated: ReadonlySet<string>,
+  today: string,
+  opts: { ownH1b?: boolean } = {},
+): DigestRoad[] {
+  return digestRoadRowsOf(cases, updated, today, null, [], opts).map(({ caseNumber: _n, ...road }) => road);
 }
 
 /** The most employer moves one road's email lists. */

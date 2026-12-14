@@ -127,7 +127,8 @@ function mondayLine(prefs: DaySevenPrefs, words: string): string[] {
 
 /** The road version: the first road the person's pages show, its step, what happens on it, and what we watch. */
 function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string): DaySevenBody | null {
-  const [road] = digestRoadsOf(cases, new Set<string>(), today);
+  // Green card roads only: this note says what happens on the road's step, which an H-1B's steps don't carry.
+  const [road] = digestRoadsOf(cases, new Set<string>(), today, { ownH1b: false });
   if (!road) return null;
   const c = cases.find((x) => `/cases/${String(x._id)}` === road.href);
   if (!c) return null;
