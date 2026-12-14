@@ -424,7 +424,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
               <h2 className="font-heading text-2xl font-bold sm:text-3xl">
                 Your employer&rsquo;s first letter: small, and not in our estimates
               </h2>{" "}
-              <MoreText gist={"DOL works a month roughly A to Z, too loosely for any estimate here to use."} className="mt-2">
+              <MoreText gist={"Pooled over many months, names early in the alphabet come out a little sooner, but which letters go first changes from week to week, so no estimate here uses it."} className="mt-2">
                 <p className="max-w-3xl text-base leading-relaxed text-soft">
                   Across decided cases DOL tended to work a filing month roughly
                   alphabetically:{" "}
