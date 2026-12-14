@@ -228,6 +228,21 @@ crons.daily(
 );
 
 // ============================================================================
+// THE DAY-7 EMAIL
+// ============================================================================
+
+/**
+ * Daily: the one email each account gets on the Eastern day a week after it was made, written around its own case
+ * (convex/daySevenEmail.ts). 15:30 UTC is 10:30 AM EST (11:30 AM EDT), after the Monday summary's 15:00 start and
+ * before the 16:00 re-engagement pass.
+ */
+crons.daily(
+  "day-seven-email",
+  { hourUTC: 15, minuteUTC: 30 },
+  internal.daySevenEmail.runDaySevenCheck
+);
+
+// ============================================================================
 // DOL PROCESSING TIMES
 // ============================================================================
 

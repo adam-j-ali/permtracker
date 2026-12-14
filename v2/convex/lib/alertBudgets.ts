@@ -96,6 +96,11 @@ export const BUDGETS = {
    */
   uscisAlert: { key: "uscis_alert_global", limit: 60, label: "USCIS receipt alerts" },
   /**
+   * The day-7 email (convex/daySevenEmail.ts): once per account, on the day a week after it was made. A day's
+   * sign-ups, so the bound sits well above them; a spent pool leaves the rest of that day's accounts without it.
+   */
+  daySeven: { key: "day_seven_global", limit: 60, label: "Day-7 emails" },
+  /**
    * Sign-in and password-reset codes (convex/authMail.ts). Not list mail: these
    * are the emails whose absence locks someone out, so the pool sits above the
    * busiest measured day instead of inside the list ledger's remainder. See the
@@ -123,6 +128,7 @@ export const LIST_MAIL_POOLS = [
   "clientInvite",
   "uscisConfirm",
   "uscisAlert",
+  "daySeven",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];
 
 /**

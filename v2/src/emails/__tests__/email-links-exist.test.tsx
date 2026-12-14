@@ -45,6 +45,7 @@ import { CaseStatusChanged, type CaseStatusChangedProps } from "../CaseStatusCha
 import { ClientCaseInvite } from "../ClientCaseInvite";
 import { DailyReport } from "../DailyReport";
 import { DailyUpdate } from "../DailyUpdate";
+import { DaySevenCheckIn } from "../DaySevenCheckIn";
 import { DeadlineDigest } from "../DeadlineDigest";
 import { DigestConfirm } from "../DigestConfirm";
 import { EmailPreferencesLink } from "../EmailPreferencesLink";
@@ -232,6 +233,26 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
         stopUrl: oneClickUnsubscribeUrl(TOKEN, "alerts"),
       }),
   ],
+  ["DaySevenCheckIn.tsx", "preview", () => preview(DaySevenCheckIn)],
+  [
+    "DaySevenCheckIn.tsx",
+    "a case manager's cases",
+    () =>
+      DaySevenCheckIn({
+        content: {
+          side: "managing",
+          name: "Priya",
+          body: {
+            kind: "cases",
+            count: 2,
+            next: { what: "PWD expiration", caseName: "A. Person at Acme Corp", day: "Monday, January 4", href: `/cases/${caseId}` },
+            watch: [],
+          },
+        },
+      }),
+  ],
+  ["DaySevenCheckIn.tsx", "no case, waiting", () => DaySevenCheckIn({ content: { side: "waiting", name: "Sam", body: { kind: "none" } } })],
+  ["DaySevenCheckIn.tsx", "no case, managing", () => DaySevenCheckIn({ content: { side: "managing", name: "Sam", body: { kind: "none" } } })],
   ["DeadlineDigest.tsx", "preview", () => preview(DeadlineDigest)],
   ["DigestConfirm.tsx", "preview", () => preview(DigestConfirm)],
   ["EmailPreferencesLink.tsx", "a link", () => EmailPreferencesLink({ prefsUrl: actionUrl("/prefs", TOKEN) })],

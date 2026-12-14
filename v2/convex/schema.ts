@@ -318,6 +318,10 @@ export default defineSchema({
     reengagementNudgeSentAt: v.optional(v.number()),
     weeklyDigestSuppressedAt: v.optional(v.number()),
 
+    // The day-7 email (convex/daySevenEmail.ts): when it was claimed for this account. Set in the transaction that
+    // schedules the send, once, so no later run mails it twice.
+    daySevenEmailSentAt: v.optional(v.number()),
+
     // One-shot flag: welcome email + admin notification are fired on first
     // successful authenticated login (NOT on signup). This prevents signup-spam
     // from delivering emails via our verified sender reputation — unverified
