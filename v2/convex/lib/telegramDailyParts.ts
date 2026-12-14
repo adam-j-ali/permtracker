@@ -187,9 +187,9 @@ export const DAILY_NOW_UNREAD_REPLY = "The figures still couldn't be read. Try /
 export const DAILY_NOW_RETRY_REPLY = "The figures can't be read just now. I'll send them here as soon as they can be, within the hour.";
 
 /**
- * The waits between tries, in minutes. Every failed read on Dec 11 and Dec 12 2026 fell inside the site's automatic
- * Cloudflare defense window (about 40 minutes), so a few tries over the hour reach past one, and only the last
- * failure is recorded as an error: a passing window never raises an alarm.
+ * The waits between tries, in minutes, for /today and the evening send alike. Every failed read on Dec 11 to 13 2026
+ * fell inside the site's automatic Cloudflare defense window (about 40 minutes), so a few tries over the hour reach
+ * past one, and only the last failure is recorded as an error: a passing window never raises an alarm.
  */
 export const DAILY_NOW_RETRY_MINUTES: readonly number[] = [5, 10, 15, 15];
 

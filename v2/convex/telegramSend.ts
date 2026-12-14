@@ -775,11 +775,17 @@ export const sendDailyNow = internalAction({
   },
 });
 
-/** Each evening: the day's figures to every chat that asked with /daily, once a day, the parts each chose. */
+/**
+ * Each evening: the day's figures to every chat that asked with /daily, once a day, the parts each chose. A figures
+ * read that fails tries again over the hour (DAILY_NOW_RETRY_MINUTES, as /today does), and only the last failure is
+ * recorded: Dec 13 2026 the 7:40 PM read fell inside the site's automatic Cloudflare defense window and every chat
+ * went without its message. A try sends only to chats not yet sent today.
+ */
 export const sweepDaily = internalAction({
-  args: {},
+  // `attempt`: which try this is, when the first couldn't read the figures.
+  args: { attempt: v.optional(v.number()) },
   returns: sweepCounts,
-  handler: async (ctx): Promise<SweepCounts> => {
+  handler: async (ctx, a): Promise<SweepCounts> => {
     const out = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
     if (!TELEGRAM_ON || !TELEGRAM_DAILY_ON) return out;
     type DailyRow = { id: Id<"telegramDaily">; chatId: string; parts: string[]; lastSentDay: string | null; lastBulletin: string | null };
@@ -795,6 +801,12 @@ export const sweepDaily = internalAction({
     if (rows.length === 0) return out;
     const got = await dayParts(ctx);
     if (!got) {
+      const attempt = a.attempt ?? 0;
+      const wait = DAILY_NOW_RETRY_MINUTES[attempt];
+      if (wait !== undefined) {
+        await ctx.scheduler.runAfter(wait * 60_000, internal.telegramSend.sweepDaily, { attempt: attempt + 1 });
+        return out;
+      }
       await recordError(ctx, "action", "telegramSend.sweepDaily", new Error("the site's daily figures didn't answer")).catch(() => undefined);
       return out;
     }

@@ -203,7 +203,7 @@ describe("the evening send", () => {
     expect((await rows(t))[0]!.closedAt).toEqual(expect.any(Number));
   });
 
-  it("sends nothing when the site didn't answer, and tells the owner", async () => {
+  it("sends nothing when the site didn't answer (the owner hears only after the last try, below)", async () => {
     const t = createTestContext();
     await chatSays(t, "/daily");
     vi.stubEnv("REVALIDATE_SECRET", "wrong");
@@ -389,6 +389,64 @@ describe("/today when the site doesn't answer: a few tries over the hour", () =>
     expect(await nextTry(t)).toEqual([]);
     await finishScheduledNow(t);
     expect(await errorsFor(t)).toBe(1);
+  });
+});
+
+// Dec 13 2026, 7:40 PM EST: the evening send read the figures once, at 7:40, four minutes into the site's automatic
+// Cloudflare defense window, and every chat went without its message that night. It tries again over the hour, as
+// /today does, and records an error only when every try failed.
+describe("the evening send when the site doesn't answer: a few tries over the hour", () => {
+  const sweepAt = (t: T, attempt?: number) =>
+    t.action(internal.telegramSend.sweepDaily, attempt === undefined ? {} : { attempt });
+  const errorsFor = (t: T) =>
+    t.run(async (ctx) => (await ctx.db.query("systemErrors").collect()).filter((e) => e.operation === "telegramSend.sweepDaily").length);
+  const nextTry = (t: T) =>
+    t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect())
+        .filter((f) => f.name.includes("sweepDaily") && f.state.kind === "pending")
+        .map((f) => (f.args[0] as { attempt?: number }).attempt),
+    );
+
+  it("schedules the next try on the first failure and records no error", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/daily");
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    calls = [];
+    const out = await sweepAt(t);
+    expect(out.sent).toBe(0);
+    expect(await nextTry(t)).toEqual([1]);
+    expect(await errorsFor(t)).toBe(0);
+  });
+
+  it("sends the evening message once a later try reads the figures", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/daily");
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await sweepAt(t, 2);
+    expect(await nextTry(t)).toEqual([3]);
+    vi.stubEnv("REVALIDATE_SECRET", "site-secret");
+    calls = [];
+    const out = await sweepAt(t, 3);
+    expect(out.sent).toBe(1);
+    expect(sent()[0]).toContain(PERM.text);
+  });
+
+  it("records one error only after the last try fails", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/daily");
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await sweepAt(t, DAILY_NOW_RETRY_MINUTES.length);
+    expect(await nextTry(t)).toEqual([]);
+    await finishScheduledNow(t);
+    expect(await errorsFor(t)).toBe(1);
+  });
+
+  it("never schedules a try when there is nobody to send to", async () => {
+    const t = createTestContext();
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await sweepAt(t);
+    expect(await nextTry(t)).toEqual([]);
+    expect(siteAsked).toBe(0);
   });
 });
 
