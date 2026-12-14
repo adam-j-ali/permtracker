@@ -27,6 +27,7 @@ import {
 } from "@/lib/search/records";
 import { PAGE_MAX, type SearchQuery } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
+import { PageCapNote } from "./PageCapNote";
 
 /**
  * A list of records in the master search (Dec 14 2026): employers or law firms as rows, or counted by any mix of their
@@ -221,7 +222,8 @@ export function RecordRows({
               label={`Pages of ${set.label}`}
               scrollTo={scrollTo}
               per={{ per, options: PER_PAGE_OPTIONS, setPer: (n) => onChange({ ...query, per: n, page: 1 }) }}
-            />
+            />{" "}
+            <PageCapNote total={answer.groups} per={per} />
           </>
         )}
       </div>{" "}

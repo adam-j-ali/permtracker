@@ -16,6 +16,7 @@ import { RecordRows } from "./RecordRows";
 import { FilterChips } from "./FilterChips";
 import { FilterPanel } from "./FilterPanel";
 import { FilterSheet } from "./FilterSheet";
+import { PageCapNote } from "./PageCapNote";
 import { PeriodView } from "./PeriodView";
 import { ResultsList } from "./ResultsList";
 import { StatusMix } from "./StatusMix";
@@ -552,6 +553,8 @@ export function MasterSearch({
                       A search across every program pages to page {MERGED_PAGE_MAX}. Pick a program, a date range or another sort
                       to reach the rest.
                     </p>
+                  ) : answer && !merged ? (
+                    <PageCapNote total={answer.total} per={per} />
                   ) : null}
                 </>
               )}

@@ -34,6 +34,7 @@ import { MIN_SHARE_DECISIONS } from "@/lib/eoirJudges";
 import { PAGE_MAX, type SearchQuery } from "@/lib/search/query";
 import { longDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
+import { PageCapNote } from "./PageCapNote";
 
 /**
  * The immigration courts' decisions in the master search (Dec 14 2026): EOIR's own case file counted by any mix of
@@ -249,7 +250,8 @@ export function CourtDecisions({
               label="Pages of court decisions"
               scrollTo={scrollTo}
               per={{ per, options: PER_PAGE_OPTIONS, setPer: (n) => onChange({ ...query, per: n, page: 1 }) }}
-            />
+            />{" "}
+            <PageCapNote total={answer.groups} per={per} />
           </>
         )}
       </div>{" "}
