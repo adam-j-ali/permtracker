@@ -241,11 +241,6 @@ export default async function Page() {
               <PagedTable
                 label="Every Bright Outlook job"
                 noun="jobs"
-                sorts={[
-                  { label: "Growth", keys: jobs.map((j) => j.growthPct), descending: true },
-                  { label: "Median pay", keys: jobs.map((j) => j.blsMedian), descending: true },
-                  { label: "PERM cases", keys: jobs.map((j) => j.permDecided), descending: true },
-                ]}
                 boxClassName="border-2 border-border"
                 tableClassName="w-full min-w-[56rem] border-collapse text-left text-sm"
                 caption={
@@ -256,20 +251,18 @@ export default async function Page() {
                     </KeepWhole>{" "}
                   </caption>
                 }
-                head={
-                  <thead>
-                    <tr className="border-b-2 border-border">
-                      <th scope="col" className="p-2.5 font-semibold">Job{" "}</th>
-                      <th scope="col" className="p-2.5 font-semibold">Outlook{" "}</th>
-                      <th scope="col" className="p-2.5 text-right font-semibold">Growth to 2035{" "}</th>
-                      <th scope="col" className="p-2.5 text-right font-semibold">Openings a year{" "}</th>
-                      <th scope="col" className="p-2.5 text-right font-semibold">Median pay{" "}</th>
-                      <th scope="col" className="p-2.5 text-right font-semibold">PERM cases{" "}</th>
-                      <th scope="col" className="p-2.5 text-right font-semibold">Certified{" "}</th>
-                      <th scope="col" className="p-2.5 text-right font-semibold"><KeepWhole>{"H-1B LCAs"}</KeepWhole>{" "}</th>
-                    </tr>
-                  </thead>
-                }
+                sortParam="sort"
+                headClassName="border-b-2 border-border"
+                columns={[
+                  { key: "job", label: "Job", className: "p-2.5 font-semibold", keys: jobs.map((j) => j.title) },
+                  { key: "outlook", label: "Outlook", className: "p-2.5 font-semibold", keys: jobs.map((j) => j.categories.join(", ")) },
+                  { key: "growth", label: "Growth to 2035", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.growthPct), descending: true },
+                  { key: "openings", label: "Openings a year", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.openings), descending: true },
+                  { key: "pay", label: "Median pay", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.blsMedian), descending: true },
+                  { key: "perm", label: "PERM cases", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.permDecided), descending: true },
+                  { key: "certified", label: "Certified", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.approval), descending: true },
+                  { key: "lca", label: <KeepWhole>{"H-1B LCAs"}</KeepWhole>, className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.lcaCertified), descending: true },
+                ]}
                 rows={jobs.map((j) => (
                     <tr key={j.soc7} className="border-b border-border/40 align-top last:border-b-0">
                       <th scope="row" className="p-2.5 font-semibold">

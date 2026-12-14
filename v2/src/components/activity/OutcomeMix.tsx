@@ -104,28 +104,21 @@ export function OutcomeMix({
         <PagedTable
           label="Every quarter's figures"
           noun="quarters"
-          sorts={(() => {
-            const listed = [...quarters].reverse();
-            return [
-              { label: "Denied share", keys: listed.map((q) => q.deniedPct), descending: true },
-              { label: "Decided", keys: listed.map((q) => q.total), descending: true },
-              { label: "Oldest first", keys: listed.map((q) => q.quarter) },
-            ];
-          })()}
           boxClassName="border-t border-border"
           tableClassName="w-full min-w-[30rem] text-left text-sm tabular-nums"
           caption={<caption className="sr-only">Decided PERM cases by quarter: certified, denied and withdrawn shares</caption>}
-          head={
-            <thead className="bg-muted">
-              <tr>
-                <th scope="col" className="px-3 py-2">Quarter{" "}</th>
-                <th scope="col" className="px-3 py-2">Certified{" "}</th>
-                <th scope="col" className="px-3 py-2">Denied share{" "}</th>
-                <th scope="col" className="px-3 py-2">Withdrawn share{" "}</th>
-                <th scope="col" className="px-3 py-2 text-right">Decided{" "}</th>
-              </tr>
-            </thead>
-          }
+          sortParam="quarters"
+          headClassName="bg-muted"
+          columns={(() => {
+            const listed = [...quarters].reverse();
+            return [
+              { key: "quarter", label: "Quarter", className: "px-3 py-2", keys: listed.map((q) => q.quarter), descending: true },
+              { key: "certified", label: "Certified", className: "px-3 py-2", keys: listed.map((q) => q.certifiedPct), descending: true },
+              { key: "denied", label: "Denied share", className: "px-3 py-2", keys: listed.map((q) => q.deniedPct), descending: true },
+              { key: "withdrawn", label: "Withdrawn share", className: "px-3 py-2", keys: listed.map((q) => q.withdrawnPct), descending: true },
+              { key: "decided", label: "Decided", className: "px-3 py-2 text-right", keys: listed.map((q) => q.total), descending: true },
+            ];
+          })()}
           rows={[...quarters].reverse().map((q) => (
             <tr key={q.quarter} className="border-t border-border/40">
               <th scope="row" className="px-3 py-1.5 font-mono font-bold">{q.quarter}{" "}</th>

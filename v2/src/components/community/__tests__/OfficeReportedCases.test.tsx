@@ -68,3 +68,30 @@ describe("the cases people reported at an office", () => {
     expect(caseCells(c)[6]).toBe("Not yet");
   });
 });
+
+describe("sorting and filtering every reported case", () => {
+  it("filters every case, not the page on screen, and keeps each one that matches", () => {
+    render(<OfficeReportedCases cases={MANY} builtAt={null} officeName="the National Benefits Center" />);
+    fireEvent.change(screen.getByRole("combobox", { name: /Country/ }), { target: { value: "India" } });
+    const india = MANY.filter((c) => c.chargeability === "India").length;
+    expect(document.body.textContent).toContain(`${india.toLocaleString("en-US")} of 1,568 cases match`);
+    expect(caseRows(document).every((r) => r.querySelectorAll("td")[1]?.textContent?.trim() === "India")).toBe(true);
+  });
+
+  it("sorts by the day a cell prints, a case with no day last, whichever way", () => {
+    const few = [
+      { ...reported(1), approvalDate: "2025-02-03" },
+      { ...reported(2), approvalDate: null },
+      { ...reported(3), approvalDate: "2024-11-30" },
+      { ...reported(5), approvalDate: "2025-10-01" },
+    ];
+    render(<OfficeReportedCases cases={few} builtAt={null} officeName="the field office" />);
+    const approved = () => caseRows(document).map((r) => r.querySelectorAll("td")[6]?.textContent?.trim());
+    // The every-case table's own header, beside the transfer table's column of the same name.
+    const every = [...document.querySelectorAll('[data-table="every-case"] button')].find((b) => b.textContent?.startsWith("Approved"))!;
+    fireEvent.click(every);
+    expect(approved()).toEqual(["Oct 1, 2025", "Feb 3, 2025", "Nov 30, 2024", "Not yet"]);
+    fireEvent.click(every);
+    expect(approved()).toEqual(["Nov 30, 2024", "Feb 3, 2025", "Oct 1, 2025", "Not yet"]);
+  });
+});

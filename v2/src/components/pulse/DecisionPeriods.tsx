@@ -409,24 +409,21 @@ function PeriodTable({ periods, unit, views }: { periods: readonly PeriodAgainst
         noun={words.plural}
         tableClassName="w-full border-collapse text-left tabular-nums"
         caption={<caption className="sr-only">PERM decisions each {words.noun}, the same days a year earlier, and the change</caption>}
-        head={
-          <thead>
-            <tr className="border-b-2 border-border text-sm text-muted-foreground">
-              <th scope="col" className="py-1.5 pr-2 font-bold sm:pr-3">
-                {words.column}{" "}
-              </th>
-              <th scope="col" className="py-1.5 pr-2 font-bold sm:pr-3">
-                Decided{" "}
-              </th>
-              <th scope="col" className="py-1.5 pr-2 font-bold sm:pr-3">
-                A year earlier{" "}
-              </th>
-              <th scope="col" className="py-1.5 font-bold">
-                {unit === "day" ? "Change" : "Per workday"}{" "}
-              </th>
-            </tr>
-          </thead>
-        }
+        sortParam="periods"
+        headClassName="border-b-2 border-border text-sm text-muted-foreground"
+        columns={[
+          { key: "period", label: words.column, className: "py-1.5 pr-2 font-bold sm:pr-3", keys: periods.map((p) => p.key), descending: true },
+          { key: "decided", label: "Decided", className: "py-1.5 pr-2 font-bold sm:pr-3", keys: periods.map((p) => p.now?.total ?? null), descending: true },
+          { key: "year-earlier", label: "A year earlier", className: "py-1.5 pr-2 font-bold sm:pr-3", keys: periods.map((p) => p.then?.total ?? null), descending: true },
+          {
+            key: "change",
+            label: unit === "day" ? "Change" : "Per workday",
+            className: "py-1.5 font-bold",
+            // Only a change the cell prints as a percent sorts; a shut office, a holiday or a part period goes last.
+            keys: periods.map((p) => (p.gap ? null : p.pct)),
+            descending: true,
+          },
+        ]}
         rows={periods.map((p) => (
           <tr key={p.key} className="border-b border-border/60 align-top">
             <th scope="row" className="py-2.5 pr-2 text-base font-bold sm:pr-3">

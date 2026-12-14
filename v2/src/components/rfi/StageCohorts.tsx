@@ -239,27 +239,20 @@ export function StageCohortsTable({
     <PagedTable
       label="Cases at each review stage, by filing month"
       noun="filing months"
-      sorts={[
-        { label: "Newest first", keys: cohorts.map((c) => c.month), descending: true },
-        { label: "Cases filed", keys: cohorts.map((c) => c.filed), descending: true },
-      ]}
       tableClassName="w-full border-collapse text-sm"
-      head={
-        <thead className="bg-background">
-          <tr className="border-b-2 border-border text-left text-sm">
-            {/* The space lives INSIDE each cell: a whitespace text node is
-                not legal as a child of <tr> or <tbody> and React warns that it
-                will cause a hydration error. */}
-            <th className="py-2 pr-3 font-bold">Filed{" "} </th>
-            <th className="py-2 pr-3 text-right font-bold">Cases filed{" "} </th>
-            {rows.map((r) => (
-              <th key={r.status} className="py-2 pr-3 text-right font-bold">
-                {keepWhole(stageMeta(r.status).label)}{" "}
-              </th>
-            ))}
-          </tr>
-        </thead>
-      }
+      sortParam="cohorts"
+      headClassName="border-b-2 border-border bg-background text-left text-sm"
+      columns={[
+        { key: "filed-in", label: "Filed", className: "py-2 pr-3 font-bold", keys: cohorts.map((c) => c.month), descending: true },
+        { key: "filed", label: "Cases filed", className: "py-2 pr-3 text-right font-bold", keys: cohorts.map((c) => c.filed), descending: true },
+        ...rows.map((r) => ({
+          key: r.status,
+          label: keepWhole(stageMeta(r.status).label),
+          className: "py-2 pr-3 text-right font-bold",
+          keys: cohorts.map((_, i) => r.counts[i] ?? 0),
+          descending: true,
+        })),
+      ]}
       rows={cohorts.map((c, i) => (
         <tr key={c.month} className="border-b border-border/25">
           <td className="py-1.5 pr-3 font-mono tabular-nums">{c.month} {" "}</td>

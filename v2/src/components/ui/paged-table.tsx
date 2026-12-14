@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
+import { Pagination, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
+import { SortMark } from "@/components/ui/sort-mark";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { cn } from "@/lib/utils";
 
@@ -51,10 +52,131 @@ export function sortedOrder(sort: TableSort | null, count: number): number[] {
 
 const AS_LISTED = "listed";
 
+/**
+ * One column of a table that draws its own header: its words, and, when it sorts, one value a row. Every column whose
+ * rows carry a value it can be ordered by gives `keys`, so the reader can sort on any of them.
+ */
+export interface PagedColumn {
+  /** The header's words. */
+  label: ReactNode;
+  /** The header cell's class: its padding and alignment (`text-right` for a figure). */
+  className?: string;
+  /** One value a row, in the rows' own order; a row with null goes last either way. A column without keys doesn't sort. */
+  keys?: readonly (string | number | null)[];
+  /** Highest, latest or last in the alphabet first on the first press: figures and dates. */
+  descending?: boolean;
+  /** The column's name in the address, for a table that keeps its sort there (`sortParam`). */
+  key?: string;
+}
+
+/** The sort a header press asks for: a column and its direction, or null for the rows as listed. */
+export type HeaderSort = { index: number; desc: boolean } | null;
+
+/**
+ * A press on a header: a new column opens in its own direction, a second press turns it around, and a third goes
+ * back to the rows as listed (the table's own order, often a ranking no column holds alone).
+ */
+export function nextHeaderSort(current: HeaderSort, index: number, columns: readonly PagedColumn[]): HeaderSort {
+  const first = Boolean(columns[index]?.descending);
+  if (!current || current.index !== index) return { index, desc: first };
+  return current.desc === first ? { index, desc: !first } : null;
+}
+
+/**
+ * The header sort of a table, in the table or, with `sortParam`, in the address (`?firms=pay&firms-dir=asc`), so a
+ * reload, a shared link and Back keep it. A column needs its `key` to be named there; an address naming a column the
+ * table doesn't have opens the rows as listed. `onChange` runs on each press (a pager going back to page 1).
+ */
+export function useHeaderSort(
+  columns: readonly PagedColumn[] | undefined,
+  sortParam: string | undefined,
+  onChange?: () => void,
+): { header: HeaderSort; press: (index: number) => void } {
+  const [own, setOwn] = useState<HeaderSort>(null);
+  const addressText = useQueryString();
+  let header: HeaderSort = own;
+  if (sortParam) {
+    const p = new URLSearchParams(addressText);
+    const index = (columns ?? []).findIndex((c) => c.keys && c.key && c.key === p.get(sortParam));
+    const dir = p.get(`${sortParam}-dir`);
+    header =
+      index < 0 ? null : { index, desc: dir === "asc" ? false : dir === "desc" ? true : Boolean(columns![index]!.descending) };
+  }
+  const press = (index: number) => {
+    if (!columns) return;
+    const next = nextHeaderSort(header, index, columns);
+    onChange?.();
+    if (!sortParam) {
+      setOwn(next);
+      return;
+    }
+    const col = next ? columns[next.index] : undefined;
+    writeQuery({
+      [sortParam]: col?.key ?? null,
+      [`${sortParam}-dir`]: next && col && next.desc !== Boolean(col.descending) ? (next.desc ? "desc" : "asc") : null,
+    });
+  };
+  return { header, press };
+}
+
+/**
+ * A table's header row, drawn from its columns: a column with keys is a button that sorts on a press, and its header
+ * cell carries `aria-sort`, which a screen reader announces; a 44px target, and a caret that shows the direction.
+ */
+export function ColumnsHead({
+  columns,
+  header,
+  onPress,
+  className,
+}: {
+  columns: readonly PagedColumn[];
+  header: HeaderSort;
+  onPress: (index: number) => void;
+  className?: string;
+}) {
+  return (
+    <thead className={className}>
+      <tr>
+        {columns.map((c, i) => {
+          const on = header?.index === i;
+          return (
+            <Fragment key={c.key ?? i}>
+              <th
+                scope="col"
+                aria-sort={c.keys ? (on ? (header.desc ? "descending" : "ascending") : "none") : undefined}
+                className={c.className}
+              >
+                {c.keys ? (
+                  <button
+                    type="button"
+                    onClick={() => onPress(i)}
+                    className={cn(
+                      "inline-flex min-h-11 min-w-11 items-center gap-1 text-left font-[inherit] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-primary",
+                      on && "underline",
+                    )}
+                  >
+                    {c.label}
+                    <SortMark dir={on ? (header.desc ? "desc" : "asc") : null} />
+                  </button>
+                ) : (
+                  c.label
+                )}{" "}
+              </th>
+            </Fragment>
+          );
+        })}
+      </tr>
+    </thead>
+  );
+}
+
 export function PagedTable({
   label,
   caption,
   head,
+  columns,
+  headClassName,
+  sortParam,
   rows,
   noun,
   sorts,
@@ -66,15 +188,24 @@ export function PagedTable({
   /** What the scrolling box holds, read out when it takes focus. */
   label: string;
   caption?: ReactNode;
-  /** The `<thead>`. */
-  head: ReactNode;
+  /** The `<thead>`, for a table that draws its own; `columns` draws one with a sort on every column that has keys. */
+  head?: ReactNode;
+  /** The header, drawn here: each column with keys sorts on a press of its name (a button, with `aria-sort`). */
+  columns?: readonly PagedColumn[];
+  /** The `<thead>`'s class, with `columns`. */
+  headClassName?: string;
+  /**
+   * Keep the header sort in the address under this name (`?firms=pay&firms-dir=asc`), so a reload, a shared link and
+   * Back keep it. Each column needs its `key`. Left out, the sort lives in the table.
+   */
+  sortParam?: string;
   /** One `<tr>` a row, each with its key. */
   rows: ReactNode[];
   /** What a row is, plural ("law firms"), for "26 to 50 of 75 law firms". */
   noun: string;
   /**
-   * Up to three orders the reader can pick above the table, beside "As listed". The rows themselves are reordered,
-   * never copied or re-wrapped, so rows drawn on the server keep everything in them.
+   * Up to three orders the reader can pick above the table, beside "As listed", for a table with its own `head`. The
+   * rows themselves are reordered, never copied or re-wrapped, so rows drawn on the server keep everything in them.
    */
   sorts?: readonly TableSort[];
   tableClassName?: string;
@@ -87,8 +218,14 @@ export function PagedTable({
   const bodyId = `paged-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const paged = usePagedRows(rows);
   const [picked, setPicked] = useState(AS_LISTED);
-  const choices = (sorts ?? []).slice(0, 3);
-  const sort = choices.find((c) => c.label === picked) ?? null;
+  const choices = columns ? [] : (sorts ?? []).slice(0, 3);
+  const chosen = choices.find((c) => c.label === picked) ?? null;
+
+  // THE HEADER SORT, in the table or in the address.
+  const { header, press: pressHeader } = useHeaderSort(columns, sortParam, () => paged.setPage(1));
+  const headerKeys = header && columns ? columns[header.index]?.keys : undefined;
+  const sort: TableSort | null = headerKeys ? { label: "", keys: headerKeys, descending: header?.desc } : chosen;
+
   return (
     <div ref={top} className={cn("scroll-mt-24", className)}>
       <style dangerouslySetInnerHTML={{ __html: pageRule(bodyId, paged.start, paged.perPage, paged.page === 1 && !paged.picked ? paged.narrow : null) }} />
@@ -99,7 +236,7 @@ export function PagedTable({
           labelClassName="text-sm font-bold"
           rowClassName="mt-0"
           options={[{ value: AS_LISTED, label: "As listed" }, ...choices.map((c) => ({ value: c.label, label: c.label }))]}
-          value={sort ? sort.label : AS_LISTED}
+          value={chosen ? chosen.label : AS_LISTED}
           onChange={(v) => {
             setPicked(v);
             paged.setPage(1);
@@ -109,7 +246,11 @@ export function PagedTable({
       <ScrollBox label={label} className={boxClassName}>
         <table className={tableClassName}>
           {caption}
-          {head}
+          {columns ? (
+            <ColumnsHead columns={columns} header={header} onPress={pressHeader} className={headClassName} />
+          ) : (
+            head
+          )}
           <tbody id={bodyId} className={bodyClassName}>
             {sort ? sortedOrder(sort, rows.length).map((i) => rows[i]) : rows}
           </tbody>

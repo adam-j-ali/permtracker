@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { OfficeCaseTable } from "@/components/community/OfficeCaseTable";
+import { OfficeCaseTable, type CaseColumn } from "@/components/community/OfficeCaseTable";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -72,17 +72,15 @@ export function OfficeReportedCases({
         className="mt-4"
         label={`Cases people reported by the day they moved to ${officeName}`}
         noun="transfer days"
-        head={
-          <thead>
-            <tr className="border-b-2 border-border text-sm text-muted-foreground">
-              <th scope="col" className={TH}>Moved here{" "}</th>
-              <th scope="col" className={TH}>Cases{" "}</th>
-              <th scope="col" className={TH}>Approved{" "}</th>
-              <th scope="col" className={TH}>Median days to approval{" "}</th>
-              <th scope="col" className={TH}>Waiting with a visa available{" "}</th>
-            </tr>
-          </thead>
-        }
+        sortParam="moved"
+        headClassName="border-b-2 border-border text-sm text-muted-foreground"
+        columns={[
+          { key: "day", label: "Moved here", className: TH, keys: cohorts.map((c) => c.transferDate), descending: true },
+          { key: "cases", label: "Cases", className: TH, keys: cohorts.map((c) => c.cases), descending: true },
+          { key: "approved", label: "Approved", className: TH, keys: cohorts.map((c) => c.approved), descending: true },
+          { key: "days", label: "Median days to approval", className: TH, keys: cohorts.map((c) => c.medianDays) },
+          { key: "waiting", label: "Waiting with a visa available", className: TH, keys: cohorts.map((c) => c.waitingAvailable), descending: true },
+        ]}
         rows={cohorts.map((c) => (
           <tr key={c.transferDate} className="border-b border-border">
             <th scope="row" className={`${TD} text-left font-semibold`}>{day(c.transferDate)}{" "}</th>
@@ -98,26 +96,27 @@ export function OfficeReportedCases({
         label={`Every case people reported at ${officeName}, newest move first`}
         noun="cases"
         cellClassName={TD}
-        head={
-          <thead>
-            <tr className="border-b-2 border-border text-sm text-muted-foreground">
-              <th scope="col" className={TH}>Category{" "}</th>
-              <th scope="col" className={TH}>Country{" "}</th>
-              <th scope="col" className={TH}>Priority date{" "}</th>
-              <th scope="col" className={TH}><KeepWhole>{"I-485 received"}</KeepWhole>{" "}</th>
-              <th scope="col" className={TH}>Biometrics{" "}</th>
-              <th scope="col" className={TH}>Moved here{" "}</th>
-              <th scope="col" className={TH}>Approved{" "}</th>
-              <th scope="col" className={TH}>Card{" "}</th>
-              <th scope="col" className={TH}>Reported in{" "}</th>
-            </tr>
-          </thead>
-        }
+        thClassName={TH}
+        headClassName="border-b-2 border-border text-sm text-muted-foreground"
+        columns={CASE_COLUMNS}
         rows={cases.map(caseCells)}
       />
     </PageSection>
   );
 }
+
+/** The every-case table's columns, in `caseCells`' order: each sorts, and the category and the country filter. */
+const CASE_COLUMNS: CaseColumn[] = [
+  { key: "category", label: "Category", sort: "text", filter: "Category" },
+  { key: "country", label: "Country", sort: "text", filter: "Country" },
+  { key: "priority", label: "Priority date", sort: "date", descending: true },
+  { key: "received", label: <KeepWhole>{"I-485 received"}</KeepWhole>, sort: "date", descending: true },
+  { key: "biometrics", label: "Biometrics", sort: "date", descending: true },
+  { key: "moved", label: "Moved here", sort: "date", descending: true },
+  { key: "approved", label: "Approved", sort: "date", descending: true },
+  { key: "card", label: "Card", sort: "date", descending: true },
+  { key: "source", label: "Reported in", sort: "text" },
+];
 
 /**
  * One case's cells, as the every-case table prints them, in its columns' order. Text only: the table draws the page

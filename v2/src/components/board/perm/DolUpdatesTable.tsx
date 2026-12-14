@@ -18,27 +18,15 @@ export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateR
       noun="updates"
       tableClassName="w-full min-w-[40rem] border-collapse text-left tabular-nums"
       caption={<caption className="sr-only">Every update DOL made to its PERM processing times, newest first</caption>}
-      head={
-        <thead>
-          <tr className="border-b-2 border-border text-sm text-muted-foreground">
-            <th scope="col" className="py-1.5 pr-3 font-bold">
-              DOL&apos;s date{" "}
-            </th>
-            <th scope="col" className="py-1.5 pr-3 font-bold">
-              Analyst review was working{" "}
-            </th>
-            <th scope="col" className="py-1.5 pr-3 font-bold">
-              Audit review{" "}
-            </th>
-            <th scope="col" className="py-1.5 pr-3 font-bold">
-              Average days{" "}
-            </th>
-            <th scope="col" className="py-1.5 font-bold">
-              Read from{" "}
-            </th>
-          </tr>
-        </thead>
-      }
+      sortParam="updates"
+      headClassName="border-b-2 border-border text-sm text-muted-foreground"
+      columns={[
+        { key: "date", label: "DOL's date", className: "py-1.5 pr-3 font-bold", keys: rows.map((r) => r.asOf), descending: true },
+        { key: "analyst", label: "Analyst review was working", className: "py-1.5 pr-3 font-bold", keys: rows.map((r) => r.analystMonth), descending: true },
+        { key: "audit", label: "Audit review", className: "py-1.5 pr-3 font-bold", keys: rows.map((r) => r.auditMonth), descending: true },
+        { key: "average", label: "Average days", className: "py-1.5 pr-3 font-bold", keys: rows.map((r) => r.averageDays), descending: true },
+        { key: "source", label: "Read from", className: "py-1.5 font-bold", keys: rows.map((r) => (r.archivedFrom ? "DOL's page, archived" : "Our reading of DOL's page")) },
+      ]}
       rows={rows.map((r) => (
         <tr key={r.asOf} className="border-b border-border/60">
           <th scope="row" className="whitespace-nowrap py-2.5 pr-3 align-top text-base font-bold">

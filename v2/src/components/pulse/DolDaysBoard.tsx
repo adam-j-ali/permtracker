@@ -81,21 +81,13 @@ export function DolDaysBoard({
             noun="days"
             tableClassName="w-full table-fixed border-collapse text-left tabular-nums"
             caption={<caption className="sr-only">PERM decisions and wage determinations DOL issued each day, newest first</caption>}
-            head={
-              <thead>
-                <tr className="border-b-2 border-border text-sm text-muted-foreground">
-                  <th scope="col" className="w-[7.5rem] py-1.5 pr-3 font-bold sm:w-[11rem]">
-                    Day{" "}
-                  </th>
-                  <th scope="col" className="py-1.5 pr-3 font-bold">
-                    PERM decisions{" "}
-                  </th>
-                  <th scope="col" className="py-1.5 font-bold">
-                    Wage determinations{" "}
-                  </th>
-                </tr>
-              </thead>
-            }
+            sortParam="dol-days"
+            headClassName="border-b-2 border-border text-sm text-muted-foreground"
+            columns={[
+              { key: "day", label: "Day", className: "w-[7.5rem] py-1.5 pr-3 font-bold sm:w-[11rem]", keys: days.map((d) => d.date), descending: true },
+              { key: "perm", label: "PERM decisions", className: "py-1.5 pr-3 font-bold", keys: days.map((d) => d.perm ?? null), descending: true },
+              { key: "wage", label: "Wage determinations", className: "py-1.5 font-bold", keys: days.map((d) => d.wage ?? null), descending: true },
+            ]}
             rows={days.map((d) => {
               const holiday = federalHolidayName(d.date);
               const dayName = weekdayName(d.date) ?? "";

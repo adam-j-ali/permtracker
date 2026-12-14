@@ -277,34 +277,19 @@ export default async function Page() {
                     boxClassName="border-2 border-border"
                     tableClassName="w-full min-w-[34rem] border-collapse text-left text-sm"
                     noun="employers"
-                    sorts={[
-                      { label: "Name", keys: rest.map((r) => r.name) },
-                      { label: "State", keys: rest.map((r) => r.state) },
-                      { label: "Kind", keys: rest.map((r) => (r.kind ? KIND_WORDS[r.kind].one : null)) },
-                    ]}
                     caption={
                       <caption className="sr-only">
                         Cap-exempt employers ranked {SHOWN + 1} to {list.length}<KeepWhole>{" by certified H-1B LCAs"}</KeepWhole>{" "}
                       </caption>
                     }
-                    head={
-                      <thead>
-                        <tr className="border-b-2 border-border">
-                          <th scope="col" className="p-2.5 font-semibold">
-                            Employer{" "}
-                          </th>
-                          <th scope="col" className="p-2.5 font-semibold">
-                            Kind{" "}
-                          </th>
-                          <th scope="col" className="p-2.5 font-semibold">
-                            State{" "}
-                          </th>
-                          <th scope="col" className="p-2.5 text-right font-semibold">
-                            LCAs{" "}
-                          </th>
-                        </tr>
-                      </thead>
-                    }
+                    sortParam="sort"
+                    headClassName="border-b-2 border-border"
+                    columns={[
+                      { key: "name", label: "Employer", className: "p-2.5 font-semibold", keys: rest.map((r) => r.name) },
+                      { key: "kind", label: "Kind", className: "p-2.5 font-semibold", keys: rest.map((r) => (r.kind ? KIND_WORDS[r.kind].one : null)) },
+                      { key: "state", label: "State", className: "p-2.5 font-semibold", keys: rest.map((r) => r.state) },
+                      { key: "lcas", label: "LCAs", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.lcas), descending: true },
+                    ]}
                     rows={rest.map((r) => (
                           <tr key={r.slug} className="border-b border-border/40 last:border-b-0">
                             <th scope="row" className="p-2.5 font-semibold">

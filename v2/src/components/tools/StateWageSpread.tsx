@@ -142,25 +142,35 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
         <PagedTable
           label="Every state, as a table"
           noun="states"
-          sorts={[
-            { label: "Cases", keys: rows.map((r) => r.n), descending: true },
-            { label: "Median", keys: rows.map((r) => r.p50), descending: true },
-            { label: "State", keys: rows.map((r) => r.state) },
-          ]}
           bodyClassName="[&>tr:nth-child(even)]:bg-sage"
           boxClassName="border-t border-border"
           tableClassName="w-full min-w-[44rem] text-left text-sm"
-          head={
-            <thead className="dark border-b border-black bg-[#141414] text-foreground">
-              <tr>
-                {columns.map((h, i) => (
-                  <th key={h} scope="col" className={cn("px-3 py-2 text-sm font-bold", i > 0 && "text-right")}>
-                    {h}{" "}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-          }
+          sortParam="wage-states"
+          headClassName="dark border-b border-black bg-[#141414] text-foreground"
+          columns={columns.map((h, i) => {
+            // A percentile a state has too few cases to print sorts last, as the "n/a" it shows.
+            const ends = (r: (typeof rows)[number]) => r.n >= SPREAD_MIN;
+            const keyOf: Record<string, (r: (typeof rows)[number]) => string | number | null> = {
+              State: (r) => r.state,
+              Cases: (r) => r.n,
+              "5th": (r) => (ends(r) ? r.p5 : null),
+              "10th": (r) => (ends(r) ? (r.p10 ?? null) : null),
+              "25th": (r) => r.p25,
+              Median: (r) => r.p50,
+              "75th": (r) => r.p75,
+              "90th": (r) => (ends(r) ? (r.p90 ?? null) : null),
+              "95th": (r) => (ends(r) ? r.p95 : null),
+              Average: (r) => r.avg,
+            };
+            const get = keyOf[h];
+            return {
+              key: h.toLowerCase(),
+              label: h,
+              className: cn("px-3 py-2 text-sm font-bold", i > 0 && "text-right"),
+              keys: get ? rows.map(get) : undefined,
+              descending: i > 0,
+            };
+          })}
           rows={rows.map((r) => {
             const ends = r.n >= SPREAD_MIN;
             const cells = [

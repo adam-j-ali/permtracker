@@ -291,32 +291,25 @@ async function Ranking({ program, state, summary }: { program: FirmProgram; stat
                 Law firms ranked {BARS_SHOWN + 1} to {list.length} by {p.noun}, FY{fy}, {place}{" "}
               </caption>
             }
-            head={
-              <thead>
-                <tr className="border-b-2 border-border">
-                  <th scope="col" className="p-2.5 text-right font-semibold">
-                    Rank{" "}
-                  </th>
-                  <th scope="col" className="p-2.5 font-semibold">
-                    Law firm{" "}
-                  </th>
-                  <th scope="col" className="p-2.5 text-right font-semibold">
-                    {program === "perm" ? "Decisions" : "LCAs"}{" "}
-                  </th>
-                  <th scope="col" className="p-2.5 text-right font-semibold">
-                    Employers{" "}
-                  </th>
-                  {program === "perm" ? (
-                    <th scope="col" className="p-2.5 text-right font-semibold">
-                      Median days{" "}
-                    </th>
-                  ) : null}
-                  <th scope="col" className="p-2.5 text-right font-semibold">
-                    The year before{" "}
-                  </th>
-                </tr>
-              </thead>
-            }
+            sortParam={`firms-${program}`}
+            headClassName="border-b-2 border-border"
+            columns={[
+              { key: "rank", label: "Rank", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.rank) },
+              { key: "firm", label: "Law firm", className: "p-2.5 font-semibold", keys: rest.map((r) => r.name) },
+              {
+                key: "filings",
+                label: program === "perm" ? "Decisions" : "LCAs",
+                className: "p-2.5 text-right font-semibold",
+                keys: rest.map((r) => r.filings),
+                descending: true,
+              },
+              { key: "employers", label: "Employers", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.employers), descending: true },
+              ...(program === "perm"
+                ? [{ key: "days", label: "Median days", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.medianDays) }]
+                : []),
+              // A firm with no filings the year before has no rank then, and goes last either way.
+              { key: "before", label: "The year before", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.prevRank) },
+            ]}
             rows={rest.map((r) => (
                   <tr key={r.slug} className="border-b border-border/40 last:border-b-0">
                     <td className="p-2.5 text-right font-mono tabular-nums">{r.rank}{" "}</td>
