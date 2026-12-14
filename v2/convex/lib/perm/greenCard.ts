@@ -97,7 +97,8 @@ export type AsylumTextField = (typeof ASYLUM_TEXT_FIELDS)[number];
  * times and page; and the National Visa Center's case number, shown on the case and never looked up. Neither counts
  * in a public figure.
  */
-export const CASE_DETAIL_TEXT_FIELDS = ["i485FieldOffice", "nvcCaseNumber"] as const;
+// The case's own name (roadName) is one of these: it can hold a family member's name, so it stays the person's own.
+export const CASE_DETAIL_TEXT_FIELDS = ["i485FieldOffice", "nvcCaseNumber", "roadName"] as const;
 export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 
 /**

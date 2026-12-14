@@ -10,7 +10,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, StarIcon, TrashIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
-import { nowStepLabel } from "@/lib/caseRoadView";
+import { nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
+import { CaseNameEditor } from "@/components/cases/detail/CaseNameEditor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AppBreadcrumb } from "../../components/AppBreadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -523,7 +524,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   const isClosed = caseData.caseStatus === "closed";
   // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
-  const caseTitleText = mine ? "Your case" : caseTitle(caseData);
+  const caseTitleText = mine ? roadNameOf(caseData, "Your case") : caseTitle(caseData);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
@@ -552,6 +553,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
               {caseTitleText}
             </h1>{" "}
+            {mine ? <CaseNameEditor caseId={caseData._id} name={typeof caseData.roadName === "string" ? caseData.roadName : null} /> : null}{" "}
             <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]" data-private>
               {caseSubtitle(caseData)}
             </p>{" "}

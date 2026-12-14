@@ -2,7 +2,7 @@
 
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
-import { caseRoadView, greenCardKindName } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardKindName, roadNameOf } from "@/lib/caseRoadView";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export function WaitingHome(): ReactNode {
     ...(road ? [laneOf(road, others.length > 0)] : []),
     ...others.map((c) => laneOf(c, true)),
     ...(visa
-      ? [{ key: String(visa._id), title: "H-1B", href: `/cases/${visa._id}`, steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })) }]
+      ? [{ key: String(visa._id), title: roadNameOf(visa, "H-1B"), href: `/cases/${visa._id}`, steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })) }]
       : []),
   ];
   return (
@@ -69,7 +69,7 @@ export function WaitingHome(): ReactNode {
 /** A green card case's lane: its road's steps (caseRoadView), named by its kind when there's more than one. */
 function laneOf(c: CaseRow, named: boolean): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started }));
-  const title = named ? greenCardKindName(c.caseBasis) : "Green card";
+  const title = roadNameOf(c, named ? greenCardKindName(c.caseBasis) : "Green card");
   return { key: String(c._id), title, href: `/cases/${c._id}`, steps };
 }
 

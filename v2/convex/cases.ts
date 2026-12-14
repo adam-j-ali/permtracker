@@ -1,3 +1,4 @@
+import { cleanRoadName } from "./lib/road/caseRoadView";
 import { query, mutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { v, ConvexError, type Infer, type ObjectType } from "convex/values";
@@ -1132,6 +1133,8 @@ export const update = mutation({
     // Extract ID field, then build the updates object
     const { id: _id, ...rawUpdates } = args;
 
+    // The case's own name: spaces squeezed and capped (cleanRoadName); an empty one clears it.
+    if (typeof rawUpdates.roadName === "string") rawUpdates.roadName = cleanRoadName(rawUpdates.roadName) ?? null;
     // Clean null values to undefined for db.patch (null = "clear this field")
     const updates: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(rawUpdates)) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { caseRoadView, greenCardKindName, roadWindowWords } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardKindName, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
@@ -80,7 +80,10 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
   // The home's own road, so the step and its count read the same on both pages.
   const steps = caseRoadView(c as never);
   const g = roadGlance(steps, today);
-  const whose = c.householdRole === "spouse" ? WHOSE.spouse : c.householdRole === "child" ? WHOSE.child : WHOSE.own;
+  const generated = c.householdRole === "spouse" ? WHOSE.spouse : c.householdRole === "child" ? WHOSE.child : WHOSE.own;
+  // The name the person gave the case, else the one the app gives it (roadNameOf, the one rule).
+  const whose = roadNameOf(c, generated);
+  const ownName = whose !== generated;
   const where = g.here ? g.here.name : g.finished ? "Green card received" : "Case closed";
   const progress = g.here ? `Step ${g.here.index + 1} of ${g.total}` : `${g.done} of ${g.total} steps done`;
   const numbers = roadNumbers(c);
@@ -211,7 +214,7 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
       ) : null}{" "}
       <p className={cn("px-4 py-1", !compact && "sm:px-6")}>
         <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-          {`Open ${whose.charAt(0).toLowerCase()}${whose.slice(1)}`} <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          {`Open ${ownName ? whose : `${whose.charAt(0).toLowerCase()}${whose.slice(1)}`}`} <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
       </p>
     </article>

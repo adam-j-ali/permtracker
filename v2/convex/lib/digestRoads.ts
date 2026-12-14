@@ -6,7 +6,7 @@
  */
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
-import { caseRoadView, greenCardKindName, nowStepLabel, type RoadCase } from "./road/caseRoadView";
+import { caseRoadView, greenCardKindName, nowStepLabel, roadNameOf, type RoadCase } from "./road/caseRoadView";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
@@ -55,7 +55,8 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], 
     const number = (c as { caseNumber?: unknown }).caseNumber;
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
-      title: (uses.get(title) || 0) > 1 && who ? `${title} (${who})` : title,
+      // The name the person gave the case wins; two roads with one generated name are told apart by the case's own.
+      title: roadNameOf(c, (uses.get(title) || 0) > 1 && who ? `${title} (${who})` : title),
       step: nowStepLabel(c),
       moves: wasUpdated && moves.length === 0 ? [UPDATED_LINE] : moves,
       href: `/cases/${c._id}`,

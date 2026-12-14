@@ -646,6 +646,8 @@ export default defineSchema({
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),
+    // The name the person gave their own case ("Mom's green card"), shown wherever the case is named (roadNameOf).
+    roadName: v.optional(v.string()),
 
     // Organization & Metadata
     priorityLevel: v.union(

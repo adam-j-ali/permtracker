@@ -273,6 +273,25 @@ export function nowStepLabel(c: RoadCase): string | null {
   return null;
 }
 
+/** The most characters a case's own name keeps. */
+export const ROAD_NAME_MAX = 60;
+
+/**
+ * A case's name: the one its owner gave it (roadName), else the name the app gives it. Every place a person's own case
+ * is named reads this: the cases cards, the case page's title, the home's map, the Monday email and Telegram.
+ */
+export function roadNameOf(c: object, fallback: string): string {
+  const name = (c as { roadName?: unknown }).roadName;
+  const own = typeof name === "string" ? name.trim() : "";
+  return own || fallback;
+}
+
+/** A name as it's kept: spaces squeezed, at most ROAD_NAME_MAX characters; nothing left is no name. */
+export function cleanRoadName(v: string): string | undefined {
+  const s = v.replace(/\s+/g, " ").trim().slice(0, ROAD_NAME_MAX).trim();
+  return s || undefined;
+}
+
 /**
  * What a green card road rests on, as the journey map's lane and the weekly email name it when a person keeps more
  * than one: a job, family or asylum. An unset basis is a job, as every case was before family cases.
