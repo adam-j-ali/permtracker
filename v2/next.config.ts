@@ -416,6 +416,11 @@ const nextConfig: NextConfig = {
       { source: "/llms-full.txt", destination: "/llms.txt", permanent: true },
       // No state list for a territory with no filings: the all-states page, temporary in case one appears.
       { source: "/h1b-employers/american-samoa", destination: "/h1b-employers", permanent: false },
+      // Addresses people and checkers ask for that the site answers elsewhere (server logs, Dec 14 2026): a vendor review's
+      // subprocessor list is the Privacy Policy's third-party section; "agents" is the developer page (API and MCP).
+      { source: "/subprocessors", destination: "/privacy", permanent: false },
+      { source: "/legal/subprocessors", destination: "/privacy", permanent: false },
+      { source: "/agents", destination: "/developers", permanent: false },
       { source: "/images/favicon-196x196.png", destination: "/icon-192.png", permanent: true },
       // The site's one search box answers at /find?q= (src/app/find/route.ts); /search?q= is the address people type.
       { source: "/search", destination: "/find", permanent: true },
