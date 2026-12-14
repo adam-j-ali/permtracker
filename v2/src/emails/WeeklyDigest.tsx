@@ -204,7 +204,7 @@ function JourneyWeek({
   const firstMoved = roads.find((r) => r.moves.length > 0);
   const previewText = firstMoved
     ? `${firstMoved.title}: ${firstMoved.moves[0]}`
-    : "Nothing new this week. Here's where your journey stands.";
+    : "Where your journey stands.";
   const hasDeadlines =
     digestContent.overdueDeadlines.length + digestContent.next7DaysDeadlines.length + digestContent.next14DaysDeadlines.length > 0;
 
@@ -216,9 +216,12 @@ function JourneyWeek({
         <Text className="em-text" style={styles.greetingText}>
           Hi {userName},
         </Text>
-        <Text className="em-text" style={styles.statusLine}>
-          {moved ? "Here's what moved this week." : "Nothing new this week. Here's where things stand."}
-        </Text>
+        {/* Nothing to say, say nothing: a quiet week shows where things stand without saying it was quiet. */}
+        {moved ? (
+          <Text className="em-text" style={styles.statusLine}>
+            Here&apos;s what moved this week.
+          </Text>
+        ) : null}
       </Section>
 
       {roads.map((road) => (
@@ -236,11 +239,6 @@ function JourneyWeek({
               <EmailKeepWhole>{move}</EmailKeepWhole>
             </Text>
           ))}
-          {moved && road.moves.length === 0 ? (
-            <Text className="em-text-body" style={styles.roadMove}>
-              No change this week.
-            </Text>
-          ) : null}
           <Link href={`${baseUrl}${road.href}`} className="em-link" style={styles.roadLink}>
             See every step
           </Link>

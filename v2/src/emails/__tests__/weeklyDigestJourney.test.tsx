@@ -54,7 +54,7 @@ const html = (c: DigestContent) => render(WeeklyDigest({ digestContent: c, unsub
 describe("the weekly email for someone waiting on their own green card", () => {
   it("leads with each road: its name, the step it's on, the week's moves and its page", async () => {
     const t = await text(digest([mine, spouse]));
-    const order = ["Hi Priya,", "Here's what moved this week.", "Your green card", "Now: I-485", "I-485 filed on Wednesday, December 9.", "Biometrics on Friday, December 11.", "Your spouse's green card", "No change this week.", "Open your journey"];
+    const order = ["Hi Priya,", "Here's what moved this week.", "Your green card", "Now: I-485", "I-485 filed on Wednesday, December 9.", "Biometrics on Friday, December 11.", "Your spouse's green card", "Open your journey"];
     const at = order.map((s) => t.indexOf(s));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -83,10 +83,17 @@ describe("the weekly email for someone waiting on their own green card", () => {
     expect(t.indexOf("Your green card")).toBeLessThan(t.indexOf("Your deadlines"));
   });
 
-  it("says so plainly in a week nothing moved, with no empty line under each road", async () => {
+  it("says nothing about a quiet week: each road shows where it stands, and no line says nothing moved", async () => {
     const t = await text(digest([{ ...mine, moves: [] }]));
-    expect(t).toContain("Nothing new this week. Here's where things stand.");
-    expect(t).not.toContain("No change this week.");
+    expect(t).toContain("Your green card");
+    expect(t).toContain("Now: I-485");
+    expect(t).not.toMatch(/nothing new|no change|nothing moved|all clear|here's what moved/i);
+  });
+
+  it("puts no empty line under a road that didn't move, beside one that did", async () => {
+    const t = await text(digest([mine, { ...mine, title: "Your spouse's green card", href: "/cases/spouse", moves: [] }]));
+    expect(t).toContain("Here's what moved this week.");
+    expect(t).not.toMatch(/no change|nothing new/i);
   });
 
   it("never heads the week's moves with the coming week's dates: each move carries its own day", async () => {
