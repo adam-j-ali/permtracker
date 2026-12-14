@@ -35,6 +35,18 @@ action="${1:-status}"; rel="${2:-}"
 # running for an instant rollback; its second copy stops and frees its memory.
 port_of(){ case "$1" in blue) echo 3001 ;; green) echo 3002 ;; blue2) echo 3011 ;; green2) echo 3012 ;; esac; }
 other_of(){ [ "$1" = blue ] && echo green || echo blue; }
+# The second copy's own folder (<release>.w2). It shares the release's read-only files by hard link and holds its own
+# real copies of the two folders Next writes while it runs (the prerendered pages it refreshes in place, and its
+# cache), so the two copies never write one file. A full copy cost 3.3 GB a release (Dec 14 2026); this costs the
+# 2.1 GB of pages.
+copy_second(){ # $1 the release folder, $2 its second copy
+  rm -rf "$2"
+  ionice -c3 nice cp -al "$1" "$2"
+  for d in .next/server/app .next/cache; do
+    [ -e "$1/$d" ] || continue
+    rm -rf "${2:?}/$d"; ionice -c3 nice cp -a "$1/$d" "$2/$d"
+  done
+}
 ensure_env(){ # $1 copy: blue2/green2 need a PORT file like blue's and green's
   local f="$A/env/$1.env"
   [ -f "$f" ] || { echo "PORT=$(port_of "$1")" > "$f"; chown root:permtracker "$f"; chmod 640 "$f"; }
@@ -248,7 +260,7 @@ case "$action" in
     # missing) and put it into traffic: the first time after Oct 2 2026, and
     # by hand whenever the live site is running on one copy.
     live_rel=$(readlink -f "$A/slots/$active")
-    [ -d "$live_rel.w2" ] || { log "copying $(basename "$live_rel") for the second copy"; ionice -c3 nice cp -a "$live_rel" "$live_rel.w2"; chown -R permtracker:permtracker "$live_rel.w2"; }
+    [ -d "$live_rel.w2" ] || { log "copying $(basename "$live_rel") for the second copy"; copy_second "$live_rel" "$live_rel.w2"; chown -R permtracker:permtracker "$live_rel.w2"; }
     ln -sfn "$live_rel.w2" "$A/slots/${active}2"
     ensure_env "${active}2"
     systemctl enable -q "permtracker-web@${active}2"; systemctl restart "permtracker-web@${active}2"
@@ -303,7 +315,7 @@ case "$action" in
     stamp_shared "$A/releases/$rel/.next/static" "$A/shared/_next/static" \
       || log "could not date this release's build files in shared/; the prune may take a still-used one (nginx then asks the app)"
     # The second copy's own folder, copied while it holds only the build.
-    rm -rf "$A/releases/$rel.w2"; cp -a "$A/releases/$rel" "$A/releases/$rel.w2"
+    copy_second "$A/releases/$rel" "$A/releases/$rel.w2"
     # What the idle slot held, so a failure can put it back (restore_idle).
     prev_idle=$(readlink -f "$A/slots/$idle" 2>/dev/null || true)
     prev_idle2=$(readlink -f "$A/slots/${idle}2" 2>/dev/null || true)
