@@ -94,6 +94,8 @@ import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { FormFacts } from "@/components/uscis/FormFacts";
+import { PremiumSample } from "@/components/uscis/PremiumSample";
+import { isPremiumForm } from "@convex/lib/perm";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -666,7 +668,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {sampleSection}{" "}
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
-          {reported}
+          {reported}{" "}
+          {/* A form USCIS offers premium on: how often it meets that clock in our sample (PremiumSample). */}
+          <PremiumSample form={page.form} />
         </>
       }
       pick={
@@ -950,7 +954,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       sources={
         <>
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(sampleSection ? ["uscis-sample"] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
   />
         </>
       }

@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PremiumClock } from "@/components/tools/PremiumClock";
+import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 /**
  * I-140 queue calculator.
@@ -182,7 +183,9 @@ export default async function I140CalculatorPage() {
               "a particular case."}
           </KeepWhole>
         </p>
-      </section>
+      </section>{" "}
+      {/* How often USCIS meets that clock, in our sample, beside DHS's own count of refunds (PremiumSample). */}
+      <PremiumSample form="I-140" />
 
       <StepBothSources here="/tools/i140-calculator" groups={["i140"]} />{" "}
       <section className="mt-12">
@@ -209,7 +212,7 @@ export default async function I140CalculatorPage() {
         </Link>
       </section>
 
-      <DataProvenance datasets={["uscis-posted-times", "uscis-form-quarters", "uscis-i140-counts"]} />
+      <DataProvenance datasets={["uscis-posted-times", "uscis-form-quarters", "uscis-i140-counts", "uscis-sample"]} />
 
 
       <ToolPageFooter

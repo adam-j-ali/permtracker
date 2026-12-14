@@ -7,6 +7,7 @@ import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { NextStatusesDoc } from "@/lib/uscisNext";
+import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
 
@@ -132,6 +133,9 @@ export const getSampleSteps = cache(async (): Promise<StepTimesDoc | null> => do
 
 /** What usually comes next after each status, by form ('uscis_sample_next', the history load); null before the first. */
 export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => doc<NextStatusesDoc>("uscis_sample_next"));
+
+/** How often USCIS meets the premium clock, by form ('uscis_sample_premium', the history load); null before the first. */
+export const getSamplePremium = cache(async (): Promise<PremiumClocksDoc | null> => doc<PremiumClocksDoc>("uscis_sample_premium"));
 
 /** Whether each receipt's history has loaded yet ('uscis_sample_history_load'): until then the moves stand in. */
 const historyLoaded = cache(async (): Promise<boolean> => (await doc<{ rows?: number }>("uscis_sample_history_load")) !== null);
