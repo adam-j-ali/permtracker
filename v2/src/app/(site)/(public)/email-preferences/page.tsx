@@ -79,13 +79,8 @@ const KIND_ICONS: Record<MailKindId, Icon> = {
 
 const RULE_ICONS: readonly Icon[] = [SealCheckIcon, EnvelopeSimpleIcon, PowerIcon];
 
-/**
- * The kinds this page offers. A filing month follow (convex/monthAlerts.ts) isn't open until its Privacy Policy line
- * ships with FILING_MONTH_ALERTS_OPEN on, and its form stays hidden till then, so the page doesn't offer it yet; the
- * emailed preferences page and Settings still list any follow an address holds.
- */
-const NOT_OPEN_YET: ReadonlySet<MailKindId> = new Set<MailKindId>(["month"]);
-const LISTED_KINDS = SUBSCRIBER_KINDS.filter((k) => !NOT_OPEN_YET.has(k));
+/** The kinds this page offers: every kind a subscriber can hold (the filing month follow since its line shipped, Dec 14 2026). */
+const LISTED_KINDS = SUBSCRIBER_KINDS;
 
 function KindTile({ id }: { id: MailKindId }) {
   const kind = MAIL_KINDS[id];
