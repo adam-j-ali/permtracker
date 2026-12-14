@@ -93,6 +93,7 @@ import {
   caseListQueryArgs,
 } from "./cases-storage";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { ALL_CASES_PARAM, rememberCasesView, useListParams } from "@/lib/cases/casesView";
 
 // ============================================================================
 // COMPONENT
@@ -105,7 +106,14 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 export function CasesPageClient() {
   const onboarding = useOnboardingOptional();
   const side = onboarding?.side ?? null;
-  const [everyCase, setEveryCase] = useState(false);
+  const router = useRouter();
+  // The full list is its own address (?all=1), so Back from a case opened there returns to it (Dec 10 2026: it lived
+  // in the page's memory, and every way back landed on the person's own cases). The case page's way back reads it too.
+  const everyCase = useSearchParams().get(ALL_CASES_PARAM) === "1";
+  useEffect(() => {
+    if (side === "waiting") rememberCasesView(everyCase ? "all" : "mine");
+  }, [side, everyCase]);
+  const setEveryCase = (all: boolean) => pushWithProgress(router, all ? `/cases?${ALL_CASES_PARAM}=1` : "/cases", { scroll: false });
   // While the side and the cases load, the list's own skeleton (the route's loading.tsx), never a blank page.
   if (onboarding && side === null) return <CasesLoadingSkeleton />;
   if (side === "waiting" && !everyCase) return <WaitingCases onShowAll={() => setEveryCase(true)} />;
@@ -133,7 +141,7 @@ function WaitingCases({ onShowAll }: { onShowAll: () => void }) {
 
 function CaseManagerCases() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useListParams();
 
   // ============================================================================
   // URL STATE
@@ -321,6 +329,8 @@ function CaseManagerCases() {
       if (newSort.sortOrder !== DEFAULT_SORT.sortOrder) params.set("order", newSort.sortOrder);
       if (newPage > 1) params.set("page", newPage.toString());
 
+      // The waiting side's full list keeps its own address while its filters change.
+      if (window.location.search.includes(`${ALL_CASES_PARAM}=1`)) params.set(ALL_CASES_PARAM, "1");
       const newURL = params.toString() ? `?${params.toString()}` : "/cases";
       pushWithProgress(router, newURL, { scroll: false });
     },

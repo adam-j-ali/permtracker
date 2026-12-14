@@ -2,6 +2,7 @@
 
 import { formatCaseStatus, formatProgressStatus } from "@convex/lib/notificationHelpers";
 import { use, useState, useEffect, useCallback } from "react";
+import { casesViewHref } from "@/lib/cases/casesView";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import Link from "next/link";
@@ -217,6 +218,9 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  // The way back to Your cases goes to the view the person came from (the full list or their own), read after mount.
+  const [casesHref, setCasesHref] = useState("/cases");
+  useEffect(() => setCasesHref(casesViewHref()), []);
 
   // On mobile (<768px), only first section is open by default
   const isMobile = useIsMobile();
@@ -539,7 +543,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       />
 
       <header className="space-y-4">
-        <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={caseTitleText} currentIsPrivate />
+        <AppBreadcrumb steps={[{ href: casesHref, label: onboardingSide === "waiting" ? "Your cases" : "Cases" }]} current={caseTitleText} currentIsPrivate />
 
         {/* The name starts at 16rem, so on a phone the buttons wrap below it; at a
             basis of 0 the name squeezed to a letter a line beside them. */}
