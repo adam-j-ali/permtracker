@@ -568,6 +568,18 @@ html:has(.chapter-ground) {
     font-feature-settings: "zero";
   }
 
+  /* An opening double quote mark hangs in the margin, so every line of the quotation starts on one edge: the first
+     line steps back by the mark's own width (Inter's “ is 0.44em wide, its straight " 0.47em). A block inside (a
+     citation, a second paragraph) starts on the edge again. The rule for which text gets it: src/lib/hangQuote.ts. */
+  .hang-quote,
+  [data-hang-quote] {
+    text-indent: -0.44em;
+  }
+  .hang-quote > *,
+  [data-hang-quote] > * {
+    text-indent: 0;
+  }
+
   /* A label that turns bold when picked keeps one width: a hidden bold copy of it (its data-label) sets the width,
      so picking never pushes the next option sideways. Hidden from sight and from screen readers alike. The visible
      label goes in one child element, so it's one grid item. */

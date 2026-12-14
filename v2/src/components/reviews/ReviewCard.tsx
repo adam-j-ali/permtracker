@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { QuotesIcon, StarIcon } from "@phosphor-icons/react/ssr";
 
+import { HANG_QUOTE_CLASS, opensWithQuote } from "@/lib/hangQuote";
 import { cn } from "@/lib/utils";
 
 /**
@@ -80,8 +81,14 @@ export function ReviewCard({
           homepage, Oct 28 2026): data-nosnippet, which Google honours, keeps them out of it. */}
       {r.text ? (
         <blockquote data-nosnippet="" className={cn("mt-4 flex-1 [overflow-wrap:anywhere]", compact ? "text-base" : "text-lg", "leading-relaxed")}>
-          <QuotesIcon weight="fill" className="mb-1 size-6 text-primary" aria-hidden="true" />
-          <span ref={words} dir="auto" className={cn("block whitespace-pre-line", open ? "" : CLAMP[lines])}>
+          {/* The mark's ink starts 2px inside its 24px box (24 of Phosphor's 256): -ml-0.5 sets it on the words' edge. */}
+          <QuotesIcon weight="fill" className="mb-1 -ml-0.5 size-6 text-primary" aria-hidden="true" />
+          {/* Words a reviewer opened with a quote mark hang it in the margin, so their lines start on one edge. */}
+          <span
+            ref={words}
+            dir="auto"
+            className={cn("block whitespace-pre-line", opensWithQuote(r.text) && HANG_QUOTE_CLASS, open ? "" : CLAMP[lines])}
+          >
             {keepArrows(r.text)}
           </span>{" "}
           {cut || open ? (

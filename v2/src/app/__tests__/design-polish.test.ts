@@ -195,6 +195,26 @@ describe("a fade eases in and out, never a straight two-stop ramp", () => {
   });
 });
 
+describe("an opening quote mark hangs in the margin", () => {
+  it("steps a quotation's first line back by the mark's width, and starts a block inside it on the edge", () => {
+    const css = stripCssComments(read("app/globals.css"));
+    expect(css).toMatch(/\.hang-quote,\s*\[data-hang-quote\]\s*\{\s*text-indent:\s*-0\.44em;\s*\}/);
+    expect(css).toMatch(/\.hang-quote > \*,\s*\[data-hang-quote\] > \*\s*\{\s*text-indent:\s*0;\s*\}/);
+  });
+
+  it("hangs every quotation the site types with an opening mark", () => {
+    // A blockquote whose first words are a typed &ldquo; carries the class.
+    const unhung = FILES.flatMap(({ rel, src }) =>
+      openingTags(src)
+        .filter((t) => t.tag === "blockquote" && /^\s*(?:&ldquo;|“|")/.test(src.slice(t.at + t.text.length, t.at + t.text.length + 40)))
+        .filter((t) => !t.text.includes("hang-quote"))
+        .map(() => rel),
+    );
+    expect(unhung).toEqual([]);
+    expect(read("components/tools/PermDeadlineCalculator.tsx")).toMatch(/<blockquote className="hang-quote /);
+  });
+});
+
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
   // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
   const PENDING = new Set(["app/(authenticated)/layout.tsx"]);

@@ -31,6 +31,15 @@ describe("ReviewCard", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("hangs a reviewer's opening quote mark in the margin, and only when the words open with one", () => {
+    // Arrange, Act
+    const { container: quoted } = render(<ReviewCard review={{ ...review, text: "“It told me before my lawyer did.”" }} />);
+    const { container: plain } = render(<ReviewCard review={{ ...review, text: "It told me before my lawyer did." }} />);
+    // Assert: the words' own box steps its first line back by the mark's width
+    expect(quoted.querySelector("blockquote > span")?.classList.contains("hang-quote")).toBe(true);
+    expect(plain.querySelector("blockquote > span")?.classList.contains("hang-quote")).toBe(false);
+  });
+
   it("keeps a reviewer's words out of the page's search snippet", () => {
     const { container } = render(<ReviewCard review={{ ...review, text: "Short." }} />);
     expect(container.querySelector("blockquote")?.hasAttribute("data-nosnippet")).toBe(true);
