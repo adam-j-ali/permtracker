@@ -41,6 +41,15 @@ export const CLICKS_ONE_IN = 5;
 /** The share of page loads that send the site's own "came into view" events: one in this many. */
 export const SEEN_ONE_IN = 5;
 
+/**
+ * Until PostHog's period resets (Dec 21 2026, midnight Eastern), page views come from one page load in three and web
+ * vitals aren't sent: the period would otherwise pass the free million about Dec 15 (owner, Dec 14 2026). Both come
+ * back on their own at the reset; the same draw, so a load that sends its clicks sends its page view too.
+ */
+export const QUOTA_RESET_AT = Date.UTC(2026, 11, 21, 5);
+export const PAGEVIEWS_ONE_IN = 3;
+const beforeReset = (now: number) => now < QUOTA_RESET_AT;
+
 /** The site's own events that only say something came into view; the funnel's later steps are sent whole. */
 const SEEN_EVENTS = new Set(["alert_form_viewed", "estimate_shown"]);
 
@@ -72,23 +81,24 @@ export function keepsVitals(sessionId: unknown, draw: number = LOAD_DRAW): boole
 type SampledEvent = { event?: string; properties?: Record<string, unknown> };
 
 /** One in how many events of this kind is sent; 1 for a kind that's sent whole. */
-function sampledOneIn(event: SampledEvent): number {
+function sampledOneIn(event: SampledEvent, now: number = Date.now()): number {
+  if (event.event === "$pageview") return beforeReset(now) ? PAGEVIEWS_ONE_IN : 1;
   if (event.event === "$web_vitals") return VITALS_ONE_IN;
   if (event.event === "$autocapture") return CLICKS_ONE_IN;
   return SEEN_EVENTS.has(String(event.event)) ? SEEN_ONE_IN : 1;
 }
 
 /** Whether before_send drops this event to stay inside the free allowance. */
-export function droppedForAllowance(event: SampledEvent, draw: number = LOAD_DRAW): boolean {
+export function droppedForAllowance(event: SampledEvent, draw: number = LOAD_DRAW, now: number = Date.now()): boolean {
   if (event.event === "$pageleave") return true;
-  if (event.event === "$web_vitals") return !keepsVitals(event.properties?.$session_id, draw);
+  if (event.event === "$web_vitals") return beforeReset(now) || !keepsVitals(event.properties?.$session_id, draw);
   if (event.event === "$autocapture" && DROPPED_AUTOCAPTURE.has(String(event.properties?.$event_type ?? ""))) return true;
-  return draw >= 1 / sampledOneIn(event);
+  return draw >= 1 / sampledOneIn(event, now);
 }
 
 /** Marks a kept event of a sampled kind with `sampled_one_in`, so a count of them can be multiplied back. */
-export function tagSampleRate(event: SampledEvent): void {
-  const oneIn = sampledOneIn(event);
+export function tagSampleRate(event: SampledEvent, now: number = Date.now()): void {
+  const oneIn = sampledOneIn(event, now);
   if (oneIn === 1) return;
   event.properties ??= {};
   event.properties.sampled_one_in = oneIn;

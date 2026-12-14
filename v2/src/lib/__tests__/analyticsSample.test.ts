@@ -12,8 +12,9 @@ import {
 /** Evenly spaced draws in [0, 1): a count that divides by every rate, so a share is exact. */
 const DRAWS = Array.from({ length: 1600 }, (_, i) => i / 1600);
 
+// The standing rates, read after the Dec 21 2026 reset (the pause before it has its own test below).
 const kept = (event: { event: string; properties?: Record<string, unknown> }) =>
-  DRAWS.filter((d) => !droppedForAllowance({ ...event, properties: { ...(event.properties ?? {}) } }, d)).length;
+  DRAWS.filter((d) => !droppedForAllowance({ ...event, properties: { ...(event.properties ?? {}) } }, d, Date.UTC(2026, 11, 22))).length;
 
 describe("what PostHog's free allowance carries", () => {
   // The owner's rates: one page load in four from Nov 5 2026, one in five from Dec 9 2026.
@@ -113,5 +114,24 @@ describe("a sampled event says how far it was sampled", () => {
     const bare: { event: string; properties?: Record<string, unknown> } = { event: "alert_form_viewed" };
     tagSampleRate(bare);
     expect(bare.properties).toEqual({ sampled_one_in: 5 });
+  });
+});
+
+describe("until PostHog's period resets on Dec 21 2026", () => {
+  const before = Date.UTC(2026, 11, 15, 12);
+  const after = Date.UTC(2026, 11, 21, 6);
+
+  it("sends page views from one load in three, tagged, and no web vitals; both whole again after the reset", () => {
+    expect(droppedForAllowance({ event: "$pageview" }, 0.2, before)).toBe(false);
+    expect(droppedForAllowance({ event: "$pageview" }, 0.5, before)).toBe(true);
+    expect(droppedForAllowance({ event: "$pageview" }, 0.5, after)).toBe(false);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.01, before)).toBe(true);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.01, after)).toBe(false);
+    const view: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
+    tagSampleRate(view, before);
+    expect(view.properties?.sampled_one_in).toBe(3);
+    const later: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
+    tagSampleRate(later, after);
+    expect(later.properties).toBeUndefined();
   });
 });
