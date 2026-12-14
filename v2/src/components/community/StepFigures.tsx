@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
 import { TrendChip } from "@/components/data/FigureRow";
+import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt } from "@/lib/format";
 import { stepTrend, stepsIn, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
@@ -136,9 +137,22 @@ const SUMMARY =
   "block cursor-pointer list-none px-3 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
 const FOLD = "px-3 pb-4 pl-8 text-sm leading-relaxed text-soft [&>*+*]:mt-1.5";
 
-function StepRow({ s, pct, marks }: { s: Figure; pct: (d: number) => string; marks: readonly AgencyMark[] }) {
+function StepRow({
+  s,
+  pct,
+  marks,
+  placeName,
+}: {
+  s: Figure;
+  pct: (d: number) => string;
+  marks: readonly AgencyMark[];
+  placeName: (slug: string) => string;
+}) {
   const trend = stepTrend(s);
   const own = marks.filter((m) => m.steps.includes(s.id));
+  // A figure over every consulate that is mostly one consulate's cases says which, in the open: that consulate's
+  // wait isn't everyone's (lib_reported_summary.most_at).
+  const most = s.mostAt ? { ...s.mostAt, name: placeName(s.mostAt.post) } : null;
   return (
     // Every row here is a median of the cases people reported, so its kind is fixed: community.
     <li data-source-kind="community" className="bg-tint">
@@ -160,11 +174,25 @@ function StepRow({ s, pct, marks }: { s: Figure; pct: (d: number) => string; mar
           <span className={cn(BAR_LINE, "mt-2")}>
             <Bar s={s} pct={pct} marks={own} />{" "}
             <MonthBars months={s.months} />
-          </span>
+          </span>{" "}
+          {most ? (
+            <span className="mt-1.5 block pl-5 text-sm text-muted-foreground">
+              {`${formatInt(most.n)} of these ${formatInt(s.n)} are at ${most.name}`}
+            </span>
+          ) : null}
         </summary>{" "}
         <div className={FOLD}>
           <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
           {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
+          {most ? (
+            <p>
+              {`${formatInt(most.n)} of the ${cases(s.n)} are at ${most.name}, so this figure is mostly that consulate's wait.`}{" "}
+              <Link href={`/consular-posts/${most.post}`} className="link">
+                {`The figures for ${most.name} alone`}
+              </Link>
+              .
+            </p>
+          ) : null}{" "}
           <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
           {trend ? <p>{`${trend.text} than the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
@@ -265,6 +293,7 @@ export function StepFigures({
   legend = true,
   label = "Days each step took, the median and the middle half",
   allHref,
+  placeNames,
   className,
 }: {
   steps: readonly Figure[];
@@ -278,6 +307,8 @@ export function StepFigures({
   label?: string;
   /** A link to every step from every source, when this is one page's part of it. */
   allHref?: string;
+  /** Each consulate's name by its slug, for a figure that names the consulate most of its cases are at. */
+  placeNames?: Readonly<Record<string, string>>;
   className?: string;
 }) {
   // Only a step with its median and middle half is drawn: one with too few cases has no bar to draw, and a page
@@ -288,6 +319,7 @@ export function StepFigures({
   const pct = (d: number) => `${Math.min(100, (d / span) * 100)}%`;
   const ids = new Set(drawn.map((s) => s.id));
   const shownMarks = marks.filter((m) => m.steps.some((id) => ids.has(id)));
+  const placeName = (slug: string) => placeNames?.[slug] ?? postNameFromSlug(slug);
   return (
     <div className={className}>
       {/* Each row is its own tint on the page's ground, 2px apart: the ground between them parts the rows, as the
@@ -303,7 +335,7 @@ export function StepFigures({
           {drawn.map((s) => (
             <Fragment key={s.id}>
               {" "}
-              <StepRow s={s} pct={pct} marks={shownMarks} />
+              <StepRow s={s} pct={pct} marks={shownMarks} placeName={placeName} />
             </Fragment>
           ))}
         </ul>

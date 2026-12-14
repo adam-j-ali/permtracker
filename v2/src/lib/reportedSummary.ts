@@ -36,6 +36,12 @@ export interface StepFigure {
   /** Every case ever reported for the step, any year. */
   allTime: number;
   months: StepMonth[];
+  /**
+   * A consulate step over every consulate: the one consulate holding more than half of the figure's cases, and how
+   * many, so one consulate's wait never reads as everyone's. Null when none does; absent before Dec 14 2026 and on a
+   * consulate's own figures.
+   */
+  mostAt?: { post: string; n: number } | null;
 }
 
 export interface WaitingSummary {

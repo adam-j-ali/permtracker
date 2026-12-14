@@ -245,11 +245,17 @@ export default async function ConsularPostsPage() {
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long the consulate steps took, as people report it
           </h2>{" "}
-          <StepFigures steps={consularSteps} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <StepFigures
+            steps={consularSteps}
+            allHref="/green-card-timelines"
+            placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}
+            className="mt-5"
+          />{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
               Every consulate together, from community sheets and the reports here, each person once, over the cases that
-              finished each step in the last 6 months (12 when 6 hold too few). Each consulate&apos;s page has its own.
+              finished each step in the last 6 months (12 when 6 hold too few). When more than half of a step&apos;s cases
+              are at one consulate, the step names it. Each consulate&apos;s page has its own.
             </p>
           </FinePrint>
         </section>

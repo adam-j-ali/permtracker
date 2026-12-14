@@ -337,10 +337,15 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took at every consulate, as people report it
           </h2>{" "}
-          <StepFigures steps={everyConsulate} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <StepFigures
+            steps={everyConsulate}
+            allHref="/green-card-timelines"
+            placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
+            className="mt-5"
+          />{" "}
           <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
             <p>
-              {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
+              {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site, and a step that's mostly one consulate's cases names it. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
             </p>
           </FinePrint>
         </section>

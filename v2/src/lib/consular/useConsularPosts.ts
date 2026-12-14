@@ -34,10 +34,5 @@ export function useConsularPosts(): { posts: ListedPost[] | null; failed: boolea
   return { posts, failed };
 }
 
-/** "new-delhi" as "New Delhi": a stored post's name before the list has loaded. */
-export function postNameFromSlug(slug: string): string {
-  return slug
-    .split("-")
-    .map((w) => (w ? w[0]!.toUpperCase() + w.slice(1) : w))
-    .join(" ");
-}
+/** A stored post's name before the list has loaded (one rule, shared with the server's pages). */
+export { postNameFromSlug } from "./postName";
