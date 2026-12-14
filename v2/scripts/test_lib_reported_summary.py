@@ -269,6 +269,21 @@ def main() -> int:
     check(every["n"] == 27, f"the plain step still counts every case: {every['n']}")
     check(step("nvc-interview-eb")["id"] in rs.POST_STEPS, "it's a consulate step, so a consulate's own summary carries it")
 
+    # Dec 14 2026: a figure over every consulate that is mostly one consulate's names it, so one consulate's long wait
+    # never reads as everyone's. Counted over the figure's own window: an old case elsewhere never hides the lean.
+    def at(post: str | None, took: int, done_ago: int = 100) -> dict:
+        return {"nvc_complete": ago(done_ago + took), "consular_interview": ago(done_ago), "post": post,
+                "category": "Family", "as_of": ago(done_ago)}
+    lean = [at("ciudad-juarez", 425) for _ in range(8)] + [at("mumbai", 80), at(None, 90)] + [at("mumbai", 80, 900)] * 9
+    nvc = next(f for f in rs.summarize(lean, TODAY)["steps"] if f["id"] == "nvc-interview")
+    check(nvc["n"] == 10 and nvc["mostAt"] == {"post": "ciudad-juarez", "n": 8},
+          f"every consulate's figure names the one holding most of its cases: {nvc['mostAt']}")
+    even = [at("ciudad-juarez", 425) for _ in range(5)] + [at("mumbai", 80) for _ in range(5)]
+    check(next(f for f in rs.summarize(even, TODAY)["steps"] if f["id"] == "nvc-interview")["mostAt"] is None,
+          "half isn't most: nothing named")
+    post = rs.post_summaries(lean, TODAY)["ciudad-juarez"]
+    check(all("mostAt" not in f for f in post["steps"]), "a consulate's own figures never name it")
+
     # The consulate reports' own figures (D7, Nov 25 2026: the rules of convex/lib/consularReport.ts summarizeReports,
     # moved here whole). Every kind of visa; a figure, a breakdown, a week and a median show from three reports.
     R = dt.date(2026, 11, 5)  # a Thursday

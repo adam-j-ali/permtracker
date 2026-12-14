@@ -299,6 +299,26 @@ def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
     return fig
 
 
+def most_at(cases: list[dict], step: dict, today: dt.date, window: int | None) -> dict | None:
+    """The one consulate holding more than half of a figure's cases, and how many: {"post": slug, "n": count}, or None.
+    A figure over every consulate that is mostly one consulate's says so, because one consulate's wait is its own (Dec
+    14 2026: 55 of the 57 cases behind every consulate's NVC-to-interview median of 425 days were at Ciudad Juarez,
+    spouses of US citizens from one community sheet; the other consulates' reports put that step near 83 days)."""
+    if not window:
+        return None
+    def counted(group: list[dict]) -> int:
+        return sum(1 for e, _ in spans(group, step) if e <= today and (today - e).days < window)
+    by_post: dict[str, list[dict]] = {}
+    for c in cases:
+        if c.get("post"):
+            by_post.setdefault(c["post"], []).append(c)
+    if not by_post:
+        return None
+    total = counted(cases)
+    post, n = max(((p, counted(g)) for p, g in sorted(by_post.items())), key=lambda x: x[1])
+    return {"post": post, "n": n} if total and n * 2 > total else None
+
+
 def stage(c: dict) -> str:
     """The furthest step a case reports (the board's waitingStage, with the consulate's own stage)."""
     if c.get("visa_issued") or c.get("card") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
@@ -465,8 +485,14 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
     family = basis == "family"
     own = [c for c in cases if case_basis(c) == basis]
     pick = lambda s: cases if s["group"] == "consular" and not family else own  # noqa: E731
+
+    def figure(s: dict) -> dict:
+        fig = step_figure(pick(s), s, today)
+        if s["group"] == "consular":  # every consulate together: name the one that holds most of the cases
+            fig["mostAt"] = most_at(pick(s), s, today, fig["windowDays"])
+        return fig
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
-            "steps": [step_figure(pick(s), s, today) for s in STEPS if family or not s.get("family_only")],
+            "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
             "side": [step_figure(own, s, today) for s in SIDE_STEPS],
             "waiting": waiting(own, today), "i140": i140_figures(own, today)}
 
