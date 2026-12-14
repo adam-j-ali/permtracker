@@ -266,6 +266,7 @@ import type * as lib_perm_recruitment_isRecruitmentComplete from "../lib/perm/re
 import type * as lib_perm_recruitment_methodCategories from "../lib/perm/recruitment/methodCategories.js";
 import type * as lib_perm_recruitment_sharedRecord from "../lib/perm/recruitment/sharedRecord.js";
 import type * as lib_perm_recruitment_steps from "../lib/perm/recruitment/steps.js";
+import type * as lib_perm_rfeForms from "../lib/perm/rfeForms.js";
 import type * as lib_perm_statusCalculation from "../lib/perm/statusCalculation.js";
 import type * as lib_perm_statusTypes from "../lib/perm/statusTypes.js";
 import type * as lib_perm_types from "../lib/perm/types.js";
@@ -689,6 +690,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/recruitment/methodCategories": typeof lib_perm_recruitment_methodCategories;
   "lib/perm/recruitment/sharedRecord": typeof lib_perm_recruitment_sharedRecord;
   "lib/perm/recruitment/steps": typeof lib_perm_recruitment_steps;
+  "lib/perm/rfeForms": typeof lib_perm_rfeForms;
   "lib/perm/statusCalculation": typeof lib_perm_statusCalculation;
   "lib/perm/statusTypes": typeof lib_perm_statusTypes;
   "lib/perm/types": typeof lib_perm_types;
