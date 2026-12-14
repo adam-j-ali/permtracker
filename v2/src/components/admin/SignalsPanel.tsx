@@ -157,10 +157,31 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
             <p className="mt-1 text-sm text-muted-foreground">None yet.</p>
           ) : (
             <PagedList listClassName="mt-1 divide-y divide-border" items={recentCases} noun="cases" label="Latest cases" render={(c, i) => (
-                <li key={`${c.email}-${i}`} className="flex flex-wrap items-baseline gap-x-3 py-1.5 text-sm">
-                  <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{c.email}</span>{" "}
-                  <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{c.employerName}</span>{" "}
-                  {c.caseNumber ? <span className="font-mono text-sm text-muted-foreground">{c.caseNumber}</span> : null}{" "}
+                <li key={`${c.email}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 text-sm">
+                  <span className="min-w-0 font-medium [overflow-wrap:anywhere]" data-private>
+                    {c.email}
+                  </span>{" "}
+                  <span className="text-muted-foreground">{c.side === "waiting" ? "waiting side" : "managing side"}</span>{" "}
+                  <span className="min-w-0">
+                    {c.kind}
+                    {c.step ? `, ${c.step.replace(/^Now: /, "now at ")}` : ""}
+                    {c.own ? ` (${c.own})` : c.household ? ` (${c.household}'s)` : ""}
+                  </span>{" "}
+                  {c.employerName ? (
+                    <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]" data-private>
+                      {c.employerName}
+                    </span>
+                  ) : null}{" "}
+                  {c.number ? (
+                    <span className="text-muted-foreground">
+                      {c.numberLabel}{" "}
+                      <span className="font-mono text-sm" data-private>
+                        {c.number}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">{c.missing}</span>
+                  )}{" "}
                   <span className="ml-auto text-sm tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
                 </li>
               )} />

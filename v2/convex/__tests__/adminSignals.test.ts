@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { buildDefaultProfile } from "../lib/userDefaults";
 
 // requireAdmin() reads ADMIN_EMAIL from process.env at call time. Pin it so
 // the admin-path test asserts the real authorization flow instead of silently
@@ -114,6 +115,39 @@ describe("adminSignals.getSignals", () => {
       email: "member@example.com",
       employerName: "ACME Robotics",
       caseNumber: "G-100-26100-111111",
+      number: "G-100-26100-111111",
+      numberLabel: "DOL case",
+      kind: "Green card through a job",
+      missing: null,
     });
+  });
+
+  it("shows every kind of case as what it is, and leaves the sample out", async () => {
+    // Arrange: a waiting-side person's road started from an I-140 receipt, a dates-only road, an H-1B and the sample
+    const t = createTestContext();
+    const adminId = await t.run(async (ctx) => ctx.db.insert("users", { email: TEST_ADMIN_EMAIL }));
+    const now = Date.now();
+    const base = {
+      employerName: "", positionTitle: "", caseStatus: "pwd" as const, progressStatus: "working" as const, rfiEntries: [], rfeEntries: [],
+      notes: [], isProfessionalOccupation: false, isFavorite: false, priorityLevel: "normal" as const, tags: [], calendarSyncEnabled: false,
+      documents: [], recruitmentApplicantsCount: 0, additionalRecruitmentMethods: [], createdAt: now, updatedAt: now,
+    };
+    await t.run(async (ctx) => {
+      const waiting = await ctx.db.insert("users", { email: "waiting@example.com" });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(waiting), jobTitle: "Waiting on my own case" });
+      await ctx.db.insert("cases", { ...base, userId: waiting, isSample: true, employerName: "Sample Co" } as never);
+      await ctx.db.insert("cases", { ...base, userId: waiting, ownVisa: true, caseType: "h1b", lcaCaseNumber: "I-200-26100-000001" } as never);
+      await ctx.db.insert("cases", { ...base, userId: waiting, ownRoad: true, i140FilingDate: "2026-03-02" } as never);
+      await ctx.db.insert("cases", { ...base, userId: waiting, ownCase: true, i140ReceiptNumber: "IOE0000000001" } as never);
+    });
+    // Act
+    const s = await t.withIdentity({ subject: adminId, email: TEST_ADMIN_EMAIL }).query(api.adminSignals.getSignals, {});
+    // Assert
+    const rows = s.recentCases.filter((c) => c.email === "waiting@example.com");
+    expect(rows).toHaveLength(3);
+    expect(rows.some((r) => r.employerName === "Sample Co")).toBe(false);
+    expect(rows[0]).toMatchObject({ side: "waiting", number: "IOE0000000001", numberLabel: "I-140 receipt", own: "own case" });
+    expect(rows[1]).toMatchObject({ number: null, missing: "no number yet, dates only", own: "road" });
+    expect(rows[2]).toMatchObject({ kind: "H-1B", number: "I-200-26100-000001", numberLabel: "LCA", own: "own H-1B" });
   });
 });

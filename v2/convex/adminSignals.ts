@@ -25,6 +25,9 @@ import { adminSummaryValidator } from "./lib/newsletterValidators";
 import { query } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
 import { MS_PER_DAY } from "./lib/time";
+import { sideOf } from "./lib/audience";
+import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
+import type { Doc } from "./_generated/dataModel";
 
 /** Newest rows of each subscription list the panel shows. */
 const SUBSCRIPTIONS_SHOWN = 500;
@@ -33,7 +36,21 @@ const USERS_SHOWN = 200;
 /** Profiles read to join onto those accounts. */
 const PROFILES_READ = 1000;
 /** Newest in-app case additions the panel shows. */
-const CASES_SHOWN = 40;
+const CASES_SCANNED = 150;
+const CASES_SHOWN = 100;
+/** The fields that hold a case's number, the first held naming the case, with what each number is. */
+const NUMBER_FIELDS = [
+  ["caseNumber", "DOL case"],
+  ["i140ReceiptNumber", "I-140 receipt"],
+  ["i130ReceiptNumber", "I-130 receipt"],
+  ["i485ReceiptNumber", "I-485 receipt"],
+  ["i589ReceiptNumber", "I-589 receipt"],
+  ["pwdCaseNumber", "Wage request"],
+  ["lcaCaseNumber", "LCA"],
+  ["h1bReceiptNumber", "I-129 receipt"],
+] as const satisfies readonly (readonly [keyof Doc<"cases">, string])[];
+/** Dates a road can start from without a number. */
+const DATE_FIELDS = ["pwdFilingDate", "eta9089FilingDate", "i140FilingDate", "i130FilingDate", "i485FilingDate", "i589FilingDate"] as const satisfies readonly (keyof Doc<"cases">)[];
 
 /** One subscription row, shaped for a table the admin can scan. */
 interface SignalSub {
@@ -112,6 +129,20 @@ export const getSignals = query({
         employerName: v.string(),
         caseNumber: v.union(v.string(), v.null()),
         createdAt: v.number(),
+        /** Which side the owner's account opens on. */
+        side: v.union(v.literal("waiting"), v.literal("managing")),
+        /** What the case is: its green card road's kind, or its visa. */
+        kind: v.string(),
+        /** Where its road stands ("Now: I-140"), for a green card case. */
+        step: v.union(v.string(), v.null()),
+        /** The number that names it, from whichever field holds one, and what that number is. */
+        number: v.union(v.string(), v.null()),
+        numberLabel: v.union(v.string(), v.null()),
+        /** Whose it is: the person's road, another case of their own, their H-1B, or none of those (a client's). */
+        own: v.union(v.literal("road"), v.literal("own case"), v.literal("own H-1B"), v.null()),
+        household: v.union(v.string(), v.null()),
+        /** Why it shows no number, so an empty-looking row says what it holds. */
+        missing: v.union(v.string(), v.null()),
       }),
     ),
   }),
@@ -198,18 +229,37 @@ export const getSignals = query({
       }),
     );
 
-    // In-app case additions, newest first, with the owner's email joined.
-    const cases = await ctx.db.query("cases").order("desc").take(CASES_SHOWN);
+    // In-app case additions, newest first, with the owner's email and side joined. Every kind of case shows as what
+    // it is (a road started from a USCIS receipt or from dates alone looked empty with only the DOL number shown), and
+    // the onboarding sample is left out.
+    const cases = await ctx.db.query("cases").order("desc").take(CASES_SCANNED);
     const recentCases = [];
+    const sides = new Map<string, "waiting" | "managing">();
     for (const c of cases) {
-      if (c.deletedAt) continue;
-      if (recentCases.length >= 20) break;
+      if (c.deletedAt || c.isSample === true) continue;
+      if (recentCases.length >= CASES_SHOWN) break;
       const owner = await ctx.db.get(c.userId);
+      let side = sides.get(c.userId);
+      if (!side) {
+        const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", c.userId)).unique();
+        side = sideOf(profile);
+        sides.set(c.userId, side);
+      }
+      const named = NUMBER_FIELDS.find(([f]) => typeof c[f] === "string" && (c[f] as string).trim() !== "");
+      const green = (c.caseType ?? "green-card") === "green-card";
       recentCases.push({
         email: owner?.email ?? "(deleted user)",
         employerName: c.employerName,
         caseNumber: c.caseNumber ?? null,
         createdAt: c._creationTime,
+        side,
+        kind: green ? greenCardKindName(c.caseBasis) : String(c.caseType).toUpperCase().replace(/^H(\d)/, "H-$1"),
+        step: green ? nowStepLabel(c as never) : null,
+        number: named ? (c[named[0]] as string) : null,
+        numberLabel: named ? named[1] : null,
+        own: c.ownRoad === true ? ("road" as const) : c.ownCase === true ? ("own case" as const) : c.ownVisa === true ? ("own H-1B" as const) : null,
+        household: c.householdRole ?? null,
+        missing: named ? null : DATE_FIELDS.some((f) => typeof c[f] === "string" && c[f]) ? "no number yet, dates only" : "no number or dates yet",
       });
     }
 
