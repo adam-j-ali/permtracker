@@ -53,7 +53,7 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
         <p className="text-sm text-soft">Only if the case is in immigration court.</p>{" "}
         <Button type="button" variant="outline" size="sm" className="min-h-11 gap-1.5" onClick={() => setAsked(true)}>
           <PlusIcon aria-hidden="true" className="size-4" />
-          Add the court and its hearings
+          Add court and hearings
         </Button>
       </div>
     );

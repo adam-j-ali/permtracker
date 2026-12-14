@@ -72,7 +72,7 @@ export function TelegramAlert({ path, fields, explanation, className }: Telegram
               <Button asChild variant="outline">
                 <a href={state.url} target="_blank" rel="noopener noreferrer">
                   <TelegramLogoIcon weight="bold" aria-hidden="true" />{" "}
-                  Open Telegram and tap Start{" "}
+                  Open Telegram, tap Start{" "}
                   <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>

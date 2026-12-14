@@ -357,7 +357,7 @@ function CaseManagerCalendar() {
                 setShowClosed(true);
               }}
             >
-              Show closed and completed cases
+              Show all cases
             </Button>{" "}
             <Button variant="outline" onClick={() => pushWithProgress(router, "/cases/new")}>
               <PlusIcon className="mr-2 size-4" aria-hidden="true" />

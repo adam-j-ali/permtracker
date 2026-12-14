@@ -122,7 +122,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, children }: Wo
                   <span className="flex w-14 shrink-0 flex-col items-center border-2 border-foreground bg-card">
                     <span className="w-full bg-foreground text-center text-xs font-bold text-background">{mon}</span>{" "}
                     <span className="font-mono text-xl font-bold leading-tight">{day}</span>{" "}
-                    <span className="font-mono text-[0.7rem] leading-none text-soft">{year}</span>
+                    <span className="font-mono text-sm leading-none text-soft">{year}</span>
                   </span>{" "}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 font-semibold">

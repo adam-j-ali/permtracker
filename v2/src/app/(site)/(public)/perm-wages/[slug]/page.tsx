@@ -391,7 +391,7 @@ export default async function OccupationPage({
                   href={`/tools/wage-levels?soc=${encodeURIComponent(socGroup(row.code) ?? "")}`}
                   className={buttonVariants({ variant: "outline", size: "lg" })}
                 >
-                  DOL&apos;s wage levels for this job
+                  DOL&apos;s wage levels
                 </Link>
               ) : null}
             </div>

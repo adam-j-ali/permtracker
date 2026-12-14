@@ -83,7 +83,8 @@ describe("the calendar with nothing on it", () => {
 
     expect(screen.getByTestId("calendar-filters")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No open deadlines" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show closed and completed cases" }));
+    // A short label: the longer one ran past the box on a 320px phone, and the line above it says which cases.
+    fireEvent.click(screen.getByRole("button", { name: "Show all cases" }));
     expect(state.eventArgs.at(-1)).toEqual({ showCompleted: true, showClosed: true });
 
     // Still nothing with every case asked for: the account has none.

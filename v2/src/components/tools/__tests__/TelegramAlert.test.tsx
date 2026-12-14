@@ -72,7 +72,7 @@ describe("the Telegram choice", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ok: true, message: "Open Telegram and tap Start.", url: LINK }));
     render(<ReceiptTelegramAlert receipt={R} />);
     fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
-    const open = await screen.findByRole("link", { name: /Open Telegram and tap Start/ });
+    const open = await screen.findByRole("link", { name: /Open Telegram, tap Start/ });
     expect(open.getAttribute("href")).toBe(LINK);
     expect(open.getAttribute("target")).toBe("_blank");
     expect(open.getAttribute("rel")).toContain("noopener");
@@ -90,12 +90,12 @@ describe("the Telegram choice", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ ok: true, url: LINK }));
     const { unmount } = render(<QueueTelegramAlert queue="pwd-oews" filingMonth="2026-04" />);
     fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
-    await screen.findByRole("link", { name: /Open Telegram and tap Start/ });
+    await screen.findByRole("link", { name: /Open Telegram, tap Start/ });
     expect(fetchMock).toHaveBeenLastCalledWith("/c/queue-alert/telegram", expect.objectContaining({ body: JSON.stringify({ queue: "pwd-oews", filingMonth: "2026-04" }) }));
     unmount();
     render(<EmployerTelegramAlert slug="adobe-inc" />);
     fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
-    await screen.findByRole("link", { name: /Open Telegram and tap Start/ });
+    await screen.findByRole("link", { name: /Open Telegram, tap Start/ });
     // Never a name: the route looks it up in our records.
     expect(fetchMock).toHaveBeenLastCalledWith("/c/employer-alert/telegram", expect.objectContaining({ body: JSON.stringify({ employer: "adobe-inc" }) }));
   });

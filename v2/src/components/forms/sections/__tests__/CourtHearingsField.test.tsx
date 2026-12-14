@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 /** A case with no court yet: the block opens on the person's word. */
-const openBlock = () => fireEvent.click(screen.getByRole("button", { name: "Add the court and its hearings" }));
+const openBlock = () => fireEvent.click(screen.getByRole("button", { name: "Add court and hearings" }));
 
 describe("the green card section's immigration court", () => {
   it("asks nothing and reads no list until the person says the case is in court", async () => {

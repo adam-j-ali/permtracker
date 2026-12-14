@@ -266,6 +266,41 @@ describe("an icon beside text sits on the text's first line", () => {
   });
 });
 
+describe("small text is never thin, and never under the 14px floor", () => {
+  it("sets no weight under 400, in a class or a stylesheet", () => {
+    const classes = FILES.flatMap(({ rel, src }) =>
+      [...src.matchAll(/(?<=["'`\s])(?:[\w-]+:)*font-(?:thin|extralight|light|\[(?:100|200|300)\])(?=["'`\s])/g)].map(
+        (m) => `${rel}: ${m[0]}`,
+      ),
+    );
+    const sheets = STYLESHEETS.flatMap((s) =>
+      [...stripCssComments(read(s)).matchAll(/font-weight:\s*(?:100|200|300|lighter)\b/g)].map((m) => `${s}: ${m[0]}`),
+    );
+    const inline = FILES.flatMap(({ rel, src }) =>
+      [...src.matchAll(/fontWeight[=:]\s*\{?\s*["']?(?:100|200|300)\b/g)].map((m) => `${rel}: ${m[0]}`),
+    );
+    expect([...classes, ...sheets, ...inline]).toEqual([]);
+  });
+
+  it("types no text size under 14px by hand", () => {
+    const hits = FILES.flatMap(({ rel, src }) =>
+      [...src.matchAll(/(?<=["'`\s])(?:[\w-]+:)*text-\[([\d.]+)(px|rem)\](?=["'`\s])/g)]
+        .filter((m) => (m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1])) < 14)
+        .map((m) => `${rel}: ${m[0]}`),
+    );
+    expect(hits).toEqual([]);
+  });
+});
+
+describe("a button's label stays on one line", () => {
+  it("keeps the button's own no-wrap, so a label that doesn't fit shows up as a defect instead of a second line", async () => {
+    const { buttonVariants, BUTTON_WRAPS } = await import("@/components/ui/button");
+    expect(buttonVariants()).toMatch(/(?<![\w-])whitespace-nowrap(?![\w-])/);
+    // The one way to let a label wrap is the named opt-in for a label that's a name or a sentence.
+    expect(BUTTON_WRAPS).toContain("whitespace-normal");
+  });
+});
+
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
   // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
   const PENDING = new Set(["app/(authenticated)/layout.tsx"]);
