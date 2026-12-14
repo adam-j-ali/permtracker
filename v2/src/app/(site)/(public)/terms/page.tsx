@@ -63,7 +63,7 @@ export default function TermsPage() {
       <div>
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 13, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 14, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -231,9 +231,9 @@ export default function TermsPage() {
               </li>{" "}
               <li>
                 Use the compiled dataset, or a substantial part of it, to train
-                or tune an artificial intelligence model. Search engines and
-                assistants that read a page to answer a person&apos;s question,
-                and link to it, are welcome
+                or tune an artificial intelligence model, apart from the files
+                on Open data. Search engines and assistants that read a page to
+                answer a person&apos;s question, and link to it, are welcome
               </li>{" "}
               <li>Interfere with or disrupt the Service or servers</li>{" "}
               <li>Transmit viruses, malware, or other harmful code</li>{" "}
@@ -365,8 +365,9 @@ export default function TermsPage() {
               4.0): you may copy, adapt and publish them for non-commercial
               purposes, with credit to PERM Tracker. In addition to that
               licence, news reporting, research and teaching may use them with
-              credit and a link, including in a commercial publication. Any
-              other commercial use requires our written permission; write to
+              credit and a link, including in a commercial publication, and
+              anyone may train or tune an artificial intelligence model on
+              them. Any other commercial use requires our written permission; write to
               support@permtracker.app. Copies obtained before November 6, 2026
               remain under the CC BY 4.0 licence they were offered under. The
               licence covers those files only.

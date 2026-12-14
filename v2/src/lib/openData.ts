@@ -27,7 +27,8 @@ export const OPEN_DATA_LICENSE = {
 
 /** The permission we give beyond the licence, and where to ask for the rest. One sentence each, shown wherever the licence is. */
 export const OPEN_DATA_EXTRA = {
-  allowed: "News reporting, research and teaching may also use them with credit and a link, in a commercial publication too.",
+  allowed:
+    "News reporting, research and teaching may also use them with credit and a link, in a commercial publication too, and anyone may train or tune an AI model on them.",
   ask: "Any other commercial use needs our written permission: email support@permtracker.app.",
 } as const;
 
