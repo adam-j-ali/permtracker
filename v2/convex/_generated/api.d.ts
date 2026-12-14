@@ -338,6 +338,8 @@ import type * as lib_textFooter from "../lib/textFooter.js";
 import type * as lib_throttleReply from "../lib/throttleReply.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_timelineShow from "../lib/timelineShow.js";
+import type * as lib_tps from "../lib/tps.js";
+import type * as lib_tpsDesignations from "../lib/tpsDesignations.js";
 import type * as lib_turnstilePass from "../lib/turnstilePass.js";
 import type * as lib_turnstileVerify from "../lib/turnstileVerify.js";
 import type * as lib_unsubscribeToken from "../lib/unsubscribeToken.js";
@@ -747,6 +749,8 @@ declare const fullApi: ApiFromModules<{
   "lib/throttleReply": typeof lib_throttleReply;
   "lib/time": typeof lib_time;
   "lib/timelineShow": typeof lib_timelineShow;
+  "lib/tps": typeof lib_tps;
+  "lib/tpsDesignations": typeof lib_tpsDesignations;
   "lib/turnstilePass": typeof lib_turnstilePass;
   "lib/turnstileVerify": typeof lib_turnstileVerify;
   "lib/unsubscribeToken": typeof lib_unsubscribeToken;
