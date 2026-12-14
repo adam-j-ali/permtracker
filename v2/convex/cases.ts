@@ -62,6 +62,7 @@ import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
+import { sideOf } from "./lib/audience";
 
 const log = loggers.cases;
 
@@ -1087,6 +1088,20 @@ export const previewUpdate = query({
   },
 });
 
+/**
+ * Whether a case's new receipts start the account's own alerts: the person's own road always; any other case that
+ * isn't the sample when the account is on the waiting side (sideOf, from the role picked at setup).
+ */
+async function alertsOwnReceipts(ctx: MutationCtx, c: Doc<"cases">): Promise<boolean> {
+  if (c.ownRoad === true) return true;
+  if (c.isSample === true) return false;
+  const profile = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_user_id", (q) => q.eq("userId", c.userId))
+    .first();
+  return profile !== null && sideOf(profile) === "waiting";
+}
+
 export const update = mutation({
   args: caseUpdateArgs,
   handler: async (ctx, args) => {
@@ -1220,10 +1235,13 @@ export const update = mutation({
     const saved = await ctx.db.get(args.id);
     await stopAlertsLeavingCase(ctx, caseDoc!.userId, caseDoc!, saved);
     if (saved) {
-      // On the person's own road, a new receipt starts its alert as the road's number box does, so the checker reads it;
-      // then it's held against what the checker already read (convex/lib/receiptReconcile.ts).
+      // On a case of the person's own (their road, a case beside it, a family member's, or an older waiting account's case
+      // saved before the road had its marker), a new receipt starts its alert as the road's number box does, so the
+      // checker reads it; then it's held against what the checker already read (convex/lib/receiptReconcile.ts). A case
+      // manager's client cases start one only on a click. Dec 13 2026: 13 of 69 saved receipts had no alert, all off the
+      // road.
       const fresh = receiptsOfCase(saved).filter((r) => !receiptsOfCase(caseDoc!).some((b) => b.receipt === r.receipt));
-      if (saved.ownRoad === true && fresh.length > 0) {
+      if (fresh.length > 0 && (await alertsOwnReceipts(ctx, saved))) {
         const email = await accountEmail(ctx, saved.userId);
         if (email) for (const r of fresh) await startReceiptAlert(ctx, saved.userId, email, r.receipt, "road");
       }
