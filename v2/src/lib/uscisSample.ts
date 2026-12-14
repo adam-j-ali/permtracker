@@ -383,7 +383,8 @@ export const BLOCK_NUMBERS_PER = [25, 50, 100] as const;
 /** A sample group named in an address ("Approved" or "approved"), or null when the site's status code has no such group. */
 export function sampleGroupParam(raw: string | null | undefined): string | null {
   const g = (raw ?? "").trim().toLowerCase();
-  return Object.hasOwn(SAMPLE_GROUP_WORD, g) ? g : null;
+  // Not `Object.hasOwn`: Convex's typecheck reads this file too (convex/tsconfig.json's lib is ES2021).
+  return Object.prototype.hasOwnProperty.call(SAMPLE_GROUP_WORD, g) ? g : null;
 }
 
 /**

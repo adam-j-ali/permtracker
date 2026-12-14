@@ -167,6 +167,19 @@ export function parseSincePause(body: string | null | undefined): SincePause | n
   }
 }
 
+/** Whose reports date a case: employment-based cases' or family-based cases' (kept apart since Nov 29 2026). */
+export type ReportedGroup = "employment" | "family";
+
+/**
+ * The stored summary a group's reports are read from (`reported_summary`'s key): every employment-based case ("all"),
+ * every family-based one ("family"), or one field office's ("office:<code>", "office-family:<code>"). The site's
+ * readers (src/lib/db/reportedSummary.ts) and the Monday email (convex/scheduledJobs.ts) both name them here.
+ */
+export function reportedSummaryKey(group: ReportedGroup, office?: string | null): string {
+  if (office) return group === "family" ? `office-family:${office}` : `office:${office}`;
+  return group === "family" ? "family" : "all";
+}
+
 /** A stored summary, parsed and checked for the parts every page reads; null when it isn't one. */
 export function parseSummary<T extends { today: string; steps: StepFigure[] }>(body: string | null | undefined): T | null {
   if (!body) return null;

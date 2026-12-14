@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
 import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
@@ -17,8 +18,10 @@ export function useStepFigures(
   /** The case's basis: a family case is dated from family reports, one with no reports held (asylum, TPS...) from none. */
   basis?: unknown,
 ): { figures: StepFiguresPayload | null; failed: boolean } {
-  const code = typeof office === "string" && /^[A-Za-z]{3}$/.test(office.trim()) ? office.trim().toUpperCase() : "";
-  const kind = typeof basis === "string" && /^[a-z0-9]{2,12}$/.test(basis) ? basis : "";
+  // The one rule for what a case asks for (stepFiguresQuery), which the Monday email reads too.
+  const asked = stepFiguresQuery(office, basis);
+  const code = asked.office ?? "";
+  const kind = asked.basis ?? "";
   const [figures, setFigures] = useState<StepFiguresPayload | null>(null);
   const [failed, setFailed] = useState(false);
 

@@ -11,12 +11,15 @@ export * from "@convex/lib/road/caseRoadView";
 /**
  * The lines under a pending I-140 and I-485 on the road: each one's best window (bestWindow: premium's own clock or
  * the people in the I-140's lane; the I-485's field office, then everyone's reports, then USCIS's posted time), the
- * same one every screen shows. Nothing until the figures come, before the filing, or once it's decided.
+ * same one every screen shows, and the Monday email under the step a road is on (convex/lib/digestRoads.ts
+ * roadDecisionLine). Nothing until the figures come, before the filing, or once it's decided. `today` is the reader's
+ * own day on a screen; the email passes its Eastern day.
  */
 export function roadStepLines(
   figures: StepFiguresPayload | null,
   c: EstimateCaseDates,
   day: (iso: string) => string,
+  today?: string,
 ): Partial<Record<CaseRoadStepId, string>> {
   const own = ownEstimatesOf(c);
   if (own) {
@@ -27,7 +30,7 @@ export function roadStepLines(
     const out: Partial<Record<CaseRoadStepId, string>> = {};
     for (const { step, estimate, words, whileNow } of own) {
       if (whileNow && states[step] !== "now") continue;
-      const w = figures ? bestWindow(estimate, figures, c) : null;
+      const w = figures ? bestWindow(estimate, figures, c, today) : null;
       // USCIS posts one figure for most of these rows: one day, said as one day.
       if (w && w.basis === "premium") out[step] = windowLine(w, day);
       else if (w) out[step] = `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
@@ -37,7 +40,7 @@ export function roadStepLines(
   if (!figures) return {};
   const out: Partial<Record<CaseRoadStepId, string>> = {};
   for (const step of ["i140", "i485"] as const) {
-    const w = bestWindow(step, figures, c);
+    const w = bestWindow(step, figures, c, today);
     if (w) out[step] = windowLine(w, day);
   }
   return out;

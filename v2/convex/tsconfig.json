@@ -13,6 +13,14 @@
     "allowSyntheticDefaultImports": true,
     /* The alert routing list (scripts/data/alert_routes.json) is one file both Convex and the server read. */
     "resolveJsonModule": true,
+    /* The app's own aliases, as in ../tsconfig.json, so this check follows a site module Convex imports (the step
+       estimates the Monday email dates a road by) into the modules it names. Convex's bundler (esbuild, given no
+       tsconfig of its own) resolves them already: each file reads the tsconfig.json nearest it, and a file under
+       src/ reads ../tsconfig.json's. Checked Dec 14 2026 by bundling with convex 1.51.0's own bundler. */
+    "paths": {
+      "@/*": ["../src/*"],
+      "@convex/*": ["./*"]
+    },
 
     /* These compiler options are required by Convex */
     "target": "ESNext",

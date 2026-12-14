@@ -97,7 +97,9 @@ export function officeTimes(readings: readonly PostedReading[], newest: string |
       },
     };
   });
-  const rowsNewest = lines.map((l) => l.last.published).sort().at(-1)!;
+  // Not `.at(-1)`: Convex's typecheck reads this file too (convex/tsconfig.json's lib is ES2021).
+  const lastDays = lines.map((l) => l.last.published).sort();
+  const rowsNewest = lastDays[lastDays.length - 1]!;
   const published = newest ?? rowsNewest;
   const since = lines.map((l) => l.first.published).sort()[0]!;
   const all: OfficeLine[] = lines.map((l) => ({ ...l, current: l.last.published === published }));
@@ -150,7 +152,9 @@ export interface OfficeMove {
  */
 export function officeMove(times: OfficeTimes | null): OfficeMove | null {
   const only = times?.now.length === 1 ? times.now[0]! : null;
-  const until = times?.ended.map((l) => l.last.published).sort().at(-1);
+  // Not `.at(-1)`: Convex's typecheck reads this file too (convex/tsconfig.json's lib is ES2021).
+  const endedDays = times?.ended.map((l) => l.last.published).sort() ?? [];
+  const until = endedDays[endedDays.length - 1];
   if (!only || !times || !until || only.first.published <= until) return null;
   return {
     since: only.first.published,

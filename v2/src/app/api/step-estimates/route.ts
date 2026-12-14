@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 
 import { easternDay } from "@/lib/time";
 import { buildStepFigures } from "@/lib/caseStepFigures";
+import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
-import { officeByCode } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -25,15 +25,12 @@ export const dynamic = "force-dynamic";
 type Source = StepFiguresPayload["unreadable"][number];
 
 export async function GET(request: Request) {
-  // The case's field office, when the page sends one: a known office's code only, so its own figures come along.
+  // The case's field office, when the page sends one (a known office's code only, so its own figures come along), and
+  // whose reports date it, by its basis: the one rule the Monday email reads too (stepFiguresRequest).
   const params = new URL(request.url).searchParams;
-  const code = params.get("office")?.trim().toUpperCase() ?? "";
-  const known = /^[A-Z]{3}$/.test(code) ? officeByCode(code) : undefined;
-  // People's reports are kept by basis: a family case is dated from family cases, an employment case (or one that
-  // doesn't say) from employment cases, and any other basis (asylum, TPS...) from no one's, since none are held for it.
-  const basis = params.get("basis") ?? "employment";
-  const reportedOf = basis === "family" ? getFamilySummary : basis === "employment" ? getReportedSummary : async () => null;
-  const officeOf = basis === "family" ? getOfficeFamilySummary : basis === "employment" ? getOfficeSummary : async () => null;
+  const { reported, office: known } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis") });
+  const reportedOf = reported === "family" ? getFamilySummary : reported === "employment" ? getReportedSummary : async () => null;
+  const officeOf = reported === "family" ? getOfficeFamilySummary : reported === "employment" ? getOfficeSummary : async () => null;
   const unreadable: Source[] = [];
   const read = async <T,>(source: Source, run: () => Promise<T | null>): Promise<T | null> => {
     try {

@@ -34,7 +34,8 @@ function spanWords(months: number): string {
 export function readTrend(t: TrendSeries): TrendReading | null {
   if (t.points.length < 2) return null;
   const first = t.points[0]!;
-  const last = t.points.at(-1)!;
+  // Not `.at(-1)`: Convex's typecheck reads this file too (convex/tsconfig.json's lib is ES2021).
+  const last = t.points[t.points.length - 1]!;
   // The span the line covers, said exactly: thirteen monthly points are a year, nine quarters two years.
   const steps = t.points.length - 1;
   const months = t.per === "quarter" ? steps * 3 : t.per === "year" ? steps * 12 : steps;

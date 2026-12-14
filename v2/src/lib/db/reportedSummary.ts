@@ -3,7 +3,7 @@ import { cache } from "react";
 
 import { parseReportView, reportView, type BusiestPost, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
-import { parseSincePause, parseSummary, type PlaceSummary, type ReportedSummary, type SincePause } from "../reportedSummary";
+import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause } from "../reportedSummary";
 import { rows } from "./client";
 
 /**
@@ -21,17 +21,19 @@ const read = cache(async (key: string): Promise<string | null> => {
   }
 });
 
-export const getReportedSummary = async (): Promise<ReportedSummary | null> => parseSummary<ReportedSummary>(await read("all"));
+export const getReportedSummary = async (): Promise<ReportedSummary | null> =>
+  parseSummary<ReportedSummary>(await read(reportedSummaryKey("employment")));
 
 export const getOfficeSummary = async (code: string): Promise<PlaceSummary | null> =>
-  parseSummary<PlaceSummary>(await read(`office:${code}`));
+  parseSummary<PlaceSummary>(await read(reportedSummaryKey("employment", code)));
 
 /** Every family-based case, kept apart from the employment-based figures in "all" (the build's "family", Nov 29 2026). */
-export const getFamilySummary = async (): Promise<ReportedSummary | null> => parseSummary<ReportedSummary>(await read("family"));
+export const getFamilySummary = async (): Promise<ReportedSummary | null> =>
+  parseSummary<ReportedSummary>(await read(reportedSummaryKey("family")));
 
 /** One office's family-based cases, kept apart from its employment-based ones (the build's "office-family:<code>"). */
 export const getOfficeFamilySummary = async (code: string): Promise<PlaceSummary | null> =>
-  parseSummary<PlaceSummary>(await read(`office-family:${code}`));
+  parseSummary<PlaceSummary>(await read(reportedSummaryKey("family", code)));
 
 export const getPostSummary = async (slug: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(`post:${slug}`));
