@@ -94,15 +94,12 @@ async function courtsView(request: Request, p: URLSearchParams, query: SearchQue
   const csv = p.get("format") === "csv";
   const page = csv ? 1 : query.page;
   const per = csv ? CSV_ROW_CAP : query.per;
-  if (!csv) {
-    const taken = takeListPage("caseSearch", request, (page - 1) * per, per);
-    if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-  }
+  // Charged before the database is read, so a caller over its budget costs no read: a page at its place in the list,
+  // a file at the most rows it can hold.
+  const taken = takeListPage("caseSearch", request, csv ? 0 : (page - 1) * per, per);
+  if (!taken.ok) return listPagingRefusal(taken.retryAfter);
   const answer = await readCourtDecisions(query.court, query.text, page, per);
   if (csv) {
-    // A file is charged at the rows it holds, from the start of the list, before it's written.
-    const taken = takeListPage("caseSearch", request, 0, Math.max(1, answer.rows.length));
-    if (!taken.ok) return listPagingRefusal(taken.retryAfter);
     const named = new Map(answer.names.map((n) => [`${n.dim}\u0000${n.code}`, n.name]));
     const spec = courtCsv(query.court.group, (dim, code) => courtValueLabel(dim, code, named.get(`${dim}\u0000${code}`) ?? null));
     const name = csvFilename("immigration-court-decisions.csv", answer.groups);
