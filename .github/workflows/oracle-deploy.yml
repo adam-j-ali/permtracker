@@ -139,6 +139,21 @@ jobs:
         if: steps.plan.outputs.build == 'true'
         run: pnpm install --frozen-lockfile
 
+      # The page checks' browser installs while the site builds. It had installed after the build, on the deploy's
+      # longest path: 31 s typical and 44 s slow over 20 runs to Dec 13 2026, Ubuntu's packages then Playwright's
+      # downloads. The build reads nothing it adds (its pictures' fonts come from the repository). "Install the page
+      # checks' browser" below waits for it, and when it failed tries again exactly as before. setsid, with every
+      # stream sent to a file, so this step ends at once and the install outlives it, as the database tunnel does.
+      - name: Start installing the page checks' browser beside the build
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          setsid -w bash -c 'rc=0; pnpm exec playwright install --with-deps chromium || rc=$?
+            echo "$rc" > "$RUNNER_TEMP/browser-install.exit.part"
+            mv "$RUNNER_TEMP/browser-install.exit.part" "$RUNNER_TEMP/browser-install.exit"' \
+            > "$RUNNER_TEMP/browser-install.log" 2>&1 < /dev/null &
+          echo $! > "$RUNNER_TEMP/browser-install.pid"
+          echo "the page checks' browser is installing beside the build (process $!)"
+
       - name: Open the database tunnel (read-only token, prerender only)
         if: steps.plan.outputs.build == 'true'
         env:
@@ -269,15 +284,23 @@ jobs:
       # for seven to thirteen minutes each, and built, tested releases failed here. Two tries with the packages;
       # then the browser alone, with a warning in the run's summary, so the page checks still run (on the image's
       # own fonts) and a runner's network fault can't hold a release. A browser that can't start fails the next
-      # step, so a real fault still ends red.
+      # step, so a real fault still ends red. The first try runs beside the build (started after the dependencies);
+      # this step waits for it to end, and an install that died without saying how it ended counts as a failed try.
       - name: Install the page checks' browser
         if: steps.plan.outputs.build == 'true'
         run: |
-          for attempt in 1 2; do
-            if pnpm exec playwright install --with-deps chromium; then exit 0; fi
-            echo "::warning::The page checks' browser and its system packages didn't install (attempt $attempt of 2)"
-            sleep 30
-          done
+          pid=$(cat "$RUNNER_TEMP/browser-install.pid" 2>/dev/null || true)
+          while [ ! -f "$RUNNER_TEMP/browser-install.exit" ] && [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; do sleep 2; done
+          first=$(cat "$RUNNER_TEMP/browser-install.exit" 2>/dev/null || echo "none")
+          echo "::group::The first try, beside the build (exit $first)"
+          cat "$RUNNER_TEMP/browser-install.log" 2>/dev/null || :
+          echo "::endgroup::"
+          if [ "$first" = 0 ]; then echo "the page checks' browser installed beside the build"; exit 0; fi
+          echo "::warning::The page checks' browser and its system packages didn't install (attempt 1 of 2, beside the build)"
+          sleep 30
+          if pnpm exec playwright install --with-deps chromium; then exit 0; fi
+          echo "::warning::The page checks' browser and its system packages didn't install (attempt 2 of 2)"
+          sleep 30
           echo "::warning::Ubuntu's packages couldn't be fetched. Installing the browser alone: the page checks run on the image's own fonts."
           pnpm exec playwright install chromium
 
