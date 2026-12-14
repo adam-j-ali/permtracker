@@ -15,6 +15,7 @@ import {
   RENEWAL_DEADLINE_LABELS,
   RENEWAL_DEADLINE_NOTES,
   RENEWAL_DEADLINE_TYPES,
+  PERSONAL_DOC_DEADLINE_TYPES,
   buildDeadlineInput,
   extractActiveDeadlines,
   extractReminderDeadlines,
@@ -107,8 +108,9 @@ describe("every map keyed by a deadline type names each of the three", () => {
       expect(ALL_CALENDAR_EVENT_TYPES).toContain(type);
     }
     expect(CALENDAR_SYNC_PREFERENCES).toContain("calendarSyncEadAp");
-    // Turning the switch off deletes every event it put in a calendar, and nothing else.
-    expect([...slotsForPreference("calendarSyncEadAp")].sort()).toEqual([...RENEWAL_DEADLINE_TYPES].sort());
+    // Turning the switch off deletes every event it put in a calendar (the person's own passport, I-94 and visa stamp
+    // too, the same switch's: personalDocDeadlines.ts), and nothing else.
+    expect([...slotsForPreference("calendarSyncEadAp")].sort()).toEqual([...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES].sort());
     const slots = ALL_CALENDAR_EVENT_TYPES.map((t) => EVENT_TYPE_TO_SLOT[t]);
     expect(new Set(slots).size).toBe(slots.length);
   });
@@ -127,7 +129,9 @@ describe("every map keyed by a deadline type names each of the three", () => {
       expect(stage).toBe("i485");
       expect(DEADLINE_TYPE_LABELS[kind]).toMatch(/^[A-Z]/);
     }
-    expect(DEADLINE_TYPE_NOTES).toEqual({ eadRenewalOpens: RENEWAL_DEADLINE_NOTES.ead_renewal_opens });
+    // Beside the renewal's, the two personal document notes (an I-94's end, a visa stamp's: personalDocDeadlines.ts).
+    expect(DEADLINE_TYPE_NOTES).toMatchObject({ eadRenewalOpens: RENEWAL_DEADLINE_NOTES.ead_renewal_opens });
+    expect(Object.keys(DEADLINE_TYPE_NOTES).sort()).toEqual(["eadRenewalOpens", "i94Expires", "visaStampExpires"]);
   });
 
   it("the reminders: the one switch, and words of their own", () => {

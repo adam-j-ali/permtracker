@@ -368,6 +368,8 @@ const digestDeadlineValidator = v.object({
     v.literal("upcoming"),
     v.literal("later")
   ),
+  // The one plain line an I-94's or a visa stamp's reminder carries (notificationHelpers.ts deadlineReminderNote).
+  note: v.optional(v.string()),
 });
 
 /**

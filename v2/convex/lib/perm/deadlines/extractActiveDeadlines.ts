@@ -38,6 +38,7 @@ import {
   RENEWAL_OPENINGS,
   renewalDeadlineDate,
 } from "./renewalDeadlines";
+import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personalDocDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { RFE_ENTRY_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
@@ -126,6 +127,12 @@ export function extractActiveDeadlines(
   for (const type of RENEWAL_DEADLINE_TYPES) {
     const deadline = extractSingleDeadline(type, renewalDeadlineDate(type, caseData), caseData, resolveToday(type));
     if (deadline && RENEWAL_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
+    if (deadline) deadlines.push(deadline);
+  }
+
+  // The person's own passport, I-94 and visa stamp (personalDocDeadlines.ts): a passed day stays, a real miss.
+  for (const type of PERSONAL_DOC_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, personalDocDeadlineDate(type, caseData), caseData, resolveToday(type));
     if (deadline) deadlines.push(deadline);
   }
 
@@ -296,7 +303,9 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES].filter((type) => isDeadlineActive(type, caseData).isActive);
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES].filter(
+    (type) => isDeadlineActive(type, caseData).isActive
+  );
 }
 
 /**
@@ -378,6 +387,10 @@ export function shouldRemindForDeadline(
     case "ead_expiration":
     case "ap_expiration":
       return !!renewalDeadlineDate(deadlineType, caseData);
+    case "passport_expiration":
+    case "i94_expiration":
+    case "visa_stamp_expiration":
+      return !!personalDocDeadlineDate(deadlineType, caseData);
     default:
       return false;
   }

@@ -235,6 +235,10 @@ export interface CaseData {
   i589_filing_date?: string | null;
   asylum_interview_date?: string | null;
   asylum_decision_date?: string | null;
+  // The days the person's own passport, I-94 and visa stamp end: real days (V-DT-01), never a decision, so one may be ahead
+  passport_expiration_date?: string | null;
+  i94_expiration_date?: string | null;
+  visa_stamp_expiration_date?: string | null;
   i821_filing_date?: string | null;
   i821_biometrics_date?: string | null;
   i821_approval_date?: string | null;

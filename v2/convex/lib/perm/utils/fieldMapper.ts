@@ -88,6 +88,10 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   i589FilingDate?: string | null;
   asylumInterviewDate?: string | null;
   asylumDecisionDate?: string | null;
+  // The days the person's own passport, I-94 and visa stamp end (../../personalDocDates.ts)
+  passportExpirationDate?: string | null;
+  i94ExpirationDate?: string | null;
+  visaStampExpirationDate?: string | null;
   // A TPS case's own dates (greenCard.ts TPS_DATE_FIELDS) and its country
   i821FilingDate?: string | null;
   i821BiometricsDate?: string | null;
@@ -295,6 +299,9 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     i589_filing_date: fields.i589FilingDate || null,
     asylum_interview_date: fields.asylumInterviewDate || null,
     asylum_decision_date: fields.asylumDecisionDate || null,
+    passport_expiration_date: fields.passportExpirationDate || null,
+    i94_expiration_date: fields.i94ExpirationDate || null,
+    visa_stamp_expiration_date: fields.visaStampExpirationDate || null,
     i821_filing_date: fields.i821FilingDate || null,
     i821_biometrics_date: fields.i821BiometricsDate || null,
     i821_approval_date: fields.i821ApprovalDate || null,

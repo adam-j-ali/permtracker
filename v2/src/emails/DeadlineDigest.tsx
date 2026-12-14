@@ -125,6 +125,11 @@ function DeadlineRow({ item, baseUrl, last }: { item: DeadlineDigestItem; baseUr
               <Text className="em-text-secondary" style={styles.deadlineType}>
                 {item.deadlineType}
               </Text>
+              {item.note ? (
+                <Text className="em-text-secondary" style={styles.note}>
+                  {item.note}
+                </Text>
+              ) : null}
             </td>
             <td style={styles.dateCell}>
               <Text className="em-text" style={styles.date}>
@@ -170,6 +175,7 @@ const styles = {
     margin: "0 0 2px 0",
   },
   deadlineType: { color: "#71717a", fontSize: "14px", margin: "0" },
+  note: { color: "#52525b", fontSize: "14px", lineHeight: "20px", margin: "4px 0 0 0" },
   dateCell: {
     textAlign: "right" as const,
     verticalAlign: "top" as const,

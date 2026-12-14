@@ -721,6 +721,12 @@ export default defineSchema({
     nvcCaseNumber: v.optional(v.string()),
     // The name the person gave their own case ("Mom's green card"), shown wherever the case is named (roadNameOf).
     roadName: v.optional(v.string()),
+    // The days the person's own passport, I-94 and visa stamp end (convex/lib/personalDocDates.ts), for their road,
+    // calendar and reminders alone. Kept only while PERSONAL_DOC_DATES_OPEN is on and the Privacy Policy names them.
+    // No field holds a passport or I-94 number.
+    passportExpirationDate: v.optional(v.string()),
+    i94ExpirationDate: v.optional(v.string()),
+    visaStampExpirationDate: v.optional(v.string()),
 
     // Organization & Metadata
     priorityLevel: v.union(
@@ -834,6 +840,10 @@ export default defineSchema({
         ead_renewal_opens: v.optional(v.string()),
         ead_expiration: v.optional(v.string()),
         ap_expiration: v.optional(v.string()),
+        // The person's own passport, I-94 and visa stamp, one slot each (EVENT_TYPE_TO_SLOT)
+        passport_expiration: v.optional(v.string()),
+        i94_expiration: v.optional(v.string()),
+        visa_stamp_expiration: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),

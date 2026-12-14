@@ -149,6 +149,9 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     ead_renewal_opens: "Work permit renewal opens",
     ead_expiration: "Work permit expires",
     ap_expiration: "Travel document expires",
+    passport_expiration: "Passport expires",
+    i94_expiration: "I-94 expires",
+    visa_stamp_expiration: "Visa stamp expires",
   };
   return labelMap[deadlineType] || "Deadline";
 }

@@ -22,6 +22,12 @@ import {
   type RenewalDeadlineType,
   type RenewalInputField,
 } from "./perm/deadlines/renewalDeadlines";
+import {
+  PERSONAL_DOC_DEADLINE_LABELS,
+  PERSONAL_DOC_DEADLINE_TYPES,
+  type PersonalDocDeadlineType,
+  type PersonalDocInputField,
+} from "./perm/deadlines/personalDocDeadlines";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -71,6 +77,9 @@ export type CalendarEventType =
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts), each its
   // own event type by the central name
   | RenewalDeadlineType
+  // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts), each its own event type
+  // by the central name
+  | PersonalDocDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts), each its own event type by the central name
   | WorkVisaDeadlineType;
 
@@ -97,6 +106,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   consular_interview: "Consular interview",
   court_hearing: "Immigration court hearing",
   ...RENEWAL_DEADLINE_LABELS,
+  ...PERSONAL_DOC_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -112,6 +122,11 @@ function workVisaRecord<V>(value: (type: WorkVisaDeadlineType) => V): Record<Wor
 /** One value for each of a pending I-485's work permit and travel document date types. */
 function renewalRecord<V>(value: (type: RenewalDeadlineType) => V): Record<RenewalDeadlineType, V> {
   return Object.fromEntries(RENEWAL_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<RenewalDeadlineType, V>;
+}
+
+/** One value for each of the person's own passport, I-94 and visa stamp date types. */
+function personalDocRecord<V>(value: (type: PersonalDocDeadlineType) => V): Record<PersonalDocDeadlineType, V> {
+  return Object.fromEntries(PERSONAL_DOC_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<PersonalDocDeadlineType, V>;
 }
 
 /** The per-type calendar sync switches on userProfiles. */
@@ -130,8 +145,8 @@ export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncHearings",
   // An H-1B or H-2 case's dates, one switch for all of them (optional on the profile: unset is on, as the deadlines)
   "calendarSyncWorkVisa",
-  // A pending I-485's work permit renewal and the two cards' expiries, one switch for all of them (optional on the
-  // profile: unset is on, as the deadlines)
+  // A pending I-485's work permit renewal and the two cards' expiries, and the person's own passport, I-94 and visa
+  // stamp: one switch for all of them (optional on the profile: unset is on, as the deadlines)
   "calendarSyncEadAp",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
@@ -163,6 +178,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   court_hearing: "calendarSyncHearings",
   ...workVisaRecord(() => "calendarSyncWorkVisa" as const),
   ...renewalRecord(() => "calendarSyncEadAp" as const),
+  ...personalDocRecord(() => "calendarSyncEadAp" as const),
 };
 
 /**
@@ -195,6 +211,8 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   ...workVisaRecord((type) => type),
   // A work permit or travel document date: a slot of its own, named as its type.
   ...renewalRecord((type) => type),
+  // A passport, I-94 or visa stamp date: a slot of its own, named as its type.
+  ...personalDocRecord((type) => type),
 };
 
 /**
@@ -239,6 +257,8 @@ export const CALENDAR_EVENT_SLOTS = [
   ...WORK_VISA_DEADLINE_TYPES,
   // A pending I-485's work permit renewal and the two cards' expiries, one slot each (EVENT_TYPE_TO_SLOT)
   ...RENEWAL_DEADLINE_TYPES,
+  // The person's own passport, I-94 and visa stamp, one slot each (EVENT_TYPE_TO_SLOT)
+  ...PERSONAL_DOC_DEADLINE_TYPES,
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
 
@@ -381,7 +401,9 @@ export interface CalendarRfeEntry {
 export interface CaseDataForCalendar
   extends Partial<Record<WorkVisaTextField, string>>,
     // The I-485's filing and decision and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
-    Partial<Record<RenewalInputField, string>> {
+    Partial<Record<RenewalInputField, string>>,
+    // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts)
+    Partial<Record<PersonalDocInputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's events are its own dates, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;

@@ -21,6 +21,7 @@ import {
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
 import { workVisaFieldsOf } from "../workVisa";
 import { renewalFieldsOf } from "./renewalDeadlines";
+import { personalDocFieldsOf } from "./personalDocDeadlines";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
 export type LooseDeadlineCaseData = {
@@ -102,5 +103,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...workVisaFieldsOf(c),
     // The I-485's filing and decision and the two cards' expiries (renewalDeadlines.ts), each only when it has a value.
     ...renewalFieldsOf(c),
+    // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts).
+    ...personalDocFieldsOf(c),
   };
 }

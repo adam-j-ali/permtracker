@@ -162,6 +162,9 @@ export const updateCaseCalendarEventIds = internalMutation({
       ead_renewal_opens: v.optional(v.string()),
       ead_expiration: v.optional(v.string()),
       ap_expiration: v.optional(v.string()),
+      passport_expiration: v.optional(v.string()),
+      i94_expiration: v.optional(v.string()),
+      visa_stamp_expiration: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<void> => {

@@ -23,6 +23,7 @@ import {
   type CaseDataForDeadlines as PermCaseDataForDeadlines,
   type LooseDeadlineCaseData,
 } from "./perm/deadlines";
+import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 
 // ============================================================================
 // URGENCY CALCULATION
@@ -172,7 +173,8 @@ export function extractDeadlines(
   // the dashboard's Overdue column listed it on every such case.
   // buildDeadlineInput derives the filing and recruitment windows from the raw
   // dates, falling back to the stored ones only when they cannot be derived.
-  const all = centralExtractActiveDeadlines(buildDeadlineInput(toPermCaseData(caseData)), todayISO);
+  // The days a passport, an I-94 and a visa stamp end only while their switch is on (personalDocDates.ts).
+  const all = centralExtractActiveDeadlines(buildDeadlineInput(toPermCaseData(withPersonalDocDatesWhileOpen(caseData))), todayISO);
   // The sample case's dates are made up when the account is made, so its deadlines pass on their own and would sit
   // under Overdue for a case nobody is working. Its coming ones still show, so the dashboard has something to teach.
   const deadlines = caseData.isSample === true ? all.filter((d) => d.daysUntil >= 0) : all;

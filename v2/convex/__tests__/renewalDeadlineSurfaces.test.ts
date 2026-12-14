@@ -14,6 +14,7 @@ import { api, internal } from "../_generated/api";
 import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { calendarPreferencesOf, slotsForEvents } from "../lib/calendarTypes";
 import { RENEWAL_DEADLINE_TYPES } from "../lib/perm/deadlines/renewalDeadlines";
+import { PERSONAL_DOC_DEADLINE_TYPES } from "../lib/perm/deadlines/personalDocDeadlines";
 import { clientCaseView } from "../lib/clientCaseLinks";
 import { shouldSendEmail } from "../lib/notificationHelpers";
 import { daysBetween } from "../lib/time";
@@ -158,7 +159,8 @@ describe("a pending I-485's work permit and travel document, saved through the a
     const stored = await t.run(async (ctx) => (await ctx.db.get(id))!.calendarEventIds);
     expect(stored).toMatchObject({ ead_renewal_opens: "evt-ead_renewal_opens", ap_expiration: "evt-ap_expiration" });
 
-    // On by default; turning it off sends every work permit and travel document slot to be deleted, and nothing else.
+    // On by default; turning it off sends every work permit and travel document slot to be deleted, with the person's
+    // own passport, I-94 and visa stamp slots the same switch covers, and nothing else.
     await me.mutation(api.users.updateUserProfile, { calendarSyncEnabled: true });
     const profile = await t.run(async (ctx) =>
       ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", me.userId)).unique(),
@@ -169,7 +171,7 @@ describe("a pending I-485's work permit and travel document, saved through the a
     const deletes = jobs.filter((j) => j.name.includes("bulkDeleteEventsByType"));
     expect(deletes).toHaveLength(1);
     expect([...(deletes[0]!.args[0] as { eventSchemaFields: string[] }).eventSchemaFields].sort()).toEqual(
-      [...RENEWAL_DEADLINE_TYPES].sort(),
+      [...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES].sort(),
     );
   });
 

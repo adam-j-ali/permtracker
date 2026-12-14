@@ -416,6 +416,9 @@ describe("getEventTypeLabel", () => {
     ead_renewal_opens: "Work permit renewal opens",
     ead_expiration: "Work permit card expires",
     ap_expiration: "Travel document expires",
+    passport_expiration: "Passport expires",
+    i94_expiration: "I-94 expires",
+    visa_stamp_expiration: "Visa stamp expires",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {

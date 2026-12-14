@@ -37,6 +37,7 @@ import {
 } from "./lib/perm/greenCard";
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
+import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
@@ -546,6 +547,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
   // A TPS or DACA case waits for its Privacy Policy line (TPS_ROAD, DACA_ROAD: lib/roadSwitches.ts).
   validationErrors.push(...switchedDetailsRefused(args, openRoads()));
+  // So do the days a passport, an I-94 and a visa stamp end (PERSONAL_DOC_DATES_OPEN: lib/personalDocDates.ts).
+  const docRefusal = personalDocDatesRefused(args, personalDocDatesOpen());
+  if (docRefusal) validationErrors.push(`[V-DOC-01] personal_doc_dates: ${docRefusal}`);
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
@@ -732,6 +736,8 @@ export async function insertCaseByCreateRules(
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
     ...greenCardFieldsForCreate(args),
     ...pickWorkVisaFields(args),
+    // The days the person's passport, I-94 and visa stamp end (planCaseCreate refused them while their switch is off).
+    ...personalDocDatesOf(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -930,6 +936,11 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) (greenCardText as Record<string, string>)[f] = value;
   }
+  // The days a passport, an I-94 and a visa stamp end, so each is checked as a real day on every save (V-DT-01).
+  for (const f of PERSONAL_DOC_DATE_FIELDS) {
+    const value = resolve(args[f], caseDoc[f]);
+    if (value) (greenCardText as Record<string, string>)[f] = value;
+  }
   const greenCard = {
     ...greenCardText,
     // Chosen once: the stored basis stands (an update that tries to change it is refused before this).
@@ -995,6 +1006,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
   // A TPS or DACA case waits for its Privacy Policy line (lib/roadSwitches.ts); a clear is taken.
   validationErrors.push(...switchedDetailsRefused(args, openRoads()));
+  // So do the days a passport, an I-94 and a visa stamp end (lib/personalDocDates.ts); a clear is taken.
+  const docRefusal = personalDocDatesRefused(args, personalDocDatesOpen());
+  if (docRefusal) validationErrors.push(`[V-DOC-01] personal_doc_dates: ${docRefusal}`);
   if (!isMetadataOnlyUpdate) {
     // Today, Eastern: a decision can't be dated after it (V-DT-02).
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData), { today: easternDay() });

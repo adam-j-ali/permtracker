@@ -26,6 +26,13 @@ import { needsLaborCertification } from "../greenCard";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
 import { RENEWAL_DEADLINE_TYPES, i485Standing, isRenewalDeadlineType, renewalDeadlineDate, type RenewalDeadlineType } from "./renewalDeadlines";
+import {
+  PERSONAL_DOC_DEADLINE_TYPES,
+  isPermanentResident,
+  isPersonalDocDeadlineType,
+  personalDocDeadlineDate,
+  type PersonalDocDeadlineType,
+} from "./personalDocDeadlines";
 
 // ============================================================================
 // MAIN SUPERSESSION CHECK
@@ -46,6 +53,8 @@ import { RENEWAL_DEADLINE_TYPES, i485Standing, isRenewalDeadlineType, renewalDea
  *   until BALCA review is requested
  * - The work permit's renewal and the two cards' expiries: Active while the
  *   I-485 is pending, on any basis or category (renewalDeadlines.ts)
+ * - The person's own passport, I-94 and visa stamp: Active until the person is
+ *   a permanent resident, on any basis or category (personalDocDeadlines.ts)
  *
  * @param deadlineType - The type of deadline to check
  * @param caseData - Case data with relevant fields
@@ -92,6 +101,10 @@ export function isDeadlineActive(
   // category needs no labor certification file too, so they're decided before the two checks below.
   if (isRenewalDeadlineType(deadlineType)) {
     return checkRenewalActive(deadlineType, caseData);
+  }
+  // So do the person's own passport, I-94 and visa stamp, on any basis: they matter until the person is a resident.
+  if (isPersonalDocDeadlineType(deadlineType)) {
+    return checkPersonalDocActive(deadlineType, caseData);
   }
 
   // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.
@@ -370,6 +383,23 @@ function checkRenewalActive(
   return { isActive: true };
 }
 
+/**
+ * The person's own passport, I-94 and visa stamp hold until they're a permanent resident: the I-485 approved, the card
+ * arrived, or the day they entered on the immigrant visa. A closed case was turned away above. Each needs its day.
+ */
+function checkPersonalDocActive(
+  deadlineType: PersonalDocDeadlineType,
+  caseData: CaseDataForDeadlines
+): DeadlineActiveStatus {
+  if (caseData.caseStatus === "complete" || isPermanentResident(caseData)) {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.PERMANENT_RESIDENT };
+  }
+  if (!personalDocDeadlineDate(deadlineType, caseData)) {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  }
+  return { isActive: true };
+}
+
 // ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
@@ -420,5 +450,7 @@ export function hasAnyActiveDeadline(caseData: CaseDataForDeadlines): boolean {
     return false;
   }
 
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES].some((type) => isDeadlineActive(type, caseData).isActive);
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES].some(
+    (type) => isDeadlineActive(type, caseData).isActive
+  );
 }

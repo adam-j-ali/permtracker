@@ -20,6 +20,7 @@ import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
+import { withoutPersonalDocDates } from "./lib/personalDocDates";
 
 /**
  * Type for case document from database
@@ -37,7 +38,8 @@ type CaseDoc = Doc<"cases">;
  * @returns True if any active deadline is past due (daysUntil < 0)
  */
 function hasOverdueDeadline(caseData: CaseDoc, todayISO: string): boolean {
-  const deadlines = extractActiveDeadlines(buildDeadlineInput(caseData as LooseDeadlineCaseData), todayISO);
+  // The assistant never reads the days a passport, an I-94 or a visa stamp end, so no filter counts them either.
+  const deadlines = extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO);
   return deadlines.some((d) => d.daysUntil < 0);
 }
 
@@ -57,7 +59,8 @@ function hasDeadlineWithinDays(
   days: number,
   todayISO: string
 ): boolean {
-  const deadlines = extractActiveDeadlines(buildDeadlineInput(caseData as LooseDeadlineCaseData), todayISO);
+  // The assistant never reads the days a passport, an I-94 or a visa stamp end, so no filter counts them either.
+  const deadlines = extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO);
   return deadlines.some((d) => d.daysUntil >= 0 && d.daysUntil <= days);
 }
 

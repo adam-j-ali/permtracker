@@ -255,6 +255,7 @@ import type * as lib_perm_deadlines_buildDeadlineInput from "../lib/perm/deadlin
 import type * as lib_perm_deadlines_extractActiveDeadlines from "../lib/perm/deadlines/extractActiveDeadlines.js";
 import type * as lib_perm_deadlines_index from "../lib/perm/deadlines/index.js";
 import type * as lib_perm_deadlines_isDeadlineActive from "../lib/perm/deadlines/isDeadlineActive.js";
+import type * as lib_perm_deadlines_personalDocDeadlines from "../lib/perm/deadlines/personalDocDeadlines.js";
 import type * as lib_perm_deadlines_renewalDeadlines from "../lib/perm/deadlines/renewalDeadlines.js";
 import type * as lib_perm_deadlines_timezones from "../lib/perm/deadlines/timezones.js";
 import type * as lib_perm_deadlines_types from "../lib/perm/deadlines/types.js";
@@ -287,6 +288,7 @@ import type * as lib_perm_validators_validateCase from "../lib/perm/validators/v
 import type * as lib_perm_validators_workVisa from "../lib/perm/validators/workVisa.js";
 import type * as lib_perm_workVisa from "../lib/perm/workVisa.js";
 import type * as lib_permLine from "../lib/permLine.js";
+import type * as lib_personalDocDates from "../lib/personalDocDates.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
 import type * as lib_pipelineMatchReads from "../lib/pipelineMatchReads.js";
@@ -380,6 +382,7 @@ import type * as newsworthy from "../newsworthy.js";
 import type * as notificationActions from "../notificationActions.js";
 import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
+import type * as personalDocDates from "../personalDocDates.js";
 import type * as pipelineMatches from "../pipelineMatches.js";
 import type * as policyConsent from "../policyConsent.js";
 import type * as progressRecompute from "../progressRecompute.js";
@@ -680,6 +683,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/deadlines/extractActiveDeadlines": typeof lib_perm_deadlines_extractActiveDeadlines;
   "lib/perm/deadlines/index": typeof lib_perm_deadlines_index;
   "lib/perm/deadlines/isDeadlineActive": typeof lib_perm_deadlines_isDeadlineActive;
+  "lib/perm/deadlines/personalDocDeadlines": typeof lib_perm_deadlines_personalDocDeadlines;
   "lib/perm/deadlines/renewalDeadlines": typeof lib_perm_deadlines_renewalDeadlines;
   "lib/perm/deadlines/timezones": typeof lib_perm_deadlines_timezones;
   "lib/perm/deadlines/types": typeof lib_perm_deadlines_types;
@@ -712,6 +716,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/validators/workVisa": typeof lib_perm_validators_workVisa;
   "lib/perm/workVisa": typeof lib_perm_workVisa;
   "lib/permLine": typeof lib_permLine;
+  "lib/personalDocDates": typeof lib_personalDocDates;
   "lib/phonePush": typeof lib_phonePush;
   "lib/pipelineMatch": typeof lib_pipelineMatch;
   "lib/pipelineMatchReads": typeof lib_pipelineMatchReads;
@@ -805,6 +810,7 @@ declare const fullApi: ApiFromModules<{
   notificationActions: typeof notificationActions;
   notifications: typeof notifications;
   onboarding: typeof onboarding;
+  personalDocDates: typeof personalDocDates;
   pipelineMatches: typeof pipelineMatches;
   policyConsent: typeof policyConsent;
   progressRecompute: typeof progressRecompute;

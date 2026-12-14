@@ -15,6 +15,7 @@ import { HEARING_REMINDER_TYPE } from "./courtHearings";
 import { keyedHash, type TokenPurpose } from "./unsubscribeToken";
 import { MS_PER_DAY } from "./time";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
+import { isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 
 /** The longest address SMTP allows. */
 export const RECIPIENT_EMAIL_MAX = 254;
@@ -278,6 +279,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (r.deadlineType === HEARING_REMINDER_TYPE) continue;
     // So is an asylum interview (lib/asylumInterview.ts).
     if (r.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) continue;
+    // And the days the person's own passport, I-94 and visa stamp end (personalDocDates.ts): theirs alone.
+    if (isPersonalDocDeadlineType(r.deadlineType)) continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({

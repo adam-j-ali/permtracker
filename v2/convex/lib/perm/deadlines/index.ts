@@ -89,6 +89,21 @@ export {
   type RenewalInputField,
 } from "./renewalDeadlines";
 
+// The person's own passport, I-94 and visa stamp, which the central list carries for a green card case
+export {
+  PERSONAL_DOC_DEADLINE_TYPES,
+  PERSONAL_DOC_DEADLINE_LABELS,
+  PERSONAL_DOC_DEADLINE_NOTES,
+  PERSONAL_DOC_FIELD_OF,
+  PERSONAL_DOC_INPUT_FIELDS,
+  isPersonalDocDeadlineType,
+  personalDocDeadlineDate,
+  personalDocFieldsOf,
+  type PersonalDocDeadlineCase,
+  type PersonalDocDeadlineType,
+  type PersonalDocInputField,
+} from "./personalDocDeadlines";
+
 // An H-1B or H-2 case's dates ahead (Phase 3), which the central list carries for those kinds
 export {
   WORK_VISA_DEADLINE_TYPES,

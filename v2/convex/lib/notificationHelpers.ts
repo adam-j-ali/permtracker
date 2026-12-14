@@ -23,6 +23,7 @@ import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
+import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
@@ -76,6 +77,8 @@ export type DeadlineNotificationType =
   | "asylum_interview"
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
   | RenewalDeadlineType
+  // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
+  | PersonalDocDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -136,7 +139,10 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderRfe?: boolean;
   /** An H-1B or H-2 case's dates: the LCA, the petition, the stay, the H-2 labor certification and its report. */
   emailDeadlineReminderWorkVisa?: boolean;
-  /** A green card case's work permit card and travel document expiries, while the I-485 is pending. */
+  /**
+   * A green card case's work permit card and travel document expiries, while the I-485 is pending, and the days the
+   * person's own passport, I-94 and visa stamp end.
+   */
   emailDeadlineReminderEadAp?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
@@ -193,6 +199,10 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   ead_renewal_opens: "emailDeadlineReminderEadAp",
   ead_expiration: "emailDeadlineReminderEadAp",
   ap_expiration: "emailDeadlineReminderEadAp",
+  // The person's own passport, I-94 and visa stamp: documents too, so the same switch.
+  passport_expiration: "emailDeadlineReminderEadAp",
+  i94_expiration: "emailDeadlineReminderEadAp",
+  visa_stamp_expiration: "emailDeadlineReminderEadAp",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -404,17 +414,20 @@ export function generateNotificationMessage(
       const noun = phrase?.noun ?? "The deadline";
       const verb = VERBS[phrase?.verb ?? "due"];
       const days = context.daysUntilDeadline;
+      // The I-94's and the visa stamp's line, after the sentence (deadlineReminderNote).
+      const note = deadlineReminderNote(context.deadlineType);
+      const withNote = (sentence: string) => (note ? `${sentence} ${note}` : sentence);
 
       if (days !== undefined && days < 0) {
         const n = Math.abs(days);
-        return `${noun} for ${caseLabel} ${verb.past} ${n} day${n === 1 ? "" : "s"} ago. Review the case now.`;
+        return withNote(`${noun} for ${caseLabel} ${verb.past} ${n} day${n === 1 ? "" : "s"} ago. Review the case now.`);
       }
       if (formattedDate) {
-        if (days === 0) return `${noun} for ${caseLabel} ${verb.now} today (${formattedDate}).`;
-        if (days === 1) return `${noun} for ${caseLabel} ${verb.now} tomorrow (${formattedDate}).`;
-        return `${noun} for ${caseLabel} ${verb.now} on ${formattedDate}.`;
+        if (days === 0) return withNote(`${noun} for ${caseLabel} ${verb.now} today (${formattedDate}).`);
+        if (days === 1) return withNote(`${noun} for ${caseLabel} ${verb.now} tomorrow (${formattedDate}).`);
+        return withNote(`${noun} for ${caseLabel} ${verb.now} on ${formattedDate}.`);
       }
-      return `${noun} for ${caseLabel} is coming up. Review the case for details.`;
+      return withNote(`${noun} for ${caseLabel} is coming up. Review the case for details.`);
     }
 
     case "status_change": {
@@ -610,7 +623,19 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   ead_renewal_opens: { noun: "Work permit renewal", verb: "opens" },
   ead_expiration: { noun: "Work permit card", verb: "expires" },
   ap_expiration: { noun: "Travel document", verb: "expires" },
+  // The person's own passport, I-94 and visa stamp (PERSONAL_DOC_DEADLINE_LABELS)
+  passport_expiration: { noun: "Passport", verb: "expires" },
+  i94_expiration: { noun: "I-94", verb: "expires" },
+  visa_stamp_expiration: { noun: "Visa stamp", verb: "expires" },
 };
+
+/**
+ * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
+ * I-94 (the stay itself) and the visa stamp (not the stay). perm/deadlines/personalDocDeadlines.ts has the sources.
+ */
+export function deadlineReminderNote(deadlineType: string | undefined): string | undefined {
+  return deadlineType && isPersonalDocDeadlineType(deadlineType) ? PERSONAL_DOC_DEADLINE_NOTES[deadlineType] : undefined;
+}
 
 /** Each verb in a title ("due", "expires"), a sentence ("is due") and the past. */
 const VERBS = {

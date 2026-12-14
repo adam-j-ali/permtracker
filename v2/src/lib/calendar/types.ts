@@ -9,6 +9,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
+import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 
 // Re-export Stage and STAGE_COLORS for consistency
 export { STAGE_COLORS, STAGE_ON_FILL, type Stage } from "../timeline/types";
@@ -28,8 +29,8 @@ export type CalendarStage = Stage | "workVisa";
 export const WORK_VISA_STAGE_NAME = "H-1B and H-2";
 
 /**
- * The name the legend and the filters give the green card's own stage (the I-485's colour): its appointments, and a
- * pending I-485's work permit renewal and the two cards' expiries.
+ * The name the legend and the filters give the green card's own stage (the I-485's colour): its appointments, a
+ * pending I-485's work permit renewal and the two cards' expiries, and the person's own passport, I-94 and visa stamp.
  */
 export const GREEN_CARD_STAGE_NAME = "Green card";
 
@@ -163,7 +164,11 @@ export type DeadlineType =
   // A pending I-485's work permit and travel document (convex/lib/perm/deadlines/renewalDeadlines.ts)
   | "eadRenewalOpens"
   | "eadExpires"
-  | "apExpires";
+  | "apExpires"
+  // The person's own passport, I-94 and visa stamp (convex/lib/perm/deadlines/personalDocDeadlines.ts)
+  | "passportExpires"
+  | "i94Expires"
+  | "visaStampExpires";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -247,6 +252,9 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   eadRenewalOpens: "Work permit renewal opens",
   eadExpires: "Work permit expires",
   apExpires: "Travel document expires",
+  passportExpires: "Passport expires",
+  i94Expires: "I-94 expires",
+  visaStampExpires: "Visa stamp expires",
 } as const;
 
 /**
@@ -429,7 +437,11 @@ export function createCalendarEvent(input: CalendarEventInput): CalendarEvent {
  * Subset of case data required for calendar event extraction.
  * Extends CaseWithDates from timeline with additional identification fields.
  */
-export interface CalendarCaseData extends GreenCardDates, WorkVisaDeadlineCase {
+export interface CalendarCaseData
+  extends GreenCardDates,
+    WorkVisaDeadlineCase,
+    // The days the person's own passport, I-94 and visa stamp end, sent only while their switch is on
+    Partial<Record<PersonalDocDateField, string | null>> {
   _id: Id<"cases">;
 
   // Case identification

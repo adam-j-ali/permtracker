@@ -3,6 +3,8 @@
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
+import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
+import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
@@ -466,6 +468,7 @@ export function MyCaseDetails({
           ))}
         </ul>
       </div>{" "}
+      <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       <div>
         <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
         <ol className="mt-4" aria-label="Your case, step by step">
@@ -488,6 +491,58 @@ export function MyCaseDetails({
         </ol>
       </div>
     </section>
+  );
+}
+
+/** The days the person's own passport, I-94 and visa stamp end, in the words the page asks them by. Never a number. */
+const YOUR_DOCUMENTS: readonly { field: PersonalDocDateField; label: string }[] = [
+  { field: "passportExpirationDate", label: "Your passport ends" },
+  { field: "i94ExpirationDate", label: "Your I-94 ends" },
+  { field: "visaStampExpirationDate", label: "Your visa stamp ends" },
+];
+
+/**
+ * "Your documents": the day each of the three ends, optional and folded, each saved by the case's own update and
+ * reminded like a work permit card's expiry (convex/lib/perm/deadlines/personalDocDeadlines.ts). Shown only while the
+ * switch is on (PERSONAL_DOC_DATES_OPEN); open from the start once one is kept.
+ */
+function YourDocuments({
+  caseId,
+  caseData,
+  open,
+  onToggle,
+  onClose,
+}: {
+  caseId: Id<"cases">;
+  caseData: Record<string, unknown>;
+  open: string | null;
+  onToggle: (field: string) => void;
+  onClose: () => void;
+}): ReactNode {
+  const docsOpen = usePersonalDocDatesOpen();
+  if (!docsOpen) return null;
+  const fields: MyCaseField[] = YOUR_DOCUMENTS.map(({ field, label }) => {
+    const value = caseData[field];
+    return { field, label, kind: "date", value: typeof value === "string" && value ? value : null };
+  });
+  const kept = fields.some((f) => f.value) || fields.some((f) => f.field === open);
+  return (
+    <details className="group" open={kept || undefined} data-fold="your-documents">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <CaretRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-90" />
+        <span className="font-heading text-xl font-bold">Your documents</span>
+      </summary>{" "}
+      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+        <KeepWhole>{"Optional. Add the day each one ends and we'll remind you before it does. We never ask for a passport or I-94 number."}</KeepWhole>
+      </p>{" "}
+      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+        {fields.map((f) => (
+          <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
+            {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} />}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

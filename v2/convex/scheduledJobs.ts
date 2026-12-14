@@ -73,6 +73,7 @@ import {
 import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
+import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -156,6 +157,8 @@ export const getCasesNeedingReminders = internalQuery({
   args: {},
   handler: async (ctx): Promise<DeadlineReminder[]> => {
     const reminders: DeadlineReminder[] = [];
+    // The days a passport, an I-94 and a visa stamp end are reminded only while their switch is on.
+    const docsOpen = personalDocDatesOpen();
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
@@ -257,7 +260,7 @@ export const getCasesNeedingReminders = internalQuery({
 
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
-      for (const d of extractReminderDeadlines(caseDoc, userTz)) {
+      for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz)) {
         checkDeadline(d.date, d.type, d.type);
       }
 
@@ -747,8 +750,8 @@ export const getDeadlinesForDigest = internalQuery({
         }
       };
 
-      // The central deadline rules, as in the reminders above.
-      for (const d of extractReminderDeadlines(caseDoc, userTz)) {
+      // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
+      for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz)) {
         addDeadline(d.date, d.type, d.type);
       }
     }

@@ -12,7 +12,13 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
-import { calendarCaseRow, type CaseDeadlineDates, type CaseGreenCardDates, type CaseWorkVisaFields } from "./lib/caseDates";
+import {
+  calendarCaseRow,
+  type CaseDeadlineDates,
+  type CaseGreenCardDates,
+  type CasePersonalDocDates,
+  type CaseWorkVisaFields,
+} from "./lib/caseDates";
 import { isCaseComplete, type CaseStatus, type ProgressStatus } from "./lib/perm/statusTypes";
 import { buildDefaultProfile } from "./lib/userDefaults";
 
@@ -34,7 +40,7 @@ interface CalendarRfiRfeEntry {
 /**
  * Calendar event data type - case with all deadline-relevant fields
  */
-interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseWorkVisaFields {
+interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CasePersonalDocDates, CaseWorkVisaFields {
   id: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;

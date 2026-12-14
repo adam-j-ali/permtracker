@@ -22,6 +22,7 @@ import {
   HEARING_SLOTS,
 } from "./calendarTypes";
 import { HEARING_DATES_OPEN, type HearingKind } from "./courtHearings";
+import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 import type {
   CalendarEventType,
   CalendarEventInput,
@@ -61,6 +62,10 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   ead_renewal_opens: "ead_renewal_opens",
   ead_expiration: "ead_expiration",
   ap_expiration: "ap_expiration",
+  // The person's own passport, I-94 and visa stamp: each event type carries the central name
+  passport_expiration: "passport_expiration",
+  i94_expiration: "i94_expiration",
+  visa_stamp_expiration: "visa_stamp_expiration",
 };
 
 /**
@@ -153,7 +158,7 @@ export function extractCalendarEvents(
   caseData: CaseDataForCalendar,
   preferences: UserCalendarPreferences,
   todayISO?: string,
-  options: { appointments: boolean; hearings?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
+  options: { appointments: boolean; hearings?: boolean; personalDocs?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
 ): ExtractionResult {
   const events: CalendarEventInput[] = [];
   const skippedByPreference: CalendarEventType[] = [];
@@ -211,8 +216,9 @@ export function extractCalendarEvents(
 
   // Every deadline the central rules say the case still has. createdAt is not
   // part of the calendar's copy of an RFI/RFE and the rules never read it.
+  // The days a passport, an I-94 and a visa stamp end go only while their switch is on (lib/personalDocDates.ts).
   const input = buildDeadlineInput({
-    ...caseData,
+    ...withPersonalDocDatesWhileOpen(caseData, options.personalDocs),
     caseStatus: caseData.caseStatus as CaseStatus,
     progressStatus: caseData.progressStatus as ProgressStatus,
     rfiEntries: caseData.rfiEntries?.map((e) => ({ ...e, createdAt: 0 })),

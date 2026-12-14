@@ -30,6 +30,7 @@ import { caseRoadView } from "./road/caseRoadView";
 import { ROAD } from "./road/steps";
 import { dayFromNumber, dayNumber, formatWeekdayDay } from "./time";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
+import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 
 /** Days from sign-up to the email. */
 export const DAY_SEVEN_AFTER_DAYS = 7;
@@ -161,7 +162,8 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
     if (c.caseStatus === "closed") continue;
     // The case as stored: the central rules read its date fields by name. Its id is a plain string here and a typed
     // id there, and the rules never read it.
-    for (const d of extractReminderDeadlines(c as unknown as LooseDeadlineCaseData, timezone)) {
+    // The personal document days only while their switch is on (personalDocDates.ts).
+    for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone)) {
       if (d.date < today) continue;
       if (!best || d.date < best.date) best = { date: d.date, type: d.type, c };
     }

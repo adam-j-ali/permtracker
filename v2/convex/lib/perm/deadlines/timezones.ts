@@ -83,6 +83,10 @@ export const DEADLINE_TIMEZONE_RULES = {
   ead_renewal_opens: "local", // The I-765 goes to USCIS
   ead_expiration: "local",
   ap_expiration: "local",
+  // The person's own passport, I-94 and visa stamp (personalDocDeadlines.ts): each ends on the person's own day
+  passport_expiration: "local",
+  i94_expiration: "local",
+  visa_stamp_expiration: "local",
 } as const satisfies Record<DeadlineType, TimezoneRule>;
 
 /**

@@ -15,6 +15,7 @@
 
 import { NATURALIZATION_RESIDENCE_YEARS, type NaturalizationPath } from "./calculators/naturalization";
 import type { CountryKey } from "./calculators/priorityDate";
+import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 
 // ============================================================================
 // THE BASIS: EMPLOYMENT OR FAMILY
@@ -299,8 +300,8 @@ export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 
 /**
  * Every field a Privacy Policy line keeps for the person's own case page and reminders alone: an asylum case's, a TPS
- * case's, a DACA case's, a naturalization case's, an O-1 case's, an OPT case's, the field office, the NVC case number
- * and the case's own name.
+ * case's, a DACA case's, a naturalization case's, an O-1 case's, an OPT case's, the field office, the NVC case number,
+ * the case's own name, and the days the person's passport, I-94 and visa stamp end (../personalDocDates.ts).
  */
 export const PERSONAL_ONLY_FIELDS = [
   ...ASYLUM_TEXT_FIELDS,
@@ -310,6 +311,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...O1_TEXT_FIELDS,
   ...OPT_TEXT_FIELDS,
   ...CASE_DETAIL_TEXT_FIELDS,
+  ...PERSONAL_DOC_DATE_FIELDS,
 ] as const;
 
 /**

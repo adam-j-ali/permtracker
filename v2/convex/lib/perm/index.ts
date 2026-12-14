@@ -509,6 +509,17 @@ export {
   type RenewalInputField,
 } from './deadlines/renewalDeadlines';
 
+// The person's own passport, I-94 and visa stamp: the central list's kinds, behind PERSONAL_DOC_DATES_OPEN
+export {
+  PERSONAL_DOC_DEADLINE_TYPES,
+  PERSONAL_DOC_DEADLINE_LABELS,
+  PERSONAL_DOC_DEADLINE_NOTES,
+  PERSONAL_DOC_FIELD_OF,
+  isPersonalDocDeadlineType,
+  personalDocDeadlineDate,
+  type PersonalDocDeadlineType,
+} from './deadlines/personalDocDeadlines';
+
 // ============================================================================
 // VALIDATORS
 // ============================================================================

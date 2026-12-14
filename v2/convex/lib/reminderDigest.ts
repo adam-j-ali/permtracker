@@ -21,6 +21,7 @@ import {
   formatDeadlineType,
   type DigestDeadline,
 } from "./digestHelpers";
+import { deadlineReminderNote } from "./notificationHelpers";
 
 /** One deadline row in a user's daily digest. */
 export interface DeadlineDigestItem {
@@ -33,6 +34,8 @@ export interface DeadlineDigestItem {
   deadlineDate: string;
   daysUntil: number;
   urgency: DigestDeadline["urgency"];
+  /** The one plain line some kinds carry (an I-94's end, a visa stamp's): deadlineReminderNote. */
+  note?: string;
 }
 
 /** A single user's consolidated daily digest. */
@@ -63,6 +66,7 @@ export interface DigestReminderInput {
 
 /** Map a triggered reminder to a display row (formats type, derives urgency). */
 export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem {
+  const note = deadlineReminderNote(r.deadlineType);
   return {
     caseId: r.caseId,
     employerName: r.employerName,
@@ -71,6 +75,7 @@ export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem
     deadlineDate: r.deadlineDate,
     daysUntil: r.daysUntil,
     urgency: getDeadlineUrgency(r.daysUntil),
+    ...(note ? { note } : {}),
   };
 }
 

@@ -176,6 +176,10 @@ const KEPT_FROM_CLIENT = [
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.
   "roadName",
+  // The days the person's own passport, I-94 and visa stamp end (convex/lib/personalDocDates.ts): their own use alone.
+  "passportExpirationDate",
+  "i94ExpirationDate",
+  "visaStampExpirationDate",
   "priorityLevel",
   "isFavorite",
   "isPinned",

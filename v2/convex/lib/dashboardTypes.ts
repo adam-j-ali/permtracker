@@ -9,6 +9,7 @@ import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/renewalDeadlines";
+import type { PersonalDocDeadlineType, PersonalDocInputField } from "./perm/deadlines/personalDocDeadlines";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -56,6 +57,8 @@ export type DeadlineType =
   | "balca_request_due"
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
   | RenewalDeadlineType
+  // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
+  | PersonalDocDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -71,7 +74,9 @@ export type DeadlineType =
 export interface CaseDataForDeadlines
   extends Partial<Record<WorkVisaTextField, string>>,
     // The I-485's filing and decision and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
-    Partial<Record<RenewalInputField, string>> {
+    Partial<Record<RenewalInputField, string>>,
+    // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts)
+    Partial<Record<PersonalDocInputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
