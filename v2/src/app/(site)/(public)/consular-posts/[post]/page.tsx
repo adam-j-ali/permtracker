@@ -35,7 +35,8 @@ import { getConsularIndex, getEmbassyNotices, getPostDetail, type EmbassyNotices
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
 import { StepFigures } from "@/components/community/StepFigures";
-import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
+import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { consularDescription } from "@/lib/consular/describe";
@@ -144,7 +145,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   if (!post) notFound();
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -152,6 +153,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     getPostSummary(post.slug).catch(softFail<PlaceSummary | null>("consular-posts/post.summary", null)),
     // Every consulate together, for a post too few people have reported yet (Nov 25 2026: such a post showed nothing).
     getReportedSummary().catch(softFail("consular-posts/post.mergedSummary", null)),
+    // Whether people report interviews held here since the pause (one list for every consulate, the same build).
+    getSincePause().catch(softFail("consular-posts/post.sincePause", null)),
   ]);
   const postMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const everyConsulate = postMeasured
@@ -188,7 +191,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         </p>
       </header>
 
-      <ConsularPauseNote className="mt-6 max-w-4xl" />
+      <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
+      <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} className="mt-3 max-w-4xl" />
 
       {now && asOf ? (
         <FigureRow className="mt-8">

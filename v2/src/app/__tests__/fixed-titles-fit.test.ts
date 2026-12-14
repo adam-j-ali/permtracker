@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { reviewStages, stageTitle } from "@/components/rfi/stageMeta";
 import { TITLE_LIMIT, TITLE_SUFFIX, metadataTitle } from "@/lib/pageTitle";
 
-vi.mock("@/lib/db/reportedSummary", () => ({ getEveryPostReports: vi.fn(), getReportedSummary: vi.fn() }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getEveryPostReports: vi.fn(), getReportedSummary: vi.fn(), getSincePause: vi.fn() }));
 vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: vi.fn() }));
 vi.mock("@/lib/db/visaIssuances", () => ({ monthName: (m: string) => m }));
 

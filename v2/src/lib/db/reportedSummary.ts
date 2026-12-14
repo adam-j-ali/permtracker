@@ -3,7 +3,7 @@ import { cache } from "react";
 
 import { parseReportView, reportView, type BusiestPost, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
-import { parseSummary, type PlaceSummary, type ReportedSummary } from "../reportedSummary";
+import { parseSincePause, parseSummary, type PlaceSummary, type ReportedSummary, type SincePause } from "../reportedSummary";
 import { rows } from "./client";
 
 /**
@@ -47,6 +47,12 @@ export async function getPostReports(slug: string): Promise<ReportView | null> {
   const stored = parseReportView((await read(`reports:${slug}`)) ?? (await read("reports:_none")));
   return stored ? reportView(stored) : null;
 }
+
+/**
+ * The consulates where people report a regular immigrant visa interview since the pause (the build's "since-pause",
+ * scripts/lib_reported_summary.py since_pause); null before the build makes it.
+ */
+export const getSincePause = async (): Promise<SincePause | null> => parseSincePause(await read("since-pause"));
 
 /** Every consulate's reports together, and the busiest consulates (the build's "reports:all"); null before it's made. */
 export async function getEveryPostReports(): Promise<{ all: ReportView; busiest: BusiestPost[] } | null> {

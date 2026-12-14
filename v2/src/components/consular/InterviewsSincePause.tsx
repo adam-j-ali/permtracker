@@ -1,0 +1,99 @@
+import Link from "next/link";
+import { CalendarCheckIcon } from "@phosphor-icons/react/ssr";
+
+import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { FigurePlate } from "@/components/tools/FigurePlate";
+import { ListPages } from "@/components/ui/list-pages";
+import type { SincePause, SincePausePost } from "@/lib/reportedSummary";
+import { formatInt } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { longDate, shortDate } from "@convex/lib/months";
+
+/**
+ * "Has my consulate resumed?", from what people report: the regular immigrant visa interviews held since the pause
+ * began, each consulate's newest day and how many (scripts/lib_reported_summary.py since_pause has the rule). People's
+ * reports, never State's word, and every surface says so. A consulate with none isn't listed, and with no consulate
+ * at all nothing renders.
+ */
+
+const SOURCE = "People's own reports, here and in public community sheets, unchecked. Never State's word.";
+/** The bars' scale never falls under this many reports, so one report draws as one, not as the longest bar. */
+const SCALE_FLOOR = 10;
+const PAGE = 10;
+
+const reportsText = (n: number) => `${formatInt(n)} report${n === 1 ? "" : "s"}`;
+
+export function InterviewsSincePause({
+  data,
+  posts,
+  className,
+}: {
+  data: SincePause | null;
+  /** Every consulate State's tables list, slug to name: a consulate with no page here isn't named. */
+  posts: readonly { slug: string; name: string }[];
+  className?: string;
+}) {
+  const names = new Map(posts.map((p) => [p.slug, p.name]));
+  const listed = (data?.posts ?? []).filter((p) => names.has(p.post));
+  if (!data || !listed.length) return null;
+  const rows: BarRow[] = listed.map((p) => {
+    const name = names.get(p.post)!;
+    const first = p.count > 1 && p.first !== p.newest ? `, the first ${shortDate(p.first)}` : "";
+    return {
+      key: p.post,
+      label: (
+        <Link href={`/consular-posts/${p.post}`} className="link">
+          {name}
+        </Link>
+      ),
+      sub: `Newest ${longDate(p.newest)}${first}`,
+      value: p.count,
+      text: reportsText(p.count),
+      tone: "green",
+      tip: `${name}\n${reportsText(p.count)} of an interview held since ${longDate(data.since)}\nNewest ${longDate(p.newest)}\n${SOURCE}`,
+    };
+  });
+  const top = Math.max(SCALE_FLOOR, ...listed.map((p) => p.count));
+  return (
+    <FigurePlate
+      title="Interviews people report since the pause"
+      subject={`Since ${longDate(data.since)}`}
+      caption="Each consulate where people report a regular immigrant visa interview since the pause began, with its newest day and how many reports. Only an interview that was held counts. A 221(g) re-review, a cancelled or moved appointment and a nonimmigrant visa don't. Neither does a possible second interview for a case refused under the 75-country pause. A consulate missing here may still be interviewing: nobody has reported one there yet."
+      source={SOURCE}
+      className={className}
+    >
+      <BarRows
+        inline
+        rows={rows}
+        max={top}
+        id="since-pause-rows"
+        label="Regular immigrant visa interviews people report at each consulate since the pause"
+      />{" "}
+      {rows.length > PAGE ? (
+        <ListPages listId="since-pause-rows" total={rows.length} perPage={PAGE} phonePerPage={PAGE} paramKey="since-pause" noun="consulates" />
+      ) : null}
+    </FigurePlate>
+  );
+}
+
+/** One consulate page's line, under the pause note: people report interviews here again, or nothing. */
+export function SincePauseLine({ entry, className }: { entry: SincePausePost | null | undefined; className?: string }) {
+  if (!entry) return null;
+  const newest = entry.count > 1 && entry.newest !== entry.first ? `, the newest ${shortDate(entry.newest)}` : "";
+  return (
+    // A block, never a <p>, as the pause note above it.
+    <div
+      role="note"
+      className={cn("flex items-start gap-2 border-l-4 border-data-good-ink bg-soft-good px-4 py-3 text-base leading-relaxed", className)}
+    >
+      <CalendarCheckIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-data-good-ink" />{" "}
+      <span>
+        <span className="font-bold">
+          People here report interviews again since {longDate(entry.first)} ({reportsText(entry.count)}
+          {newest}).
+        </span>{" "}
+        <span className="text-sm text-muted-foreground">{SOURCE}</span>
+      </span>
+    </div>
+  );
+}

@@ -10,7 +10,7 @@
 
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
-import { getEveryPostReports, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getEveryPostReports, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,6 +23,7 @@ import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
 import { InterviewPostPicker } from "@/components/consular/InterviewPostPicker";
+import { InterviewsSincePause } from "@/components/consular/InterviewsSincePause";
 import { ReportedPosts } from "@/components/consular/ReportedPosts";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -76,12 +77,14 @@ export const metadata: Metadata = withSocialCard(
 export default async function ConsularPostsPage() {
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): the page renders State's
   // figures without them.
-  const [index, reports, summary, caughtHistory] = await Promise.all([
+  const [index, reports, summary, caughtHistory, sincePause] = await Promise.all([
     getConsularIndex(),
     getEveryPostReports().catch(softFail("consular-posts.reports", null)),
     // The consulate steps from every case people reported (community sheets and reports, merged hourly).
     getReportedSummary().catch(softFail<ReportedSummary | null>("consular-posts.summary", null)),
     getCaughtUpHistory().catch(softFail("consular-posts.caughtUpHistory", [])),
+    // The consulates where people report interviews held since the pause (the same hourly build).
+    getSincePause().catch(softFail("consular-posts.sincePause", null)),
   ]);
   // The caught-up count at each State update, the newest twelve: the figure's own history, by the same rule.
   const caughtLine = caughtHistory.slice(-12);
@@ -135,7 +138,8 @@ export default async function ConsularPostsPage() {
         </p>
       </header>
 
-      <ConsularPauseNote variant="full" className="mt-8" />
+      <ConsularPauseNote variant="full" className="mt-8" />{" "}
+      <InterviewsSincePause data={sincePause} posts={posts} className="mt-8" />
 
       <FigureRow className="mt-8">
         <Figure kind="official"

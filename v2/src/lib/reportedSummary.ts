@@ -116,6 +116,48 @@ export function stepTrend(
   };
 }
 
+/** One consulate's regular immigrant visa interviews people report since the pause (the build's "since-pause"). */
+export interface SincePausePost {
+  /** The consulate's slug. */
+  post: string;
+  count: number;
+  /** The first and the newest interview day, "2026-12-10". */
+  first: string;
+  newest: string;
+}
+
+/** Every consulate with one or more, newest first; one with none isn't listed. People's reports, never State's word. */
+export interface SincePause {
+  today: string;
+  /** The pause's first day, from the hand-kept record. */
+  since: string;
+  posts: SincePausePost[];
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The stored list, keeping only the consulates whose every part reads; null when it isn't one. */
+export function parseSincePause(body: string | null | undefined): SincePause | null {
+  if (!body) return null;
+  try {
+    const v = JSON.parse(body) as Partial<SincePause> | null;
+    if (!v || typeof v.today !== "string" || typeof v.since !== "string" || !DAY.test(v.since) || !Array.isArray(v.posts)) {
+      return null;
+    }
+    const posts = v.posts.filter(
+      (p): p is SincePausePost =>
+        typeof p?.post === "string" &&
+        Number.isInteger(p.count) &&
+        p.count > 0 &&
+        DAY.test(String(p.first)) &&
+        DAY.test(String(p.newest)),
+    );
+    return { today: v.today, since: v.since, posts };
+  } catch {
+    return null;
+  }
+}
+
 /** A stored summary, parsed and checked for the parts every page reads; null when it isn't one. */
 export function parseSummary<T extends { today: string; steps: StepFigure[] }>(body: string | null | undefined): T | null {
   if (!body) return null;
