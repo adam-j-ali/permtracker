@@ -12,6 +12,7 @@ import { bulletinLineOf, bulletinReach, casePriorityDate, parseCutoff, type Bull
 import { LINE_COUNTRY_SHORT, lineName, uscisCode } from "@/lib/bulletinLines";
 import { DAYS_PER_MONTH_2DP, daysBetween } from "@/lib/time";
 import type { UscisChart } from "@/lib/uscisCharts";
+import { shiftMonth } from "@convex/lib/months";
 
 /** The page's address: the one of the three that readers used most (PostHog page views, Nov 30 to Dec 13 2026). */
 export const PLACE_IN_LINE_PATH = "/tools/i485-queue-position";
@@ -213,5 +214,9 @@ export function reachOf(
   if (priorityDate < cell.latest.iso) return { kind: "now" };
   const r = bulletinReach(cell, priorityDate, `${paceMonth}-01`, missAt);
   if (!r) return { kind: "stalled" };
-  return { kind: "window", low: r.reach.low, mid: r.reach.mid, high: r.reach.high, months: r.months };
+  // A date isn't current in the bulletin the pace ends at (it's past or on its cutoff), so it comes current in the
+  // next one at the earliest: whenCurrent's own floor.
+  const next = `${shiftMonth(paceMonth, 1)}-01`;
+  const atLeast = (day: string) => (day < next ? next : day);
+  return { kind: "window", low: atLeast(r.reach.low), mid: atLeast(r.reach.mid), high: atLeast(r.reach.high), months: r.months };
 }

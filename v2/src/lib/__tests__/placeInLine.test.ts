@@ -205,6 +205,15 @@ describe("reachOf", () => {
     expect(reachOf(null, "2026-01-01", "2026-11", null)).toBeNull();
   });
 
+  it("never names the bulletin the date already isn't current in: the cutoff day itself waits for the next one", () => {
+    // Act: a date ON the cutoff is zero months away by the pace, but a date is current only when it's earlier.
+    const r = reachOf(moving, "2025-04-01", "2026-11", null);
+    // Assert
+    expect(r?.kind).toBe("window");
+    if (r?.kind !== "window") return;
+    expect([r.low, r.mid, r.high].every((d) => d >= "2026-12-01")).toBe(true);
+  });
+
   it("dates the rest by the planner's own rule, widened by the measured miss", () => {
     // Act
     const r = reachOf(moving, "2025-12-15", "2026-11", () => 3);
