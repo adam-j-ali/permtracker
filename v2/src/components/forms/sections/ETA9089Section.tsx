@@ -23,6 +23,7 @@ import {
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
+import { DolRecordFill } from "@/components/forms/DolRecordFill";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -417,7 +418,15 @@ export function ETA9089Section(props: ETA9089SectionProps) {
               />
             </CharLimit>
           </FormField>
-          {values.eta9089CaseNumber ? null : (
+          {values.eta9089CaseNumber ? (
+            <div className="md:col-span-2">
+              <DolRecordFill
+                number={values.eta9089CaseNumber}
+                values={values as Record<string, unknown>}
+                onFill={(field, value) => onChange?.(field as keyof CaseFormData, value)}
+              />
+            </div>
+          ) : (
             <div className="md:col-span-2">
               <DolNumberFinder program="perm" day={values.eta9089FilingDate} onPick={(n) => onChange("eta9089CaseNumber", n)} />
             </div>

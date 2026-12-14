@@ -10,6 +10,7 @@ import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
+import { DolRecordFill } from "@/components/forms/DolRecordFill";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 
 // ============================================================================
@@ -267,7 +268,13 @@ export function PWDSection(props: PWDSectionProps) {
             />
           </CharLimit>
         </FormField>
-        {values.pwdCaseNumber ? null : (
+        {values.pwdCaseNumber ? (
+          <DolRecordFill
+            number={values.pwdCaseNumber}
+            values={values as Record<string, unknown>}
+            onFill={(field, value) => (onChange as (field: string, value: string | undefined) => void)(field, value)}
+          />
+        ) : (
           <DolNumberFinder
             program="pwd"
             day={values.pwdFilingDate}
