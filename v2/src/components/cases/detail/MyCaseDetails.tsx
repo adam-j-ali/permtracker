@@ -24,6 +24,7 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   SignpostIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -51,6 +52,7 @@ import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "
 import { MY_ROAD_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
+import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -375,7 +377,16 @@ function useSkips(caseId: string): [ReadonlySet<string>, (field: string) => void
  * question at the top for the most useful thing missing, the three facts that place them in line, then each step with
  * its numbers and dates, theirs lit. A number added here starts its alert.
  */
-export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }): ReactNode {
+export function MyCaseDetails({
+  caseId,
+  caseData,
+  answer = null,
+}: {
+  caseId: Id<"cases">;
+  caseData: Record<string, unknown>;
+  /** When the step the person is at is likely decided (the case page's estimate): after the one question, before the facts. */
+  answer?: ReactNode;
+}): ReactNode {
   const [skip, addSkip] = useSkips(String(caseId));
   const road = myCaseRoad(caseData, { skip });
   const [open, setOpen] = useState<string | null>(null);
@@ -383,16 +394,34 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
   // Whether each pending USCIS step can be asked about yet, from USCIS's posted cutoff: on the step it belongs to.
   const inquiries = useCaseInquiries(caseData);
+  // Every deadline still ahead on the road (an RFE's answer, the I-140's filing, a denied PERM's review), the home's
+  // own "To do now" rule, first on the page.
+  const today = easternDay();
+  const deadlines = roadDeadlines(caseData, today);
+  const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   return (
     <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
       <h2 id="your-details-title" className="sr-only">
         Your case, step by step
       </h2>{" "}
+      {deadlines.length > 0 ? (
+        <div className="object object-todo p-5 sm:p-6">
+          <h3 className="font-heading text-lg font-bold">To do now</h3>{" "}
+          <ul className="mt-2 space-y-1">
+            {deadlines.map((d) => (
+              <li key={`${d.what}-${d.due}`} className="text-base font-semibold">
+                <KeepWhole>{deadlineLine(d, today)}</KeepWhole>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}{" "}
       {road.ask ? (
         road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} steps={road.steps} onSkip={addSkip} />
       ) : (
         <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
       )}{" "}
+      {answer}{" "}
       <div>
         <h3 className="font-heading text-xl font-bold">About you</h3>{" "}
         <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
@@ -415,7 +444,7 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
               last={i === road.steps.length - 1}
               open={open}
               asked={road.ask?.field ?? null}
-              current={i === road.steps.findIndex((x) => x.state === "now")}
+              current={i === current}
               onToggle={toggle}
               onClose={() => setOpen(null)}
               checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
@@ -630,6 +659,7 @@ const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = 
   done: { words: "Done", cls: "bg-tint text-foreground" },
   now: { words: "You're here", cls: "bg-foreground text-background" },
   ahead: { words: "Ahead", cls: "border-2 border-input text-muted-foreground" },
+  stopped: { words: "Denied", cls: "bg-data-bad text-black" },
 };
 
 /** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
@@ -664,8 +694,12 @@ function RoadStep({
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
   const numbers = step.numbers.filter((n) => n.field !== asked);
-  const dates = step.dates.filter((d) => d.field !== asked);
+  // A denied step doesn't offer its approval to fill in: its denial is the day that closed it.
+  const stopped = step.state === "stopped";
+  const dates = step.dates.filter((d) => d.field !== asked && !(stopped && d.field === END[step.key] && !d.value));
   const closing = step.dates.find((d) => d.field === END[step.key]);
+  // The step's own box, opened: where the person is, or where a denial stopped the road.
+  const shown = step.state === "now" || stopped;
   const tiles = (
     <>
       {numbers.length > 0 ? (
@@ -697,13 +731,15 @@ function RoadStep({
           "relative z-[1] flex size-11 items-center justify-center border-2 border-foreground",
           step.state === "done" && "bg-foreground text-background",
           step.state === "now" && "bg-primary text-primary-foreground shadow-hard-sm",
+          stopped && "bg-data-bad text-black",
           step.state === "ahead" && "bg-card",
         )}
       >
         {step.state === "done" ? <CheckIcon className="size-5" weight="bold" /> : null}
         {step.state === "now" ? <span className="size-3 bg-foreground" /> : null}
+        {stopped ? <XIcon className="size-5" weight="bold" /> : null}
       </span>{" "}
-      <div className={cn("min-w-0", step.state === "now" ? "object object-mine p-4 sm:p-5" : "pt-2")}>
+      <div className={cn("min-w-0", step.state === "now" ? "object object-mine p-4 sm:p-5" : stopped ? "object p-4 sm:p-5" : "pt-2")}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h4 className={cn("font-heading text-xl font-bold", step.state === "ahead" && "text-muted-foreground")}>
             <KeepWhole>{step.title}</KeepWhole>
@@ -715,7 +751,7 @@ function RoadStep({
               <span className="font-mono">{shortDate(closing.value) ?? closing.value}</span>
             </span>
           ) : null}{" "}
-          {step.state !== "now" && (numbers.length > 0 || dates.length > 0) ? (
+          {!shown && (numbers.length > 0 || dates.length > 0) ? (
             <button
               type="button"
               aria-expanded={expanded}
@@ -738,7 +774,7 @@ function RoadStep({
             </Link>
           </div>
         ) : null}{" "}
-        {step.state === "now" || expanded ? <div id={panelId}>{tiles}</div> : null}{" "}
+        {shown || expanded ? <div id={panelId}>{tiles}</div> : null}{" "}
         {step.numbers.map((n) =>
           RECEIPT_FIELDS.has(n.field) && n.value && checks[n.field as CaseReceiptField]?.receipt === n.value ? (
             <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />

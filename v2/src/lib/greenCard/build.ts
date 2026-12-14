@@ -347,6 +347,8 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     main && !sample
       ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, today: input.today })
       : null;
+  // A road stopped by a denial goes no further until the denial is undone: no step after it is next, dated or not.
+  const stopped = road.some((s) => s.state === "stopped");
   const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
   return {
     firstName: input.firstName ?? null,
@@ -359,7 +361,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null) ??
       (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
       (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null),
-    next: forecast?.next ?? labelsOnly,
+    next: stopped ? [] : (forecast?.next ?? labelsOnly),
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,
     alerts: [...input.alerts],

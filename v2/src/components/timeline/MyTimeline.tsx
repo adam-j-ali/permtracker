@@ -2,7 +2,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, ChartBarHorizontalIcon, CheckIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ChartBarHorizontalIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
@@ -122,7 +122,8 @@ export function MyTimeline({
 /** Where the person is, how long it's run, and what's dated next: the answer before the path. */
 function Answer({ glance, path, window, finished }: { glance: RoadGlance; path: TimelinePath; window: RoadWindow | null; finished: string }) {
   const here = glance.here ? path.steps[glance.here.index]! : null;
-  const where = here ? here.title : glance.finished ? finished : null;
+  // A step a denial stopped says so.
+  const where = here ? (here.state === "stopped" ? `${here.title} denied` : here.title) : glance.finished ? finished : null;
   const since = glance.since;
   // The step's own first date reads in its own words ("Filed Jun 3, 2026"); a date from the step before says its step.
   const sinceWords = since ? (since.own && here ? (here.events.find((e) => e.date === since.date)?.label ?? since.label) : since.label) : null;
@@ -279,10 +280,17 @@ function PathRow({
             "flex size-11 shrink-0 items-center justify-center border-2 border-foreground",
             s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
             now && "bg-primary text-primary-foreground shadow-[3px_3px_0_var(--foreground)]",
+            s.state === "stopped" && "bg-data-bad text-black",
             ahead && "bg-card",
           )}
         >
-          {s.state === "done" ? <CheckIcon className="size-5" weight="bold" /> : now ? <span className="size-3 bg-foreground" /> : null}
+          {s.state === "done" ? (
+            <CheckIcon className="size-5" weight="bold" />
+          ) : now ? (
+            <span className="size-3 bg-foreground" />
+          ) : s.state === "stopped" ? (
+            <XIcon className="size-5" weight="bold" />
+          ) : null}
         </span>
         {next ? <span aria-hidden="true" className={cn("w-[3px] flex-1", next.state === "ahead" ? "bg-foreground/15" : "bg-foreground")} /> : null}
       </div>{" "}
@@ -297,7 +305,7 @@ function PathRow({
               {s.span.open ? " so far" : ""}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">{ahead ? "Ahead" : s.state === "done" ? "Done" : "Under way"}</p>
+            <p className="text-sm text-muted-foreground">{ahead ? "Ahead" : s.state === "done" ? "Done" : s.state === "stopped" ? "Denied" : "Under way"}</p>
           )}
         </div>{" "}
         {s.span || window ? (
@@ -311,7 +319,10 @@ function PathRow({
             ) : null}
             {s.span ? (
               <span
-                className={cn("absolute inset-y-0 border-2 border-foreground", s.span.open ? "bg-primary" : "bg-[var(--chart-green)]")}
+                className={cn(
+                  "absolute inset-y-0 border-2 border-foreground",
+                  s.span.open ? "bg-primary" : s.state === "stopped" ? "bg-data-bad" : "bg-[var(--chart-green)]",
+                )}
                 style={{ left: `${at(s.span.start)}%`, width: `max(0.5rem, ${at(s.span.end) - at(s.span.start)}%)` }}
               />
             ) : null}

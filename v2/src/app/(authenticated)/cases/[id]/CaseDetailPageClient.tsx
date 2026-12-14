@@ -9,7 +9,7 @@ import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, StarIcon, TrashIcon } from "@phosphor-icons/react";
-import { Badge } from "@/components/ui/badge";
+import { Badge, ToneBadge } from "@/components/ui/badge";
 import { nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
 import { CaseNameEditor } from "@/components/cases/detail/CaseNameEditor";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -671,7 +671,15 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
             (() => {
               const label = nowStepLabel(caseData as never);
-              return label ? <Badge className="font-normal">{label}</Badge> : null;
+              if (!label) return null;
+              // Lime marks where the person is now; a road at rest takes its outcome's colour (the card received is
+              // good, a TPS denial bad).
+              if (label.startsWith("Now:")) return <Badge className="font-normal">{label}</Badge>;
+              return (
+                <ToneBadge tone={/denied/i.test(label) ? "bad" : "good"} className="font-normal">
+                  {label}
+                </ToneBadge>
+              );
             })()
           ) : (
             <>
@@ -717,8 +725,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             </div>
           ) : mine ? (
             <div className="space-y-10">
-              <MyCaseDetails caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
-              {road === "perm" ? <CaseEstimateSection caseData={caseData} /> : null}
+              {/* When DOL likely decides comes straight after the one question, before the facts about the person. */}
+              <MyCaseDetails
+                caseId={caseId}
+                caseData={caseData as unknown as Record<string, unknown>}
+                answer={road === "perm" ? <CaseEstimateSection caseData={caseData} /> : null}
+              />
               <HouseholdCard caseId={caseId} />
             </div>
           ) : (

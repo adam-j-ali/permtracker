@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { doNowOf } from "../doNow";
+import { doNowOf, roadDeadlines } from "../doNow";
 
 const TODAY = "2026-12-14";
 const ask = (kind: "now" | "later") =>
@@ -32,5 +32,24 @@ describe("To do now: the one thing to do on the person's own road", () => {
     expect(doNowOf({ _id: "c1" }, TODAY, [ask("now")], true)).toEqual({ label: "You can ask USCIS about your I-485 now", href: "/tools/uscis-case-inquiry" });
     expect(doNowOf({ _id: "c1" }, TODAY, [ask("later")], true)).toEqual({ label: "Your priority date is current: you can file your I-485", href: "/cases/c1" });
     expect(doNowOf({ _id: "c1", i485FilingDate: "2026-11-01" }, TODAY, [ask("later")], true)).toBeNull();
+  });
+
+  it("gives a denied PERM its 30 days to ask for review, the 30th day kept as it falls, and nothing once that day has passed", () => {
+    // Arrange: denied Nov 30 2026, so the 30th day is Dec 30 2026 (a Wednesday, never moved)
+    const denied = { _id: "c1", eta9089FilingDate: "2025-07-19", eta9089DenialDate: "2026-11-30" };
+    // Act and Assert
+    expect(doNowOf(denied, TODAY, [], false)).toEqual({
+      label: "Your employer can ask DOL to reconsider your PERM by December 30, 2026, in 16 days",
+      href: "/cases/c1",
+    });
+    expect(roadDeadlines(denied, "2026-12-31")).toEqual([]);
+    // Reconsideration asked: nothing is due until DOL answers it.
+    expect(roadDeadlines({ ...denied, eta9089ReconsiderationDate: "2026-12-05" }, TODAY)).toEqual([]);
+    // Reconsideration upheld the denial on Dec 10: BALCA by Jan 9 2027.
+    expect(roadDeadlines({ ...denied, eta9089ReconsiderationDate: "2026-12-05", eta9089ReconsiderationDeniedDate: "2026-12-10" }, TODAY)).toEqual([
+      { due: "2027-01-09", what: "Your employer can ask BALCA to review your PERM" },
+    ]);
+    // Certified after all: the certification ends the denial path.
+    expect(roadDeadlines({ ...denied, eta9089CertificationDate: "2026-12-12", i140FilingDate: "2026-12-13" }, TODAY)).toEqual([]);
   });
 });

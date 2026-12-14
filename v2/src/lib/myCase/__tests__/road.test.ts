@@ -160,3 +160,33 @@ describe("the path read from what the case holds, and each question asked by its
     expect(road.ask).toMatchObject({ field: "consularPost", kind: "post", step: "Consular processing" });
   });
 });
+
+describe("a denial on the person's own road", () => {
+  const base = { caseBasis: "employment", ebCategory: "EB-3", countryOfBirth: "MX", caseNumber: "G-100-25200-000002", pwdDeterminationDate: "2025-03-10", eta9089FilingDate: "2025-07-19" };
+
+  it("stops the road at a denied PERM, with the denial's day on the step and nothing after it lit", () => {
+    // Act
+    const r = myCaseRoad({ ...base, eta9089DenialDate: "2026-11-30" });
+    // Assert
+    expect(r.steps.map((s) => [s.key, s.state])).toEqual([
+      ["pwd", "done"],
+      ["perm", "stopped"],
+      ["petition", "ahead"],
+      ["line", "ahead"],
+      ["card", "ahead"],
+    ]);
+    expect(r.steps[1]!.dates.find((d) => d.field === "eta9089DenialDate")).toMatchObject({ label: "Denied", value: "2026-11-30" });
+  });
+
+  it("keeps a PERM under reconsideration where the person is, and never shows a denial field the case doesn't hold", () => {
+    const r = myCaseRoad({ ...base, eta9089DenialDate: "2026-11-30", eta9089ReconsiderationDate: "2026-12-05" });
+    expect(r.steps[1]!.state).toBe("now");
+    expect(myCaseRoad(base).steps[1]!.dates.map((d) => d.field)).toEqual(["eta9089FilingDate", "eta9089CertificationDate"]);
+  });
+
+  it("stops at a denied I-140 unless it was approved after all", () => {
+    const certified = { ...base, eta9089CertificationDate: "2026-02-01", i140FilingDate: "2026-02-10" };
+    expect(myCaseRoad({ ...certified, i140DenialDate: "2026-06-01" }).steps.find((s) => s.key === "petition")!.state).toBe("stopped");
+    expect(myCaseRoad({ ...certified, i140DenialDate: "2026-06-01", i140ApprovalDate: "2026-09-01" }).steps.find((s) => s.key === "petition")!.state).toBe("done");
+  });
+});

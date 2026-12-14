@@ -102,10 +102,14 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
     const span = s.key === "petition" && family ? (["i130FilingDate", "i130ApprovalDate"] as [string, string]) : SPAN[s.key];
     const byField = new Map(s.dates.map((d) => [d.field, d] as const));
     const start = span ? byField.get(span[0])?.value ?? null : null;
-    const end = span ? byField.get(span[1])?.value ?? null : null;
+    // A step a denial stopped ends on its denial (road.ts shows that date on the step only once the case holds it).
+    const denied = s.state === "stopped" ? (s.dates.find((d) => /DenialDate$/.test(d.field) && d.value) ?? null) : null;
+    const end = denied?.value ?? (span ? byField.get(span[1])?.value ?? null : null);
     const bar: TimelineBar | null = start ? { start, end: end ?? today, open: !end } : null;
     const marks = [
-      ...s.dates.filter((d) => d.value && (!span || (d.field !== span[0] && d.field !== span[1]))).map((d) => ({ label: d.label, date: d.value as string })),
+      ...s.dates
+        .filter((d) => d.value && d !== denied && (!span || (d.field !== span[0] && d.field !== span[1])))
+        .map((d) => ({ label: d.label, date: d.value as string })),
       ...accountMarks(c, s.key),
       ...designationMarks(c, s.key),
     ].sort((a, b) => a.date.localeCompare(b.date));

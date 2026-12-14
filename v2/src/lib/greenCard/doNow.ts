@@ -1,11 +1,13 @@
 /**
  * The one thing to do now on the person's own road, shown at the top of their home ("To do now"). The soonest deadline
- * first: a request for information or evidence by its due day, then filing the I-140 before the PERM certification
- * runs out (calculateI140FilingDeadline, the one rule). With no deadline: asking USCIS about a case once it's outside
- * normal processing (caseInquiry's answer), then filing the I-485 once the priority date is current. Nothing when
- * there's nothing to do. Pure, so the tests read it directly.
+ * first: a request for information or evidence by its due day, filing the I-140 before the PERM certification runs out
+ * (calculateI140FilingDeadline, the one rule), or asking for a denied PERM to be reviewed within its 30 days
+ * (denialReviewDeadline, the one rule). With no deadline: asking USCIS about a case once it's outside normal processing
+ * (caseInquiry's answer), then filing the I-485 once the priority date is current. Nothing when there's nothing to do.
+ * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
+ * directly.
  */
-import { calculateI140FilingDeadline, daysBetween } from "@convex/lib/perm";
+import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
@@ -21,11 +23,21 @@ type Entry = { responseDueDate?: string | null; responseSubmittedDate?: string |
 export interface DoNowCase {
   _id: string;
   eta9089CertificationDate?: string | null;
+  eta9089DenialDate?: string | null;
+  eta9089ReconsiderationDate?: string | null;
+  eta9089ReconsiderationDeniedDate?: string | null;
+  eta9089BalcaRequestDate?: string | null;
   i140FilingDate?: string | null;
   i485FilingDate?: string | null;
   i485ReceiptDate?: string | null;
   rfiEntries?: readonly Entry[] | null;
   rfeEntries?: readonly Entry[] | null;
+}
+
+/** A dated thing to do on the road: what, and the last day for it. */
+export interface RoadDeadline {
+  due: string;
+  what: string;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,9 +48,9 @@ function inDays(due: string, today: string): string {
   return n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
 }
 
-export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInquiry[], lineCurrent: boolean): DoNow | null {
-  const href = `/cases/${c._id}`;
-  const deadlines: { due: string; what: string }[] = [];
+/** Every deadline still ahead on the road (today included), soonest first. */
+export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDeadline[] {
+  const deadlines: RoadDeadline[] = [];
   const open = (entries: readonly Entry[] | null | undefined, what: string) => {
     for (const e of entries ?? []) {
       const due = iso(e.responseDueDate);
@@ -52,8 +64,33 @@ export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInq
     const due = calculateI140FilingDeadline(certified);
     if (due >= today) deadlines.push({ due, what: "File your I-140" });
   }
-  const soonest = [...deadlines].sort((a, b) => a.due.localeCompare(b.due))[0];
-  if (soonest) return { label: `${soonest.what} by ${longDate(soonest.due) ?? soonest.due}, ${inDays(soonest.due, today)}`, href };
+  // A denied PERM: the employer asks DOL to reconsider, or BALCA to review, within 30 days of the letter (or of
+  // reconsideration upholding it). The employer files it, so it's said as theirs to do.
+  const review = denialReviewDeadline({
+    eta9089CertificationDate: iso(c.eta9089CertificationDate),
+    eta9089DenialDate: iso(c.eta9089DenialDate),
+    eta9089ReconsiderationDate: iso(c.eta9089ReconsiderationDate),
+    eta9089ReconsiderationDeniedDate: iso(c.eta9089ReconsiderationDeniedDate),
+    eta9089BalcaRequestDate: iso(c.eta9089BalcaRequestDate),
+  });
+  if (review && review.date >= today) {
+    deadlines.push({
+      due: review.date,
+      what: review.kind === "review" ? "Your employer can ask DOL to reconsider your PERM" : "Your employer can ask BALCA to review your PERM",
+    });
+  }
+  return deadlines.sort((a, b) => a.due.localeCompare(b.due));
+}
+
+/** A deadline as one line: what, by when, and how far off. */
+export function deadlineLine(d: RoadDeadline, today: string): string {
+  return `${d.what} by ${longDate(d.due) ?? d.due}, ${inDays(d.due, today)}`;
+}
+
+export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInquiry[], lineCurrent: boolean): DoNow | null {
+  const href = `/cases/${c._id}`;
+  const soonest = roadDeadlines(c, today)[0];
+  if (soonest) return { label: deadlineLine(soonest, today), href };
 
   const askable = inquiries.find(
     (q) => q.kind === "answer" && (q.answer.kind === "now" || (q.answer.kind === "default" && q.answer.now)),

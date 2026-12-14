@@ -5,11 +5,15 @@
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
-import { tpsStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { caseRoadView, tpsStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
 import { TPS_ROAD, type TpsStepId } from "@convex/lib/road/steps";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
-export type RoadState = "done" | "now" | "ahead";
+/** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
+export type RoadState = "done" | "now" | "ahead" | "stopped";
+
+/** The road's own step ids (caseRoadView) for the steps of this page that a denial can stop. */
+const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
 
 export interface MyRoadStep {
   key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId;
@@ -88,6 +92,8 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     return typeof v === "string" && v.trim() !== "" ? v : null;
   };
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
+  // A denial is never asked for: its day shows on its step only once the case holds it.
+  const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
   const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
@@ -139,7 +145,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
       title: "PERM",
       // With no case number, the employer and the filing date are how the case is found in DOL's files.
       numbers: [one("caseNumber", "number", "PERM case number"), one("employerName", "text", "Employer"), one("positionTitle", "text", "Job title")],
-      dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified")],
+      dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified"), ...denial("eta9089DenialDate")],
     });
   }
   if (!asylum) steps.push(
@@ -148,7 +154,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
           key: "petition",
           title: "I-130",
           numbers: [one("i130ReceiptNumber", "number", "I-130 receipt number")],
-          dates: [one("i130FilingDate", "date", "Filed"), one("i130ApprovalDate", "date", "Approved")],
+          dates: [one("i130FilingDate", "date", "Filed"), one("i130ApprovalDate", "date", "Approved"), ...denial("i130DenialDate")],
         }
       : {
           key: "petition",
@@ -158,7 +164,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
             one("i140ServiceCenter", "choice", "Service center"),
             one("i140PremiumProcessing", "yesno", "Premium processing"),
           ],
-          dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved")],
+          dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved"), ...denial("i140DenialDate")],
         },
   );
   // The wait for the person's date to be current in the visa bulletin: no number or date of its own. A family case's
@@ -185,6 +191,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
         one("eadApprovalDate", "date", "Work permit approved"),
         one("apApprovalDate", "date", "Travel document approved"),
         one("i485ApprovalDate", "date", "Approved"),
+        ...denial("i485DenialDate"),
       ],
     });
   }
@@ -225,9 +232,17 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   );
   const open = steps.map((s, i) => !done[i] && (s.key === "line" ? done[i - 1] === true && !lineDone : stepStarted(s)));
   const firstOpen = done.findIndex((d) => !d);
+  // A step a standing denial stopped, by the one road's rule (caseRoadView: a PERM reconsideration or appeal keeps it
+  // open, a later approval undoes an I-140's).
+  const stopped = new Set(
+    caseRoadView({ ...c, ...pick } as unknown as RoadCase)
+      .filter((s) => s.state === "stopped")
+      .map((s) => STOP_KEY[s.id])
+      .filter((k): k is MyRoadStep["key"] => !!k),
+  );
   const placed: MyRoadStep[] = steps.map((s, i) => ({
     ...s,
-    state: done[i] ? "done" : open[i] || (!open.some(Boolean) && i === firstOpen) ? "now" : "ahead",
+    state: stopped.has(s.key) && !done[i] ? "stopped" : done[i] ? "done" : open[i] || (!open.some(Boolean) && i === firstOpen) ? "now" : "ahead",
   }));
   const now = placed.find((s) => s.state === "now") ?? null;
   const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
@@ -241,7 +256,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     ...about.filter((f) => f.field !== "chargeabilityCountry" && f.field !== "caseBasis" && (f.field !== "greenCardPath" || petitionDone || !!path)),
     ...placed.flatMap((s) => {
       if (s.state === "done") return s.dates.filter((d) => d.field === endOf(s.key));
-      if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== endOf(s.key))];
+      if (s.state === "now" || s.state === "stopped") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== endOf(s.key))];
       return [];
     }),
   ];

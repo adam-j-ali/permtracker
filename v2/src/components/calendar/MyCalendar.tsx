@@ -7,6 +7,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { MONTH_NAMES, longDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { myTimeline, type TimelineEvent } from "@/lib/myCase/timeline";
+import { dayCount } from "@/lib/myCase/roadGlance";
+import { roadDeadlines } from "@/lib/greenCard/doNow";
 
 /** A Google Calendar link that opens a new all-day event for one appointment; nothing is sent until the person saves. */
 export function googleCalendarHref(e: Pick<TimelineEvent, "label" | "step" | "date">): string {
@@ -24,6 +26,9 @@ export function googleCalendarHref(e: Pick<TimelineEvent, "label" | "step" | "da
 export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<string, unknown>; today: string; onShowAll: () => void }): ReactNode {
   const { events } = myTimeline(caseData, today);
   const ahead = events.filter((e) => e.ahead);
+  // The road's deadlines (an RFE's answer, the I-140's filing, a denied PERM's review), the home's "To do now" rule: the
+  // dates that matter most come first.
+  const due = roadDeadlines(caseData, today);
   const past = events.filter((e) => !e.ahead).reverse();
   const byMonth = new Map<string, TimelineEvent[]>();
   for (const e of past) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
@@ -43,11 +48,29 @@ export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<st
         <h2 id="coming-up" className="font-heading text-2xl font-bold">
           Coming up
         </h2>{" "}
-        {ahead.length > 0 ? (
+        {ahead.length > 0 || due.length > 0 ? (
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            {due.map((d) => (
+              <li key={`${d.what}-${d.due}`} className="object object-todo p-5">
+                <p className="font-mono text-sm font-bold text-muted-foreground">{`Due in ${dayCount(daysBetween(today, d.due))}`}</p>{" "}
+                <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(d.due)}</p>{" "}
+                <p className="mt-1 text-base font-semibold">
+                  <KeepWhole>{d.what}</KeepWhole>
+                </p>{" "}
+                <a
+                  href={googleCalendarHref({ label: d.what, step: "Due", date: d.due })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+                >
+                  <CalendarPlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add to Google Calendar
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
             {ahead.map((e, i) => (
-              <li key={`${e.step}-${e.label}-${e.date}`} className={i === 0 ? "object object-mine p-5" : "bg-tint p-5"}>
-                <p className="font-mono text-sm font-bold text-muted-foreground">{`In ${daysBetween(today, e.date)} days`}</p>{" "}
+              <li key={`${e.step}-${e.label}-${e.date}`} className={i === 0 && due.length === 0 ? "object object-mine p-5" : "bg-tint p-5"}>
+                <p className="font-mono text-sm font-bold text-muted-foreground">{`In ${dayCount(daysBetween(today, e.date))}`}</p>{" "}
                 <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(e.date)}</p>{" "}
                 <p className="mt-1 text-base font-semibold">
                   <KeepWhole>{`${e.step}: ${e.label.toLowerCase()}`}</KeepWhole>
