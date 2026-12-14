@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { useOnboarding } from "./OnboardingProvider";
 import { WelcomeStep } from "./steps/WelcomeStep";
-import { WaitingWelcomeStep } from "./steps/WaitingWelcomeStep";
+import { WaitingDone, WaitingSetup } from "./steps/WaitingSetup";
 import { RoleStep } from "./steps/RoleStep";
 import { CreateCaseStep } from "./steps/CreateCaseStep";
 import { ValuePreviewStep } from "./steps/ValuePreviewStep";
@@ -26,12 +26,6 @@ const WIZARD_STEPS: OnboardingWizardStep[] = [
   "completion",
 ];
 
-/**
- * Someone waiting on their own green card has three steps: the road, their case's numbers, and the tour's offer. The
- * caseload steps (a first case, what the deadlines do) are the case manager's.
- */
-const WAITING_STEPS: OnboardingWizardStep[] = ["welcome", "role", "completion"];
-
 /** What each step is, in the words its own heading uses. */
 const STEP_NAMES: Record<OnboardingWizardStep, string> = {
   welcome: "Welcome",
@@ -40,14 +34,18 @@ const STEP_NAMES: Record<OnboardingWizardStep, string> = {
   value_preview: "What you get",
   completion: "Done",
 };
-const WAITING_STEP_NAMES: Record<OnboardingWizardStep, string> = { ...STEP_NAMES, role: "Your case" };
 
+/**
+ * The case manager's setup runs these five steps under a joined rail. Someone waiting on their own green card has
+ * their own setup instead (WaitingSetup: one question a screen under a bar that starts part full), then the tour's
+ * offer (WaitingDone); the caseload steps (a first case, what the deadlines do) are the case manager's.
+ */
 export function OnboardingWizard() {
   const { step, side, showWizard, advanceWizardStep, skipWizard, startTour, skipTour } =
     useOnboarding();
   const waiting = side === "waiting";
-  const steps = waiting ? WAITING_STEPS : WIZARD_STEPS;
-  const names = waiting ? WAITING_STEP_NAMES : STEP_NAMES;
+  const steps = WIZARD_STEPS;
+  const names = STEP_NAMES;
 
   const [isSkipping, setIsSkipping] = useState(false);
 
@@ -58,8 +56,7 @@ export function OnboardingWizard() {
     return step as OnboardingWizardStep;
   }, [step]);
 
-  // A step the waiting side doesn't have counts as the one before the tour's offer.
-  const currentIndex = Math.max(0, steps.indexOf(currentStep) === -1 ? steps.length - 2 : steps.indexOf(currentStep));
+  const currentIndex = Math.max(0, steps.indexOf(currentStep));
   const isCompletionStep = currentStep === "completion";
 
   const handleSkipWizard = async () => {
@@ -100,7 +97,8 @@ export function OnboardingWizard() {
               "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
               "disabled:cursor-wait disabled:text-muted-foreground"
             )}
-            aria-label="Skip setup and explore with sample data"
+            // The waiting side gets no sample case (onboarding.createSampleCase), so its skip promises none.
+            aria-label={waiting ? "Skip setup" : "Skip setup and explore with sample data"}
           >
             {isSkipping ? (
               <span className="text-sm">Setting up...</span>
@@ -114,7 +112,9 @@ export function OnboardingWizard() {
         )}
 
         {/* Progress: one joined rail, filled to the step you're on, with the step said in words. Five
-            loose dots had said neither which step this was nor that the steps run in one line. */}
+            loose dots had said neither which step this was nor that the steps run in one line. The waiting side's
+            setup draws its own bar. */}
+        {waiting || side === null ? null : (
         <div className="flex flex-shrink-0 flex-col items-center gap-2 px-4 pt-4 pb-2 sm:px-6 sm:pt-6">
           <p className="text-sm font-semibold text-muted-foreground">
             Step {currentIndex + 1} of {steps.length}: {names[currentStep]}
@@ -137,36 +137,26 @@ export function OnboardingWizard() {
             ))}
           </ol>
         </div>
+        )}
 
         {/* Step content — scrollable with generous max height */}
-        <div className="px-4 sm:px-6 pb-6 sm:pb-8 pt-2 sm:pt-4 overflow-y-auto flex-1 min-h-0">
-          <>
-            <div
-              key={currentStep}
-            >
-              {currentStep === "welcome" &&
-                (waiting ? (
-                  <WaitingWelcomeStep onNext={() => advanceWizardStep("role")} />
-                ) : (
-                  <WelcomeStep onNext={() => advanceWizardStep("role")} />
-                ))}
-              {currentStep === "role" && (
-                <RoleStep onNext={() => advanceWizardStep("create_case")} />
-              )}
-              {currentStep === "create_case" && (
-                <CreateCaseStep onNext={() => advanceWizardStep("value_preview")} />
-              )}
-              {currentStep === "value_preview" && (
-                <ValuePreviewStep onNext={() => advanceWizardStep("completion")} />
-              )}
-              {currentStep === "completion" && (
-                <CompletionStep
-                  onTakeTour={startTour}
-                  onSkip={skipTour}
-                />
-              )}
+        <div className={cn("px-4 sm:px-6 pb-6 sm:pb-8 overflow-y-auto flex-1 min-h-0", waiting ? "pt-5 sm:pt-7" : "pt-2 sm:pt-4")}>
+          {/* Nothing until the account's side is read, so neither side's first screen flashes for the other. */}
+          {side === null ? null : waiting ? (
+            currentStep === "completion" ? (
+              <WaitingDone onTakeTour={startTour} onSkip={skipTour} />
+            ) : (
+              <WaitingSetup />
+            )
+          ) : (
+            <div key={currentStep}>
+              {currentStep === "welcome" && <WelcomeStep onNext={() => advanceWizardStep("role")} />}
+              {currentStep === "role" && <RoleStep onNext={() => advanceWizardStep("create_case")} />}
+              {currentStep === "create_case" && <CreateCaseStep onNext={() => advanceWizardStep("value_preview")} />}
+              {currentStep === "value_preview" && <ValuePreviewStep onNext={() => advanceWizardStep("completion")} />}
+              {currentStep === "completion" && <CompletionStep onTakeTour={startTour} onSkip={skipTour} />}
             </div>
-          </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

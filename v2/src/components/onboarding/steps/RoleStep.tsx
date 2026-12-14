@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { handleOperationError } from "@/lib/errors";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
-import { OwnCaseStep } from "./OwnCaseStep";
+import { WaitingSetup } from "./WaitingSetup";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Scale,
@@ -50,7 +50,7 @@ export function RoleStep({ onNext }: RoleStepProps) {
 
   // The person the case is about is offered their case, never the caseload steps: they have one case, didn't file it
   // and can't edit it. "Other" takes the same path, as the waiting side.
-  if (audience === "own-case" || audience === "other") return <OwnCaseStep />;
+  if (audience === "own-case" || audience === "other") return <WaitingSetup />;
 
   const save = async (role: UserRole, after: () => void) => {
     setIsSaving(true);
