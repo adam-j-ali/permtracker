@@ -17,6 +17,24 @@ const QUARTER_MONTHS: Record<number, [string, string]> = {
   4: ["Jul", "Sep"],
 };
 
+/**
+ * One line of a quarter's rows: its form, and its title whole (`equals`) or a piece of it (`contains`), as USCIS
+ * prints one row per form and kind of case ("I-485" with "(Employment)"). The first match, or null.
+ */
+export function pickFormRow<R extends { form: string; title: string }>(
+  rowsIn: readonly R[],
+  spec: { form: string; contains?: string; equals?: string },
+): R | null {
+  return (
+    rowsIn.find(
+      (r) =>
+        r.form === spec.form &&
+        (spec.equals ? r.title === spec.equals : true) &&
+        (spec.contains ? r.title.includes(spec.contains) : true),
+    ) ?? null
+  );
+}
+
 /** `FY2026 Q3` -> "FY2026 Q3 (Apr to Jun 2026)"; Q1 names the earlier calendar year. */
 export function quarterLabel(fy: number, quarter: number): string {
   const months = QUARTER_MONTHS[quarter];

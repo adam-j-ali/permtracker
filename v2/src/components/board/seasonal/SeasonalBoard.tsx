@@ -25,6 +25,7 @@ import { getSeasonalBoardReads, getSeasonalDecisionHours, MOVE_DAYS, type Season
 import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { dolPwdQueue } from "@/lib/dolNow";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
 import { formatInt } from "@/lib/format";
 import { filingMonthDays } from "@/lib/pwdBoardMonths";
@@ -173,8 +174,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
   const shortFrom = reads ? h2aShortFrom(reads.filed) : null;
   const filesOf = (visa: SeasonalVisa) => published.find((p) => p.visa === visa)?.summary ?? null;
   const series: FileSeries[] = DECIDED_SERIES.map((s, i) => ({ visa: s.visa, days: decided[i] ?? [], files: filesOf(s.visa)?.files ?? {} }));
-  const dolQueue = (visa: SeasonalVisa) =>
-    (times?.pwdQueues ?? []).find((q) => q.program.replace(/[^A-Z0-9]/gi, "").toUpperCase() === visa.replace("-", ""))?.oewsReceiptDate ?? null;
+  const dolQueue = (visa: SeasonalVisa) => dolPwdQueue(times, visa)?.month ?? null;
 
   /** Everything one program's body draws, worked out here so the page carries a few hundred numbers per program. */
   const viewOf = (program: SeasonalProgram) => {

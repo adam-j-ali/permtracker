@@ -2,7 +2,7 @@ import "server-only";
 
 import { formatDay, formatMonth } from "@/lib/dolFormat";
 import { leadLine } from "@/lib/uscisMonthly";
-import { monthsBehind } from "@/lib/consular/scheduling";
+import { caughtUpNow } from "@/lib/consular/scheduling";
 import { softFail } from "@/lib/softRead";
 import type { StepGroup } from "@/lib/reportedSummary";
 import type { SourceKind } from "@/lib/sourceKind";
@@ -176,14 +176,12 @@ async function i485(): Promise<OfficialHeadline | null> {
 
 async function consular(): Promise<OfficialHeadline | null> {
   const index = await getConsularIndex().catch(softFail("officialHeadlines.consularIndex", null));
-  if (!index?.asOf) return null;
-  const listed = index.posts.filter((p) => p.now);
-  if (!listed.length) return null;
-  const caughtUp = listed.filter((p) => monthsBehind(p.now?.employment, index.asOf!) === 0).length;
-  const when = formatDay(index.asOf);
+  const now = index ? caughtUpNow(index) : null;
+  if (!now) return null;
+  const when = formatDay(now.asOf);
   if (!when) return null;
   return {
-    value: `${fmt(caughtUp)} of ${fmt(listed.length)}`,
+    value: `${fmt(now.caughtUp)} of ${fmt(now.listed)}`,
     label: "Consulates scheduling employment cases on time",
     note: `From State's immigrant visa scheduling tool, updated ${when}.`,
     when: `Updated ${when}`,

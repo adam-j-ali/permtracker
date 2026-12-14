@@ -13,6 +13,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  */
 export function Tile({
   id,
+  kicker,
   figure,
   claim,
   sub,
@@ -21,9 +22,12 @@ export function Tile({
   more,
   action,
   object = false,
+  level = 2,
   className,
 }: {
   id: string;
+  /** What the tile is about, named above its figure, where a board holds many subjects ("I-140", "Asylum"). */
+  kicker?: ReactNode;
   figure?: ReactNode;
   claim: ReactNode;
   sub?: ReactNode;
@@ -33,19 +37,27 @@ export function Tile({
   /** The tile's one button, after everything else. */
   action?: ReactNode;
   object?: boolean;
+  /** The heading's level: a tile inside a section with its own heading sits a level under it. */
+  level?: 2 | 3 | 4;
   className?: string;
 }) {
+  const Heading = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
   return (
     <section
       aria-labelledby={`${id}-h`}
       className={cn("flex min-w-0 flex-col p-5 sm:p-6", object ? "object bg-card" : "bg-tint", className)}
     >
-      <h2 id={`${id}-h`} className="font-heading">
+      <Heading id={`${id}-h`} className="scroll-mt-24 font-heading">
+        {kicker !== undefined ? (
+          <>
+            <span className="mb-2 block text-base font-semibold text-soft">{kicker}</span>{" "}
+          </>
+        ) : null}
         {figure !== undefined ? (
           <span className="block text-4xl font-bold leading-none tabular-nums">{figure}</span>
         ) : null}{" "}
         <span className={cn("block font-bold", figure !== undefined ? "mt-2 text-xl" : "text-2xl")}>{claim}</span>
-      </h2>{" "}
+      </Heading>{" "}
       {sub ? <p className="mt-2 text-base text-soft">{sub}</p> : null}{" "}
       {children ? <div className="mt-5 flex flex-1 flex-col">{children}</div> : null}{" "}
       {foot ? <div className="mt-4 text-sm leading-relaxed text-muted-foreground">{foot}</div> : null}{" "}

@@ -1,0 +1,103 @@
+import { Fragment } from "react";
+
+import { Tile } from "@/components/numbers/Tile";
+import { keepWhole } from "@/components/ui/keep-whole";
+import type { GlanceGroups } from "@/lib/db/programGlance";
+import { glanceScale, type GlanceTile } from "@/lib/programGlance";
+
+/** Where the bars put a mark: every six months. */
+const MARK_MONTHS = 6;
+
+/**
+ * "Every program at a glance": one compact tile per program, the employment green card's steps in their order, then
+ * every other road, each tile's figure dated and opening the program's own page. A figure that is a typical wait
+ * carries a bar, and every bar is drawn on the one scale, so an I-140's months sit beside an I-130's at a glance.
+ * The bar repeats the figure in the heading, so it's hidden from screen readers.
+ */
+export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
+  const all = [...groups.road, ...groups.other];
+  if (all.length === 0) return null;
+  const scale = glanceScale(all);
+  const bars = all.some((t) => t.months !== undefined);
+  const parts = [
+    { id: "glance-road", title: "The employment green card, step by step", tiles: groups.road },
+    { id: "glance-other", title: "Every other road", tiles: groups.other },
+  ].filter((p) => p.tiles.length > 0);
+
+  return (
+    <section aria-labelledby="glance-h" className="mt-16">
+      <h2 id="glance-h" className="font-heading text-2xl font-bold">
+        Every program at a glance
+      </h2>{" "}
+      <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+        One figure for each program we follow, the newest its source holds, each opening its own page.
+        {bars ? " The bars share one scale, with a mark every six months, so the waits compare." : ""}
+      </p>{" "}
+      {/* On a phone the tiles run one under another, so each program is a tap away; a wider screen shows them all. */}
+      <nav aria-label="Jump to a program" className="mt-4 lg:hidden">
+        <ul className="flex flex-wrap gap-2">
+          {all.map((t) => (
+            <Fragment key={t.id}>
+              {" "}
+              <li>
+                <a
+                  href={`#${t.id}-h`}
+                  className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-sm font-semibold hover:border-foreground"
+                >
+                  {keepWhole(t.program)}
+                </a>
+              </li>
+            </Fragment>
+          ))}
+        </ul>
+      </nav>{" "}
+      {parts.map((p) => (
+        <Fragment key={p.id}>
+          {" "}
+          <h3 id={p.id} className="mt-8 font-heading text-xl font-bold">
+            {p.title}
+          </h3>{" "}
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
+            {p.tiles.map((t) => (
+              <Fragment key={t.id}>
+                {" "}
+                <GlanceCard tile={t} scale={scale} />
+              </Fragment>
+            ))}
+          </div>
+        </Fragment>
+      ))}
+    </section>
+  );
+}
+
+function GlanceCard({ tile: t, scale }: { tile: GlanceTile; scale: number }) {
+  return (
+    <Tile
+      id={t.id}
+      level={4}
+      kicker={keepWhole(t.program)}
+      figure={t.figure}
+      claim={keepWhole(t.claim)}
+      sub={t.sub ? keepWhole(t.sub) : undefined}
+      foot={t.when ? keepWhole(t.when) : undefined}
+      more={{ href: t.href, label: t.label }}
+    >
+      {t.figure !== undefined && t.months !== undefined ? <WaitScale months={t.months} scale={scale} /> : null}
+    </Tile>
+  );
+}
+
+/** A wait on the section's one scale: the filled part is the wait, each gap in it six months. */
+function WaitScale({ months, scale }: { months: number; scale: number }) {
+  const width = Math.min(100, Math.max(2, (months / scale) * 100));
+  const marks = Math.round(scale / MARK_MONTHS);
+  return (
+    <div aria-hidden="true" className="relative h-3 bg-background">
+      <div className="absolute inset-y-0 left-0 bg-data-info-ink" style={{ width: `${width}%` }} />
+      {Array.from({ length: marks - 1 }, (_, i) => (
+        <span key={i} className="absolute inset-y-0 w-0.5 bg-tint" style={{ left: `${((i + 1) / marks) * 100}%` }} />
+      ))}
+    </div>
+  );
+}

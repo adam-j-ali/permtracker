@@ -43,7 +43,7 @@ import {
   type UscisFormHistoryPoint,
   type UscisFormRow,
 } from "@/lib/db/uscisQuarterly";
-import { monthsLabel, quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { monthsLabel, pickFormRow, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { i140Figures, i140Series } from "@/lib/uscisPosted";
@@ -114,14 +114,8 @@ function dacaLine(r: UscisFormRow) {
   return DACA_LINES.find((d) => r.form === d.form && (d.contains ? r.title.includes(d.contains) : true)) ?? null;
 }
 
-function pick(forms: readonly UscisFormRow[], spec: { form: string; contains?: string; equals?: string }): UscisFormRow | null {
-  return (
-    forms.find((r) =>
-      r.form === spec.form &&
-      (spec.equals ? r.title === spec.equals : true) &&
-      (spec.contains ? r.title.includes(spec.contains) : true)) ?? null
-  );
-}
+const pick = (forms: readonly UscisFormRow[], spec: { form: string; contains?: string; equals?: string }): UscisFormRow | null =>
+  pickFormRow(forms, spec);
 
 const FAQS = [
   {

@@ -53,6 +53,22 @@ export interface SchedulingRow {
 }
 
 /**
+ * At State's newest update, how many posts the tool lists and how many are scheduling employment cases in that
+ * update's own month (monthsBehind 0): the "caught up" figure. Null before the first update, or when it lists none.
+ */
+export function caughtUpNow(index: {
+  asOf: string | null;
+  posts: readonly { now: Record<IvCategory, IvCell> | null }[];
+}): { asOf: string; caughtUp: number; listed: number } | null {
+  const asOf = index.asOf;
+  if (!asOf) return null;
+  const listed = index.posts.filter((p) => p.now);
+  if (listed.length === 0) return null;
+  const caughtUp = listed.filter((p) => monthsBehind(p.now?.employment, asOf) === 0).length;
+  return { asOf, caughtUp, listed: listed.length };
+}
+
+/**
  * At each State update, how many posts the tool listed and how many were scheduling employment cases in that
  * update's own month (monthsBehind 0, the rule behind today's "caught up" figure), oldest update first.
  */

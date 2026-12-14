@@ -148,6 +148,17 @@ function waitPhrase(month: string | null | undefined, asOf: string | null | unde
   return `${shortest} to ${longest} months`;
 }
 
+/**
+ * One program's line of DOL's wage-request table ("H-2B", "CW-1"), matched by its letters and digits alone, as DOL
+ * prints them with and without the hyphen: the receipt date of the requests DOL is deciding, and DOL's date. Null
+ * when the table has no line for it.
+ */
+export function dolPwdQueue(t: ProcessingTimesSnapshot | null, program: string): { month: string | null; asOf: string | null } | null {
+  const key = (s: string) => s.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  const row = (t?.pwdQueues ?? []).find((q) => key(q.program) === key(program));
+  return row ? { month: row.oewsReceiptDate ?? null, asOf: t?.pwdAsOf ?? null } : null;
+}
+
 export function dolPwdNow(t: ProcessingTimesSnapshot | null): DolPwdNow {
   const row = (t?.pwdQueues ?? []).find((q) => q.program.toUpperCase() === "PERM");
   const month = row?.oewsReceiptDate ?? null;

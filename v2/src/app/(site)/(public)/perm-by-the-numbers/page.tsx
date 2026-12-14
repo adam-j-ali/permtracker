@@ -41,6 +41,8 @@ import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
 import { yearOnYear } from "@/lib/pwdNow";
 import { Tile } from "@/components/numbers/Tile";
+import { ProgramGlance } from "@/components/numbers/ProgramGlance";
+import { getProgramGlance } from "@/lib/db/programGlance";
 import { getRfiClock } from "@/lib/db/rfiClock";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { HOLD_STATUS, heldRanking, holdSinceShort } from "@/lib/employerStages";
@@ -58,6 +60,20 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-case-status", "live-recent", "review-stages", "decisions-observed", "pwd-status", "processing-times", "visa-bulletin"] as const;
+/** Where "Every program at a glance" reads its figures: each program's own page names the same sources. */
+const GLANCE_DATASETS = [
+  "uscis-form-quarters",
+  "uscis-posted-times",
+  "uscis-eb-awaiting-visa",
+  "uscis-i485-offices",
+  "nvc-waiting-list",
+  "iv-scheduling",
+  "visa-wait-times",
+  "lca-status",
+  "eoir-courts",
+  "uscis-sample",
+  "reported-cases",
+] as const;
 
 /**
  * PERM by the numbers: the totals DOL's own case records add up to, which DOL
@@ -113,6 +129,8 @@ function weekColumns(weeks: readonly WeekCount[], noun: string, unitOne: string)
 }
 
 export default async function PermByTheNumbersPage() {
+  // Every other program's figure, read beside the board's own reads.
+  const glanceOf = getProgramGlance();
   const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series] =
     await Promise.all([
       getBacklogCensus(),
@@ -177,6 +195,10 @@ export default async function PermByTheNumbersPage() {
     pwdLine?.day.slice(0, 7) ??
     snapshot?.pwdQueues.find((q) => q.program.toUpperCase() === "PERM")?.oewsReceiptDate?.slice(0, 7) ??
     null;
+  // Every other program's one figure, each from its own page's reader; the wage request, PERM and H-2B tiles take the
+  // board's own reads above.
+  const glance = await glanceOf({ pwdLine, permWait: waitNewest ?? null, snapshot });
+
   const pwdSub = pwdLine
     ? `By our check of ${longDate(pwdLine.asOf)}, DOL is deciding PERM requests filed on ${longDate(pwdLine.day)}.`
     : pwdMonth
@@ -540,6 +562,8 @@ export default async function PermByTheNumbersPage() {
         ) : null}
       </div>{" "}
 
+      <ProgramGlance groups={glance} />{" "}
+
       {sorter ? (
         <section aria-labelledby="count-h" className="mt-16">
           <h2 id="count-h" className="font-heading text-2xl font-bold">
@@ -556,7 +580,7 @@ export default async function PermByTheNumbersPage() {
       ) : null}{" "}
 
       <DataProvenance
-        datasets={DATASETS}
+        datasets={[...DATASETS, ...GLANCE_DATASETS]}
         className="mt-10 border-t-2 border-border pt-4"
       />{" "}
       {/* The page ends on the reader's own next step: these figures, for their own case. */}

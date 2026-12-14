@@ -592,7 +592,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-by-the-numbers",
     llms: "data",
     about:
-      "The PERM totals DOL's own case records add up to and DOL doesn't publish, recounted each time we read its case-status search in full, up to four times a day: cases waiting by stage and filing month, holds by employer with the day each began, decisions per day, new filings by week, job and employer, employers new to PERM, RFIs issued per week, wage requests waiting, and every reading of DOL's processing-times page.",
+      "The PERM totals DOL's own case records add up to and DOL doesn't publish, recounted each time we read its case-status search in full, up to four times a day: cases waiting by stage and filing month, holds by employer with the day each began, decisions per day, new filings by week, job and employer, employers new to PERM, RFIs issued per week, wage requests waiting, and every reading of DOL's processing-times page. Under them, every program at a glance: one dated figure for each, in the order a case meets them, each linking its own page: the wage request and PERM waits, the I-140, NIW, I-485 and work permit times, the visa bulletin's EB-2 date, approved petitions waiting for a visa, the busiest field office, the NVC waiting list and consulates, then the H-1B lottery, LCAs, the I-129, H-2B and O-1, work visa interviews, the family I-130, asylum, the immigration courts, TPS, DACA, citizenship, USCIS receipts and people's reported timelines.",
   },
   {
     path: "/perm-recruitment",
