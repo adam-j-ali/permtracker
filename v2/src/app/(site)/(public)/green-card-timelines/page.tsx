@@ -28,6 +28,7 @@ import { ReportedOverview } from "@/components/community/ReportedOverview";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { FinePrint } from "@/components/data/FinePrint";
 import { NoteBanner } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
@@ -267,16 +268,22 @@ export default async function GreenCardTimelinesPage() {
             </h2>{" "}
             {summary ? (
               <>
+                {/* Whose cases these are stays open, above the bars; how to read a bar is a fold under them. */}
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                  The bar is the middle half of the cases and the amber tick is the median. Each step counts the cases
-                  that finished it in the last 6 months, or 12 when 6 hold too few, so older years don&apos;t outvote
-                  this one. The blue line is the median by the month each case finished. These are employment-based
+                  These are employment-based
                   cases, except the consulate steps, which count every kind of visa.{" "}
                   {familySteps.length ? "Family-based cases have their own figures below." : "Family-based cases aren't counted in them."}
                 </p>
                 <div className="mt-5">
                   <StepsByStage steps={summary.steps} agency={agencyNotes} />
                 </div>{" "}
+                <FinePrint summary="How to read the bars" className="mt-3">
+                  <p>
+                    The bar is the middle half of the cases and the amber tick is the median. Each step counts the cases
+                    that finished it in the last 6 months, or 12 when 6 hold too few, so older years don&apos;t outvote
+                    this one. The blue line is the median by the month each case finished.
+                  </p>
+                </FinePrint>{" "}
                 <BesideTheCase side={summary.side} />{" "}
                 <p className="mt-6 max-w-3xl text-base leading-relaxed">
                   What each step means, and what to do while you wait:{" "}
@@ -341,9 +348,16 @@ export default async function GreenCardTimelinesPage() {
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               {summary?.waiting.open
-                ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country. Someone who last posted two years ago isn't counted as still waiting. Counts only, so no line can be traced to a person.`
-                : "Each timeline at the furthest step it reports, by category and country. Counts only, from every timeline here, so no line can be traced to a person."}
+                ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country.`
+                : "Each timeline at the furthest step it reports, by category and country."}
             </p>
+            <FinePrint summary="Who's counted" className="mt-1">
+              <p>
+                {summary?.waiting.open
+                  ? "Someone who last posted two years ago isn't counted as still waiting. Counts only, so no line can be traced to a person."
+                  : "Counts only, from every timeline here, so no line can be traced to a person."}
+              </p>
+            </FinePrint>
             <div className="mt-5">
               {summary?.waiting.open ? (
                 <WhoIsWaiting waiting={summary.waiting} total={summary.waiting.heard} noun={["person", "people"]} />
