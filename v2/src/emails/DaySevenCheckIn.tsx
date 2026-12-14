@@ -34,7 +34,7 @@ function framing(c: DaySevenContent): { lead: string; cta: string; ctaPath: stri
         lead: "You made your PERM Tracker account a week ago. Here's where your case stands.",
         cta: "Open your journey",
         ctaPath: "/dashboard",
-        preview: c.body.step ? `${c.body.title}: ${c.body.step}.` : "Where your case stands, a week in.",
+        preview: c.body.step ? `${c.body.title}, ${c.body.step.replace(/^Now: /, "now at ")}.` : "Where your case stands, a week in.",
       };
     case "cases": {
       const n = c.body.count;
