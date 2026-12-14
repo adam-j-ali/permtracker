@@ -250,6 +250,23 @@ describe("the server's update", () => {
     expect(sends.filter((s) => !s.subject.startsWith("Confirm:"))).toHaveLength(1);
   });
 
+  it("keeps a confirmed follow sending while anyone's new ask for the address waits for its confirmation", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "e@example.com");
+    // Someone else types the address and asks for another form on the same block: staged, unconfirmed.
+    const ask = await t.fetch("/block-alert/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "e@example.com", block: "IOE09366", form: "I-485" }),
+    });
+    expect(ask.status).toBe(200);
+    await finishScheduledNow(t);
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => !s.subject.startsWith("Confirm:")).map((s) => s.to)).toEqual(["e@example.com"]);
+  });
+
   it("sends nothing to a follow someone stopped", async () => {
     const t = createTestContext();
     const { sends } = stub();

@@ -249,3 +249,14 @@ describe("the server's update", () => {
     expect((await update(t, BEFORE, "wrong")).status).toBe(401);
   });
 });
+
+describe("a confirmed follow and a new month someone asks for", () => {
+  it("stays live while the new month waits for its own confirmation", async () => {
+    const { isLive } = await import("../monthAlerts");
+    const base = { email: "a@example.com", form: "I-765", month: "2026-10", createdAt: 1, confirmedAt: 2 } as never as Parameters<typeof isLive>[0];
+    expect(isLive(base)).toBe(true);
+    expect(isLive({ ...base, pendingMonth: "2026-11" })).toBe(true);
+    expect(isLive({ ...base, unsubscribedAt: 3 })).toBe(false);
+    expect(isLive({ ...base, answeredAt: 3 })).toBe(false);
+  });
+});

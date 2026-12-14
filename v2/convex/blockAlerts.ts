@@ -476,7 +476,9 @@ export const unsubscribeByToken = internalMutation({
 // The server's counts, and the sends they set off
 // ============================================================================
 
-const isLive = (r: Doc<"blockAlerts">) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.pendingBlock === undefined;
+// Confirmed and not stopped. A new ask staged on the row (pendingBlock, which anyone who types the address can make)
+// waits for its own confirmation beside the live follow and never pauses it: the follow keeps its confirmed block and form.
+const isLive = (r: Doc<"blockAlerts">) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined;
 
 type Snapshot = Parameters<typeof blockNews>[3] & { every: boolean };
 

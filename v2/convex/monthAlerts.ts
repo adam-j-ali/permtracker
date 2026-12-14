@@ -81,9 +81,13 @@ async function stateOf(ctx: Pick<QueryCtx, "db">, form: string): Promise<Doc<"mo
 
 const placeOf = (s: Doc<"monthReached"> | null) => (s ? { reached: s.reached ?? null, newest: s.newest ?? null } : null);
 
-/** A follow that is owed its one email: confirmed, not stopped, not re-staged, not answered. */
+/**
+ * A follow that is owed its one email: confirmed, not stopped, not answered. A new month staged on the row
+ * (pendingMonth, which anyone who types the address can make) waits for its own confirmation and never pauses the
+ * confirmed month, which keeps its place until that confirmation replaces it.
+ */
 export const isLive = (r: Doc<"monthAlerts">) =>
-  r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.pendingMonth === undefined && r.answeredAt === undefined;
+  r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.answeredAt === undefined;
 
 /** Rows read to find a run's follows: unconfirmed and re-staged rows share the index range and are passed over. */
 const READ_CAP = 4 * FOLLOWS_PER_RUN;
