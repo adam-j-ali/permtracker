@@ -110,7 +110,7 @@ export default async function DebarmentsPage() {
             <span>
               <span className="block font-heading text-lg font-bold">Settlements and suspensions these lists don&apos;t show</span>{" "}
               <span className="block text-base text-soft">
-                {`${totals.settlements} Justice Department settlements with visa sponsors since ${shortDate(totals.first)}, and Cloudera's agreement to file no PERM for 24 months, each beside DOL's record for the company.`}
+                {`${totals.settlements} Justice Department settlements with visa sponsors since ${shortDate(totals.first)}, and the Cloudera agreement to file no PERM for 24 months, each beside DOL's record for the company.`}
               </span>
             </span>
           </Link>{" "}

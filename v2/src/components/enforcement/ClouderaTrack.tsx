@@ -47,7 +47,7 @@ export function ClouderaTrack({ lastPerm, today }: { lastPerm: string | null; to
     },
     {
       label: "DOL's suspension",
-      bar: { from: c.suspended, to: suspensionEnd, fill: "bg-chart-orange", tip: `${shortDate(c.suspended)} to ${shortDate(suspensionEnd)}\nDOL stops processing Cloudera's PERM applications for 180 days` },
+      bar: { from: c.suspended, to: suspensionEnd, fill: "bg-chart-orange", tip: `${shortDate(c.suspended)} to ${shortDate(suspensionEnd)}\nDOL stops processing PERM applications from Cloudera for 180 days` },
     },
     {
       label: "No PERM filing",
@@ -68,7 +68,7 @@ export function ClouderaTrack({ lastPerm, today }: { lastPerm: string | null; to
 
   return (
     <figure>
-      <ChartTips label="Cloudera's case, from the investigation to the end of its PERM bar" scroll="overflow-x-auto pb-2">
+      <ChartTips label="The Cloudera case, from the investigation to the end of its PERM bar" scroll="overflow-x-auto pb-2">
         <div className="min-w-[640px]" role="group" aria-label={`Cloudera: DOJ's investigation from ${shortDate(c.investigationOpened)}, DOL's suspension from ${shortDate(c.suspended)}, no PERM filing until about ${shortDate(barEnd)}`}>
           {rows.map((r) => (
             <div key={r.label} className="grid grid-cols-[8.5rem_1fr] items-center border-b border-border/60">

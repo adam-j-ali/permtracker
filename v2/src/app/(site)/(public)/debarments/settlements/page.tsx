@@ -142,7 +142,7 @@ export default async function SettlementsPage() {
         <p className="mt-2 max-w-3xl text-base text-soft">
           Newest first. The record is DOL&apos;s live case data for the company&apos;s page here. LCAs are
           counted from the day the action was announced. Nothing in these agreements stops a company filing
-          LCAs: the one bar on filing, Cloudera&apos;s, covers PERM alone.
+          LCAs: the one bar on filing, in the Cloudera settlement, covers PERM alone.
         </p>{" "}
         <ActionList actions={ENFORCEMENT_ACTIONS} records={records} />
       </section>{" "}
@@ -168,8 +168,8 @@ export default async function SettlementsPage() {
             state matches. Instacart (Maplebear) and OpenAI (with Statsig) each have two pages.
           </p>{" "}
           <p>
-            DOL&apos;s debarment lists hold formal notices under 20 C.F.R. 656.31(f). Cloudera&apos;s 24
-            months are a promise in its settlement, and it isn&apos;t on them. Settlements about document
+            DOL&apos;s debarment lists hold formal notices under 20 C.F.R. 656.31(f). The 24 months Cloudera
+            agreed to are a promise in its settlement, and the company isn&apos;t on them. Settlements about document
             demands on non-citizens (Whirlpool, among others) are left out: they aren&apos;t about visa
             sponsorship.
           </p>
