@@ -254,7 +254,7 @@ export default async function PermRfiAuditPage() {
           title="When each stage happens"
           lede={
             <>
-              Holds land early, RFIs around a year in, appeals past two years.
+              How long cases had waited when each kind of stop came: holds, RFIs, audits and appeals, side by side.
             </>
           }
           more={

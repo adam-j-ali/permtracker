@@ -174,11 +174,14 @@ export function approvalCard(
       icon: "approval",
     };
   }
-  // Against the field's rate: within half a point is level, above is good, below is bad.
+  // Against the field's rate: within half a point is level, above is good, below is bad. A rate whose interval still
+  // holds the field's own ("soft") can't be told apart from it, so it's never coloured as better or worse.
   const gap = reliability.ratePct - field;
   const fieldText = `${field.toFixed(1)}%`;
   const trend: FigureTrend =
-    Math.abs(gap) < 0.5
+    reliability.tier === "soft"
+      ? { text: `Can't be told apart from the field's ${fieldText}`, dir: "level", tone: "neutral" }
+      : Math.abs(gap) < 0.5
       ? { text: `Level with the field's ${fieldText}`, dir: "level", tone: "neutral" }
       : { text: `${gap > 0 ? "Above" : "Below"} the field's ${fieldText}`, dir: gap > 0 ? "up" : "down", tone: gap > 0 ? "good" : "bad" };
   return {
