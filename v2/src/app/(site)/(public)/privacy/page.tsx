@@ -146,6 +146,18 @@ export default function PrivacyPage() {
               <li>Important dates (PWD filing, recruitment dates, etc.)</li>{" "}
               <li>
                 <KeepWhole>
+                  {"If premium processing was used, the day USCIS must act on your I-140 by, to remind you of it and " +
+                    "to tell you when a refund is owed"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If premium processing was asked for after the I-140 was filed, the day USCIS received the I-907, " +
+                    "if you enter it, so the premium processing clock counts from that day"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The green card's own steps, if you enter them: whether the case goes through adjustment of " +
                     "status in the US or a visa at a consulate, the preference category and its kind (such as EB-2 " +
                     "or EB-3 other worker), and the dates of the I-485, the work permit, the travel document, the " +

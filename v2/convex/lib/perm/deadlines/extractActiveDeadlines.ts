@@ -332,9 +332,10 @@ export function isFilingOpening(type: DeadlineType): boolean {
  * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show. One exception:
- * USCIS's premium day (premium_action_due) is USCIS's to meet, and no line of
- * the Privacy Policy names an email for it yet, so it's on the dashboard and
- * the calendar only (NOT_EMAILED).
+ * USCIS's premium day (premium_action_due) is USCIS's to meet, never the
+ * person's: its own email (convex/premiumReminders.ts) says so on the day and
+ * again if the premium fee is owed back, so the reminders never name it
+ * (NOT_EMAILED).
  */
 export function extractReminderDeadlines(
   caseData: LooseDeadlineCaseData,

@@ -465,6 +465,7 @@ export interface CaseDataForCalendar
   i140FilingDate?: string;
   // The I-140's premium clock, for USCIS's premium day (perm/calculators/premiumClock.ts)
   i140PremiumProcessing?: boolean;
+  i140I907ReceivedDate?: string;
   i140ReceiptDate?: string;
   i140ApprovalDate?: string;
   i140DenialDate?: string;

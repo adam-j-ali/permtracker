@@ -59,6 +59,7 @@ const ALIASES: Record<string, readonly string[]> = {
   i140DenialDate: ["i140denialdate", "i140denied"],
   i140Category: ["i140category", "category", "preferencecategory"],
   i140PremiumProcessing: ["i140premiumprocessing", "premiumprocessing", "premium"],
+  i140I907ReceivedDate: ["i140i907receiveddate", "i907receiveddate", "i907received", "i907date"],
   i140ServiceCenter: ["i140servicecenter", "servicecenter"],
   priorityLevel: ["prioritylevel", "priority"],
   isFavorite: ["isfavorite", "favorite"],
@@ -92,7 +93,7 @@ export const CSV_DATE_FIELDS = new Set([
   "additionalRecruitmentStartDate", "additionalRecruitmentEndDate", "eta9089FilingDate", "eta9089AuditDate",
   "eta9089CertificationDate", "eta9089ExpirationDate", "eta9089DenialDate", "eta9089ReconsiderationDate",
   "eta9089ReconsiderationDeniedDate", "eta9089BalcaRequestDate", "i140FilingDate", "i140ReceiptDate",
-  "i140ApprovalDate", "i140DenialDate", "closedAt",
+  "i140ApprovalDate", "i140DenialDate", "i140I907ReceivedDate", "closedAt",
   // The I-130's and the green card's dates (convex/lib/perm/greenCard.ts)
   ...GREEN_CARD_DATE_FIELDS,
 ]);

@@ -38,7 +38,7 @@ export const NULLABLE_FIELDS = new Set([
   'eta9089ReconsiderationDeniedDate', 'eta9089BalcaRequestDate',
   // I-140 stage
   'i140FilingDate', 'i140ReceiptDate', 'i140ReceiptNumber',
-  'i140ApprovalDate', 'i140DenialDate', 'i140Category', 'i140ServiceCenter',
+  'i140ApprovalDate', 'i140DenialDate', 'i140Category', 'i140ServiceCenter', 'i140I907ReceivedDate',
   // General case fields
   'caseNumber', 'internalCaseNumber', 'employerFein',
   'socCode', 'socTitle', 'jobOrderState',

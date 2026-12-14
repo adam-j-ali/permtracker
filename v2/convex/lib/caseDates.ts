@@ -175,6 +175,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     ebCategory: caseDoc.ebCategory,
     // The I-140's premium clock, for USCIS's premium day (perm/calculators/premiumClock.ts)
     i140PremiumProcessing: caseDoc.i140PremiumProcessing,
+    i140I907ReceivedDate: caseDoc.i140I907ReceivedDate,
     i140ReceiptDate: caseDoc.i140ReceiptDate,
     i140ApprovalDate: caseDoc.i140ApprovalDate,
     i140DenialDate: caseDoc.i140DenialDate,

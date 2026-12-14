@@ -319,6 +319,7 @@ const caseInput = caseTable.omit(
   "deletedAt",
   "ownRoad",
   "receiptChecks",
+  "premiumRemindersSent",
 );
 
 /** The calendar event slots callers may set; calendar sync writes every slot. */
@@ -410,6 +411,7 @@ const caseUpdateArgs = {
   i140ApprovalDate: clearableText,
   i140DenialDate: clearableText,
   i140ServiceCenter: clearableText,
+  i140I907ReceivedDate: clearableText,
   retainedPriorityDate: clearableText,
   i140Category: v.optional(v.union(...caseTable.fields.i140Category.members, v.null())),
   jobDescription: clearableText,
@@ -739,6 +741,7 @@ export async function insertCaseByCreateRules(
     i140DenialDate: args.i140DenialDate,
     i140Category: plan.i140Category,
     i140PremiumProcessing: args.i140PremiumProcessing,
+    i140I907ReceivedDate: args.i140I907ReceivedDate,
     retainedPriorityDate: args.retainedPriorityDate,
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
@@ -2532,6 +2535,7 @@ export const importCases = mutation({
             "eta9089BalcaRequestDate",
             "i140Category",
             "i140PremiumProcessing",
+            "i140I907ReceivedDate",
             "retainedPriorityDate",
             "i140ServiceCenter",
             "progressStatusOverride",
@@ -2937,6 +2941,7 @@ export const importCases = mutation({
         i140DenialDate: caseData.i140DenialDate,
         i140Category: caseData.i140Category,
         i140PremiumProcessing: caseData.i140PremiumProcessing,
+        i140I907ReceivedDate: caseData.i140I907ReceivedDate,
         i140ServiceCenter: caseData.i140ServiceCenter,
         retainedPriorityDate: caseData.retainedPriorityDate,
         // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card

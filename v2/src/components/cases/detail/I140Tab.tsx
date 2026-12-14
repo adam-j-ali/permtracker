@@ -157,6 +157,15 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
                 {caseData.i140ServiceCenter || "-"}
               </div>
             </div>
+            {/* Premium asked for after filing: the premium clock counts from this day (I140PremiumNote). */}
+            {caseData.i140PremiumProcessing || caseData.i140I907ReceivedDate ? (
+              <div className="field-cell">
+                <div className="fc-label">
+                  <KeepWhole>I-907 received</KeepWhole>
+                </div>
+                <div className={`fc-val num ${!caseData.i140I907ReceivedDate ? "dim" : ""}`}>{fmtISODate(caseData.i140I907ReceivedDate)}</div>
+              </div>
+            ) : null}
           </div>
 
           {/* Outcome */}

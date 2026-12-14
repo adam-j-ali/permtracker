@@ -257,6 +257,12 @@ crons.cron("day-seven-catch-up", "0 17 * * 2-5", internal.daySevenEmail.runDaySe
  */
 crons.cron("check-in-email", "45 17 * * 2-4", internal.checkInEmail.runCheckIns, {});
 
+/**
+ * Daily: the premium processing reminders (convex/premiumReminders.ts), on the day USCIS must act on a premium I-140
+ * and when that day passed with nothing on the case. 13:00 UTC is 8 AM EST (9 AM EDT), the morning of USCIS's day.
+ */
+crons.daily("premium-reminders", { hourUTC: 13, minuteUTC: 0 }, internal.premiumReminders.runPremiumReminders);
+
 // ============================================================================
 // DOL PROCESSING TIMES
 // ============================================================================

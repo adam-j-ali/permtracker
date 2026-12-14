@@ -111,6 +111,8 @@ const KEPT_FROM_CLIENT = [
   "ownCase",
   // What USCIS's record said about each receipt and what the person kept against it: their own working notes.
   "receiptChecks",
+  // Which premium reminder emails the account that keeps the case was sent: that account's own mail.
+  "premiumRemindersSent",
   "countryOfBirth",
   "chargeabilityCountry",
   "i140ServiceCenter",

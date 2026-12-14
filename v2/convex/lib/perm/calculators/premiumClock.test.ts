@@ -123,6 +123,27 @@ describe("a case's own I-140 clock", () => {
     expect(got).toMatchObject({ phase: 'running', periodStart: '2026-12-14', deadline: '2027-01-06', restarts: 1, late: false });
   });
 
+  it('counts from the day USCIS received the I-907 when premium was asked for after filing', () => {
+    const got = i140PremiumClock(
+      { i140PremiumProcessing: true, i140FilingDate: '2026-11-20', i140ReceiptDate: '2026-11-23', i140I907ReceivedDate: '2026-12-01' },
+      '2026-12-02',
+    );
+    expect(got).toMatchObject({ phase: 'running', periodStart: '2026-12-01', deadline: premiumActionDeadline('2026-12-01', 'standard'), restarts: 0 });
+    expect(got!.deadline).not.toBe(premiumActionDeadline('2026-11-23', 'standard'));
+  });
+
+  it('leaves an evidence request answered before the I-907 out, and holds the clock for one still open until its answer', () => {
+    const base = { i140PremiumProcessing: true, i140ReceiptDate: '2026-09-01', i140I907ReceivedDate: '2026-12-01' };
+    // Answered in October, under regular processing: the I-907's period runs as if it never happened.
+    const answered = i140PremiumClock({ ...base, rfeEntries: [{ receivedDate: '2026-10-01', responseSubmittedDate: '2026-10-20' }] }, '2026-12-02');
+    expect(answered).toMatchObject({ phase: 'running', periodStart: '2026-12-01', restarts: 0 });
+    // Still open when the I-907 arrived: no clock runs until the answer goes back, then a whole period from it.
+    const open = i140PremiumClock({ ...base, rfeEntries: [{ receivedDate: '2026-11-25' }] }, '2026-12-10');
+    expect(open).toMatchObject({ phase: 'stopped' });
+    const answeredLater = i140PremiumClock({ ...base, rfeEntries: [{ receivedDate: '2026-11-25', responseSubmittedDate: '2026-12-07' }] }, '2026-12-10');
+    expect(answeredLater).toMatchObject({ phase: 'running', periodStart: '2026-12-07', restarts: 1, late: false });
+  });
+
   it('says the fee is owed once the last day passes with no decision', () => {
     const got = i140PremiumClock({ i140PremiumProcessing: true, i140ReceiptDate: '2026-11-23' }, '2026-12-16');
     expect(got).toMatchObject({ phase: 'owed', deadline: '2026-12-15', late: true });

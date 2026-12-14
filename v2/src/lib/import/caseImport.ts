@@ -434,6 +434,7 @@ const V2_DATE_FIELDS = [
   "i140ReceiptDate",
   "i140ApprovalDate",
   "i140DenialDate",
+  "i140I907ReceivedDate",
   // Past the I-140 (convex/lib/perm/greenCard.ts)
   ...GREEN_CARD_DATE_FIELDS,
   "closedAt",

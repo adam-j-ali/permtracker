@@ -300,6 +300,8 @@ export const caseFormSchema = z
     i140Category: z.enum(I140_CATEGORIES).optional(),
     i140ServiceCenter: z.string().max(100, 'Service center must be 100 characters or less').optional(),
     i140PremiumProcessing: z.boolean().optional(),
+    // Premium asked for after filing: the day USCIS received the I-907, which starts the premium clock
+    i140I907ReceivedDate: optionalIsoDateSchema,
     retainedPriorityDate: optionalIsoDateSchema,
 
     // The basis, chosen once (absent is employment-based), and a family case's I-130 (convex/lib/perm/greenCard.ts)
@@ -701,6 +703,7 @@ export const FIELD_LABELS: Record<string, string> = {
   i140FilingDate: 'I-140 Filing Date',
   i140ReceiptDate: 'I-140 Receipt Date',
   i140ApprovalDate: 'I-140 Approval Date',
+  i140I907ReceivedDate: 'I-907 received (premium asked for after filing)',
   retainedPriorityDate: 'Priority date kept from an earlier I-140',
   i140DenialDate: 'I-140 Denial Date',
 

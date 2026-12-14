@@ -190,6 +190,8 @@ export interface EstimateCaseDates {
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
   i140PremiumProcessing?: boolean | null;
+  /** Premium asked for after filing: the day USCIS received the I-907, which starts the premium clock. */
+  i140I907ReceivedDate?: string | null;
   /** "EB-2-NIW" picks the waiver's lanes and its 45-day premium clock. */
   i140Category?: string | null;
   /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
@@ -549,10 +551,11 @@ function rfeWindow(figures: StepFiguresPayload, answered: string): BestWindow | 
  */
 function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
   if (c.i140PremiumProcessing) {
-    // The one premium clock (convex/lib/perm i140PremiumClock): from the receipt (the filing while there's none), 45
-    // business days for EB-1C or a waiver, stopped by an I-140 request and started again from the answer. It starts when
-    // USCIS receives the premium request, which the case doesn't keep: a petition upgraded after filing would read a
-    // day already past, so a passed day (or a stopped clock) says nothing rather than something wrong.
+    // The one premium clock (convex/lib/perm i140PremiumClock): from the day USCIS received the I-907 when premium was
+    // asked for after filing, else the receipt (the filing while there's none), 45 business days for EB-1C or a waiver,
+    // stopped by an I-140 request and started again from the answer. A petition upgraded after filing whose I-907 day
+    // isn't on the case would read a day already past, so a passed day (or a stopped clock) says nothing rather than
+    // something wrong.
     const clock = i140PremiumClock(
       {
         ...c,
@@ -562,7 +565,7 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
       today,
     );
     if (!clock || clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
-    const from = clock.restarts > 0 ? "your answer" : "filing";
+    const from = clock.restarts > 0 ? "your answer" : c.i140I907ReceivedDate ? "USCIS receiving the I-907" : "filing";
     return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Premium processing: USCIS acts within ${clock.days} business days of ${from}, unless it asks for evidence` };
   }
   const lane = i140LaneOf(figures, c);

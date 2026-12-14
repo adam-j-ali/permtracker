@@ -67,7 +67,8 @@ export interface HomeConsulate {
 }
 
 /** HomeCaseInput carries every field of the saved case; these are the ones read here. */
-type CaseFields = GreenCardFields & CaseStepCase & { _id: string; i140PremiumProcessing?: boolean | null; consularPost?: string | null };
+type CaseFields = GreenCardFields &
+  CaseStepCase & { _id: string; i140PremiumProcessing?: boolean | null; i140I907ReceivedDate?: string | null; consularPost?: string | null };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const dateIn = (c: HomeCaseInput, field: string): string | null => {
@@ -524,7 +525,9 @@ function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null
   if (c?.i140PremiumProcessing === true) {
     const days = getPremiumBusinessDays(kind.category);
     if (!days || !filed) return null;
-    return { kind: "within", limitDays: daysBetween(filed, addBusinessDays(filed, days)), text: `${days} business days`, of: "within which premium processing has USCIS act on an I-140" };
+    // Premium asked for after filing counts from the day USCIS received the I-907 (8 CFR 106.4(f)(2)).
+    const from = c.i140I907ReceivedDate && c.i140I907ReceivedDate > filed ? c.i140I907ReceivedDate : filed;
+    return { kind: "within", limitDays: daysBetween(filed, addBusinessDays(from, days)), text: `${days} business days`, of: "within which premium processing has USCIS act on an I-140" };
   }
   const sub = kind.code ? range.subtypes.find((s) => s.code === kind.code) : undefined;
   if (sub) {

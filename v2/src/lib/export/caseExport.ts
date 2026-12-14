@@ -185,6 +185,8 @@ export interface ExportedCase {
   i140DenialDate?: string;
   i140Category?: "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3";
   i140PremiumProcessing?: boolean;
+  /** Premium asked for after filing: the day USCIS received the I-907. */
+  i140I907ReceivedDate?: string;
   i140ServiceCenter?: string;
   retainedPriorityDate?: string;
 
@@ -356,6 +358,7 @@ export interface FullCaseData {
   i140DenialDate?: string;
   i140Category?: "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3";
   i140PremiumProcessing?: boolean;
+  i140I907ReceivedDate?: string;
   i140ServiceCenter?: string;
   retainedPriorityDate?: string;
   caseBasis?: CaseBasis;
@@ -526,6 +529,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     i140DenialDate: caseData.i140DenialDate,
     i140Category: caseData.i140Category,
     i140PremiumProcessing: caseData.i140PremiumProcessing,
+    i140I907ReceivedDate: caseData.i140I907ReceivedDate,
     i140ServiceCenter: caseData.i140ServiceCenter,
     retainedPriorityDate: caseData.retainedPriorityDate,
 
@@ -736,6 +740,8 @@ const FULL_CSV_COLUMNS = [
   "apExpirationDate",
   // The I-485's Supplement J receipt (Dec 14 2026), after every older column
   "i485jReceiptNumber",
+  // Premium asked for after filing: the day USCIS received the I-907 (Dec 14 2026), after every older column
+  "i140I907ReceivedDate",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

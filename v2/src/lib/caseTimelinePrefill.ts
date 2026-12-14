@@ -36,6 +36,7 @@ const FROM_FAMILY: Record<FamilyCategory, string> = { IR: "family-ir", F1: "f1",
 
 export type CaseForTimeline = GreenCardFields & {
   i140PremiumProcessing?: boolean | null;
+  i140I907ReceivedDate?: string | null;
   i140FilingDate?: string | null;
   i140ApprovalDate?: string | null;
 };
@@ -56,6 +57,8 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
     route,
     // A family case has no I-140, so neither its dates nor its premium processing.
     premium: !family && typeof c.i140PremiumProcessing === "boolean" ? c.i140PremiumProcessing : undefined,
+    // Premium asked for after filing: the day USCIS received the I-907 is the timeline's "requested" day.
+    premiumOn: family || c.i140PremiumProcessing !== true ? undefined : past(c.i140I907ReceivedDate),
     i130FiledOn: family ? past(c.i130FilingDate) : undefined,
     i130ApprovedOn: family ? past(c.i130ApprovalDate) : undefined,
     i140FiledOn: family ? undefined : past(c.i140FilingDate),

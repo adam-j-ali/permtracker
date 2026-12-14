@@ -169,9 +169,11 @@ export interface CaseDataForDeadlines
 
   // I-140 dates (for supersession checks)
   i140FilingDate?: string;
-  // Premium processing's clock on the I-140 (calculators/premiumClock.ts): runs from the receipt (or filing) day,
-  // stops at an I-140 evidence request, starts again from the answer, and ends with the decision.
+  // Premium processing's clock on the I-140 (calculators/premiumClock.ts): runs from the day USCIS received the I-907
+  // when premium was asked for after filing, else the receipt (or filing) day, stops at an I-140 evidence request,
+  // starts again from the answer, and ends with the decision.
   i140PremiumProcessing?: boolean;
+  i140I907ReceivedDate?: string;
   i140ReceiptDate?: string;
   i140ApprovalDate?: string;
   i140DenialDate?: string;

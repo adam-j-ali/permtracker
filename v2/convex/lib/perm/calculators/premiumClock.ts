@@ -136,6 +136,8 @@ const day = (v: string | null | undefined): string | null => (v && ISO.test(v) ?
 /** The case fields the I-140's clock reads. */
 export interface PremiumI140Dates {
   i140PremiumProcessing?: boolean | null;
+  /** Premium asked for after filing: the day USCIS received the I-907. */
+  i140I907ReceivedDate?: string | null;
   i140ReceiptDate?: string | null;
   i140FilingDate?: string | null;
   i140ApprovalDate?: string | null;
@@ -146,20 +148,27 @@ export interface PremiumI140Dates {
 }
 
 /**
- * A premium I-140's events from the case's own dates: its period from the receipt date (the filing day when there's
- * none), each request for evidence on the I-140 a stop and the day the answer went back a restart, and the approval or
- * denial. Premium asked for after filing starts on the day USCIS received the I-907, which a case doesn't keep, so the
- * clock reads the petition's day: every place that shows it says so.
+ * A premium I-140's events from the case's own dates: its period from the day USCIS received the I-907 when premium
+ * was asked for after filing (106.4(f)(2)), else from the receipt date (the filing day when there's none), each request
+ * for evidence on the I-140 a stop and the day the answer went back a restart, and the approval or denial. Every place
+ * that shows the clock says which day it counts from.
+ *
+ * A request for evidence from before the I-907 was regular processing's: answered by then, it never touches this clock;
+ * still waiting for its answer, it holds the clock from its first day until the answer goes back (106.4(f)(3)).
  */
 export function premiumEventsFromCase(c: PremiumI140Dates): PremiumEvent[] {
   if (!c.i140PremiumProcessing) return [];
   const out: PremiumEvent[] = [];
-  const start = day(c.i140ReceiptDate) ?? day(c.i140FilingDate);
+  const start = day(c.i140I907ReceivedDate) ?? day(c.i140ReceiptDate) ?? day(c.i140FilingDate);
   if (start) out.push({ kind: 'start', on: start });
   for (const r of c.rfeEntries ?? []) {
     if ((r.form ?? 'I-140') !== 'I-140') continue;
-    const asked = day(r.receivedDate);
+    let asked = day(r.receivedDate);
     const answered = day(r.responseSubmittedDate);
+    if (asked && start && asked < start) {
+      if (answered && answered <= start) continue;
+      asked = start;
+    }
     if (asked) out.push({ kind: 'stop', on: asked });
     if (answered) out.push({ kind: 'restart', on: answered });
   }

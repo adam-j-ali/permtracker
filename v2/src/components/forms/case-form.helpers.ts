@@ -122,6 +122,7 @@ export function initializeFormData(
     i140Category: base.i140Category,
     i140ServiceCenter: base.i140ServiceCenter,
     i140PremiumProcessing: base.i140PremiumProcessing,
+    i140I907ReceivedDate: base.i140I907ReceivedDate,
     retainedPriorityDate: base.retainedPriorityDate,
     // Past the I-140: the choice, the category, the countries, the dates and receipts
     ...pickGreenCardFields(base),

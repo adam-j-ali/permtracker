@@ -203,7 +203,16 @@ export function myCaseRoad(
             one("i140ServiceCenter", "choice", "Service center"),
             one("i140PremiumProcessing", "yesno", "Premium processing"),
           ],
-          dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved"), ...denial("i140DenialDate")],
+          dates: [
+            one("i140FilingDate", "date", "Filed"),
+            // Premium asked for after filing: its clock counts from the day USCIS received the I-907. Asked only once
+            // premium is a yes, and shown while a day is kept.
+            ...(val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate")
+              ? [one("i140I907ReceivedDate", "date", "I-907 received, if premium was asked for after filing")]
+              : []),
+            one("i140ApprovalDate", "date", "Approved"),
+            ...denial("i140DenialDate"),
+          ],
         },
   );
   // The wait for the person's date to be current in the visa bulletin: no number or date of its own. A family case's

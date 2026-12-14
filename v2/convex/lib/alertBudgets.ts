@@ -108,6 +108,13 @@ export const BUDGETS = {
    */
   checkIn: { key: "check_in_global", limit: 80, label: "Check-in notes" },
   /**
+   * The premium processing reminders (convex/premiumReminders.ts): one on the day USCIS must act on a premium I-140,
+   * one if that day passes with no decision or evidence request on the case. One per case per event, and only cases
+   * with premium processing, so a day's need is a handful; a spent pool leaves the rest owed, and the next day's run
+   * sends a refund still owed (the premium day itself can't wait).
+   */
+  premiumReminder: { key: "premium_reminder_global", limit: 30, label: "Premium processing reminders" },
+  /**
    * Confirmations for following a USCIS form's filing month (convex/monthAlerts.ts), a form anyone can post to with
    * any address: the bound the address cooldown and the connection's hourly share can't give.
    */
@@ -147,6 +154,7 @@ export const LIST_MAIL_POOLS = [
   "uscisAlert",
   "daySeven",
   "checkIn",
+  "premiumReminder",
   "monthConfirm",
   "monthAlert",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];

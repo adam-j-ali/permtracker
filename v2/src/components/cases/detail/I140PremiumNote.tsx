@@ -9,13 +9,15 @@ import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { i140PremiumClock, isEbCategory, petitionFormOf, type PremiumI140Dates } from "@/lib/perm";
 import { longDate, weekdayName } from "@convex/lib/months";
+import { PREMIUM_REFUND_ASK } from "@convex/lib/premiumReminder";
 
 /**
  * A premium I-140's clock on the case itself, for both sides: the waiting side's road (its petition step) and the
  * attorney side's I-140 tab. Where the clock stands from the case's own dates (i140PremiumClock, the one rule in
  * convex/lib/perm): USCIS's last day and the business days left, stopped while an evidence request waits for the
  * answer, a new period from the answer, and, once the last day passes with no decision or request on the case, that
- * USCIS owes the premium fee back and how to ask. Said once, here; no email carries it (no policy line names one).
+ * USCIS owes the premium fee back and how to ask. The reminder email on the last day, and when the fee is owed back,
+ * reads the same clock (convex/premiumReminders.ts).
  */
 
 const on = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
@@ -28,6 +30,7 @@ export function premiumDatesOf(c: Record<string, unknown>): PremiumI140Dates {
   const rfe = Array.isArray(c.rfeEntries) ? (c.rfeEntries as Record<string, unknown>[]) : [];
   return {
     i140PremiumProcessing: c.i140PremiumProcessing === true,
+    i140I907ReceivedDate: str(c.i140I907ReceivedDate),
     i140ReceiptDate: str(c.i140ReceiptDate),
     i140FilingDate: str(c.i140FilingDate),
     i140ApprovalDate: str(c.i140ApprovalDate),
@@ -44,10 +47,10 @@ export function premiumDatesOf(c: Record<string, unknown>): PremiumI140Dates {
   };
 }
 
-const ASK =
-  "If no refund notice has come, call 866-315-5718, USCIS's line for a filed I-907, with the receipt number ready.";
+const ASK = PREMIUM_REFUND_ASK;
 const FROM =
-  "Counted from the I-140's receipt date, or its filing date while there's none. If premium processing was asked for after filing, the count runs from the day USCIS received the I-907 instead.";
+  "Counted from the I-140's receipt date, or its filing date while there's none. If premium processing was asked for after filing, add the day USCIS received the I-907 to the case and the count runs from it.";
+const FROM_I907 = "Counted from the day USCIS received the I-907.";
 const RESTARTED =
   "Counted from the day your answer went back. USCIS counts from the day it receives it, often a day or two later.";
 
@@ -61,7 +64,12 @@ export function I140PremiumNote({ caseData, className }: { caseData: Record<stri
   let lead: string | null = null;
   let owed = false;
   if (phase === "running" && deadline) {
-    const from = restarts > 0 && periodStart ? `the day your answer went back, ${longDate(periodStart)}` : "the receipt date";
+    const from =
+      restarts > 0 && periodStart
+        ? `the day your answer went back, ${longDate(periodStart)}`
+        : dates.i140I907ReceivedDate
+          ? "the day USCIS received the I-907"
+          : "the receipt date";
     lead = `Premium processing: USCIS approves, denies or asks for evidence by ${on(deadline)}, ${bdays(days)} from ${from}. ${daysLeft === 0 ? "That's today." : `${bdays(daysLeft ?? 0)} left.`}`;
   } else if (phase === "stopped" && stoppedOn) {
     lead = `Premium processing's clock is stopped for the request for evidence of ${longDate(stoppedOn)}. A new ${bdays(days)} start the day USCIS receives the answer.`;
@@ -84,7 +92,7 @@ export function I140PremiumNote({ caseData, className }: { caseData: Record<stri
         </p>
       ) : null}{" "}
       <p className="text-sm text-muted-foreground">
-        <KeepWhole>{restarts === 0 ? FROM : RESTARTED}</KeepWhole>
+        <KeepWhole>{restarts > 0 ? RESTARTED : dates.i140I907ReceivedDate ? FROM_I907 : FROM}</KeepWhole>
       </p>{" "}
       <p className="text-sm">
         <Link href="/uscis-processing-times/i-140#premium-sample" className="link inline-flex min-h-11 items-center gap-1 font-semibold">

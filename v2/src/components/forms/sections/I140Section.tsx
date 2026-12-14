@@ -460,6 +460,31 @@ export function I140Section(props: I140SectionProps) {
             </div>
           </FormField>
 
+          {/* Premium asked for after filing: the premium clock counts from the day USCIS received the I-907
+              (convex/lib/perm premiumClock). Shown once premium is ticked, or while a day is kept. */}
+          {values.i140PremiumProcessing || values.i140I907ReceivedDate ? (
+            <FormField
+              label="I-907 received (optional)"
+              name="i140I907ReceivedDate"
+              error={errors?.i140I907ReceivedDate}
+              hint="Only if premium processing was asked for after the I-140 was filed: the day USCIS received the I-907. The premium clock counts from it instead of the receipt date."
+              validationState={validationStates?.i140I907ReceivedDate}
+              className="md:col-span-2"
+            >
+              <DateInput
+                id="i140I907ReceivedDate"
+                name="i140I907ReceivedDate"
+                value={values.i140I907ReceivedDate || ""}
+                onChange={handleDateChange("i140I907ReceivedDate")}
+                onBlur={handleDateBlur("i140I907ReceivedDate")}
+                minDate={values.i140FilingDate || undefined}
+                maxDate={easternDay()}
+                error={!!errors?.i140I907ReceivedDate}
+                validationState={validationStates?.i140I907ReceivedDate}
+              />
+            </FormField>
+          ) : null}
+
           {/* Processing Time Estimate (Full Width) */}
           <div className="md:col-span-2">
             {/* Service center is no longer passed: USCIS reports I-140 under a

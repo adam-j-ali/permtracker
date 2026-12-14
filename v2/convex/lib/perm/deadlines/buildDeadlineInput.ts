@@ -91,6 +91,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     i140FilingDate: date(c.i140FilingDate),
     // The I-140's premium clock (calculators/premiumClock.ts), each only when the case has it.
     ...(c.i140PremiumProcessing ? { i140PremiumProcessing: true } : {}),
+    ...(date(c.i140I907ReceivedDate) ? { i140I907ReceivedDate: date(c.i140I907ReceivedDate) } : {}),
     ...(date(c.i140ReceiptDate) ? { i140ReceiptDate: date(c.i140ReceiptDate) } : {}),
     ...(date(c.i140ApprovalDate) ? { i140ApprovalDate: date(c.i140ApprovalDate) } : {}),
     ...(date(c.i140DenialDate) ? { i140DenialDate: date(c.i140DenialDate) } : {}),
