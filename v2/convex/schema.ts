@@ -3423,6 +3423,14 @@ export default defineSchema({
     stamp: v.optional(v.string()),
     /** The silent updates seen (the timestamp moved with no new event or status), newest last, at most 20. */
     silentAt: v.optional(v.array(v.string())),
+    /**
+     * Each notice USCIS generated for the case, as its account lists them: USCIS's title, the Eastern day, the form
+     * when the notice names one. Shown on the case's road and timeline, labelled as from the person's USCIS account.
+     * Kept only while Convex's USCIS_ACCOUNT_NOTICES is "on".
+     */
+    notices: v.optional(v.array(v.object({ on: v.string(), title: v.string(), form: v.optional(v.string()) }))),
+    /** The USCIS office holding the case, a code from src/lib/uscisOffices.json; same switch as `notices`. */
+    office: v.optional(v.string()),
     firstReadAt: v.number(),
     readAt: v.number(),
   })

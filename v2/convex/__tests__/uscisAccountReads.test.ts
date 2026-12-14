@@ -157,3 +157,113 @@ describe("reading a USCIS account", () => {
     expect(cases.map((c) => c.i485ReceiptNumber ?? null).sort()).toEqual(["EAC3512312345", null].sort());
   });
 });
+
+describe("a case's notices and the office holding it", () => {
+  // Receipts from the IOE00000000xx family only.
+  const R = "IOE0000000001";
+  const notices = [
+    { on: "2026-06-03", title: "Account Acceptance Notice" },
+    { on: "2026-06-19", title: "Appointment Scheduled", form: null },
+  ];
+
+  async function ready(opts: { consent?: boolean; office?: string } = {}) {
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const caseId = await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+    if (opts.office) await t.run((ctx) => ctx.db.patch(caseId, { i485FieldOffice: opts.office }));
+    await finishScheduledFunctions(t);
+    await clearNotifications(t);
+    const hash = await signIn(t, a);
+    if (opts.consent !== false) await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    const save = (more: Record<string, unknown>) => t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [read(R, "Case Was Received", more)] });
+    const theCase = () => t.run((ctx) => ctx.db.get(caseId));
+    const row = () => t.run((ctx) => ctx.db.query("uscisAccountReads").first());
+    return { t, a, hash, caseId, save, theCase, row };
+  }
+
+  it("keeps each notice as a dated event on the person's case, and gives them back by case for its road", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    vi.stubEnv("USCIS_ACCOUNT_NOTICES", "on");
+    const { t, a, caseId, save, row } = await ready();
+    expect((await save({ notices })).ok).toBe(true);
+    expect((await row())?.notices).toEqual([
+      { on: "2026-06-03", title: "Account Acceptance Notice" },
+      { on: "2026-06-19", title: "Appointment Scheduled" },
+    ]);
+    // A later read adds what's new and keeps what was there; a notice already kept isn't kept twice.
+    await save({ notices: [{ on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "I-765" }, notices[1]] });
+    expect((await row())?.notices?.map((n) => n.title)).toEqual(["Account Acceptance Notice", "Appointment Scheduled", "I-765 C09 Standalone Approval"]);
+    expect(await as(t, a).query(api.uscisAccountReads.noticesMine, {})).toEqual([
+      {
+        caseId,
+        notices: [
+          { on: "2026-06-03", title: "Account Acceptance Notice", form: "I-485" },
+          { on: "2026-06-19", title: "Appointment Scheduled", form: "I-485" },
+          { on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "I-765" },
+        ],
+      },
+    ]);
+    // Nobody else's.
+    const b = await makeUser(t, "b@example.com");
+    expect(await as(t, b).query(api.uscisAccountReads.noticesMine, {})).toEqual([]);
+  });
+
+  it("fills an empty field office from an I-485's office, follows a move, and gives it back on delete", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    vi.stubEnv("USCIS_ACCOUNT_NOTICES", "on");
+    const { t, hash, save, theCase, row } = await ready();
+    await save({ office: "NBC" });
+    expect((await theCase())?.i485FieldOffice).toBe("NBC");
+    expect(await row()).toMatchObject({ office: "NBC", filled: expect.arrayContaining(["i485FieldOffice"]) });
+    // USCIS moved the case, and the field still holds what this reading put there: it follows.
+    await save({ office: "NSC" });
+    expect((await theCase())?.i485FieldOffice).toBe("NSC");
+    // An office USCIS writes that the list doesn't hold changes nothing.
+    await save({ office: "FOD" });
+    expect((await theCase())?.i485FieldOffice).toBe("NSC");
+    await t.mutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash: hash, deleteSaved: true });
+    expect((await theCase())?.i485FieldOffice).toBeUndefined();
+  });
+
+  it("never overwrites a field office the person typed, before or after", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    vi.stubEnv("USCIS_ACCOUNT_NOTICES", "on");
+    const typed = await ready({ office: "HAR" });
+    await typed.save({ office: "NBC" });
+    expect((await typed.theCase())?.i485FieldOffice).toBe("HAR");
+    expect((await typed.row())?.filled ?? []).not.toContain("i485FieldOffice");
+
+    // Filled by the reading, then changed by the person: theirs stays, and delete leaves it.
+    const changed = await ready();
+    await changed.save({ office: "NBC" });
+    await changed.t.run((ctx) => ctx.db.patch(changed.caseId, { i485FieldOffice: "HAR" }));
+    await changed.save({ office: "NSC" });
+    expect((await changed.theCase())?.i485FieldOffice).toBe("HAR");
+    await changed.t.mutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash: changed.hash, deleteSaved: true });
+    expect((await changed.theCase())?.i485FieldOffice).toBe("HAR");
+
+    // An I-765's office is never the I-485's field office.
+    const ead = await ready();
+    await ead.save({ form: "I-765", office: "NBC" });
+    expect((await ead.theCase())?.i485FieldOffice).toBeUndefined();
+  });
+
+  it("keeps nothing without the yes, and no notice or office while their own switch is off", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    vi.stubEnv("USCIS_ACCOUNT_NOTICES", "on");
+    const noYes = await ready({ consent: false });
+    expect((await noYes.save({ notices, office: "NBC" })).ok).toBe(false);
+    expect(await noYes.row()).toBeNull();
+    expect((await noYes.theCase())?.i485FieldOffice).toBeUndefined();
+
+    vi.stubEnv("USCIS_ACCOUNT_NOTICES", "");
+    const off = await ready();
+    expect((await off.save({ notices, office: "NBC" })).ok).toBe(true);
+    const row = await off.row();
+    expect(row?.receipt).toBe(R);
+    expect(row?.notices).toBeUndefined();
+    expect(row?.office).toBeUndefined();
+    expect((await off.theCase())?.i485FieldOffice).toBeUndefined();
+    expect(await as(off.t, off.a).query(api.uscisAccountReads.noticesMine, {})).toEqual([]);
+  });
+});

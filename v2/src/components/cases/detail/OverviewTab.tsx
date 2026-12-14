@@ -14,6 +14,8 @@ import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection"
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
 import { caseRoadView, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { withAccountNotices } from "@/lib/uscis/accountNotices";
+import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
@@ -58,6 +60,8 @@ export function OverviewTab({
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   // And under a pending I-485, USCIS's posted window from its filing (the same figures as the green card tab's card).
   const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate));
+  // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
+  const accountNotices = useAccountNotices();
   const roadExtra = {
     ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
     ...roadStepLines(stepFigures.figures, caseData, dayOf),
@@ -148,7 +152,7 @@ export function OverviewTab({
         <h2 id="road-title" className="font-heading text-xl font-bold">
           Your road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(caseData)} extra={roadExtra} className="mt-5" />
+        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices))} extra={roadExtra} className="mt-5" />
       </section>
 
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">

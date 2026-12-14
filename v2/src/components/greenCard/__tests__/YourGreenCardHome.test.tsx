@@ -14,7 +14,12 @@ vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOpti
 const answers = new Map<unknown, unknown>();
 vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref) }));
 vi.mock("@convex/_generated/api", () => ({
-  api: { cases: { list: "cases.list" }, caseReceipts: { mine: "caseReceipts.mine" }, emailPrefs: { mine: "emailPrefs.mine" } },
+  api: {
+    cases: { list: "cases.list" },
+    caseReceipts: { mine: "caseReceipts.mine" },
+    emailPrefs: { mine: "emailPrefs.mine" },
+    uscisAccountReads: { noticesMine: "uscisAccountReads.noticesMine" },
+  },
 }));
 
 import { HomeFiguresProvider } from "../HomeFiguresProvider";

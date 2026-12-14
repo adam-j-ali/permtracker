@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { USCIS_BODY_MAX, parseUscisRequest, readsFromCapture } from "../uscisRequest";
+import { USCIS_BODY_MAX, noticesIn, officeCode, parseUscisRequest, readsFromCapture } from "../uscisRequest";
 
 const read = { receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: "2026-03-01", updates: [{ on: "2026-03-04", code: "IAF" }] };
 
@@ -73,6 +73,72 @@ describe("USCIS's published layout, read on the site", () => {
     expect(reads[0]!.updates.map((u) => u.code)).toContain("FTA0");
     expect(reads[0]!.stamp).toBe("2026-12-08T20:12:00.000Z"); // the case's own, never its event's
     expect(JSON.stringify(reads)).not.toMatch(/JANE|EXAMPLE/);
+  });
+});
+
+describe("a case's notices and the office holding it, read on the site", () => {
+  // The layouts people have published for the case, its status, its documents and its receipt details; every value is
+  // made up, and the receipts are from the IOE00000000xx family.
+  const R = "IOE0000000001";
+  const caseAnswer = {
+    url: `/account/case-service/api/cases/${R}`,
+    body: {
+      data: {
+        receiptNumber: R,
+        formType: "I-485",
+        applicantName: "EXAMPLE, JANE",
+        notices: [{ receiptNumber: R, letterId: "440000000", generationDate: "2026-06-19T23:43:31.809Z", actionType: "Appointment Scheduled" }],
+        events: [{ receiptNumber: R, eventCode: "FTA0", eventDateTime: "2026-07-09" }],
+      },
+    },
+  };
+  const statusAnswer = { url: `/account/case-service/api/case_status/${R}`, body: { data: { receiptNumber: R, formType: "I-485", jurisdiction: "NBC", jurisdictionDescription: "NATIONAL BENEFITS CENTER" } } };
+  // The extension wraps a documents answer in the receipt its address names (src/lib/uscis/accountAddresses.ts).
+  const documentsAnswer = {
+    url: `/account/case-service/api/cases/${R}/documents`,
+    body: {
+      receiptNumber: R,
+      documents: {
+        data: [
+          { fileName: "Account Acceptance Notice.pdf", type: "Account Acceptance Notice", createDate: "2026-06-04T02:09:53.542+0000", sourceType: "USCIS Generated" },
+          // The same letter as the case's notice, seen through its document a minute later: one notice.
+          { fileName: "Appointment Scheduled.pdf", type: "Appointment Scheduled", createDate: "2026-06-19T23:44:40.100+0000", sourceType: "USCIS Generated" },
+          { fileName: `${R}-0000000000001-part1.tif`, type: "G-28", createDate: "2026-06-05T10:00:00.000+0000", sourceType: "Applicant Provided" },
+          { type: "I-765 C09 Standalone Approval", createDate: "2026-08-01T15:00:00.000+0000", sourceType: "USCIS Generated" },
+        ],
+      },
+    },
+  };
+  const officeAnswer = (location: string) => ({ url: `/secure-messaging/api/case-service/receipt_info/${R}`, body: { data: { receipt_details: { receipt_number: R, form: "I-485", location } } } });
+
+  it("reads each notice's title, Eastern day and form, once each, and never the person's own uploads", () => {
+    const [read] = readsFromCapture([caseAnswer, documentsAnswer]);
+    expect(read?.notices).toEqual([
+      { on: "2026-06-19", title: "Appointment Scheduled", form: null },
+      { on: "2026-06-03", title: "Account Acceptance Notice", form: null },
+      { on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "I-765" },
+    ]);
+    expect(JSON.stringify(read)).not.toMatch(/G-28|Applicant|\.pdf|\.tif|440000000|JANE|EXAMPLE/);
+  });
+
+  it("takes the office a receipt detail names over a case status's, and only an office the list holds", () => {
+    expect(readsFromCapture([caseAnswer, statusAnswer])[0]?.office).toBe("NBC");
+    expect(readsFromCapture([caseAnswer, statusAnswer, officeAnswer("NSC")])[0]?.office).toBe("NSC");
+    expect(readsFromCapture([caseAnswer, officeAnswer("NSC"), statusAnswer])[0]?.office).toBe("NSC");
+    // USCIS also writes its directorates there: no office.
+    expect(readsFromCapture([caseAnswer, officeAnswer("FOD")])[0]?.office).toBeUndefined();
+    expect(officeCode("TEXAS SERVICE CENTER")).toBe("SSC");
+    expect(officeCode("HARTFORD FIELD OFFICE")).toBe("HAR");
+    // Two offices share the name: a name alone can't say which.
+    expect(officeCode("PORTLAND")).toBeNull();
+    expect(officeCode("SCD")).toBeNull();
+  });
+
+  it("puts nothing on a receipt no answer named, and reads a documents answer alone", () => {
+    const alone = readsFromCapture([documentsAnswer]);
+    expect(alone.map((r) => r.receipt)).toEqual([R]);
+    expect(alone[0]?.notices).toHaveLength(3);
+    expect(noticesIn({ notices: [{ actionType: "Appointment Scheduled", generationDate: "2026-06-19T23:43:31.809Z" }] })).toEqual([]);
   });
 });
 

@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { USCIS_READING_CONSENT_TEXT, cleanRead, mergeUpdates, placeRead, readingEnabled, silentUpdate, easternStamp } from "./uscisAccountReads";
+import {
+  MAX_NOTICES,
+  OFFICE_FIELD,
+  USCIS_READING_CONSENT_TEXT,
+  cleanRead,
+  easternStamp,
+  isNoticeTitle,
+  knownOffice,
+  mergeNotices,
+  mergeUpdates,
+  noticesEnabled,
+  officeFill,
+  placeRead,
+  readingEnabled,
+  silentUpdate,
+} from "./uscisAccountReads";
 
 describe("cleanRead", () => {
   it("checks every field's shape, and keeps a status only in plain words", () => {
@@ -12,6 +27,8 @@ describe("cleanRead", () => {
       receivedOn: "2026-03-01",
       updates: [{ on: "2026-03-04", code: "IAF" }, { on: "2026-03-05", code: null }],
       stamp: null,
+      notices: [],
+      office: null,
     });
     expect(cleanRead({ receipt: "IOE00", updates: [] })).toBeNull();
   });
@@ -77,6 +94,66 @@ describe("silent updates", () => {
     expect(silentUpdate(prev, read({ updates: [{ on: "2026-11-17", code: "FTA0" }, { on: "2026-12-08", code: "H008" }] }))).toBeNull();
     expect(silentUpdate(prev, read({ status: "Case Was Approved" }))).toBeNull();
     expect(silentUpdate(prev, read({ stamp: null }))).toBeNull();
+  });
+});
+
+describe("a case's notices and its office", () => {
+  const R = "IOE0000000001";
+  const withNotices = (notices: { on: string; title: string; form?: string | null }[], office: string | null = null) =>
+    cleanRead({ receipt: R, form: "I-485", updates: [], notices, office })!;
+
+  it("keeps a notice whole or not at all: a real day and a title in plain words", () => {
+    expect(
+      withNotices([
+        { on: "2026-06-19", title: " Appointment Scheduled " },
+        { on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "i-765" },
+        { on: "June 3", title: "Account Acceptance Notice" },
+        { on: "2026-06-04", title: "Mailed to EXAMPLE, JANE" },
+        { on: "2026-06-05", title: "Letter 4400000001" },
+        { on: "2026-06-06", title: "jane@example.com" },
+        { on: "2026-06-07", title: "x" },
+      ]).notices,
+    ).toEqual([
+      { on: "2026-06-19", title: "Appointment Scheduled", form: null },
+      { on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "I-765" },
+    ]);
+    expect(isNoticeTitle("Request for Evidence")).toBe(true);
+    expect(isNoticeTitle("Notice 12345")).toBe(false);
+  });
+
+  it("merges notices by day and title, oldest first, the newest MAX_NOTICES kept", () => {
+    const a = { on: "2026-06-19", title: "Appointment Scheduled", form: null };
+    const b = { on: "2026-06-03", title: "Account Acceptance Notice", form: "I-485" };
+    expect(mergeNotices([a], [b, { ...a, form: "I-485" }])).toEqual([b, { ...a, form: "I-485" }]);
+    const many = Array.from({ length: MAX_NOTICES + 5 }, (_, i) => ({ on: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`, title: `Notice ${i}`, form: null }));
+    expect(mergeNotices([], many)).toHaveLength(MAX_NOTICES);
+  });
+
+  it("keeps an office only by a code the office list holds", () => {
+    expect(withNotices([], "nbc").office).toBe("NBC");
+    expect(withNotices([], "FOD").office).toBeNull();
+    expect(knownOffice("Nebraska Service Center")).toBeNull();
+  });
+
+  it("fills an I-485's field office only when empty and never filled before, and follows a move only over its own", () => {
+    const read = { form: "I-485", office: "NBC" };
+    expect(officeFill(read, undefined, null)).toBe("NBC");
+    expect(officeFill(read, "", { office: undefined, filled: [] })).toBe("NBC");
+    // A value the person typed stays, whatever USCIS says.
+    expect(officeFill(read, "HAR", null)).toBeNull();
+    expect(officeFill(read, "HAR", { office: "NSC", filled: ["i485ReceiptNumber"] })).toBeNull();
+    // One this reading put there follows the case to its new office; one the person cleared stays cleared.
+    expect(officeFill(read, "NSC", { office: "NSC", filled: [OFFICE_FIELD] })).toBe("NBC");
+    expect(officeFill(read, "NBC", { office: "NBC", filled: [OFFICE_FIELD] })).toBeNull();
+    expect(officeFill(read, "", { office: "NSC", filled: [OFFICE_FIELD] })).toBeNull();
+    expect(officeFill(read, "HAR", { office: "NSC", filled: [OFFICE_FIELD] })).toBeNull();
+    // Only an I-485's office is the I-485's field office.
+    expect(officeFill({ form: "I-765", office: "NBC" }, undefined, null)).toBeNull();
+    expect(officeFill({ form: "I-485", office: null }, undefined, null)).toBeNull();
+  });
+
+  it("is off unless its own switch says on", () => {
+    expect([noticesEnabled(undefined), noticesEnabled("true"), noticesEnabled("on")]).toEqual([false, false, true]);
   });
 });
 

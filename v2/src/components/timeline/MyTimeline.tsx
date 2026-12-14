@@ -106,7 +106,7 @@ export function MyTimeline({
                 <span className="font-mono text-sm font-bold">{longDate(e.date) ?? e.date}</span>{" "}
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-semibold">
-                    <KeepWhole>{`${e.step}: ${e.label.toLowerCase()}`}</KeepWhole>
+                    <KeepWhole>{`${e.step}: ${e.fromAccount ? e.label : e.label.toLowerCase()}`}</KeepWhole>
                   </span>{" "}
                   {e.ahead ? <span className="bg-foreground px-1.5 text-sm font-semibold text-background">Coming up</span> : null}
                 </span>

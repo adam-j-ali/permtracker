@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -19,6 +20,7 @@ import type { GreenCardHomeData } from "@/lib/greenCard/home";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
+import { withAccountNotices } from "@/lib/uscis/accountNotices";
 
 /**
  * "Your green card" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
@@ -66,6 +68,8 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   const cases = useQuery(api.cases.list, {});
   const list = useQuery(api.caseReceipts.mine);
   const prefs = useQuery(api.emailPrefs.mine);
+  // The notices the person's own USCIS account lists, on each case's road beside its own dates.
+  const accountNotices = useAccountNotices();
   const held = list?.receipts ?? [];
   const followed = list?.followed ?? [];
   const key = [...held.map((r) => r.receipt), ...followed.map((f) => f.receipt)].join(",");
@@ -96,7 +100,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
         ? { figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) }, asOf: server.plan.asOf ?? {} }
         : null;
   const home = buildGreenCardHome({
-    cases,
+    cases: cases.map((c) => withAccountNotices(c, accountNotices)),
     receipts,
     figures: data?.figures ?? {},
     roads: data?.roads,

@@ -4,8 +4,11 @@
  * body from reaching it. The extension builds the same three shapes (extension/src/uscis/reading.ts).
  */
 
-import { readAccountValue } from "@/lib/uscis/accountReader";
+import type { AccountNotice } from "@/lib/uscis/accountNotices";
+import { easternDay, readAccountValue } from "@/lib/uscis/accountReader";
 import { caseBody } from "@/lib/uscis/scrub";
+import { USCIS_OFFICES, officeByCode } from "@/lib/uscisOffices";
+import { isNoticeTitle } from "@convex/lib/uscisAccountReads";
 
 /** A USCIS account's answers, scrubbed in the browser, run to tens of kilobytes; this is room and to spare. */
 export const USCIS_BODY_MAX = 400_000;
@@ -13,6 +16,8 @@ export const USCIS_BODY_MAX = 400_000;
 const MAX_ITEMS = 8;
 const MAX_READS = 20;
 const MAX_UPDATES = 400;
+/** The most notices one receipt carries in a save (Convex keeps its own, smaller, cap). */
+const MAX_NOTICES = 100;
 
 export interface ReadBody {
   receipt: string;
@@ -22,6 +27,10 @@ export interface ReadBody {
   updates: { on: string; code: string | null }[];
   /** When USCIS last touched the case (its updatedAtTimestamp): a silent update is this moving with nothing else. */
   stamp?: string | null;
+  /** Each notice USCIS generated for it: title, Eastern day, form (`noticesIn`). */
+  notices?: AccountNotice[];
+  /** The USCIS office holding it, as a code from the office list. */
+  office?: string | null;
 }
 
 /** One answer the person's USCIS page received, as the extension handed it on (already scrubbed there). */
@@ -126,15 +135,108 @@ export function caseStamp(body: unknown, receipt: string): string | null {
   return best;
 }
 
+const RECEIPT = /^[A-Z]{3}\d{10}$/;
+const FORM = /^I-\d{3}[A-Z]?$/;
+const FORM_AT_START = /^(I-\d{3}[A-Z]?)\b/;
+/** The lists a case's notices sit in (src/lib/uscis/scrub.ts keeps a notice's words only inside them). */
+const NOTICE_LISTS = new Set(["notices", "documents"]);
+
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+
+function receiptOf(o: Record<string, unknown>): string | null {
+  const r = str(o.receiptNumber) ?? str(o.receipt_number);
+  return r && RECEIPT.test(r) ? r : null;
+}
+
+/** Walk a scrubbed answer, each object with the nearest receipt above it (its own first) and whether it's in a notice list. */
+function walkCases(value: unknown, visit: (o: Record<string, unknown>, receipt: string | null, inNotices: boolean) => void): void {
+  const go = (v: unknown, receipt: string | null, inNotices: boolean, depth: number): void => {
+    if (depth > 12 || !v || typeof v !== "object") return;
+    if (Array.isArray(v)) {
+      for (const x of v.slice(0, 200)) go(x, receipt, inNotices, depth + 1);
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    const here = receiptOf(o) ?? receipt;
+    visit(o, here, inNotices);
+    for (const [k, x] of Object.entries(o)) go(x, here, inNotices || NOTICE_LISTS.has(k), depth + 1);
+  };
+  go(value, null, false, 0);
+}
+
+/**
+ * One notice: an entry of a case's `notices` or `documents` list with a title (`actionType`, or a document's `type`)
+ * and a day (`generationDate`, or a document's `createDate`). A document whose source isn't USCIS (the person's own
+ * upload, "Applicant Provided") is no notice. Only the title, the Eastern day and the form are taken.
+ */
+function noticeOf(o: Record<string, unknown>): AccountNotice | null {
+  const source = str(o.sourceType);
+  if (source !== null && !/uscis/i.test(source)) return null;
+  const title = str(o.actionType) ?? str(o.type);
+  const raw = str(o.generationDate) ?? str(o.createDate);
+  const on = raw ? easternDay(raw) : null;
+  if (!title || !on || !isNoticeTitle(title)) return null;
+  const own = (str(o.formType) ?? str(o.form))?.toUpperCase() ?? null;
+  const form = own && FORM.test(own) ? own : FORM_AT_START.exec(title)?.[1] ?? null;
+  return { on, title, form };
+}
+
+/** Every notice in a scrubbed answer, with the receipt it belongs to; each receipt's day and title once. */
+export function noticesIn(body: unknown): { receipt: string; notice: AccountNotice }[] {
+  const out = new Map<string, { receipt: string; notice: AccountNotice }>();
+  walkCases(body, (o, receipt, inNotices) => {
+    if (!inNotices || !receipt) return;
+    const n = noticeOf(o);
+    if (n) out.set(`${receipt}|${n.on}|${n.title}`, { receipt, notice: n });
+  });
+  return [...out.values()];
+}
+
+/** Each office by its name, for the names only one office carries ("Portland" is two). */
+const OFFICE_BY_NAME = new Map(
+  USCIS_OFFICES.filter((o, _, all) => all.filter((x) => x.name === o.name).length === 1).map((o) => [o.name.toUpperCase(), o.code]),
+);
+
+/**
+ * A USCIS office's code from a code or an office's exact name ("NEBRASKA SERVICE CENTER", "HARTFORD FIELD OFFICE");
+ * null for anything the office list (src/lib/uscisOffices.json) doesn't hold, such as the directorates USCIS also
+ * writes there ("FOD", "SCD").
+ */
+export function officeCode(raw: unknown): string | null {
+  const s = str(raw)?.toUpperCase();
+  if (!s) return null;
+  if (officeByCode(s)) return s;
+  return OFFICE_BY_NAME.get(s) ?? OFFICE_BY_NAME.get(s.replace(/ FIELD OFFICE$/, "")) ?? null;
+}
+
+/**
+ * The office a scrubbed answer says holds each receipt: a receipt detail's `location` ("receipt"), or a case status's
+ * `jurisdiction`, else its description ("status"). Only an office the list holds.
+ */
+export function officesIn(body: unknown): { receipt: string; office: string; from: "receipt" | "status" }[] {
+  const out: { receipt: string; office: string; from: "receipt" | "status" }[] = [];
+  walkCases(body, (o, receipt) => {
+    if (!receipt) return;
+    const fromReceipt = officeCode(o.location);
+    if (fromReceipt) out.push({ receipt, office: fromReceipt, from: "receipt" });
+    const fromStatus = officeCode(o.jurisdiction) ?? officeCode(o.jurisdictionDescription);
+    if (fromStatus) out.push({ receipt, office: fromStatus, from: "status" });
+  });
+  return out;
+}
+
 /**
  * The cases in a capture, read here on the site: each answer is scrubbed again (src/lib/uscis/scrub.ts), so one that
  * slipped a detail past the browser still never reaches a save, then read with the paste reader's one parser. Reading
  * lives here, not in the extension, so a change in USCIS's layout is fixed on the site the same day.
+ *
+ * Then each case's notices and the office holding it (`noticesIn`, `officesIn`) join its receipt's read, whichever
+ * answer carried them: the office a receipt detail names before the one a case status names.
  */
 export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
   const byReceipt = new Map<string, ReadBody>();
-  for (const item of items) {
-    const body = caseBody(item.body);
+  const bodies = items.map((i) => caseBody(i.body));
+  for (const body of bodies) {
     if (body === null) continue;
     for (const c of readAccountValue(body, { fullReceipts: true }).cases) {
       if (!c.receiptNumber || byReceipt.has(c.receiptNumber)) continue;
@@ -146,6 +248,23 @@ export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
         updates: c.updates.slice(0, MAX_UPDATES).map((u) => ({ on: u.on, code: u.code })),
         stamp: caseStamp(body, c.receiptNumber),
       });
+    }
+  }
+  const officeFrom = new Map<string, "receipt" | "status">();
+  for (const body of bodies) {
+    if (body === null) continue;
+    for (const { receipt, notice } of noticesIn(body)) {
+      const read = byReceipt.get(receipt);
+      if (!read) continue;
+      const list = (read.notices ??= []);
+      if (list.length < MAX_NOTICES && !list.some((n) => n.on === notice.on && n.title === notice.title)) list.push(notice);
+    }
+    for (const { receipt, office, from } of officesIn(body)) {
+      const read = byReceipt.get(receipt);
+      // What a receipt detail names wins over a case status's jurisdiction.
+      if (!read || (read.office && (officeFrom.get(receipt) === "receipt" || from === "status"))) continue;
+      read.office = office;
+      officeFrom.set(receipt, from);
     }
   }
   return [...byReceipt.values()].slice(0, MAX_READS);

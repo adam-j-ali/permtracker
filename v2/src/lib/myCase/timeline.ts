@@ -4,6 +4,8 @@
  * row, and every dated event in order. The span runs from the first month with a date to two months past today or the
  * last date, whichever is later. Days are ISO strings throughout; nothing here reads a clock but the `today` it's given.
  */
+import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
+
 import { myCaseRoad, type MyRoadStep } from "./road";
 
 export interface TimelineBar {
@@ -32,6 +34,8 @@ export interface TimelineEvent {
   date: string;
   /** After today: an appointment still to come. */
   ahead: boolean;
+  /** A notice from the person's own USCIS account, in USCIS's own words: shown as written. */
+  fromAccount?: boolean;
 }
 
 export interface MyTimeline {
@@ -65,6 +69,21 @@ function lastDay(ym: string): string {
   return `${ym}-${String(d).padStart(2, "0")}`;
 }
 
+/** The road step a notice's step is on this timeline (the petition is one step, an I-130 or an I-140). */
+const NOTICE_ROW: Record<NoticeStep, MyRoadStep["key"]> = { i130: "petition", i140: "petition", i485: "adjustment", asylum: "asylum" };
+
+/**
+ * The notices the person's own USCIS account lists for the case (`accountNotices`, from convex/uscisAccountReads.ts
+ * `noticesMine`, never a saved field), by the step their form is on, labelled as from their account.
+ */
+function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
+  const list = Array.isArray(c.accountNotices) ? (c.accountNotices as AccountNotice[]) : [];
+  return list.flatMap((n) => {
+    const step = noticeStep(n.form);
+    return step && NOTICE_ROW[step] === key && /^\d{4}-\d{2}-\d{2}$/.test(n.on) ? [{ label: noticeLabel(n), date: n.on }] : [];
+  });
+}
+
 export function myTimeline(c: Record<string, unknown>, today: string): MyTimeline {
   const road = myCaseRoad(c);
   // The petition of a family case keeps its dates in the I-130 fields.
@@ -75,14 +94,17 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
     const start = span ? byField.get(span[0])?.value ?? null : null;
     const end = span ? byField.get(span[1])?.value ?? null : null;
     const bar: TimelineBar | null = start ? { start, end: end ?? today, open: !end } : null;
-    const marks = s.dates
-      .filter((d) => d.value && (!span || (d.field !== span[0] && d.field !== span[1])))
-      .map((d) => ({ label: d.label, date: d.value as string }))
-      .sort((a, b) => a.date.localeCompare(b.date));
+    const marks = [
+      ...s.dates.filter((d) => d.value && (!span || (d.field !== span[0] && d.field !== span[1]))).map((d) => ({ label: d.label, date: d.value as string })),
+      ...accountMarks(c, s.key),
+    ].sort((a, b) => a.date.localeCompare(b.date));
     return { key: s.key, title: s.title, state: s.state, bar, marks };
   });
   const events: TimelineEvent[] = road.steps
-    .flatMap((s) => s.dates.filter((d) => d.value).map((d) => ({ label: d.label, step: s.title, date: d.value as string, ahead: (d.value as string) > today })))
+    .flatMap((s) => [
+      ...s.dates.filter((d) => d.value).map((d) => ({ label: d.label, step: s.title, date: d.value as string, ahead: (d.value as string) > today })),
+      ...accountMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: false, fromAccount: true })),
+    ])
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const first = events[0]?.date ?? today;

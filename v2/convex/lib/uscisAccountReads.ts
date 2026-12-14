@@ -16,7 +16,18 @@
  *
  * BEHIND A SWITCH. Convex's `USCIS_ACCOUNT_READING` must be "on", and stays off until the owner approves the Privacy
  * Policy's line. Off, every write here refuses and nothing is kept.
+ *
+ * NOTICES AND THE OFFICE. Each case's notices (USCIS's title, the day, the form) and the office holding it are kept
+ * only while `USCIS_ACCOUNT_NOTICES` is "on" too, which waits for their own Privacy Policy line; off, they're dropped
+ * like the rest. The office of an I-485 fills the case's `i485FieldOffice` when that's empty and this reading never
+ * filled it before (so a value the person typed, or cleared, stays theirs), and follows a move while the field still
+ * holds what this reading put there (`officeFill`).
  */
+import { officeByCode } from "../../src/lib/uscisOffices";
+
+export function noticesEnabled(env: string | undefined): boolean {
+  return env === "on";
+}
 /** The consent's version: a new wording is a new version, and asks again. */
 export const USCIS_READING_CONSENT_VERSION = "2026-11-29";
 
@@ -28,9 +39,10 @@ export function readingEnabled(env: string | undefined): boolean {
   return env === "on";
 }
 
-/** The most receipts one save carries, and the most updates one receipt keeps. */
+/** The most receipts one save carries, and the most updates and notices one receipt keeps. */
 export const MAX_READS = 20;
 export const MAX_UPDATES = 200;
+export const MAX_NOTICES = 50;
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
 const FORM = /^I-\d{3}[A-Z]?$/;
@@ -38,6 +50,27 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CODE = /^[A-Z][A-Z0-9]{1,5}$/;
 /** A status in plain words: "Case Was Received", "Card Was Mailed To Me". No digit runs, no "@". */
 const STATUS = /^[A-Za-z][A-Za-z ,.'()/&-]{2,118}[A-Za-z.)]$/;
+/**
+ * A notice's title in USCIS's words: "Appointment Scheduled", "I-765 C09 Standalone Approval". Letters, digits and a
+ * little punctuation, never a comma or an "@", never a run of four digits (a receipt, an A-Number, a letter's number).
+ */
+const TITLE = /^[A-Za-z0-9][A-Za-z0-9 .'()/&-]{1,118}[A-Za-z0-9.)]$/;
+
+export function isNoticeTitle(t: string): boolean {
+  return TITLE.test(t) && !/\d{4,}/.test(t);
+}
+
+/** A USCIS office's code, when the office list holds it (src/lib/uscisOffices.json); null otherwise. */
+export function knownOffice(code: string | null | undefined): string | null {
+  const c = typeof code === "string" ? code.trim().toUpperCase() : "";
+  return c && officeByCode(c) ? c : null;
+}
+
+export interface Notice {
+  on: string;
+  title: string;
+  form: string | null;
+}
 
 export interface AccountRead {
   receipt: string;
@@ -47,6 +80,8 @@ export interface AccountRead {
   updates: { on: string; code: string | null }[];
   /** When USCIS last touched the case (its updatedAtTimestamp), in USCIS's own shape; null when it didn't say. */
   stamp: string | null;
+  notices: Notice[];
+  office: string | null;
 }
 
 /** A USCIS timestamp: the day, the time to the second, an optional fraction, Z. Checked apart, so no pattern nests. */
@@ -65,17 +100,64 @@ export function cleanRead(raw: {
   receivedOn?: string | null;
   updates: { on: string; code?: string | null }[];
   stamp?: string | null;
+  notices?: { on: string; title: string; form?: string | null }[];
+  office?: string | null;
 }): AccountRead | null {
   const receipt = raw.receipt.trim().toUpperCase();
   if (!RECEIPT.test(receipt)) return null;
-  const form = raw.form && FORM.test(raw.form.trim().toUpperCase()) ? raw.form.trim().toUpperCase() : null;
+  const formOf = (f: string | null | undefined) => (f && FORM.test(f.trim().toUpperCase()) ? f.trim().toUpperCase() : null);
+  const form = formOf(raw.form);
   const status = raw.status && STATUS.test(raw.status.trim()) ? raw.status.trim() : null;
   const receivedOn = raw.receivedOn && DAY.test(raw.receivedOn) ? raw.receivedOn : null;
   const updates = raw.updates
     .slice(0, MAX_UPDATES * 2)
     .filter((u) => DAY.test(u.on))
     .map((u) => ({ on: u.on, code: u.code && CODE.test(u.code) ? u.code : null }));
-  return { receipt, form, status, receivedOn, updates: mergeUpdates([], updates), stamp: cleanStamp(raw.stamp) };
+  // A notice is kept whole or not at all: a real day and a title in plain words.
+  const notices = (raw.notices ?? [])
+    .slice(0, MAX_NOTICES * 2)
+    .filter((n) => DAY.test(n.on) && isNoticeTitle(n.title.trim()))
+    .map((n) => ({ on: n.on, title: n.title.trim(), form: formOf(n.form) }));
+  return {
+    receipt,
+    form,
+    status,
+    receivedOn,
+    updates: mergeUpdates([], updates),
+    stamp: cleanStamp(raw.stamp),
+    notices: mergeNotices([], notices),
+    office: knownOffice(raw.office),
+  };
+}
+
+/** Two lists of notices as one: each day and title once, oldest first, the newest MAX_NOTICES kept. */
+export function mergeNotices(a: readonly Notice[], b: readonly Notice[]): Notice[] {
+  const seen = new Map<string, Notice>();
+  for (const n of [...a, ...b]) {
+    const key = `${n.on}|${n.title}`;
+    seen.set(key, { on: n.on, title: n.title, form: n.form ?? seen.get(key)?.form ?? null });
+  }
+  return [...seen.values()].sort((x, y) => x.on.localeCompare(y.on) || x.title.localeCompare(y.title)).slice(-MAX_NOTICES);
+}
+
+/** The I-485 field office's case field. */
+export const OFFICE_FIELD = "i485FieldOffice";
+
+/**
+ * What an I-485's office read from the account does to its case's field office: null to leave it, or the code to
+ * write. It writes into an empty field this reading never filled, and follows a move while the field still holds the
+ * office this reading put there. A value the person typed is never touched, and one they cleared stays cleared.
+ */
+export function officeFill(
+  read: Pick<AccountRead, "form" | "office">,
+  field: unknown,
+  row: { office?: string; filled?: readonly string[] } | null,
+): string | null {
+  if (!read.office || (read.form !== "I-485" && read.form !== "I-485J")) return null;
+  const have = typeof field === "string" ? field.trim() : "";
+  const ours = row?.filled?.includes(OFFICE_FIELD) === true;
+  if (have === "") return ours ? null : read.office;
+  return ours && have === row?.office && have !== read.office ? read.office : null;
 }
 
 /**

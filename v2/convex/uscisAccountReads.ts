@@ -18,11 +18,15 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import {
   MAX_READS,
+  OFFICE_FIELD,
   USCIS_READING_CONSENT_VERSION,
   cleanRead,
   easternStamp,
   maskedReceipt,
+  mergeNotices,
   mergeUpdates,
+  noticesEnabled,
+  officeFill,
   placeRead,
   readingEnabled,
   silentUpdate,
@@ -42,10 +46,14 @@ const readArg = v.object({
   receivedOn: v.optional(v.union(v.string(), v.null())),
   updates: v.array(v.object({ on: v.string(), code: v.optional(v.union(v.string(), v.null())) })),
   stamp: v.optional(v.union(v.string(), v.null())),
+  notices: v.optional(v.array(v.object({ on: v.string(), title: v.string(), form: v.optional(v.union(v.string(), v.null())) }))),
+  office: v.optional(v.union(v.string(), v.null())),
 });
 type ReadArg = typeof readArg.type;
 
 const open = () => readingEnabled(process.env.USCIS_ACCOUNT_READING);
+/** Notices and the office are kept only while their own switch is on too (convex/lib/uscisAccountReads.ts). */
+const noticesOn = () => open() && noticesEnabled(process.env.USCIS_ACCOUNT_NOTICES);
 
 async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisReadingConsents"> | null> {
   const rows = await ctx.db
@@ -81,9 +89,10 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
   if (!open()) return NOT_OPEN;
   if (!(await activeConsent(ctx, userId))) return { ok: false, message: "Turn on reading your USCIS account first." };
   if (raw.length > MAX_READS) return { ok: false, message: `One save carries ${MAX_READS} receipts at most.` };
-  if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400)) {
+  if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400 || (r.notices?.length ?? 0) > 200 || (r.notices ?? []).some((n) => n.title.length > 200) || (r.office?.length ?? 0) > 20)) {
     return { ok: false, message: "That's more than a USCIS account sends." };
   }
+  const keepNotices = noticesOn();
   const reads = raw.flatMap((r) => {
     const c = cleanRead(r);
     return c ? [c] : [];
@@ -110,6 +119,24 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
       // A second receipt in the same save sees what this one filled.
       Object.assign(live.find((c) => c._id === place.caseId)!, place.fields);
     }
+    // An I-485's office fills the case's field office by `officeFill`: never over what the person typed.
+    if (keepNotices && read.office && caseId) {
+      const caseDoc = await ctx.db.get(caseId);
+      if (caseDoc && caseDoc.userId === userId && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
+        const to = officeFill(read, caseDoc[OFFICE_FIELD], existing ? { office: existing.office, filled } : null);
+        if (to) {
+          await ctx.db.patch(caseId, { [OFFICE_FIELD]: to, updatedAt: now });
+          filled = [...new Set([...filled, OFFICE_FIELD])];
+        }
+      }
+    }
+    const notices = keepNotices
+      ? mergeNotices(
+          (existing?.notices ?? []).map((n) => ({ on: n.on, title: n.title, form: n.form ?? null })),
+          read.notices,
+        ).map((n) => ({ on: n.on, title: n.title, ...(n.form ? { form: n.form } : {}) }))
+      : null;
+    const office = keepNotices ? read.office ?? existing?.office ?? null : null;
 
     const statusChanged = !!existing?.status && !!read.status && existing.status !== read.status;
     const silent = existing ? silentUpdate(existing, read) : null;
@@ -128,6 +155,8 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
       ...(statusChanged ? { previousStatus: existing!.status, changedAt: now } : {}),
       ...(read.stamp ? { stamp: read.stamp } : {}),
       ...(silent ? { silentAt: [...(existing?.silentAt ?? []), silent].slice(-20) } : {}),
+      ...(notices && notices.length > 0 ? { notices } : {}),
+      ...(office ? { office } : {}),
     };
     if (existing) await ctx.db.patch(existing._id, row);
     else await ctx.db.insert("uscisAccountReads", { userId, receipt: read.receipt, firstReadAt: now, ...row });
@@ -183,8 +212,10 @@ async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<numbe
         const back: Record<string, undefined> = {};
         for (const f of r.filled) {
           const now = (c as Record<string, unknown>)[f];
-          // A receipt field goes back only while it still holds this receipt; a date only alongside it.
-          if (f.endsWith("ReceiptNumber") ? now === r.receipt : now === r.receivedOn) back[f] = undefined;
+          // A receipt field goes back only while it still holds this receipt; a date only alongside it; the field
+          // office only while it still holds the office this reading put there.
+          const ours = f.endsWith("ReceiptNumber") ? r.receipt : f === OFFICE_FIELD ? r.office : r.receivedOn;
+          if (ours !== undefined && now === ours) back[f] = undefined;
         }
         if (Object.keys(back).length > 0) await ctx.db.patch(c._id, back);
       }
@@ -340,6 +371,36 @@ export const mine = query({
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     return userId ? await readingFor(ctx, userId) : null;
+  },
+});
+
+/**
+ * The notices the person's USCIS account lists, by the saved case each receipt sits on, for that case's road and
+ * timeline (src/lib/uscis/accountNotices.ts places them). A notice that names no form of its own takes its receipt's.
+ * Nothing while either switch is off, and nothing of a receipt on no case.
+ */
+export const noticesMine = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      caseId: v.id("cases"),
+      notices: v.array(v.object({ on: v.string(), title: v.string(), form: v.union(v.string(), v.null()) })),
+    }),
+  ),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId || !noticesOn()) return [];
+    const byCase = new Map<Id<"cases">, { on: string; title: string; form: string | null }[]>();
+    for (const r of await readsOf(ctx, userId)) {
+      if (!r.caseId || !r.notices?.length) continue;
+      const list = byCase.get(r.caseId) ?? [];
+      list.push(...r.notices.map((n) => ({ on: n.on, title: n.title, form: n.form ?? r.form ?? null })));
+      byCase.set(r.caseId, list);
+    }
+    return [...byCase].map(([caseId, notices]) => ({
+      caseId,
+      notices: notices.sort((a, b) => a.on.localeCompare(b.on) || a.title.localeCompare(b.title)),
+    }));
   },
 });
 

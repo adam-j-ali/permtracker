@@ -211,3 +211,40 @@ describe("the road is never behind what the case holds", () => {
     expect(nowStepLabel({ caseStatus: "pwd" })).toBe("Now: Wage request");
   });
 });
+
+describe("notices from the person's own USCIS account", () => {
+  const c = {
+    caseStatus: "i485" as const,
+    greenCardPath: "adjustment" as const,
+    i140ApprovalDate: "2026-05-01",
+    i485FilingDate: "2026-06-01",
+    accountNotices: [
+      { on: "2026-06-19", title: "Appointment Scheduled", form: "I-485" },
+      { on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "I-765" },
+      { on: "2026-04-02", title: "Approval Notice", form: "I-140" },
+      { on: "2026-09-09", title: "Something Else", form: null },
+    ],
+  };
+
+  it("sit on the step their form is, in date order beside the step's own dates, labelled as from the account", () => {
+    const steps = caseRoadView(c);
+    expect(steps.find((s) => s.id === "i485")?.events.map((e) => e.label)).toEqual([
+      "I-485 filed",
+      "Appointment Scheduled (from your USCIS account)",
+      "I-765 C09 Standalone Approval (from your USCIS account)",
+    ]);
+    expect(steps.find((s) => s.id === "i140")?.events.map((e) => e.label)).toContain("Approval Notice (from your USCIS account)");
+    expect(steps.flatMap((s) => s.events).some((e) => e.label.startsWith("Something Else"))).toBe(false);
+  });
+
+  it("never move where the case stands or when a step began and ended", () => {
+    const without = caseRoadView({ ...c, accountNotices: undefined });
+    const withThem = caseRoadView(c);
+    expect(withThem.map((s) => [s.id, s.state, s.started, s.ended])).toEqual(without.map((s) => [s.id, s.state, s.started, s.ended]));
+  });
+
+  it("never show on a road without that step: an I-485's notice on a consular case", () => {
+    const consular = caseRoadView({ ...c, greenCardPath: "consular" as const, caseStatus: "consular" as const });
+    expect(consular.flatMap((s) => s.events).some((e) => e.label.startsWith("Appointment Scheduled"))).toBe(false);
+  });
+});

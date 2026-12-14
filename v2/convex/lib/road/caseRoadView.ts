@@ -6,6 +6,7 @@
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
 import { caseRoadShown, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
+import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import type { CaseStatus } from "../perm/statusTypes";
 import { ROAD } from "./steps";
 
@@ -159,6 +160,19 @@ const CLOSES: Partial<Record<CaseRoadStepId, string>> = {
   card: "cardReceivedDate",
 };
 
+/**
+ * The notices the person's own USCIS account lists for the case (`accountNotices`, from convex/uscisAccountReads.ts
+ * `noticesMine`, never a saved field), each on the step its form is (src/lib/uscis/accountNotices.ts) and labelled as
+ * from their account. They show beside the step's dates and never move where the case stands.
+ */
+function accountEvents(c: RoadCase, id: CaseRoadStepId, steps: readonly CaseRoadStepId[]): { label: string; date: string }[] {
+  const list = Array.isArray(c.accountNotices) ? (c.accountNotices as AccountNotice[]) : [];
+  return list.flatMap((n) => {
+    const step = noticeStep(n.form);
+    return step === id && steps.includes(step) && /^\d{4}-\d{2}-\d{2}$/.test(n.on) ? [{ label: noticeLabel(n), date: n.on }] : [];
+  });
+}
+
 /** A step's own receipt or case number, when the case holds one: the step was filed even with no date typed yet. */
 const NUMBER_OF: Partial<Record<CaseRoadStepId, string>> = {
   i130: "i130ReceiptNumber",
@@ -219,27 +233,29 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   // (which has no date) included. Dec 13 2026: a case closed with its card showed the bulletin step still "ahead".
   const lastDated = nowIndex < 0 ? steps.reduce((last, id, i) => (EVENTS[id].some(([field]) => dateOf(c, field)) || noticeEvents(c, id).length > 0 ? i : last), -1) : -1;
   return steps.map((id, i) => {
-    const events = [
+    const own = [
       ...EVENTS[id].flatMap(([field, label]) => {
         const date = dateOf(c, field);
         return date ? [{ label: named(id, label), date }] : [];
       }),
       ...noticeEvents(c, id),
     ];
-    events.sort((a, b) => a.date.localeCompare(b.date));
+    own.sort((a, b) => a.date.localeCompare(b.date));
+    // The notices from the person's USCIS account show beside the step's dates and never move where the case stands.
+    const events = [...own, ...accountEvents(c, id, steps)].sort((a, b) => a.date.localeCompare(b.date));
     let state: RoadStepState;
     if (stoppedAt === id) state = "stopped";
     else if (stoppedAt) state = steps.indexOf(stoppedAt) < i ? "ahead" : "done";
-    else if (nowIndex < 0) state = events.length || i < lastDated ? "done" : "ahead";
+    else if (nowIndex < 0) state = own.length || i < lastDated ? "done" : "ahead";
     else state = i < nowIndex ? "done" : i === nowIndex ? "now" : "ahead";
     return {
       id,
       // With no path picked, the last step is either, unless the case already holds its I-485.
-      name: id === "i485" && !c.greenCardPath && !events.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
+      name: id === "i485" && !c.greenCardPath && !own.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
       state,
       events,
-      started: events[0]?.date ?? null,
-      ended: state === "done" || state === "stopped" ? events[events.length - 1]?.date ?? null : null,
+      started: own[0]?.date ?? null,
+      ended: state === "done" || state === "stopped" ? own[own.length - 1]?.date ?? null : null,
     };
   });
 }

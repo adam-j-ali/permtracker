@@ -35,4 +35,34 @@ describe("a person's own road, laid out by date", () => {
     expect(t.events).toEqual([]);
     expect(t.rows.every((r) => r.bar === null)).toBe(true);
   });
+
+  it("marks each notice from the person's own USCIS account on its form's step, beside the dates, labelled as theirs", () => {
+    const t = myTimeline(
+      {
+        caseBasis: "employment",
+        ebCategory: "EB-2",
+        greenCardPath: "adjustment",
+        i140ApprovalDate: "2026-05-01",
+        i485FilingDate: "2026-06-01",
+        accountNotices: [
+          { on: "2026-06-19", title: "Appointment Scheduled", form: "I-485" },
+          { on: "2026-08-01", title: "I-765 C09 Standalone Approval", form: "I-765" },
+          { on: "2026-04-02", title: "Approval Notice", form: "I-140" },
+          { on: "2026-09-09", title: "Something Else", form: "N-400" },
+        ],
+      },
+      TODAY,
+    );
+    expect(t.rows.find((r) => r.key === "adjustment")!.marks.map((m) => m.label)).toEqual([
+      "Appointment Scheduled (from your USCIS account)",
+      "I-765 C09 Standalone Approval (from your USCIS account)",
+    ]);
+    expect(t.rows.find((r) => r.key === "petition")!.marks.map((m) => m.label)).toEqual(["Approval Notice (from your USCIS account)"]);
+    expect(t.events.map((e) => e.date)).toEqual(["2026-04-02", "2026-05-01", "2026-06-01", "2026-06-19", "2026-08-01"]);
+    // Shown as USCIS wrote them ("USCIS", "I-765"), where a typed step's label is lowered into its sentence.
+    expect(t.events.filter((e) => e.fromAccount).map((e) => e.date)).toEqual(["2026-04-02", "2026-06-19", "2026-08-01"]);
+    // A notice is a day past, never an appointment ahead, and never moves where the bars run.
+    expect(t.events.every((e) => !e.ahead)).toBe(true);
+    expect(t.rows.find((r) => r.key === "adjustment")!.bar).toEqual({ start: "2026-06-01", end: TODAY, open: true });
+  });
 });
