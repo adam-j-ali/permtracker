@@ -27,7 +27,7 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getReportedSummary, getFamilySummary } from "@/lib/db/reportedSummary";
 import { StepFigures } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
@@ -38,7 +38,12 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-765": ["i485-ead"],
   "I-131": ["i485-ap"],
   "I-129": ["lca-h1b", "h1b-premium", "h1b-regular"],
+  // Family steps: read from the family summary, never set against employment-based people's reports.
+  "I-130": ["i130", "i130-nvc"],
 };
+
+/** The forms whose reported steps are family-based people's own (the build's "family" summary). */
+const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
@@ -309,7 +314,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     getUscisMonthly().catch(softFail("uscis-processing-times/[form]/page.getUscisMonthly", null)),
     // People's own reports, every source, for the forms they report. A failed read loses only its section.
     FORM_STEPS[page.form]
-      ? getReportedSummary().catch(softFail<ReportedSummary | null>("uscis-processing-times/[form]/page.summary", null))
+      ? (FAMILY_FORMS.has(page.form) ? getFamilySummary() : getReportedSummary()).catch(
+          softFail<ReportedSummary | null>("uscis-processing-times/[form]/page.summary", null),
+        )
       : Promise.resolve(null),
     // Our USCIS sample's share approved by receipt month. A failed read loses only its section.
     getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-processing-times/[form]/page.sample", null)),
