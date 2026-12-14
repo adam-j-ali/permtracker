@@ -7,9 +7,25 @@
  * Runs in the page (uscis-main.ts); the service worker checks the shape again (`cleanItems`), and the site scrubs and
  * checks once more before it reads anything.
  */
+import { addressKind, withReceipt } from "../../../src/lib/uscis/accountAddresses";
 import { caseBody, SCRUB_MAX_BYTES } from "../../../src/lib/uscis/scrub";
+import { USCIS_NOTICE_READING } from "./flags";
 
 export { caseBody };
+
+/**
+ * What may leave the browser of one answer from the account's site: scrubbed (`caseBody`), a documents answer wrapped
+ * in the receipt its address names first (src/lib/uscis/accountAddresses.ts). Null when nothing of a case is left: a
+ * documents answer with no document worth keeping holds its receipt alone, and a receipt detail can answer null. With
+ * notice reading not built in (flags.ts), a documents answer is never wrapped, so it holds no receipt and is dropped.
+ */
+export function captureBody(url: string, answer: unknown, notices: boolean = USCIS_NOTICE_READING): unknown | null {
+  const documents = addressKind(url)?.kind === "documents";
+  if (documents && !notices) return null;
+  const body = caseBody(documents ? withReceipt(url, answer) : answer);
+  if (body === null || (documents && !(typeof body === "object" && "documents" in body))) return null;
+  return body;
+}
 
 /** One answer the person's page received: the address it came from, and what may leave the browser of it. */
 export interface CaptureItem {

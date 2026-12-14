@@ -143,3 +143,51 @@ describe("the second review", () => {
     expect(scrubAccount({ stateCode: "TX", countryCode: "US", zipCode: "ABCDE", eventCode: "FTA0", jurisdiction: "NBC" })).toEqual({ eventCode: "FTA0", jurisdiction: "NBC" });
   });
 });
+
+describe("a case's notices and documents (the documents answer, wrapped in its receipt)", () => {
+  // The documents answer's field names as people have published them; every value is made up.
+  const documents = {
+    receiptNumber: "IOE0000000001",
+    documents: {
+      data: [
+        { fileName: "Appointment Scheduled.pdf", contentId: "aB3dE5gH7jK9mN1pQ3sT5vX7zA9cE1gI3kM5oQ7sU9w", type: "Appointment Scheduled", createDate: "2026-06-04T02:09:53.542+0000", sourceType: "USCIS Generated" },
+        { fileName: "IOE0000000001-0000000000002-part1.tif", contentId: "zY8xW6vU4tS2rQ0pO8nM6lK4jI2hG0fE8dC6bA4zY2x", type: "Other", createDate: "2026-06-05T10:00:00.000+0000", sourceType: "Applicant Provided" },
+        { type: "Jane Example", ownerName: "Jane Example", createDate: "2026-06-06T10:00:00.000+0000", sourceType: "USCIS Generated" },
+        { type: "Mailed to EXAMPLE, JANE", createDate: "2026-06-07T10:00:00.000+0000" },
+        { type: "Notice 1234567890", createDate: "2026-06-08T10:00:00.000+0000" },
+      ],
+    },
+  };
+
+  it("keeps a notice's type, its source and its date, and never a file name or a content id", () => {
+    const kept = caseBody(documents) as { receiptNumber: string; documents: { data: Record<string, unknown>[] } };
+    expect(kept.receiptNumber).toBe("IOE0000000001");
+    expect(kept.documents.data[0]).toEqual({ type: "Appointment Scheduled", createDate: "2026-06-04T02:09:53.542+0000", sourceType: "USCIS Generated" });
+    // The person's own upload: its type ("Other") names no notice, so only its day and source go.
+    expect(kept.documents.data[1]).toEqual({ createDate: "2026-06-05T10:00:00.000+0000", sourceType: "Applicant Provided" });
+    expect(JSON.stringify(kept)).not.toMatch(/fileName|contentId|\.pdf|\.tif|aB3dE5|zY8xW6|0000000000002/);
+  });
+
+  it("drops a name under a notice's type, whatever its shape: a type must name a kind of notice", () => {
+    const text = JSON.stringify(caseBody(documents));
+    expect(text).not.toMatch(/Jane|JANE|EXAMPLE|ownerName|1234567890/);
+    expect(scrubAccount({ documents: [{ type: "Jane Example", sourceType: "Jane Example" }] })).toBeUndefined();
+    expect(scrubAccount({ documents: [{ type: "I-765 C09 Standalone Approval", sourceType: "USCIS Generated" }] })).toEqual({
+      documents: [{ type: "I-765 C09 Standalone Approval", sourceType: "USCIS Generated" }],
+    });
+  });
+
+  it("keeps a type's words only inside a notice list, never anywhere else", () => {
+    expect(scrubAccount({ receiptNumber: "IOE0000000001", type: "Appointment Scheduled", sourceType: "USCIS Generated" })).toEqual({ receiptNumber: "IOE0000000001" });
+    expect(scrubAccount({ receiptNumber: "IOE0000000001", cases: [{ type: "Jane Example" }] })).toEqual({ receiptNumber: "IOE0000000001" });
+    expect(scrubAccount({ notices: [{ type: "Request for Evidence", generationDate: "2026-04-02T10:00:00.000Z" }] })).toEqual({
+      notices: [{ type: "Request for Evidence", generationDate: "2026-04-02T10:00:00.000Z" }],
+    });
+  });
+
+  it("keeps a receipt detail's office code and form, and never an office written out as words", () => {
+    const info = { data: { receipt_details: { receipt_number: "IOE0000000001", form: "I-485", location: "NBC", subtype: "147-C3", receipt_date: "Wed, 15 Jan 2025 00:00:00 GMT" } } };
+    expect(caseBody(info)).toEqual({ data: { receipt_details: { receipt_number: "IOE0000000001", form: "I-485", location: "NBC", receipt_date: "Wed, 15 Jan 2025 00:00:00 GMT" } } });
+    expect(scrubAccount({ receipt_number: "IOE0000000001", location: "123 Main Street Springfield" })).toEqual({ receipt_number: "IOE0000000001" });
+  });
+});

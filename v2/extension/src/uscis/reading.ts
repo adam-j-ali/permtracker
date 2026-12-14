@@ -14,14 +14,18 @@
  * - Any answer that isn't the page's JSON (a sign-in redirect, a 401 or 403, a challenge page, an error) means stop:
  *   it waits longer each time (BACKOFF_MIN doubling to BACKOFF_MAX) and never retries past it. The person's own next
  *   visit starts it fresh.
+ * - With notice reading built in (flags.ts USCIS_NOTICE_READING), each read of the page's addresses also reads, for each
+ *   case the account's own case service named, that case's documents and receipt details (`readCaseAddresses`), with
+ *   the same request and in the same read, never on its own and never for a number from anywhere else.
  *
  * THE NUDGE. When the saved details are older than STALE_AFTER, the toolbar's badge says so once a week, and the popup
  * offers one click to open their account; the read then happens on its own. It can be turned off, and it's never a
  * system notification.
  */
+import { addressKind, caseAddresses, listedReceipts } from "../../../src/lib/uscis/accountAddresses";
 import { sendJsonData, type Fetch } from "../client";
-import { caseBody, cleanItems, type CaptureItem } from "./capture";
-import { USCIS_ACCOUNT_ORIGIN } from "./flags";
+import { MAX_ITEMS, caseBody, captureBody, cleanItems, type CaptureItem } from "./capture";
+import { USCIS_ACCOUNT_ORIGIN, USCIS_NOTICE_READING } from "./flags";
 
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
@@ -155,13 +159,48 @@ export function rememberUrl(urls: readonly string[], url: string): string[] {
 
 /**
  * Hand what the page received to the person's PERM Tracker account, through the one save path: the site reads it
- * (which case, which update, a timestamp that moved with no new update) and answers with its timing.
+ * (which case, which update, a timestamp that moved with no new update) and answers with its timing. The site takes
+ * MAX_ITEMS answers a save, so more go in turns; the first refusal stops the rest and is the answer.
  */
 export async function save(deps: Deps, items: readonly CaptureItem[]): Promise<{ ok: boolean; message: string; status: number; policy: Policy | null }> {
   const token = await deps.token();
   if (!token) return { ok: false, message: "Sign in to PERM Tracker in the extension to save what it reads.", status: 401, policy: null };
-  const r = await sendJsonData(deps.fetch, "/api/extension/uscis", "POST", { do: "capture", items }, { version: deps.version, token });
-  return { ok: r.ok, message: r.message, status: r.status, policy: r.data && "policy" in r.data ? policyFrom(r.data.policy) : null };
+  let last: { ok: boolean; message: string; status: number; policy: Policy | null } = { ok: true, message: "", status: 200, policy: null };
+  for (let i = 0; i === 0 || i < items.length; i += MAX_ITEMS) {
+    const r = await sendJsonData(deps.fetch, "/api/extension/uscis", "POST", { do: "capture", items: items.slice(i, i + MAX_ITEMS) }, { version: deps.version, token });
+    last = { ok: r.ok, message: r.message, status: r.status, policy: r.data && "policy" in r.data ? policyFrom(r.data.policy) : last.policy };
+    if (!r.ok) break;
+  }
+  return last;
+}
+
+/**
+ * Read each listed case's documents and receipt details (src/lib/uscis/accountAddresses.ts) with the person's own
+ * session, exactly as the page's own reads: a GET with their cookies, no redirect followed, nothing cached. These
+ * addresses never decide whether the person is signed in, since USCIS can refuse one of them alone: a redirect, a 401,
+ * 403 or 429, or a page where JSON should be ends this round of them and changes nothing else; an address with nothing
+ * for that case (a 204, a 404, an error) is skipped. What answers is scrubbed like every other answer (`captureBody`).
+ */
+export async function readCaseAddresses(deps: Deps, receipts: readonly string[]): Promise<{ items: CaptureItem[]; stopped: boolean }> {
+  const items: CaptureItem[] = [];
+  for (const path of caseAddresses(receipts)) {
+    let res: Response;
+    try {
+      res = await deps.fetch(`${USCIS_ACCOUNT_ORIGIN}${path}`, { method: "GET", credentials: "include", redirect: "manual", cache: "no-store" });
+    } catch {
+      continue;
+    }
+    if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403 || res.status === 429) return { items, stopped: true };
+    if (res.status !== 200) continue;
+    if (!/json/i.test(res.headers.get("content-type") ?? "")) return { items, stopped: true };
+    try {
+      const body = captureBody(path, await res.json(), true);
+      if (body !== null) items.push({ url: path, body });
+    } catch {
+      continue;
+    }
+  }
+  return { items, stopped: false };
 }
 
 /** The person's page received case data, kept there (uscis-main.ts): check it, save it, remember where it came from. */
@@ -174,7 +213,8 @@ export async function onCapture(deps: Deps, url: string, handed: unknown): Promi
   const now = deps.now();
   const next: ReadingState = {
     ...s,
-    urls: rememberUrl(s.urls, url),
+    // A case's documents and receipt details are read for each listed case, never remembered as one of the page's own.
+    urls: addressKind(url) ? s.urls : rememberUrl(s.urls, url),
     lastVisitAt: now,
     ...(r.policy ? { policy: r.policy } : {}),
     ...(r.ok ? { lastReadAt: now, backoff: 0, nextTryAt: null } : {}),
@@ -213,9 +253,10 @@ export function answerKind(res: { type: string; status: number; headers: { get(n
 
 /**
  * Repeat the person's page's own GET requests once, when `mayRefresh` allows. The first answer that isn't the page's
- * JSON stops the rest and starts the wait; nothing is retried.
+ * JSON stops the rest and starts the wait; nothing is retried. Then, with notice reading built in, each case those
+ * answers listed has its documents and receipt details read once (`readCaseAddresses`).
  */
-export async function refresh(deps: Deps, trigger: Trigger): Promise<ReadingState> {
+export async function refresh(deps: Deps, trigger: Trigger, notices: boolean = USCIS_NOTICE_READING): Promise<ReadingState> {
   const s = await loadState(deps.store);
   const now = deps.now();
   if (!mayRefresh(s, now, trigger).ok) return s;
@@ -248,6 +289,7 @@ export async function refresh(deps: Deps, trigger: Trigger): Promise<ReadingStat
     await saveState(deps.store, next);
     return next;
   }
+  if (notices) items.push(...(await readCaseAddresses(deps, listedReceipts(items))).items);
   const r = await save(deps, items);
   const next = {
     ...s,

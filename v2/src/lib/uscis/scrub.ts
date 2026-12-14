@@ -7,7 +7,9 @@
  * - a receipt number (three letters and ten digits), a form number ("I-485"), a date or a timestamp;
  * - a short code ("IAF", "FTA0", "CASE_RECEIVED") under a label that names one (a code, a type, a status, an event);
  * - plain words only under USCIS's own status and office labels (`WORDS_LABELS`), with no "@", no comma (a name prints
- *   "LAST, FIRST") and no run of four or more digits;
+ *   "LAST, FIRST") and no run of four or more digits; and, inside a case's list of notices or documents only, a
+ *   notice's type in the same plain words when it names a kind of notice ("Appointment Scheduled") and a document's
+ *   source as one of USCIS's two values ("USCIS Generated");
  * - true and false; a number only under a label that names a time (an epoch timestamp), or when it's small (a count).
  * Never kept: anything under a label naming a person or their details (`isPersonKey`), whatever its value.
  *
@@ -58,18 +60,37 @@ const CODE_LABELS = new Set(["eventcode", "actioncode", "currentactioncode", "st
  * message, a reason) never pass, since one could hold a name.
  */
 const WORDS_LABELS = new Set(["status", "statustitle", "currentstatus", "casestatus", "actiontype", "eventdescription", "jurisdictiondescription"]);
+/**
+ * The lists that hold a case's notices: its `notices` and its `documents` (the letters USCIS generated beside the
+ * person's own uploads). Inside one, and nowhere else, a notice's type and its source keep their plain words, so a
+ * "type" anywhere else stays a code at most. A document's file name and its content id are never kept.
+ */
+const NOTICE_LISTS = new Set(["notices", "documents"]);
+const NOTICE_WORDS_LABELS = new Set(["type", "sourcetype"]);
+/**
+ * A notice's type names what the notice is ("Appointment Scheduled", "Account Acceptance Notice", "I-765 C09
+ * Standalone Approval"), so it must hold one of these whole words: a name under the label never passes, and neither
+ * does a type the person gave their own upload ("Other").
+ */
+const NOTICE_TYPE_WORD =
+  /\b(?:notices?|appointments?|(?:re)?scheduled|approv(?:al|ed)|requests?|evidence|receipts?|acceptance|denial|denied|intent|interviews?|biometrics?|transfer(?:red)?|welcome|cards?|decisions?|reject(?:ion|ed)|termination|revocation|withdrawal|reopen(?:ed)?|refund|fees?|letters?|actions?)\b/i;
+/** A document's source, as USCIS writes it: one of its two values, nothing else. */
+const SOURCE_TYPES = new Set(["uscis generated", "applicant provided"]);
 /** A label that reads as a label: never a value used as a key (a name, a receipt, a number). */
 const SAFE_LABEL = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
 const TIME_LABEL = /time|date|stamp|updated|created|modified|(^|[a-z])at$|_at$|when/i;
 const UNSAFE_WORDS = /[@,]|\d{4,}/;
 
-function keepString(key: string, v: string): string | undefined {
+function keepString(key: string, v: string, inNotices: boolean): string | undefined {
   const s = v.trim();
   if (s.length === 0 || s.length > 300) return undefined;
   if (RECEIPT.test(s) || FORM.test(s) || DAY.test(s) || isoTime(s) || US_DAY.test(s) || US_DASH_DAY.test(s) || US_DASH_TIME.test(s) || HTTP_DATE.test(s)) return s;
-  if (CODE.test(s) && CODE_LABELS.has(key.toLowerCase())) return s;
-  if (WORDS_LABELS.has(key.toLowerCase()) && !UNSAFE_WORDS.test(s) && s.length <= 120) return s;
-  return undefined;
+  const label = key.toLowerCase();
+  if (CODE.test(s) && CODE_LABELS.has(label)) return s;
+  if (WORDS_LABELS.has(label) && !UNSAFE_WORDS.test(s) && s.length <= 120) return s;
+  if (!inNotices || !NOTICE_WORDS_LABELS.has(label)) return undefined;
+  if (label === "sourcetype") return SOURCE_TYPES.has(s.toLowerCase()) ? s : undefined;
+  return !UNSAFE_WORDS.test(s) && s.length <= 120 && NOTICE_TYPE_WORD.test(s) ? s : undefined;
 }
 
 function keepNumber(key: string, v: number): number | undefined {
@@ -78,13 +99,13 @@ function keepNumber(key: string, v: number): number | undefined {
   return Math.abs(v) < 100_000 ? v : undefined;
 }
 
-function walk(key: string, v: unknown, depth: number): unknown {
+function walk(key: string, v: unknown, depth: number, inNotices = false): unknown {
   if (v === null || typeof v === "boolean") return v;
-  if (typeof v === "string") return keepString(key, v);
+  if (typeof v === "string") return keepString(key, v, inNotices);
   if (typeof v === "number") return keepNumber(key, v);
   if (depth >= SCRUB_MAX_DEPTH) return undefined;
   if (Array.isArray(v)) {
-    const out = v.slice(0, SCRUB_MAX_ARRAY).map((x) => walk(key, x, depth + 1)).filter((x) => x !== undefined);
+    const out = v.slice(0, SCRUB_MAX_ARRAY).map((x) => walk(key, x, depth + 1, inNotices)).filter((x) => x !== undefined);
     return out.length ? out : undefined;
   }
   if (typeof v === "object") {
@@ -92,7 +113,7 @@ function walk(key: string, v: unknown, depth: number): unknown {
     let any = false;
     for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, SCRUB_MAX_KEYS)) {
       if (!SAFE_LABEL.test(k) || /\d{4,}/.test(k) || isPersonKey(k)) continue;
-      const kept = walk(k, x, depth + 1);
+      const kept = walk(k, x, depth + 1, inNotices || NOTICE_LISTS.has(k.toLowerCase()));
       if (kept !== undefined) {
         out[k] = kept;
         any = true;

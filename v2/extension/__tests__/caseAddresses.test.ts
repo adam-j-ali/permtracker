@@ -1,0 +1,179 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { captureBody } from "../src/uscis/capture";
+import { USCIS_NOTICE_READING } from "../src/uscis/flags";
+import { KEEP_CONSENT_VERSION, tick, type KeepOps } from "../src/uscis/keepReading";
+import { USCIS_READING_PRIVACY_LINE } from "../src/uscis/policy";
+import { DAY, HOUR, OFF, STATE_KEY, onCapture, refresh, save, type ReadingState } from "../src/uscis/reading";
+
+// Each case's documents (its notices) and receipt details (its office), read for the cases the account itself lists.
+// Made-up account data: every person and value is invented, and the receipts are from the IOE00000000xx family.
+const R1 = "IOE0000000001";
+const R2 = "IOE0000000002";
+const ONE = `/account/case-service/api/cases/${R1}`;
+const DOCS = (r: string) => `/account/case-service/api/cases/${r}/documents`;
+const INFO = (r: string) => `/secure-messaging/api/case-service/receipt_info/${r}`;
+
+const CASE = {
+  data: {
+    receiptNumber: R1,
+    formType: "I-485",
+    applicantName: "EXAMPLE, JANE",
+    concurrentCases: [{ receiptNumber: R2 }],
+    // A number under any other label is never read past the page.
+    typedLookup: "IOE0000000099",
+    events: [{ receiptNumber: R1, eventCode: "IAF", eventDateTime: "2026-03-04" }],
+  },
+};
+const DOCUMENTS = {
+  data: [
+    { fileName: "Appointment Scheduled.pdf", contentId: "aB3dE5gH7jK9mN1pQ3sT5vX7zA9cE1gI3kM5oQ7sU9w", type: "Appointment Scheduled", createDate: "2026-06-19T23:44:40.100+0000", sourceType: "USCIS Generated" },
+  ],
+};
+const INFO_ANSWER = (r: string) => ({ data: { receipt_details: { receipt_number: r, form: "I-485", location: "NBC" } } });
+
+const T0 = Date.UTC(2026, 11, 13, 15);
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const saved = () => json({ data: { ok: true, message: "Saved." } });
+
+function memory(initial?: Partial<ReadingState>) {
+  const m: Record<string, unknown> = initial ? { [STATE_KEY]: { ...OFF, ...initial } } : {};
+  return {
+    get: async (k: string) => ({ [k]: m[k] }),
+    set: async (items: Record<string, unknown>) => void Object.assign(m, JSON.parse(JSON.stringify(items))),
+    state: () => m[STATE_KEY] as ReadingState,
+  };
+}
+
+/** A browser: its stored state, USCIS's answers by address, and permtracker.app's. */
+function world(state: Partial<ReadingState>, uscis: (path: string) => Response = answer) {
+  const store = memory(state);
+  const fetch = vi.fn(async (url: string, _init?: RequestInit) => (url.startsWith("https://my.uscis.gov") ? uscis(url.slice("https://my.uscis.gov".length)) : saved()));
+  const deps = { store, fetch, token: async () => `pt_ext_${"a".repeat(40)}`, version: "2.1.0", now: () => T0 };
+  const calls = (origin: string) => fetch.mock.calls.filter((c) => String(c[0]).startsWith(origin));
+  return {
+    store,
+    fetch,
+    deps,
+    asked: () => calls("https://my.uscis.gov").map((c) => String(c[0]).slice("https://my.uscis.gov".length)),
+    inits: () => calls("https://my.uscis.gov").map((c) => c[1]),
+    posts: () => calls("https://permtracker.app").map((c) => JSON.parse(String(c[1]?.body)) as { do: string; items: { url: string; body: unknown }[] }),
+  };
+}
+
+function answer(path: string): Response {
+  if (path === ONE) return json(CASE);
+  if (path.endsWith("/documents")) return json(DOCUMENTS);
+  if (path.includes("/receipt_info/")) return json(INFO_ANSWER(path.slice(path.lastIndexOf("/") + 1)));
+  return json({}, 404);
+}
+
+function fakeOps(): KeepOps {
+  return { schedule: vi.fn(async () => undefined), unschedule: vi.fn(async () => undefined), notifySignedOut: vi.fn(async () => undefined), clearNotice: vi.fn(async () => undefined), badge: vi.fn(async () => undefined) };
+}
+
+describe("the switch", () => {
+  /** Whether a privacy line describes keeping each case's notices and its office. */
+  const describesIt = (line: string) => line.includes("each notice USCIS sent") && line.includes("office holding");
+
+  it("goes on in the same release as its Privacy Policy line, never before or after", () => {
+    expect(describesIt(USCIS_READING_PRIVACY_LINE)).toBe(USCIS_NOTICE_READING);
+  });
+});
+
+describe("what leaves the browser of the two answers", () => {
+  it("wraps a documents answer in its receipt and keeps each notice's type, source and day, never a file", () => {
+    const body = captureBody(DOCS(R1), DOCUMENTS, true);
+    expect(body).toEqual({ receiptNumber: R1, documents: { data: [{ type: "Appointment Scheduled", createDate: "2026-06-19T23:44:40.100+0000", sourceType: "USCIS Generated" }] } });
+    expect(JSON.stringify(body)).not.toMatch(/\.pdf|contentId|aB3dE5/);
+  });
+
+  it("hands on nothing of a documents answer while the build doesn't read notices, or when nothing in it is kept", () => {
+    expect(captureBody(DOCS(R1), DOCUMENTS, false)).toBeNull();
+    expect(captureBody(DOCS(R1), { data: [{ fileName: "x.pdf", contentId: "abc" }] }, true)).toBeNull();
+    expect(captureBody(DOCS(R1), { data: [] }, true)).toBeNull();
+  });
+
+  it("hands on a receipt detail as it came, scrubbed, and nothing when it answers null", () => {
+    expect(captureBody(INFO(R1), INFO_ANSWER(R1), true)).toEqual(INFO_ANSWER(R1));
+    expect(captureBody(INFO(R1), { data: null }, true)).toBeNull();
+  });
+});
+
+describe("reading them with the page's own refresh", () => {
+  const ready: Partial<ReadingState> = { on: true, urls: [ONE], lastReadAt: T0 - 5 * HOUR, lastVisitAt: T0 - HOUR };
+
+  it("reads each listed case's documents and receipt details once, the same request as the page's, and saves them all", async () => {
+    const w = world(ready);
+    await refresh(w.deps, "visit", true);
+    expect(w.asked()).toEqual([ONE, DOCS(R1), INFO(R1), DOCS(R2), INFO(R2)]);
+    for (const init of w.inits()) expect(init).toMatchObject({ method: "GET", credentials: "include", redirect: "manual", cache: "no-store" });
+    const items = w.posts().flatMap((p) => p.items);
+    expect(items.map((i) => i.url)).toEqual([ONE, DOCS(R1), INFO(R1), DOCS(R2), INFO(R2)]);
+    expect(JSON.stringify(items)).not.toMatch(/JANE|EXAMPLE|\.pdf/);
+    expect(w.asked().some((p) => p.includes("IOE0000000099"))).toBe(false);
+    expect(w.store.state()).toMatchObject({ lastReadAt: T0, urls: [ONE] });
+  });
+
+  it("asks neither while the build doesn't read notices", async () => {
+    const w = world(ready);
+    await refresh(w.deps, "visit", false);
+    expect(w.asked()).toEqual([ONE]);
+  });
+
+  it("stops at a refusal on one of them without calling the person signed out or waiting longer", async () => {
+    for (const refusal of [json({ error: "Access Denied" }, 403), json({}, 429), new Response("<html>Sign in</html>", { headers: { "content-type": "text/html" } })]) {
+      const w = world(ready, (p) => (p === ONE ? json(CASE) : refusal));
+      await refresh(w.deps, "visit", true);
+      expect(w.asked()).toEqual([ONE, DOCS(R1)]);
+      expect(w.store.state()).toMatchObject({ lastReadAt: T0, backoff: 0, nextTryAt: null });
+      expect(w.posts().flatMap((p) => p.items).map((i) => i.url)).toEqual([ONE]);
+    }
+  });
+
+  it("skips an address with nothing for that case and reads the rest", async () => {
+    const w = world(ready, (p) => (p === DOCS(R1) ? new Response(null, { status: 204 }) : answer(p)));
+    await refresh(w.deps, "visit", true);
+    expect(w.posts().flatMap((p) => p.items).map((i) => i.url)).toEqual([ONE, INFO(R1), DOCS(R2), INFO(R2)]);
+  });
+});
+
+describe("saving", () => {
+  it("goes in turns of the site's eight answers a save, and stops at the first refusal", async () => {
+    const items = Array.from({ length: 11 }, (_, i) => ({ url: `/account/case-service/api/cases/IOE00000000${String(10 + i)}`, body: { receiptNumber: `IOE00000000${String(10 + i)}` } }));
+    const w = world({ on: true });
+    const r = await save(w.deps, items);
+    expect(r.ok).toBe(true);
+    expect(w.posts().map((p) => p.items.length)).toEqual([8, 3]);
+  });
+
+  it("remembers a page's own address, never a case's documents or receipt details", async () => {
+    const w = world({ on: true, urls: [ONE] });
+    await onCapture(w.deps, DOCS(R1), captureBody(DOCS(R1), DOCUMENTS, true));
+    expect(w.posts()).toHaveLength(1);
+    expect(w.store.state().urls).toEqual([ONE]);
+  });
+});
+
+describe("reading them while the tab is closed", () => {
+  const READY: Partial<ReadingState> = { on: true, urls: [ONE], background: true, backgroundConsentAt: T0 - DAY, backgroundConsentVersion: KEEP_CONSENT_VERSION };
+
+  it("asks them on a check that asks every address, never on the check that keeps the session signed in", async () => {
+    const full = world(READY);
+    await tick(full.deps, fakeOps(), true, true);
+    expect(full.asked()).toEqual([ONE, DOCS(R1), INFO(R1), DOCS(R2), INFO(R2)]);
+    expect(Object.keys(full.store.state().sent).sort()).toEqual([ONE, DOCS(R1), DOCS(R2), INFO(R1), INFO(R2)].sort());
+
+    const keep = world({ ...READY, lastFullReadAt: T0 - 10 * 60_000 });
+    await tick(keep.deps, fakeOps(), true, true);
+    expect(keep.asked()).toEqual([ONE]);
+  });
+
+  it("never signs the person out on their refusal alone", async () => {
+    const w = world(READY, (p) => (p === ONE ? json(CASE) : json({}, 401)));
+    const ops = fakeOps();
+    await tick(w.deps, ops, true, true);
+    expect(w.store.state().session).toBe("signed-in");
+    expect(ops.notifySignedOut).not.toHaveBeenCalled();
+  });
+});

@@ -12,17 +12,20 @@
  * still lands inside it. Most checks ask one of the addresses the person's account page asked (the newest), which is
  * what keeps the session signed in; once per FULL_READ_EVERY (the site can make that rarer) a check asks every one.
  * Each answer runs through the same allowlist as the page's own reads (capture.ts `cleanItems`) and goes to the site
- * through the same save, only when it changed or the last save is SEND_UNCHANGED_EVERY old.
+ * through the same save, only when it changed or the last save is SEND_UNCHANGED_EVERY old. With notice reading built
+ * in (flags.ts USCIS_NOTICE_READING), a check that asks every address also reads each listed case's documents and
+ * receipt details (reading.ts `readCaseAddresses`), never the ten-minute check that keeps the session signed in.
  *
  * SIGNED OUT. A sign-in redirect, a 401 or 403, or a page where JSON should be means USCIS ended the session: the
  * checks stop, the toolbar badge says so, one notification asks the person to sign in again (never a second for the
  * same sign-out), and the site is told so it can show it too. A network error, a 404, a 429 or a 5xx isn't a sign-out:
  * the next check tries again. The person's next signed-in visit to their account starts the checks again on its own.
  */
+import { addressKind, caseAddresses, listedReceipts } from "../../../src/lib/uscis/accountAddresses";
 import { sendJson } from "../client";
 import { cleanItems, type CaptureItem } from "./capture";
-import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING } from "./flags";
-import { DEFAULT_POLICY, HOUR, loadState, save, saveState, type Deps, type Policy, type ReadingState, type Store } from "./reading";
+import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_NOTICE_READING } from "./flags";
+import { DEFAULT_POLICY, HOUR, loadState, readCaseAddresses, save, saveState, type Deps, type Policy, type ReadingState, type Store } from "./reading";
 
 export const KEEP_ALARM = "pt-uscis-keep";
 /** USCIS's own account page signs a person out after 20 minutes without activity (its idle timer is 1,201,000 ms). */
@@ -155,7 +158,7 @@ export async function report(deps: Deps, s: ReadingState): Promise<void> {
 }
 
 /** One check, when the alarm fires. */
-export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACKGROUND_READING): Promise<ReadingState> {
+export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACKGROUND_READING, notices: boolean = USCIS_NOTICE_READING): Promise<ReadingState> {
   const s = await loadState(deps.store);
   if (!shouldSchedule(s, built)) {
     await ops.unschedule();
@@ -170,8 +173,13 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
   if (got.session === "signed-out") return signOut(deps, ops);
   if (got.session === "unknown") return update(deps.store, (cur) => ({ ...cur, lastMessage: NO_ANSWER_LINE }));
 
+  // Each listed case's documents and receipt details, on a check that asks every address only.
+  const listed = full && notices ? listedReceipts(got.items) : [];
+  const more = listed.length > 0 ? (await readCaseAddresses(deps, listed)).items : [];
+  const asked = new Set(caseAddresses(listed));
+  const items = [...got.items, ...more];
   const due = s.lastSentAt === null || now - s.lastSentAt >= SEND_UNCHANGED_EVERY;
-  const fresh = got.items.filter((i) => due || s.sent[i.url] !== fingerprint(i.body));
+  const fresh = items.filter((i) => due || s.sent[i.url] !== fingerprint(i.body));
   const saved = fresh.length > 0 ? await save(deps, fresh) : null;
   const next = await update(deps.store, (cur) => {
     const sent = saved?.ok ? { ...cur.sent, ...Object.fromEntries(fresh.map((i) => [i.url, fingerprint(i.body)])) } : cur.sent;
@@ -181,8 +189,9 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
       sessionAt: now,
       lastReadAt: now,
       ...(full ? { lastFullReadAt: now } : {}),
-      // Only the addresses still remembered keep a fingerprint.
-      sent: Object.fromEntries(Object.entries(sent).filter(([url]) => cur.urls.includes(url))),
+      // Only the addresses still remembered keep a fingerprint, and a case's documents and receipt details only while
+      // their case is listed (a check that asked them sets which; one that didn't leaves them be).
+      sent: Object.fromEntries(Object.entries(sent).filter(([url]) => cur.urls.includes(url) || (addressKind(url) !== null && (full && notices ? asked.has(url) : true)))),
       ...(saved?.ok ? { lastSentAt: now } : {}),
       ...(saved?.policy ? { policy: saved.policy } : {}),
       // Refused for good (turned off in Settings, or reading closed): it stops here too.

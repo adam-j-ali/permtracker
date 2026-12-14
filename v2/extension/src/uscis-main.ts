@@ -2,17 +2,17 @@
  * Runs in the person's own USCIS account page (the page's own world, registered only once they turn reading on), and
  * reads the case data their page already asked for. It makes no request of its own and changes none: it watches the
  * answers to the page's GET requests on the account's site that come back as JSON, keeps only what the allowlist lets
- * leave the browser (`caseBody`: receipt numbers, form numbers, statuses, codes, dates and timestamps), and hands that
+ * leave the browser (`captureBody`: receipt numbers, form numbers, statuses, codes, dates and timestamps), and hands that
  * to the extension's relay (uscis-relay.ts). The person's name, A-Number, date of birth and address never leave the
  * page. Nothing else on the page is read.
  */
-import { capturable, caseBody } from "./uscis/capture";
+import { capturable, captureBody } from "./uscis/capture";
 
 const ORIGIN = location.origin;
 export const CAPTURE_TAG = "pt-uscis-capture";
 
 function hand(path: string, json: unknown): void {
-  const body = caseBody(json);
+  const body = captureBody(path, json);
   if (body !== null) window.postMessage({ [CAPTURE_TAG]: true, url: path, body }, ORIGIN);
 }
 

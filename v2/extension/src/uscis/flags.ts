@@ -16,6 +16,14 @@
  */
 export const USCIS_READING_ENABLED = true;
 export const USCIS_BACKGROUND_READING = true;
+/**
+ * `USCIS_NOTICE_READING` builds in reading, for each case the account's own case service lists, two more addresses on
+ * the account: the case's documents (each notice's type and date) and its receipt details (the office holding it),
+ * src/lib/uscis/accountAddresses.ts. Off, neither is ever asked, and a documents answer the page itself receives is
+ * dropped in the browser as before. It goes on only with its Privacy Policy line, in the same release:
+ * extension/__tests__/caseAddresses.test.ts fails a build that has it on while the policy line doesn't describe it.
+ */
+export const USCIS_NOTICE_READING = false;
 
 /** The person's USCIS online account. The extension asks for access here only when they turn reading on. */
 export const USCIS_ACCOUNT_ORIGIN = "https://my.uscis.gov";
