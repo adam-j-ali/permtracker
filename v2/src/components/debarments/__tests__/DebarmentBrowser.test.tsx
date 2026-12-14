@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { DebarmentBrowser, filterDebarments, type DebarmentView } from "../DebarmentBrowser";
+
+// The lists keep their view in the address: each test opens the plain page.
+beforeEach(() => window.history.replaceState(null, "", "/debarments"));
 
 function d(over: Partial<DebarmentView>): DebarmentView {
   return {

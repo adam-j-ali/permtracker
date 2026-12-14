@@ -25,7 +25,7 @@ export const CSV_ROW_CAP = 1_000;
 /** No list is this long; a larger offset is read as this, so the arithmetic stays small. */
 const OFFSET_MAX = 1_000_000;
 /** A facet value is a short code or label; anything longer is no facet and is dropped. */
-const FACET_VALUE_MAX = 120;
+export const FACET_VALUE_MAX = 120;
 /** A facet travels as `f-<key>`. */
 const FACET_PREFIX = "f-";
 

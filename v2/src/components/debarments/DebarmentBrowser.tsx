@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 // One line, deliberately: no-server-only-in-client.test.ts checks each import line on its own.
 import type { Debarment, DebarmentPhase, DebarmentProgram } from "@/lib/db/debarments";
@@ -8,8 +8,9 @@ import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { formatInt } from "@/lib/format";
 import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
+import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { shortDate } from "@convex/lib/months";
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
+import { LIST_SIZE_OPTIONS, Pagination, usePagedRows, useTableAddress, writeQuery } from "@/components/ui/pagination";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -51,6 +52,42 @@ const SORT_CHOICES: readonly { value: DebarmentSort; label: string }[] = [
   { value: "end", label: "Ending soonest first" },
   { value: "name", label: "Name, A to Z" },
 ];
+
+/**
+ * THE VIEW IN THE ADDRESS, in the shared list names (src/lib/lists/tableAddress.ts): the search (`q`), the status, who
+ * was barred and the order for every list (`?q=acme&status=in-force&sort=name`), and each program's page and rows a
+ * page under its own name (`h2a-page=3`). A reload, a shared link and Back keep the view; a value the lists don't have
+ * opens them unfiltered. Each order carries its own direction, so `dir` only follows it.
+ */
+const VIEW: TableAddressShape = {
+  prefix: "",
+  sortKeys: SORT_CHOICES.map((c) => c.value),
+  descFirst: (key) => key === "start",
+  facetKeys: ["status", "type"],
+  sizes: [],
+  initialSort: "start",
+  initialDesc: true,
+};
+const PROGRAMS: readonly DebarmentProgram[] = ["perm", "h1b", "h2a", "h2b"];
+const listShape = (program: DebarmentProgram): TableAddressShape => ({
+  prefix: program,
+  sortKeys: [],
+  descFirst: () => false,
+  facetKeys: [],
+  sizes: LIST_SIZE_OPTIONS,
+  initialSort: "",
+  initialDesc: false,
+});
+const LIST: Record<DebarmentProgram, TableAddressShape> = {
+  perm: listShape("perm"),
+  h1b: listShape("h1b"),
+  h2a: listShape("h2a"),
+  h2b: listShape("h2b"),
+};
+/** Every program's list back at its first page: a new search, filter or order starts each one there. */
+const FIRST_PAGES: Record<string, string | null> = Object.assign({}, ...PROGRAMS.map((p) => tableViewPatch({ page: 0 }, LIST[p])));
+/** The search box's longest text. */
+const TEXT_MAX = 120;
 
 /**
  * The rows a query keeps, in the order it asks for. Searched across the name,
@@ -102,13 +139,15 @@ function Row({ d, off = false, phoneOff }: { d: DebarmentView; off?: boolean; /*
 }
 
 /**
- * One program's entries, a page at a time: 25 on a wide screen, 10 on a phone, until the reader picks a size. A new
- * search or order starts again at page 1 (the key). Every entry stays in the HTML and the ones off the page are hidden,
- * so the whole record is in the page for search engines; the server's first page hides past a phone's ten there.
+ * One program's entries, a page at a time: 25 on a wide screen, 10 on a phone, until the reader picks a size. The page
+ * and the size live in the address under the program's name; a new search, filter or order starts it again at page 1.
+ * Every entry stays in the HTML and the ones off the page are hidden, so the whole record is in the page for search
+ * engines; the server's first page hides past a phone's ten there.
  */
-function ProgramList({ list, label }: { list: DebarmentView[]; label: string }) {
+function ProgramList({ program, list, label }: { program: DebarmentProgram; list: DebarmentView[]; label: string }) {
   const top = useRef<HTMLDivElement>(null);
-  const pg = usePagedRows(list);
+  const { view, setView } = useTableAddress(LIST[program]);
+  const pg = usePagedRows(list, { place: { page: view.page, per: view.per, set: setView } });
   return (
     <div ref={top} className="scroll-mt-28">
       <ul className="mt-3 divide-y divide-border border-y-2 border-border">
@@ -142,11 +181,38 @@ function ProgramList({ list, label }: { list: DebarmentView[]; label: string }) 
  */
 export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; sections: ProgramSection[] }) {
   const id = useId();
-  const [q, setQ] = useState<DebarmentQuery>({ text: "", status: "", type: "", sort: "start" });
+  const { view } = useTableAddress(VIEW);
   const types = useMemo(
     () => [...new Set(rows.map((d) => d.entityType).filter((t): t is string => !!t))].sort(),
     [rows],
   );
+  // The search filters as it's typed; the address takes it once typing settles, in place, and gives it back on a link
+  // or Back. The last text written is remembered, so its own echo never overwrites a keystroke made since.
+  const [text, setText] = useState("");
+  const wrote = useRef<string | null>(null);
+  const takeAddressText = useEffectEvent((asked: string) => {
+    if (asked === wrote.current) {
+      wrote.current = null;
+      return;
+    }
+    if (asked !== text.trim()) setText(asked.slice(0, TEXT_MAX));
+  });
+  useEffect(() => takeAddressText(view.q), [view.q]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const settled = text.trim();
+      if (settled === readTableView(window.location.search, VIEW).q) return;
+      wrote.current = settled;
+      writeQuery({ ...tableViewPatch({ q: settled }, VIEW), ...FIRST_PAGES }, { replace: true });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [text]);
+  const status = STATUS_CHOICES.find((c) => c.value === view.facets.status)?.value ?? "";
+  const type = types.includes(view.facets.type ?? "") ? (view.facets.type ?? "") : "";
+  const sort = view.sort as DebarmentSort;
+  const q: DebarmentQuery = useMemo(() => ({ text, status, type, sort }), [text, status, type, sort]);
+  /** A pick, as a step in the history: every list starts again at its first page. */
+  const pick = (next: Partial<TableView>) => writeQuery({ ...tableViewPatch(next, VIEW), ...FIRST_PAGES });
   const shown = useMemo(() => filterDebarments(rows, q), [rows, q]);
   const narrowed = q.text.trim() !== "" || q.status !== "" || q.type !== "";
 
@@ -157,7 +223,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
         <RecentSearchesField
           record="filter"
           value={q.text}
-          onRestore={(text) => setQ((cur) => ({ ...cur, text }))}
+          onRestore={setText}
           restoreFromUrl
           className="lg:col-span-2"
         >
@@ -170,7 +236,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
               maxLength={120}
               autoComplete="off"
               placeholder="Name, place or violation"
-              onChange={(e) => setQ({ ...q, text: e.target.value })}
+              onChange={(e) => setText(e.target.value)}
               className={CONTROL}
             />
           </label>
@@ -182,7 +248,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
           labelClassName={LABEL}
           options={STATUS_CHOICES}
           value={q.status}
-          onChange={(v) => setQ({ ...q, status: v })}
+          onChange={(v) => pick({ facets: { status: v, type } })}
         />{" "}
         <ChoiceRow
           className="sm:col-span-2 lg:col-span-3"
@@ -190,7 +256,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
           labelClassName={LABEL}
           options={SORT_CHOICES}
           value={q.sort}
-          onChange={(v) => setQ({ ...q, sort: v })}
+          onChange={(v) => pick({ sort: v, desc: VIEW.descFirst(v) })}
         />{" "}
         {types.length > 1 ? (
           <label className="block" htmlFor={`${id}-type`}>
@@ -198,7 +264,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
             <select
               id={`${id}-type`}
               value={q.type}
-              onChange={(e) => setQ({ ...q, type: e.target.value })}
+              onChange={(e) => pick({ facets: { status, type: e.target.value } })}
               className={CONTROL}
             >
               <option value="">{"Anyone "}</option>
@@ -223,7 +289,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
           className="mt-3"
           suggestions={[...new Set(rankFuzzy(q.text, rows, (d) => d.entity, { limit: 8 }).map((r) => r.item.entity))]
             .slice(0, 5)
-            .map((name) => ({ label: name, onPick: () => setQ({ ...q, text: name }) }))}
+            .map((name) => ({ label: name, onPick: () => setText(name) }))}
         />
       ) : null}
       {sections.map((s) => {
@@ -244,7 +310,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
                 </a>
               </p>{" "}
               {list.length > 0 ? (
-                <ProgramList key={`${s.program}|${q.text}|${q.status}|${q.type}|${q.sort}`} list={list} label={s.label} />
+                <ProgramList program={s.program} list={list} label={s.label} />
               ) : null}
             </section>
           </Fragment>

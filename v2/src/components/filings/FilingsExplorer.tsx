@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { RequestFailed } from "@/components/tools/RequestFailed";
@@ -27,13 +27,16 @@ import {
   type FilingProgram,
 } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
+import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * The daily filings for any program and any period since FY2020 (the owner's call, Nov 5 2026). The page carries the
  * last PAGE_WINDOW_DAYS; an older period is asked of /api/filings-by-day. Picks live in the
- * address (`?program=lca&period=custom&from=2024-01-01&to=2024-03-31`), so a view can be shared.
+ * address (`?program=lca&period=custom&from=2024-01-01&to=2024-03-31`), so a view can be shared, and so do the day
+ * table's sort, page and rows a page (`filings-sort`, `filings-dir`, `filings-page`, `filings-per`, the shared list
+ * names, src/lib/lists/tableAddress.ts): the board's other tables keep theirs on the same page.
  */
 
 type SortKey = "day" | "filed" | "waiting" | "fileOnly" | "mismatch";
@@ -46,6 +49,17 @@ const SORT_COLS: { key: SortKey; label: string; numeric: boolean }[] = [
 ];
 /** A month of days a page on a wide screen and ten on a phone, until the reader picks. */
 const PAGE_SIZES = { wide: 31, narrow: 10, options: [10, 31, 100] } as const;
+
+const SHAPE: TableAddressShape = {
+  prefix: "filings",
+  sortKeys: SORT_COLS.map((c) => c.key),
+  // A day and every count read newest or most first on the first press.
+  descFirst: () => true,
+  facetKeys: [],
+  sizes: PAGE_SIZES.options,
+  initialSort: "day",
+  initialDesc: true,
+};
 
 type Range = { asOf: string; programs: Record<FilingProgram, FilingDay[]> };
 
@@ -88,22 +102,21 @@ export function FilingsExplorer({ asOf, windowFrom, programs }: { asOf: string; 
     partial: b.partial,
   }));
 
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "day", dir: "desc" });
+  // The table's view, read from the address with the picks above and written back the same way.
+  const paramsText = params.toString();
+  const view = useMemo(() => readTableView(paramsText, SHAPE), [paramsText]);
+  const setView = (next: Partial<TableView>, also: Record<string, string | null> = {}) => patch({ ...also, ...tableViewPatch(next, SHAPE) });
+  const sort: { key: SortKey; dir: "asc" | "desc" } = { key: view.sort as SortKey, dir: view.desc ? "desc" : "asc" };
   const rows = fillDays(days, from, to).sort((a, b) => {
     const v = sort.key === "day" ? a.day.localeCompare(b.day) : a[sort.key] - b[sort.key] || a.day.localeCompare(b.day);
     return sort.dir === "asc" ? v : -v;
   });
-  const paged = usePagedRows(rows, PAGE_SIZES);
-  const sortBy = (key: SortKey) => {
-    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" }));
-    paged.setPage(1);
-  };
+  const paged = usePagedRows(rows, { ...PAGE_SIZES, place: { page: view.page, per: view.per, set: (next) => setView(next) } });
+  const sortBy = (key: SortKey) => setView({ sort: key, desc: sort.key === key ? sort.dir === "asc" : true, page: 0 });
 
   const [jump, setJump] = useState(asOf);
-  const setPeriod = (p: Record<string, string | null>) => {
-    patch(p);
-    paged.setPage(1);
-  };
+  // A new program or period starts the table from its first page.
+  const setPeriod = (p: Record<string, string | null>) => setView({ page: 0 }, p);
 
   return (
     <div ref={top} className="scroll-mt-24">

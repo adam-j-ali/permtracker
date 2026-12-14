@@ -11,7 +11,7 @@ import { DECIDED_FILTER_FIELDS, applyDecidedFilters, type DecidedFilters } from 
 import type { SortColumn } from "@/lib/tableSort";
 import { comparableWage } from "@/lib/wageFormat";
 
-import type { ListSpec } from "./serverList";
+import { FACET_VALUE_MAX, type ListSpec } from "./serverList";
 
 /** Every column the change table sorts on. */
 export const CHANGE_COLUMNS: SortColumn<CaseChange>[] = [
@@ -71,6 +71,13 @@ export const CHANGE_SPEC: ListSpec<CaseChange> = {
 export const DECIDED_PARAM_PREFIX = "d-";
 export const DECIDED_WAGE_PARAMS = { min: "d-wmin", max: "d-wmax" } as const;
 
+/** Every name the panel's filters travel under: the route's parameters, and the page's address beside them. */
+export const DECIDED_FILTER_PARAMS: readonly string[] = [
+  ...DECIDED_FILTER_FIELDS.map((d) => `${DECIDED_PARAM_PREFIX}${d.key}`),
+  DECIDED_WAGE_PARAMS.min,
+  DECIDED_WAGE_PARAMS.max,
+];
+
 /** The panel's filters as the route's parameters. */
 export function decidedFilterParams(f: DecidedFilters): Record<string, string> {
   const out: Record<string, string> = {};
@@ -83,17 +90,36 @@ export function decidedFilterParams(f: DecidedFilters): Record<string, string> {
   return out;
 }
 
-function decidedRefine(rows: DecidedCase[], extra: Readonly<Record<string, string>>): DecidedCase[] {
+/**
+ * The panel's filters read back from those names, by the route and by the page from its address alike: one rule, so
+ * a link opens the panel on exactly the rows the route then answers with. A value is trimmed and one past the route's
+ * length cap is no filter; a wage bound counts only as a number.
+ */
+export function decidedFiltersFrom(get: (name: string) => string | null | undefined): DecidedFilters {
+  const read = (name: string) => {
+    const v = (get(name) ?? "").trim();
+    return v.length <= FACET_VALUE_MAX ? v : "";
+  };
   const f: DecidedFilters = {};
   for (const d of DECIDED_FILTER_FIELDS) {
-    const v = extra[`${DECIDED_PARAM_PREFIX}${d.key}`];
+    const v = read(`${DECIDED_PARAM_PREFIX}${d.key}`);
     if (v) f[d.key] = v;
   }
-  const min = Number(extra[DECIDED_WAGE_PARAMS.min]);
-  const max = Number(extra[DECIDED_WAGE_PARAMS.max]);
-  if (extra[DECIDED_WAGE_PARAMS.min] && Number.isFinite(min)) f.wageMin = min;
-  if (extra[DECIDED_WAGE_PARAMS.max] && Number.isFinite(max)) f.wageMax = max;
-  return applyDecidedFilters(rows, f);
+  const minRaw = read(DECIDED_WAGE_PARAMS.min);
+  const maxRaw = read(DECIDED_WAGE_PARAMS.max);
+  if (minRaw && Number.isFinite(Number(minRaw))) f.wageMin = Number(minRaw);
+  if (maxRaw && Number.isFinite(Number(maxRaw))) f.wageMax = Number(maxRaw);
+  return f;
+}
+
+/** The panel's filters for an address: every one of its names, a filter that isn't set clearing its own. */
+export function decidedFilterPatch(f: DecidedFilters): Record<string, string | null> {
+  const set = decidedFilterParams(f);
+  return Object.fromEntries(DECIDED_FILTER_PARAMS.map((name) => [name, set[name] ?? null]));
+}
+
+function decidedRefine(rows: DecidedCase[], extra: Readonly<Record<string, string>>): DecidedCase[] {
+  return applyDecidedFilters(rows, decidedFiltersFrom((name) => extra[name]));
 }
 
 /**
@@ -107,10 +133,6 @@ export const DECIDED_SPEC: ListSpec<DecidedCase> = {
   searchFields: (r) => [r.caseNumber, r.employerName, r.jobTitle, r.socTitle, r.state],
   suggestText: (r) => r.employerName,
   suggestWithFilters: true,
-  extraParams: [
-    ...DECIDED_FILTER_FIELDS.map((d) => `${DECIDED_PARAM_PREFIX}${d.key}`),
-    DECIDED_WAGE_PARAMS.min,
-    DECIDED_WAGE_PARAMS.max,
-  ],
+  extraParams: DECIDED_FILTER_PARAMS,
   refine: decidedRefine,
 };

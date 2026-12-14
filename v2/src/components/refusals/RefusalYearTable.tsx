@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { SortableHeader } from "@/components/tools/SortableHeader";
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
+import { LIST_SIZE_OPTIONS, Pagination, usePagedRows, useTableAddress } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
+import type { TableAddressShape } from "@/lib/lists/tableAddress";
 import { nextSort, sortRows, type SortColumn, type SortState } from "@/lib/tableSort";
 import { fyLabel, type KnownGap, type RefusalRow, type RefusalTotals } from "@/lib/visaRefusals";
 
@@ -15,6 +16,9 @@ import { fyLabel, type KnownGap, type RefusalRow, type RefusalTotals } from "@/l
  * Every ground of one fiscal year from State's refusal table, sortable, with State's own total
  * line under it. The newest year comes with the page; picking another asks /api/visa-refusals.
  * State's "-" (the ground can't apply to that kind of visa) reads "N/A" and sorts last.
+ *
+ * The year, the sort and the page live in the address (`?fy=2022&sort=nivFound&dir=desc&page=2`),
+ * so a reload, a shared link and Back keep the view; a year the table doesn't have opens the newest.
  */
 
 interface YearAnswer {
@@ -31,6 +35,16 @@ const COLUMNS: SortColumn<RefusalRow>[] = [
   { key: "nivFound", label: "Nonimmigrant, found", get: (r) => r.nivFound, descFirst: true },
   { key: "nivOvercome", label: "Nonimmigrant, overcome", get: (r) => r.nivOvercome, descFirst: true },
 ];
+
+const SHAPE: TableAddressShape = {
+  prefix: "",
+  sortKeys: COLUMNS.map((c) => c.key),
+  descFirst: (key) => Boolean(COLUMNS.find((c) => c.key === key)?.descFirst),
+  facetKeys: ["fy"],
+  sizes: LIST_SIZE_OPTIONS,
+  initialSort: "line",
+  initialDesc: false,
+};
 
 const SELECT =
   "min-h-[44px] min-w-0 border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
@@ -50,8 +64,10 @@ function Cell({ value }: { value: number | null }) {
 }
 
 export function RefusalYearTable({ years, initial }: { years: readonly number[]; initial: YearAnswer }) {
-  const [fy, setFy] = useState(initial.fy);
-  const [sort, setSort] = useState<SortState>({ key: "line", dir: 1 });
+  const { view, setView } = useTableAddress(SHAPE);
+  const fyAsked = Number(view.facets.fy);
+  const fy = years.includes(fyAsked) ? fyAsked : initial.fy;
+  const sort: SortState = { key: view.sort, dir: view.desc ? -1 : 1 };
   const asked = usePublicQuery<YearAnswer & { ok: boolean }>(fy === initial.fy ? "skip" : `/api/visa-refusals?fy=${fy}`, { clearFor: "/api/visa-refusals" });
   const answer: YearAnswer | undefined = fy === initial.fy ? initial : asked.data;
   const shown = answer ?? (asked.failed ? undefined : asked.previous);
@@ -59,7 +75,7 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
   const rows = shown ? sortRows(shown.grounds, COLUMNS, sort) : [];
   // State's table runs to about 80 grounds, ten phone screens: a page of them at a time, 25 wide and 10 on a phone.
   // A new year or a new sort starts from the first page.
-  const paged = usePagedRows(rows);
+  const paged = usePagedRows(rows, { place: { page: view.page, per: view.per, set: (next) => setView(next) } });
   const top = useRef<HTMLDivElement>(null);
 
   return (
@@ -72,8 +88,8 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
           id="refusal-year"
           value={fy}
           onChange={(e) => {
-            setFy(Number(e.target.value));
-            paged.setPage(1);
+            const y = Number(e.target.value);
+            setView({ facets: { fy: y === initial.fy ? "" : String(y) }, page: 0 });
           }}
           className={SELECT}
         >
@@ -99,8 +115,8 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
               columns={COLUMNS}
               sort={sort}
               onSort={(key) => {
-                setSort(nextSort(sort, key, COLUMNS));
-                paged.setPage(1);
+                const next = nextSort(sort, key, COLUMNS);
+                setView({ sort: next.key, desc: next.dir === -1, page: 0 });
               }}
             />
             <tbody>

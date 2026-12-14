@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore, type RefObject } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
 import { choiceVariants } from "@/components/ui/choice";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { cn } from "@/lib/utils";
+import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { clampPage, pageItems } from "@/lib/pageItems";
 
 /**
@@ -224,44 +225,86 @@ export function RowsPerPage({
 }
 
 /**
+ * A table's view kept in the address (src/lib/lists/tableAddress.ts): its sort, filters, search, page and rows a page,
+ * read whenever the address changes (a link, Back) and written as a step in the history, or in place with `replace`
+ * for a change that isn't a step of its own. The server and the first paint read the table's own default view, so the
+ * prerendered page stays whole and hydration never mismatches. `shape` must be a module constant.
+ */
+export function useTableAddress(shape: TableAddressShape): {
+  view: TableView;
+  setView: (next: Partial<TableView>, replace?: boolean) => void;
+} {
+  const text = useQueryString();
+  const view = useMemo(() => readTableView(text, shape), [text, shape]);
+  const setView = useCallback(
+    (next: Partial<TableView>, replace = false) => writeQuery(tableViewPatch(next, shape), { replace }),
+    [shape],
+  );
+  return { view, setView };
+}
+
+/** A paged list's place kept somewhere outside it, such as the address: its 0-based page, the size picked, and a writer. */
+export interface PagedPlace {
+  page: number;
+  /** The rows a page the reader picked; null for the screen's default. */
+  per: number | null;
+  set: (next: { page?: number; per?: number | null }) => void;
+}
+
+/**
  * A page of rows the browser already holds, sized for the screen: 25 on a wide screen, 10 on a phone, until the
  * reader picks. The place is kept in the component, for a list that shares its page with another list whose page is
- * already in the address (`usePerPage` is the one that writes there).
+ * already in the address (`usePerPage` is the one that writes there), or, with `place`, wherever the caller keeps it
+ * (a table's view in the address, `useTableAddress`).
  *
  * `hide(i)` is for the server's drawing of the first page, which is the wide one: it hides the rows a phone's page
  * leaves out until the browser starts.
  */
-export function usePagedRows<T>(rows: readonly T[], sizes?: { wide?: number; narrow?: number; options?: readonly number[] }) {
+export function usePagedRows<T>(
+  rows: readonly T[],
+  sizes?: { wide?: number; narrow?: number; options?: readonly number[]; place?: PagedPlace },
+) {
   const list = useListSize(sizes);
-  const [asked, setAsked] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(rows.length / list.size));
+  const [own, setOwn] = useState(1);
+  const isNarrow = useNarrowScreen();
+  const place = sizes?.place;
+  const narrow = sizes?.narrow ?? 10;
+  const picked = place ? place.per !== null : list.picked;
+  const size = place ? (place.per ?? (isNarrow ? narrow : (sizes?.wide ?? 25))) : list.size;
+  const asked = place ? place.page + 1 : own;
+  const pageCount = Math.max(1, Math.ceil(rows.length / size));
   const page = Math.min(asked, pageCount);
-  const start = (page - 1) * list.size;
+  const start = (page - 1) * size;
+  const setPage = (p: number) => (place ? place.set({ page: p - 1 }) : setOwn(p));
   return {
     page,
     pageCount,
-    setPage: setAsked,
+    setPage,
     /** The 0-based place of the page's first row in `rows`. */
     start,
-    shown: rows.slice(start, start + list.size),
+    shown: rows.slice(start, start + size),
     /** Whether row `i` of `rows` is on this page, for a list that keeps every row in the page and hides the rest. */
-    on: (i: number) => i >= start && i < start + list.size,
-    perPage: list.size,
+    on: (i: number) => i >= start && i < start + size,
+    perPage: size,
     /** The reader picked the size; false while it's the screen's default. */
-    picked: list.picked,
+    picked,
     /** A phone's default page, for a rule that hides the rest of a server-drawn first page there. */
-    narrow: sizes?.narrow ?? 10,
+    narrow,
     /** For `Pagination`'s `per`: a new size starts from the first page. */
     per: {
-      per: list.size,
+      per: size,
       options: list.options,
       setPer: (n: number) => {
+        if (place) {
+          place.set({ per: n, page: 0 });
+          return;
+        }
         list.setSize(n);
-        setAsked(1);
+        setOwn(1);
       },
     },
     /** `i` counts from the top of the first page, which is also its place in `rows`. */
-    hide: (i: number) => (page === 1 ? list.narrowHidden(i) : undefined),
+    hide: (i: number) => (page !== 1 ? undefined : place ? (picked || i < narrow ? undefined : NARROW_HIDDEN) : list.narrowHidden(i)),
   };
 }
 

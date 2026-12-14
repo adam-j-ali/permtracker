@@ -10,11 +10,33 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 vi.mock("@/hooks/usePublicQuery", () => ({
   usePublicQuery: () => ({ data: undefined, failed: false, previous: undefined, retry: vi.fn() }),
 }));
-vi.mock("@/hooks/useUrlSearchParams", () => ({
-  // 90 days, all inside the page's own window, so the rows come from the `programs` prop.
-  useUrlSearchParams: () => new URLSearchParams("period=90"),
-  useUrlPatch: () => vi.fn(),
-}));
+// The address, held here: the table keeps its page and rows a page there, so a press must change what the next render
+// reads. 90 days, all inside the page's own window, so the rows come from the `programs` prop.
+const address = vi.hoisted(() => ({ text: "period=90", heard: new Set<() => void>() }));
+vi.mock("@/hooks/useUrlSearchParams", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useUrlSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(
+          (on) => {
+            address.heard.add(on);
+            return () => address.heard.delete(on);
+          },
+          () => address.text,
+        ),
+      ),
+    useUrlPatch: () => (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(address.text);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v) next.set(k, v);
+        else next.delete(k);
+      }
+      address.text = next.toString();
+      for (const on of address.heard) on();
+    },
+  };
+});
 
 const { FilingsExplorer } = await import("../FilingsExplorer");
 
@@ -25,7 +47,10 @@ const screenIs = (narrow: boolean) =>
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  address.text = "period=90";
+});
 
 const explorer = () => (
   <FilingsExplorer asOf="2026-11-01" windowFrom="2026-07-01" programs={{ perm: [], pwd: [], lca: [], seasonal: [] } as never} />

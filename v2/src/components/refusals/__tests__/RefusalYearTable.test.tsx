@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { RefusalYearTable } from "../RefusalYearTable";
@@ -26,6 +26,8 @@ const initial = {
 
 const codes = () => screen.getAllByRole("row").slice(1, -1).map((r) => within(r).getByRole("rowheader").textContent?.match(/^[^G]+/)?.[0].trim());
 
+// The table keeps its year, sort and page in the address: each test opens the plain page.
+beforeEach(() => window.history.replaceState(null, "", "/visa-refusals"));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the year table", () => {

@@ -19,7 +19,7 @@ import { DecidedFilters } from "./DecidedFilters";
 import { anyDecidedFilter, type DecidedFilters as DecidedFilterState } from "@/lib/decidedFilter";
 import { coverageFor, daysInRange, type CoverageWindows } from "@/lib/dateCoverage";
 import { observedDaysIn, type ChangeRangeFeed } from "@/lib/changeFeedRange";
-import { decidedFilterParams } from "@/lib/lists/activityList";
+import { decidedFilterParams, decidedFilterPatch, decidedFiltersFrom } from "@/lib/lists/activityList";
 import { listPageUrl, pageSlots } from "@/lib/lists/fetchListSlice";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import
 // line on its own, so a type import wrapped over several lines reads as a
@@ -164,6 +164,14 @@ const CHIPS_SHOWN = 6;
 
 /** The address names the feed's view travels under, beside `day` and `program`. */
 const VIEW_PARAMS = ["q", "from-status", "to-status", "changes-sort", "changes-dir", "decided-sort", "decided-dir"] as const;
+/** Two sets of the panel's filters compared by the parameters they'd send. */
+const sameDecidedFilters = (a: DecidedFilterState, b: DecidedFilterState) =>
+  JSON.stringify(decidedFilterParams(a)) === JSON.stringify(decidedFilterParams(b));
+/** The decided panel's filters in an address, in the names its route reads (`d-state`, `d-wmin`). */
+const decidedFiltersIn = (search: string): DecidedFilterState => {
+  const p = new URLSearchParams(search);
+  return decidedFiltersFrom((name) => p.get(name));
+};
 const CHANGES_DEFAULT: SortState = { key: "employer", dir: 1 };
 const DECIDED_DEFAULT: SortState = { key: "decided", dir: -1 };
 const CHANGE_SORT_KEYS = new Set(CHANGE_COLUMNS_WITH_DAY.map((c) => c.key));
@@ -318,7 +326,15 @@ export function ChangeFeedBrowser({
   const viewSig = VIEW_PARAMS.map((k) => viewParams.get(k) ?? "").join("|");
   const [seenViewSig, setSeenViewSig] = useState<string | null>(null);
   if (viewSig !== seenViewSig) {
+    const opening = seenViewSig === null;
     setSeenViewSig(viewSig);
+    // The decided panel's filters (`d-state=CA&d-wmin=100000`) are taken when the feed opens, and on Back and Forward
+    // below. Not on every change of the address: the panel's own writes come back through it a moment later, and
+    // taking one of those would undo a wage typed since.
+    if (opening) {
+      const filtersAsked = decidedFiltersIn(viewParams.toString());
+      if (!sameDecidedFilters(filtersAsked, decidedFilters)) setDecidedFilters(filtersAsked);
+    }
     // Only what differs from the view on screen is taken: the feed's own writes come back here unchanged.
     let moved = false;
     const qAsked = (viewParams.get("q") ?? "").slice(0, SEARCH_TEXT_MAX).trim();
@@ -343,6 +359,15 @@ export function ChangeFeedBrowser({
     if (decidedAsked.key !== decidedSort.key || decidedAsked.dir !== decidedSort.dir) setDecidedSort(decidedAsked);
     if (moved) setPage(0);
   }
+  useEffect(() => {
+    if (frozen) return;
+    const back = () => {
+      const asked = decidedFiltersIn(window.location.search);
+      setDecidedFilters((now) => (sameDecidedFilters(asked, now) ? now : asked));
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [frozen]);
   const singleDay = date === rangeTo;
   useEffect(() => {
     if (frozen) return;
@@ -355,10 +380,11 @@ export function ChangeFeedBrowser({
         "to-status": toStatus || null,
         ...sortToAddress("changes", sort, CHANGES_DEFAULT),
         ...sortToAddress("decided", decidedSort, DECIDED_DEFAULT),
+        ...decidedFilterPatch(decidedFilters),
       },
       { replace: true },
     );
-  }, [frozen, singleDay, date, initialDay.date, program, settledSearch, fromStatus, toStatus, sort, decidedSort]);
+  }, [frozen, singleDay, date, initialDay.date, program, settledSearch, fromStatus, toStatus, sort, decidedSort, decidedFilters]);
 
   // The decided half: its own page and rows-per-page choice, as its table had them.
   const decidedList = useListSize(DECIDED_PAGE);
