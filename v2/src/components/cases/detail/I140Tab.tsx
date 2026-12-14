@@ -11,7 +11,7 @@ import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { ReportedI140ForCase } from "./ReportedI140ForCase";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
-import { casePriorityDate, needsLaborCertification, petitionFormOf, rfeEntriesOn } from "@/lib/perm";
+import { PRIORITY_DATE_SOURCE_WORDS, casePriorityDate, needsLaborCertification, petitionFormOf, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
@@ -119,7 +119,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
             </div>
             <div className="field-cell">
               <div className="fc-label">Priority date</div>
-              <div className={`fc-val num ${!priority ? "dim" : ""}`} title={priority ? (priority.from === "eta9089" ? "The ETA 9089's filing day" : "The I-140's filing day") : undefined}>
+              <div className={`fc-val num ${!priority ? "dim" : ""}`} title={priority ? PRIORITY_DATE_SOURCE_WORDS[priority.from].replace(/^\w/, (ch) => ch.toUpperCase()) : undefined}>
                 {priority ? fmtISODate(priority.date) : "-"}
               </div>
             </div>

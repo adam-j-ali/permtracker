@@ -401,6 +401,7 @@ export {
   RECRUITMENT_MIN_DAYS,
   SIDE_STAGES,
   casePriorityDate,
+  PRIORITY_DATE_SOURCE_WORDS,
   estimatePriorityDate,
   parseCutoff,
   monthsToReach,

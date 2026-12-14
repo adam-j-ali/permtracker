@@ -185,6 +185,7 @@ export interface ExportedCase {
   i140Category?: "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3";
   i140PremiumProcessing?: boolean;
   i140ServiceCenter?: string;
+  retainedPriorityDate?: string;
 
   // A family-based case (v4): its basis, category and I-130 (convex/lib/perm/greenCard.ts)
   caseBasis?: CaseBasis;
@@ -353,6 +354,7 @@ export interface FullCaseData {
   i140Category?: "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3";
   i140PremiumProcessing?: boolean;
   i140ServiceCenter?: string;
+  retainedPriorityDate?: string;
   caseBasis?: CaseBasis;
   familyCategory?: FamilyCategory;
   i130FilingDate?: string;
@@ -520,6 +522,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     i140Category: caseData.i140Category,
     i140PremiumProcessing: caseData.i140PremiumProcessing,
     i140ServiceCenter: caseData.i140ServiceCenter,
+    retainedPriorityDate: caseData.retainedPriorityDate,
 
     // A family-based case (v4)
     caseBasis: caseData.caseBasis,

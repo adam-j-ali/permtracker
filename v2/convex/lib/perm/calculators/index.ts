@@ -182,6 +182,7 @@ export {
 } from './greenCardPlan';
 export {
   casePriorityDate,
+  PRIORITY_DATE_SOURCE_WORDS,
   estimatePriorityDate,
   parseCutoff,
   monthsToReach,

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { FormField } from "@/components/forms/FormField";
+import { easternDay } from "@/lib/time";
 import { DateInput } from "@/components/forms/DateInput";
 import { FilingWindowIndicator, type FilingWindowData } from "@/components/forms/FilingWindowIndicator";
 import { ProcessingTimeEstimate } from "@/components/forms/ProcessingTimeEstimate";
@@ -389,6 +390,26 @@ export function I140Section(props: I140SectionProps) {
               error={!!errors?.i140DenialDate}
               validationState={validationStates?.i140DenialDate}
               disabled={denialDisabled?.disabled}
+            />
+          </FormField>
+
+          {/* A priority date kept from an earlier approved I-140 (8 CFR 204.5(e)): the case's own when it's earlier. */}
+          <FormField
+            label="Priority date kept from an earlier I-140 (optional)"
+            name="retainedPriorityDate"
+            error={errors?.retainedPriorityDate}
+            hint="Only if an earlier EB-1, EB-2 or EB-3 I-140 for this person was approved. When its date is earlier, it's this case's priority date."
+            validationState={validationStates?.retainedPriorityDate}
+          >
+            <DateInput
+              id="retainedPriorityDate"
+              name="retainedPriorityDate"
+              value={values.retainedPriorityDate || ""}
+              onChange={handleDateChange("retainedPriorityDate")}
+              onBlur={handleDateBlur("retainedPriorityDate")}
+              maxDate={easternDay()}
+              error={!!errors?.retainedPriorityDate}
+              validationState={validationStates?.retainedPriorityDate}
             />
           </FormField>
 

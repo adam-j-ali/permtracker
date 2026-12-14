@@ -203,7 +203,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // preference rows (F1 to F4) wait in the family charts; an immediate relative (IR) never waits in line.
   const familyCategory = typeof c.familyCategory === "string" ? c.familyCategory : null;
   if (!asylum && (road !== "family" || (familyCategory !== null && familyCategory !== "IR"))) {
-    steps.push({ key: "line", title: "Green card line", numbers: [], dates: [] });
+    // An employment case may keep the priority date of an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)):
+    // its line is counted from that day when it's earlier (casePriorityDate).
+    const kept = road === "family" ? [] : [one("retainedPriorityDate", "date", "Priority date kept from an earlier I-140")];
+    steps.push({ key: "line", title: "Green card line", numbers: [], dates: kept });
   }
   if (showAdjustment) {
     steps.push({

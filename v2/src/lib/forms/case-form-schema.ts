@@ -300,6 +300,7 @@ export const caseFormSchema = z
     i140Category: z.enum(I140_CATEGORIES).optional(),
     i140ServiceCenter: z.string().max(100, 'Service center must be 100 characters or less').optional(),
     i140PremiumProcessing: z.boolean().optional(),
+    retainedPriorityDate: optionalIsoDateSchema,
 
     // The basis, chosen once (absent is employment-based), and a family case's I-130 (convex/lib/perm/greenCard.ts)
     caseBasis: z.enum(CASE_BASES).optional(),
@@ -698,6 +699,7 @@ export const FIELD_LABELS: Record<string, string> = {
   i140FilingDate: 'I-140 Filing Date',
   i140ReceiptDate: 'I-140 Receipt Date',
   i140ApprovalDate: 'I-140 Approval Date',
+  retainedPriorityDate: 'Priority date kept from an earlier I-140',
   i140DenialDate: 'I-140 Denial Date',
 
   // An H-1B or H-2 case

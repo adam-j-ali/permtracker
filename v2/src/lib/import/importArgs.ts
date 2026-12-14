@@ -76,6 +76,7 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     i140Category: pick("i140Category"),
     i140PremiumProcessing: pick("i140PremiumProcessing"),
     i140ServiceCenter: pick("i140ServiceCenter"),
+    retainedPriorityDate: pick("retainedPriorityDate"),
     // A family-based case (export v4)
     caseBasis: pick("caseBasis"),
     familyCategory: pick("familyCategory"),

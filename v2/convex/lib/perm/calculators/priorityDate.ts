@@ -298,6 +298,14 @@ export function paceByLine<C extends PaceBasis>(cells: readonly C[], keyOf: (cel
  * need none. A family-based case's is the I-130's filing day, by 8 CFR 204.1(b) (read from eCFR, Nov 29 2026): "The
  * filing date of a petition is the date it is properly filed and received by USCIS. That date will constitute the
  * priority date." Null until that day is on the case.
+ *
+ * A priority date kept from an earlier approved I-140 (`retainedPriorityDate`), by 8 CFR 204.5(e)(1) (eCFR, read Dec 14
+ * 2026): "A petition approved on behalf of an alien under sections 203(b)(1), (2), or (3) of the Act accords the alien
+ * the priority date of the approved petition for any subsequently filed petition for any classification under section
+ * 203(b)(1), (2), or (3) of the Act for which the alien may qualify. In the event that the alien is the beneficiary of
+ * multiple approved petitions [...] the alien shall be entitled to the earliest priority date." So it counts for EB-1,
+ * EB-2 and EB-3 only, and only when it's earlier than the case's own. Whether a revocation for cause took it away
+ * (204.5(e)(2)) is a finding the person makes by entering it, never arithmetic.
  */
 export function casePriorityDate(c: {
   caseBasis?: CaseBasis | null;
@@ -306,8 +314,41 @@ export function casePriorityDate(c: {
   i140Category?: string | null;
   eta9089FilingDate?: string | null;
   i140FilingDate?: string | null;
-}): { date: string; from: "eta9089" | "i140" | "i130" } | null {
+  retainedPriorityDate?: string | null;
+}): { date: string; from: PriorityDateSource } | null {
   if (isFamilyBased(c)) return c.i130FilingDate ? { date: c.i130FilingDate, from: "i130" } : null;
+  const own = ownPriorityDate(c);
+  const kept = c.retainedPriorityDate && ISO_DAY.test(c.retainedPriorityDate) && keepsPriorityDate(c) ? c.retainedPriorityDate : null;
+  if (kept && (!own || kept < own.date)) return { date: kept, from: "retained" };
+  return own;
+}
+
+/** Where a case's priority date comes from: its ETA 9089, its I-140, its I-130, or an earlier approved I-140 it keeps. */
+export type PriorityDateSource = "eta9089" | "i140" | "i130" | "retained";
+
+/** Where the date comes from, in words that follow "Priority date <day>, ". */
+export const PRIORITY_DATE_SOURCE_WORDS: Record<PriorityDateSource, string> = {
+  eta9089: "the ETA 9089's filing day",
+  i140: "the I-140's filing day",
+  i130: "the I-130's filing day",
+  retained: "kept from an earlier approved I-140",
+};
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 8 CFR 204.5(e)(1): only the EB-1, EB-2 and EB-3 classifications (INA 203(b)(1) to (3)) keep an earlier date. */
+function keepsPriorityDate(c: { ebCategory?: EbCategory | null; i140Category?: string | null }): boolean {
+  if (c.ebCategory) return c.ebCategory !== "EB-4" && c.ebCategory !== "EB-5";
+  return c.i140Category !== "EB-4" && c.i140Category !== "EB-5";
+}
+
+function ownPriorityDate(c: {
+  caseBasis?: CaseBasis | null;
+  ebCategory?: EbCategory | null;
+  i140Category?: string | null;
+  eta9089FilingDate?: string | null;
+  i140FilingDate?: string | null;
+}): { date: string; from: PriorityDateSource } | null {
   const noLaborCertification = c.ebCategory
     ? !needsLaborCertification(c)
     : c.i140Category === "EB-1" || c.i140Category === "EB-2-NIW";

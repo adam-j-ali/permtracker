@@ -70,3 +70,25 @@ describe("a case's priority date by its preference category", () => {
     }
   });
 });
+
+// 8 CFR 204.5(e)(1) (eCFR, read Dec 14 2026): an approved EB-1, EB-2 or EB-3 petition gives its priority date to any
+// later petition in those three classifications, and the earliest of several wins.
+describe("casePriorityDate: a priority date kept from an earlier approved I-140", () => {
+  it("is the case's date when it's earlier than the new filing's", () => {
+    expect(casePriorityDate({ caseBasis: "employment", ebCategory: "EB-3-professional", eta9089FilingDate: "2025-06-02", retainedPriorityDate: "2019-04-11" })).toEqual({ date: "2019-04-11", from: "retained" });
+  });
+
+  it("gives way to the new filing's date when that one is earlier", () => {
+    expect(casePriorityDate({ caseBasis: "employment", ebCategory: "EB-2", eta9089FilingDate: "2018-01-05", retainedPriorityDate: "2019-04-11" })).toEqual({ date: "2018-01-05", from: "eta9089" });
+  });
+
+  it("stands alone before the new petition's own date is on the case", () => {
+    expect(casePriorityDate({ caseBasis: "employment", ebCategory: "EB-2-NIW", retainedPriorityDate: "2020-09-30" })).toEqual({ date: "2020-09-30", from: "retained" });
+  });
+
+  it("never carries into EB-4, EB-5 or a family case, and ignores a day that isn't a date", () => {
+    expect(casePriorityDate({ caseBasis: "employment", ebCategory: "EB-5", i140FilingDate: "2025-01-02", retainedPriorityDate: "2019-04-11" })).toEqual({ date: "2025-01-02", from: "i140" });
+    expect(casePriorityDate({ caseBasis: "family", i130FilingDate: "2024-03-01", retainedPriorityDate: "2019-04-11" })).toEqual({ date: "2024-03-01", from: "i130" });
+    expect(casePriorityDate({ caseBasis: "employment", ebCategory: "EB-2", eta9089FilingDate: "2025-06-02", retainedPriorityDate: "2019-4-11" })).toEqual({ date: "2025-06-02", from: "eta9089" });
+  });
+});

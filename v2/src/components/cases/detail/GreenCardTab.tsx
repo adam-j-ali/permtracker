@@ -29,6 +29,7 @@ import {
   GREEN_CARD_PATH_LABELS,
   bulletinLineOf,
   casePriorityDate,
+  PRIORITY_DATE_SOURCE_WORDS,
   chargeabilityOf,
   estimatePriorityDate,
   greenCardPathOf,
@@ -101,11 +102,6 @@ const I130_ROWS: readonly Row[] = [
 ];
 
 /** Where a priority date comes from, in the words the line card uses. */
-const PRIORITY_FROM: Record<"eta9089" | "i140" | "i130", string> = {
-  eta9089: "the ETA 9089's",
-  i140: "the I-140's",
-  i130: "the I-130's",
-};
 
 /** "Work permit approved", not "Work permit (I-765) approved": the subhead already names the form. */
 const SHORT_LABELS: Partial<Record<GreenCardDateField, string>> = {
@@ -214,7 +210,7 @@ export function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
             <p className="text-soft">
               {keepWhole(
                 priority
-                  ? `Priority date ${fmtISODate(priority.date)}, ${PRIORITY_FROM[priority.from]} filing day.`
+                  ? `Priority date ${fmtISODate(priority.date)}, ${PRIORITY_DATE_SOURCE_WORDS[priority.from]}.`
                   : set === "family"
                     ? "The priority date is the I-130's filing day. Add it to read the line."
                     : needsLaborCertification(caseData)

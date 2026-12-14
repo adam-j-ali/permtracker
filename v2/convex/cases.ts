@@ -268,6 +268,7 @@ const AC21_SOURCE_FIELDS = [
   "eta9089FilingDate",
   "i140FilingDate",
   "i140ApprovalDate",
+  "retainedPriorityDate",
 ] as const;
 const ac21SourceValidator = schema.tables.cases.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });
 
@@ -408,6 +409,7 @@ const caseUpdateArgs = {
   i140ApprovalDate: clearableText,
   i140DenialDate: clearableText,
   i140ServiceCenter: clearableText,
+  retainedPriorityDate: clearableText,
   i140Category: v.optional(v.union(...caseTable.fields.i140Category.members, v.null())),
   jobDescription: clearableText,
   jobDescriptionPositionTitle: clearableText,
@@ -732,6 +734,7 @@ export async function insertCaseByCreateRules(
     i140DenialDate: args.i140DenialDate,
     i140Category: plan.i140Category,
     i140PremiumProcessing: args.i140PremiumProcessing,
+    retainedPriorityDate: args.retainedPriorityDate,
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
     ...greenCardFieldsForCreate(args),
@@ -982,6 +985,7 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     // I-140 dates
     i140FilingDate: resolve(args.i140FilingDate, caseDoc.i140FilingDate),
     i140ApprovalDate: resolve(args.i140ApprovalDate, caseDoc.i140ApprovalDate),
+    retainedPriorityDate: resolve(args.retainedPriorityDate, caseDoc.retainedPriorityDate),
     i140DenialDate: resolve(args.i140DenialDate, caseDoc.i140DenialDate),
     // RFI/RFE entries
     rfiEntries: args.rfiEntries ?? caseDoc.rfiEntries,
@@ -2518,6 +2522,7 @@ export const importCases = mutation({
             "eta9089BalcaRequestDate",
             "i140Category",
             "i140PremiumProcessing",
+            "retainedPriorityDate",
             "i140ServiceCenter",
             "progressStatusOverride",
             "tags",
@@ -2915,6 +2920,7 @@ export const importCases = mutation({
         i140Category: caseData.i140Category,
         i140PremiumProcessing: caseData.i140PremiumProcessing,
         i140ServiceCenter: caseData.i140ServiceCenter,
+        retainedPriorityDate: caseData.retainedPriorityDate,
         // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
         ...greenCardFieldsForCreate(caseData),
         ...pickWorkVisaFields(caseData),

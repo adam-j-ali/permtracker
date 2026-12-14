@@ -526,6 +526,9 @@ export default defineSchema({
     i140DenialDate: v.optional(v.string()),
     i140Category: v.optional(v.union(...I140_CATEGORIES.map((s) => v.literal(s)))),
     i140PremiumProcessing: v.optional(v.boolean()),
+    // A priority date kept from an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)(1)): the case's own when
+    // it's earlier (convex/lib/perm/calculators/priorityDate.ts casePriorityDate). YYYY-MM-DD.
+    retainedPriorityDate: v.optional(v.string()),
     i140ServiceCenter: v.optional(v.string()),
 
     // What the green card rests on (convex/lib/perm/greenCard.ts). Absent is employment-based, as every case was
