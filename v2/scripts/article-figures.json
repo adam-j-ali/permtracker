@@ -24,8 +24,11 @@
    "url": "/glossary",
    "scroll": "text:Where each term comes up"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The stages from a prevailing wage request to a green card, each with the terms that come up at it"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The six numbered stages from a prevailing wage request to a green card, each with who acts and the terms that come up at it",
+  "trim": {
+   "bottom": 122
+  }
  },
  "blog/what-an-employers-perm-record-shows/firms": {
   "capture": {
@@ -136,8 +139,11 @@
   "capture": {
    "url": "/perm-employers/under-review"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Employers with PERM cases on hold, at RFI or under appeal, led by DOL's newest employer-wide move on October 9, 2026"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "Employers under review: a box to check one employer, then DOL's newest employer-wide move, 20 cases at The Kroger Company put on hold on December 10, 2026",
+  "trim": {
+   "bottom": 129
+  }
  },
  "blog/why-perm-cases-are-denied/wage-bands": {
   "capture": {
@@ -152,8 +158,8 @@
    "url": "/perm-employers/microsoft-corporation",
    "clip": "h:Year by year since 2008"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Microsoft Corporation's PERM decisions by fiscal year since FY2008: certified, denied and withdrawn"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "PERM decisions at Microsoft Corporation by fiscal year since FY2008, as stacked bars of certified, denied and withdrawn"
  },
  "blog/what-an-employers-perm-record-shows/compare": {
   "capture": {
@@ -176,8 +182,8 @@
    "url": "/perm-employers/microsoft-corporation",
    "clip": "h:Its newest filings"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Microsoft's newest PERM filings from DOL's case-status service, each with its case number, job and status"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The newest PERM filings at Microsoft from DOL's case-status service, a table of case number, job, filing date and status"
  },
  "guides/the-data-pages-and-what-each-answers/sponsor-finder": {
   "capture": {
@@ -372,8 +378,11 @@
   "capture": {
    "url": "/perm-queue/2025-12"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The page for PERM cases filed December 2025: 67% decided, with the cases still in DOL's line and those outside it"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The page for PERM cases filed December 2025: the share decided, a bar split by outcome, the cases still waiting, the month DOL is working and the day's decisions",
+  "trim": {
+   "bottom": 169
+  }
  },
  "guides/how-the-perm-queue-works/letters": {
   "capture": {
@@ -411,34 +420,31 @@
   "capture": {
    "url": "/perm-rfi-audit/rfi-issued"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The RFI issued page: 664 cases at the stage, a typical wait so far of 327 days, and the filing months they come from",
-  "trim": {
-   "bottom": 52
-  }
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The PERM RFI issued page: the cases at the stage today, how long the typical one has waited, how many have left it since August 30, and a searchable list of the cases, longest wait first"
  },
  "blog/common-perm-audit-triggers/stage-ages": {
   "capture": {
    "url": "/perm-rfi-audit",
    "clip": "h:When each stage happens"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "How old cases are at each review stage, from analyst review to BALCA appeals, as bars of days since filing"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "How old cases are at each review stage, from analyst review to BALCA appeals, as bars of days since filing in the status colours"
  },
  "blog/how-perm-wage-data-is-published/occupation": {
   "capture": {
    "url": "/perm-wages/software-developers"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The Software Developers page: a $139,128 median offered wage across 76,524 PERM filings, with the job's place in the field"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The Software Developers page: its median offered wage, PERM filings and approval rate in three boxes, its biggest sponsor and busiest state, and the job's place in the field"
  },
  "guides/how-dol-sets-a-prevailing-wage/levels": {
   "capture": {
    "url": "/perm-wages/software-developers",
    "clip": "h:DOL's levels for this job"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "DOL's four wage levels for software developers in San Jose, year by year from 2022-23 to 2026-27"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "DOL's four wage levels for software developers in Seattle-Tacoma-Bellevue, year by year from 2023-24 to 2026-27, with the earlier years folded"
  },
  "blog/what-law-firm-volume-tells-you/form-factors": {
   "capture": {
@@ -486,8 +492,8 @@
    "clip": "h:The wall, by filing month",
    "maxHeight": 1000
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Cases still waiting by filing month, each month split across the three queues, with DOL's December 2025 position marked"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "Cases still waiting by filing month on one scale, each bar coloured by where its cases stand, with the month DOL is working marked and a slider to see the queue on an earlier day"
  },
  "guides/waiting-on-your-green-card/awaiting-visa": {
   "capture": {
