@@ -6,6 +6,7 @@
     python3 scripts/ingest_uscis_sample.py load <dir> --figures-only  # the figures now, the cases table at night
     python3 scripts/ingest_uscis_sample.py typed <dir>           # typed-cases.csv, the typed numbers in minutes
     python3 scripts/ingest_uscis_sample.py history <dir>         # sample-history.csv and the step times (plan N27 E)
+    python3 scripts/ingest_uscis_sample.py history <dir> --dry-run  # what comes next after each status, counted per form
 
 The sample is a spread of USCIS receipt numbers checked on USCIS's public Case Status page. Its files are prepared off
 this server and copied into <dir>:
@@ -960,10 +961,37 @@ def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: flo
         time.sleep(HISTORY_PAUSE_S if pause_s is None else pause_s)
 
 
+def dry_run_history(folder: str) -> int:
+    """What comes next after each status, worked out from the folder's sample-history.csv (or the last loaded copy) and
+    printed as counts per form; nothing is written."""
+    import lib_next_statuses
+    from lib_step_times import history_from_rows
+
+    path = os.path.join(folder, "sample-history.csv")
+    path = path if os.path.exists(path) else os.path.join(folder, LOADED, "sample-history.csv")
+    if not os.path.exists(path):
+        print("no sample-history.csv yet; nothing to count")
+        return 0
+    newest = {"day": ""}
+
+    def rows():
+        for _, row in iter_history(path):
+            newest["day"] = max(newest["day"], row[6])
+            yield row
+
+    nexts = lib_next_statuses.NextStatuses()
+    for h in history_from_rows(rows()):
+        nexts.add(h)
+    for line in lib_next_statuses.summary_lines(nexts.figures(newest["day"])):
+        print(line)
+    return 0
+
+
 def load_history(folder: str, budget_s: float | None = None) -> int:
     """Load sample-history.csv: what differs from the table into uscis_sample_history (the guard above: a stopped load
     resumes), then the step times worked out from every history (scripts/lib_step_times.py) into perm_docs
-    'uscis_sample_steps'. The whole file is checked
+    'uscis_sample_steps', and what usually comes next after each status (scripts/lib_next_statuses.py) into
+    'uscis_sample_next', both from the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
@@ -971,6 +999,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     import filecmp
 
     from lib_db import Database, read_doc, record_run, write_doc
+    import lib_next_statuses
     import lib_step_times
 
     started = time.time()
@@ -996,8 +1025,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
                 saved = json.loads(open(figures_path).read())
             except ValueError:
                 saved = None
-        if saved and saved.get("signature") == signature:
-            figs, count, as_of = saved["figs"], int(saved["count"]), str(saved["as_of"])
+        # A saved file from before the next statuses were counted is read again rather than taken without them.
+        if saved and saved.get("signature") == signature and "next" in saved:
+            figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -1008,19 +1038,23 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
                         seen["as_of"] = row[6]
                     yield row
 
-            figs = lib_step_times.step_figures(lib_step_times.history_from_rows(counted()),
+            nexts = lib_next_statuses.NextStatuses()
+            figs = lib_step_times.step_figures(nexts.watch(lib_step_times.history_from_rows(counted())),
                                                as_of=lambda: seen["as_of"], since=HISTORY_FROM)
             count, as_of = seen["count"], seen["as_of"]
+            nxt = nexts.figures(as_of)
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
             raise SampleError(f"{count:,} history rows against the last load's {last.get('rows'):,}: a shrink past 5%")
         if ANY_RECEIPT.search(json.dumps(figs)):
             raise SampleError("the step figures hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(nxt)):
+            raise SampleError("the next statuses hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
-                json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs}, f)
+                json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -1053,6 +1087,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         print(note)
         return 0
     write_doc(db, "uscis_sample_steps", figs)
+    write_doc(db, "uscis_sample_next", nxt)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     shutil.copyfile(path, prev_path + ".tmp")
@@ -1066,7 +1101,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     if os.path.exists(figures_path):
         os.remove(figures_path)
     note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, "
-            f"{counts.get('delete', 0):,} deleted, {len(figs['figures'])} step figures")
+            f"{counts.get('delete', 0):,} deleted, {len(figs['figures'])} step figures, "
+            f"{len(nxt['entries'])} statuses with what comes next")
     # The history brings each notice's own date: the last weeks' decisions take USCIS's day (small keyed writes).
     from lib_days import today_et
 
@@ -1108,6 +1144,8 @@ def main() -> int:
     h.add_argument("folder")
     h.add_argument("--budget-min", type=float, default=None,
                    help="stop the writes cleanly after this many minutes from the start (the caller's limit, less a margin)")
+    h.add_argument("--dry-run", action="store_true",
+                   help="count what comes next after each status, per form, from the file; write nothing")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
     r.add_argument("folder", help="the sample's folder (its loaded/sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
@@ -1125,6 +1163,8 @@ def main() -> int:
         return 0
     if args.cmd == "typed":
         return load_typed(args.folder)
+    if args.cmd == "history" and args.dry_run:
+        return dry_run_history(args.folder)
     if args.cmd == "history":
         return load_history(args.folder, None if args.budget_min is None else args.budget_min * 60)
     try:

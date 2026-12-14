@@ -452,6 +452,9 @@ def test_history_load():
             doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") or "{}")
             check(doc.get("as_of") == "2026-12-23" and doc.get("since") == m.HISTORY_FROM and isinstance(doc.get("figures"), list),
                   f"the step times say their day and since when: {str(doc)[:120]}")
+            nxt = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_next'") or "{}")
+            check(nxt.get("as_of") == "2026-12-23" and isinstance(nxt.get("entries"), list),
+                  f"what comes next after each status is written from the same read: {str(nxt)[:120]}")
             with open(path, "w") as f:
                 f.write(HHEAD + rows.replace("2026-12-23,National", "2026-12-30,National").replace(
                     "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,\n", ""))
