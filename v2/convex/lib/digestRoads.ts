@@ -5,6 +5,7 @@
  * Protected Status road is its own, "Your TPS", with its country's re-registration window or end when there's one to
  * act on (convex/lib/tps.ts). Pure, so the cron and its test share it.
  */
+import { DESIGNATIONS } from "./tpsDesignations";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
 import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
@@ -48,6 +49,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   updated: ReadonlySet<string>,
   today: string,
   posted: UscisPosted | null = null,
+  news: readonly WeekNotice[] = [],
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
@@ -66,7 +68,11 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
     const number = (c as { caseNumber?: unknown }).caseNumber;
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
-    const notes = [...(tps(c) ? tpsWeekLines(c, today, (d) => formatWeekdayDay(d) ?? d) : []), ...(ask ? [ask] : [])];
+    const notes = [
+      ...(tps(c) ? tpsWeekLines(c, today, (d) => formatWeekdayDay(d) ?? d) : []),
+      ...(ask ? [ask] : []),
+      ...roadNewsLines(c as unknown as Record<string, unknown>, news),
+    ];
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
       // The name the person gave the case wins; two roads with one generated name are told apart by the case's own.
@@ -99,6 +105,42 @@ export function inquiryNowLine(c: Record<string, unknown>, posted: UscisPosted |
     if (s && canAskNow(s)) return `${inquirySentence(s, "your")} ${INQUIRY_HOW}`;
   }
   return null;
+}
+
+/** A notice the policy feed published this week (policy_notices), as the Monday email reads it. */
+export interface WeekNotice {
+  title: string;
+  type: string;
+  date: string;
+  url: string;
+}
+
+const NEWS_LINES_MAX = 2;
+
+/**
+ * The week's notices that bear on a road, by what the road is: a TPS road's own country, a road still at the wage
+ * request or PERM (labor certification and prevailing wage rules), one finishing at a consulate (immigrant visa
+ * processing), an asylum road. At most two, newest first; nothing matched, nothing said.
+ */
+export function roadNewsLines(c: Record<string, unknown>, news: readonly WeekNotice[]): string[] {
+  if (news.length === 0) return [];
+  const step = nowStepLabel(c as never) ?? "";
+  const tests: ((title: string) => boolean)[] = [];
+  if (c.caseBasis === "tps") {
+    const country = DESIGNATIONS.find((d) => d.country === c.tpsCountry)?.name.split(" (")[0]?.toLowerCase();
+    if (country) tests.push((t) => /temporary protected status/i.test(t) && t.toLowerCase().includes(country));
+  } else if (c.caseBasis === "asylum") {
+    tests.push((t) => /\basylum\b/i.test(t));
+  } else {
+    if (/wage request|PERM|recruitment/i.test(step)) tests.push((t) => /labor certification|prevailing wage|\bPERM\b/i.test(t));
+    if (/consul|visa interview|National Visa Center/i.test(step) || c.greenCardPath === "consular") tests.push((t) => /immigrant visa/i.test(t));
+  }
+  if (tests.length === 0) return [];
+  return news
+    .filter((n) => tests.some((t) => t(n.title)))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, NEWS_LINES_MAX)
+    .map((n) => `New this week: ${n.title} (${n.type}, ${formatWeekdayDay(n.date) ?? n.date}). ${n.url}`);
 }
 
 /** Where to ask, after the reminder. */

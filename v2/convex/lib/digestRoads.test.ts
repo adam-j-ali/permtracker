@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { UPDATED_LINE, digestRoadRowsOf, digestRoadsOf, employerWeekLines, inquiryNowLine, roadMovesThisWeek } from "./digestRoads";
+import { UPDATED_LINE, digestRoadRowsOf, digestRoadsOf, employerWeekLines, inquiryNowLine, roadMovesThisWeek, roadNewsLines } from "./digestRoads";
 import type { EmployerMove } from "../../src/lib/employerStages";
 
 /**
@@ -162,5 +162,28 @@ describe("inquiryNowLine: the Monday email's ask-now note", () => {
     expect(inquiryNowLine({ ...waiting, i485ReceiptDate: "2026-06-01" }, posting, "2026-12-14")).toBeNull();
     expect(inquiryNowLine({ ...waiting, i485ApprovalDate: "2026-12-01" }, posting, "2026-12-14")).toBeNull();
     expect(inquiryNowLine(waiting, null, "2026-12-14")).toBeNull();
+  });
+});
+
+describe("roadNewsLines: the week's notices that bear on a road", () => {
+  const news = [
+    { title: "Extension of the Designation of El Salvador for Temporary Protected Status", type: "Notice", date: "2026-12-10", url: "https://www.federalregister.gov/d/1" },
+    { title: "Termination of the Designation of Lebanon for Temporary Protected Status", type: "Notice", date: "2026-12-11", url: "https://www.federalregister.gov/d/2" },
+    { title: "Prevailing Wage Levels for the Temporary and Permanent Employment of Certain Foreign Workers", type: "Rule", date: "2026-12-09", url: "https://www.federalregister.gov/d/3" },
+  ];
+
+  it("gives a TPS road only its own country's notice", () => {
+    const lines = roadNewsLines({ caseBasis: "tps", tpsCountry: "SV" }, news);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("El Salvador");
+  });
+
+  it("gives a road at the wage request the prevailing wage rule, and nothing to one past PERM", () => {
+    expect(roadNewsLines({ caseBasis: "employment", pwdFilingDate: "2026-10-01" }, news)[0]).toContain("Prevailing Wage");
+    expect(roadNewsLines({ caseBasis: "employment", i485FilingDate: "2026-01-01" }, news)).toEqual([]);
+  });
+
+  it("says nothing without news", () => {
+    expect(roadNewsLines({ caseBasis: "tps", tpsCountry: "SV" }, [])).toEqual([]);
   });
 });

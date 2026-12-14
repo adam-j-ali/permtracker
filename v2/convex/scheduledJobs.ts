@@ -55,7 +55,7 @@ import {
   type RawDeadlineData,
   type RawCaseUpdateData,
 } from "./lib/digestHelpers";
-import { digestRoadRowsOf, employerWeekLines, type DigestRoadRow } from "./lib/digestRoads";
+import { digestRoadRowsOf, employerWeekLines, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
 import { parseUscisPosted, type UscisPosted } from "../src/lib/uscisPosted";
@@ -471,6 +471,20 @@ async function readEmployerMovesBySlug(): Promise<Map<string, EmployerMove[]>> {
   return bySlug;
 }
 
+/** The policy feed's notices from the last 7 days, newest first (at most 60: a week's feed is a few dozen). */
+async function readWeekNotices(): Promise<WeekNotice[]> {
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+  const got = await rows(
+    "SELECT title, type, publication_date, html_url FROM policy_notices WHERE publication_date >= ? ORDER BY publication_date DESC LIMIT 60",
+    [since],
+  );
+  return got.flatMap((r) =>
+    typeof r.title === "string" && typeof r.html_url === "string" && typeof r.publication_date === "string"
+      ? [{ title: r.title.slice(0, 300), type: typeof r.type === "string" ? r.type : "Notice", date: r.publication_date.slice(0, 10), url: r.html_url }]
+      : [],
+  );
+}
+
 /** The forms the inquiry rule asks about (src/lib/caseInquiry.ts inquiryAsks). */
 const INQUIRY_FORMS = new Set(["I-130", "I-131", "I-140", "I-360", "I-485", "I-526", "I-526E", "I-589", "I-765"]);
 
@@ -547,6 +561,11 @@ export const sendWeeklyDigest = internalAction({
       log.warn("Weekly digest: USCIS's posting unreadable, sent without the ask-now notes", { error: error instanceof Error ? error.message : String(error) });
       return null;
     });
+    // The week's notices from the policy feed, matched to each road by what it is (roadNewsLines).
+    const news = await readWeekNotices().catch((error: unknown) => {
+      log.warn("Weekly digest: policy notices unreadable, sent without the road news", { error: error instanceof Error ? error.message : String(error) });
+      return [];
+    });
 
     for (const { userId, email, userName, profile } of users) {
       let step = "initializing";
@@ -613,6 +632,7 @@ export const sendWeeklyDigest = internalAction({
             today,
             updatedCaseIds: rawCaseUpdates.map((u) => u.caseId),
             ...(posting ? { posting } : {}),
+            ...(news.length > 0 ? { news } : {}),
           });
           if (roadRows.length > 0) {
             // Each road's employer, by its DOL case number (the number itself never goes into the email).
@@ -779,15 +799,16 @@ export const getDigestRoadsForUser = internalQuery({
     today: v.string(),
     updatedCaseIds: v.array(v.id("cases")),
     posting: v.optional(inquiryPostingValidator),
+    news: v.optional(v.array(v.object({ title: v.string(), type: v.string(), date: v.string(), url: v.string() }))),
   },
-  handler: async (ctx, { userId, today, updatedCaseIds, posting }): Promise<DigestRoadRow[]> => {
+  handler: async (ctx, { userId, today, updatedCaseIds, posting, news }): Promise<DigestRoadRow[]> => {
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
       .take(DIGEST_ROAD_CASES_CAP);
     // The compact posting holds every field the inquiry rule reads (cutoffsFrom: published and each row's form,
     // subtype, office, label and request date).
-    return digestRoadRowsOf(cases, new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null);
+    return digestRoadRowsOf(cases, new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? []);
   },
 });
 
