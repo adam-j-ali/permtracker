@@ -226,6 +226,12 @@ const CARD_NOTE = {
   cp: "When the visa is issued; the card follows by mail once you enter the US",
 } as const;
 
+/** The card step's note, with people's reported days from the I-485's approval to the card when there are enough. */
+function cardNote(route: "aos" | "cp", figures: StepFiguresPayload | null): string {
+  const mail = route === "aos" ? figures?.cardMail : null;
+  return mail && mail.median !== null ? `${CARD_NOTE.aos}, a median of ${mail.median} days after approval for the people who shared their dates` : CARD_NOTE[route];
+}
+
 const NO_CATEGORY = "Add your preference category to the case to date this step.";
 const OTHER_CATEGORY = "No estimate for this category here yet.";
 const NO_COUNTRY = "Add your country of birth to the case to date this step.";
@@ -365,7 +371,7 @@ export function homeForecast(input: ForecastInput): Forecast {
         return { label: s.name, window: monthWindow(pendingI485.from, pendingI485.to), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
-      const note = d.window && s.id === "card" ? CARD_NOTE[run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos"] : d.note;
+      const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
       return { label: s.name, window: asWindow(d), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 

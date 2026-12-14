@@ -18,6 +18,7 @@ import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { StepEstimatesCard } from "./StepEstimatesCard";
+import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { TpsDesignationNote } from "./TpsDesignationNote";
@@ -1273,6 +1274,8 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if ((OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(step.key) && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={step.key as CaseRoadStepId} className="mt-3" />;
   }
+  // An approved I-485 waiting for its card (never a consulate's visa): how long the card took for the people who shared dates.
+  if (step.key === "card" && step.state === "now" && caseData && caseData.i485ApprovalDate) return <CardMailNote caseData={caseData} className="mt-3" />;
   // A green card road's pending I-140: when it's likely decided, by the one rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step="i140" className="mt-3" />;

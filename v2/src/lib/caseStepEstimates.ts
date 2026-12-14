@@ -114,6 +114,8 @@ export interface StepFiguresPayload {
   i140?: I140Lanes | null;
   /** People's reported days from answering a request for evidence to approval, either form (the "rfe-decision" side figure). */
   rfeDecision?: ReportedStep | null;
+  /** People's reported days from the I-485's approval to the card in the mail (the "gc-card" step). */
+  cardMail?: ReportedStep | null;
   /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
   tps?: TpsStepFigures | null;
   /** A DACA road's posted times; null when USCIS's posting couldn't be read or isn't current. */

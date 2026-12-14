@@ -175,6 +175,12 @@ function community(step: GreenCardStep, summary: ReportedSummary | null): StepFi
 }
 
 /** One of people's reported side figures (an RFE's answer to approval), in the figures' shape; null when absent. */
+/** One of the main reported steps, null without a median (too few people). */
+function mainStep(summary: ReportedSummary | null, id: string): ReportedStep | null {
+  const s = summary?.steps.find((x) => x.id === id);
+  return s && s.median !== null ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+}
+
 function sideStep(summary: ReportedSummary | null, id: string): ReportedStep | null {
   const s = summary?.side?.find((x) => x.id === id);
   return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
@@ -222,6 +228,7 @@ export function buildStepFigures(input: {
     steps: { i485: set("i485"), ead: set("ead"), ap: set("ap"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none, o1: none, opt: none },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
+    cardMail: mainStep(input.summary, "gc-card"),
     tps: tpsPostedTimes(input.posted, input.today),
     daca: dacaPostedTimes(input.posted, input.today),
     n400: n400PostedTime(input.posted, input.today, input.office ?? null),
