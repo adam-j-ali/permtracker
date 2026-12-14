@@ -33,7 +33,11 @@ import { countVs } from "@/lib/uscisTrends";
 import { slotShort } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { getI485Offices } from "@/lib/db/uscisQuarterly";
+import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { formatAsOf } from "@/lib/dolFormat";
+import { softFail } from "@/lib/softRead";
 import {
+  monthsPhrase,
   quarterLabel,
   quartersOfWork,
   rankOffices,
@@ -45,7 +49,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt } from "@/lib/format";
 import { StepBothSources } from "@/components/community/StepBothSources";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "I-485 Processing by USCIS Field Office";
@@ -101,8 +105,18 @@ function fmt(n: number | null): string {
   return n === null ? "withheld" : formatInt(n);
 }
 
+/** USCIS posts one employment-based I-485 time for every field office together, under this office code. */
+const ALL_FIELD_OFFICES = "FOD";
+const EB_I485 = "131A";
+
 export default async function I485ByFieldOfficePage() {
-  const data = await getI485Offices();
+  const [data, posted] = await Promise.all([
+    getI485Offices(),
+    // The page's answer to "how long at a field office"; a failed read only drops that line.
+    getUscisPosted().catch(softFail("i485-by-field-office/getUscisPosted", null)),
+  ]);
+  const postedRow = posted?.newest.find((r) => r.form === "I-485" && r.subtype === EB_I485 && r.office === ALL_FIELD_OFFICES);
+  const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
 
   const faqSchema = getFAQPageSchema(FAQS);
   // USCIS's own table, transcribed: its creator is USCIS and its licence usa.gov's (datasetSchemaFor).
@@ -208,12 +222,15 @@ export default async function I485ByFieldOfficePage() {
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-485 by field office"}</KeepWhole>
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        {/* The answer first: USCIS's one posted time for every field office, with its posting's day. */}
+        {postedMonths !== null && posted ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+            {keepWhole(`USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office, as of ${formatAsOf(posted.published) ?? posted.published}.`)}
+          </p>
+        ) : null}{" "}
+        <p className={postedMonths !== null ? "mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground" : "mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground"}>
           What each USCIS office received, decided and still holds
           {data ? ` in ${quarterLabel(data.fy, data.quarter)}` : ""}, employment-based first.
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Each office also shows how many quarters of work it holds at last quarter&apos;s pace.
         </p>
       </header>
 
@@ -236,16 +253,20 @@ export default async function I485ByFieldOfficePage() {
             <h2 className="font-heading text-2xl font-bold">Find your office</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               {fieldOffices.length} field offices and {serviceCenters.length} service
-              centers, busiest first. Search for yours, filter by state, or sort on
-              any column. An office&apos;s name opens its own page, with its last four quarters and the timelines
-              people shared from it.
-              Every count is USCIS&apos;s own, for the employment-based half, with the
-              family-based pending count beside it for scale.
+              centers, busiest first.
             </p>{" "}
             <div className="mt-4">
               <OfficeTable rows={[...fieldOffices, ...serviceCenters]} />
             </div>{" "}
-            <FinePrint summary="What the columns mean, in USCIS's words" className="mt-4">
+            <FinePrint summary="What the table holds, and the columns in USCIS's words" className="mt-4">
+              <p>
+                Search for yours, filter by state, or sort on
+                any column. An office&apos;s name opens its own page, with its last four quarters and the timelines
+                people shared from it.
+                Every count is USCIS&apos;s own, for the employment-based half, with the
+                family-based pending count beside it for scale.
+              </p>{" "}
+              <p>Each office also shows how many quarters of work it holds at last quarter&apos;s pace.</p>{" "}
               <p>
                 Received is new applications entered in the quarter; approved and denied
                 are decisions issued in the quarter; pending is what awaited a decision
