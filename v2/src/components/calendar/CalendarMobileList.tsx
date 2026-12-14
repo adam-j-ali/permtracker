@@ -2,7 +2,7 @@
  * CalendarMobileList Component
  *
  * Mobile-optimized list view of upcoming deadlines.
- * Shows next 30 days of events grouped by week.
+ * Shows the open deadlines already late first, then the next 30 days of events grouped by week.
  *
  * Features:
  * - List view of deadlines (simpler than full calendar grid)
@@ -27,12 +27,12 @@ import {
 import { CalendarIcon } from "@phosphor-icons/react/ssr";
 
 import type { CalendarEvent } from "@/lib/calendar/types";
-import { CALENDAR_STAGE_COLORS } from "@/lib/calendar/types";
+import { CALENDAR_STAGE_COLORS, RECORDED_EVENT_TYPES } from "@/lib/calendar/types";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { caseTitle } from "@convex/lib/caseLabel";
+import { caseOneLine, caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
@@ -69,6 +69,13 @@ function groupEventsByWeek(
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const endDate = addDays(today, daysToShow);
+
+  // A deadline already past and still open leads the list, as the month grid marks it "Late": counted from today, the
+  // list left it out, and a phone never showed a late RFI response at all. A recorded date (a filed form, an ad run)
+  // that passed is done, never late.
+  const late = events
+    .filter((event) => event.daysUntil < 0 && !RECORDED_EVENT_TYPES.has(event.deadlineType))
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
 
   // Filter events within the date range
   const filteredEvents = events.filter((event) => {
@@ -115,7 +122,8 @@ function groupEventsByWeek(
     weekMap.get(weekKey)!.events.push(event);
   });
 
-  return Array.from(weekMap.values());
+  const weeks = Array.from(weekMap.values());
+  return late.length > 0 ? [{ weekStart: late[0]!.start, weekEnd: today, weekLabel: "Late", events: late }, ...weeks] : weeks;
 }
 
 /**
@@ -182,6 +190,9 @@ export function CalendarMobileList({
               const name = caseData ? caseTitle(caseData) : "Unknown case";
               // The employer the title ends with is drawn apart, so the privacy mask blurs it alone.
               const { what, employer } = splitEventTitle(event);
+              // Under a title that ends with the employer: the job and the person. The employer again only when the
+              // title doesn't name it ("Job order end: Atlas" over "Atlas" said it twice).
+              const sub = caseData ? (employer ? caseSubtitle(caseData) : caseOneLine(caseData)) : name;
               const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
                 <li key={event.id} className="relative border-b border-border">
@@ -191,7 +202,7 @@ export function CalendarMobileList({
                     type="button"
                     onClick={() => handleEventTap(event.caseId as string)}
                     className="flex min-h-16 w-full items-center gap-3 py-3 pl-4 pr-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    aria-label={`${event.title}, ${name}, ${formatEventDate(event.start)}`}
+                    aria-label={[event.title, sub, formatEventDate(event.start)].filter(Boolean).join(", ")}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold leading-snug">
@@ -203,10 +214,11 @@ export function CalendarMobileList({
                           </>
                         ) : null}
                       </span>{" "}
-                      <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-                        <span data-private>{name}</span>
-                        {caseData?.positionTitle ? <span className="hidden sm:inline">{` - ${caseData.positionTitle}`}</span> : null}
-                      </span>
+                      {sub ? (
+                        <span className="mt-0.5 block truncate text-sm text-muted-foreground" data-private>
+                          {sub}
+                        </span>
+                      ) : null}
                     </span>{" "}
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="font-mono text-sm text-soft">{formatEventDate(event.start)}</span>{" "}
