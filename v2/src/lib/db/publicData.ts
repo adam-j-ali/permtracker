@@ -36,6 +36,7 @@ import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
 import { budgetFor } from "@/lib/freshnessBudget";
+import { deriveQueueAhead } from "@/lib/queueAhead";
 
 interface EntityDbRow {
   slug: string;
@@ -1030,10 +1031,8 @@ function assembleQueueAhead(
   filingMonth: string,
   source: string,
 ): QueueAhead {
-  const ahead = months
-    .filter((m) => m.filingMonth < filingMonth)
-    .reduce((n, m) => n + m.pending, 0);
-  const subject = months.find((m) => m.filingMonth === filingMonth) ?? null;
+  // One rule for who is ahead (src/lib/queueAhead.ts): cases in analyst review, never every pending case.
+  const { ahead, sameMonth, subject } = deriveQueueAhead(months, filingMonth);
 
   // The band DOL is visibly working: months that have started but are not
   // finished. A month at 0% has not been reached; one at ~100% is done.
@@ -1049,9 +1048,9 @@ function assembleQueueAhead(
 
   return {
     ahead,
-    sameMonth: subject?.pending ?? 0,
+    sameMonth,
     months,
-    subject,
+    subject: subject ? (months.find((m) => m.filingMonth === subject.filingMonth) ?? null) : null,
     activeRange,
     source,
   };
