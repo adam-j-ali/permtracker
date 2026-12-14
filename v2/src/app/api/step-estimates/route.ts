@@ -5,6 +5,7 @@ import { buildStepFigures } from "@/lib/caseStepFigures";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { officeByCode } from "@/lib/uscisOffices";
+import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", getReportedSummary),
-    known ? getOfficeSummary(known.code).catch(() => null) : Promise.resolve(null),
+    known ? getOfficeSummary(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
   ]);
   if (unreadable.length === 3) {
     return NextResponse.json(
