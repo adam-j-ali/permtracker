@@ -89,6 +89,15 @@ describe("DataProvenance", () => {
     expect(screen.getByText(/should update daily/)).toBeInTheDocument();
   });
 
+  it("says the source is behind, not us, when we read it within the last day", async () => {
+    await renderProvenance({
+      "perm-month-stats": row({ stale: true, ageDays: 44, maxAgeDays: 30, asOf: "2026-10-31", fetchedAt: Date.now() - 3_600_000 }),
+    });
+    expect(screen.getByText(/Pending case counts hasn't changed at its source since Oct 31, 2026\./)).toBeInTheDocument();
+    expect(screen.getByText(/We read it in the last day, so these are the newest figures it has posted\./)).toBeInTheDocument();
+    expect(screen.queryByText(/hasn't refreshed/)).not.toBeInTheDocument();
+  });
+
   it("keeps the figures and the source when stale rather than hiding them", async () => {
     await renderProvenance({
       "perm-month-stats": row({ stale: true, ageDays: 41 }),

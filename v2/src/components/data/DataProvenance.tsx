@@ -8,7 +8,7 @@ import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { coverageFor, datasetLabel, isNewsFeed } from "@/lib/datasetCoverage";
 import { cn } from "@/lib/utils";
 import { MONTH_ABBR } from "@convex/lib/months";
-import { easternDay } from "@convex/lib/time";
+import { easternDay, MS_PER_DAY } from "@convex/lib/time";
 import { softFail } from "@/lib/softRead";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -137,6 +137,21 @@ function latest(rows: DatasetFreshness[]): string | null {
  * and a warning on every page teaches people to ignore the one that matters.
  */
 function StaleLine({ r }: { r: DatasetFreshness }) {
+  // Read within the last day: the source itself has posted nothing newer (an agency between updates), so the line says
+  // that, rather than calling our own reading stopped.
+  if (r.fetchedAt > 0 && Date.now() - r.fetchedAt < MS_PER_DAY) {
+    return (
+      <p className="mt-2 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-3 py-2 text-sm text-soft first:mt-0" {...stamped(r)}>
+        <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
+        <span>
+          <b className="font-bold text-data-warn-ink">
+            {keepWhole(label(r.dataset))} hasn&apos;t changed at its source{r.asOf ? ` since ${fmt(r.asOf)}` : ""}.
+          </b>{" "}
+          We read it in the last day, so these are the newest figures it has posted. Source: {r.source}.
+        </span>
+      </p>
+    );
+  }
   return (
     <p
       className="mt-2 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-3 py-2 text-sm text-soft first:mt-0"
