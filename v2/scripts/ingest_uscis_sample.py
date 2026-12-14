@@ -1188,9 +1188,10 @@ def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: flo
 
 
 def dry_run_history(folder: str) -> int:
-    """What comes next after each status, worked out from the folder's sample-history.csv (or the last loaded copy) and
-    printed as counts per form; nothing is written."""
+    """What comes next after each status and how often USCIS meets the premium clock, worked out from the folder's
+    sample-history.csv (or the last loaded copy) and printed as counts per form; nothing is written."""
     import lib_next_statuses
+    import lib_premium_clock
     from lib_step_times import history_from_rows
 
     path = os.path.join(folder, "sample-history.csv")
@@ -1206,9 +1207,13 @@ def dry_run_history(folder: str) -> int:
             yield row
 
     nexts = lib_next_statuses.NextStatuses()
+    clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
     for h in history_from_rows(rows()):
         nexts.add(h)
+        clocks.add(h)
     for line in lib_next_statuses.summary_lines(nexts.figures(newest["day"])):
+        print(line)
+    for line in lib_premium_clock.summary_lines(clocks.figures(newest["day"])):
         print(line)
     return 0
 
@@ -1216,8 +1221,9 @@ def dry_run_history(folder: str) -> int:
 def load_history(folder: str, budget_s: float | None = None) -> int:
     """Load sample-history.csv: what differs from the table into uscis_sample_history (the guard above: a stopped load
     resumes), then the step times worked out from every history (scripts/lib_step_times.py) into perm_docs
-    'uscis_sample_steps', and what usually comes next after each status (scripts/lib_next_statuses.py) into
-    'uscis_sample_next', both from the same read of the file. The whole file is checked
+    'uscis_sample_steps', what usually comes next after each status (scripts/lib_next_statuses.py) into
+    'uscis_sample_next', and how often USCIS meets the premium clock (scripts/lib_premium_clock.py) into
+    'uscis_sample_premium', all from the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
@@ -1226,6 +1232,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
 
     from lib_db import Database, read_doc, record_run, write_doc
     import lib_next_statuses
+    import lib_premium_clock
     import lib_step_times
 
     started = time.time()
@@ -1251,9 +1258,11 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
                 saved = json.loads(open(figures_path).read())
             except ValueError:
                 saved = None
-        # A saved file from before the next statuses were counted is read again rather than taken without them.
-        if saved and saved.get("signature") == signature and "next" in saved:
+        # A saved file from before the next statuses or the premium clocks were counted is read again rather than
+        # taken without them.
+        if saved and saved.get("signature") == signature and "next" in saved and "premium" in saved:
             figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
+            premium = saved["premium"]
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -1265,10 +1274,12 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
                     yield row
 
             nexts = lib_next_statuses.NextStatuses()
-            figs = lib_step_times.step_figures(nexts.watch(lib_step_times.history_from_rows(counted())),
-                                               as_of=lambda: seen["as_of"], since=HISTORY_FROM)
+            clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
+            histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(counted())))
+            figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
             count, as_of = seen["count"], seen["as_of"]
             nxt = nexts.figures(as_of)
+            premium = clocks.figures(as_of)
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
@@ -1277,10 +1288,13 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             raise SampleError("the step figures hold a receipt number")
         if ANY_RECEIPT.search(json.dumps(nxt)):
             raise SampleError("the next statuses hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(premium)):
+            raise SampleError("the premium clocks hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
-                json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt}, f)
+                json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
+                           "premium": premium}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -1307,6 +1321,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     # What comes next after each status is counted from the file itself, never from the table, so it's stored whether
     # or not the table's writes finished: a load stopped on its budget otherwise left /uscis-case-statuses without it.
     write_doc(db, "uscis_sample_next", nxt)
+    write_doc(db, "uscis_sample_premium", premium)
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
