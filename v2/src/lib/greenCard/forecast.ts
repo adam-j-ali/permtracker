@@ -257,18 +257,22 @@ const asWindow = (d: Dated): string | null => (d.window ? monthWindow(d.window.l
 /** The consulate's scheduling, in the line under the step. */
 function consulateLine(consulate: HomeConsulate, month: string): string | null {
   const e = estimateScheduling(consulate.readings, month);
-  const paused = consulate.pausedSince ? ` Interviews there have been paused since ${dayWords(consulate.pausedSince)}.` : "";
+  // A pause suspends the date: a pace read from before it says nothing about when interviews restart.
+  if (consulate.pausedSince) {
+    const before = e.kind === "now" || e.kind === "estimate" ? ` Before the pause it was scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}.` : "";
+    return `Interviews at ${consulate.name} have been paused since ${dayWords(consulate.pausedSince)}, so no interview date can be given until they restart.${before}`;
+  }
   switch (e.kind) {
     case "estimate":
-      return `NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}, at the pace ${consulate.name} has moved.${paused}`;
+      return `NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}, at the pace ${consulate.name} has moved.`;
     case "now":
-      return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}, yours among them.${paused}`;
+      return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}, yours among them.`;
     case "current":
-      return `${consulate.name} is scheduling cases as they're completed.${paused}`;
+      return `${consulate.name} is scheduling cases as they're completed.`;
     case "stalled":
-      return `At ${consulate.name}, scheduling hasn't moved in ${e.sinceMonths} months, so no date can be given.${paused}`;
+      return `At ${consulate.name}, scheduling hasn't moved in ${e.sinceMonths} months, so no date can be given.`;
     case "beyond":
-      return `At the pace of ${consulate.name}, NVC wouldn't reach your month for over ten years.${paused}`;
+      return `At the pace of ${consulate.name}, NVC wouldn't reach your month for over ten years.`;
     default:
       return null;
   }
