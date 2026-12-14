@@ -17,6 +17,9 @@ import { I140PremiumNote } from "./I140PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import { RoadStepEstimate } from "./RoadStepEstimate";
+import { StepEstimatesCard } from "./StepEstimatesCard";
+import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
+import { CourtHearingsCard } from "./CourtHearingsCard";
 import { TpsDesignationNote } from "./TpsDesignationNote";
 import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
@@ -1217,11 +1220,13 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
 function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
   if (step.key === "asylum") {
+    // The immigration court the case is before, with its figures and hearing dates (the card the case manager sees too).
+    const court = caseData ? <CourtHearingsCard caseData={caseData as never} /> : null;
     const filed = valueOf("i589FilingDate");
-    if (!filed || valueOf("asylumDecisionDate")) return null;
-    const clock = asylumClock({ filedOn: filed, today: easternDay() });
-    if (clock.error || !clock.applyOn) return null;
+    const clock = filed && !valueOf("asylumDecisionDate") ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
+    if (!clock || clock.error || !clock.applyOn) return court ? <div className="mt-3">{court}</div> : null;
     return (
+      <>
       <p className="mt-3 text-base leading-relaxed">
         <KeepWhole>
           {clock.canApplyNow
@@ -1231,7 +1236,18 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
         <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
-      </p>
+      </p>{" "}
+      {court ? <div className="mt-3">{court}</div> : null}
+      </>
+    );
+  }
+  // The consulate step while it's under way: when the consulate is likely to schedule the interview, from State's own
+  // scheduling table (the card the case manager sees too).
+  if (step.key === "consulate" && step.state === "now" && caseData) {
+    return (
+      <div className="mt-3">
+        <ConsularInterviewEstimateCard caseData={caseData as never} />
+      </div>
     );
   }
   // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm premiumClock).
@@ -1257,17 +1273,37 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if ((OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(step.key) && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={step.key as CaseRoadStepId} className="mt-3" />;
   }
+  // A green card road's pending I-140: when it's likely decided, by the one rule the home and the timeline read.
+  if (step.key === "petition" && step.state === "now" && caseData) {
+    return <RoadStepEstimate caseData={caseData} step="i140" className="mt-3" />;
+  }
   if (step.key === "adjustment") {
     const code = valueOf("i485FieldOffice");
     const href = code ? officeHref(code) : null;
     const office = code ? officeByCode(code) : undefined;
-    if (!href || !office) return null;
+    const pending = step.state === "now" && caseData;
+    if (!pending && (!href || !office)) return null;
     return (
-      <p className="mt-3 text-base">
-        <Link href={href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-          <KeepWhole>{`I-485s at ${office.name}: USCIS's own figures`}</KeepWhole> <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-        </Link>
-      </p>
+      <div className="mt-3 space-y-2">
+        {pending ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
+        {pending ? (
+          <details className="border-2 border-border">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-base font-semibold">
+              Where this comes from: USCIS, our count and people&apos;s reports
+            </summary>
+            <div className="p-3">
+              <StepEstimatesCard caseData={caseData as never} />
+            </div>
+          </details>
+        ) : null}{" "}
+        {href && office ? (
+          <p className="text-base">
+            <Link href={href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+              <KeepWhole>{`I-485s at ${office.name}: USCIS's own figures`}</KeepWhole> <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+            </Link>
+          </p>
+        ) : null}
+      </div>
     );
   }
   return null;

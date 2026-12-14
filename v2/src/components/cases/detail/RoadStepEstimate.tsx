@@ -6,12 +6,12 @@ import { longDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { ownRoadStepPending, roadStepLines } from "@/lib/caseRoadView";
+import { needsStepFigures, roadStepLines } from "@/lib/caseRoadView";
 import { cn } from "@/lib/utils";
 
 /**
- * Under a pending step of a road with no green card at its end (TPS's or DACA's work permit or decision, or the
- * naturalization step the person is at): USCIS's posted time, counted from the step's own filing (roadStepLines, the one rule the cards and the timeline read). The figures
+ * Under a pending step: a green card road's I-140 or I-485, or a road with no green card at its end (TPS's or DACA's
+ * work permit or decision, or the naturalization step the person is at): USCIS's posted time, counted from the step's own filing (roadStepLines, the one rule the cards and the timeline read). The figures
  * are fetched only while such a step is pending, and no case data leaves the page.
  */
 export function RoadStepEstimate({
@@ -25,7 +25,9 @@ export function RoadStepEstimate({
 }): ReactNode {
   // A naturalization road's posted time is its field office's (the I-485's own field, as on that road).
   const office = typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null;
-  const { figures } = useStepFigures(ownRoadStepPending(caseData), office, caseData.caseBasis ?? null);
+  // Fetched while the case has a step the figures date: a pending I-140 or I-485, or a TPS, DACA, naturalization, O-1
+  // or OPT step (needsStepFigures, the one rule).
+  const { figures } = useStepFigures(needsStepFigures(caseData), office, caseData.caseBasis ?? null);
   const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
   if (!line) return null;
   return (
