@@ -164,6 +164,10 @@ work so the server and every browser print the same day
   that can't wrap, the table gives it one letter's width
   (`table-cells-keep-their-words.test.ts`). A long value gets a `min-w-` box inside
   the cell, or the rows become a list (`FilingRows`, the admin page's latest alerts).
+- **A list of cases flags only exceptions** (the case folders and list rows, Dec 14 2026): an open RFI or RFE, a
+  duplicate, and an audit, RFI, denial or withdrawal from DOL (`isFlaggedStatus`) wear an ink edge, beside the name in
+  a row; the case's ordinary course (its progress, a DOL status in line or certified) keeps its colour with no box
+  (`LiveStatusChip quiet`). The folder's countdown block stands alone, never boxed inside the folder.
 - **Charts:** a sentence-case title and at most four horizontal gridlines. One highlight
   colour marks the reader's own thing (their case, DOL's current month). Status and
   stage colours appear only where they mean something. A readout shows on hover, focus

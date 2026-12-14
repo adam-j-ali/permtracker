@@ -77,8 +77,8 @@ export function SortableCaseCard({
       style={style}
       {...attributes}
       {...listeners}
-      // A column the folder fills: the grid stretches this wrapper to its row, and the folder with it, so a row of
-      // folders ends on one line whatever each holds.
+      // A column the folder fills. The grid gives each folder its own height (items-start): stretched to its row, a
+      // folder kept open on its dates made its neighbours tall empty slabs.
       className={`flex touch-manipulation flex-col ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
       onPointerDown={(e) => {
         didDragRef.current = false;

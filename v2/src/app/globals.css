@@ -2421,7 +2421,15 @@ html.privacy-mask [data-private] ::placeholder {
   font-size: 0.875rem;
   font-weight: 600;
 }
-.manila-closed { filter: grayscale(1); }
+/* A closed case's folder is grey paper. Its ground goes grey, never the whole
+   folder: a grayscale filter also greyed DOL's red "Denied" and purple
+   "Withdrawn", the one place the folder says how the case ended. */
+.manila-closed {
+  background-color: #e7e5df;
+}
+.dark .manila-closed {
+  background-color: #cfccc4;
+}
 
 /* On hover the folder lifts and tips back a touch, and two sheets rise out of
    its top edge, right of the tab (owner, Oct 16 2026). The sheets sit in a

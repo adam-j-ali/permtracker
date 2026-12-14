@@ -7,7 +7,8 @@ import { countdownParts, formatDeadlineDate } from "./case-card.utils";
  * whose colour says how close it is (red within a week or late, amber within
  * a month, green after that), then what's due and its date. One drawing for
  * the case folders, the case list and the dashboard, so a deadline looks the
- * same wherever it's read.
+ * same wherever it's read. On the folder the block stands alone with its words
+ * beside it: a box around the pair was a card inside the folder's card.
  */
 export const URGENCY_FILL = {
   urgent: "bg-data-bad text-black",
@@ -41,17 +42,17 @@ export function DeadlineCountdown({ deadline, label, className }: { deadline: st
   const { value, unit } = countdownParts(days);
   const urgency = getUrgencyLevel(days);
   return (
-    <div className={cn("flex min-h-14 min-w-0 items-stretch border-2 border-[var(--object-border)] bg-card", className)}>
+    <div className={cn("flex min-w-0 items-center gap-3", className)}>
       <div
         className={cn(
-          "flex w-[4.5rem] shrink-0 flex-col items-center justify-center border-r-2 border-[var(--object-border)] px-1 py-1",
+          "flex min-h-14 w-20 shrink-0 flex-col items-center justify-center border-2 border-[var(--object-border)] px-1 py-1",
           URGENCY_FILL[urgency],
         )}
       >
         <span className="font-heading text-2xl font-bold leading-none tabular-nums">{value}</span>{" "}
         <span className="text-xs font-semibold leading-tight">{unit}</span>
       </div>{" "}
-      <div className="flex min-w-0 flex-col justify-center px-3 py-1.5">
+      <div className="flex min-w-0 flex-col justify-center">
         <span className="truncate font-semibold leading-tight" title={label}>
           {label}
         </span>{" "}

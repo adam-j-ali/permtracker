@@ -210,7 +210,7 @@ describe("token contrast", () => {
   it("the case folder (manila) sets inks that read on its tan in both themes", () => {
     // The folder stays tan in dark mode, so it sets its own light inks.
     const own = block(".manila");
-    const grounds = [".manila", ".dark .manila"].map((sel) => {
+    const grounds = [".manila", ".dark .manila", ".manila-closed", ".dark .manila-closed"].map((sel) => {
       const m = CSS.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, "\\.")}\\s*\\{([\\s\\S]*?)\\n\\}`));
       return m?.[1]?.match(/background-color:\s*(#[0-9A-Fa-f]{6})/)?.[1];
     });

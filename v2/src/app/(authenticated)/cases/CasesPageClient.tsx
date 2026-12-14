@@ -1118,7 +1118,9 @@ function CaseManagerCases() {
                   items={paginatedCases.map((c) => c._id)}
                   strategy={rectSortingStrategy}
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* Each folder its own height: stretched to its row, a folder kept open on its dates made its two
+                      neighbours tall empty slabs. A little more room between rows for the tabs. */}
+                  <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
                     {paginatedCases.map((caseData) => (
                       <SortableCaseCard
                         key={caseData._id}

@@ -23,7 +23,7 @@ import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { countShownDates, formatClosureReasonLabel, formatCompactDate } from "./case-card.utils";
 import { useCardMutations } from "./useCardMutations";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
-import { LiveStatusChip } from "./LiveStatusChip";
+import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -55,6 +55,8 @@ export const CaseCard = memo(function CaseCard({
   const stage = caseStageVisual(c);
   const dateCount = countShownDates(c.dates);
   const closedReason = formatClosureReasonLabel(c.closedReason);
+  // An audit, an RFI, a denial or a withdrawal from DOL leads the chips with the case's own flags.
+  const flaggedLive = c.liveStatus ? isFlaggedStatus(c.liveStatus) : false;
 
   return (
     <article
@@ -178,18 +180,22 @@ export const CaseCard = memo(function CaseCard({
         {/* A case with nothing due says nothing about it: a box reading "No upcoming deadlines" on half the folders
             was the list's loudest line. The chips below sit at the folder's foot (mt-auto), so a row still lines up. */}
 
-        <div className="mt-auto flex flex-wrap items-center gap-1.5">
-          {isClosed || (c.progressStatus === "rfi_rfe" && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (
-            <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} />
-          )}
+        {/* Only an exception wears an ink edge (an open RFI or RFE, a duplicate, an audit or a denial from DOL); the
+            case's ordinary course (its progress, a DOL status in line) keeps its colour with no box, so a folder that
+            needs something stands out from a row of folders that don't. */}
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <CaseBadges duplicateOf={c.duplicateOf} hasActiveRfi={c.hasActiveRfi} hasActiveRfe={c.hasActiveRfe} isSample={c.isSample} />
-          {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}
+          {c.liveStatus && flaggedLive ? <LiveStatusChip status={c.liveStatus} quiet /> : null}
+          {isClosed || (c.progressStatus === "rfi_rfe" && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (
+            <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} className="border-transparent" />
+          )}
+          {c.liveStatus && !flaggedLive ? <LiveStatusChip status={c.liveStatus} quiet /> : null}
         </div>
       </div>
 
       {!isClosed && (dateCount > 0 || c.notes) ? (
         <details
-          className="group relative z-10 border-t-2 border-border"
+          className="group relative z-10 border-t border-border"
           open={c.isPinned}
           onToggle={(e) => {
             // Keeping a case's dates open is remembered for that case.

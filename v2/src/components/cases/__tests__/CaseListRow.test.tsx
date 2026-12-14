@@ -48,6 +48,28 @@ describe("CaseListRow", () => {
   });
 });
 
+// Dec 14 2026: the list showed no audit at all, and an open RFE only as "RFI/RFE" in a column a phone hides.
+describe("CaseListRow - exceptions by the name", () => {
+  it("flags an audit from DOL and an open RFE beside the name, and says neither twice", () => {
+    renderWithProviders(
+      <CaseListRow caseData={row({ liveStatus: "PENDING AUDIT RESPONSE", progressStatus: "rfi_rfe", hasActiveRfe: true })} />,
+    );
+    expect(screen.getByText("PENDING AUDIT RESPONSE")).toBeInTheDocument();
+    expect(screen.getByText("RFE open")).toBeInTheDocument();
+    expect(screen.queryByText("RFI/RFE")).not.toBeInTheDocument();
+  });
+
+  it("says nothing of a DOL status in its ordinary course", () => {
+    renderWithProviders(<CaseListRow caseData={row({ liveStatus: "CERTIFIED" })} />);
+    expect(screen.queryByText("CERTIFIED")).not.toBeInTheDocument();
+  });
+
+  it("keeps the flags out of the privacy mask, which covers the name alone", () => {
+    renderWithProviders(<CaseListRow caseData={row({ hasActiveRfe: true })} />);
+    expect(screen.getByText("RFE open").closest("[data-private]")).toBeNull();
+  });
+});
+
 describe("CaseListRow - the privacy mask", () => {
   it("marks the case's name for the mask, never its progress", () => {
     renderWithProviders(<CaseListRow caseData={row()} />);

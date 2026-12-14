@@ -10,14 +10,34 @@
  */
 
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
-import { CASE_STATUS_MARK, caseStatusTint } from "@/lib/statusTone";
+import { CASE_STATUS_FILL, CASE_STATUS_MARK, caseStatusTint, type CaseStatusTint } from "@/lib/statusTone";
+import { cn } from "@/lib/utils";
 
-export function LiveStatusChip({ status, className = "" }: { status: string; className?: string }) {
+/** The DOL statuses a list flags: out of filing order (an audit, an RFI), denied or withdrawn. */
+const FLAGGED: ReadonlySet<CaseStatusTint> = new Set(["aside", "bad", "withdrawn"]);
+
+/** Whether a DOL status is one a list of cases should flag, rather than say quietly. */
+export function isFlaggedStatus(status: string): boolean {
+  return FLAGGED.has(caseStatusTint(canonicalStatus(status)));
+}
+
+/**
+ * `quiet`: in a list of cases, a status that's the case's ordinary course (waiting in line, certified) is its mark and
+ * words with no box, and a flagged one (`isFlaggedStatus`) takes its tint's fill and an ink edge, so an audit or a
+ * denial stands out from the rest.
+ */
+export function LiveStatusChip({ status, className = "", quiet = false }: { status: string; className?: string; quiet?: boolean }) {
   const label = canonicalStatus(status);
   const tint = caseStatusTint(label);
+  const flagged = FLAGGED.has(tint);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border border-border px-2 py-0.5 text-xs font-medium ${className}`}
+      data-flagged={quiet && flagged ? true : undefined}
+      className={cn(
+        "inline-flex max-w-full items-center gap-1.5 px-2 py-0.5 text-xs font-medium",
+        !quiet ? "border border-border" : flagged ? cn("border-2 border-foreground", CASE_STATUS_FILL[tint]) : "border-2 border-transparent px-0",
+        className,
+      )}
       title={`DOL's live status: ${label}`}
     >
       {/* The mark's fill (CASE_STATUS_MARK), strong enough to read as a colour at this size: the pastel wash meant
@@ -28,8 +48,9 @@ export function LiveStatusChip({ status, className = "" }: { status: string; cla
         className={`inline-block size-2.5 shrink-0 border border-foreground ${CASE_STATUS_MARK[tint]}`}
         aria-hidden="true"
       />
-      <span className="text-muted-foreground">DOL:</span>{" "}
-      <span className="font-semibold">{label}</span>
+      <span className={quiet && flagged ? "text-foreground" : "text-muted-foreground"}>DOL:</span>{" "}
+      {/* A long status ("PENDING AUDIT RESPONSE") wraps inside the chip on a narrow row instead of pushing past it. */}
+      <span className="min-w-0 font-semibold">{label}</span>
     </span>
   );
 }
