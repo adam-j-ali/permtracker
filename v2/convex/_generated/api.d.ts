@@ -319,6 +319,7 @@ import type * as lib_resetOutcomes from "../lib/resetOutcomes.js";
 import type * as lib_reviewNoteKey from "../lib/reviewNoteKey.js";
 import type * as lib_reviewSources from "../lib/reviewSources.js";
 import type * as lib_road_caseRoadView from "../lib/road/caseRoadView.js";
+import type * as lib_road_h1bSteps from "../lib/road/h1bSteps.js";
 import type * as lib_road_index from "../lib/road/index.js";
 import type * as lib_road_steps from "../lib/road/steps.js";
 import type * as lib_roadNumbers from "../lib/roadNumbers.js";
@@ -743,6 +744,7 @@ declare const fullApi: ApiFromModules<{
   "lib/reviewNoteKey": typeof lib_reviewNoteKey;
   "lib/reviewSources": typeof lib_reviewSources;
   "lib/road/caseRoadView": typeof lib_road_caseRoadView;
+  "lib/road/h1bSteps": typeof lib_road_h1bSteps;
   "lib/road/index": typeof lib_road_index;
   "lib/road/steps": typeof lib_road_steps;
   "lib/roadNumbers": typeof lib_roadNumbers;
