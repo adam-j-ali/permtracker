@@ -2367,9 +2367,10 @@ html.privacy-mask [data-private] ::placeholder {
 
 /* ---------------------------------------------------------------------------
    The case folder (cases page): a manila folder with its tab above the card,
-   the case's stage written on the tab. Tan in both themes, like the object it
-   is, so the card sets its own light tokens: everything inside reads as ink
-   on paper whatever the theme.
+   the case's stage written on the tab. Tan in the light theme, so the card
+   sets its own light tokens: everything inside reads as ink on paper. In the
+   dark theme an open folder is the case page's dark manila instead (below),
+   and a closed one stays grey paper with these inks.
    --------------------------------------------------------------------------- */
 .manila {
   --foreground: #141414;
@@ -2379,8 +2380,9 @@ html.privacy-mask [data-private] ::placeholder {
   --input: #595959;
   --card: #fdf6e6;
   --accent: rgba(20, 20, 20, 0.06);
-  /* Inks darkened to clear 4.5:1 on the tan in both themes (the dark
-     theme's tan is #dcc79b): green 4.66, red 4.96, amber 5.38. */
+  /* Inks darkened to clear 4.5:1 on the tan and on the closed folder's grey
+     in both themes: green 4.81, red 5.12, amber 5.55 on the darkest, the
+     dark theme's closed grey. */
   --primary-text: #14601d;
   --tint: #ecdcb6;
   --object-border: #141414;
@@ -2404,8 +2406,42 @@ html.privacy-mask [data-private] ::placeholder {
   border: 2px solid #141414;
   box-shadow: var(--object-shadow);
 }
-.dark .manila {
-  background-color: #dcc79b;
+/* Dark theme, an open folder: the case page's dark manila (--folder) with the
+   page's own dark tokens back, so a row of folders sits quietly on a black page
+   (the bright tan was its loudest thing). Every token .manila sets comes back
+   here (calm-system.test.ts holds the list), and every text token reads at
+   4.5:1 on --folder there too. */
+.dark .manila:not(.manila-closed) {
+  --foreground: inherit;
+  --muted-foreground: inherit;
+  --soft-foreground: inherit;
+  --border: inherit;
+  --input: inherit;
+  --card: inherit;
+  --accent: inherit;
+  --primary-text: inherit;
+  --tint: inherit;
+  --object-border: inherit;
+  --muted: inherit;
+  --secondary: inherit;
+  --secondary-foreground: inherit;
+  --accent-foreground: inherit;
+  --data-good-ink: inherit;
+  --data-warn-ink: inherit;
+  --data-bad-ink: inherit;
+  --destructive-text: inherit;
+  --soft-good: inherit;
+  --soft-wait: inherit;
+  --soft-warn: inherit;
+  --soft-bad: inherit;
+  --soft-info: inherit;
+  --soft-purple: inherit;
+  color: var(--foreground);
+  background-color: var(--folder);
+  border-color: var(--object-border);
+}
+.dark .manila:not(.manila-closed) .manila-tab {
+  border-color: var(--object-border);
 }
 /* The tab: the stage's colour (STAGE_VISUALS fill and text, set on the
    element), with the ink edge on three sides, sitting on the folder. */

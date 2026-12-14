@@ -207,10 +207,10 @@ describe("token contrast", () => {
     }
   });
 
-  it("the case folder (manila) sets inks that read on its tan in both themes", () => {
-    // The folder stays tan in dark mode, so it sets its own light inks.
+  it("the case folder (manila) sets inks that read on its tan and on a closed folder's grey in both themes", () => {
+    // Paper: the folder in the light theme, and a closed folder in either theme, set their own light inks.
     const own = block(".manila");
-    const grounds = [".manila", ".dark .manila", ".manila-closed", ".dark .manila-closed"].map((sel) => {
+    const grounds = [".manila", ".manila-closed", ".dark .manila-closed"].map((sel) => {
       const m = CSS.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, "\\.")}\\s*\\{([\\s\\S]*?)\\n\\}`));
       return m?.[1]?.match(/background-color:\s*(#[0-9A-Fa-f]{6})/)?.[1];
     });
@@ -226,6 +226,27 @@ describe("token contrast", () => {
     expect(fails).toEqual([]);
   });
 
+  it("an open folder in the dark theme is the case page's dark manila, with the page's own inks on it", () => {
+    // The bright tan was the loudest thing on a black page. In the dark theme an open folder takes --folder, the case
+    // page's dark manila, and gives back every token .manila sets, so it carries the dark theme's inks.
+    const rule = CSS.match(/\n\.dark \.manila:not\(\.manila-closed\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(rule).toMatch(/background-color:\s*var\(--folder\);/);
+    const given = new Set([...rule.matchAll(/--([\w-]+):\s*inherit;/g)].map((m) => m[1]!));
+    const set = CSS.match(/\n\.manila\s*\{([\s\S]*?)\n\}/)![1]!;
+    const tokens = [...set.matchAll(/--([\w-]+):/g)].map((m) => m[1]!);
+    expect(tokens.length).toBeGreaterThan(20);
+    expect(tokens.filter((t) => !given.has(t))).toEqual([]);
+    // No other rule paints an open folder tan in the dark theme.
+    expect(CSS).not.toMatch(/\n\.dark \.manila\s*\{/);
+    expect(dark.folder).toBe("#2B2519");
+    const fails: string[] = [];
+    for (const c of ["foreground", "soft-foreground", "muted-foreground", "primary-text", "data-good-ink", "data-warn-ink", "data-bad-ink", "destructive-text"]) {
+      if (contrast(dark[c]!, dark.folder!) < 4.5) fails.push(`${c}: ${contrast(dark[c]!, dark.folder!).toFixed(2)}`);
+    }
+    if (contrast(dark.input!, dark.folder!) < 3) fails.push("input");
+    expect(fails).toEqual([]);
+  });
+
   it("a case's progress chip reads on its soft fill in both themes and on the folder", () => {
     // ProgressStatusBadge (owner, Oct 19 2026): filed green, working yellow,
     // RFI red, intake blue, under review purple, ink words on each.
@@ -238,7 +259,7 @@ describe("token contrast", () => {
         else if (contrast(t.foreground!, t[f]!) < 4.5) fails.push(`${name}: foreground on ${f}: ${contrast(t.foreground!, t[f]!).toFixed(2)}`);
       }
     }
-    // The folder stays tan in dark mode, so its fills must be its own light ones.
+    // Paper (a light folder, a closed one in either theme) keeps its own light fills; an open dark folder the theme's.
     for (const f of fills) if (!folder[f]) fails.push(`folder doesn't set ${f}`);
     expect(fails).toEqual([]);
   });
