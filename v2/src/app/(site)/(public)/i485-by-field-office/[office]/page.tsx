@@ -316,6 +316,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
   // The one employment-based time USCIS posts for field offices, all of them together.
   const postedRow = !center && posted ? posted.newest.find((r) => r.form === "I-485" && r.subtype === EB_I485 && r.office === ALL_FIELD_OFFICES) : undefined;
+  // Every form USCIS times at this office (the N-400, a family-based I-485 and the rest), not only the I-485.
+  const officeForms = posted
+    ? posted.newest
+        .filter((r) => r.office === office.code && r.posted !== null)
+        .sort((a, b) => a.form.localeCompare(b.form) || a.subtype.localeCompare(b.subtype))
+    : [];
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
   const papers = waitPapers(posted);
   // A field office's own family-based posting; a center's page claims no field-office time.
@@ -712,6 +718,48 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           ) : null}
         </>
       )}
+
+      {officeForms.length > 0 && posted ? (
+        <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
+          <h2 id="every-form-h" className="font-heading text-2xl font-bold">
+            Every form USCIS times here
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+            USCIS&apos;s posted time at {office.name} for each form it lists here, posted {formatAsOf(posted.published)}: the time
+            within which it finished 8 cases in 10.
+          </p>{" "}
+          <ScrollBox className="mt-4 max-w-3xl" label={`Every form USCIS times at ${office.name}`}>
+            <table className="w-full text-left text-base">
+              <thead>
+                <tr>
+                  <th scope="col" className="py-2 pr-4 font-semibold">
+                    Form{" "}
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-semibold">
+                    What it is{" "}
+                  </th>
+                  <th scope="col" className="py-2 font-semibold">
+                    Posted time{" "}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {officeForms.map((r) => (
+                  <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
+                    <td className="py-2 pr-4 font-mono">
+                      <KeepWhole>{r.form}</KeepWhole>{" "}
+                    </td>
+                    <td className="py-2 pr-4">{r.label ?? r.subtype}{" "}</td>
+                    <td className="py-2 font-mono">
+                      {r.posted} {r.posted === 1 ? "month" : "months"}{" "}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollBox>
+        </section>
+      ) : null}{" "}
 
       {sample && sampleShown ? (
         <section id="sample" className="mt-12 scroll-mt-24" aria-labelledby="sample-h">
