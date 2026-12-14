@@ -96,8 +96,9 @@ test("the search palette finds the new tools", async ({ page }) => {
     await expect(input).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 45_000 });
   await input.fill("green card line");
-  // The tool's name is "Your place in line" (its address and old name are "green card line").
-  await expect(page.getByRole("option", { name: /Your place in line/ }).first()).toBeVisible();
+  // The merged tool's name is "Your place in the green card line" (src/lib/siteMap.ts; the old green card line and
+  // priority date tools answer 308 to it).
+  await expect(page.getByRole("option", { name: /Your place in the green card line/ }).first()).toBeVisible();
 });
 
 test("the estimate scorecard shows the backtest headline", async ({ page }) => {
