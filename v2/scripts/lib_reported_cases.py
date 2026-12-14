@@ -52,8 +52,10 @@ DATE_FIELDS = (
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
 DECISION_FIELDS = ("h1b_decision", "perm_decision", "i140_decision", "i485_decision", "consular_outcome")
 # Carried along, never compared: what a source adds about the wait (a sheet's "visa available", the status held
-# while waiting, a priority date given in words).
-OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", "priority_note", "h4_ead_route")
+# while waiting, a priority date given in words), and a post's basis when it can't be told ("unclear": it names a
+# family petition and an employment one as its own, so the figures count it in neither group until a source gives its
+# category; lib_post_dates.post_basis).
+OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", "priority_note", "h4_ead_route", "basis")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 
@@ -72,6 +74,7 @@ I140_RFE = ("noid", "rfe", "none")
 I140_RFE_DETAIL = {"noid": 3, "rfe": 2, "none": 1}
 # How the H-4 work permit went in: with the I-539 extension, or on its own (USCIS posts the two as separate times).
 H4_EAD_ROUTES = ("with-i539", "alone")
+BASES = ("unclear",)
 
 
 def outcomes_for(field: str) -> tuple[str, ...]:
@@ -127,6 +130,8 @@ def check_record(r: dict) -> None:
         raise ValueError(f"i140_rfe must be one of {I140_RFE}, got {r['i140_rfe']!r}")
     if r.get("h4_ead_route") is not None and r["h4_ead_route"] not in H4_EAD_ROUTES:
         raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
+    if r.get("basis") is not None and r["basis"] not in BASES:
+        raise ValueError(f"basis must be one of {BASES}, got {r['basis']!r}")
     # The build stores it as 1 or 0, so anything else would stop the whole build, every source with it.
     if r.get("visa_available") is not None and r["visa_available"] not in (True, False):
         raise ValueError(f"visa_available must be true or false, got {r['visa_available']!r}")
@@ -213,7 +218,7 @@ def adds_to(r: dict, case: dict) -> bool:
     """The record holds something the case doesn't: a field the case lacks, a day where it has a month, a decision."""
     for f in FIELDS:
         v = r.get(f)
-        if v is None or (f in DECISION_FIELDS and v == "pending"):
+        if v is None or (f in DECISION_FIELDS and v == "pending") or f == "basis":  # basis is never shown
             continue
         have = case.get(f)
         if have is None:

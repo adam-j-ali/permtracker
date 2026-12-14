@@ -279,6 +279,20 @@ def main() -> int:
           "Facebook's date shows over Telegram's")
     check(rc.SHEET_RANK < rc.rank("facebook") and "facebook" in rc.SOURCE_RANK, "Facebook has its own rank, not a sheet's")
 
+    # A post whose basis is unclear (a family petition and an employment one, both its own): the record says so, the
+    # case carries it, and it adds nothing a case is shown with, so it never keeps a likely repeat apart.
+    rc.check_record(rec("whatsapp", "w:1", basis="unclear", i485_receipt="2025-10-01"))
+    try:
+        rc.check_record(rec("whatsapp", "w:2", basis="family"))
+        check(False, "a basis other than unclear is refused")
+    except ValueError:
+        check(True, "a basis other than unclear is refused")
+    held = rec("sfv-filers", "50", category="EB-2", i485_receipt="2026-05-02", transfer="2026-10-06", biometrics="2026-06-01")
+    told = rec("whatsapp", "w:3", basis="unclear", i485_receipt="2026-05-02", transfer="2026-10-06")
+    cases = rc.merge([held, told])
+    check(len(cases) == 1 and cases[0]["basis"] == "unclear" and cases[0]["category"] == "EB-2",
+          f"an unclear post with nothing new joins its likely case: {[(c['category'], c['basis']) for c in cases]}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

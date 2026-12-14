@@ -414,12 +414,22 @@ def week(cases: list[dict], today: dt.date) -> dict:
     return {"from": start.isoformat(), "through": today.isoformat(), "steps": steps}
 
 
+def case_basis(c: dict) -> str | None:
+    """The group a case counts in: "family", "employment", or None for a report whose basis is unclear (it names a
+    family petition and an employment one as its own, and no source gave its category), counted in neither."""
+    if c.get("category") == "Family":
+        return "family"
+    if c.get("basis") == "unclear" and not c.get("category"):
+        return None
+    return "employment"
+
+
 def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> dict:
     """The figures over people's timelines. Employment-based figures never count a family-based case, nor family ones an
     employment case (the owner's rule, Nov 26 2026), except the consulate's steps in the employment summary: they cover
     every visa category, as the consulate pages do (their employment-only step is "nvc-interview-eb")."""
     family = basis == "family"
-    own = [c for c in cases if (c.get("category") == "Family") == family]
+    own = [c for c in cases if case_basis(c) == basis]
     pick = lambda s: cases if s["group"] == "consular" and not family else own  # noqa: E731
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [step_figure(pick(s), s, today) for s in STEPS],
@@ -434,7 +444,7 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False) ->
     for c in cases:
         # An office's employment-based figures never count a family case, nor its family figures an employment one
         # (the office list leaves family cases out the same way, src/lib/db/communityReports.ts).
-        if c.get("office") and (c.get("category") == "Family") == family:
+        if c.get("office") and case_basis(c) == ("family" if family else "employment"):
             by_office.setdefault(c["office"], []).append(c)
     steps = [s for s in STEPS if s["id"] in OFFICE_STEPS]
     out = {}

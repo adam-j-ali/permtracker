@@ -97,6 +97,28 @@ def main() -> int:
     eb = icp._record("USCIS", msg(55, "Through PERM. After our marriage my wife joined as a derivative. I-485 RD "
                                       "10/14/2025, GC approved 11/03/2026"), day, {"kind": "mixed"}, gc, "reddit")
     check(eb.get("category") != "Family", f"an employment case that names a spouse isn't Family: {eb}")
+
+    # The family timeline from the outside review (Dec 12 2026), parser to record: a mention of another petition ("given
+    # for a pending EB-2 I-485") never sets this case's basis, by the parser or by a model's reading.
+    import lib_post_dates as post_dates
+    dec3 = dt.date(2026, 12, 3)
+    tampa = ("10/01/2025 I-485 submitted\nBiometrics waived (given for a pending EB-2 I-485)\n04/22/2026 Interview at Tampa FO\n"
+             "04/23/2026 I-130 approved\n05/09/2026 BG check update\n12/02/2026 Silent update\n12/03/2026 I-485 approved")
+    for name, text in (("without", tampa), ("with", "PD 10/13/2022 I-130 submitted\n" + tampa)):
+        fields = post_dates.read_post(text, dec3, "mixed", "mdy")
+        rec = icp._record("wa1", msg(60, text), dec3, {"kind": "mixed"}, fields or {}, "whatsapp")
+        check(rec.get("category") == "Family" and rec.get("office") == "TAM" and rec.get("i485_decided") == "2026-12-03"
+              and "basis" not in rec, f"the Tampa timeline {name} its PD line is a family case at Tampa: {rec}")
+    modeled = {"i485_receipt": "2025-10-01", "i485_decided": "2026-12-03", "i485_decision": "approved", "category": "EB-2"}
+    rec = icp._record("wa1", msg(61, tampa), dec3, {"kind": "mixed"}, modeled, "whatsapp")
+    check(rec.get("category") == "Family", f"a model's category taken from another petition's mention is dropped: {rec}")
+    both = icp._record("USCIS", msg(62, "I-130 approved 04/23/2026. My EB-2 I-485 RD 10/01/2025, approved 12/03/2026"),
+                       dec3, {"kind": "mixed"}, {**gc, "category": "EB-2"}, "reddit")
+    check("category" not in both and both.get("basis") == "unclear",
+          f"a family petition and an employment one, both its own: no category, its basis unclear: {both}")
+    eb3 = icp._record("USCIS", msg(63, "EB-3 India. I-485 RD 10/14/2025, GC approved 11/03/2026"), day, {"kind": "mixed"},
+                      {**gc, "category": "EB-3"}, "reddit")
+    check(eb3.get("category") == "EB-3" and "basis" not in eb3, f"an employment case keeps its category: {eb3}")
     try:
         icp._record("a-chat", msg(56, "x"), day, {"kind": "perm"}, {"perm_decided": "11/04/2026"})
         check(False, "refuses a field the merge can't read")

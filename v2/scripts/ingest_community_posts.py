@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 
 import lib_offices as offices
+import lib_post_dates as post_dates
 import lib_posts as posts
 import lib_reported_cases as rc
 import lib_reported_summary as summary
@@ -92,12 +93,6 @@ def post_key(source: str, chat: str, row_id) -> str:
     return str(row_id) if source == "reddit" else f"{chat}:{row_id}"
 
 
-# A post about a marriage or family case, which the employment-based figures leave out, unless it also names an
-# employment-based step (an EB case whose spouse is a derivative is still an EB case).
-FAMILY_CASE = re.compile(r"\b(marriage|married to a (?:us |u\.s\. )?citizen|spouse of a (?:us |u\.s\. )?citizen|"
-                         r"family[- ]based|i-?130|k-?1|ir-?1|cr-?1|fianc[eé]e?)\b", re.I)
-EMPLOYMENT_CASE = re.compile(r"\b(eb-?[123]\w*|niw|perm|i-?140|employment[- ]based|labou?r cert\w*)\b", re.I)
-
 # The steps an I-485 takes at a field office, or on its way there.
 ADJUSTMENT_STEPS = frozenset({"i485_receipt", "biometrics", "transfer", "interview", "i485_decided", "ead", "ap", "card"})
 
@@ -114,9 +109,14 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
         code = offices.office_in_post(row.get("text"))
         if code:
             rec["office"] = code
-    text = row.get("text") or ""
-    if "category" not in rec and FAMILY_CASE.search(text) and not EMPLOYMENT_CASE.search(text):
-        rec["category"] = "Family"
+    # The case's basis from the post's own words, never another petition it mentions: a marriage or family case is
+    # "Family" (the employment-based figures leave it out), an EB case whose spouse joined it stays employment-based,
+    # and a post naming a family petition and an employment one as its own is counted in neither group.
+    category, unclear = post_dates.post_basis(row.get("text") or "", rec.pop("category", None))
+    if category:
+        rec["category"] = category
+    if unclear:
+        rec["basis"] = "unclear"
     rc.check_record(rec)
     return rec
 
