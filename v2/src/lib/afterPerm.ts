@@ -77,7 +77,7 @@ export const AFTER_PERM_STEPS: readonly AfterPermStep[] = [
     id: "consulate",
     n: 6,
     group: "Consulate",
-    name: "The consulate",
+    name: "Consular processing",
     where: "Abroad",
     lede: "Abroad, the National Visa Center and a consulate take the place of the I-485.",
     short: "You apply from abroad.",

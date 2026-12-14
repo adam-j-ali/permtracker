@@ -61,6 +61,19 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
   return [...s.numbers.filter((f) => f.kind === "number"), ...s.dates].some((f) => f.value);
 }
 
+/** What an I-485 case holds: any of it puts the adjustment step on the road. */
+const ADJUSTMENT_FIELDS = [
+  "i485ReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
+  "eadReceiptNumber", "eadApprovalDate", "apReceiptNumber", "apApprovalDate",
+] as const;
+
+/** What a case at the consulate holds: any of it puts the consular step on the road. */
+const CONSULAR_FIELDS = [
+  "consularPost", "nvcCaseNumber", "nvcReceivedDate", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate",
+  "nvcDocumentarilyCompleteDate", "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate",
+  "visaIssuedDate", "usEntryDate",
+] as const;
+
 export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: ReadonlySet<string> } = {}): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
@@ -74,7 +87,19 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
-  const path = asylum ? "adjustment" : val("greenCardPath");
+  // The path: stored, else read from what the case already holds (Dec 13 2026: a case started from an I-485 receipt
+  // alone stored none, and its road showed only the petition, the line and the card).
+  const held = (fields: readonly string[]) => fields.some((f) => val(f) !== null);
+  const adjustmentHeld = held(ADJUSTMENT_FIELDS);
+  const consularHeld = held(CONSULAR_FIELDS);
+  const storedPath = val("greenCardPath");
+  const path = asylum
+    ? "adjustment"
+    : storedPath ?? (adjustmentHeld && !consularHeld ? "adjustment" : consularHeld && !adjustmentHeld ? "consular" : null);
+  // A branch that holds anything stays on the road whatever the path says, so nothing saved is ever hidden (a case can
+  // move from one to the other, or carry both while the person checks which is right).
+  const showAdjustment = path === "adjustment" || adjustmentHeld;
+  const showConsular = !asylum && (path === "consular" || consularHeld);
 
   const about: MyCaseField[] = [
     // What the green card rests on: picked while the road is still empty (myRoad.setBasis), shown after.
@@ -134,7 +159,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   if (!asylum && (road !== "family" || (familyCategory !== null && familyCategory !== "IR"))) {
     steps.push({ key: "line", title: "Your place in line", numbers: [], dates: [] });
   }
-  if (path === "adjustment") {
+  if (showAdjustment) {
     steps.push({
       key: "adjustment",
       title: "I-485",
@@ -155,10 +180,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
       ],
     });
   }
-  if (path === "consular") {
+  if (showConsular) {
     steps.push({
       key: "consulate",
-      title: "The consulate",
+      title: "Consular processing",
       numbers: [one("consularPost", "post", "Consulate"), one("nvcCaseNumber", "text", "NVC case number")],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
@@ -244,7 +269,18 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCa
   }
   if (!now || now.key === "line") return null;
   const number = now.numbers[0];
-  if (number && !number.value && !skip.has(number.field)) {
+  // Each field is asked by its own kind: the consulate step's first field is the consulate itself, picked from the
+  // list, never typed and checked as a number.
+  if (number && number.kind === "post" && !number.value && !skip.has(number.field)) {
+    return {
+      field: number.field,
+      kind: "post",
+      question: "Which consulate has your case?",
+      help: "The US embassy or consulate that will interview you. It sets the waits we compare you with.",
+      step: now.title,
+    };
+  }
+  if (number && number.kind === "number" && !number.value && !skip.has(number.field)) {
     const receipt = number.field !== "caseNumber" && number.field !== "pwdCaseNumber";
     return {
       field: number.field,

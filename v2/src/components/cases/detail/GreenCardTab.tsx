@@ -361,7 +361,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           ) : null}
           {path === "consular" ? (
             <>
-              <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>The consulate</div>
+              <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Consular processing</div>
               <Cells rows={consularRows(caseData)} caseData={caseData} />
             </>
           ) : null}

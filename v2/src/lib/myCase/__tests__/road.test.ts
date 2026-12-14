@@ -123,3 +123,40 @@ describe("a family road's petition and its line", () => {
     expect(ir.steps.map((s) => s.key)).not.toContain("line");
   });
 });
+
+describe("the path read from what the case holds, and each question asked by its kind", () => {
+  const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN" };
+  const keys = (c: Record<string, unknown>) => myCaseRoad(c as never).steps.map((s) => s.key);
+
+  it("puts the I-485 on the road from an I-485 receipt alone, with no path stored", () => {
+    const road = myCaseRoad({ ...base, i485ReceiptNumber: "IOE0000000002" } as never);
+    expect(road.steps.map((s) => s.key)).toContain("adjustment");
+    expect(road.steps.find((s) => s.key === "adjustment")?.title).toBe("I-485");
+    expect(keys({ ...base })).not.toContain("adjustment");
+  });
+
+  it("names the consulate's step Consular processing, read from a consulate alone", () => {
+    const road = myCaseRoad({ ...base, consularPost: "mumbai" } as never);
+    expect(road.steps.find((s) => s.key === "consulate")?.title).toBe("Consular processing");
+  });
+
+  it("keeps both branches on the road when both hold something, whatever the stored path", () => {
+    expect(keys({ ...base, greenCardPath: "consular", i485FilingDate: "2026-03-02" })).toEqual(
+      expect.arrayContaining(["adjustment", "consulate"]),
+    );
+    expect(keys({ ...base, greenCardPath: "adjustment", nvcReceivedDate: "2026-03-02" })).toEqual(
+      expect.arrayContaining(["adjustment", "consulate"]),
+    );
+  });
+
+  it("asks for the consulate as a pick from the list, never as a number", () => {
+    const road = myCaseRoad({
+      ...base,
+      greenCardPath: "consular",
+      i140FilingDate: "2025-06-02",
+      i140ApprovalDate: "2025-09-15",
+      nvcReceivedDate: "2025-11-03",
+    } as never);
+    expect(road.ask).toMatchObject({ field: "consularPost", kind: "post", step: "Consular processing" });
+  });
+});

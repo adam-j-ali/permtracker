@@ -138,7 +138,7 @@ export type HoldReasonId = (typeof HOLD_REASONS)[number]["id"];
 
 /** Who cancelled or moved the interview. */
 export const CANCELLED_BY = [
-  { id: "consulate", label: "The consulate" },
+  { id: "consulate", label: "Consular processing" },
   { id: "me", label: "I did" },
 ] as const;
 export type CancelledById = (typeof CANCELLED_BY)[number]["id"];

@@ -49,7 +49,7 @@ describe("the road", () => {
       perm: "PERM",
       i140: "The I-140",
       i485: "The I-485",
-      consular: "The consulate",
+      consular: "Consular processing",
     });
     expect(BESIDE_THE_ROAD.planner).toEqual([]);
     expect(BESIDE_THE_ROAD.app).toBeNull();
