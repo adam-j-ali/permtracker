@@ -468,17 +468,6 @@ export function MyCaseDetails({
         )}{" "}
         {answer}{" "}
         <div>
-          <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
-          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
-            {road.about.map((f) => (
-              <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
-                {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
-              </li>
-            ))}
-          </ul>
-        </div>{" "}
-        <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
-        <div>
           <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
           <ol className="mt-4" aria-label="Your case, step by step">
             {road.steps.map((s, i) => (
@@ -498,7 +487,19 @@ export function MyCaseDetails({
               />
             ))}
           </ol>
-        </div>
+        </div>{" "}
+        {/* What the road reads from the person: after the road itself, which is what they came for. */}
+        <div>
+          <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+            {road.about.map((f) => (
+              <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
+                {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
+              </li>
+            ))}
+          </ul>
+        </div>{" "}
+        <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
       {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}
