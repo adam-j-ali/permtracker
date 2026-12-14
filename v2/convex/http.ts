@@ -20,6 +20,7 @@ import {
   prefsPage,
   ratingPage,
   ratingThanksPage,
+  roadOfferHtml,
   type PrefsState,
 } from "./lib/mailPages";
 import { RATING_PATH, parseScore } from "./alertRatings";
@@ -678,6 +679,7 @@ http.route({
         `Nothing more to do: we'll email you when the Department of Labor's status changes for ${list}.${matchNote}`,
         undefined,
         offers,
+        roadOfferHtml(result.caseNumbers),
       );
     }
     return messagePage(
@@ -685,6 +687,7 @@ http.route({
       `We'll email you each time the Department of Labor's status changes for ${list}, and for a year after it's decided. Current figures are always on permtracker.app/perm-case-status.${matchNote}`,
       undefined,
       offers,
+      roadOfferHtml(result.caseNumbers),
     );
   }),
 });
@@ -805,6 +808,7 @@ http.route({
         `Nothing more to do: we&rsquo;ll email you when USCIS changes the status of ${list}.`,
         undefined,
         confirmOffers("uscis"),
+        roadOfferHtml(result.receipts),
       );
     }
     if (result.receipts.length === 0) {
@@ -815,6 +819,7 @@ http.route({
       `We&rsquo;ll email you each time USCIS changes the status of ${list}, and for a year after a final decision. We check every 4 hours and after USCIS&rsquo;s overnight updates, and each email says when we checked. Today&rsquo;s status isn&rsquo;t emailed: you already know it.${fullNote}`,
       undefined,
       confirmOffers("uscis"),
+      roadOfferHtml(result.receipts),
     );
   }),
 });

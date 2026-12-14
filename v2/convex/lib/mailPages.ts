@@ -18,6 +18,7 @@
  */
 
 import { SITE_URL } from "./links";
+import { classifyRoadNumber } from "./roadNumbers";
 import { allLinks, NEXT_PATHS, nextStepsFor, type ConfirmOffer } from "./alertNextSteps";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "../../src/lib/alertChannels";
@@ -85,6 +86,9 @@ legend{font-weight:700}
 .empty{margin-top:24px;padding:16px 18px 20px;border:2px solid #000;background:#EDF2E9;box-shadow:3px 3px 0 #000}
 .empty .what{margin:0}
 .empty .actions{margin-top:16px}
+.road{margin-top:24px;padding:16px 18px 18px;border:2px solid #000;background:#fff;box-shadow:4px 4px 0 #000}
+.road p{margin:0}
+.road .actions{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .firm{margin-top:32px;padding-top:8px;border-top:3px solid #000}
 `;
 
@@ -104,13 +108,30 @@ export function messagePage(
   body: string,
   action?: { post: string; label?: string } | { href: string; label: string },
   offers: readonly ConfirmOffer[] = [],
+  road = "",
 ): Response {
   const control = !action
     ? ""
     : "post" in action
       ? `<form method="POST" action="${action.post}" class="actions"><button type="submit" class="btn go">${escapeHtml(action.label ?? "Unsubscribe")}</button></form>`
       : `<p class="actions"><a class="btn" href="${action.href}">${escapeHtml(action.label)}</a></p>`;
-  return htmlPage(title, `<h1>${escapeHtml(title)}</h1><p class="muted">${body}</p>${control}${offersHtml(offers)}`);
+  return htmlPage(title, `<h1>${escapeHtml(title)}</h1><p class="muted">${body}</p>${control}${road}${offersHtml(offers)}`);
+}
+
+/**
+ * Under a confirmed alert for one number that can be a step on the person's own road (a PERM case, a wage request, a
+ * USCIS receipt): the free account that keeps it, with the number carried through sign-up (src/lib/carriedCase.ts
+ * reads `road`). Of 1,133 people who asked for an alert in the 30 days to Dec 13 2026, 24 made an account.
+ */
+export function roadOfferHtml(numbers: readonly string[]): string {
+  const only = numbers.length === 1 ? numbers[0] : undefined;
+  if (!only) return "";
+  const placed = classifyRoadNumber(only);
+  if (placed.kind !== "perm" && placed.kind !== "pwd" && placed.kind !== "receipt" && placed.kind !== "needsForm") return "";
+  const road = encodeURIComponent(placed.value);
+  const signup = escapeHtml(`${SITE_URL}/signup?side=waiting&road=${road}`);
+  const login = escapeHtml(`${SITE_URL}/login?road=${road}`);
+  return `<div class="road"><p><b>See it on your own road.</b> When it&rsquo;s likely decided, how people like you are doing, and what to do next. Free.</p><p class="actions"><a class="btn go" href="${signup}">Save it to my road</a> <a href="${login}">Have an account? Sign in</a></p></div>`;
 }
 
 /**
