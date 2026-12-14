@@ -44,7 +44,8 @@
  * - number: the entry's stable number for its kind, assigned once by the tool
  *   and never reused, so removing one entry renumbers nothing;
  * - more slugs: alias, merged and page-map spellings' slugs, comma-separated;
- * - more names: every other printed spelling, separated by "^".
+ * - more names: every other printed spelling, separated by "^", each as printed (its spacing kept: the master
+ *   search leaves the rows out by comparing the printed name exactly, capitals aside; src/lib/search/plan.ts).
  * The first four fields are the format before Nov 5 2026 and still parse: an
  * entry without a number is masked with its plain label and links nowhere.
  * Example (made up): "jane-q-example|Jane Q Example|Employer|G-100-25001-000001|1||"
@@ -103,6 +104,11 @@ export interface WithheldEntry {
 const squashSpaces = (s: string) => s.trim().replace(/\s+/g, " ");
 /** A name or slug as compared: case and spacing don't count. */
 const squash = (s: string) => squashSpaces(s.normalize("NFKC")).toLowerCase();
+/**
+ * A printed spelling as SQLite's NOCASE compares it: ASCII capitals folded, nothing else. The lists keep every
+ * spelling this tells apart (scripts/lib_withheld.py nocase), since the search compares them that way.
+ */
+export const nocase = (s: string) => s.trim().replace(/[A-Z]/g, (c) => c.toLowerCase());
 
 /** Entries from one setting's text; a malformed entry is skipped, never guessed at. */
 export function parseWithheld(raw: string | undefined | null, kind: WithheldKind = "employer"): WithheldEntry[] {
@@ -116,8 +122,8 @@ export function parseWithheld(raw: string | undefined | null, kind: WithheldKind
     const number = num && /^\d{1,6}$/.test(num) && Number(num) > 0 ? Number(num) : null;
     const slugs = unique([page, ...(moreSlugs ?? "").split(",").map(squash).filter(Boolean)]);
     const names = uniqueBy(
-      [squashSpaces(name), ...(moreNames ?? "").split("^").map(squashSpaces).filter(Boolean)],
-      squash,
+      [squashSpaces(name), ...(moreNames ?? "").split("^").map((n) => n.trim()).filter(Boolean)],
+      nocase,
     );
     out.push({
       kind,

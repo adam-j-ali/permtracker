@@ -17,7 +17,9 @@ stays; the old URL answers 404 and never redirects; a search by the name finds n
 
 `add`, `remove` and `refresh` (run from the owner's Mac, which reaches the server over ssh):
   1. read the page from the database (read-only, through a tunnel this opens), gather every slug and
-     printed spelling it's known by, and show the counts (never a name) before asking to go on;
+     printed spelling it's known by, then every other spelling and slug the site's masker takes for it
+     (lib_withheld.widened: the case index and the case tables, through their indexes, each plan read
+     first), and show the counts (never a name) before asking to go on;
   2. give the entry its number: the next one for its kind, never reused, skipping any whose neutral
      page address a real page already has;
   3. save WITHHELD_EMPLOYERS, WITHHELD_FIRMS and WITHHELD_NUMBERS in the server's production.env, the
@@ -70,6 +72,7 @@ from lib_withheld import (  # noqa: E402
     slug_taken,
     unlisted_spellings,
     upsert,
+    widened,
 )
 
 ENV_FILE = "/srv/permtracker/app/env/production.env"
@@ -202,19 +205,94 @@ def live_verdict(code: int, body: str, keys: tuple[str, ...], noun: str) -> str:
     return "finds nothing" if not any(answer.get(k) for k in keys) else f"<- it found {noun}"
 
 
+# The case index's own file (scripts/oracle/README.md, "The case index"): no database server holds it, so no tunnel
+# reaches it. SEARCH_READER runs beside it as the site's user, opens it read-only and answers one statement a line;
+# it travels base64-encoded, so no shell's quoting touches it, and an error comes back as its message alone.
+SEARCH_FILE = "/srv/permtracker/db-search/search.db"
+SEARCH_READER = """
+import json, sqlite3, sys
+c = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+for line in sys.stdin:
+    ask = json.loads(line)
+    try:
+        cur = c.execute(ask["sql"], ask["args"])
+        cols = [d[0] for d in cur.description or ()]
+        out = {"rows": [dict(zip(cols, r)) for r in cur.fetchall()]}
+    except Exception as exc:
+        out = {"error": str(exc)}
+    sys.stdout.write(json.dumps(out) + "\\n")
+    sys.stdout.flush()
+"""
+
+
+class SearchFile:
+    """The case index, read on the server through one ssh session, opened on the first statement that names it."""
+
+    def __init__(self) -> None:
+        self.proc: subprocess.Popen | None = None
+
+    def query(self, sql: str, args: list) -> list[dict]:
+        if self.proc is None:
+            code = base64.b64encode(SEARCH_READER.encode()).decode()
+            self.proc = subprocess.Popen(
+                ["ssh", "-o", "ConnectTimeout=15", "permtracker",
+                 f"sudo -n -u permtracker python3 -c \"import base64; exec(base64.b64decode('{code}'))\" {SEARCH_FILE}"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        assert self.proc.stdin and self.proc.stdout
+        self.proc.stdin.write(json.dumps({"sql": sql, "args": args}) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            raise RuntimeError("the case index's reader on the server stopped")
+        got = json.loads(line)
+        if "error" in got:
+            raise RuntimeError(got["error"])
+        return got["rows"]
+
+    def close(self) -> None:
+        if self.proc is not None:
+            if self.proc.stdin:
+                self.proc.stdin.close()
+            try:
+                self.proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                self.proc.terminate()
+
+
 def with_database(fn):
-    """Run fn(query) against production, read-only, through tunnels this opens and closes."""
-    from lib_db import Database, query_dicts  # noqa: E402
+    """Run fn(query) against production, read-only, through tunnels this opens and closes; a statement on the case
+    index goes to its file on the server (SearchFile)."""
+    from lib_db import Database, query_dicts, statement_home  # noqa: E402
     token = sh("ssh", "-n", "permtracker", "sudo -n cat /srv/permtracker/secrets/db_ro.jwt").strip()
     main_port, lca_port = "18091", "18093"
     tunnel = subprocess.Popen(["ssh", "-N", "-o", "ExitOnForwardFailure=yes",
                                "-L", f"{main_port}:127.0.0.1:8080", "-L", f"{lca_port}:127.0.0.1:8082", "permtracker"])
+    search = SearchFile()
     try:
         time.sleep(4)
         db = Database(f"http://127.0.0.1:{main_port}", token, lca_url=f"http://127.0.0.1:{lca_port}")
-        return fn(lambda sql, args: query_dicts(db, sql, args))
+
+        def q(sql: str, args: list) -> list[dict]:
+            return search.query(sql, args) if statement_home(sql) == "search" else query_dicts(db, sql, args)
+
+        return fn(q)
     finally:
+        search.close()
         tunnel.terminate()
+
+
+def widened_note(counts: dict[str, int]) -> str:
+    """What the masker's spellings added, in counts: never a name."""
+    out = f"{counts['names']} more printed spellings and {counts['slugs']} more slugs the site's masker already hides"
+    if counts["uncarried"]:
+        out += f"; {counts['uncarried']} it hides hold a ; | ^ or \" the lists can't carry, so a search still counts their rows"
+    if counts["unread"]:
+        out += f"; {counts['unread']} reads left out because they'd scan a table (no index for them)"
+    if counts["wide"]:
+        out += f"; {counts['wide']} reads left out as too common a word to read this way"
+    if counts["unsettled"]:
+        out += "; still finding more after the last round, so run refresh again"
+    return out
 
 
 def _says_a_name(body: str, entries: list[Entry]) -> bool:
@@ -328,14 +406,15 @@ def cmd_add(args: list[str], kind: str, label: str | None, yes: bool, wait: bool
     def work(q):
         g = gather(q, kind, slug, name=given.name if given else None, label=keep_label,
                    cases=given.cases if given else (), number=existing.number if existing else None)
-        entry = merged(existing, g.entry) if existing else g.entry
-        listed, marks = numbered(upsert(current, entry), numbers, lambda k, s: slug_taken(q, s))
-        return g, listed, marks
+        wide = widened(q, merged(existing, g.entry) if existing else g.entry)
+        listed, marks = numbered(upsert(current, wide.entry), numbers, lambda k, s: slug_taken(q, s))
+        return g, wide.counts, listed, marks
 
-    g, listed, marks = with_database(work)
+    g, wide_counts, listed, marks = with_database(work)
     new = next(e for e in listed if e.kind == kind and e.slug == slug)
     print(f"{kind} page found: {g.counts['slugs']} slugs, {g.counts['names']} printed spellings, "
           f"{g.counts['rows']} rows naming it" + (f", {g.counts['cases']} case numbers" if kind == "employer" else ""))
+    print(widened_note(wide_counts))
     print(f"it will read \"{shown_label(new)}\" and link to {neutral_path(new)}"
           + (" (it already had an entry; it keeps its number)" if existing else ""))
     confirm("Withhold it?", yes)
@@ -374,6 +453,7 @@ def cmd_refresh(yes: bool, wait: bool) -> None:
         raise SystemExit("nothing is withheld")
 
     missing = 0
+    found: dict[str, int] = {}
 
     def work(q):
         nonlocal missing
@@ -381,11 +461,16 @@ def cmd_refresh(yes: bool, wait: bool) -> None:
         for e in current:
             try:
                 g = gather(q, e.kind, e.slug, name=e.name, label=e.label, cases=e.cases, number=e.number)
-                out.append(merged(e, g.entry))
+                entry = merged(e, g.entry)
             except LookupError:
-                # Its page is gone (merged or no longer published): it stays withheld exactly as listed.
+                # Its page is gone (merged or no longer published): it stays withheld as listed, and its rows may
+                # still print looser spellings the masker hides.
                 missing += 1
-                out.append(e)
+                entry = e
+            wide = widened(q, entry)
+            for k, v in wide.counts.items():
+                found[k] = found.get(k, 0) + v
+            out.append(wide.entry)
         return numbered(out, numbers, lambda k, s: slug_taken(q, s))
 
     listed, marks = with_database(work)
@@ -393,6 +478,7 @@ def cmd_refresh(yes: bool, wait: bool) -> None:
     grown = sum(1 for a, b in zip(current, listed) if len(b.all_slugs()) + len(b.all_names()) > len(a.all_slugs()) + len(a.all_names()))
     print(f"{len(listed)} entries: {fresh} given a number, {grown} with spellings added"
           + (f", {missing} whose page wasn't found (kept as listed)" if missing else ""))
+    print(widened_note(found))
     confirm("Save and redeploy?", yes)
     save(listed, marks)
     redeploy(wait)

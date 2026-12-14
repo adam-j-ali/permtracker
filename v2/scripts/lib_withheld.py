@@ -11,7 +11,10 @@ header for what a removal does): entries separated by ";", each
 with the case numbers and the more-slugs comma-separated and the more-names
 separated by "^". The first four fields alone are the format before Nov 5 2026
 and still parse. `scripts/fixtures/withheld_format.json` holds the Python and the
-TypeScript readers to one reading.
+TypeScript readers to one reading. A more-name keeps its spacing as printed (Dec 14
+2026): the master search leaves a withheld name's rows out by comparing the printed
+name exactly, capitals aside (src/lib/search/plan.ts), so "ACME  LAW" with two spaces
+is a spelling of its own there.
 
 Nothing here prints a slug, a name or a case number: the deploy runs these
 helpers on a public repository's runner, whose logs anyone can read.
@@ -22,6 +25,8 @@ from __future__ import annotations
 import os
 import pathlib
 import re
+import string
+import unicodedata
 from dataclasses import dataclass, field, replace
 from typing import Callable, Iterable
 
@@ -61,11 +66,11 @@ class Entry:
         return _unique((self.slug, *self.slugs))
 
     def all_names(self) -> tuple[str, ...]:
-        return _unique_by((self.name, *self.names), lambda n: _squash(n).lower())
+        return _unique_by((self.name, *self.names), nocase)
 
     def text(self) -> str:
         more_slugs = ",".join(s for s in self.all_slugs() if s != self.slug)
-        more_names = "^".join(n for n in self.all_names() if _squash(n).lower() != _squash(self.name).lower())
+        more_names = "^".join(n for n in self.all_names() if nocase(n) != nocase(self.name))
         return "|".join([
             self.slug, self.name, self.label, ",".join(self.cases),
             str(self.number) if self.number else "", more_slugs, more_names,
@@ -74,6 +79,15 @@ class Entry:
 
 def _squash(s: str) -> str:
     return re.sub(r"\s+", " ", s.strip())
+
+
+_ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+
+
+def nocase(s: str) -> str:
+    """A printed name as SQLite's NOCASE compares it: ASCII capitals folded, nothing else. Two spellings equal here
+    are one to the search's comparison; any other two are two (an accented capital, a second space)."""
+    return s.strip().translate(_ASCII_LOWER)
 
 
 def _unique(xs: Iterable[str]) -> tuple[str, ...]:
@@ -113,8 +127,7 @@ def parse(raw: str | None, kind: str = "employer") -> list[Entry]:
             cases=_unique(c.strip().upper() for c in cases.split(",") if c.strip()),
             number=int(number) if re.fullmatch(r"\d{1,6}", number) and int(number) > 0 else None,
             slugs=_unique([page, *(_squash(s).lower() for s in more_slugs.split(",") if s.strip())]),
-            names=_unique_by([_squash(name), *(_squash(n) for n in more_names.split("^") if n.strip())],
-                             lambda n: n.lower()),
+            names=_unique_by([_squash(name), *(n.strip() for n in more_names.split("^") if n.strip())], nocase),
         ))
     return out
 
@@ -555,7 +568,8 @@ def gather(q: Query, kind: str, slug: str, *, name: str | None = None, label: st
                      [*slugs, *slugs])
         if len(got) <= MAX_CASES:
             found_cases += [str(r["case_number"]).upper() for r in got if r.get("case_number")]
-    names_u = _unique_by((_squash(n) for n in names if n and n.strip()), lambda n: n.lower())
+    # Each spelling as printed, its spacing kept: the search compares it whole (nocase).
+    names_u = _unique_by((n.strip() for n in names if n and n.strip()), nocase)
     if not names_u:
         raise LookupError("the page has no printed name to withhold")
     counts["names"] = len(names_u)
@@ -563,7 +577,7 @@ def gather(q: Query, kind: str, slug: str, *, name: str | None = None, label: st
     entry = Entry(
         kind=kind,
         slug=s,
-        name=names_u[0],
+        name=_squash(names_u[0]),
         label=label or DEFAULT_LABEL[kind],
         cases=_unique(found_cases),
         number=number,
@@ -579,3 +593,324 @@ def unlisted_spellings(q: Query, e: Entry) -> int:
     known = set(e.all_slugs())
     got = _quiet(q, f"SELECT source_slug FROM {PAGE_MAP[e.kind]} WHERE page_slug = ?", [e.slug])
     return sum(1 for r in got if str(r.get("source_slug") or "").lower() not in known)
+
+
+# ---------------------------------------------------------------------------
+# The read layer's own rule, and every spelling in the database it masks
+# ---------------------------------------------------------------------------
+
+# FORM_WORDS in convex/lib/withheldNames.ts: words at a name's end that say what kind of company it is.
+FORM_WORDS = frozenset({
+    "llc", "pllc", "llp", "lllp", "lp", "pc", "pa", "psc", "plc", "apc", "aplc", "alc",
+    "inc", "incorporated", "corp", "corporation", "co", "ltd", "limited", "chtd", "chartered",
+    "esq", "esquire", "sc",
+})
+# What JavaScript's trim() and \s take for white space: the masker evens it out before it compares.
+_JS_SPACE = "\t\n\v\f\r   " + "".join(map(chr, range(0x2000, 0x200B))) + "    　﻿"
+_JS_SPACES = re.compile("[" + re.escape(_JS_SPACE) + "]+")
+_MARKS = re.compile("[̀-ͯ]")
+_NOT_ALNUM = re.compile("[^a-z0-9]+")
+
+
+def mask_squash(s: str) -> str:
+    """A cell as the masker compares it whole (squash in convex/lib/withheldNames.ts): NFKC, white space evened out,
+    lower case."""
+    return _JS_SPACES.sub(" ", unicodedata.normalize("NFKC", s).strip(_JS_SPACE)).lower()
+
+
+def _unaccented(s: str) -> str:
+    return _MARKS.sub("", unicodedata.normalize("NFKD", s))
+
+
+def name_key(s: str) -> str:
+    """nameKey in convex/lib/withheldNames.ts: the words alone, a run of single letters as one word ("J. Q." is "jq"),
+    form words off the end and a leading "the" off."""
+    words = [w for w in _NOT_ALNUM.split(_unaccented(s).lower().replace("&", " and ")) if w]
+    joined: list[str] = []
+    run = ""
+    for w in words:
+        if len(w) == 1 and "a" <= w <= "z":
+            run += w
+            continue
+        if run:
+            joined.append(run)
+        run = ""
+        joined.append(w)
+    if run:
+        joined.append(run)
+    while len(joined) > 1 and joined[-1] in FORM_WORDS:
+        joined.pop()
+    if len(joined) > 1 and joined[0] == "the":
+        joined.pop(0)
+    return " ".join(joined)
+
+
+class MaskRule:
+    """Which entry of one kind the read layer's masker takes a cell's text for, in a column that is an entity's own (an
+    employer's or a firm's name or slug): matchNow in convex/lib/withheldNames.ts, step for step. The exact slug, the
+    exact name (case and spacing aside), the name key when the text's first word can start one, and the entity key,
+    whole or without its spaces, when its first four letters can start one.
+
+    `scripts/fixtures/withheld_spellings.json` holds the two to one answer (scripts/test_withhold.py and
+    src/lib/privacy/__tests__/withheld.test.ts). Unlike Matcher, which folds a builder's older spellings onto a page,
+    this one only says what the site already masks, so a list it fills hides nothing the site shows.
+    """
+
+    def __init__(self, entries: Iterable[Entry], kind: str):
+        from entity_identity import program_key  # standard library only
+        self._program_key = program_key
+        self.entries = [e for e in entries if e.kind == kind]
+        self._slug: dict[str, Entry] = {}
+        self._name: dict[str, Entry] = {}
+        self._key: dict[str, Entry] = {}
+        self._entity: dict[str, Entry] = {}
+        self._tight: dict[str, Entry] = {}
+        self._starts: set[str] = set()
+        self._tight_starts: set[str] = set()
+        for e in self.entries:
+            for s in e.all_slugs():
+                self._slug.setdefault(mask_squash(s), e)
+                self._add_key(name_key(s), e)
+            for n in e.all_names():
+                self._name.setdefault(mask_squash(n), e)
+                self._add_key(name_key(n), e)
+        for e in self.entries:
+            for s in e.all_slugs():
+                self._add_entity(s.replace("-", " "), e)
+            for n in e.all_names():
+                self._add_entity(n, e)
+
+    def _add_key(self, k: str, e: Entry) -> None:
+        if len(k.replace(" ", "")) >= MIN_KEY:
+            self._key.setdefault(k, e)
+            self._starts.add(k.split(" ")[0])
+
+    def _add_entity(self, text: str, e: Entry) -> None:
+        k = self._program_key(text)
+        tight = k.replace(" ", "")
+        if len(tight) < MIN_KEY:
+            return
+        self._entity.setdefault(k, e)
+        self._tight.setdefault(tight, e)
+        self._tight_starts.add(tight[:4])
+
+    def entry_for(self, value: str | None) -> Entry | None:
+        """The entry the masker takes this text for, or None."""
+        if not self.entries or not value:
+            return None
+        lower = mask_squash(value)
+        if not lower or len(lower) > 300:
+            return None
+        e = self._slug.get(lower) or self._name.get(lower)
+        if e is not None:
+            return e
+        first = next((w for w in _NOT_ALNUM.split(_unaccented(lower)) if w), None)
+        if not first:
+            return None
+        if first in self._starts or first == "the" or len(first) == 1:
+            e = self._key.get(name_key(value))
+            if e is not None:
+                return e
+        flat = _NOT_ALNUM.sub("", lower)
+        if flat[:4] not in self._tight_starts and not (flat.startswith("the") and flat[3:7] in self._tight_starts):
+            return None
+        k = self._program_key(value)
+        return self._entity.get(k) or self._tight.get(k.replace(" ", ""))
+
+
+def mask_keys(e: Entry) -> set[str]:
+    """The keys the masker joins a looser spelling to the entry by (MaskRule): each name's and slug's name key and
+    entity key, those long enough to join anything (MIN_KEY)."""
+    from entity_identity import program_key  # standard library only
+    got: set[str] = set()
+    for s in e.all_slugs():
+        got.update((name_key(s), program_key(s.replace("-", " "))))
+    for n in e.all_names():
+        got.update((name_key(n), program_key(n)))
+    return {k for k in got if len(k.replace(" ", "")) >= MIN_KEY}
+
+
+# The master search's own tables and the columns each kind prints there (scripts/build_case_index.py). Its count
+# leaves a withheld entity's rows out by the lists alone (src/lib/search/plan.ts withheldTests), while the read drops
+# every row the masker's rule takes: a spelling only the rule knows is a row counted and never shown.
+INDEX_TABLES = ("case_search", "lca_search")
+INDEX_COLUMNS = {"employer": ("employer", "employer_slug"), "firm": ("firm", "firm_slug")}
+# The words table's columns that print each kind (TEXT_COLUMNS in build_case_index.py; a firm's slug isn't one).
+WORD_COLUMNS = {"employer": "employer employer_slug", "firm": "firm"}
+# The most rows one words-table read hands back, and values one slug range: past either, the read is left out and
+# counted ("too common to read this way").
+WORD_ROWS = 50_000
+RANGE_VALUES = 20_000
+# A spelling added brings keys of its own, which can take more spellings: the reads go round again, this many times
+# at most.
+WIDEN_ROUNDS = 4
+
+
+def _term(w: str) -> str:
+    # A short word can be initials the key ran together: "jq" prints as "J. Q." too.
+    return f'("{w}" OR "{" ".join(w)}")' if 2 <= len(w) <= 4 and w.isalpha() else f'"{w}"'
+
+
+def words_queries(e: Entry) -> list[str]:
+    """The words-table searches (FTS5) that find every row printing a spelling the rule takes for the entry: each key's
+    words ("&" prints none), or a word starting with a key's first word (two words printed as one). The second leaves
+    the starting words out, for a first word too common to read that way."""
+    words: set[str] = set()
+    starts: set[str] = set()
+    for k in mask_keys(e):
+        ws = [w for w in k.split() if w != "and"]
+        if ws:
+            words.add("(" + " AND ".join(_term(w) for w in ws) + ")")
+        if len(k.split()[0]) >= 3:
+            starts.add(f'"{k.split()[0]}" *')
+    cols = "{" + WORD_COLUMNS[e.kind] + "}"
+    out: list[str] = []
+    for parts in (sorted(words | starts), sorted(words)):
+        query = f"{cols} : ({' OR '.join(parts)})" if parts else ""
+        if query and query not in out:
+            out.append(query)
+    return out
+
+
+def slug_prefixes(e: Entry) -> list[str]:
+    """Where a slug the rule takes for the entry starts: each key's first word, after "the-" too, and a short one's
+    letters apart ("j-q" for "jq"). A range inside another is read once."""
+    got: set[str] = set()
+    for k in mask_keys(e):
+        w = k.split()[0]
+        got.update((w, f"the-{w}"))
+        if 2 <= len(w) <= 4 and w.isalpha():
+            got.add("-".join(w))
+    return sorted(p for p in got if not any(o != p and p.startswith(o) for o in got))
+
+
+def reads_by_index(q: Query, sql: str, args: list, tables: Iterable[str]) -> bool | None:
+    """Whether a statement reads `tables` only through an index, from its plan (EXPLAIN QUERY PLAN; a words table's
+    search is its own index): None when this database lacks a table or a column it names."""
+    try:
+        plan = [str(r.get("detail") or "") for r in q("EXPLAIN QUERY PLAN " + sql, args)]
+    except Exception as exc:  # noqa: BLE001 - only missing tables and columns are tolerated
+        if re.search(r"no such (table|column)", str(exc), re.I):
+            return None
+        raise
+    for line in plan:
+        for t in tables:
+            m = re.match(rf"SCAN {re.escape(t)}\b(.*)", line)
+            if m and not re.search(r"VIRTUAL TABLE INDEX \d+:M", m.group(1)):
+                return False
+    return True
+
+
+@dataclass
+class Widened:
+    entry: Entry
+    counts: dict[str, int]
+
+
+def _read_words(q: Query, e: Entry, names: set[str], slugs: set[str], done: set, counts: dict[str, int]) -> None:
+    """The case index's rows its words table finds for the entry's keys: their names and slugs."""
+    ncol, scol = INDEX_COLUMNS[e.kind]
+    queries = words_queries(e)
+    for t in INDEX_TABLES:
+        if not queries or (t, *queries) in done:
+            continue
+        done.add((t, *queries))
+        found = f"SELECT rowid FROM {t}_text WHERE {t}_text MATCH ?"
+        count_sql = f"SELECT count(*) AS n FROM ({found} LIMIT {WORD_ROWS + 1})"
+        read_sql = f"SELECT DISTINCT {ncol} AS n, {scol} AS s FROM {t} WHERE rowid IN ({found})"
+        for query in queries:
+            plans = [reads_by_index(q, sql, [query], (t, f"{t}_text")) for sql in (count_sql, read_sql)]
+            if None in plans:
+                break
+            if False in plans:
+                counts["unread"] += 1
+                break
+            if int(q(count_sql, [query])[0]["n"]) > WORD_ROWS:
+                continue
+            for r in q(read_sql, [query]):
+                if r.get("n"):
+                    names.add(str(r["n"]).strip())
+                if r.get("s"):
+                    slugs.add(str(r["s"]).strip().lower())
+            break
+        else:
+            counts["wide"] += 1
+
+
+def _read_slug_ranges(q: Query, e: Entry, slugs: set[str], done: set, counts: dict[str, int]) -> None:
+    """Every slug in the case index and the case tables that starts where one the rule takes would, by each slug
+    column's own index."""
+    places = [(t, INDEX_COLUMNS[e.kind][1]) for t in INDEX_TABLES]
+    places += list(dict.fromkeys((t, scol) for t, _, scol in NAME_TABLES[e.kind]))
+    for p in slug_prefixes(e):
+        hi = p[:-1] + chr(ord(p[-1]) + 1)
+        for t, col in places:
+            if (t, col, p) in done:
+                continue
+            done.add((t, col, p))
+            sql = f"SELECT DISTINCT {col} AS v FROM {t} WHERE {col} >= ? AND {col} < ? LIMIT {RANGE_VALUES + 1}"
+            plan = reads_by_index(q, sql, [p, hi], (t,))
+            if plan is None:
+                continue
+            if not plan:
+                counts["unread"] += 1
+                continue
+            got = q(sql, [p, hi])
+            if len(got) > RANGE_VALUES:
+                counts["wide"] += 1
+                continue
+            slugs.update(str(r["v"]).strip().lower() for r in got if r.get("v"))
+
+
+def _read_names_beside(q: Query, e: Entry, taken: list[str], names: set[str], done: set, counts: dict[str, int]) -> None:
+    """The names the case tables print beside slugs the rule takes (only their slugs are indexed)."""
+    for t, ncol, scol in NAME_TABLES[e.kind]:
+        todo = [s for s in taken if (t, ncol, s) not in done]
+        for i in range(0, len(todo), 100):
+            part = todo[i:i + 100]
+            done.update((t, ncol, s) for s in part)
+            sql = f"SELECT DISTINCT {ncol} AS n FROM {t} WHERE {scol} IN ({_marks(len(part))})"
+            plan = reads_by_index(q, sql, part, (t,))
+            if plan is None:
+                break
+            if not plan:
+                counts["unread"] += 1
+                break
+            names.update(str(r["n"]).strip() for r in q(sql, part) if r.get("n"))
+
+
+def widened(q: Query, e: Entry) -> Widened:
+    """The entry with every printed spelling and slug in the database that the read layer's masker takes for it and
+    the lists don't hold yet (MaskRule), so the search's count leaves out every row its read leaves out.
+
+    Read through indexes alone, each statement's plan read first and a statement that would scan a table left out and
+    counted: the case index's words table and slug indexes (the master search's own rows), each case table's slug
+    index, and the names those tables print beside a slug the rule takes. A spelling the format can't carry (a
+    separator in it) is counted, never written. Counts only: nothing here prints a name.
+    """
+    counts = dict.fromkeys(("names", "slugs", "uncarried", "unread", "wide", "unsettled"), 0)
+    names: set[str] = set()
+    slugs: set[str] = set()
+    done: set = set()
+    uncarried: set[str] = set()
+    for _ in range(WIDEN_ROUNDS):
+        _read_words(q, e, names, slugs, done, counts)
+        _read_slug_ranges(q, e, slugs, done, counts)
+        rule = MaskRule([e], e.kind)
+        held = set(e.all_slugs())
+        new_slugs = sorted(s for s in slugs if s not in held and not FORBIDDEN.search(s) and rule.entry_for(s))
+        _read_names_beside(q, e, new_slugs, names, done, counts)
+        listed = {nocase(n) for n in e.all_names()}
+        taken = sorted({n for n in names if nocase(n) not in listed and rule.entry_for(n)}, key=lambda n: (nocase(n), n))
+        new_names = list(_unique_by((n for n in taken if not FORBIDDEN.search(n)), nocase))
+        uncarried.update(nocase(n) for n in taken if FORBIDDEN.search(n))
+        if not new_slugs and not new_names:
+            break
+        counts["slugs"] += len(new_slugs)
+        counts["names"] += len(new_names)
+        e = replace(e, slugs=(*e.all_slugs(), *new_slugs), names=(*e.all_names(), *new_names))
+    else:
+        counts["unsettled"] = 1
+    counts["uncarried"] = len(uncarried)
+    check_fields(e)
+    return Widened(e, counts)

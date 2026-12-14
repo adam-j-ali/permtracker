@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { neutralPath, parseWithheldEnv, shownLabel } from "@/lib/privacy/withheld";
+import { makeMasker, neutralPath, parseWithheldEnv, shownLabel } from "@/lib/privacy/withheld";
 
 // Every name here is made up. The real lists are server settings and build
 // secrets; this public repository must never hold a name a request took down.
@@ -30,6 +30,32 @@ describe("the setting's format", () => {
       neutralPath: neutralPath(e),
     }));
     expect(got).toEqual(fx.entries);
+  });
+
+  it("keeps a further spelling as printed, its spacing too, since the search compares it whole", () => {
+    const fx = JSON.parse(read("scripts/fixtures/withheld_spellings.json")) as { refreshed: Record<string, string> };
+    const firm = parseWithheldEnv(fx.refreshed).find((e) => e.kind === "firm")!;
+    expect(firm.names.filter((n) => n.includes("  "))).toHaveLength(1);
+    // Capitals aside, one spelling is one: never listed twice.
+    expect(new Set(firm.names.map((n) => n.toLowerCase())).size).toBe(firm.names.length);
+  });
+});
+
+describe("the refresh's twin of the masker's rule (scripts/lib_withheld.py MaskRule)", () => {
+  it("masks exactly the printed names and slugs the shared fixture says the refresh takes", () => {
+    const fx = JSON.parse(read("scripts/fixtures/withheld_spellings.json")) as {
+      settings: Record<string, string>;
+      cells: { kind: "firm" | "employer"; text: string; masked: boolean }[];
+    };
+    const m = makeMasker(parseWithheldEnv(fx.settings));
+    // The master search's own columns, as its read masks them.
+    const { ctx } = m.prepare("SELECT employer, employer_slug, firm, firm_slug FROM case_search", []);
+    const got = fx.cells.map((c) => {
+      const col = c.kind === "firm" ? "firm" : "employer";
+      const [row] = m.mask([{ [col]: c.text }], ctx);
+      return { ...c, masked: row![col] !== c.text };
+    });
+    expect(got).toEqual(fx.cells);
   });
 });
 

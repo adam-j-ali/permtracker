@@ -1,0 +1,56 @@
+{
+  "about": "Made-up entries and cases, never a real name. `cells`: what the read layer's masker (convex/lib/withheldNames.ts) takes a firm's or an employer's printed name or slug for, held to one answer by scripts/test_withhold.py (lib_withheld.MaskRule) and src/lib/privacy/__tests__/withheld.test.ts. `rows`: the master search's case index; `refreshed` is what withhold.py's refresh writes from `settings` over those rows (scripts/test_withhold.py), and src/app/api/search/__tests__/withheld-looser-spellings.test.ts searches them under both.",
+  "settings": {
+    "WITHHELD_EMPLOYERS": "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1||;j-q-vantreight|J. Q. Vantreight|Private household employer||3||",
+    "WITHHELD_FIRMS": "harrowgate-lumen-law|Harrowgate Lumen Law|Law firm||2||"
+  },
+  "cells": [
+    { "kind": "firm", "text": "Harrowgate Lumen Law", "masked": true },
+    { "kind": "firm", "text": "HARROWGATE LUMEN LAW, LLP", "masked": true },
+    { "kind": "firm", "text": "Harrowgate Lumen Law P.L.L.C.", "masked": true },
+    { "kind": "firm", "text": "The Harrowgate Lumen Law", "masked": true },
+    { "kind": "firm", "text": "Harrowgate & Lumen Law", "masked": true },
+    { "kind": "firm", "text": "HarrowgateLumen Law", "masked": true },
+    { "kind": "firm", "text": "harrowgate-lumen-law-llp", "masked": true },
+    { "kind": "firm", "text": "HARROWGATE  LUMEN LAW", "masked": true },
+    { "kind": "firm", "text": "\"Harrowgate Lumen Law\"", "masked": true },
+    { "kind": "firm", "text": "Harrowgate-Lumen Law LLP", "masked": true },
+    { "kind": "firm", "text": "Harrowgate Lumen Law, APC", "masked": true },
+    { "kind": "firm", "text": "Harrowgate Lumen Law Esq", "masked": true },
+    { "kind": "firm", "text": "Harrowgate Lumen Law Associates", "masked": false },
+    { "kind": "firm", "text": "Harrowgate Lumen Law Firm", "masked": false },
+    { "kind": "firm", "text": "Harrowgate Lumen", "masked": false },
+    { "kind": "firm", "text": "Lumen Law", "masked": false },
+    { "kind": "firm", "text": "Co Harrowgate Lumen Law", "masked": false },
+    { "kind": "employer", "text": "Harrowgate Lumen Law", "masked": false },
+    { "kind": "employer", "text": "PELLUCID ORCHARD FARMS, L.L.C.", "masked": true },
+    { "kind": "employer", "text": "pellucid-orchard-farms-l-l-c", "masked": true },
+    { "kind": "employer", "text": "Pellucid Orchard Farms", "masked": true },
+    { "kind": "employer", "text": "Pellucíd Orchard Farms Inc", "masked": true },
+    { "kind": "employer", "text": "Pellucid Orchard Farms LLC d/b/a Sunny Fruit", "masked": true },
+    { "kind": "employer", "text": "Pellucid Orchard Farms &amp; Co.", "masked": true },
+    { "kind": "employer", "text": "Pellucid Orchard Supply LLC", "masked": false },
+    { "kind": "employer", "text": "pellucid-orchard-supply-llc", "masked": false },
+    { "kind": "employer", "text": "J Q Vantreight", "masked": true },
+    { "kind": "employer", "text": "JQ VANTREIGHT", "masked": true },
+    { "kind": "employer", "text": "J. Q. Vantreight, Inc.", "masked": true },
+    { "kind": "employer", "text": "Q. J. Vantreight", "masked": false },
+    { "kind": "employer", "text": "Vantreight", "masked": false }
+  ],
+  "rows": [
+    { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000001", "status_group": "approved", "filed_on": "2026-05-01", "employer": "Acme Corp", "employer_slug": "acme-corp", "firm": "Harrowgate Lumen Law", "firm_slug": "harrowgate-lumen-law", "sources": "file" },
+    { "table": "case_search", "program": "pwd", "case_number": "P-100-26310-000002", "status_group": "approved", "filed_on": "2026-05-02", "employer": "Beta LLC", "employer_slug": "beta-llc", "firm": "HARROWGATE LUMEN LAW, LLP", "firm_slug": null, "sources": "file" },
+    { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000003", "status_group": "approved", "filed_on": "2026-05-03", "employer": "Gamma Inc", "employer_slug": "gamma-inc", "firm": "Harrowgate Lumen Law P.L.L.C.", "firm_slug": "harrowgate-lumen-law-p-l-l-c", "sources": "file" },
+    { "table": "case_search", "program": "pwd", "case_number": "P-100-26310-000004", "status_group": "approved", "filed_on": "2026-05-04", "employer": "Delta Co", "employer_slug": "delta-co", "firm": "HARROWGATE  LUMEN LAW", "firm_slug": null, "sources": "file" },
+    { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000005", "status_group": "approved", "filed_on": "2026-05-05", "employer": "PELLUCID ORCHARD FARMS, L.L.C.", "employer_slug": "pellucid-orchard-farms-l-l-c", "firm": "Mid Law", "firm_slug": "mid-law", "sources": "file" },
+    { "table": "case_search", "program": "h2a", "case_number": "H-300-26310-000006", "status_group": "approved", "filed_on": "2026-05-06", "employer": "Pellucid Orchard Supply LLC", "employer_slug": "pellucid-orchard-supply-llc", "firm": null, "firm_slug": null, "sources": "file" },
+    { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000007", "status_group": "approved", "filed_on": "2026-05-07", "employer": "J Q VANTREIGHT", "employer_slug": null, "firm": null, "firm_slug": null, "sources": "file" },
+    { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000009", "status_group": "approved", "filed_on": "2026-05-09", "employer": "Pellucid Orchard Farms LLC", "employer_slug": "pellucid-orchard-farms-llc", "firm": "Mid Law", "firm_slug": "mid-law", "sources": "file" },
+    { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000010", "status_group": "approved", "filed_on": "2026-05-10", "employer": "Omega Inc", "employer_slug": "omega-inc", "firm": "Harrowgate Lumen Law Firm", "firm_slug": "harrowgate-lumen-law-firm", "sources": "file" },
+    { "table": "lca_search", "program": "lca", "case_number": "I-200-26310-000008", "status_group": "approved", "filed_on": "2026-05-08", "employer": "Zed Labs", "employer_slug": "zed-labs", "firm": "Harrowgate-Lumen Law LLP", "firm_slug": null, "sources": "file" }
+  ],
+  "refreshed": {
+    "WITHHELD_EMPLOYERS": "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1|pellucid-orchard-farms-l-l-c|PELLUCID ORCHARD FARMS, L.L.C.;j-q-vantreight|J. Q. Vantreight|Private household employer||3||J Q VANTREIGHT",
+    "WITHHELD_FIRMS": "harrowgate-lumen-law|Harrowgate Lumen Law|Law firm||2|harrowgate-lumen-law-p-l-l-c|HARROWGATE  LUMEN LAW^Harrowgate Lumen Law P.L.L.C.^HARROWGATE LUMEN LAW, LLP^Harrowgate-Lumen Law LLP"
+  }
+}

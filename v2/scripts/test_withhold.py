@@ -18,8 +18,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_case_index as bci  # noqa: E402
 import withhold as w  # noqa: E402
+from lib_case_index import COLUMNS as INDEX_COLUMNS  # noqa: E402
 from lib_withheld import (  # noqa: E402
+    INDEX_TABLES,
+    MaskRule,
     Entry,
     affected_paths,
     check_fields,
@@ -37,6 +41,7 @@ from lib_withheld import (  # noqa: E402
     slug_taken,
     unlisted_spellings,
     upsert,
+    widened,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +49,32 @@ FIXTURE = json.load(open(os.path.join(HERE, "fixtures", "withheld_format.json"))
 FIRM_RAW = FIXTURE["settings"]["WITHHELD_FIRMS"]
 EMPLOYER_RAW = FIXTURE["settings"]["WITHHELD_EMPLOYERS"]
 SECRET_WORDS = ("jane", "example", "exampel", "acme", "g-100", "p-100")
+# The made-up spellings the refresh reads (withheld_spellings.json): held to the same answers as the site's masker.
+SPELLINGS = json.load(open(os.path.join(HERE, "fixtures", "withheld_spellings.json")))
+SPELLING_WORDS = ("harrowgate", "pellucid", "vantreight", "lumen", "orchard")
+
+
+def index_db(rows: list[dict]) -> sqlite3.Connection:
+    """The master search's case index as scripts/build_case_index.py makes it (its columns, indexes and words tables),
+    holding `rows`."""
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    for t in INDEX_TABLES:
+        db.execute(f"CREATE TABLE {t} ({', '.join(INDEX_COLUMNS)})")
+        for ddl in bci.index_ddl(t):
+            db.execute(ddl)
+        db.execute(bci.text_table_ddl(t))
+    for r in rows:
+        add_index_row(db, r)
+    return db
+
+
+def add_index_row(db: sqlite3.Connection, row: dict) -> None:
+    t = row["table"]
+    cols = [k for k in row if k != "table"]
+    cur = db.execute(f"INSERT INTO {t} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", [row[k] for k in cols])
+    words = ", ".join(bci.TEXT_COLUMNS)
+    db.execute(f"INSERT INTO {t}_text (rowid, {words}) SELECT rowid, {words} FROM {t} WHERE rowid = ?", [cur.lastrowid])
 
 
 def check(cond: bool, msg: str, failures: list[str]) -> None:
@@ -375,6 +406,86 @@ def main() -> int:
           "the finder's matched name counts as found", f)
     src = Path(w.__file__).read_text()
     check("/api/case-search" not in src and "/api/search?q=" in src, "the live check asks the one case search, never the retired route", f)
+
+    # --- every spelling the site's masker hides goes in the lists, so the search's count leaves its rows out too
+    sp_entries = parse_env(SPELLINGS["settings"])
+    differ = [i for i, c in enumerate(SPELLINGS["cells"])
+              if (MaskRule(sp_entries, c["kind"]).entry_for(c["text"]) is not None) != c["masked"]]
+    check(not differ, f"the refresh's rule takes exactly the spellings the masker takes, the TypeScript's cells (cells {differ} differ)", f)
+    check(MaskRule(sp_entries, "firm").entry_for(None) is None and MaskRule([], "firm").entry_for("x y z w q") is None,
+          "no text, or no list, takes nothing", f)
+
+    idb = index_db(SPELLINGS["rows"])
+    ran: list[str] = []
+
+    def recording(db: sqlite3.Connection):
+        def q(sql: str, args: list) -> list[dict]:
+            ran.append(sql)
+            return query_on(db)(sql, args)
+        return q
+
+    wide = [widened(recording(idb), e) for e in sp_entries]
+    check(render_kinds([x.entry for x in wide]) == SPELLINGS["refreshed"],
+          "the refresh adds every looser spelling and slug of the case index the masker hides, and none it shows", f)
+    check(not any(set(e.all_names()) - set(x.entry.all_names()) for e, x in zip(sp_entries, wide)),
+          "and keeps every spelling the entry held", f)
+    check(sum(x.counts["names"] for x in wide) == 6 and sum(x.counts["slugs"] for x in wide) == 2
+          and not any(x.counts["unread"] or x.counts["wide"] or x.counts["unsettled"] for x in wide),
+          "it counts what it added, every read through an index", f)
+    reads = [s for s in ran if not s.startswith("EXPLAIN")]
+    planned = {s[len("EXPLAIN QUERY PLAN "):] for s in ran if s.startswith("EXPLAIN")}
+    check(bool(reads) and all(s in planned for s in reads), "each statement's plan is read before the statement runs", f)
+    firm_names = parse(SPELLINGS["refreshed"]["WITHHELD_FIRMS"], "firm")[0].all_names()
+    check(sum(1 for n in firm_names if "  " in n) == 1, "a spelling printed with two spaces is listed as printed", f)
+
+    # A case table: its slug index finds a slug the rule takes, then the names beside it; a table with no index on the
+    # slug is left unread, and counted, never scanned.
+    mdb = index_db(SPELLINGS["rows"])
+    mdb.executescript("""
+      CREATE TABLE perm_cases (case_number TEXT, employer_name TEXT, employer_slug TEXT, attorney_name TEXT, attorney_slug TEXT);
+      CREATE INDEX pc_emp ON perm_cases (employer_slug);
+      CREATE TABLE pwd_cases (case_number TEXT, employer_name TEXT, employer_slug TEXT, attorney_name TEXT, attorney_slug TEXT);
+      INSERT INTO perm_cases VALUES ('G-100-26310-000020', 'Pellucid Orchard Farms Inc', 'pellucid-orchard-farms-inc', NULL, NULL);
+      INSERT INTO perm_cases VALUES ('G-100-26310-000021', 'Pellucid Orchard Supply', 'pellucid-orchard-supply', NULL, NULL);
+      INSERT INTO pwd_cases VALUES ('P-100-26310-000022', 'Pellucid Orchard Farms Corp', 'pellucid-orchard-farms-corp', NULL, NULL);
+    """)
+    ran.clear()
+    pell = next(e for e in sp_entries if e.slug == "pellucid-orchard-farms-llc")
+    got = widened(recording(mdb), pell)
+    check("pellucid-orchard-farms-inc" in got.entry.all_slugs() and "Pellucid Orchard Farms Inc" in got.entry.all_names(),
+          "a case table's slug the rule takes is added through its index, with the name beside it", f)
+    check("pellucid-orchard-supply" not in got.entry.all_slugs() and "Pellucid Orchard Supply" not in got.entry.all_names(),
+          "and one it doesn't take isn't", f)
+    check(got.counts["unread"] >= 1 and not any("pwd_cases" in s for s in ran if not s.startswith("EXPLAIN")),
+          "a table only a scan could read is left unread and counted", f)
+
+    # A spelling the masker hides that the format can't carry: counted, never written.
+    add_index_row(mdb, {"table": "case_search", "program": "pwd", "case_number": "P-100-26310-000023",
+                        "employer": "Rho LLC", "firm": "Harrowgate Lumen Law; LLP"})
+    firm_entry = next(e for e in sp_entries if e.kind == "firm")
+    got = widened(query_on(mdb), firm_entry)
+    check(got.counts["uncarried"] == 1 and not any(";" in n for n in got.entry.all_names()),
+          "a spelling holding a separator is counted as one the lists can't carry", f)
+
+    # The command: refresh reads the spellings and saves them, saying so in counts and never a name.
+    saved.clear()
+    real = {k: getattr(w, k) for k in ("server_state", "with_database", "save", "redeploy", "finish")}
+    try:
+        w.server_state = lambda: (sp_entries, {"employer": 3, "firm": 2})
+        w.with_database = lambda fn: fn(query_on(idb))
+        w.save = lambda entries, marks: saved.append((entries, marks))
+        w.redeploy = lambda wait: None
+        w.finish = lambda *a, **k: None
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            w.cmd_refresh(yes=True, wait=False)
+        check(render_kinds(saved[0][0]) == SPELLINGS["refreshed"], "refresh saves the lists with every spelling the masker hides", f)
+        said = out.getvalue()
+        check("6 more printed spellings and 2 more slugs" in said and not any(x in said.lower() for x in SPELLING_WORDS),
+              "and says how many in counts, naming no one", f)
+    finally:
+        for k, v in real.items():
+            setattr(w, k, v)
 
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0

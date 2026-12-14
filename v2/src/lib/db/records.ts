@@ -2,7 +2,7 @@ import "server-only";
 
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
-import { isWithheldQuery, parseWithheldEnv } from "@/lib/privacy/withheld";
+import { isWithheldQuery, nocase, parseWithheldEnv } from "@/lib/privacy/withheld";
 import {
   fieldOf,
   readRecordPage,
@@ -172,8 +172,13 @@ class NotBuiltYet extends Error {
   }
 }
 
-/** A name as the masker compares it: case and spacing don't count (convex/lib/withheldNames.ts squash). */
-const squash = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+/**
+ * A spelling as the statements compare it, in lower case: the search by NOCASE and the record lists by LOWER(TRIM()),
+ * each of which folds ASCII capitals alone, never a space or an accented capital. So it's kept as printed, its ASCII
+ * capitals folded, beside a full lower-case copy for a database whose LOWER folds every capital. The refresh puts every
+ * printed spelling the masker takes in the lists (scripts/lib_withheld.py widened), so the statements find them all.
+ */
+const spellings = (s: string) => [nocase(s), s.trim().toLowerCase()];
 
 /**
  * Every withheld entity by kind, every slug and spelling, from the same settings as the read layer's masker. A part
@@ -188,7 +193,7 @@ export const HIDDEN: Hidden = (() => {
     const entries = parseWithheldEnv(process.env).filter((e) => e.kind === kind);
     return {
       slugs: [...new Set(entries.flatMap((e) => [e.slug, ...e.slugs].map((s) => s.toLowerCase())))],
-      names: [...new Set(entries.flatMap((e) => [e.name, ...e.names].map(squash)))],
+      names: [...new Set(entries.flatMap((e) => [e.name, ...e.names].flatMap(spellings)))],
       cases: kind === "employer" ? [...new Set(entries.flatMap((e) => e.cases))] : [],
     };
   };

@@ -20,6 +20,7 @@
 import {
   makeMasker,
   neutralPath,
+  nocase,
   parseWithheld,
   parseWithheldEnv,
   shownLabel,
@@ -32,7 +33,7 @@ import {
 } from "@convex/lib/withheldNames";
 
 export type { MaskOptions, PreparedStatement, StatementContext, WithheldEntry, WithheldKind };
-export { makeMasker, neutralPath, parseWithheld, parseWithheldEnv, shownLabel, withheldKindOf };
+export { makeMasker, neutralPath, nocase, parseWithheld, parseWithheldEnv, shownLabel, withheldKindOf };
 
 const shipped = makeMasker(parseWithheldEnv(process.env));
 
