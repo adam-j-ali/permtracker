@@ -27,6 +27,7 @@ import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
 import { extractReminderDeadlines } from "./perm/deadlines";
 import type { LooseDeadlineCaseData } from "./perm/deadlines/buildDeadlineInput";
 import { caseRoadView } from "./road/caseRoadView";
+import { ROAD } from "./road/steps";
 import { dayFromNumber, dayNumber, formatWeekdayDay } from "./time";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 
@@ -87,8 +88,8 @@ export interface DaySevenContent {
 /** The hint on a PERM step with no DOL case number: add it and DOL's record is checked. */
 export const ADD_NUMBER_LINE = "Add its DOL case number and we'll check DOL's record for it.";
 
-/** The steps a DOL case number belongs to: before the PERM is decided, it's the number DOL's record knows. */
-const DOL_STEPS = new Set(["pwd", "recruitment", "perm"]);
+/** The steps a DOL case number belongs to: the road up to the PERM, while it's the number DOL's record knows. */
+const DOL_STEPS = new Set<string>(ROAD.slice(0, ROAD.findIndex((s) => s.id === "perm") + 1).map((s) => s.id));
 
 /** The first sentence of a planner step's own words: what happens on that step. */
 function firstSentence(text: string): string {
