@@ -77,7 +77,9 @@ export function SortableCaseCard({
       style={style}
       {...attributes}
       {...listeners}
-      className={`touch-manipulation ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+      // A column the folder fills: the grid stretches this wrapper to its row, and the folder with it, so a row of
+      // folders ends on one line whatever each holds.
+      className={`flex touch-manipulation flex-col ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
       onPointerDown={(e) => {
         didDragRef.current = false;
         // The drag library starts a mouse drag from this same event. A handler set after `{...listeners}` replaces

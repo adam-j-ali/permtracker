@@ -170,9 +170,12 @@ describe("CaseCard - Next Deadline", () => {
     expect(screen.getByText("PWD expires")).toBeInTheDocument();
   });
 
-  it("handles missing deadline gracefully", () => {
+  // Nothing to say, say nothing: a box reading "No upcoming deadlines" sat on half the folders (Dec 14 2026).
+  it("says nothing about a deadline it doesn't have", () => {
     renderWithProviders(<CaseCard case={createMockCaseCardData({ nextDeadline: undefined })} />);
-    expect(screen.getByText(/no upcoming deadlines/i)).toBeInTheDocument();
+    expect(screen.getByTestId("case-card")).toBeInTheDocument();
+    expect(screen.queryByText(/no upcoming deadlines/i)).toBeNull();
+    expect(screen.queryByText(/days? (left|late)/)).toBeNull();
   });
 });
 

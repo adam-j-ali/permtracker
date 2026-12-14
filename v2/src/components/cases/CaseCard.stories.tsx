@@ -384,7 +384,7 @@ export const WithNoDeadline: Story = {
     docs: {
       description: {
         story:
-          "Closed case with no upcoming deadlines. Shows 'No upcoming deadlines' message.",
+          "Closed case: says when and why it closed, and no deadline.",
       },
     },
   },

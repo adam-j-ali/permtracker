@@ -308,9 +308,10 @@ export function CaseFilterBar({
 
   return (
     <div data-testid="case-filter-bar" className="space-y-3">
-      {/* First things first: the search, then which cases, then the list. */}
+      {/* First things first: the search, then which cases, then the list. On a phone the search has the row to
+          itself, so its hint reads whole, and Filters, Sort and the order share the row under it. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div data-testid="search-input-container" className="relative min-w-0 flex-1 basis-64">
+        <div data-testid="search-input-container" className="relative min-w-0 flex-1 basis-full sm:basis-64">
           {/* Every recent search, the app's own included; the page opens a search from `search` in its address. */}
           <RecentSearchesField record="filter" scope="app" field="search" value={searchInput} onRestore={setSearchInput}>
             <Input
@@ -331,7 +332,7 @@ export function CaseFilterBar({
             progress took two trips. The count says how many are on as you go; Done closes it. */}
         <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-11" aria-label={activeFilters ? `Filters, ${activeFilters} on` : "Filters"}>
+            <Button variant="outline" className="h-11 max-sm:flex-1" aria-label={activeFilters ? `Filters, ${activeFilters} on` : "Filters"}>
               <FunnelSimpleIcon aria-hidden="true" />
               Filters
               {activeFilters ? <span className="tabular-nums text-muted-foreground">{activeFilters}</span> : null}
@@ -456,11 +457,11 @@ export function CaseFilterBar({
           </PopoverContent>
         </Popover>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:flex-1">
           {/* The order and how many a page shows, in one panel that stays open, the page size one tap. */}
           <Popover open={sortOpen} onOpenChange={setSortOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-11" aria-label={`Sort by: ${SORT_FIELD_LABELS[sort.sortBy]}`}>
+              <Button variant="outline" className="h-11 max-sm:flex-1" aria-label={`Sort by: ${SORT_FIELD_LABELS[sort.sortBy]}`}>
                 <span className="truncate">
                   Sort<span className="hidden sm:inline">: {SORT_FIELD_LABELS[sort.sortBy]}</span>
                 </span>

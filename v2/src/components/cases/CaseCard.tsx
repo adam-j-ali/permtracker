@@ -60,7 +60,7 @@ export const CaseCard = memo(function CaseCard({
     <article
       data-testid="case-card"
       className={cn(
-        "manila relative mt-7 flex flex-col",
+        "manila relative mt-7 flex flex-1 flex-col",
         isSelected && "outline-4 outline-offset-2 outline-primary",
         isClosed && "manila-closed",
       )}
@@ -174,12 +174,9 @@ export const CaseCard = memo(function CaseCard({
           </p>
         ) : c.nextDeadline && c.nextDeadlineLabel ? (
           <DeadlineCountdown deadline={c.nextDeadline} label={c.nextDeadlineLabel} />
-        ) : (
-          // The countdown's footprint, so folders in a row line up.
-          <p className="flex min-h-14 items-center border-2 border-dashed border-border px-3 text-sm font-semibold text-soft">
-            No upcoming deadlines
-          </p>
-        )}
+        ) : null}
+        {/* A case with nothing due says nothing about it: a box reading "No upcoming deadlines" on half the folders
+            was the list's loudest line. The chips below sit at the folder's foot (mt-auto), so a row still lines up. */}
 
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
           {isClosed || (c.progressStatus === "rfi_rfe" && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (

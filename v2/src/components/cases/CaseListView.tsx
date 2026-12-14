@@ -15,6 +15,9 @@ import { CaseListRow } from "./CaseListRow";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import type { CaseListSortField } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { getDaysUntilDeadline } from "@/lib/status/urgency";
+import { calculateUrgency } from "@convex/lib/dashboardHelpers";
+import type { UrgencyGroup } from "@convex/lib/dashboardTypes";
 
 export interface CaseListViewProps {
   /** Cases to display */
@@ -99,13 +102,19 @@ type DeadlineGroupKey =
   | "later"
   | "no_deadline";
 
-function groupByDeadline(cases: CaseCardData[]): CaseGroup[] {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const endOfWeek = new Date(today);
-  endOfWeek.setDate(today.getDate() + (7 - today.getDay()));
-  const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+const URGENCY_GROUP: Record<UrgencyGroup, DeadlineGroupKey> = {
+  overdue: "overdue",
+  thisWeek: "this_week",
+  thisMonth: "this_month",
+  later: "later",
+};
 
+/**
+ * The dashboard's groups (calculateUrgency: within 7 days is this week, within 30 this month), so a deadline 18 days
+ * out sits under "This month" on both pages. The list counted to the end of the calendar week and month, and the same
+ * deadline read "This month" on the dashboard and "Later" here. Today keeps a group of its own.
+ */
+function groupByDeadline(cases: CaseCardData[]): CaseGroup[] {
   const groups: Record<DeadlineGroupKey, CaseCardData[]> = {
     overdue: [],
     today: [],
@@ -121,24 +130,13 @@ function groupByDeadline(cases: CaseCardData[]): CaseGroup[] {
       continue;
     }
 
-    const deadline = new Date(`${c.nextDeadline}T12:00:00`);
-    const deadlineDate = new Date(
-      deadline.getFullYear(),
-      deadline.getMonth(),
-      deadline.getDate()
-    );
-
-    if (deadlineDate < today) {
-      groups.overdue.push(c);
-    } else if (deadlineDate.getTime() === today.getTime()) {
+    // The same count the row's countdown chip shows.
+    const days = getDaysUntilDeadline(c.nextDeadline);
+    if (days === 0) {
       groups.today.push(c);
-    } else if (deadlineDate <= endOfWeek) {
-      groups.this_week.push(c);
-    } else if (deadlineDate <= endOfMonth) {
-      groups.this_month.push(c);
-    } else {
-      groups.later.push(c);
+      continue;
     }
+    groups[URGENCY_GROUP[calculateUrgency(days)]].push(c);
   }
 
   const groupOrder: Array<{ key: DeadlineGroupKey; label: string }> = [

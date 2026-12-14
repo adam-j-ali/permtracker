@@ -100,10 +100,12 @@ export const CaseListRow = memo(function CaseListRow({
             <span className="block truncate font-semibold">{c.nextDeadlineLabel}</span>{" "}
             <span className="block font-mono text-soft">{formatDeadlineDate(c.nextDeadline)}</span>
           </p>{" "}
-          <CountdownChip deadline={c.nextDeadline} />
+          {/* One width for every countdown, and one for the progress cell beside it, so the deadlines line up down
+              the list whatever "4 days late" or "126 days left" says. */}
+          <CountdownChip deadline={c.nextDeadline} className="min-w-[8rem]" />
         </div>
       ) : null}
-      <div className="hidden shrink-0 md:block">
+      <div className="hidden shrink-0 md:flex md:min-w-36 md:justify-end">
         {closedLine ? (
           <p className="max-w-72 truncate text-sm text-muted-foreground" title={closedLine}>
             {closedLine}
