@@ -18,7 +18,7 @@ function roadKey(numbers: readonly string[]): string {
 /**
  * What each of the home's figures did since the person last looked, kept in this browser alone (the figures are
  * worked out here from public data, src/lib/greenCard/sinceLastLook.ts). Nothing on the first look, on a sample road,
- * or where the browser keeps nothing (a private window): the figures show as they are.
+ * for a figure that didn't move, or where the browser keeps nothing (a private window): the figures show as they are.
  */
 export function useSinceLastLook(
   numbers: readonly string[] | null,
@@ -39,7 +39,8 @@ export function useSinceLastLook(
       const out: Record<string, Moved | undefined> = {};
       for (const [k, v] of Object.entries(present)) {
         const before = baseline.values[k];
-        if (typeof before === "number") out[k] = movedWords(k, v, before, baseline.day);
+        const moved = typeof before === "number" ? movedWords(k, v, before, baseline.day) : null;
+        if (moved) out[k] = moved;
       }
       setMoves(out);
     } catch {

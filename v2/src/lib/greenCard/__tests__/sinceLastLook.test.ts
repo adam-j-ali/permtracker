@@ -34,7 +34,9 @@ describe("the move in words", () => {
     expect(movedWords("ahead", 1200, 1245, "2026-12-07")).toEqual({ words: "45 fewer since Dec 7", good: true, up: false });
     expect(movedWords("ahead", 1300, 1245, "2026-12-07")).toEqual({ words: "55 more since Dec 7", good: false, up: true });
     expect(movedWords("decided", 61, 59, "2026-12-07")).toEqual({ words: "Up 2 points since Dec 7", good: true, up: true });
-    expect(movedWords("decided", 59, 59, "2026-12-07")).toEqual({ words: "No change since Dec 7", good: null, up: null });
+    // A figure that didn't move gets no line at all: nothing to say, say nothing.
+    expect(movedWords("decided", 59, 59, "2026-12-07")).toBeNull();
+    expect(movedWords("ahead", 1245, 1245, "2026-12-07")).toBeNull();
   });
 });
 

@@ -45,16 +45,19 @@ const GOOD_WHEN_DOWN: Record<string, boolean> = { ahead: true, decided: false };
 
 export interface Moved {
   words: string;
-  /** Whether the move is good for the person; null when nothing moved. */
-  good: boolean | null;
-  up: boolean | null;
+  /** Whether the move is good for the person. */
+  good: boolean;
+  up: boolean;
 }
 
-/** The move in words: "45 fewer since Dec 7", "Up 2 points since Dec 7". */
-export function movedWords(key: string, now: number, before: number, day: string): Moved {
+/**
+ * The move in words: "45 fewer since Dec 7", "Up 2 points since Dec 7". Null when the figure didn't move: nothing to
+ * say, say nothing, so the figure shows as it is with no "no change" line under it.
+ */
+export function movedWords(key: string, now: number, before: number, day: string): Moved | null {
   const since = `since ${monthDay(day) ?? day}`;
   const diff = Math.round((now - before) * 10) / 10;
-  if (diff === 0) return { words: `No change ${since}`, good: null, up: null };
+  if (diff === 0) return null;
   const up = diff > 0;
   const good = GOOD_WHEN_DOWN[key] ? !up : up;
   const n = Math.abs(diff).toLocaleString("en-US");
