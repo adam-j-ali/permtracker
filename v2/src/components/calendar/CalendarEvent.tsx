@@ -4,7 +4,8 @@
  * CalendarEvent
  *
  * A deadline on the calendar as a quiet pill: the stage's colour on its left
- * edge and in a faint wash, a red mark when it's urgent, and a case summary on
+ * edge and in a faint wash, how close it is in words on red when it's urgent
+ * ("Late", "Today", "3 days": never the colour alone), and a case summary on
  * hover (the app's own Radix tooltip). A click opens the case.
  */
 
@@ -26,6 +27,13 @@ interface CalendarEventProps extends EventProps<CalendarEventType> {
 }
 
 const isUrgent = (e: CalendarEventType) => e.urgency === "urgent" || e.urgency === "overdue";
+
+/** How close an urgent deadline is, short enough for a pill in a month's square. */
+export function urgentWords(daysUntil: number): string {
+  if (daysUntil < 0) return "Late";
+  if (daysUntil === 0) return "Today";
+  return `${daysUntil} ${daysUntil === 1 ? "day" : "days"}`;
+}
 
 /** The hover summary: the case, its progress and stage, the deadline. */
 function CaseSummary({ event }: { event: CalendarEventType }) {
@@ -68,7 +76,8 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
   href: string;
   /** The stage's colour, drawn on the pill's left edge and in its wash. */
   color: string;
-  urgent: boolean;
+  /** How close it is, in words, when it's urgent; null otherwise. The link's own label says it to a screen reader. */
+  urgent: string | null;
   /** What's due ("PWD expires"). */
   title: string;
   /** The employer the event names, drawn apart so the privacy mask blurs it alone. */
@@ -84,7 +93,13 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
     style={{ ...style, ["--event-color" as string]: color }}
     {...rest}
   >
-    {urgent ? <span aria-hidden="true" className="size-2 shrink-0 bg-destructive" /> : null}
+    {urgent ? (
+      // The countdown chip's own urgent fill (URGENCY_FILL), black on it in both themes: red ink on the stage's wash
+      // fell under 4.5:1 on hover.
+      <span aria-hidden="true" className="shrink-0 bg-data-bad px-1 font-bold text-black">
+        {urgent}
+      </span>
+    ) : null}{" "}
     <span className="event-title">
       {title}
       {employer ? (
@@ -107,7 +122,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
           <EventPill
             href={`/cases/${event.caseId}`}
             color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
-            urgent={isUrgent(event)}
+            urgent={isUrgent(event) ? urgentWords(event.daysUntil) : null}
             title={what}
             employer={employer}
             aria-label={`${event.title}, ${countdownWords(event.daysUntil)}`}

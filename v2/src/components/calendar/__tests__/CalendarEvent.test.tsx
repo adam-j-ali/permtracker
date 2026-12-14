@@ -5,7 +5,7 @@ import type { EventProps } from "react-big-calendar";
 
 import { createCalendarEvent, type CalendarEvent as CalendarEventType } from "@/lib/calendar/types";
 import type { Id } from "@convex/_generated/dataModel";
-import { CalendarEvent } from "../CalendarEvent";
+import { CalendarEvent, urgentWords } from "../CalendarEvent";
 
 /**
  * A deadline on the calendar grid: a link to its case that a keyboard can reach, with a hover and focus summary
@@ -115,6 +115,40 @@ describe("the privacy mask on a calendar deadline", () => {
     expect(pill.textContent).toContain("ETA 9089 filing window closes");
     const names = await screen.findAllByText("Acme Corp");
     expect(names.every((el) => el.closest("[data-private]"))).toBe(true);
+  });
+});
+
+describe("an urgent deadline on the calendar grid", () => {
+  const due = (daysUntil: number) => {
+    const e = createCalendarEvent({ ...event, id: `due-${daysUntil}`, daysUntil });
+    return { event: e, title: e.title } as unknown as EventProps<CalendarEventType>;
+  };
+
+  it.each([
+    [-2, "Late"],
+    [0, "Today"],
+    [1, "1 day"],
+    [5, "5 days"],
+  ])("says how close it is in words, %i days out: %s", (daysUntil, words) => {
+    // Arrange, Act
+    render(<CalendarEvent {...due(daysUntil)} />);
+    // Assert: the words sit on the pill itself, before the title, not only in its colour or the hover summary
+    const link = screen.getByRole("link", { name: /ETA 9089 filing window closes: Acme Corp/ });
+    expect(link).toHaveTextContent(new RegExp(`^${words}\\s+ETA 9089`));
+  });
+
+  it("adds no words to a deadline more than a week out", () => {
+    // Arrange, Act
+    render(<CalendarEvent {...props} />);
+    // Assert
+    const link = screen.getByRole("link", { name: /ETA 9089 filing window closes: Acme Corp/ });
+    expect(link).toHaveTextContent(/^\s*ETA 9089 filing window closes: Acme Corp$/);
+  });
+});
+
+describe("urgentWords", () => {
+  it("is short enough for a pill in a month's square", () => {
+    expect([urgentWords(-30), urgentWords(0), urgentWords(1), urgentWords(7)]).toEqual(["Late", "Today", "1 day", "7 days"]);
   });
 });
 
