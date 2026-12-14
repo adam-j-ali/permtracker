@@ -49,7 +49,7 @@ export function GET() {
   <channel>
     <title>PERM Tracker</title>
     <link>${BASE_URL}</link>
-    <description>Insights on PERM labor certification, DOL processing data, and case management for applicants and attorneys.</description>
+    <description>What changed in PERM, USCIS and visa processing, from government data, for people waiting on their own case and the attorneys who file them.</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${BASE_URL}/feed.xml" rel="self" type="application/rss+xml" />
