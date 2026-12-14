@@ -73,6 +73,12 @@ HEADERS = {
     "tblLookupJudge.csv": "idnJudge JUDGE_CODE JUDGE_NAME JUDGE_ST_ADDRESS JUDGE_CITY JUDGE_STATE JUDGE_ZIP_1 JUDGE_ZIP_2 "
     "JUDGE_PHONE_NO datCreatedOn datModifiedOn blnActive blnSkippedOnWheel blnLastOnWheel blnSkippedOnWheelMA "
     "blnLastOnWheelMA intOrderMA intOrderMM",
+    # Read from the Dec 1 2026 file on Dec 14 2026.
+    "tblLookupCaseType.csv": "idnCaseType strCode strDescription blnActive datCreatedOn datModifiedOn strAnsirCode",
+    "tblLookupCustodyStatus.csv": "idnCustodyStatus strCode strSelecBoxVal strDescription blnActive datCreatedOn "
+    "datModifiedOn",
+    "tblLookupNationality.csv": "ID NAT_CODE NAT_NAME NAT_COUNTRY_NAME NAT_NACARA_COUNTRY datCreatedOn datModifiedOn "
+    "blnActive",
 }
 FOLDER = "EOIR Case Data 2026-1101"
 WHERE = {name: f"{FOLDER}/{'Lookup' if 'lookup' in name.lower() else 'EOIR Case Data'}/{name}" for name in HEADERS}
@@ -94,12 +100,17 @@ def tsv(name: str, rows: list[dict]) -> bytes:
 
 
 def proc(pid: int, case: int, kind: str, court: str, start: str, comp: str = "", dec: str = "", other: str = "",
-         absent: str = "") -> dict:
+         absent: str = "", nat: str = NATION, custody: str = "N") -> dict:
     """One proceeding. A decided row carries a NUL in OTHER_COMP, as EOIR's file does."""
     return {"IDNPROCEEDING": PROC0 + pid, "IDNCASE": CASE0 + case, "OSC_DATE": stamp(start), "INPUT_DATE": stamp(start),
             "BASE_CITY_CODE": court, "HEARING_LOC_CODE": court, "IJ_CODE": JUDGE, "DEC_CODE": dec,
             "OTHER_COMP": other or ("\x00" if dec else ""), "COMP_DATE": stamp(comp), "ABSENTIA": absent,
-            "CASE_TYPE": kind, "NAT": NATION, "LANG": LANGUAGE, "CUSTODY": "N"}
+            "CASE_TYPE": kind, "NAT": nat, "LANG": LANGUAGE, "CUSTODY": custody}
+
+
+# A second nationality, for the decision counts; its name and the first's come from the zip's own lookup.
+NATION2 = "QX"
+NATION_NAMES = {NATION: "ZQLAND", NATION2: "QXIA"}
 
 
 # The cases, by number. FY2026 runs Oct 1 2025 to Sep 30 2026; the file is dated Nov 1 2026.
@@ -107,9 +118,9 @@ PROCEEDINGS = [
     proc(1, 101, "RMV", "ATL", "2024-01-10"),                                                  # open since FY2024
     proc(2, 102, "RMV", "ATL", "2024-11-05", "2026-03-02", "X", absent="Y"),                   # removed in absentia
     proc(3, 103, "RMV", "ATL", "2023-05-01", "2024-02-01", other="C"),                         # venue moved to MIA
-    proc(4, 103, "RMV", "MIA", "2024-02-02", "2026-06-15", "R", absent="N"),                   # relief at MIA
-    proc(5, 104, "RMV", "MIA", "2025-10-15", "2026-05-01", "V", absent="N"),                   # voluntary departure
-    proc(6, 105, "RMV", "MIA", "2025-12-01", "2026-02-01", "U", absent="N"),                   # dismissed
+    proc(4, 103, "RMV", "MIA", "2024-02-02", "2026-06-15", "R", absent="N", nat=NATION2),      # relief at MIA
+    proc(5, 104, "RMV", "MIA", "2025-10-15", "2026-05-01", "V", absent="N", custody="D"),      # voluntary departure
+    proc(6, 105, "RMV", "MIA", "2025-12-01", "2026-02-01", "U", absent="N", nat=NATION2, custody="R"),  # dismissed
     proc(7, 106, "RMV", "MIA", "2025-11-01", "2026-04-01", "Z", absent="N"),                   # CAT withholding
     proc(8, 107, "DEP", "MIA", "2026-01-01", "2026-07-01", "D", absent="N"),                   # deported
     proc(9, 108, "EXC", "ATL", "2026-02-01", "2026-08-01", "A", absent="N"),                   # admitted
@@ -207,6 +218,18 @@ def lookups(decisions: list[dict] | None = None) -> dict[str, bytes]:
             {"idnJudge": 1, "JUDGE_CODE": JUDGE, "JUDGE_NAME": JUDGE_NAME, "JUDGE_ST_ADDRESS": JUDGE_STREET,
              "JUDGE_CITY": "ATLANTA", "JUDGE_STATE": "GA", "JUDGE_PHONE_NO": JUDGE_PHONE, "blnActive": 1},
             {"idnJudge": 2, "JUDGE_CODE": "QZK", "JUDGE_NAME": "ROE, RICHARD", "blnActive": 0}]),
+        "tblLookupCaseType.csv": tsv("tblLookupCaseType.csv", [
+            {"idnCaseType": i, "strCode": code, "strDescription": desc, "blnActive": 1}
+            for i, (code, desc) in enumerate((("RMV", "Removal"), ("DEP", "Deportation"), ("EXC", "Exclusion"),
+                                               ("CFR", "Credible Fear Review"), ("WHO", "Withholding Only")), 1)]),
+        "tblLookupCustodyStatus.csv": tsv("tblLookupCustodyStatus.csv", [
+            {"idnCustodyStatus": 2, "strCode": "D", "strSelecBoxVal": "D", "strDescription": "Detained", "blnActive": 1},
+            {"idnCustodyStatus": 1, "strCode": "N", "strSelecBoxVal": "N", "strDescription": "Never Detained",
+             "blnActive": 1},
+            {"idnCustodyStatus": 3, "strCode": "R", "strSelecBoxVal": "R", "strDescription": "Released", "blnActive": 1}]),
+        "tblLookupNationality.csv": tsv("tblLookupNationality.csv", [
+            {"ID": i, "NAT_CODE": code, "NAT_NAME": name, "NAT_COUNTRY_NAME": name, "NAT_NACARA_COUNTRY": "N",
+             "blnActive": 1} for i, (code, name) in enumerate(NATION_NAMES.items(), 1)]),
     }
 
 
@@ -433,6 +456,128 @@ def test_judges(tmp: pathlib.Path) -> None:
     check("the court doc still names no judge", JUDGE in json.dumps(courts), False)
 
 
+def count_rows(db, table: str = eoir.COUNTS_TABLE) -> list[dict]:
+    cols = [d for d in eoir.DIMENSIONS if d not in dict(eoir.ROLLUPS.items()).get(table[len(eoir.COUNTS_TABLE):], ())]
+    out = []
+    for r in query_rows(db, f"SELECT {', '.join(cols)}, decisions FROM {table}"):
+        row = dict(zip([*cols, "decisions"], r))
+        for k in ("fy", "absentia", "represented", "decisions"):
+            if k in row:
+                row[k] = int(row[k])
+        out.append(row)
+    return out
+
+
+def test_decision_counts(tmp: pathlib.Path) -> None:
+    """Every decision of the ten years counted by each combination of court, judge, year, outcome, in absentia,
+    represented, custody, case type and nationality (Dec 14 2026): they add up to the national series year by year."""
+    code, db, _rf = load(tmp)
+    check("a load with the counts exits 0", code, 0)
+    doc = read_doc(db, eoir.DOC) or {}
+    rows = count_rows(db)
+    check("the counts are stored", len(rows) > 0, True)
+    check("no row counts nothing", all(r["decisions"] > 0 for r in rows), True)
+    for s in doc.get("series", []):
+        y = s["fy"]
+        mine = [r for r in rows if r["fy"] == y]
+        sorted_ = [r for r in mine if r["outcome"] != eoir.NO_OUTCOME]
+        check(f"FY{y}: every decision, case types of every kind", sum(r["decisions"] for r in mine), s["completed"])
+        check(f"FY{y}: the decisions EOIR's outcome table sorts", sum(r["decisions"] for r in sorted_), s["decisions"])
+        got = {k: sum(r["decisions"] for r in sorted_ if r["outcome"] == k) for k in eoir.OUTCOME_KEYS}
+        check(f"FY{y}: each outcome", got, s["outcomes"])
+        check(f"FY{y}: removal orders in absentia",
+              sum(r["decisions"] for r in sorted_ if r["outcome"] == "removal" and r["absentia"]), s["in_absentia"])
+    fy26 = [r for r in rows if r["fy"] == 2026]
+    # Worked by hand: 103 and 106 had an EOIR-28 on file by their decisions, and so did 102, removed in absentia.
+    check("represented decisions in FY2026", sum(r["decisions"] for r in fy26 if r["represented"]), 3)
+    check("a credible fear review is counted with no outcome",
+          [(r["case_type"], r["outcome"], r["decisions"]) for r in fy26 if r["case_type"] == "CFR"],
+          [("CFR", eoir.NO_OUTCOME, 1)])
+    by_nat = {}
+    for r in fy26:
+        by_nat[r["nationality"]] = by_nat.get(r["nationality"], 0) + r["decisions"]
+    check("by nationality", by_nat, {NATION: 8, NATION2: 2})
+    by_custody = {}
+    for r in fy26:
+        by_custody[r["custody"]] = by_custody.get(r["custody"], 0) + r["decisions"]
+    check("by custody", by_custody, {"N": 8, "D": 1, "R": 1})
+    # The court pages' represented share, worked out again from the counts: decisions EOIR's outcome table sorts,
+    # leaving out in absentia orders and terminations.
+    courts = {c["code"]: c for c in doc.get("courts", [])}
+    for court in ("ATL", "MIA"):
+        base = [r for r in fy26 if r["court"] == court and r["outcome"] not in (eoir.NO_OUTCOME, "terminated")
+                and not r["absentia"]]
+        yes = sum(r["decisions"] for r in base if r["represented"])
+        whole = sum(r["decisions"] for r in base)
+        check(f"{court}: the represented share from the counts is the court page's", eoir.share(yes, whole),
+              courts[court]["represented_share"])
+    # Each smaller copy holds the same decisions, summed over what it leaves out.
+    for suffix, drop in eoir.ROLLUPS.items():
+        copy = count_rows(db, f"{eoir.COUNTS_TABLE}{suffix}")
+        keep = [d for d in eoir.DIMENSIONS if d not in drop]
+        want: dict = {}
+        for r in rows:
+            k = tuple(r[d] for d in keep)
+            want[k] = want.get(k, 0) + r["decisions"]
+        check(f"{eoir.COUNTS_TABLE}{suffix} is the counts summed over {drop or 'nothing'}",
+              {tuple(r[d] for d in keep): r["decisions"] for r in copy}, want)
+    names = {(str(d), str(c)): (str(n) if n is not None else None)
+             for d, c, n in query_rows(db, f"SELECT dim, code, name FROM {eoir.NAMES_TABLE}")}
+    check("each code named from the zip's own lookups",
+          (names.get(("court", "ATL")), names.get(("judge", JUDGE)), names.get(("nationality", NATION2)),
+           names.get(("case_type", "CFR")), names.get(("custody", "R"))),
+          ("ATLANTA, GEORGIA", JUDGE_NAME, "QXIA", "Credible Fear Review", "Released"))
+    check("only the codes the counts hold", ("judge", "QZK") in names, False)
+
+
+def test_counts_hold_nothing_per_person(tmp: pathlib.Path) -> None:
+    """No case or proceeding number, attorney, language, or judge's street or phone reaches the counts or the names."""
+    _code, db, _rf = load(tmp)
+    text = []
+    for suffix in eoir.ROLLUPS:
+        text += [json.dumps(r) for r in count_rows(db, f"{eoir.COUNTS_TABLE}{suffix}")]
+    text += [json.dumps([str(v) for v in r]) for r in query_rows(db, f"SELECT * FROM {eoir.NAMES_TABLE}")]
+    blob = "\n".join(text)
+    leaks = [s for s in (ATTORNEY, LANGUAGE, JUDGE_STREET, JUDGE_PHONE) if s in blob]
+    leaks += [str(CASE0 + n) for n in range(100, 130) if str(CASE0 + n) in blob]
+    leaks += [str(PROC0 + n) for n in range(1, 30) if str(PROC0 + n) in blob]
+    check("no case, proceeding, attorney, language, street or phone in the counts", leaks, [])
+    cols = [str(r[1]) for r in query_rows(db, f"PRAGMA table_info({eoir.COUNTS_TABLE})")]
+    check("the counts' columns are the dimensions and the count", cols, [*eoir.DIMENSIONS, "decisions"])
+
+
+def test_counts_swap(tmp: pathlib.Path) -> None:
+    """A second load replaces the counts whole, a leftover half-written table is cleared first, and a count that
+    doesn't add up to the series stops the run before anything is written."""
+    code, db, _rf = load(tmp)
+    first = count_rows(db)
+    db.script([f"CREATE TABLE {eoir.COUNTS_TABLE}_next (junk TEXT)"])
+    code2, db, _rf = load(tmp, db=db, force=True)
+    again = count_rows(db)
+    check("a second load exits 0 over a leftover table", (code, code2), (0, 0))
+    check("...and holds the same rows, never twice", sorted(map(json.dumps, again)), sorted(map(json.dumps, first)))
+    left = query_rows(db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%\\_next' ESCAPE '\\'")
+    check("...with nothing left beside the live tables", left, [])
+    t = eoir.Tally(2026)
+    t.cube[(2026, "ATL", JUDGE, "removal", 0, 0, "N", "RMV", NATION)] = 2
+    t.completed[2026] = t.decisions[2026] = 1
+    t.outcomes[2026]["removal"] = 1
+    check("a count that doesn't add up is named", [p for p in eoir.count_check(t) if "FY2026" in p],
+          ["FY2026 decision counts: decisions 2 against the series' 1",
+           "FY2026 decision counts: sorted 2 against the series' 1",
+           "FY2026 decision counts: removal 2 against the series' 1"])
+    real = eoir.count_check
+    eoir.count_check = lambda _t: ["FY2026 decision counts: decisions 2 against the series' 1"]
+    try:
+        db = new_db()
+        code = eoir.run(reader(tmp / "case.zip"), url=URL, db=db, published=TRUE)
+    finally:
+        eoir.count_check = real
+    check("...and stops the run", code, 1)
+    check("...writing no counts", query_rows(db, "SELECT name FROM sqlite_master WHERE name = ?", [eoir.COUNTS_TABLE]),
+          [])
+
+
 def test_small_cells(tmp: pathlib.Path) -> None:
     eoir.MIN_CELL = 10
     try:
@@ -619,7 +764,8 @@ def main() -> int:
     eoir.MIN_CELL = 1
     eoir.MIN_PROCEEDINGS = 1
     test_page_and_dates()
-    for test in (test_figures, test_nothing_per_person, test_judges, test_small_cells, test_wrong_definition_is_refused,
+    for test in (test_figures, test_nothing_per_person, test_judges, test_decision_counts,
+                 test_counts_hold_nothing_per_person, test_counts_swap, test_small_cells, test_wrong_definition_is_refused,
                  test_codes, test_reader, test_http, test_unchanged_and_capped, test_short_file):
         with tempfile.TemporaryDirectory(prefix="eoir-test-") as tmp:
             try:

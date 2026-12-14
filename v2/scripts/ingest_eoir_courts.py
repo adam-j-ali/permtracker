@@ -17,7 +17,7 @@ as the other loaders do (lib_gov_data.headers_for), after asking robots.txt.
 HOW IT'S READ, WITHOUT THE DISK. The server has about 28 GB free and the file unzips to 23 GB, so nothing is saved:
 RangeFile is a seekable view of the remote file made of HTTP Range requests (8 MB at a time, one at a time, retried
 with backoff), so Python's zipfile reads the directory from the file's end and then streams only the three tables and
-five lookups this needs (about 1.2 GB of the 4.6), row by row. EOIR's ".csv" files are tab-separated with CRLF line
+eight lookups this needs (about 1.2 GB of the 4.6), row by row. EOIR's ".csv" files are tab-separated with CRLF line
 ends, and a NUL byte in a cell means empty (read Dec 6 2026). Memory stays bounded: counts are kept as they stream, and
 the per-case state is a few arrays indexed by EOIR's own integer ids (about 17 million each, 4 bytes or less a slot),
 never the rows. A file unchanged since the last load (same folder, size and date) is read no further than its
@@ -57,11 +57,21 @@ are read from the zip's own lookup tables at every run, since the key predates c
 - The series and the courts cover the ten fiscal years ending with the newest full one (FY2026 for a file dated Nov 1
   2026). A median or share over fewer than MIN_CELL cases isn't printed; the counts are.
 
-WHAT IS NEVER KEPT. No person, no A-number, no nationality or language, no representative, and no case or
-proceeding id leaves this script: ids index the arrays and are dropped. Judges (Dec 8 2026, the owner's go for judge
-pages on Dec 7) are kept apart from the courts' figures, in JUDGES_DOC: EOIR's code and name for each judge, whether
-EOIR lists the judge as active, the court the judge decided most in, and the judge's newest-year decisions and
-outcomes. Never the judge's street, city or phone from tblLookupJudge.
+THE DECISION COUNTS (Dec 14 2026, the owner's go to open the court data whole, counts first). Every decision of every
+case type in the ten years, counted by each combination of DIMENSIONS: the fiscal year it was decided in, the court,
+the judge (IJ_CODE), the outcome (OUTCOME_CODES for removal, deportation and exclusion cases; NO_OUTCOME for a case
+type EOIR's outcome table doesn't sort, such as a credible fear review), in absentia (ABSENTIA "Y"), represented (the
+representation rule above, held for every decision: an EOIR-28 on file by the decision's day), custody (CUSTODY:
+detained, released, never detained), the case type (CASE_TYPE) and the person's nationality (NAT). Stored in
+COUNTS_TABLE, one row a combination, beside smaller copies summed over the judge, the nationality or both (ROLLUPS),
+with each code's name from the zip's own lookups in NAMES_TABLE. Each month's tables are written beside the live ones
+and swapped in with one transaction. The counts add up to the series year by year (count_check), or the run fails.
+
+WHAT IS NEVER KEPT. No person, no A-number, no language, no representative, and no case or proceeding id leaves this
+script: ids index the arrays and are dropped. A nationality is only ever a dimension of a count. Judges (Dec 8 2026,
+the owner's go for judge pages on Dec 7) are kept apart from the courts' figures, in JUDGES_DOC: EOIR's code and name
+for each judge, whether EOIR lists the judge as active, the court the judge decided most in, and the judge's
+newest-year decisions and outcomes. Never the judge's street, city or phone from tblLookupJudge.
 
 THE CHECK. EOIR publishes its own national totals (Adjudication Statistics); PUBLISHED holds FY2026's. Our pending at
 that year's end and its completions must each be within LIMIT_PCT of EOIR's, or a definition is wrong and the run
@@ -98,7 +108,8 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import (Database, insert_stmts, query_rows, read_doc, record_run, run_stmts,  # noqa: E402
+                    stamp_freshness, write_doc)
 from lib_gov_data import discover_links, fetch, headers_for, log, robots_allowed  # noqa: E402
 
 SCRIPT = "ingest_eoir_courts.py"
@@ -134,6 +145,9 @@ TABLES = {
     "app_decisions": "tblLookupCourtAppDecisions.csv",
     "app_codes": "tblLookUp_Appln.csv",
     "judges": "tblLookupJudge.csv",
+    "case_types": "tblLookupCaseType.csv",
+    "custody": "tblLookupCustodyStatus.csv",
+    "nationalities": "tblLookupNationality.csv",
 }
 
 # ── What is counted ─────────────────────────────────────────────────────────
@@ -198,6 +212,27 @@ PUBLISHED = {
 GATED = ("pending", "completed")
 LIMIT_PCT = 10.0
 MAX_DOC_BYTES = 400_000
+
+# ── The decision counts ─────────────────────────────────────────────────────
+COUNTS_TABLE = "eoir_decision_counts"
+NAMES_TABLE = "eoir_decision_names"
+# Every decision's dimensions, in the tables' column order; `decisions` follows them.
+DIMENSIONS = ("fy", "court", "judge", "outcome", "absentia", "represented", "custody", "case_type", "nationality")
+TEXT_DIMENSIONS = ("court", "judge", "outcome", "custody", "case_type", "nationality")
+# A decision in a case type EOIR's outcome table doesn't sort (a credible fear review, an asylum-only case): counted,
+# never given an outcome it doesn't have.
+NO_OUTCOME = "none"
+# The counts' copies, by the suffix on COUNTS_TABLE and the dimensions each sums over: a question that names no judge
+# or no nationality reads a copy that leaves it out (measured Dec 14 2026 on a 1.6 million row read: 141,387
+# combinations in all, 46,668 without the nationality, 56,340 without the judge, 9,232 without either).
+ROLLUPS: dict[str, tuple[str, ...]] = {
+    "": (), "_no_nationality": ("nationality",), "_no_judge": ("judge",), "_courts": ("judge", "nationality")}
+# Each copy's indexes: the columns a filter narrows by, each with the year, where the copy has the column.
+INDEXED = ("court", "judge", "nationality", "fy")
+# The whole file came to an estimated million combinations; many times that is a definition gone wrong.
+MAX_COUNT_ROWS = 6_000_000
+COUNT_ROWS_PER_STMT = 400
+COUNT_STMTS_PER_REQUEST = 10
 
 
 class Refusal(Exception):
@@ -523,11 +558,15 @@ class Tally:
         self.outcomes = {y: Counter() for y in self.years}
         self.absentia = dict.fromkeys(self.years, 0)
         self.received = dict.fromkeys(self.years, 0)
-        # The newest year's decisions of the five kinds, for the median and asylum; and its decisions inside the
-        # representation measure. Ids only, dropped when the figures are built.
+        # The newest year's decisions of the five kinds, for the median and asylum. Ids only, dropped when the figures
+        # are built.
         self.done_case, self.done_day, self.done_court = array("i"), array("i"), array("H")
-        self.rep_case, self.rep_day, self.rep_court = array("i"), array("i"), array("H")
         self.proc_court = array("H")       # by IDNPROCEEDING: the court of a proceeding decided in the newest year, +1
+        # By IDNCASE: the day (ordinal) of the person's first court-level EOIR-28, 0 for none; read before the
+        # proceedings, so each decision can say whether the person was represented on its day.
+        self.first_e28 = array("i")
+        # Every decision in the years, by its DIMENSIONS (a tuple of codes, never an id).
+        self.cube: Counter = Counter()
         self.unmapped = Counter()
         self.skipped = Counter()
         self.judges: dict[str, Judge] = {}
@@ -547,10 +586,11 @@ class Tally:
 
 
 def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
-    """One pass over B_TblProceeding (see WHAT EACH FIGURE MEANS)."""
+    """One pass over B_TblProceeding (see WHAT EACH FIGURE MEANS and THE DECISION COUNTS)."""
     fy, first_year = t.fy, t.years[0]
     courts, pending_end = t.courts, t.pending_end
-    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent, ij in rows:
+    first_e28, cube = t.first_e28, t.cube
+    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent, ij, custody, nat in rows:
         try:
             pid, case = int(pid_s), int(case_s)
         except ValueError:
@@ -588,12 +628,15 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
             continue
         t.completed[year] += 1
         court.completed[year] += 1
+        in_absentia = absent.strip() == "Y"
+        filed = first_e28[case] if case < len(first_e28) else 0
+        represented = 1 if filed and filed <= comp[0] else 0
+        cat = NO_OUTCOME
         if kind in OUTCOME_KINDS:
             cat = OUTCOMES.get((kind, dec))
             if cat is None:
                 cat = "other"
                 t.unmapped[(kind, dec)] += 1
-            in_absentia = absent.strip() == "Y"
             t.decisions[year] += 1
             t.outcomes[year][cat] += 1
             if cat == "removal" and in_absentia:
@@ -616,9 +659,10 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
                     if cat == "removal" and in_absentia:
                         judge.absentia += 1
                 if not in_absentia and cat != "terminated":
-                    t.rep_case.append(case)
-                    t.rep_day.append(comp[0])
-                    t.rep_court.append(c)
+                    court.rep_n += 1
+                    court.rep_yes += represented
+        cube[(year, court.code, ij.strip(), cat, int(in_absentia), represented, custody.strip(), kind,
+              nat.strip())] += 1
         if five and year == fy:
             t.done_case.append(case)
             t.done_day.append(comp[0])
@@ -672,8 +716,9 @@ def count_applications(t: Tally, rows: Iterator[tuple]) -> None:
 
 
 def count_representatives(t: Tally, rows: Iterator[tuple]) -> None:
-    """Whether each decision in the representation measure had an EOIR-28 on file by its day."""
-    first_e28 = dict.fromkeys(t.rep_case, 0)
+    """Each case's first court-level EOIR-28 for the person, by IDNCASE, read before the proceedings: a decision had a
+    representative when one was on file by its day (count_proceedings)."""
+    first = t.first_e28
     for case_s, level, kind, e28 in rows:
         if level.strip() != "COURT" or kind.strip() != "ALIEN":
             continue
@@ -681,16 +726,11 @@ def count_representatives(t: Tally, rows: Iterator[tuple]) -> None:
             case = int(case_s)
         except ValueError:
             continue
-        if case not in first_e28:
+        if not 0 < case < MAX_ID:
             continue
         filed = day(e28)
-        if filed and (not first_e28[case] or filed[0] < first_e28[case]):
-            first_e28[case] = filed[0]
-    for case, done, c in zip(t.rep_case, t.rep_day, t.rep_court):
-        court = t.courts[c]
-        court.rep_n += 1
-        if first_e28[case] and first_e28[case] <= done:
-            court.rep_yes += 1
+        if filed and (case >= len(first) or not first[case] or filed[0] < first[case]):
+            put(first, case, filed[0])
 
 
 # ── Lookups ─────────────────────────────────────────────────────────────────
@@ -724,6 +764,76 @@ def check_codes(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> 
     if norm(apps.get(ASYLUM_CODE, "")) != norm(ASYLUM_NAME):
         raise Refusal(f"EOIR's applications now call {ASYLUM_CODE} {apps.get(ASYLUM_CODE)!r}, not {ASYLUM_NAME!r}")
     return described
+
+
+def code_names(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[str, dict[str, str]]:
+    """The case types', custody codes' and nationalities' names, from the zip's own lookups (read Dec 14 2026:
+    tblLookupCaseType "RMV" Removal, tblLookupCustodyStatus "D" Detained, tblLookupNationality "AF" AFGHANISTAN)."""
+    out: dict[str, dict[str, str]] = {}
+    for dim, key, cols in (("case_type", "case_types", ["strCode", "strDescription"]),
+                           ("custody", "custody", ["strCode", "strDescription"]),
+                           ("nationality", "nationalities", ["NAT_CODE", "NAT_NAME"])):
+        out[dim] = {code: name for code, name in lookup_rows(zf, paths, key, cols, counts) if code and name}
+    return out
+
+
+def decision_names(t: Tally, places: dict[str, dict], judges: dict[str, tuple[str, bool]],
+                   named: dict[str, dict[str, str]]) -> list[tuple[str, str, str | None]]:
+    """(dimension, code, name) for every court, judge, custody code, case type and nationality the counts hold, as
+    EOIR's lookups print it; None for a code no lookup names. Never a judge's street or phone."""
+    held: dict[str, set[str]] = {dim: set() for dim in ("court", "judge", "custody", "case_type", "nationality")}
+    at = {dim: DIMENSIONS.index(dim) for dim in held}
+    for key in t.cube:
+        for dim, i in at.items():
+            held[dim].add(key[i])
+    lookup: dict[str, Callable[[str], str | None]] = {
+        "court": lambda code: (places.get(code) or {}).get("name"),
+        "judge": lambda code: judges.get(code, (None, False))[0],
+        "custody": lambda code: named["custody"].get(code),
+        "case_type": lambda code: named["case_type"].get(code),
+        "nationality": lambda code: named["nationality"].get(code),
+    }
+    return [(dim, code, lookup[dim](code) or None) for dim in held for code in sorted(held[dim]) if code]
+
+
+def count_check(t: Tally) -> list[str]:
+    """The counts against the series they were counted beside, year by year: every decision, the decisions EOIR's
+    outcome table sorts, each outcome and the removal orders in absentia. A difference is a counting fault."""
+    total: Counter = Counter()
+    sorted_: Counter = Counter()
+    by_outcome: Counter = Counter()
+    absent: Counter = Counter()
+    i_out, i_abs = DIMENSIONS.index("outcome"), DIMENSIONS.index("absentia")
+    for key, n in t.cube.items():
+        year = key[0]
+        total[year] += n
+        if key[i_out] != NO_OUTCOME:
+            sorted_[year] += n
+            by_outcome[(year, key[i_out])] += n
+            if key[i_out] == "removal" and key[i_abs]:
+                absent[year] += n
+    problems = []
+    for y in t.years:
+        want = {"decisions": t.completed[y], "sorted": t.decisions[y], "in absentia": t.absentia[y],
+                **{k: t.outcomes[y].get(k, 0) for k in OUTCOME_KEYS}}
+        got = {"decisions": total[y], "sorted": sorted_[y], "in absentia": absent[y],
+               **{k: by_outcome[(y, k)] for k in OUTCOME_KEYS}}
+        problems += [f"FY{y} decision counts: {k} {got[k]:,} against the series' {want[k]:,}" for k in want
+                     if got[k] != want[k]]
+    if len(t.cube) > MAX_COUNT_ROWS:
+        problems.append(f"{len(t.cube):,} decision count rows, over {MAX_COUNT_ROWS:,}")
+    return problems
+
+
+def rollup(cube: Counter, drop: tuple[str, ...]) -> Counter:
+    """The counts summed over the dimensions in `drop`, which leave the key."""
+    if not drop:
+        return cube
+    keep = [i for i, d in enumerate(DIMENSIONS) if d not in drop]
+    out: Counter = Counter()
+    for key, n in cube.items():
+        out[tuple(key[i] for i in keep)] += n
+    return out
 
 
 def court_places(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[str, dict]:
@@ -818,14 +928,20 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     counts: Counter = Counter()
     described = check_codes(zf, paths, counts)
     places = court_places(zf, paths, counts)
+    named = code_names(zf, paths, counts)
     t = Tally(newest_fy(as_of))
+    # The representatives first: each decision says whether the person had one on its day as it's counted.
+    log(f"  reading {TABLES['representatives']}")
+    count_representatives(t, table(zf, paths["representatives"], ["IDNCASE", "STRATTYLEVEL", "STRATTYTYPE",
+                                                                  "E_28_DATE"], counts, max_rows))
     log(f"  reading {TABLES['proceedings']}")
     count_proceedings(t, table(zf, paths["proceedings"], [
         "IDNPROCEEDING", "IDNCASE", "OSC_DATE", "INPUT_DATE", "BASE_CITY_CODE", "CASE_TYPE", "DEC_CODE", "OTHER_COMP",
-        "COMP_DATE", "ABSENTIA", "IJ_CODE"], counts, max_rows))
+        "COMP_DATE", "ABSENTIA", "IJ_CODE", "CUSTODY", "NAT"], counts, max_rows))
     proceedings = counts[TABLES["proceedings"]]
     if max_rows is None and proceedings < MIN_PROCEEDINGS:
         raise Refusal(f"{proceedings:,} proceedings, under {MIN_PROCEEDINGS:,}: a cut-off file")
+    t.first_e28 = array("i")
     count_received(t)
     count_waits(t)
     t.case_start = t.case_court = array("i")   # done with the per-case arrays
@@ -833,9 +949,6 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     count_applications(t, table(zf, paths["applications"], ["IDNPROCEEDING", "APPL_CODE", "APPL_DEC"], counts,
                                 max_rows))
     t.proc_court = array("H")
-    log(f"  reading {TABLES['representatives']}")
-    count_representatives(t, table(zf, paths["representatives"], ["IDNCASE", "STRATTYLEVEL", "STRATTYTYPE",
-                                                                  "E_28_DATE"], counts, max_rows))
     national, courts, series = figures(t, places)
     doc = {"as_of": as_of, "source": source, "fy": t.fy, "national": national, "courts": courts, "series": series}
     checks = reconcile(doc, published, applied=max_rows is None)
@@ -855,8 +968,12 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     size = len(json.dumps(doc, separators=(",", ":")))
     if size > MAX_DOC_BYTES:
         problems.append(f"the figures come to {size:,} bytes, over {MAX_DOC_BYTES:,}")
+    problems += count_check(t)
     # Stored apart from the courts (JUDGES_DOC), so the court doc and its size stay as they were.
-    doc["judges"] = judge_figures(t, judge_names(zf, paths, counts))
+    names = judge_names(zf, paths, counts)
+    doc["judges"] = judge_figures(t, names)
+    # Stored in their own tables (store_counts), never in a doc.
+    doc["decision_counts"] = {"cube": t.cube, "names": decision_names(t, places, names, named)}
     return doc, problems
 
 
@@ -915,12 +1032,60 @@ def report(doc: dict, rf: RangeFile) -> None:
     named = sum(1 for j in judges if j["name"])
     log(f"  judges with a FY{fy} decision: {len(judges):,} ({named:,} named in EOIR's list); busiest "
         + ", ".join(f"{j['code']} {j['decisions']:,}" for j in judges[:3]))
-    log(f"  doc {len(json.dumps(doc, separators=(',', ':'))):,} bytes; read {rf.fetched / 1e6:,.1f} MB of "
+    counted = doc.get("decision_counts") or {"cube": Counter(), "names": []}
+    cube = counted["cube"]
+    sizes = ", ".join(f"{COUNTS_TABLE}{suffix} {len(rollup(cube, drop)):,}" for suffix, drop in ROLLUPS.items())
+    log(f"  decision counts: {sum(cube.values()):,} decisions in {len(cube):,} rows ({sizes}); "
+        f"{len(counted['names']):,} names")
+    shown = {k: v for k, v in doc.items() if k not in ("judges", "decision_counts")}
+    log(f"  doc {len(json.dumps(shown, separators=(',', ':'))):,} bytes; read {rf.fetched / 1e6:,.1f} MB of "
         f"{rf.size / 1e6:,.0f} MB in {rf.requests} requests")
+
+
+def counts_ddl(table: str, drop: tuple[str, ...]) -> str:
+    cols = [f"{d} {'TEXT' if d in TEXT_DIMENSIONS else 'INTEGER'} NOT NULL" for d in DIMENSIONS if d not in drop]
+    return f"CREATE TABLE {table} ({', '.join(cols)}, decisions INTEGER NOT NULL)"
+
+
+def store_counts(db, cube: Counter, names: list[tuple[str, str, str | None]], tag: str) -> int:
+    """Each copy of the counts and the names written beside the live tables (`<table>_next`) in batches, each read back
+    (its rows and its decisions), then every one swapped in with one transaction: a reader sees last month's tables or
+    this month's, never a mix. Index names carry `tag`, so the new tables' never meet the live ones'."""
+    staged: list[tuple[str, str]] = []
+    for suffix, drop in ROLLUPS.items():
+        table, nxt = f"{COUNTS_TABLE}{suffix}", f"{COUNTS_TABLE}{suffix}_next"
+        rows = rollup(cube, drop)
+        cols = [d for d in DIMENSIONS if d not in drop]
+        db.script([f"DROP TABLE IF EXISTS {nxt}", counts_ddl(nxt, drop)])
+        run_stmts(db, insert_stmts(nxt, [*cols, "decisions"], [(*k, n) for k, n in rows.items()],
+                                   per_stmt=COUNT_ROWS_PER_STMT), per_request=COUNT_STMTS_PER_REQUEST, one_commit=True)
+        db.script([f"CREATE INDEX {table}_{col}_{tag} ON {nxt} ({col}{', fy' if col != 'fy' else ''})"
+                   for col in INDEXED if col in cols])
+        back = query_rows(db, f"SELECT COUNT(*), COALESCE(SUM(decisions), 0) FROM {nxt}")
+        if [int(v) for v in back[0]] != [len(rows), sum(rows.values())]:
+            raise Refusal(f"{nxt} read back {back[0]}, not {len(rows):,} rows of {sum(rows.values()):,} decisions")
+        staged.append((table, nxt))
+    names_next = f"{NAMES_TABLE}_next"
+    db.script([f"DROP TABLE IF EXISTS {names_next}",
+               f"CREATE TABLE {names_next} (dim TEXT NOT NULL, code TEXT NOT NULL, name TEXT, PRIMARY KEY (dim, code))"])
+    run_stmts(db, insert_stmts(names_next, ["dim", "code", "name"], names), per_request=COUNT_STMTS_PER_REQUEST,
+              one_commit=True)
+    if int(query_rows(db, f"SELECT COUNT(*) FROM {names_next}")[0][0]) != len(names):
+        raise Refusal(f"{names_next} didn't read back {len(names):,} names")
+    staged.append((NAMES_TABLE, names_next))
+    swap = ["BEGIN"]
+    for table, nxt in staged:
+        swap += [f"DROP TABLE IF EXISTS {table}", f"ALTER TABLE {nxt} RENAME TO {table}"]
+    db.script([*swap, "COMMIT"])
+    return len(cube)
 
 
 def store(db, doc: dict, rf: RangeFile, started: float) -> int:
     judges = doc.pop("judges", [])
+    counted = doc.pop("decision_counts", None) or {"cube": Counter(), "names": []}
+    # The counts first: the slow write, and a failure there leaves every table and doc as last month's. The index tag
+    # is the moment of the write, so two loads in one second (a --force run after another) never share one.
+    rows = store_counts(db, counted["cube"], counted["names"], str(time.time_ns()))
     write_doc(db, DOC, doc)
     write_doc(db, JUDGES_DOC, {"as_of": doc["as_of"], "fy": doc["fy"], "source": doc["source"], "judges": judges})
     back = read_doc(db, DOC)
@@ -931,8 +1096,8 @@ def store(db, doc: dict, rf: RangeFile, started: float) -> int:
     fy = str(doc["fy"])
     nat = doc["national"]
     note = (f"{len(doc['courts'])} courts from {doc['source']['folder']}: {nat['pending']:,} pending, "
-            f"FY{fy} {nat['completed_by_fy'][fy]:,} completed; {rf.fetched / 1e6:,.0f} MB read in {rf.requests} "
-            "requests")
+            f"FY{fy} {nat['completed_by_fy'][fy]:,} completed; {rows:,} decision count rows; "
+            f"{rf.fetched / 1e6:,.0f} MB read in {rf.requests} requests")
     stamp_freshness(db, DATASET, as_of=doc["as_of"], source=PAGE, cadence="Monthly", note=note,
                     max_age_days=MAX_AGE_DAYS)
     if not record_run(db, SCRIPT, status="ok", rows_written=len(doc["courts"]), note=note, started_at=started):
