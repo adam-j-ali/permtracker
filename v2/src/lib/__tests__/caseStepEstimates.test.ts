@@ -137,3 +137,40 @@ describe("bestWindow: the best figure with enough people dates a pending I-485",
     expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150) }), { ...pending, i485ApprovalDate: "2026-11-01" })).toBeNull();
   });
 });
+
+describe("bestWindow: a pending I-140", () => {
+  const LANES = {
+    premium: null,
+    regular: { median: 200, p25: 150, p75: 260, n: 40, windowDays: 365 },
+    premiumNiw: null,
+    regularNiw: { median: 500, p25: 420, p75: 600, n: 12, windowDays: 365 },
+  };
+  const figures = { ...FIGURES, i140: LANES } as StepFiguresPayload;
+
+  it("dates a premium petition by USCIS's own clock: 15 business days, 45 for a waiver", () => {
+    const eb2 = bestWindow("i140", figures, { i140FilingDate: "2026-12-01", i140PremiumProcessing: true, i140Category: "EB-2" }, "2026-12-05");
+    expect(eb2).toMatchObject({ from: "2026-12-01", basis: "premium" });
+    const niw = bestWindow("i140", figures, { i140FilingDate: "2026-12-01", i140PremiumProcessing: true, i140Category: "EB-2-NIW" }, "2026-12-05");
+    expect(niw!.to > eb2!.to).toBe(true);
+  });
+
+  it("says nothing once premium's day has passed, since an upgrade after filing restarts the clock unseen", () => {
+    expect(bestWindow("i140", figures, { i140FilingDate: "2026-03-01", i140PremiumProcessing: true }, "2026-12-05")).toBeNull();
+  });
+
+  it("dates a regular petition from the people in its own lane, and only with enough of them", () => {
+    expect(bestWindow("i140", figures, { i140FilingDate: "2026-06-01", i140Category: "EB-3" }, "2026-12-05")).toMatchObject({
+      basis: "reported",
+      from: "2026-10-29",
+      to: "2027-02-16",
+    });
+    // The waiver's lane has 12 people: too few to date it.
+    expect(bestWindow("i140", figures, { i140FilingDate: "2026-06-01", i140Category: "EB-2-NIW" }, "2026-12-05")).toBeNull();
+    // EB-1 has no lane of its own.
+    expect(bestWindow("i140", figures, { i140FilingDate: "2026-06-01", i140Category: "EB-1" }, "2026-12-05")).toBeNull();
+  });
+
+  it("dates nothing once the I-140 is decided", () => {
+    expect(bestWindow("i140", figures, { i140FilingDate: "2026-06-01", i140ApprovalDate: "2026-11-01" }, "2026-12-05")).toBeNull();
+  });
+});

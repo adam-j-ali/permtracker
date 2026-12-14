@@ -7,14 +7,14 @@
  * nothing for a step, is null for that step, never an empty figure.
  */
 
-import type { EstimateStep, OfficialTime, ReportedStep, StepFigureSet, StepFiguresPayload, TpsStepFigures } from "@/lib/caseStepEstimates";
+import type { EstimateStep, I140Lanes, OfficialTime, ReportedStep, StepFigureSet, StepFiguresPayload, TpsStepFigures } from "@/lib/caseStepEstimates";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 
 /** The green card steps, whose figures come from all three sources; a TPS road's are USCIS's posted times alone. */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765" };
@@ -97,6 +97,16 @@ function community(step: GreenCardStep, summary: ReportedSummary | null): StepFi
   return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
 }
 
+/** People's reported I-140s, lane by lane (scripts/lib_reported_summary.py STEPS); null when nothing could be read. */
+function i140Lanes(summary: ReportedSummary | null): I140Lanes | null {
+  if (!summary) return null;
+  const lane = (id: string) => {
+    const s = summary.steps.find((x) => x.id === id);
+    return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+  };
+  return { premium: lane("i140-premium"), regular: lane("i140-regular"), premiumNiw: lane("i140-premium-niw"), regularNiw: lane("i140-regular-niw") };
+}
+
 /** A field office's reported step (its PlaceSummary from getOfficeSummary) in the figures' shape. */
 function officeStep(summary: PlaceSummary | null, id: string): ReportedStep | null {
   const s = summary?.steps.find((x) => x.id === id);
@@ -123,7 +133,9 @@ export function buildStepFigures(input: {
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc") }
     : null;
   return {
-    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none },
+    // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
+    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none },
+    i140: i140Lanes(input.summary),
     tps: tpsPostedTimes(input.posted, input.today),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),

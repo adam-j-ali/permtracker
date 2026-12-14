@@ -14,8 +14,10 @@
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
+import { addBusinessDays, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from "@convex/lib/perm";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
+import { readerToday } from "@/lib/readerToday";
 import { windowText } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
@@ -24,7 +26,7 @@ import type { SourceKind } from "@/lib/sourceKind";
  * The steps an estimate dates: the I-485 and its work permit, and a TPS road's two pending steps, its I-821 and its
  * work permit (I-765), whose posted times differ by country (`tps` below).
  */
-export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad";
+export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -80,8 +82,21 @@ export interface TpsStepFigures {
   ead: Record<string, OfficialTime>;
 }
 
+/**
+ * People's reported I-140s (scripts/lib_reported_summary.py), in the four lanes that differ most: premium or regular,
+ * a national interest waiver or a PERM-based EB-2 or EB-3. EB-1 petitions have no lane of their own yet.
+ */
+export interface I140Lanes {
+  premium: ReportedStep | null;
+  regular: ReportedStep | null;
+  premiumNiw: ReportedStep | null;
+  regularNiw: ReportedStep | null;
+}
+
 export interface StepFiguresPayload {
   steps: Record<EstimateStep, StepFigureSet>;
+  /** The I-140's reported lanes; the case's own lane is chosen by bestWindow. */
+  i140?: I140Lanes | null;
   /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
   tps?: TpsStepFigures | null;
   /** The case's own field office, when the page named one and it holds figures. */
@@ -106,6 +121,15 @@ export interface EstimateCaseDates {
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
   i485InterviewDate?: string | null;
+  i140FilingDate?: string | null;
+  i140ReceiptDate?: string | null;
+  i140ApprovalDate?: string | null;
+  i140DenialDate?: string | null;
+  i140PremiumProcessing?: boolean | null;
+  /** "EB-2-NIW" picks the waiver's lanes and its 45-day premium clock. */
+  i140Category?: string | null;
+  /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
+  ebCategory?: string | null;
   // A TPS road's I-821 and its country (convex/lib/tps.ts); its work permit uses the ead fields above.
   i821FilingDate?: string | null;
   i821ApprovalDate?: string | null;
@@ -150,6 +174,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to decision",
     done: "decided",
   },
+  i140: {
+    posted: "I-140 petitions in your category",
+    sample: "online I-140s",
+    reported: "from filing to decision",
+    done: "decided",
+  },
   tpsEad: {
     posted: "a work permit based on TPS",
     sample: "online work permit applications (I-765, every category)",
@@ -167,6 +197,10 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // A TPS road's steps count from their own filing; nobody's reports date them.
   if (step === "i821") return { filed: day(c.i821FilingDate), reportedFrom: null, decided: Boolean(c.i821ApprovalDate || c.i821DenialDate) };
   if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  if (step === "i140") {
+    const filed = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
+    return { filed, reportedFrom: filed, decided: Boolean(c.i140ApprovalDate || c.i140DenialDate) };
+  }
   const i485Filed = day(c.i485FilingDate) ?? day(c.i485ReceiptDate);
   if (step === "i485") {
     const decided = Boolean(c.i485ApprovalDate || c.i485DenialDate || c.cardProducedDate || c.cardReceivedDate);
@@ -209,7 +243,7 @@ function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: Est
 export const OFFICE_MIN_PEOPLE = 8;
 export const REPORTED_MIN_PEOPLE = 20;
 
-export type WindowBasis = "office-interview" | "office" | "reported" | "posted";
+export type WindowBasis = "office-interview" | "office" | "reported" | "premium" | "posted";
 
 /** A pending step's likely decision, the source that dated it, and that source in a sentence. */
 export interface BestWindow {
@@ -232,9 +266,15 @@ function reportedSpan(s: ReportedStep | null | undefined, start: string | null, 
  * people describes this case better than a national figure; one with too few is passed over, never stretched. Every
  * screen that dates the step reads this, so they name one window.
  */
-export function bestWindow(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): BestWindow | null {
+export function bestWindow(
+  step: EstimateStep,
+  figures: StepFiguresPayload,
+  c: EstimateCaseDates,
+  today: string = readerToday(),
+): BestWindow | null {
   const { filed, reportedFrom, decided } = caseClock(step, c);
   if (decided || !filed) return null;
+  if (step === "i140") return i140Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;
   const interview = day(c.i485InterviewDate);
   const people = (n: number, where: string) => `The middle half of ${formatInt(n)} people's reported cases${where}`;
@@ -250,6 +290,31 @@ export function bestWindow(step: EstimateStep, figures: StepFiguresPayload, c: E
   if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from your I-485 filing` };
   const posted = officialWindow(step, figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
+}
+
+/**
+ * A pending I-140: premium processing's own clock first (USCIS acts within 15 business days, 45 for a national interest
+ * waiver or a multinational manager, 8 CFR 106.4(f)(1); a request for evidence stops it), else the middle half of the
+ * people who reported the same lane (regular, waiver or PERM-based). USCIS's posted time for the category reaches the
+ * case through the inquiry step (src/lib/caseInquiry.ts), which counts the same months.
+ */
+function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
+  const niw = c.i140Category === "EB-2-NIW" || c.ebCategory === "EB-2-NIW";
+  if (c.i140PremiumProcessing) {
+    const longer = niw || c.ebCategory === "EB-1C";
+    const days = longer ? PREMIUM_I140_E13_E21_BUSINESS_DAYS : PREMIUM_I140_BUSINESS_DAYS;
+    const to = addBusinessDays(filed, days);
+    // The clock starts when USCIS receives the premium request, which the case doesn't keep: a petition upgraded
+    // after filing would read a day already past, so a passed day says nothing rather than something wrong.
+    if (to < today) return null;
+    return { from: filed, to, basis: "premium", note: `Premium processing: USCIS acts within ${days} business days of filing, unless it asks for evidence` };
+  }
+  const eb1 = (c.i140Category ?? c.ebCategory ?? "").startsWith("EB-1");
+  const lane = eb1 ? null : niw ? figures.i140?.regularNiw : figures.i140?.regular;
+  const span = reportedSpan(lane, filed, REPORTED_MIN_PEOPLE);
+  if (!span || !lane) return null;
+  const who = niw ? "waiver petitions without premium" : "PERM-based I-140s without premium";
+  return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.n)} people's reported ${who}, counted from your filing` };
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */

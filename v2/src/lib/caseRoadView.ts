@@ -4,14 +4,14 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { tpsStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { bestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "./caseStepEstimates";
+import { bestWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "./caseStepEstimates";
 
 export * from "@convex/lib/road/caseRoadView";
 
 /**
- * The line under a pending I-485 on the road: its best window (bestWindow: the case's field office's reports, then
- * everyone's, then USCIS's posted time), the same one every screen shows. Nothing until the figures come, before the
- * filing, or once it's decided.
+ * The lines under a pending I-140 and I-485 on the road: each one's best window (bestWindow: premium's own clock or
+ * the people in the I-140's lane; the I-485's field office, then everyone's reports, then USCIS's posted time), the
+ * same one every screen shows. Nothing until the figures come, before the filing, or once it's decided.
  */
 export function roadStepLines(
   figures: StepFiguresPayload | null,
@@ -27,10 +27,20 @@ export function roadStepLines(
     }
     return out;
   }
-  const w = figures ? bestWindow("i485", figures, c) : null;
-  if (!w) return {};
-  if (w.basis === "posted") return { i485: `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.` };
-  return { i485: `Likely decided between ${day(w.from)} and ${day(w.to)}, from ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.` };
+  if (!figures) return {};
+  const out: Partial<Record<CaseRoadStepId, string>> = {};
+  for (const step of ["i140", "i485"] as const) {
+    const w = bestWindow(step, figures, c);
+    if (w) out[step] = windowLine(w, day);
+  }
+  return out;
+}
+
+/** A best window in one sentence under its step. */
+function windowLine(w: BestWindow, day: (iso: string) => string): string {
+  if (w.basis === "posted") return `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
+  if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
+  return `Likely decided between ${day(w.from)} and ${day(w.to)}, from ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
 }
 
 /** A TPS road's two steps an estimate dates, in the road's order, and what each window is in a sentence. */
@@ -85,8 +95,12 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
     }
     return null;
   }
-  const w = figures ? bestWindow("i485", figures, c) : null;
-  return w ? { step: "i485", from: w.from, to: w.to, source: w.basis === "posted" ? "posted" : "reported" } : null;
+  // The later pending step: the I-485 once it's filed, else the I-140.
+  for (const step of ["i485", "i140"] as const) {
+    const w = figures ? bestWindow(step, figures, c) : null;
+    if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported" };
+  }
+  return null;
 }
 
 /** A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. */
