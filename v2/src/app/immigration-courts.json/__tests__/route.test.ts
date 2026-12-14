@@ -35,8 +35,8 @@ describe("/immigration-courts.json", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(await res.json()).toEqual([
-      { slug: "atlanta-georgia", name: "Atlanta, Georgia" },
-      { slug: "miami-florida", name: "Miami, Florida" },
+      { slug: "atlanta-georgia", name: "Atlanta, Georgia", pending: 50, medianDays: null, asylum: figures.asylum },
+      { slug: "miami-florida", name: "Miami, Florida", pending: 900, medianDays: null, asylum: figures.asylum },
     ]);
   });
 

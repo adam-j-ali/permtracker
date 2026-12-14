@@ -5,7 +5,8 @@ import { format } from "date-fns";
 import { GavelIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
-import { useCourts } from "@/lib/courtList";
+import { useCourts, type CourtRef } from "@/lib/courtList";
+import { formatInt, formatShareOf } from "@convex/lib/format";
 import { COURTS_PATH } from "@/lib/eoirCourts";
 import { daysBetween } from "@/lib/time";
 import { HEARING_DATES_OPEN, HEARING_KIND_LABELS, upcomingHearings, type CourtHearing } from "@convex/lib/courtHearings";
@@ -49,7 +50,8 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
   const today = format(new Date(), "yyyy-MM-dd");
   const ahead = upcomingHearings(hearings, today);
   const past = hearings.filter((h) => h.date < today).sort((a, b) => b.date.localeCompare(a.date));
-  const courtName = court ? (list.find((c) => c.slug === court)?.name ?? null) : null;
+  const courtRef = court ? (list.find((c) => c.slug === court) ?? null) : null;
+  const courtName = courtRef?.name ?? null;
 
   return (
     <section aria-label="Immigration court" className="detail-card">
@@ -76,7 +78,8 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
           ) : (
             <span className="text-soft">Not set</span>
           )}
-        </p>
+        </p>{" "}
+        {courtRef ? <CourtFigures court={courtRef} /> : null}
       </div>{" "}
       <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>
         Hearings ahead
@@ -112,4 +115,22 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
       </div>
     </section>
   );
+}
+
+/** Fewer asylum decisions than this and the court's grant share isn't shown: a share of a handful reads as a rate. */
+const ASYLUM_SHOWN_FROM = 30;
+
+/** The court's own figures from EOIR's records: cases waiting, the median wait for a decision, and asylum grants. */
+function CourtFigures({ court }: { court: CourtRef }) {
+  const parts: string[] = [];
+  if (typeof court.pending === "number") parts.push(`${formatInt(court.pending)} cases are waiting at this court.`);
+  if (typeof court.medianDays === "number") {
+    parts.push(`A case decided here waited a median of ${Math.round(court.medianDays / 30.44)} months (${formatInt(court.medianDays)} days).`);
+  }
+  const a = court.asylum;
+  if (a && a.decided >= ASYLUM_SHOWN_FROM) {
+    parts.push(`Asylum was granted in ${formatShareOf(a.granted, a.decided)} of its ${formatInt(a.decided)} asylum decisions.`);
+  }
+  if (parts.length === 0) return null;
+  return <p className="text-soft">{`${parts.join(" ")} From EOIR's own records.`}</p>;
 }

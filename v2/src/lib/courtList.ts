@@ -4,6 +4,11 @@ import { lazyList } from "@/lib/search/lazyList";
 export interface CourtRef {
   slug: string;
   name: string;
+  /** EOIR's figures for the court, for a saved case's court card: cases waiting, the median days to a decision (null
+   * under the loader's smallest count), and its asylum decisions and grants (null when it has none counted). */
+  pending?: number;
+  medianDays?: number | null;
+  asylum?: { decided: number; granted: number } | null;
 }
 
 /**
