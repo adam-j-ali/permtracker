@@ -506,12 +506,14 @@ async function readInquiryPosting(): Promise<Infer<typeof inquiryPostingValidato
   const row = await one("SELECT json FROM perm_docs WHERE key = ?", ["uscis_posted_times"]);
   const doc = row && typeof row.json === "string" ? parseUscisPosted(row.json) : null;
   if (!doc) return null;
-  return {
+  const compact = {
     published: doc.published,
     newest: doc.newest
       .filter((r) => INQUIRY_FORMS.has(r.form))
       .map((r) => ({ form: r.form, subtype: r.subtype, office: r.office, requestDate: r.requestDate, officeLabel: r.officeLabel })),
   };
+  // Handed to one query per person: past a megabyte it's not the posting we know, and the notes are left out.
+  return JSON.stringify(compact).length > 1_000_000 ? null : compact;
 }
 
 /** Each DOL case number's employer slug: DOL's live record first, the disclosure file's for a case it no longer lists. */
@@ -627,13 +629,19 @@ export const sendWeeklyDigest = internalAction({
         if (sideOf(profile) === "waiting") {
           step = "fetching roads";
           const today = easternDay();
-          const roadRows = await ctx.runQuery(internal.scheduledJobs.getDigestRoadsForUser, {
-            userId,
-            today,
-            updatedCaseIds: rawCaseUpdates.map((u) => u.caseId),
-            ...(posting ? { posting } : {}),
-            ...(news.length > 0 ? { news } : {}),
-          });
+          const roadArgs = { userId, today, updatedCaseIds: rawCaseUpdates.map((u) => u.caseId) };
+          // The ask-now notes and the road news are extras: a read that fails with them is read again without them,
+          // so they can never cost anyone their email.
+          const roadRows = await ctx
+            .runQuery(internal.scheduledJobs.getDigestRoadsForUser, {
+              ...roadArgs,
+              ...(posting ? { posting } : {}),
+              ...(news.length > 0 ? { news } : {}),
+            })
+            .catch((error: unknown) => {
+              log.warn("Weekly digest: roads with notes failed, read again without them", { error: error instanceof Error ? error.message : String(error) });
+              return ctx.runQuery(internal.scheduledJobs.getDigestRoadsForUser, roadArgs);
+            });
           if (roadRows.length > 0) {
             // Each road's employer, by its DOL case number (the number itself never goes into the email).
             step = "reading the roads' employers";
