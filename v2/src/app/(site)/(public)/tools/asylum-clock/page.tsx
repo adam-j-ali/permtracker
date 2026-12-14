@@ -9,6 +9,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { Fold, FoldList } from "@/components/data/Fold";
 
 /**
  * The asylum work permit clock, as a calculator: when an asylum applicant may file Form I-765 and when a card can be
@@ -89,37 +90,39 @@ export default function AsylumClockPage() {
         <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
         <FaqList items={FAQS} />
       </section>{" "}
-      <section className="mt-12 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">Where this comes from</h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          Each rule was read on Dec 7, 2026, from the agency&apos;s own page:{" "}
-          <a href="https://www.ecfr.gov/current/title-8/section-208.7" target="_blank" rel="noopener noreferrer" className="link">
-            8 CFR 208.7
-          </a>
-          ,{" "}
-          <a
-            href="https://www.uscis.gov/sites/default/files/document/notices/Applicant-Caused-Delays-in-Adjudications-of-Asylum-Applications-and-Impact-on-Employment-Authorization.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link"
-          >
-            USCIS&apos;s asylum clock notice
-          </a>{" "}
-          (revised 8/2026),{" "}
-          <a href="https://www.uscis.gov/i-765" target="_blank" rel="noopener noreferrer" className="link">
-            USCIS&apos;s work permit page
-          </a>
-          ,{" "}
-          <a href="https://www.justice.gov/eoir/policy-manual-eoir/part-VII/appendices/m" target="_blank" rel="noopener noreferrer" className="link">
-            the immigration courts&apos; adjournment codes
-          </a>{" "}
-          and{" "}
-          <a href="https://www.justice.gov/eoir/media/1381801/dl?inline" target="_blank" rel="noopener noreferrer" className="link">
-            EOIR&apos;s clock policy (OPPM 25-01)
-          </a>
-          . This calculator is a guide to the rules, not advice on your case. Nothing you type here leaves your browser.
-        </p>
-      </section>{" "}
+      {/* The rules' sources are for whoever checks them: a fold at the foot, every link inside. */}
+      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+        <Fold title="Where this comes from" hint="The rule, USCIS's notice and the courts' own policy, read Dec 7, 2026">
+          <p className="text-base leading-relaxed">
+            Each rule was read on Dec 7, 2026, from the agency&apos;s own page:{" "}
+            <a href="https://www.ecfr.gov/current/title-8/section-208.7" target="_blank" rel="noopener noreferrer" className="link">
+              8 CFR 208.7
+            </a>
+            ,{" "}
+            <a
+              href="https://www.uscis.gov/sites/default/files/document/notices/Applicant-Caused-Delays-in-Adjudications-of-Asylum-Applications-and-Impact-on-Employment-Authorization.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link"
+            >
+              USCIS&apos;s asylum clock notice
+            </a>{" "}
+            (revised 8/2026),{" "}
+            <a href="https://www.uscis.gov/i-765" target="_blank" rel="noopener noreferrer" className="link">
+              USCIS&apos;s work permit page
+            </a>
+            ,{" "}
+            <a href="https://www.justice.gov/eoir/policy-manual-eoir/part-VII/appendices/m" target="_blank" rel="noopener noreferrer" className="link">
+              the immigration courts&apos; adjournment codes
+            </a>{" "}
+            and{" "}
+            <a href="https://www.justice.gov/eoir/media/1381801/dl?inline" target="_blank" rel="noopener noreferrer" className="link">
+              EOIR&apos;s clock policy (OPPM 25-01)
+            </a>
+            . This calculator is a guide to the rules, not advice on your case. Nothing you type here leaves your browser.
+          </p>
+        </Fold>
+      </FoldList>{" "}
       <ToolPageFooter
         currentHref={PATH}
         reading={[

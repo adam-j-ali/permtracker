@@ -15,6 +15,7 @@ import { longDate } from "@convex/lib/months";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { Fold, FoldList } from "@/components/data/Fold";
 
 /**
  * Was a work permit automatically extended by its renewal? Since October 30,
@@ -151,24 +152,26 @@ export default async function EadExtensionPage() {
         </p>
       </section>
 
-      <section className="mt-10 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">The rules, from the source</h2>{" "}
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          The October 30, 2025 interim final rule,{" "}
-          <a href={FR_URL} rel="noopener" className="link">
-            90 FR 48799
-          </a>
-          , added a paragraph (e) to{" "}
-          <a href={ECFR_URL} rel="noopener" className="link">
-            8 CFR 274a.13
-          </a>{" "}
-          and limited the older paragraph (d) to renewals received before that date. DHS&rsquo;s final rule,{" "}
-          <a href={FINAL_RULE_URL} rel="noopener" className="link">
-            91 FR 65306
-          </a>
-          , kept both without changes. It took effect October 14, 2026.
-        </p>
-      </section>
+      {/* The rule's citations are for whoever checks them: a fold, every link inside. */}
+      <FoldList className="mt-10 max-w-3xl sm:mt-10">
+        <Fold title="The rules, from the source" hint="The 2025 interim rule and the 2026 final rule">
+          <p className="text-base leading-relaxed text-soft">
+            The October 30, 2025 interim final rule,{" "}
+            <a href={FR_URL} rel="noopener" className="link">
+              90 FR 48799
+            </a>
+            , added a paragraph (e) to{" "}
+            <a href={ECFR_URL} rel="noopener" className="link">
+              8 CFR 274a.13
+            </a>{" "}
+            and limited the older paragraph (d) to renewals received before that date. DHS&rsquo;s final rule,{" "}
+            <a href={FINAL_RULE_URL} rel="noopener" className="link">
+              91 FR 65306
+            </a>
+            , kept both without changes. It took effect October 14, 2026.
+          </p>
+        </Fold>
+      </FoldList>
 
       <section className="mt-10">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
