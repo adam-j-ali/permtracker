@@ -3,6 +3,7 @@ import { createTestContext, createAuthenticatedContext, setupSchedulerTests, fin
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { getTodayInTimezone } from "../lib/perm/deadlines/timezones";
+import { formatWeekdayDay } from "../lib/time";
 import { addDays, formatISO } from "../../test-utils/dashboard-fixtures";
 
 /**
@@ -34,6 +35,7 @@ async function createTestUserWithProfile(
     quietHoursEnd: string;
     timezone: string;
     reminderDaysBefore: number[];
+    jobTitle: string;
   }>
 ) {
   const authT = await createAuthenticatedContext(t, name);
@@ -74,6 +76,7 @@ async function createTestUserWithProfile(
       quietHoursStart: profileOverrides?.quietHoursStart,
       quietHoursEnd: profileOverrides?.quietHoursEnd,
       timezone: profileOverrides?.timezone ?? "America/New_York",
+      jobTitle: profileOverrides?.jobTitle,
       calendarSyncEnabled: false,
       calendarSyncPwd: false,
       calendarSyncEta9089: false,
@@ -892,6 +895,101 @@ describe("Scheduled Jobs", () => {
       } finally {
         delete process.env.EMAIL_DAILY_LIMIT;
       }
+    });
+  });
+
+  // ============================================================================
+  // sendWeeklyDigest — the waiting side's roads (Dec 13 2026)
+  // ============================================================================
+
+  describe("sendWeeklyDigest: someone waiting on their own green card gets their roads", () => {
+    const insertCase = (t: ReturnType<typeof createTestContext>, userId: Id<"users">, extra: Record<string, unknown>) =>
+      t.run((ctx) =>
+        ctx.db.insert("cases", {
+          userId,
+          employerName: "",
+          beneficiaryIdentifier: "",
+          positionTitle: "",
+          caseStatus: "i140",
+          progressStatus: "working",
+          rfiEntries: [],
+          rfeEntries: [],
+          notes: [],
+          isProfessionalOccupation: false,
+          isFavorite: false,
+          priorityLevel: "normal",
+          tags: [],
+          calendarSyncEnabled: false,
+          documents: [],
+          recruitmentApplicantsCount: 0,
+          additionalRecruitmentMethods: [],
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          ...extra,
+        } as never),
+      );
+
+    const scheduledDigests = (t: ReturnType<typeof createTestContext>) =>
+      t.run(async (ctx) =>
+        (await ctx.db.system.query("_scheduled_functions").collect())
+          .filter((job) => job.name.includes("sendWeeklyDigestEmail"))
+          .map((job) => job.args[0] as { to: string; digestContent: Record<string, unknown> }),
+      );
+
+    it("fills the roads from the person's own green card cases, never the sample", async () => {
+      const t = createTestContext();
+      const { userId } = await createTestUserWithProfile(t, "Waiting Person", {
+        emailNotificationsEnabled: true,
+        emailWeeklyDigest: true,
+        jobTitle: "Waiting on my own case",
+      });
+      const mine = await insertCase(t, userId, {
+        ownRoad: true,
+        i140FilingDate: daysAgo(200),
+        i140ReceiptNumber: "IOE0000000034",
+        i140ApprovalDate: daysAgo(2),
+      });
+      await insertCase(t, userId, { isSample: true, i140FilingDate: daysAgo(3) });
+
+      const result = await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+
+      expect(result).toEqual({ sent: 1, skipped: 0 });
+      const [job] = await scheduledDigests(t);
+      expect(job!.digestContent.roads).toEqual([
+        {
+          title: "Your green card",
+          step: "Now: Green card line",
+          moves: [`I-140 approved on ${formatWeekdayDay(daysAgo(2))}.`],
+          href: `/cases/${mine}`,
+        },
+      ]);
+    });
+
+    it("leaves a case manager's summary as it was, with no roads at all", async () => {
+      const t = createTestContext();
+      const { userId } = await createTestUserWithProfile(t, "Firm Person", {
+        emailNotificationsEnabled: true,
+        emailWeeklyDigest: true,
+        jobTitle: "Immigration Attorney",
+      });
+      await insertCase(t, userId, { i140FilingDate: daysAgo(200), i140ApprovalDate: daysAgo(2) });
+
+      expect(await t.action(internal.scheduledJobs.sendWeeklyDigest, {})).toEqual({ sent: 1, skipped: 0 });
+      const [job] = await scheduledDigests(t);
+      expect("roads" in job!.digestContent).toBe(false);
+    });
+
+    it("still skips a quiet week while email is scarce, roads or not", async () => {
+      const t = createTestContext();
+      const { userId } = await createTestUserWithProfile(t, "Quiet Waiting", {
+        emailNotificationsEnabled: true,
+        emailWeeklyDigest: true,
+        jobTitle: "Waiting on my own case",
+      });
+      await insertCase(t, userId, { ownRoad: true, i140FilingDate: daysAgo(200), updatedAt: Date.now() - 10 * 24 * 60 * 60 * 1000 });
+
+      expect(await t.action(internal.scheduledJobs.sendWeeklyDigest, {})).toEqual({ sent: 0, skipped: 1 });
+      expect(await scheduledDigests(t)).toEqual([]);
     });
   });
 

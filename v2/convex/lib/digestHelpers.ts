@@ -53,6 +53,21 @@ export interface DigestStats {
 }
 
 /**
+ * One road on the weekly email of someone waiting on their own green card (convex/lib/digestRoads.ts): what it's
+ * called, the step it's on, what moved on it this week, and its page.
+ */
+export interface DigestRoad {
+  /** "Your green card", named by kind when the person keeps more than one, or by whose it is for a family member's. */
+  title: string;
+  /** The road's step now, as the case header says it (nowStepLabel): "Now: I-140", or null when it has none. */
+  step: string | null;
+  /** This week's moves on the road, each one plain sentence, oldest first. */
+  moves: string[];
+  /** The road's own page, "/cases/<id>". */
+  href: string;
+}
+
+/**
  * Complete digest content ready for email template.
  */
 export interface DigestContent {
@@ -73,6 +88,11 @@ export interface DigestContent {
   recentCaseUpdateTotal?: number;
   isEmpty: boolean;
   emptyMessage: string;
+  /**
+   * Set only for someone waiting on their own green card who keeps at least one road: the email leads with these and
+   * drops the case manager's tiles. Absent, the email is the case manager's, exactly as before.
+   */
+  roads?: DigestRoad[];
 }
 
 /**
@@ -376,6 +396,27 @@ export function buildDigestContent(params: {
     isEmpty,
     emptyMessage,
   };
+}
+
+/** Every move on every road this week: what the waiting side's subject counts. */
+export function roadMoveCount(roads: readonly DigestRoad[]): number {
+  return roads.reduce((n, r) => n + r.moves.length, 0);
+}
+
+/**
+ * The weekly email's subject. Someone waiting on their own green card gets their journey, with the week's moves
+ * counted; a case manager gets the deadline summary's words, unchanged.
+ */
+export function digestSubject(content: DigestContent): string {
+  if (content.roads) {
+    const n = roadMoveCount(content.roads);
+    return n > 0 ? `Your journey: ${n} update${n === 1 ? "" : "s"} this week` : "Your journey this week";
+  }
+  const { stats, isEmpty } = content;
+  if (isEmpty) return "Your weekly case summary: all clear";
+  if (stats.overdueCount > 0) return `Weekly case summary: ${stats.overdueCount} overdue, ${stats.urgentCount} due this week`;
+  if (stats.urgentCount > 0) return `Weekly case summary: ${stats.urgentCount} deadline${stats.urgentCount !== 1 ? "s" : ""} this week`;
+  return "Your weekly case summary";
 }
 
 /**

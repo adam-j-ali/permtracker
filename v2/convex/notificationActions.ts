@@ -36,7 +36,7 @@ import { AutoClosure } from "../src/emails/AutoClosure";
 import { WeeklyDigest } from "../src/emails/WeeklyDigest";
 import { DeadlineDigest } from "../src/emails/DeadlineDigest";
 import { ReengagementNudge } from "../src/emails/ReengagementNudge";
-import type { DigestContent } from "./lib/digestHelpers";
+import { digestSubject, type DigestContent } from "./lib/digestHelpers";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
 import { weeklyUnsubscribeUrl } from "./lib/prefsLink";
 import { extractUserIdFromAction } from "./lib/auth";
@@ -391,6 +391,16 @@ const digestStatsValidator = v.object({
 });
 
 /**
+ * Convex validator for DigestRoad type: one road on the waiting side's weekly email.
+ */
+const digestRoadValidator = v.object({
+  title: v.string(),
+  step: v.union(v.string(), v.null()),
+  moves: v.array(v.string()),
+  href: v.string(),
+});
+
+/**
  * Convex validator for DigestContent type.
  */
 const digestContentValidator = v.object({
@@ -406,6 +416,7 @@ const digestContentValidator = v.object({
   recentCaseUpdateTotal: v.optional(v.number()),
   isEmpty: v.boolean(),
   emptyMessage: v.string(),
+  roads: v.optional(v.array(digestRoadValidator)),
 });
 
 /**
@@ -448,18 +459,8 @@ export const sendWeeklyDigestEmail = internalAction({
       })
     );
 
-    // Generate subject based on content
-    const { stats, isEmpty } = digestContent;
-    let subject: string;
-    if (isEmpty) {
-      subject = "Your weekly case summary: all clear";
-    } else if (stats.overdueCount > 0) {
-      subject = `Weekly case summary: ${stats.overdueCount} overdue, ${stats.urgentCount} due this week`;
-    } else if (stats.urgentCount > 0) {
-      subject = `Weekly case summary: ${stats.urgentCount} deadline${stats.urgentCount !== 1 ? "s" : ""} this week`;
-    } else {
-      subject = "Your weekly case summary";
-    }
+    // The case manager's deadline summary, or the waiting side's journey (convex/lib/digestHelpers.ts).
+    const subject = digestSubject(digestContent);
 
     const resend = getResend();
     const { error } = await sendOrQueue(ctx, "notification:sendWeeklyDigestEmail", resend, {

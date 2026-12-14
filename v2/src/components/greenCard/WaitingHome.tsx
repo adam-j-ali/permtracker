@@ -2,7 +2,7 @@
 
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardKindName } from "@/lib/caseRoadView";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -63,8 +63,7 @@ export function WaitingHome(): ReactNode {
 /** A green card case's lane: its road's steps (caseRoadView), named by its kind when there's more than one. */
 function laneOf(c: CaseRow, named: boolean): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started }));
-  const basis = c.caseBasis;
-  const title = !named ? "Green card" : basis === "family" ? "Green card through family" : basis === "asylum" ? "Green card after asylum" : "Green card through a job";
+  const title = named ? greenCardKindName(c.caseBasis) : "Green card";
   return { key: String(c._id), title, href: `/cases/${c._id}`, steps };
 }
 

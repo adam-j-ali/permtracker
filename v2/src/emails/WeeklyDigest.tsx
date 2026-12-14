@@ -8,6 +8,10 @@
  * - Recent case activity feed
  * - Empty state with encouraging message
  *
+ * Someone waiting on their own green card (a digest with `roads`) gets their journey instead: each road with the
+ * step it's on and the week's moves, their deadlines only when they have some, and a button to their journey. The
+ * case manager's email is held byte for byte by __tests__/weeklyDigestManagerUnchanged.test.tsx.
+ *
  * Urgency colors:
  * - overdue: #991B1B (dark red)
  * - urgent (1-7): #DC2626 (red)
@@ -18,8 +22,9 @@
 import { Text, Section, Link, Hr } from "react-email";
 import * as React from "react";
 import { EmailLayout } from "./components";
-import type { DigestContent, DigestDeadline, DigestCaseUpdate } from "../../convex/lib/digestHelpers";
-import { digestStatusLine, formatRelativeDays } from "../../convex/lib/digestHelpers";
+import { EmailKeepWhole } from "./components/EmailKeepWhole";
+import type { DigestContent, DigestDeadline, DigestCaseUpdate, DigestRoad } from "../../convex/lib/digestHelpers";
+import { digestStatusLine, formatRelativeDays, roadMoveCount } from "../../convex/lib/digestHelpers";
 import { MS_PER_DAY } from "../../convex/lib/time";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
@@ -47,31 +52,29 @@ export function WeeklyDigest({
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
   unsubscribeUrl,
 }: WeeklyDigestProps) {
+  if (digestContent.roads) {
+    return (
+      <JourneyWeek
+        digestContent={digestContent}
+        roads={digestContent.roads}
+        baseUrl={baseUrl}
+        settingsUrl={settingsUrl}
+        unsubscribeUrl={unsubscribeUrl}
+      />
+    );
+  }
   const {
     userName,
     weekStartDate,
     weekEndDate,
     stats,
-    overdueDeadlines,
-    next7DaysDeadlines,
-    next14DaysDeadlines,
     recentCaseUpdates,
     isEmpty,
     emptyMessage,
   } = digestContent;
   const updateTotal = Math.max(digestContent.recentCaseUpdateTotal ?? 0, recentCaseUpdates.length);
 
-  // Format week dates for display
-  const formatWeekDate = (dateStr: string) => {
-    const date = new Date(dateStr + "T00:00:00Z");
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  };
-
-  const weekRange = `${formatWeekDate(weekStartDate)} to ${formatWeekDate(weekEndDate)}`;
+  const weekRange = `${shortDay(weekStartDate)} to ${shortDay(weekEndDate)}`;
 
   const previewText = isEmpty
     ? "Your weekly case summary: all clear this week"
@@ -137,30 +140,7 @@ export function WeeklyDigest({
         </Section>
       )}
 
-      {/* Deadlines by urgency: the banner's colour carries it, the label is plain words. */}
-      {([
-        { key: "overdue", label: "Overdue", color: "#991B1B", list: overdueDeadlines },
-        { key: "week", label: "This week", color: "#DC2626", list: next7DaysDeadlines },
-        { key: "next", label: "Next week", color: "#C2410C", list: next14DaysDeadlines },
-      ] as const).map(({ key, label, color, list }) =>
-        list.length === 0 ? null : (
-          <Section key={key} style={styles.deadlineSection}>
-            <Section className="em-banner" style={urgencyHeadStyle(color)}>
-              <Text className="em-text-white" style={urgencyHeadText}>
-                {`${label} (${list.length})`}
-              </Text>
-            </Section>
-            {list.map((deadline, i) => (
-              <DeadlineRow
-                key={`${key}-${deadline.caseId}-${deadline.deadlineType}`}
-                deadline={deadline}
-                baseUrl={baseUrl}
-                last={i === list.length - 1}
-              />
-            ))}
-          </Section>
-        ),
-      )}
+      <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} />
 
       {/* Recent Activity */}
       {recentCaseUpdates.length > 0 && (
@@ -197,17 +177,150 @@ export function WeeklyDigest({
         </Section>
       )}
 
-      {unsubscribeUrl && (
-        <Section style={{ textAlign: "center" as const, marginTop: "12px", paddingTop: "8px" }}>
-          <Text className="em-text-muted" style={{ color: "#a1a1aa", fontSize: "14px", lineHeight: "18px", margin: "0" }}>
-            You get this weekly case summary because it&#39;s on in your settings.{" "}
-            <Link href={unsubscribeUrl} className="em-link" style={{ color: "#71717a", textDecoration: "underline" }}>
-              Unsubscribe from weekly summaries
-            </Link>
-          </Text>
-        </Section>
-      )}
+      <UnsubscribeLine unsubscribeUrl={unsubscribeUrl} />
     </EmailLayout>
+  );
+}
+
+/**
+ * The weekly email for someone waiting on their own green card: each road first (the step it's on, the week's moves,
+ * its page), then their deadlines only when they have some, then their journey. No case manager's tiles.
+ */
+function JourneyWeek({
+  digestContent,
+  roads,
+  baseUrl,
+  settingsUrl,
+  unsubscribeUrl,
+}: {
+  digestContent: DigestContent;
+  roads: DigestRoad[];
+  baseUrl: string;
+  settingsUrl: string;
+  unsubscribeUrl?: string;
+}) {
+  const { userName } = digestContent;
+  const moved = roadMoveCount(roads) > 0;
+  const firstMoved = roads.find((r) => r.moves.length > 0);
+  const previewText = firstMoved
+    ? `${firstMoved.title}: ${firstMoved.moves[0]}`
+    : "Nothing new this week. Here's where your journey stands.";
+  const hasDeadlines =
+    digestContent.overdueDeadlines.length + digestContent.next7DaysDeadlines.length + digestContent.next14DaysDeadlines.length > 0;
+
+  return (
+    <EmailLayout previewText={previewText} settingsUrl={settingsUrl}>
+      <Section style={styles.greeting}>
+        {/* No "Week of" line: the case manager's names the week ahead, and the moves here are the week just gone,
+            each with its own day. */}
+        <Text className="em-text" style={styles.greetingText}>
+          Hi {userName},
+        </Text>
+        <Text className="em-text" style={styles.statusLine}>
+          {moved ? "Here's what moved this week." : "Nothing new this week. Here's where things stand."}
+        </Text>
+      </Section>
+
+      {roads.map((road) => (
+        <Section key={road.href} className="em-card" style={styles.roadCard}>
+          <Text className="em-text-body" style={styles.roadTitle}>
+            <EmailKeepWhole>{road.title}</EmailKeepWhole>
+          </Text>
+          {road.step ? (
+            <Text className="em-text" style={styles.roadStep}>
+              <EmailKeepWhole>{road.step}</EmailKeepWhole>
+            </Text>
+          ) : null}
+          {road.moves.map((move, i) => (
+            <Text key={`${i}-${move}`} className="em-text" style={styles.roadMove}>
+              <EmailKeepWhole>{move}</EmailKeepWhole>
+            </Text>
+          ))}
+          {moved && road.moves.length === 0 ? (
+            <Text className="em-text-body" style={styles.roadMove}>
+              No change this week.
+            </Text>
+          ) : null}
+          <Link href={`${baseUrl}${road.href}`} className="em-link" style={styles.roadLink}>
+            See every step
+          </Link>
+        </Section>
+      ))}
+
+      {hasDeadlines ? (
+        <>
+          <Text className="em-text" style={styles.sectionHeader}>
+            Your deadlines
+          </Text>
+          <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} />
+        </>
+      ) : null}
+
+      <Section style={styles.ctaSection}>
+        <Link href={`${baseUrl}/dashboard`} className="em-button-primary" style={styles.ctaButton}>
+          Open your journey
+        </Link>
+      </Section>
+
+      <UnsubscribeLine unsubscribeUrl={unsubscribeUrl} />
+    </EmailLayout>
+  );
+}
+
+/** A day as the email prints it in a short line, "Dec 14": the date's own calendar day. */
+function shortDay(dateStr: string): string {
+  const date = new Date(dateStr + "T00:00:00Z");
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Deadlines by urgency: the banner's colour carries it, the label is plain words. A band with none is left out. */
+function DeadlineSections({ digestContent, baseUrl }: { digestContent: DigestContent; baseUrl: string }) {
+  const { overdueDeadlines, next7DaysDeadlines, next14DaysDeadlines } = digestContent;
+  return (
+    <>
+      {([
+        { key: "overdue", label: "Overdue", color: "#991B1B", list: overdueDeadlines },
+        { key: "week", label: "This week", color: "#DC2626", list: next7DaysDeadlines },
+        { key: "next", label: "Next week", color: "#C2410C", list: next14DaysDeadlines },
+      ] as const).map(({ key, label, color, list }) =>
+        list.length === 0 ? null : (
+          <Section key={key} style={styles.deadlineSection}>
+            <Section className="em-banner" style={urgencyHeadStyle(color)}>
+              <Text className="em-text-white" style={urgencyHeadText}>
+                {`${label} (${list.length})`}
+              </Text>
+            </Section>
+            {list.map((deadline, i) => (
+              <DeadlineRow
+                key={`${key}-${deadline.caseId}-${deadline.deadlineType}`}
+                deadline={deadline}
+                baseUrl={baseUrl}
+                last={i === list.length - 1}
+              />
+            ))}
+          </Section>
+        ),
+      )}
+    </>
+  );
+}
+
+/** The weekly email's one-click way out, when the link could be signed. */
+function UnsubscribeLine({ unsubscribeUrl }: { unsubscribeUrl?: string }) {
+  if (!unsubscribeUrl) return null;
+  return (
+    <Section style={{ textAlign: "center" as const, marginTop: "12px", paddingTop: "8px" }}>
+      <Text className="em-text-muted" style={{ color: "#a1a1aa", fontSize: "14px", lineHeight: "18px", margin: "0" }}>
+        You get this weekly case summary because it&#39;s on in your settings.{" "}
+        <Link href={unsubscribeUrl} className="em-link" style={{ color: "#71717a", textDecoration: "underline" }}>
+          Unsubscribe from weekly summaries
+        </Link>
+      </Text>
+    </Section>
   );
 }
 
@@ -223,15 +336,6 @@ function DeadlineRow({
   baseUrl: string;
   last: boolean;
 }) {
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr + "T00:00:00Z");
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  };
-
   return (
     <Section className="em-deadline-row" style={last ? { ...urgencyRow, ...urgencyRowLast } : urgencyRow}>
       <table width="100%" cellPadding="0" cellSpacing="0">
@@ -247,7 +351,7 @@ function DeadlineRow({
             </td>
             <td style={styles.deadlineDateCell}>
               <Text className="em-text" style={styles.deadlineDate}>
-                {formatDate(deadline.deadlineDate)}
+                {shortDay(deadline.deadlineDate)}
               </Text>
               <Text className={deadline.urgency === 'overdue' || deadline.urgency === 'urgent' ? 'em-days-overdue' : 'em-days-warning'} style={getDeadlineDaysStyle(deadline.urgency)}>
                 {formatRelativeDays(deadline.daysUntil)}
@@ -511,6 +615,47 @@ const styles = {
     fontSize: "14px",
     fontStyle: "italic" as const,
     margin: "12px 0 0 0",
+  },
+  roadCard: {
+    backgroundColor: "#fafafa",
+    border: "2px solid #000001",
+    padding: "16px 18px 4px",
+    marginBottom: "16px",
+  },
+  roadTitle: {
+    color: "#52525b",
+    fontSize: "14px",
+    fontWeight: "700" as const,
+    lineHeight: "20px",
+    margin: "0 0 4px 0",
+  },
+  roadStep: {
+    color: "#18181b",
+    fontSize: "22px",
+    fontWeight: "800" as const,
+    lineHeight: "28px",
+    margin: "0 0 10px 0",
+  },
+  roadMove: {
+    color: "#18181b",
+    fontSize: "15px",
+    lineHeight: "22px",
+    margin: "0 0 6px 0",
+  },
+  roadLink: {
+    display: "inline-block",
+    color: "#18181b",
+    fontSize: "14px",
+    fontWeight: "700" as const,
+    lineHeight: "20px",
+    padding: "12px 0",
+    textDecoration: "underline",
+  },
+  sectionHeader: {
+    color: "#18181b",
+    fontSize: "16px",
+    fontWeight: "700" as const,
+    margin: "24px 0 12px 0",
   },
   ctaSection: {
     textAlign: "center" as const,

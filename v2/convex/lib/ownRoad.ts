@@ -28,12 +28,32 @@ export function pickOwnRoad<T extends OwnRoadCandidate>(cases: readonly T[]): T 
   return mine.length === 1 ? mine[0]! : null;
 }
 
-/** The person's live green card cases that could be their road, oldest first: never the sample, a family member's, a
- * duplicate, their own H-1B or any H-1B or H-2 case. */
+/** A live case that can be a green card road at all: never the sample, a duplicate, the person's own H-1B or any H-1B
+ * or H-2 case. */
+function isGreenCardRoad(c: OwnRoadCandidate): boolean {
+  return c.isSample !== true && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card";
+}
+
+/** The person's live green card cases that could be their road, oldest first: never a family member's, nor any case
+ * that can't be a green card road. */
 export function ownRoadCandidates<T extends OwnRoadCandidate>(cases: readonly T[]): T[] {
+  return cases.filter((c) => isGreenCardRoad(c) && !c.householdRole).sort((a, b) => a._creationTime - b._creationTime);
+}
+
+/** The person's own roads in the weekly email's order: the road their pages show (roadShownOf) first, then the others
+ * oldest first. */
+export function ownRoadsInOrder<T extends OwnRoadCandidate>(cases: readonly T[]): T[] {
+  const shown = roadShownOf(cases);
+  return shown ? [shown, ...ownRoadCandidates(cases).filter((c) => c !== shown)] : [];
+}
+
+/** The roads an account keeps for its household (convex/households.ts): a spouse's first, then each child's, oldest
+ * first, by the same rule for what can be a road. */
+export function familyRoads<T extends OwnRoadCandidate>(cases: readonly T[]): T[] {
+  const rank = (c: T) => (c.householdRole === "spouse" ? 0 : 1);
   return cases
-    .filter((c) => c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card")
-    .sort((a, b) => a._creationTime - b._creationTime);
+    .filter((c) => isGreenCardRoad(c) && !!c.householdRole)
+    .sort((a, b) => rank(a) - rank(b) || a._creationTime - b._creationTime);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildDigestContent, digestStatusLine } from "../digestHelpers";
+import { buildDigestContent, digestStatusLine, digestSubject } from "../digestHelpers";
 import type { RawDeadlineData, RawCaseUpdateData } from "../digestHelpers";
 import type { Id } from "../../_generated/dataModel";
 
@@ -100,5 +100,23 @@ describe("digestStatusLine: the week's most urgent thing, in one sentence above 
     expect(s(0, 1, 0)).toBe("1 deadline falls this week.");
     expect(s(0, 0, 2)).toBe("Nothing is due this week. 2 deadlines fall next week.");
     expect(s(0, 0, 0)).toBe("Nothing is due in the next two weeks.");
+  });
+});
+
+describe("digestSubject: the case manager's words as before, the waiting side's journey", () => {
+  it("keeps every subject a case manager got before the waiting side had its own", () => {
+    expect(digestSubject(build({}))).toBe("Your weekly case summary: all clear");
+    expect(digestSubject(build({ rawDeadlines: [deadline(-3), deadline(5)] }))).toBe("Weekly case summary: 1 overdue, 1 due this week");
+    expect(digestSubject(build({ rawDeadlines: [deadline(5)] }))).toBe("Weekly case summary: 1 deadline this week");
+    expect(digestSubject(build({ rawDeadlines: [deadline(5), deadline(6)] }))).toBe("Weekly case summary: 2 deadlines this week");
+    expect(digestSubject(build({ rawDeadlines: [deadline(12)] }))).toBe("Your weekly case summary");
+  });
+
+  const road = (moves: string[]) => ({ title: "Your green card", step: "Now: I-140", moves, href: "/cases/c1" });
+
+  it("names the journey for someone waiting, with the week's updates counted across every road", () => {
+    expect(digestSubject({ ...build({ rawDeadlines: [deadline(-3)] }), roads: [road([])] })).toBe("Your journey this week");
+    expect(digestSubject({ ...build({}), roads: [road(["I-140 approved on Tuesday, December 8."])] })).toBe("Your journey: 1 update this week");
+    expect(digestSubject({ ...build({}), roads: [road(["a.", "b."]), road(["c."])] })).toBe("Your journey: 3 updates this week");
   });
 });

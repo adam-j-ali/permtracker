@@ -50,9 +50,13 @@ import {
   buildDigestContent,
   summaryWorthSending,
   weekHadChange,
+  type DigestContent,
+  type DigestRoad,
   type RawDeadlineData,
   type RawCaseUpdateData,
 } from "./lib/digestHelpers";
+import { digestRoadsOf } from "./lib/digestRoads";
+import { sideOf } from "./lib/audience";
 import { savingEmail } from "./lib/emailAllowance";
 import { purgeAllUserData } from "./lib/deletion";
 import { DEFAULT_NOTIFICATION_PREFS } from "./lib/userDefaults";
@@ -63,7 +67,7 @@ import {
   mapCaseToEnforcementData,
   VIOLATION_TO_DEADLINE_TYPE,
 } from "./lib/deadlineEnforcementHelpers";
-import { MS_PER_DAY, daysBetween, emailStamp } from "./lib/time";
+import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 
@@ -442,6 +446,10 @@ export const deleteNotification = internalMutation({
  * While email is scarce (Resend's free 100 a day), it goes only in a week something
  * changed: a case was updated or a deadline passed. With a paid allowance it goes
  * every week to anyone with an active case (convex/lib/emailAllowance.ts).
+ *
+ * Someone waiting on their own green card (convex/lib/audience.ts sideOf) gets the same
+ * email led by their roads instead of the case manager's tiles; who gets it, and when,
+ * is the same rule for both sides.
  */
 export const sendWeeklyDigest = internalAction({
   args: {},
@@ -456,7 +464,7 @@ export const sendWeeklyDigest = internalAction({
     // sendEmailWithRetry adds additional backoff on 429 errors.
     let emailIndex = 0;
 
-    for (const { userId, email, userName } of users) {
+    for (const { userId, email, userName, profile } of users) {
       let step = "initializing";
       try {
         // Get all deadlines for digest (overdue + next 14 days)
@@ -510,11 +518,24 @@ export const sendWeeklyDigest = internalAction({
           continue;
         }
 
+        // Someone waiting on their own green card gets their roads first (convex/lib/digestRoads.ts); a case
+        // manager's summary, or a waiting account with no green card road, goes exactly as before.
+        let content: DigestContent = digestContent;
+        if (sideOf(profile) === "waiting") {
+          step = "fetching roads";
+          const roads = await ctx.runQuery(internal.scheduledJobs.getDigestRoadsForUser, {
+            userId,
+            today: easternDay(),
+            updatedCaseIds: rawCaseUpdates.map((u) => u.caseId),
+          });
+          if (roads.length > 0) content = { ...digestContent, roads };
+        }
+
         step = "scheduling email";
         const delayMs = emailIndex * 1000;
         await ctx.scheduler.runAfter(delayMs, internal.notificationActions.sendWeeklyDigestEmail, {
           to: email,
-          digestContent,
+          digestContent: content,
         });
 
         emailIndex++;
@@ -636,6 +657,29 @@ export const getRecentlyUpdatedCases = internalQuery({
       progressStatus: c.progressStatus,
       updatedAt: c.updatedAt,
     }));
+  },
+});
+
+/** The most cases read for one person's roads: a person waiting on their own green card keeps a handful. */
+const DIGEST_ROAD_CASES_CAP = 100;
+
+/**
+ * The weekly email's roads for someone waiting on their own green card (convex/lib/digestRoads.ts), from their
+ * undeleted cases. `today` is the Eastern day the email covers up to; `updatedCaseIds` are this week's updates
+ * (getRecentlyUpdatedCases), the only cases whose moves are read.
+ */
+export const getDigestRoadsForUser = internalQuery({
+  args: {
+    userId: v.id("users"),
+    today: v.string(),
+    updatedCaseIds: v.array(v.id("cases")),
+  },
+  handler: async (ctx, { userId, today, updatedCaseIds }): Promise<DigestRoad[]> => {
+    const cases = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .take(DIGEST_ROAD_CASES_CAP);
+    return digestRoadsOf(cases, new Set<string>(updatedCaseIds), today);
   },
 });
 

@@ -256,3 +256,13 @@ export function nowStepLabel(c: RoadCase): string | null {
   if (steps.length > 0 && steps.every((s) => s.state === "done")) return "Green card received";
   return null;
 }
+
+/**
+ * What a green card road rests on, as the journey map's lane and the weekly email name it when a person keeps more
+ * than one: a job, family or asylum. An unset basis is a job, as every case was before family cases.
+ */
+export function greenCardKindName(caseBasis: unknown): string {
+  if (caseBasis === "family") return "Green card through family";
+  if (caseBasis === "asylum") return "Green card after asylum";
+  return "Green card through a job";
+}
