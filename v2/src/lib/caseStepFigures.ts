@@ -30,7 +30,21 @@ import { O_POSTED } from "@/lib/o1Posted";
 type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
-const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765", ap: "I-131" };
+const SAMPLE_FORM: Record<EstimateStep, string> = {
+  i485: "I-485",
+  ead: "I-765",
+  ap: "I-131",
+  // The other roads' forms, counted the same way (every kind of each form: the sample doesn't tell an O-1's I-129 or an
+  // NIW's I-140 apart from the rest, and the card's words say so).
+  i140: "I-140",
+  i821: "I-821",
+  tpsEad: "I-765",
+  i821d: "I-821D",
+  dacaEad: "I-765",
+  n400: "N-400",
+  o1: "I-129",
+  opt: "I-765",
+};
 
 /** The reported step each one reads (scripts/lib_reported_summary.py STEPS). */
 const REPORTED_STEP: Record<GreenCardStep, string> = { i485: "i485-gc", ead: "i485-ead", ap: "i485-ap" };
@@ -158,7 +172,7 @@ function official(step: GreenCardStep, posted: UscisPosted | null, today: string
   return { min: employment.min, max: employment.max, postedOn: posted.published, where: "field offices" };
 }
 
-function measured(step: GreenCardStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
+function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
   if (!sample) return null;
   // The month the sample is dated in is still filling: its share reads low, so it's left out, as on the form pages.
   const filling = sample.as_of.slice(0, 7);
@@ -218,14 +232,27 @@ export function buildStepFigures(input: {
   });
   // A TPS road's steps carry their posted times by country, in `tps`, a DACA road's in `daca`, a naturalization road's
   // N-400 its field office's in `n400`, an O-1 road's I-129 USCIS's O row in `o1`, and an OPT road's I-765 the (c)(3)
-  // row in `opt`; nobody's reports or our sample date them.
-  const none: StepFigureSet = { official: null, measured: null, community: null };
+  // row in `opt`; nobody's reports date them, and our sample gives each form its share by receipt month.
+  // Their figure sets hold only our sample's share by receipt month, read like the green card steps'.
+  const sampled = (step: EstimateStep): StepFigureSet => ({ official: null, measured: measured(step, input.sample), community: null });
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc"), transfer: officeStep(input.office.summary, "office-gc") }
     : null;
   return {
     // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
-    steps: { i485: set("i485"), ead: set("ead"), ap: set("ap"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none, o1: none, opt: none },
+    steps: {
+      i485: set("i485"),
+      ead: set("ead"),
+      ap: set("ap"),
+      i821: sampled("i821"),
+      tpsEad: sampled("tpsEad"),
+      i140: sampled("i140"),
+      i821d: sampled("i821d"),
+      dacaEad: sampled("dacaEad"),
+      n400: sampled("n400"),
+      o1: sampled("o1"),
+      opt: sampled("opt"),
+    },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     cardMail: mainStep(input.summary, "gc-card"),
