@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { Fragment } from "react";
 import { ClipboardTextIcon, CurrencyDollarIcon } from "@phosphor-icons/react/ssr";
 
@@ -125,12 +126,13 @@ export function DolDaysBoard({
             </p>
           </FinePrint>{" "}
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-base">
-            <Link href="/perm-queue#today" className="link inline-flex min-h-11 items-center">
+            {/* Heavy pages: the link marks itself while its page loads (PendingLink), beside the bar along the top. */}
+            <PendingLink href="/perm-queue#today" className="link inline-flex min-h-11 items-center">
               Each day&apos;s PERM decisions, case by case
-            </Link>{" "}
-            <Link href="/pwd-cases#days" className="link inline-flex min-h-11 items-center">
+            </PendingLink>{" "}
+            <PendingLink href="/pwd-cases#days" className="link inline-flex min-h-11 items-center">
               What DOL did with wage requests each day
-            </Link>
+            </PendingLink>
           </p>
         </>
       ) : more ? (
