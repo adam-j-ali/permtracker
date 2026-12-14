@@ -12,6 +12,8 @@ import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
 import { NextStatusCard } from "@/components/uscis/NextStatuses";
+import { PremiumStatusCard } from "@/components/uscis/PremiumStatusCard";
+import { easternDay } from "@/lib/time";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
 import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
@@ -248,6 +250,15 @@ export default async function UscisCaseStatusPage({
 
       {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} /> : null}
       {road && visits ? <ReceiptRoad road={road} form={seen?.form ?? null} source={visits.source} steps={stepTimes} /> : null}
+      {/* A premium status: what it means and where its clock stands, from every status the sample saw. */}
+      {seen ? (
+        <PremiumStatusCard
+          form={seen.form}
+          status={seen.status}
+          visits={visits?.visits ?? [{ status: seen.status, grp: seen.grp, firstSeen: seen.since_on || null, uscOn: null }]}
+          today={easternDay()}
+        />
+      ) : null}
       {seen ? <NextStatusCard doc={nextDoc} form={seen.form} status={seen.status} /> : null}
       {enabled && receipt ? (
         <div className="mt-8">
