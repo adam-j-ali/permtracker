@@ -13,6 +13,9 @@ export const USCIS_TIMES_PAGES = [
   "/i485-by-field-office",
   "/niw-processing-time",
   "/o1-visa-processing-time",
+  // TPS prints the I-821 and TPS work permit times by country, DACA the renewal time.
+  "/tps",
+  "/daca",
   "/tools/ead-extension",
   "/tools/uscis-case-inquiry",
   "/uscis-processing-times",

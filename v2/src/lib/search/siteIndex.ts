@@ -57,6 +57,8 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
   "/niw-processing-time": "niw eb-2 niw eb2 niw eb2niw national interest waiver i-140 i140 self petition how long processing time wait premium processing i-907 45 business days scops service center",
   "/o1-visa-processing-time": "o-1 o1 o-1a o-1b o-2 o1a o1b extraordinary ability visa petition i-129 how long processing time wait premium processing i-907 scops service center",
+  "/tps": "tps temporary protected status countries country list designated designation end date ends terminated termination extended extension re-register re-registration window i-821 i821 el salvador sudan ukraine lebanon venezuela haiti honduras nepal nicaragua syria somalia ethiopia yemen burma myanmar south sudan afghanistan cameroon court order supreme court federal register",
+  "/daca": "daca deferred action childhood arrivals dreamers renewal renew when to file 120 150 days expiration expires i-821d i821d how long processing time initial request fifth circuit court texas",
   "/tools/cspa-age-calculator": "cspa child status protection act age out aging out turning 21 dependent child",
   "/for-employers": "employer employers company hr human resources people team global mobility immigration manager in-house track our company's perm cases follow every case email when certified",
   "/perm-case-status": "check track lookup status case number dol flag g-100",

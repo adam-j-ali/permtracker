@@ -271,6 +271,8 @@
 <url><loc>https://permtracker.app/privacy</loc><lastmod>at /privacy</lastmod><image:image><image:loc>https://permtracker.app/og/privacy.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/security</loc><lastmod>at /security</lastmod><image:image><image:loc>https://permtracker.app/og/security.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/accessibility</loc><lastmod>at /accessibility</lastmod><image:image><image:loc>https://permtracker.app/og/accessibility.jpg</image:loc></image:image></url>
+<url><loc>https://permtracker.app/tps</loc><lastmod>at /tps</lastmod></url>
+<url><loc>https://permtracker.app/daca</loc><lastmod>at /daca</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/a</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/b</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/c</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>

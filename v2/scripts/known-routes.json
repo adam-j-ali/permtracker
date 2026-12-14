@@ -231,5 +231,7 @@
   "/extension",
   "/uscis-case-statuses",
   "/app",
-  "/tools/asylum-clock"
+  "/tools/asylum-clock",
+  "/tps",
+  "/daca"
 ]

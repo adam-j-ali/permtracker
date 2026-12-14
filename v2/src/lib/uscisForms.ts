@@ -368,7 +368,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Application for Temporary Protected Status",
     who: "A national of a country designated for TPS files it to register for Temporary Protected Status, or to re-register.",
     lines: [{ key: "all", label: "Every I-821", inSentence: "I-821s", titles: ["Application for Temporary Protected Status"] }],
-    links: [HUB],
+    links: [{ href: "/tps", label: "Every TPS country, the day its TPS ends, and re-registration" }, LOOKUP, HUB],
     terms: "i-821 i821 tps temporary protected status re-register re-registration processing time backlog pending waiting how many",
   },
   {
@@ -377,7 +377,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Consideration of Deferred Action for Childhood Arrivals",
     who: "Filed to request Deferred Action for Childhood Arrivals (DACA), or to renew it.",
     lines: [{ key: "all", label: "Every I-821D", inSentence: "I-821Ds", titles: ["Consideration of Deferred Action for Childhood Arrivals"] }],
-    links: [HUB],
+    links: [{ href: "/daca", label: "When to file a DACA renewal, from the day yours ends" }, LOOKUP, HUB],
     terms: "i-821d i821d daca deferred action childhood arrivals renewal processing time backlog pending waiting how many",
   },
 ];

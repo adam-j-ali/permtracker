@@ -829,6 +829,20 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "How long an O-1 petition (Form I-129, the O category, O-1 and O-2 together) takes at USCIS: the time USCIS's processing-times page posts for O petitions at each office posting it now, the time within which it finished 80% of the O petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the California and Vermont Service Centers until July 2025, Service Center Operations since); and premium processing's 15 business days for USCIS to act, from USCIS's own premium processing page. An approved petition isn't the visa: from abroad, the visa is applied for at a consulate.",
   },
   {
+    path: "/tps",
+    sitemap: 124,
+    llms: "data",
+    about:
+      "Temporary Protected Status by country: every country with a TPS designation in force at any time since January 2025, whether its TPS is in force today, the day it ends or ended, and whether a re-registration window is open, each from the country's newest Federal Register notice or, where a court moved the day after the notice, USCIS's own country page; the court orders that moved or held the dates, each as the court's docket or USCIS's page words it (the Supreme Court's December 11, 2026 stay on Venezuela among them); and USCIS's processing time for Form I-821, its quarterly median and its posted time by country.",
+  },
+  {
+    path: "/daca",
+    sitemap: 125,
+    llms: "data",
+    about:
+      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed.",
+  },
+  {
     path: "/visa-wait-times",
     sitemap: 24,
     card: "visa-wait-times",

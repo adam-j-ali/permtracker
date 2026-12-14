@@ -1,0 +1,73 @@
+/**
+ * The TPS page's rows (/tps): where each country's designation stands on a given day, from the one record the TPS road
+ * reads (convex/lib/tpsDesignations.ts) and its re-registration rule (convex/lib/tps.ts reregistrationWindow). Pure, so
+ * the page and its test read the same answer.
+ */
+
+import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
+import { reregistrationWindow, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
+
+/**
+ * In force (a designation whose period runs, or USCIS says goes on), in force until a termination's day still ahead,
+ * ended on a day that has passed, or terminated with no one day the sources agree on.
+ */
+export type TpsRowState = "in-force" | "ending" | "ended" | "ended-undated";
+
+export interface TpsRow {
+  d: TpsDesignation;
+  state: TpsRowState;
+  /** The last day of TPS the sources give: the period's end, or the termination's day; null where none is known. */
+  until: string | null;
+  /** The re-registration window in the newest notice, where it stands today; null with none. */
+  window: ReregistrationWindow | null;
+}
+
+/** Where one designation stands on `today` (an Eastern day). A termination's own day still counts as in force. */
+export function tpsRow(d: TpsDesignation, today: string): TpsRow {
+  if (d.status === "designated") {
+    return { d, state: "in-force", until: d.continues ? null : (d.period?.to ?? null), window: reregistrationWindow(d.country, today) };
+  }
+  if (!d.endsOn) return { d, state: "ended-undated", until: null, window: null };
+  return { d, state: d.endsOn >= today ? "ending" : "ended", until: d.endsOn, window: null };
+}
+
+/** Every country on `today`: those with TPS now by name, then those it has ended for, the latest end first. */
+export function tpsRows(today: string): { now: TpsRow[]; ended: TpsRow[] } {
+  const rows = DESIGNATIONS.map((d) => tpsRow(d, today));
+  const now = rows.filter((r) => r.state === "in-force" || r.state === "ending").sort((a, b) => a.d.name.localeCompare(b.d.name));
+  const ended = rows
+    .filter((r) => r.state === "ended" || r.state === "ended-undated")
+    .sort((a, b) => (b.until ?? "").localeCompare(a.until ?? "") || a.d.name.localeCompare(b.d.name));
+  return { now, ended };
+}
+
+/** The countries whose re-registration window is open on `today`, or opens later, with their days. */
+export function openWindows(rows: readonly TpsRow[]): TpsRow[] {
+  return rows.filter((r) => r.window && r.window.state !== "closed");
+}
+
+/** One court order and every country it bears on; `words` is null where the countries' sources word it differently. */
+export interface CourtOrderGroup {
+  day: string;
+  court: string;
+  cites: string;
+  words: string | null;
+  countries: { name: string; url: string }[];
+}
+
+/** Every court order in the record, one entry per order across the countries it bears on, the newest first. */
+export function courtOrderGroups(): CourtOrderGroup[] {
+  const groups = new Map<string, CourtOrderGroup>();
+  for (const d of DESIGNATIONS) {
+    for (const o of d.courts ?? []) {
+      const key = `${o.day}|${o.court}|${o.cites}`;
+      const g = groups.get(key);
+      if (!g) groups.set(key, { day: o.day, court: o.court, cites: o.cites, words: o.words, countries: [{ name: d.name, url: o.url }] });
+      else {
+        if (g.words !== o.words) g.words = null;
+        g.countries.push({ name: d.name, url: o.url });
+      }
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.day.localeCompare(a.day) || a.court.localeCompare(b.court));
+}

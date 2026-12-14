@@ -1,0 +1,345 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Fragment } from "react";
+import { ArrowRightIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
+
+import { Fold, FoldList } from "@/components/data/Fold";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
+import { ToneBadge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { tpsPostedTimes } from "@/lib/caseStepFigures";
+import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { formatInt } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { getFAQPageSchema } from "@/lib/structuredData";
+import { easternDay } from "@/lib/time";
+import { courtOrderGroups, openWindows, tpsRows, type TpsRow } from "@/lib/tpsPage";
+import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
+import { longDate } from "@convex/lib/months";
+
+/**
+ * "Which countries have TPS, and until when?" Every country with a TPS designation in force at any time since January
+ * 2025, where it stands today, whether a re-registration window is open, and the court orders that moved or held the
+ * dates, all from the one record the TPS road reads (convex/lib/tpsDesignations.ts: the Federal Register's notices,
+ * USCIS's country pages and the Supreme Court's docket, each dated there). Then USCIS's time for the I-821.
+ */
+
+const PATH = "/tps";
+const TITLE = "Temporary Protected Status (TPS) Countries and Dates";
+const DESCRIPTION =
+  "Every country with Temporary Protected Status, the day its TPS ends, whether re-registration is open, and the court orders that moved the dates.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: metadataTitle(fitTitle(TITLE, [(n) => n])),
+    description: DESCRIPTION,
+    alternates: { canonical: PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  },
+  "uscis-processing-times",
+);
+
+// A termination's day passing changes a row, and USCIS's posted times load twice a day: an hour bounds the page.
+export const revalidate = 3600;
+
+const day = (iso: string) => longDate(iso) ?? iso;
+const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+/** What a country's row says about how long its TPS lasts, in one sentence. */
+function untilLine(r: TpsRow): string {
+  const { d } = r;
+  if (r.state === "ending") return `DHS terminated it. TPS for ${d.name} ends ${day(r.until!)}.`;
+  if (d.continues && d.period) {
+    return `The last notice's period ran to ${day(d.period.to)}. USCIS says people with TPS keep it, with work authorization, until DHS announces more.`;
+  }
+  return d.period ? `Designated through ${day(d.period.to)}.` : `Designated for TPS.`;
+}
+
+/** What a country's row says about re-registering, in one sentence. */
+function windowLine(r: TpsRow): string {
+  const w = r.window;
+  if (!w) return "No re-registration: the designation is terminated.";
+  if (w.state === "open") return `Re-registration is open through ${day(w.closes)}.`;
+  if (w.state === "upcoming") return `Re-registration opens ${day(w.opens)} and closes ${day(w.closes)}.`;
+  return `No window open. The last one ran from ${day(w.opens)} to ${day(w.closes)}.`;
+}
+
+/** A list of names in a sentence: "A, B and C". */
+function listed(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+export default async function TpsPage() {
+  const today = easternDay();
+  const { now, ended } = tpsRows(today);
+  const open = openWindows(now);
+  const orders = courtOrderGroups();
+  // Both reads throw on a failure, so the page keeps its last good render.
+  const [posted, quarter] = await Promise.all([getUscisPosted(), getUscisFormQuarter()]);
+  const times = tpsPostedTimes(posted, today);
+  const i821 = quarter ? pickFormRow(quarter.forms, { form: "I-821" }) : null;
+
+  const nowNames = now.map((r) => (r.state === "ending" ? `${r.d.name} (until ${day(r.until!)})` : r.d.name));
+  const answer = `${now.length} countries have TPS today: ${listed(nowNames)}.`;
+  const windowAnswer =
+    open.length === 0
+      ? "No re-registration window is open."
+      : open.map((r) => (r.window!.state === "open" ? `Re-registration for ${r.d.name} is open through ${day(r.window!.closes)}.` : `Re-registration for ${r.d.name} opens ${day(r.window!.opens)}.`)).join(" ");
+  const newestOrder = orders[0];
+  const eadTimes = times ? now.filter((r) => times.ead[r.d.country]).map((r) => `${monthsPhrase(times.ead[r.d.country]!.min)} for ${r.d.name}`) : [];
+
+  const faqs = [
+    {
+      q: "What is Temporary Protected Status?",
+      a: "TPS lets nationals of a country the Secretary of Homeland Security designates stay and work in the U.S. for a set period, because of conditions there such as armed conflict or a disaster. People apply on Form I-821, and re-register in a window the Federal Register sets for each new period.",
+    },
+    { q: "Which countries have TPS now?", a: `${answer} TPS has ended for ${ended.length} other countries designated at some time since January 2025.` },
+    { q: "Is a TPS re-registration window open?", a: windowAnswer },
+    ...(newestOrder
+      ? [
+          {
+            q: "Did a court change any TPS dates?",
+            a: `The newest order here is from ${day(newestOrder.day)}: ${newestOrder.court} (${newestOrder.cites}), on ${listed(newestOrder.countries.map((c) => c.name))}. Every order the sources name is listed on this page with its date.`,
+          },
+        ]
+      : []),
+    {
+      q: "How long does an I-821 take?",
+      a: i821?.medianMonths
+        ? `USCIS's median for the I-821s it decided in the quarter to ${day(quarter!.quarterEnd)} was ${monthsPhrase(i821.medianMonths)}.`
+        : "USCIS's quarterly figures for the I-821 are on its processing times page.",
+    },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
+      <header>
+        <h1 className={PAGE_TITLE}>TPS countries and dates</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+          <KeepWhole>{`${answer} ${windowAnswer}`}</KeepWhole>
+        </p>
+      </header>{" "}
+      <section id="now" className="mt-10 scroll-mt-24" aria-labelledby="now-title">
+        <h2 id="now-title" className="font-heading text-2xl font-bold">
+          Countries with TPS now
+        </h2>{" "}
+        <ul className="object mt-4 divide-y-2 divide-border">
+          {now.map((r) => {
+            const time = times?.i821[r.d.country];
+            return (
+              <Fragment key={r.d.country}>
+                {" "}
+                <li
+                  id={`tps-${r.d.country.toLowerCase()}`}
+                  className="grid scroll-mt-24 grid-cols-1 gap-2 p-4 sm:grid-cols-[13rem_1fr] sm:gap-6 sm:p-5 [&>*]:min-w-0"
+                >
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-col sm:items-start">
+                    <h3 className="font-heading text-xl font-bold">{r.d.name}</h3>{" "}
+                    {r.state === "ending" ? (
+                      <ToneBadge tone="warn">{`Ends ${day(r.until!)}`}</ToneBadge>
+                    ) : (
+                      <ToneBadge tone="good">In force</ToneBadge>
+                    )}
+                  </div>{" "}
+                  <div className="space-y-1 text-base leading-relaxed">
+                    <p>
+                      <KeepWhole>{untilLine(r)}</KeepWhole>
+                    </p>{" "}
+                    <p>
+                      <KeepWhole>{windowLine(r)}</KeepWhole>
+                    </p>{" "}
+                    {time ? (
+                      <p>
+                        <KeepWhole>{`USCIS's posted time for an I-821 from ${r.d.name}: ${monthsPhrase(time.min)}, at ${time.where} (posted ${day(time.postedOn)}).`}</KeepWhole>
+                      </p>
+                    ) : null}{" "}
+                    <p className="flex flex-wrap gap-x-5 text-sm">
+                      <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                        {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
+                      </a>{" "}
+                      {r.d.uscis ? (
+                        <a href={r.d.uscis.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                          {`USCIS's ${r.d.name} page, updated ${day(r.d.uscis.updated)}`}
+                        </a>
+                      ) : null}
+                    </p>
+                  </div>
+                </li>
+              </Fragment>
+            );
+          })}
+        </ul>{" "}
+        <div className="mt-6">
+          <Link href="/uscis-case-status" className={buttonVariants({ variant: "default", size: "lg" })}>
+            <KeepWhole>Check an I-821 receipt</KeepWhole>
+            <ArrowRightIcon weight="bold" aria-hidden="true" />
+          </Link>{" "}
+          <p className="mt-2 text-sm text-muted-foreground">
+            <KeepWhole>{"Read its status on USCIS's own Case Status page, and get an email when it changes."}</KeepWhole>
+          </p>
+        </div>
+      </section>{" "}
+      <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
+        <h2 id="ended-title" className="font-heading text-2xl font-bold">
+          Countries whose TPS ended
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          <KeepWhole>{`Each was designated at some time since January 2025. The latest end first.`}</KeepWhole>
+        </p>{" "}
+        <ul className="mt-4 divide-y divide-border border-y-2 border-border">
+          {ended.map((r) => {
+            const moved = r.d.noticeEndsOn && r.d.noticeEndsOn !== r.until;
+            const cited = r.d.courts?.[r.d.courts.length - 1]?.cites;
+            return (
+              <Fragment key={r.d.country}>
+                {" "}
+                <li id={`tps-${r.d.country.toLowerCase()}`} className="grid scroll-mt-24 grid-cols-1 gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-4 [&>*]:min-w-0">
+                  <h3 className="font-heading text-lg font-bold">{r.d.name}</h3>{" "}
+                  <div className="text-base leading-relaxed">
+                    <p className="font-bold">{r.until ? `Ended ${day(r.until)}` : "Terminated"}</p>{" "}
+                    {moved ? (
+                      <p>
+                        <KeepWhole>{`The Federal Register notice set ${day(r.d.noticeEndsOn!)}.`}</KeepWhole>{" "}
+                        {r.until ? (
+                          <KeepWhole>{`USCIS's page gives ${day(r.until)}${cited ? `, citing ${cited}` : ""}.`}</KeepWhole>
+                        ) : r.d.uscis ? (
+                          <KeepWhole>{`USCIS's page says: “${r.d.uscis.words}”`}</KeepWhole>
+                        ) : null}
+                      </p>
+                    ) : null}{" "}
+                    <p className="flex flex-wrap gap-x-5 text-sm">
+                      <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                        {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
+                      </a>{" "}
+                      {r.d.uscis ? (
+                        <a href={r.d.uscis.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                          {`USCIS's ${r.d.name} page`}
+                        </a>
+                      ) : null}
+                    </p>
+                  </div>
+                </li>
+              </Fragment>
+            );
+          })}
+        </ul>
+      </section>{" "}
+      {orders.length > 0 ? (
+        <section id="courts" className="mt-12 scroll-mt-24" aria-labelledby="courts-title">
+          <h2 id="courts-title" className="font-heading text-2xl font-bold">
+            Court orders on TPS dates
+          </h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            The newest first, each as the court&apos;s docket or USCIS&apos;s country page words it.
+          </p>{" "}
+          <ol className="mt-4 space-y-4">
+            {orders.map((o) => (
+              <Fragment key={`${o.day}|${o.cites}`}>
+                {" "}
+                <li className="max-w-3xl bg-tint p-4">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-mono">{day(o.day)}</span>
+                    {" · "}
+                    {o.court}
+                    {" · "}
+                    {listed(o.countries.map((c) => c.name))}
+                  </p>{" "}
+                  <p className="mt-1 text-base leading-relaxed">
+                    {o.words ? <KeepWhole>{`“${o.words}”`}</KeepWhole> : <KeepWhole>{"USCIS's page for each country cites it beside the day TPS ended there."}</KeepWhole>}
+                  </p>{" "}
+                  <p className="mt-1 flex flex-wrap gap-x-5 text-sm">
+                    {o.words && new Set(o.countries.map((c) => c.url)).size === 1 ? (
+                      <a href={o.countries[0]!.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center gap-1">
+                        {o.cites}
+                        <ArrowSquareOutIcon aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <>
+                        <span className="inline-flex min-h-11 items-center">{o.cites}:</span>{" "}
+                        {o.countries.map((c) => (
+                          <Fragment key={c.name}>
+                            <a href={c.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                              {c.name}
+                            </a>{" "}
+                          </Fragment>
+                        ))}
+                      </>
+                    )}
+                  </p>
+                </li>
+              </Fragment>
+            ))}
+          </ol>
+        </section>
+      ) : null}{" "}
+      <section id="i-821" className="mt-12 scroll-mt-24" aria-labelledby="i821-title">
+        <h2 id="i821-title" className="font-heading text-2xl font-bold">
+          <KeepWhole>How long an I-821 takes</KeepWhole>
+        </h2>{" "}
+        <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
+          {i821?.medianMonths ? (
+            <p>
+              <KeepWhole>
+                {`USCIS's median for the I-821s it decided in the quarter to ${day(quarter!.quarterEnd)}: ${monthsPhrase(i821.medianMonths)}` +
+                  (i821.pending !== null ? `, with ${formatInt(i821.pending)} waiting at the quarter's end.` : ".")}
+              </KeepWhole>
+            </p>
+          ) : (
+            <p>
+              <KeepWhole>{"USCIS's quarterly figures for the I-821 haven't loaded here yet."}</KeepWhole>
+            </p>
+          )}{" "}
+          {eadTimes.length > 0 ? (
+            <p>
+              <KeepWhole>{`USCIS's posted time for a TPS work permit (I-765): ${listed(eadTimes)}, posted ${day(posted!.published)}.`}</KeepWhole>
+            </p>
+          ) : null}{" "}
+          <p>
+            <Link href="/uscis-processing-times/i-821" className="link">
+              <KeepWhole>Every quarter of I-821 processing time and backlog</KeepWhole>
+            </Link>
+          </p>
+        </div>
+      </section>{" "}
+      <section className="mt-12">
+        <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
+        <FaqList items={faqs} />
+      </section>{" "}
+      <FoldList className="mt-12 max-w-3xl sm:mt-12">
+        <Fold title="Where this comes from" hint="The Federal Register, USCIS and the Supreme Court, read December 14, 2026">
+          <p className="text-base leading-relaxed">
+            Each date is the newest Federal Register notice&apos;s for its country, or USCIS&apos;s own country page where a
+            court moved the day after the notice. Where the two disagree with nothing to explain it, no day is shown. Read
+            on December 14, 2026:{" "}
+            <a href="https://www.uscis.gov/humanitarian/temporary-protected-status" {...EXTERNAL} className="link">
+              USCIS&apos;s TPS page
+            </a>{" "}
+            (updated December 10, 2026), each country&apos;s page and notice linked above, and{" "}
+            <a href="https://www.supremecourt.gov/docket/docketfiles/html/public/26A841.html" {...EXTERNAL} className="link">
+              the Supreme Court&apos;s docket
+            </a>
+            . The processing times are USCIS&apos;s, from its quarterly report and its processing times page. For advice on
+            your own case, ask an immigration attorney.
+          </p>
+        </Fold>
+      </FoldList>{" "}
+      <ToolPageFooter
+        currentHref={PATH}
+        reading={[
+          { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's median and backlog, quarter by quarter" },
+          { href: "/daca", label: "DACA renewal", note: "when to file a DACA renewal, and how long it takes" },
+          { href: "/tools/asylum-clock", label: "Asylum work permit clock", note: "when an asylum applicant can file for a work permit" },
+        ]}
+      />
+    </div>
+  );
+}

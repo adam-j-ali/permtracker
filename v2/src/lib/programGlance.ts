@@ -174,12 +174,12 @@ export const familyTile = (read: Read<Quarter | null>) =>
   );
 
 export const tpsTile = (read: Read<Quarter | null>) =>
-  medianTile(read, { id: "glance-tps", program: "TPS", claim: "USCIS's median for a TPS application", href: "/uscis-processing-times#every-form", label: "Every USCIS form" }, "I-821");
+  medianTile(read, { id: "glance-tps", program: "TPS", claim: "USCIS's median for a TPS application", href: "/tps", label: "TPS countries and dates" }, "I-821");
 
 export const dacaTile = (read: Read<Quarter | null>) =>
   medianTile(
     read,
-    { id: "glance-daca", program: "DACA", claim: "USCIS's median for a DACA request it decided", href: "/uscis-processing-times#daca", label: "DACA on USCIS's table" },
+    { id: "glance-daca", program: "DACA", claim: "USCIS's median for a DACA request it decided", href: "/daca", label: "DACA renewal" },
     "I-821D",
     {},
     // The hub's own note under the row (src/app/(site)/(public)/uscis-processing-times/page.tsx, DACA_LINES).

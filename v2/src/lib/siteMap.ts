@@ -120,6 +120,8 @@ export type DataSection =
   | "lottery-calculator"
   | "six-year-limit"
   | "o1-time"
+  | "tps"
+  | "daca"
   | "cspa-age"
   | "wage-violations"
   | "cap-gap"
@@ -256,6 +258,9 @@ export const SECTIONS: DataNavSection[] = [
   // At the consulate since Dec 9 2026, where a refusal's ground (public charge, 221(g)) is met, and the step its links
   // already read it as (stageLinks.ts): Other visas reached ten pages again with the O-1 processing time.
   s("visa-refusals", "Consulate", "Why visas are refused", "/visa-refusals"),
+  // The interview at a consulate, the step its links already read it as and the consulate step's tool (Dec 14 2026,
+  // when TPS and DACA joined Other visas).
+  s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),
   // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
   t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview","When NVC should reach the month your documents were accepted, at your consulate."),
 
@@ -291,18 +296,22 @@ export const SECTIONS: DataNavSection[] = [
 
   s("lca-cases", "Other visas", "H-1B LCAs", "/lca-cases"),
   s("h1b-lottery", "Other visas", "H-1B lottery odds", "/h1b-lottery-odds"),
-  t("lottery-calculator", "Other visas", "H-1B lottery odds for one job", "/tools/h1b-lottery-odds-calculator", "An offer's wage level and its chance in the draw."),
   t("six-year-limit", "Other visas", "H-1B six-year limit", "/tools/h1b-six-year-limit", "The end of six years and the 365-day rule."),
   // Addressed as visa classes are on this site (h1b-employers, h1b-lottery-odds): the class without its hyphen.
   s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
-  s("visa-wait-times", "Other visas", "Visa interview waits", "/visa-wait-times"),
   s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
   s("immigration-judges", "Other visas", "Immigration judges", "/immigration-judges"),
+  // Temporary Protected Status and DACA (Dec 14 2026), beside the asylum pages until they have a group of their own.
+  s("tps", "Other visas", "TPS countries and dates", "/tps"),
+  s("daca", "Other visas", "DACA renewal", "/daca"),
   t("asylum-clock", "Other visas", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
 
   s("opt-employers", "Students and OPT", "OPT and CPT employers", "/opt-employers"),
   t("cap-gap", "Students and OPT", "Cap-gap and OPT days", "/tools/cap-gap-calculator", "How far a pending H-1B carries status and OPT."),
+  // A student's next step after OPT is the H-1B draw (the step's links lead there), so the one-offer odds sit here
+  // since Dec 14 2026, when TPS and DACA filled Other visas.
+  t("lottery-calculator", "Students and OPT", "H-1B lottery odds for one job", "/tools/h1b-lottery-odds-calculator", "An offer's wage level and its chance in the draw."),
 ];
 
 export const GROUPS: DataGroup[] = [

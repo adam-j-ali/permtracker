@@ -91,13 +91,13 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
     caption: "Captured October 21, 2026.",
   },
   "Students and OPT": {
-    lead: "An F-1 student's status between OPT and the H-1B, and the unemployment days OPT allows, each from its regulation.",
+    lead: "An F-1 student's status between OPT and the H-1B, the unemployment days OPT allows, each from its regulation, and an offer's chance in the H-1B draw.",
     picture: CALCULATOR_SHOTS.capgap,
     url: "permtracker.app/tools/cap-gap-calculator",
     caption: "Captured October 31, 2026. Sample dates: OPT ending June 10, 2026, an H-1B start of October 1, filed April 1.",
   },
   "Other visas": {
-    lead: "A green card case runs alongside the H-1B clock. These count the six years and an offer's chance in the lottery.",
+    lead: "A green card case runs alongside the H-1B clock. These count its six years, and an asylum applicant's days to a work permit.",
     picture: CALCULATOR_SHOTS.h1b,
     url: "permtracker.app/tools/h1b-six-year-limit",
     caption: "Captured October 21, 2026. Sample dates: status from October 1, 2021, and a PERM filed March 2, 2026.",

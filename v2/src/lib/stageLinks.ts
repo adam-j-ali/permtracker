@@ -38,7 +38,9 @@ export type Stage =
   | "nonimmigrant"
   /** DOL's other programs: the H-1B LCA, H-2A, H-2B and CW-1. */
   | "dol"
-  | "students";
+  | "students"
+  /** Temporary Protected Status and DACA at USCIS: the I-821 and the I-821D, each renewed for its own period. */
+  | "protected";
 
 /** What the box at the end of a page asks for. */
 export type ClosingBox = "perm" | "dol" | "wage" | "receipt" | "bulletin" | "consulate";
@@ -102,6 +104,7 @@ const ENTRIES: Record<Stage, Entry> = {
   nonimmigrant: { name: "Work visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages"] },
   students: { name: "Students and OPT", box: "receipt", before: null, next: ["/h1b-lottery-odds"], tool: "/tools/cap-gap-calculator", alert: ALERT.receipt },
+  protected: { name: "TPS and DACA", box: "receipt", before: null, next: ["/uscis-processing-times"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/tps", "/daca"] },
 };
 
 function build(stage: Stage): StageLinks {
@@ -133,6 +136,7 @@ export const STAGE_LINKS: Readonly<Record<Stage, StageLinks>> = {
   nonimmigrant: build("nonimmigrant"),
   dol: build("dol"),
   students: build("students"),
+  protected: build("protected"),
 };
 
 /** The steps past PERM: nothing on them leads back to it. */
@@ -146,6 +150,8 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],
   [/^\/uscis-processing-times\/i-824$/, "consular"],
+  // TPS and DACA sit in the Other visas menu group, which reads as DOL's filings; their form pages, as the I-140's.
+  [/^\/(tps|daca|uscis-processing-times\/i-821d?)$/, "protected"],
   [/^\/uscis-processing-times\/(i-360|i-526)$/, "i140"],
   [/^\/uscis-processing-times(\/i-290b)?$/, "uscis"],
   [/^\/(uscis-rfe-rates|uscis-case-status|uscis-receipt-blocks|green-card-timelines|tools\/green-card-fees|tools\/rfe-response-deadline)(\/|$)/, "uscis"],

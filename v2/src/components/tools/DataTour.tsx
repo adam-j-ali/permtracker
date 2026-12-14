@@ -53,7 +53,7 @@ const BANDS: Record<DataGroup, { lead: string; shot: DataShot; url: string }> = 
     url: "permtracker.app/i485-by-field-office",
   },
   Consulate: {
-    lead: "The consulate route: the National Visa Center's waiting list, the visas each consulate issues, and where each post stands.",
+    lead: "The consulate route: the National Visa Center's waiting list, the visas each consulate issues, where each post stands, and the wait for an interview.",
     shot: "consular",
     url: "permtracker.app/consular-posts",
   },
@@ -78,7 +78,7 @@ const BANDS: Record<DataGroup, { lead: string; shot: DataShot; url: string }> = 
     url: "permtracker.app/perm-wages",
   },
   "Other visas": {
-    lead: "H-1B LCAs and the lottery, and the seasonal H-2A, H-2B and CW-1 programs, from the same DOL counter.",
+    lead: "H-1B LCAs and the lottery, the seasonal H-2A, H-2B and CW-1 programs, the O-1, the immigration courts, TPS and DACA.",
     shot: "visas",
     url: "permtracker.app/lca-cases",
   },

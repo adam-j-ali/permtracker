@@ -91,6 +91,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/visa-issuances": { groups: ["consular"], reported: true },
   "/consular-posts": { exempt: "shows State's figures and the reported consulate steps itself" },
   "/visa-refusals": { exempt: "refusals by ground of the law, each year: not how long a step takes" },
+  "/visa-wait-times": { exempt: "State's wait for a temporary visa's interview at each consulate, not a green card step" },
   // H-1B
   "/lca-cases": { groups: ["h1b"], reported: true },
   "/h1b-lottery-odds": { groups: ["h1b"], reported: true },

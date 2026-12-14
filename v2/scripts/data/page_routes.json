@@ -244,6 +244,14 @@
     "/tools/i485-queue-position": {
       "day": "2026-12-13",
       "reason": "Where am I in the green card line? A priority date against both visa bulletin charts and the chart USCIS takes I-485s by this month, current or how far behind, the people ahead in the whole line, the I-485s pending ahead and when the date should come current, with each part's working below. The priority date calculator and the green card line answered the same question and answer 308 here, each to its own part."
+    },
+    "/tps": {
+      "day": "2026-12-14",
+      "reason": "Does my country have TPS, until when, and is re-registration open? Every country designated since January 2025 with its TPS in force or its end day, the re-registration window, and the court orders that moved the dates, from the Federal Register, USCIS and the Supreme Court. The I-821 form page holds USCIS's processing figures only, with no country, date or court."
+    },
+    "/daca": {
+      "day": "2026-12-14",
+      "reason": "When do I file my DACA renewal, and how long will it take? The window USCIS recommends worked out from the reader's own DACA end date, USCIS's posted renewal time and quarterly median, and the court status in USCIS's words. The I-821D form page holds USCIS's quarterly figures only, with no renewal window."
     }
   }
 }

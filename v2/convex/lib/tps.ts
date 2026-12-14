@@ -32,6 +32,21 @@ export interface TpsDesignation {
   uscis?: { words: string; updated: string; url: string };
   /** The notice's period has ended with no newer notice, and USCIS says holders keep TPS until DHS announces more. */
   continues?: true;
+  /** The termination day the notice's own DATES line set, where a court's order or USCIS's page later moved it. */
+  noticeEndsOn?: string;
+  /** The court orders that moved or held the designation's dates, oldest first, each in its source's own words. */
+  courts?: readonly TpsCourtOrder[];
+}
+
+/** One court order, as the court's docket or USCIS's country page words it. */
+export interface TpsCourtOrder {
+  day: string;
+  court: string;
+  /** What it did, quoted from the docket or USCIS's page. */
+  words: string;
+  /** The case, as the docket or USCIS's page cites it. */
+  cites: string;
+  url: string;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

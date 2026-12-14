@@ -540,7 +540,11 @@ export default async function UscisProcessingTimesPage() {
                                             <a href={USCIS_DACA_PAGE} target="_blank" rel="noopener noreferrer" className="link">
                                               its DACA page
                                             </a>{" "}
-                                            says (last updated January 24, 2025).
+                                            says (last updated January 24, 2025).{" "}
+                                            <Link href="/daca" className="link">
+                                              When to file a DACA renewal
+                                            </Link>
+                                            .
                                           </>
                                         ) : (
                                           <>

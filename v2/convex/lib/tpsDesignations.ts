@@ -9,11 +9,48 @@
  * El Salvador, Sudan and Ukraine: the periods their January 17 2025 notices set have ended and no later notice was
  * printed; USCIS's pages (updated December 1 2026) say holders keep TPS until DHS announces more. No re-registration
  * window is open for any country today: the last ones closed March 18 2025.
+ *
+ * Read again on Monday, December 14 2026: USCIS's TPS page (updated December 10 2026), every country page here, each
+ * notice's DATES line through federalregister.gov's API (`noticeEndsOn` where a court or USCIS later moved the day),
+ * and the Supreme Court's docket. One change: on December 11 2026 Justice Kagan stayed the district court's September 5
+ * 2025 order on Venezuela (No. 26A841) pending further order, a response due December 18 2026, so the terminations
+ * stand; USCIS's Venezuela page (updated October 20 2026) doesn't mention it yet. Each court order is kept as its own
+ * source words it (`courts`): the docket's, or USCIS's country page where USCIS names the order. USCIS's pages that
+ * print a moved day cite Mullin v. Doe and name no other order, so no other is named here.
  */
-import type { TpsDesignation } from "./tps";
+import type { TpsCourtOrder, TpsDesignation } from "./tps";
 
 const FR = "https://www.federalregister.gov/documents";
 const USCIS = "https://www.uscis.gov";
+
+/** USCIS's line on the pages that print a termination day moved after its notice, with the page it's on. */
+const mullinVDoe = (url: string, words: string): TpsCourtOrder => ({
+  day: "2026-06-25",
+  court: "Supreme Court",
+  words,
+  cites: "Mullin v. Doe, 609 U.S. ____ (2026)",
+  url,
+});
+const MULLIN_SIMILAR = "On June 25, 2026, the U.S. Supreme Court issued a favorable decision in a similar case concerning TPS terminations.";
+const MULLIN = "On June 25, 2026, the U.S. Supreme Court issued a favorable decision concerning TPS terminations.";
+
+/** The two orders USCIS's Honduras, Nepal and Nicaragua pages name, each from that country's page. */
+const vacatedThenStayed = (url: string): TpsCourtOrder[] => [
+  {
+    day: "2025-12-31",
+    court: "District court, Northern District of California",
+    words: "A single judge in the U.S. Northern District of California issued an order vacating the Secretary’s TPS termination decision.",
+    cites: "National TPS Alliance et al. v. Noem et al., No. 25-cv-05687-TLT (N.D. Cal.)",
+    url,
+  },
+  {
+    day: "2026-02-09",
+    court: "Court of appeals, 9th Circuit",
+    words: "The 9th Circuit Court of Appeals stayed the district court’s order.",
+    cites: "National TPS Alliance et al. v Noem et al., 26-199 (9th Cir. 2026)",
+    url,
+  },
+];
 
 export const DESIGNATIONS: readonly TpsDesignation[] = [
   {
@@ -34,6 +71,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     endsOn: "2026-08-07",
     notice: { citation: "90 FR 53378", published: "2025-11-25", url: `${FR}/2025/11/25/2025-21069/termination-of-the-designation-of-burma-myanmar-for-temporary-protected-status` },
     uscis: { words: "The Burma (Myanmar) TPS designation is terminated, effective Aug. 7, 2026.", updated: "2026-08-07", url: `${USCIS}/archive/temporary-protected-status-designated-country-burma-myanmar` },
+    noticeEndsOn: "2026-01-26",
+    courts: [mullinVDoe(`${USCIS}/archive/temporary-protected-status-designated-country-burma-myanmar`, MULLIN_SIMILAR)],
   },
   {
     country: "CM",
@@ -69,6 +108,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     endsOn: "2026-08-18",
     notice: { citation: "90 FR 58028", published: "2025-12-15", url: `${FR}/2025/12/15/2025-22746/termination-of-the-designation-of-ethiopia-for-temporary-protected-status` },
     uscis: { words: "The Ethiopia TPS designation is terminated, effective August 18, 2026.", updated: "2026-08-18", url: `${USCIS}/archive/temporary-protected-status-designated-country-ethiopia` },
+    noticeEndsOn: "2026-02-13",
+    courts: [mullinVDoe(`${USCIS}/archive/temporary-protected-status-designated-country-ethiopia`, MULLIN_SIMILAR)],
   },
   {
     country: "HT",
@@ -78,7 +119,11 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     reregistration: null,
     endsOn: "2026-07-27",
     notice: { citation: "90 FR 54733", published: "2025-11-28", url: `${FR}/2025/11/28/2025-21379/termination-of-the-designation-of-haiti-for-temporary-protected-status` },
-    uscis: { words: "The Haiti TPS designation is terminated, effective July 27, 2026.", updated: "2026-07-27", url: `${USCIS}/archive/temporary-protected-status-designated-country-haiti` },
+    // The page prints "Last Reviewed/Updated: 07/27/2025" though it cites a June 25 2026 decision; kept as printed
+    // (read Dec 14 2026; the Dec 13 read had it as 2026).
+    uscis: { words: "The Haiti TPS designation is terminated, effective July 27, 2026.", updated: "2025-07-27", url: `${USCIS}/archive/temporary-protected-status-designated-country-haiti` },
+    noticeEndsOn: "2026-02-03",
+    courts: [mullinVDoe(`${USCIS}/archive/temporary-protected-status-designated-country-haiti`, MULLIN)],
   },
   {
     country: "HN",
@@ -88,6 +133,7 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     reregistration: null,
     endsOn: "2025-09-08",
     notice: { citation: "90 FR 30089", published: "2025-07-08", url: `${FR}/2025/07/08/2025-12621/termination-of-the-designation-of-honduras-for-temporary-protected-status` },
+    courts: vacatedThenStayed(`${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-honduras`),
   },
   {
     country: "LB",
@@ -104,7 +150,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     },
   },
   {
-    // The notice says August 5 2025 and USCIS's page "TPS Continues Through: Aug. 20, 2025": no day is kept.
+    // The notice and the alert on USCIS's page say August 5 2025, and the same page's table "TPS Continues Through:
+    // Aug. 20, 2025", with nothing to explain it: no day is kept (read again Dec 14 2026).
     country: "NP",
     name: "Nepal",
     status: "terminated",
@@ -117,6 +164,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
       updated: "2026-02-11",
       url: `${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-nepal`,
     },
+    noticeEndsOn: "2025-08-05",
+    courts: vacatedThenStayed(`${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-nepal`),
   },
   {
     country: "NI",
@@ -126,6 +175,7 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     reregistration: null,
     endsOn: "2025-09-08",
     notice: { citation: "90 FR 30086", published: "2025-07-08", url: `${FR}/2025/07/08/2025-12688/termination-of-the-designation-of-nicaragua-for-temporary-protected-status` },
+    courts: vacatedThenStayed(`${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-nicaragua`),
   },
   {
     country: "SO",
@@ -140,6 +190,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
       updated: "2026-08-14",
       url: `${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-somalia`,
     },
+    noticeEndsOn: "2026-03-17",
+    courts: [mullinVDoe(`${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-somalia`, MULLIN_SIMILAR)],
   },
   {
     country: "SS",
@@ -150,6 +202,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     endsOn: "2026-08-07",
     notice: { citation: "90 FR 50484", published: "2025-11-06", url: `${FR}/2025/11/06/2025-19800/termination-of-the-designation-of-south-sudan-for-temporary-protected-status` },
     uscis: { words: "The South Sudan TPS designation is terminated, effective Aug. 7, 2026.", updated: "2026-08-07", url: `${USCIS}/archive/temporary-protected-status-designated-country-south-sudan` },
+    noticeEndsOn: "2026-01-05",
+    courts: [mullinVDoe(`${USCIS}/archive/temporary-protected-status-designated-country-south-sudan`, MULLIN_SIMILAR)],
   },
   {
     country: "SD",
@@ -176,6 +230,8 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     endsOn: "2026-07-27",
     notice: { citation: "90 FR 45398", published: "2025-09-22", url: `${FR}/2025/09/22/2025-18322/termination-of-the-designation-of-syria-for-temporary-protected-status` },
     uscis: { words: "The Syria TPS designation is terminated, effective July 27, 2026.", updated: "2026-07-31", url: `${USCIS}/archive/temporary-protected-status-designated-country-syria` },
+    noticeEndsOn: "2025-11-21",
+    courts: [mullinVDoe(`${USCIS}/archive/temporary-protected-status-designated-country-syria`, MULLIN)],
   },
   {
     country: "UA",
@@ -208,6 +264,25 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
       updated: "2026-10-20",
       url: `${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-venezuela`,
     },
+    noticeEndsOn: "2025-04-07",
+    courts: [
+      {
+        day: "2025-10-03",
+        court: "Supreme Court",
+        words: "On Oct. 3, 2025, the Supreme Court allowed the termination to take immediate effect.",
+        cites: "USCIS's Venezuela page",
+        url: `${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-venezuela`,
+      },
+      {
+        // The docket, read Dec 14 2026: the order stays the district court's judgment setting the terminations aside.
+        day: "2026-12-11",
+        court: "Supreme Court, Justice Kagan",
+        words:
+          "It is ordered that the September 5, 2025 order of the United States District Court of the Northern District of California, case No. 25-cv-1766, is hereby stayed pending further order of the undersigned or of the Court. It is further ordered that a response to the application be filed on or before Friday, December 18, 2026, by 12 p.m. (EST).",
+        cites: "Mullin v. National TPS Alliance, No. 26A841",
+        url: "https://www.supremecourt.gov/docket/docketfiles/html/public/26A841.html",
+      },
+    ],
   },
   {
     country: "YE",
@@ -218,5 +293,7 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     endsOn: "2026-07-20",
     notice: { citation: "91 FR 10402", published: "2026-03-03", url: `${FR}/2026/03/03/2026-04179/termination-of-the-designation-of-yemen-for-temporary-protected-status` },
     uscis: { words: "The Yemen TPS designation is terminated, effective July 20, 2026.", updated: "2026-07-31", url: `${USCIS}/archive/temporary-protected-status-designated-country-yemen` },
+    noticeEndsOn: "2026-05-04",
+    courts: [mullinVDoe(`${USCIS}/archive/temporary-protected-status-designated-country-yemen`, MULLIN)],
   },
 ];
