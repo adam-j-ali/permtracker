@@ -87,7 +87,11 @@ export interface DigestContent {
    */
   recentCaseUpdateTotal?: number;
   isEmpty: boolean;
-  emptyMessage: string;
+  /**
+   * No longer written: a quiet week's email says nothing about being quiet. Optional so a summary scheduled before
+   * that still validates.
+   */
+  emptyMessage?: string;
   /**
    * Set only for someone waiting on their own green card who keeps at least one road: the email leads with these and
    * drops the case manager's tiles. Absent, the email is the case manager's, exactly as before.
@@ -231,9 +235,10 @@ export function formatRelativeDays(daysUntil: number): string {
 
 /**
  * The weekly summary's first line: the week's most urgent thing in one sentence, above the tiles (overdue first, then
- * the next seven days, then the seven after).
+ * the next seven days, then the seven after). Null when nothing falls in the two weeks: nothing to say, say nothing,
+ * since the tiles already show the zeros.
  */
-export function digestStatusLine(n: { overdue: number; thisWeek: number; nextWeek: number }): string {
+export function digestStatusLine(n: { overdue: number; thisWeek: number; nextWeek: number }): string | null {
   const deadlines = (k: number) => `${k} deadline${k === 1 ? "" : "s"}`;
   const fall = (k: number) => (k === 1 ? "falls" : "fall");
   if (n.overdue > 0) {
@@ -241,8 +246,8 @@ export function digestStatusLine(n: { overdue: number; thisWeek: number; nextWee
     return n.thisWeek > 0 ? `${lead}, and ${n.thisWeek} ${fall(n.thisWeek)} this week.` : `${lead}.`;
   }
   if (n.thisWeek > 0) return `${deadlines(n.thisWeek)} ${fall(n.thisWeek)} this week.`;
-  if (n.nextWeek > 0) return `Nothing is due this week. ${deadlines(n.nextWeek)} ${fall(n.nextWeek)} next week.`;
-  return "Nothing is due in the next two weeks.";
+  if (n.nextWeek > 0) return `${deadlines(n.nextWeek)} ${fall(n.nextWeek)} next week.`;
+  return null;
 }
 
 // ============================================================================
@@ -372,16 +377,6 @@ export function buildDigestContent(params: {
     next14Days.length === 0 &&
     caseUpdates.length === 0;
 
-  // Generate appropriate empty message
-  let emptyMessage = "";
-  if (isEmpty) {
-    if (totalActiveCases === 0) {
-      emptyMessage = "You have no active cases yet. Add your first case to start tracking its deadlines.";
-    } else {
-      emptyMessage = "No urgent deadlines this week. Your cases are on track.";
-    }
-  }
-
   return {
     userName,
     userEmail,
@@ -394,7 +389,6 @@ export function buildDigestContent(params: {
     recentCaseUpdates: caseUpdates.slice(0, 10), // Limit to 10 most recent
     recentCaseUpdateTotal: caseUpdates.length,
     isEmpty,
-    emptyMessage,
   };
 }
 
@@ -405,15 +399,15 @@ export function roadMoveCount(roads: readonly DigestRoad[]): number {
 
 /**
  * The weekly email's subject. Someone waiting on their own green card gets their journey, with the week's moves
- * counted; a case manager gets the deadline summary's words, unchanged.
+ * counted; a case manager gets the deadline summary's words. A quiet week's subject names the summary and nothing
+ * else, never "all clear".
  */
 export function digestSubject(content: DigestContent): string {
   if (content.roads) {
     const n = roadMoveCount(content.roads);
     return n > 0 ? `Your journey: ${n} update${n === 1 ? "" : "s"} this week` : "Your journey this week";
   }
-  const { stats, isEmpty } = content;
-  if (isEmpty) return "Your weekly case summary: all clear";
+  const { stats } = content;
   if (stats.overdueCount > 0) return `Weekly case summary: ${stats.overdueCount} overdue, ${stats.urgentCount} due this week`;
   if (stats.urgentCount > 0) return `Weekly case summary: ${stats.urgentCount} deadline${stats.urgentCount !== 1 ? "s" : ""} this week`;
   return "Your weekly case summary";

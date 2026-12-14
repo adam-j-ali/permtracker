@@ -415,7 +415,8 @@ const digestContentValidator = v.object({
   recentCaseUpdates: v.array(digestCaseUpdateValidator),
   recentCaseUpdateTotal: v.optional(v.number()),
   isEmpty: v.boolean(),
-  emptyMessage: v.string(),
+  // No longer written (a quiet week says nothing about being quiet); optional so a summary scheduled before still runs.
+  emptyMessage: v.optional(v.string()),
   roads: v.optional(v.array(digestRoadValidator)),
 });
 

@@ -6,7 +6,8 @@
  * - Stats overview (active cases, overdue, urgent)
  * - Grouped deadline sections (overdue, next 7 days, days 8-14)
  * - Recent case activity feed
- * - Empty state with encouraging message
+ * - A quiet week says nothing about being quiet: no "all clear" box, no "nothing is due" line. The tiles and the
+ *   button show where things stand.
  *
  * Someone waiting on their own green card (a digest with `roads`) gets their journey instead: each road with the
  * step it's on and the week's moves, their deadlines only when they have some, and a button to their journey. The
@@ -69,16 +70,22 @@ export function WeeklyDigest({
     weekEndDate,
     stats,
     recentCaseUpdates,
-    isEmpty,
-    emptyMessage,
   } = digestContent;
   const updateTotal = Math.max(digestContent.recentCaseUpdateTotal ?? 0, recentCaseUpdates.length);
 
   const weekRange = `${shortDay(weekStartDate)} to ${shortDay(weekEndDate)}`;
 
-  const previewText = isEmpty
-    ? "Your weekly case summary: all clear this week"
-    : `Your weekly case summary: ${stats.overdueCount} overdue, ${stats.urgentCount} due this week`;
+  // Nothing to say, say nothing: a week with nothing overdue or due shows where things stand, never "all clear",
+  // "nothing is due" or a preview of zeros.
+  const statusLine = digestStatusLine({
+    overdue: stats.overdueCount,
+    thisWeek: digestContent.next7DaysDeadlines.length,
+    nextWeek: digestContent.next14DaysDeadlines.length,
+  });
+  const previewText =
+    stats.overdueCount + stats.urgentCount > 0
+      ? `Your weekly case summary: ${stats.overdueCount} overdue, ${stats.urgentCount} due this week`
+      : (statusLine ?? "Where your cases stand this week.");
 
   return (
     <EmailLayout previewText={previewText} settingsUrl={settingsUrl}>
@@ -90,13 +97,9 @@ export function WeeklyDigest({
         <Text className="em-text-secondary" style={styles.weekRange}>
           Week of {weekRange}
         </Text>
-        {!isEmpty ? (
+        {statusLine ? (
           <Text className="em-text" style={styles.statusLine}>
-            {digestStatusLine({
-              overdue: stats.overdueCount,
-              thisWeek: digestContent.next7DaysDeadlines.length,
-              nextWeek: digestContent.next14DaysDeadlines.length,
-            })}
+            {statusLine}
           </Text>
         ) : null}
       </Section>
@@ -127,19 +130,6 @@ export function WeeklyDigest({
         </table>
       </Section>
 
-      {/* Empty State */}
-      {isEmpty && (
-        <Section className="em-alert-green" style={styles.emptyState}>
-          <Text className="em-alert-green-title" style={styles.emptyTitle}>All clear</Text>
-          <Text className="em-alert-green-text" style={styles.emptyMessage}>{emptyMessage}</Text>
-          <Section style={styles.ctaSection}>
-            <Link href={`${baseUrl}/cases`} className="em-button-primary" style={styles.ctaButton}>
-              View your cases
-            </Link>
-          </Section>
-        </Section>
-      )}
-
       <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} />
 
       {/* Recent Activity */}
@@ -169,13 +159,11 @@ export function WeeklyDigest({
       )}
 
       {/* CTA */}
-      {!isEmpty && (
-        <Section style={styles.ctaSection}>
-          <Link href={`${baseUrl}/cases`} className="em-button-primary" style={styles.ctaButton}>
-            View all cases
-          </Link>
-        </Section>
-      )}
+      <Section style={styles.ctaSection}>
+        <Link href={`${baseUrl}/cases`} className="em-button-primary" style={styles.ctaButton}>
+          View all cases
+        </Link>
+      </Section>
 
       <UnsubscribeLine unsubscribeUrl={unsubscribeUrl} />
     </EmailLayout>
@@ -503,24 +491,6 @@ const styles = {
     color: "#71717a",
     fontSize: "14px",
     fontWeight: "600" as const,
-    margin: "0",
-  },
-  emptyState: {
-    textAlign: "center" as const,
-    padding: "40px 20px",
-    backgroundColor: "#2ECC40",
-    border: "2px solid #000001",
-    marginBottom: "24px",
-  },
-  emptyTitle: {
-    color: "#000001",
-    fontSize: "24px",
-    fontWeight: "800" as const,
-    margin: "0 0 8px 0",
-  },
-  emptyMessage: {
-    color: "#000001",
-    fontSize: "16px",
     margin: "0",
   },
   deadlineSection: {

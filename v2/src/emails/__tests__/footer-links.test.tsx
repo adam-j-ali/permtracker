@@ -218,7 +218,6 @@ describe("every email has a way out", () => {
             next14DaysDeadlines: [],
             recentCaseUpdates: [],
             isEmpty: true,
-            emptyMessage: "Nothing changed this week.",
           },
         }),
       ),

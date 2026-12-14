@@ -2,7 +2,10 @@
  * The case manager's weekly summary, byte for byte as it was before the summary learned to speak to someone waiting on
  * their own green card (Dec 13 2026). The snapshots were written by the template before that change and are read by
  * the template after it, so any difference a case manager would see shows here: a word, a colour, a link, a tile, a
- * row. A digest with no `roads` is the case manager's, and it must render exactly as before.
+ * row. A digest with no `roads` is the case manager's, and it must render exactly as before, apart from one rule
+ * written in since: nothing to say, say nothing. The quiet week lost its "All clear" box and the line saying nothing
+ * was due, and the week of updates lost "Nothing is due in the next two weeks." and its preview of zeros ("0 overdue,
+ * 0 due this week"); both snapshots were rewritten for that change alone.
  *
  * The clock is pinned: the activity rows say "Today" or "3 days ago" from the moment they render.
  */
@@ -35,7 +38,7 @@ const update = (i: number, change: string, daysAgo: number): DigestCaseUpdate =>
   changeDescription: change,
 });
 
-const base: Omit<DigestContent, "stats" | "isEmpty" | "emptyMessage"> = {
+const base: Omit<DigestContent, "stats" | "isEmpty"> = {
   userName: "Jordan",
   userEmail: "jordan@example.com",
   weekStartDate: "2026-12-14",
@@ -48,11 +51,10 @@ const base: Omit<DigestContent, "stats" | "isEmpty" | "emptyMessage"> = {
 };
 
 const DIGESTS: Record<string, DigestContent> = {
-  "all-clear": {
+  quiet: {
     ...base,
     stats: { totalActiveCases: 3, overdueCount: 0, urgentCount: 0, unreadNotificationCount: 0 },
     isEmpty: true,
-    emptyMessage: "No urgent deadlines this week. Your cases are on track.",
   },
   busy: {
     ...base,
@@ -66,7 +68,6 @@ const DIGESTS: Record<string, DigestContent> = {
     recentCaseUpdates: [update(5, "ETA 9089 stage: Filed", 0), update(6, "I-140 stage: Approved", 1), update(7, "Recruitment stage", 3)],
     recentCaseUpdateTotal: 3,
     isEmpty: false,
-    emptyMessage: "",
   },
   "many-updates": {
     ...base,
@@ -74,7 +75,6 @@ const DIGESTS: Record<string, DigestContent> = {
     recentCaseUpdates: Array.from({ length: 10 }, (_, i) => update(i, "PWD stage: Working on it", i % 7)),
     recentCaseUpdateTotal: 12,
     isEmpty: false,
-    emptyMessage: "",
   },
 };
 

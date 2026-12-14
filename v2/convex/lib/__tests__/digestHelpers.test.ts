@@ -96,16 +96,27 @@ describe("digestStatusLine: the week's most urgent thing, in one sentence above 
     expect(s(2, 0, 0)).toBe("2 deadlines are overdue.");
   });
 
-  it("names this week's, then next week's, then says nothing is due", () => {
+  it("names this week's, then next week's, and never says what isn't due", () => {
     expect(s(0, 1, 0)).toBe("1 deadline falls this week.");
-    expect(s(0, 0, 2)).toBe("Nothing is due this week. 2 deadlines fall next week.");
-    expect(s(0, 0, 0)).toBe("Nothing is due in the next two weeks.");
+    expect(s(0, 0, 2)).toBe("2 deadlines fall next week.");
+  });
+
+  it("is no line at all when nothing falls in the two weeks: the tiles show the zeros", () => {
+    expect(s(0, 0, 0)).toBeNull();
+    const weeks: [number, number, number][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [2, 3, 4]];
+    for (const [overdue, week, next] of weeks) {
+      expect(s(overdue, week, next)).not.toMatch(/nothing|no deadline|all clear/i);
+    }
   });
 });
 
 describe("digestSubject: the case manager's words as before, the waiting side's journey", () => {
-  it("keeps every subject a case manager got before the waiting side had its own", () => {
-    expect(digestSubject(build({}))).toBe("Your weekly case summary: all clear");
+  it("names a quiet week's summary and nothing else, never \"all clear\"", () => {
+    expect(digestSubject(build({}))).toBe("Your weekly case summary");
+    expect(digestSubject(build({ totalActiveCases: 0 }))).toBe("Your weekly case summary");
+  });
+
+  it("keeps every other subject a case manager got before the waiting side had its own", () => {
     expect(digestSubject(build({ rawDeadlines: [deadline(-3), deadline(5)] }))).toBe("Weekly case summary: 1 overdue, 1 due this week");
     expect(digestSubject(build({ rawDeadlines: [deadline(5)] }))).toBe("Weekly case summary: 1 deadline this week");
     expect(digestSubject(build({ rawDeadlines: [deadline(5), deadline(6)] }))).toBe("Weekly case summary: 2 deadlines this week");
