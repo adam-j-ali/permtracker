@@ -800,5 +800,52 @@
   },
   "credit": "Chart: PERM Tracker, from DOL's LCA disclosure data, fiscal 2026",
   "alt": "Bar chart of the share of each employer's fiscal 2026 H-1B wage filings offering under $153,000: Tata Consultancy Services 99%, Infosys 98%, LTIMindtree 97%, Cognizant 94%, Tech Mahindra 93%, Wipro 92%, Mphasis 91%, HCL America 89%, Capgemini America 82%, Qualcomm Technologies 49%, NVIDIA 11%, Meta Platforms 10%"
+ },
+ "guides/eb3-other-workers/cutoff": {
+  "capture": {
+   "url": "/visa-bulletin/categories/eb3-other-workers-rest-of-world",
+   "clip": "hp:How the cutoff has moved"
+  },
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "A chart of the EB-3 Other Workers cutoff for the rest of the world in every visa bulletin since June 2005: a few closed months early on, a slow climb for years, a band along the top for long stretches between 2017 and 2022 when the line was current, then a dated cutoff again",
+  "trim": {
+   "top": 23,
+   "bottom": 26
+  }
+ },
+ "blog/final-h1b-perm-wage-rule/lookup": {
+  "capture": {
+   "url": "/tools/wage-levels?soc=15-1252",
+   "steps": [
+    {
+     "select": "State",
+     "option": "Ohio"
+    },
+    {
+     "select": "Area",
+     "option": "Cincinnati"
+    },
+    {
+     "click": "Look up the four levels"
+    },
+    {
+     "waitFor": "From February 9, 2027, under DOL's final wage rule"
+    }
+   ],
+   "clip": "sel:div:has(> section[aria-labelledby=\"wage-proposal\"])",
+   "maxHeight": 1000,
+   "width": 1280
+  },
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The wage level lookup for software developers in the Cincinnati area: DOL's four levels today drawn as bars, then a table of what each level becomes under the final rule"
+ },
+ "blog/h1b-offers-after-the-weighted-lottery/odds": {
+  "capture": {
+   "url": "/h1b-lottery-odds",
+   "clip": "from:From FY2027, the odds depend on the wage",
+   "maxHeight": 560
+  },
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "DHS's estimate of one person's chance in the weighted H-1B lottery at each wage level, as bars that grow from Level I to Level IV, against a dashed line for everyone's chance under the old random draw"
  }
 }
