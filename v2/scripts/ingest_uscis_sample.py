@@ -734,7 +734,9 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     return 0 if landed and status == "ok" else 1
 
 
-TYPED_KINDS = frozenset({"typed", "around"})
+# "priority": the numbers of a block someone asked us to check, so a walked block's cases reach its list in minutes,
+# not with the next night's load (Dec 14 2026).
+TYPED_KINDS = frozenset({"typed", "around", "priority"})
 
 
 def load_typed(folder: str) -> int:
