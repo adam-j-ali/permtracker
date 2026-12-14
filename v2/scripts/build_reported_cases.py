@@ -420,10 +420,12 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None) ->
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
     member's dates, a private timeline's too, which no figure can trace back to a person. `reports`: the consulate
     reports as report rows, or None when the export didn't send them (no "reports:" or "since-pause" summary is
-    made)."""
+    made). A case that adds nothing to a possible repeat is that person again, so it's left out, as count_people
+    leaves it out."""
     import lib_reported_summary as rs
+    once = [c["figures"] for c in cases if not c["adds_nothing"]]
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in rs.all_summaries([c["figures"] for c in cases], today, reports=reports).items()}
+            for k, v in rs.all_summaries(once, today, reports=reports).items()}
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:

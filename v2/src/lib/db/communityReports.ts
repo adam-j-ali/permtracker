@@ -21,6 +21,9 @@ export const getOfficeReportedCases = cache(async (office: string): Promise<Repo
         "as_of FROM reported_cases WHERE office = ? AND shows = 1 AND adds_nothing = 0 " +
         // The office pages are about employment-based I-485s: a family case people reported there stays in the list.
         "AND (category IS NULL OR category <> 'Family') " +
+        // A report whose basis is unclear (a family petition and an employment one both named, no category given) counts
+        // in neither group's figures (scripts/lib_reported_summary.py case_basis), so the list leaves it out too.
+        "AND (basis IS NULL OR basis <> 'unclear') " +
         "ORDER BY transfer IS NULL, transfer DESC, i485_receipt DESC, case_id",
       [office],
     );
