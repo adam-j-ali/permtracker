@@ -1080,6 +1080,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     stmts = Drained(history_statements(changes, counts))
     stopped = run_guarded(db, stmts, started, budget_s=budget_s)
     stopped = None if stmts.done else stopped
+    # What comes next after each status is counted from the file itself, never from the table, so it's stored whether
+    # or not the table's writes finished: a load stopped on its budget otherwise left /uscis-case-statuses without it.
+    write_doc(db, "uscis_sample_next", nxt)
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -1089,7 +1092,6 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         print(note)
         return 0
     write_doc(db, "uscis_sample_steps", figs)
-    write_doc(db, "uscis_sample_next", nxt)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     shutil.copyfile(path, prev_path + ".tmp")
