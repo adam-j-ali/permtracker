@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TimelineInput } from "@/lib/communityTimeline";
 import { NOT_LISTED, accountCode } from "@/lib/uscis/accountCodes";
-import { accountRoad, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
+import { accountRoad, pastedReads, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
+import { PASTED_SAVE_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
 import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
@@ -93,6 +94,8 @@ export function UscisAccountReader() {
   const total = reading.cases.reduce((n, c) => n + c.updates.length, 0);
   // A picture per form, made in this tab from the reading: never the receipt number, never anything sent.
   const pictures = useMemo(() => picturesFromAccount(reading.cases, easternDay()), [reading]);
+  // The receipts a save to the person's own case can carry: only those the paste names whole (its JSON).
+  const ownReads = useMemo(() => pastedReads(text), [text]);
 
   return (
     <div className="ph-no-capture" data-ph-no-capture>
@@ -167,6 +170,17 @@ export function UscisAccountReader() {
               <Button type="button" onClick={() => setPrefill(timelineFrom(reading.cases))}>
                 Add these to my timeline
               </Button>{" "}
+              {ownReads.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (carryPasted(ownReads)) window.location.assign(PASTED_SAVE_PATH);
+                  }}
+                >
+                  Save to my case
+                </Button>
+              ) : null}{" "}
               <p className="text-sm text-muted-foreground">
                 It fills the form below and sends nothing. Your updates are saved only if you tick the box there and press
                 Save, and{" "}

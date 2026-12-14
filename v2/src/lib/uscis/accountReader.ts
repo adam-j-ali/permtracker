@@ -293,12 +293,12 @@ function tidy(found: ReadCase[]): ReadCase[] {
 export const MAX_PASTE = 1_000_000;
 
 /** Read a paste. Never throws: data it can't read comes back as `kind: "none"`. */
-export function readAccount(text: string): ReadResult {
+export function readAccount(text: string, opts: ReadOptions = {}): ReadResult {
   const trimmed = text.slice(0, MAX_PASTE).trim();
   if (trimmed === "") return { kind: "none", cases: [] };
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
-      const cases = tidy(readJson(JSON.parse(trimmed)));
+      const cases = tidy(readJson(JSON.parse(trimmed), opts));
       return cases.length > 0 ? { kind: "json", cases } : { kind: "none", cases: [] };
     } catch {
       // Not JSON after all: read it as text.
@@ -383,4 +383,35 @@ export function timelineFrom(cases: readonly ReadCase[]): TimelineInput {
     ...(center ? { i485Center: center } : {}),
     ...(filedOn ? { i485FiledOn: filedOn } : {}),
   };
+}
+
+/** One receipt's read, as the save to the person's own case takes it (convex/uscisAccountReads.ts readArg). */
+export interface PastedRead {
+  receipt: string;
+  form: string | null;
+  status: string | null;
+  receivedOn: string | null;
+  updates: { on: string; code: string | null }[];
+}
+
+/** The most updates one receipt carries into a save: what a USCIS account sends (convex's own limit is 400). */
+const MAX_PASTED_UPDATES = 400;
+
+/**
+ * What a pasted account history saves to the person's own case: each case whose whole receipt number the paste names
+ * (its JSON; a copied line of text never names one whole), with its form, status, received day and updates. Only the
+ * account reader's Save to my case asks for this; the reading shown on the page keeps the receipt masked.
+ */
+export function pastedReads(text: string): PastedRead[] {
+  return readAccount(text, { fullReceipts: true }).cases.flatMap((c) =>
+    c.receiptNumber
+      ? [{
+          receipt: c.receiptNumber,
+          form: c.formLabel,
+          status: c.status ?? null,
+          receivedOn: c.receivedOn,
+          updates: c.updates.slice(0, MAX_PASTED_UPDATES).map((u) => ({ on: u.on, code: u.code })),
+        }]
+      : [],
+  );
 }

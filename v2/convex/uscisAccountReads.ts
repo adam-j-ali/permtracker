@@ -90,10 +90,21 @@ async function receiptAlertOn(ctx: QueryCtx, email: string, receipt: string): Pr
   return row?.confirmedAt !== undefined;
 }
 
-/** Save what was read; a status that changed on a saved case raises that case's alert. */
-export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: readonly ReadArg[]): Promise<Result> {
-  if (!open()) return NOT_OPEN;
-  if (!(await activeConsent(ctx, userId))) return { ok: false, message: "Turn on reading your USCIS account first." };
+/**
+ * Save what was read; a status that changed on a saved case raises that case's alert. `paste`: what the person pasted
+ * into the account reader and chose to save to their own case (savePaste): pressing Save is their consent, so the
+ * extension's reading switch and consent aren't asked.
+ */
+export async function saveReads(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  raw: readonly ReadArg[],
+  how: { paste?: boolean } = {},
+): Promise<Result> {
+  if (!how.paste) {
+    if (!open()) return NOT_OPEN;
+    if (!(await activeConsent(ctx, userId))) return { ok: false, message: "Turn on reading your USCIS account first." };
+  }
   if (raw.length > MAX_READS) return { ok: false, message: `One save carries ${MAX_READS} receipts at most.` };
   if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400 || (r.notices?.length ?? 0) > 200 || (r.notices ?? []).some((n) => n.title.length > 200) || (r.office?.length ?? 0) > 20)) {
     return { ok: false, message: "That's more than a USCIS account sends." };
@@ -442,6 +453,24 @@ export const noticesMine = query({
       caseId,
       notices: notices.sort((a, b) => a.on.localeCompare(b.on) || a.title.localeCompare(b.title)),
     }));
+  },
+});
+
+/** Saving a pasted account history to the person's own cases, on once its Privacy Policy line is live: PASTE_SAVE_OPEN=on. */
+const pasteSaveOpen = () => process.env.PASTE_SAVE_OPEN === "on";
+
+/** Whether the account reader may offer Save to my case. */
+export const pasteSaveIsOpen = query({ args: {}, returns: v.boolean(), handler: async () => pasteSaveOpen() });
+
+/** The account reader's Save to my case, signed in: each receipt's updates go to the person's own case that holds it. */
+export const savePaste = mutation({
+  args: { reads: v.array(readArg) },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    if (!pasteSaveOpen()) return { ok: false, message: "Saving a pasted history to your case isn't open yet." };
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return { ok: false, message: "Sign in to save these updates to your case." };
+    return await saveReads(ctx, userId, args.reads, { paste: true });
   },
 });
 

@@ -740,10 +740,18 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"The USCIS account reader reads what you paste into it in your own browser. Nothing you paste " +
-                    "is sent to us or stored, and analytics never records it. Before anything can be saved, it " +
-                    "leaves out your name, A-Number, date of birth, address and receipt number. It keeps only each " +
-                    "update's day, form and code, and your I-485's service center and the day USCIS received it. " +
-                    "Those reach us only if you tick the box to save them with your timeline and press Save"}
+                    "is sent to us or stored until you save it, and analytics never records it. Before anything can " +
+                    "be saved with a timeline, it leaves out your name, A-Number, date of birth, address and receipt " +
+                    "number. It keeps only each update's day, form and code, and your I-485's service center and the " +
+                    "day USCIS received it. Those reach us only if you tick the box to save them with your timeline " +
+                    "and press Save"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you're signed in and press Save to my case, the updates you pasted (each update's day, form " +
+                    "and code, and the receipt number they belong to) are saved to your own case, as if you had " +
+                    "typed them in. Until you press Save in your account, they wait only in that browser tab"}
                 </KeepWhole>
               </li>{" "}
               <li>

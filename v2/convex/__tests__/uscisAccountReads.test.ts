@@ -422,3 +422,30 @@ describe("the same answers seen again", () => {
     expect(row).toMatchObject({ status: "Interview Was Scheduled", previousStatus: "Case Was Received", stamp: "2026-12-07T15:00:00.000Z" });
   });
 });
+
+describe("saving a pasted account history to your own case", () => {
+  it("saves only while its switch is on, only for a signed-in person, with no extension or reading consent", async () => {
+    const t = createTestContext();
+    const a = await makeUser(t, "paste@example.com");
+    const caseId = await ownRoadAt(t, a, "i485");
+
+    const off = await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
+    expect(off.ok).toBe(false);
+    expect(await t.run((ctx) => ctx.db.query("uscisAccountReads").collect())).toHaveLength(0);
+
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    expect(await t.query(api.uscisAccountReads.pasteSaveIsOpen, {})).toBe(true);
+    const signedOut = await t.mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
+    expect(signedOut.ok).toBe(false);
+    expect(await t.run((ctx) => ctx.db.query("uscisAccountReads").collect())).toHaveLength(0);
+
+    // The extension's reading switch stays off: pressing Save is the consent for a paste.
+    const saved = await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
+    expect(saved.ok).toBe(true);
+    const c = await t.run((ctx) => ctx.db.get(caseId));
+    expect(c?.i485ReceiptNumber).toBe(R1);
+    const rows = await t.run((ctx) => ctx.db.query("uscisAccountReads").collect());
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ userId: a, receipt: R1, caseId });
+  });
+});
