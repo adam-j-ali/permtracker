@@ -332,17 +332,21 @@ jobs:
           fi
           echo "changed pages added to the checks: $(grep -c . "$RUNNER_TEMP/changed.txt" || true)"
           code=0
+          # First screens (P4): on a phone, does each page show its heading and the start of its answer? Every static
+          # page, one browser, here on the built copy and never on the live site. A gate since Dec 8 2026 (two full
+          # runs read clean, 223 of 223): a late page stops the deploy; the audit itself failing (2, or the timeout's
+          # 124) warns and says why, so a browser hiccup never holds an urgent fix. It runs beside the checks below
+          # (112 to 115 s after them until Dec 13 2026), its result read once they end.
+          ( rc=0; timeout 900 node scripts/audit_first_screen.mjs http://127.0.0.1:3000 > "$RUNNER_TEMP/first-screen.txt" 2>&1 || rc=$?
+            echo "$rc" > "$RUNNER_TEMP/first-screen.exit" ) &
+          fs_pid=$!
           # Three checks at a time, longest first, and axe and the phone sweep three pages at a time: this is a local
           # copy of the site on a 4-core runner (985 s one by one, Nov 24 2026). The morning run on the live site
           # stays one at a time (page_checks.py refuses --jobs for any host but this one).
           python3 scripts/page_checks.py --base http://127.0.0.1:3000 --pages-file "$RUNNER_TEMP/changed.txt" \
             --only glued,hidden,headings,pages,trust,axe,phone,flows --jobs 3 || code=$?
-          # First screens (P4): on a phone, does each page show its heading and the start of its answer? Every static
-          # page, one browser, here on the built copy and never on the live site. A gate since Dec 8 2026 (two full
-          # runs read clean, 223 of 223): a late page stops the deploy; the audit itself failing (2, or the timeout's
-          # 124) warns and says why, so a browser hiccup never holds an urgent fix.
-          fs=0
-          timeout 900 node scripts/audit_first_screen.mjs http://127.0.0.1:3000 > "$RUNNER_TEMP/first-screen.txt" 2>&1 || fs=$?
+          wait "$fs_pid" || :
+          fs=$(cat "$RUNNER_TEMP/first-screen.exit" 2>/dev/null || echo 2)
           # In the log too: a job's summary can't be read back through GitHub's API, the log can.
           echo "::group::First screens on a phone"
           grep -v '^ok ' "$RUNNER_TEMP/first-screen.txt" | sed 's/^/first-screen: /' || :
