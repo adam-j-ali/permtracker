@@ -13,6 +13,7 @@ import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { KIND_WORDS } from "@/lib/capExempt";
 import { H1B_KINDS } from "@/lib/uscisH1b";
+import { RFE_VISAS } from "@/lib/uscisRfe";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 
@@ -605,6 +606,418 @@ const BULLETIN_CUTOFFS: RecordSet = {
     "From the State Department's monthly visa bulletins, every one since June 2005 (the family-sponsored charts since April 2011): each chart's cutoff for each category and country. Final action dates decide when a green card can be issued; dates for filing, printed since October 2015, when an application can go in, in the months USCIS says to use them. A cutoff is current when every date qualifies and unavailable when none does.",
 };
 
+const USCIS = "USCIS's own figures";
+
+/** USCIS's fiscal quarters, October first. */
+const QUARTERS: Record<string, string> = {
+  "1": "Q1, October to December",
+  "2": "Q2, January to March",
+  "3": "Q3, April to June",
+  "4": "Q4, July to September",
+};
+const fiscalYear = (first: number): RecordField => ({ key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: first });
+const QUARTER: RecordField = { key: "quarter", label: "Quarter", kind: "choice", sql: "quarter", numeric: true, choices: QUARTERS };
+const QUARTER_END: RecordField = { key: "quarter_end", label: "Quarter ended", kind: "date", sql: "quarter_end" };
+const MONTHS_BANDS = [0, 3, 6, 12, 24, 36] as const;
+const PENDING_BANDS = [0, 1000, 5000, 10_000, 50_000] as const;
+
+/** Each group's received, approved, denied and pending, as USCIS's files name the columns ("emp_received"). */
+const fourCounts = (groups: readonly (readonly [string, string])[], banded: string): RecordField[] =>
+  groups.flatMap(([prefix, words]) =>
+    (["received", "approved", "denied", "pending"] as const).map((m) =>
+      count(`${prefix}_${m}`, `${words}, ${m}`, `${prefix}_${m}` === banded ? { bands: PENDING_BANDS } : {}),
+    ),
+  );
+
+/** A table of quarters that opens on its newest, unless one of `unless` narrows it. */
+const newestQuarter = (unless: readonly string[]): RecordSet["bound"] => ({
+  field: "quarter_end",
+  max: 1,
+  unless: ["fy", "quarter", ...unless],
+  words: { one: "quarter", many: "quarters" },
+});
+
+/** A label USCIS's processing times page gives a code (scripts/ingest_uscis_posted_times.py keeps them). */
+const postedLabel = (kind: "form" | "subtype" | "office", code: string, form: string) =>
+  `COALESCE((SELECT label FROM uscis_posted_labels AS l WHERE l.kind = '${kind}' AND l.code = uscis_posted_times.${code} AND l.form = ${form}), uscis_posted_times.${code})`;
+
+/**
+ * USCIS's posted processing times, every posting since March 2022: one row per form, category, office and posting day
+ * (scripts/ingest_uscis_posted_times.py writes `uscis_posted_times`, about 43,000 rows). Opens on the newest posting.
+ */
+const POSTED_TIMES: RecordSet = {
+  key: "uscis-posted-times",
+  label: "USCIS posted processing times",
+  one: "posted time",
+  many: "posted times",
+  shelf: USCIS,
+  table: "uscis_posted_times",
+  fields: [
+    { key: "form", label: "Form", kind: "text", sql: "form", words: true, group: true },
+    { key: "form_name", label: "Form's name", kind: "text", sql: postedLabel("form", "form", "''"), words: true, column: false },
+    { key: "category", label: "Category", kind: "text", sql: postedLabel("subtype", "subtype", "uscis_posted_times.form"), words: true, group: true },
+    { key: "office", label: "Office", kind: "text", sql: postedLabel("office", "office", "''"), words: true, group: true },
+    { key: "posted", label: "Posted time", kind: "number", sql: "posted", unit: "months", bands: MONTHS_BANDS },
+    { key: "published", label: "Posting day", kind: "date", sql: "published" },
+    {
+      key: "request_date",
+      label: "Can ask about cases received before",
+      kind: "date",
+      sql: "request_date",
+      note: "A case received before this day is outside the posted time, and USCIS takes a question about it.",
+    },
+  ],
+  title: "category",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["form", "subtype", "office", "published"],
+  sort: { key: "form", dir: "asc" },
+  lead: ["form", "office", "posted", "published"],
+  bound: { field: "published", max: 1, unless: ["form", "form_name", "category", "office"] },
+  source:
+    "From USCIS's processing times page, every posting since March 2022: for each form, category and office, the months USCIS took to decide 80% of the cases it decided in the six months before (its own definition), and the receipt day before which a case may ask USCIS about itself.",
+};
+
+/**
+ * USCIS's quarterly counts of every form, FY2024 on: one row per quarter, form and line (scripts/ingest_uscis_quarterly.py
+ * writes `uscis_form_quarters`). USCIS's total row is left out, so a sum over forms is the forms'.
+ */
+const FORM_QUARTERS: RecordSet = {
+  key: "uscis-form-quarters",
+  label: "USCIS forms by quarter",
+  one: "form and quarter",
+  many: "forms and quarters",
+  shelf: USCIS,
+  table: "uscis_form_quarters",
+  base: "form <> 'TOTAL'",
+  fields: [
+    { key: "form", label: "Form", kind: "text", sql: "form", words: true, group: true },
+    { key: "line", label: "Line", kind: "text", sql: "title", words: true, group: true },
+    {
+      key: "category",
+      label: "Group",
+      kind: "choice",
+      sql: "category",
+      choices: {
+        "Employment Based": "Employment-based",
+        "Family Based": "Family-based",
+        Humanitarian: "Humanitarian",
+        "Lawful Permanent Residence": "Permanent residence",
+        "Citizenship and Nationality": "Citizenship",
+        "Supplemental Processing": "Supplemental",
+        Other: "Other",
+      },
+    },
+    fiscalYear(2024),
+    QUARTER,
+    QUARTER_END,
+    count("received", "Received", { bands: [0, 1000, 10_000, 100_000] }),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    count("completed", "Completed"),
+    count("pending", "Pending at the quarter's end", { bands: PENDING_BANDS }),
+    { key: "median_months", label: "Median months to complete", kind: "number", sql: "median_months", unit: "months", bands: MONTHS_BANDS },
+  ],
+  title: "line",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["fy", "quarter", "form", "title"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["form", "quarter_end", "received", "pending"],
+  source:
+    "From USCIS's quarterly data on every form (FY2024 on): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time.",
+};
+
+/**
+ * USCIS's monthly report to Congress since November 2022: six forms, the I-485 by basis (scripts/
+ * ingest_uscis_monthly_forms.py writes `uscis_monthly_forms`).
+ */
+const MONTHLY_FORMS: RecordSet = {
+  key: "uscis-monthly-forms",
+  label: "USCIS forms by month",
+  one: "form and month",
+  many: "forms and months",
+  shelf: USCIS,
+  table: "uscis_monthly_forms",
+  fields: [
+    { key: "form", label: "Form", kind: "text", sql: "form", words: true, group: true },
+    { key: "line", label: "Line", kind: "text", sql: "line", words: true, column: false },
+    {
+      key: "basis",
+      label: "Basis",
+      kind: "choice",
+      sql: "COALESCE(NULLIF(basis, ''), 'all')",
+      choices: { all: "The whole form", Employment: "Employment", Family: "Family", Asylum: "Asylum", Refugee: "Refugee", Cuban: "Cuban", Other: "Other" },
+      note: "USCIS splits the I-485 by basis; every other form is one line.",
+    },
+    { key: "month", label: "Month", kind: "date", sql: "month || '-01'", grain: "month" },
+    { ...fiscalYear(2023), sql: "(CAST(substr(month, 1, 4) AS INTEGER) + (CAST(substr(month, 6, 2) AS INTEGER) >= 10))" },
+    count("received", "Received", { bands: [0, 1000, 10_000, 100_000] }),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    count("pending", "Pending", { bands: PENDING_BANDS }),
+    count("pending_6mo", "Pending over six months"),
+    { key: "avg_months", label: "Average months to complete", kind: "number", sql: "avg_months", unit: "months", bands: MONTHS_BANDS },
+  ],
+  title: "form",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["month", "form", "line"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "basis", "received", "pending"],
+  source:
+    "From USCIS's monthly report to Congress under the Consolidated Appropriations Act, 2022 (since November 2022, a few months missing from USCIS's own listing): six forms' receipts, approvals, denials, pending, pending over six months and average months from receipt to completion that month, which isn't the posted 80% time. USCIS revises earlier months, and the newest copy is kept.",
+};
+
+/** USCIS's I-485s by field office and service center, each quarter from FY2024 (`uscis_i485_offices`). */
+const I485_OFFICES: RecordSet = {
+  key: "uscis-i485-offices",
+  label: "I-485s by USCIS office",
+  one: "office and quarter",
+  many: "offices and quarters",
+  shelf: USCIS,
+  table: "uscis_i485_offices",
+  base: "code <> 'ALL'",
+  fields: [
+    { key: "office", label: "Office", kind: "text", sql: "office", words: true, group: true },
+    { key: "state", label: "State", kind: "text", sql: "state", group: true },
+    { key: "code", label: "Office code", kind: "text", sql: "code" },
+    fiscalYear(2024),
+    QUARTER,
+    QUARTER_END,
+    ...fourCounts(
+      [
+        ["emp", "Employment-based"],
+        ["fam", "Family-based"],
+        ["hum", "Humanitarian"],
+        ["oth", "Other"],
+        ["all", "Every I-485"],
+      ],
+      "all_pending",
+    ),
+  ],
+  title: "office",
+  rowLink: { to: "uscis-office", cols: ["code"] },
+  tie: ["fy", "quarter", "code"],
+  sort: { key: "all_pending", dir: "desc" },
+  lead: ["quarter_end", "emp_pending", "fam_pending", "all_pending"],
+  bound: newestQuarter(["office", "state", "code"]),
+  source:
+    "From USCIS's quarterly I-485 data by field office and service center (FY2024 on): applications received, approved and denied in the quarter and pending at its end, by basis. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out, so a sum over offices is the offices'.",
+};
+
+/** USCIS's N-400s by field office, civilian and military, each quarter from FY2024 (`uscis_n400_offices`). */
+const N400_OFFICES: RecordSet = {
+  key: "uscis-n400-offices",
+  label: "N-400s by USCIS office",
+  one: "office and quarter",
+  many: "offices and quarters",
+  shelf: USCIS,
+  table: "uscis_n400_offices",
+  base: "code <> 'ALL'",
+  fields: [
+    { key: "office", label: "Office", kind: "text", sql: "office", words: true, group: true },
+    { key: "state", label: "State", kind: "text", sql: "state", group: true },
+    { key: "code", label: "Office code", kind: "text", sql: "code" },
+    fiscalYear(2024),
+    QUARTER,
+    QUARTER_END,
+    ...fourCounts(
+      [
+        ["civ", "Civilian"],
+        ["mil", "Military"],
+        ["all", "Every N-400"],
+      ],
+      "all_pending",
+    ),
+  ],
+  title: "office",
+  rowLink: { to: "uscis-office", cols: ["code"] },
+  tie: ["fy", "quarter", "code"],
+  sort: { key: "all_pending", dir: "desc" },
+  lead: ["quarter_end", "all_received", "all_approved", "all_pending"],
+  bound: newestQuarter(["office", "state", "code"]),
+  source:
+    "From USCIS's quarterly N-400 data by field office (FY2024 on): applications for citizenship received, approved and denied in the quarter and pending at its end, civilian and military. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out.",
+};
+
+/** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
+const REPORT_DAY =
+  "(CASE substr(as_of, 7, 1) WHEN '1' THEN (CAST(substr(as_of, 1, 4) AS INTEGER) - 1) || '-12-31' " +
+  "WHEN '2' THEN substr(as_of, 1, 4) || '-03-31' WHEN '3' THEN substr(as_of, 1, 4) || '-06-30' " +
+  "WHEN '4' THEN substr(as_of, 1, 4) || '-09-30' END)";
+
+const I140_MEASURES: Record<string, string> = {
+  total: "Received",
+  approved: "Approved",
+  denied: "Denied",
+  pending: "Pending",
+  approved_E11: "Approved, extraordinary ability (E11)",
+  approved_E12: "Approved, outstanding professors and researchers (E12)",
+  approved_E13: "Approved, multinational executives and managers (E13)",
+  approved_E21: "Approved, advanced degree (E21)",
+  approved_NIW: "Approved, national interest waiver",
+  approved_E31: "Approved, skilled workers (E31)",
+  approved_E32: "Approved, professionals (E32)",
+  approved_EW3: "Approved, other workers (EW3)",
+};
+
+/**
+ * USCIS's I-140s by the fiscal year received, class and country of birth, as each quarter's report counts them
+ * (`uscis_i140_class_country`). Each report restates every year, so the list opens on the newest report.
+ */
+const I140_CLASS_COUNTRY: RecordSet = {
+  key: "uscis-i140-class-country",
+  label: "I-140s by class and country",
+  one: "count",
+  many: "counts",
+  shelf: USCIS,
+  table: "uscis_i140_class_country",
+  fields: [
+    { key: "report", label: "Report", kind: "date", sql: REPORT_DAY, note: "Each quarter's report counts every year again, as things stood that day." },
+    { key: "country", label: "Country of birth", kind: "choice", sql: "country", choices: { "All Countries": "Every country", India: "India", China: "China", Philippines: "Philippines", Brazil: "Brazil", Nigeria: "Nigeria", Vietnam: "Vietnam" } },
+    { key: "preference", label: "Class", kind: "choice", sql: "preference", choices: { ALL: "Every class", EB1: "EB-1", EB2: "EB-2", EB3: "EB-3", OTHER: "Other and unknown" } },
+    { key: "measure", label: "Count of", kind: "choice", sql: "measure", choices: I140_MEASURES },
+    { ...fiscalYear(2014), label: "Fiscal year received" },
+    count("count", "Petitions", { bands: [0, 100, 1000, 10_000, 100_000] }),
+  ],
+  title: "measure",
+  rowLink: { path: "/uscis-processing-times/i-140" },
+  tie: ["as_of", "country", "preference", "measure", "fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["country", "preference", "fy", "count"],
+  bound: { field: "report", max: 1, unless: [] },
+  start: { filters: { country: ["All Countries"], preference: ["ALL"] } },
+  source:
+    "From USCIS's quarterly I-140 data by class and country of birth: for each fiscal year received, the petitions received and where they stand now (approved, denied or pending), and the approvals by class. Every country and every class are counts of their own, and the named countries are the top few only, so a sum over countries, classes or kinds of count counts a petition more than once.",
+};
+
+/**
+ * Approved employment-based petitions (I-140, I-360, I-526) whose worker is waiting for a visa number, by preference
+ * and country of birth, as each report counts them (`uscis_eb_awaiting_visa`). Opens on the newest report.
+ */
+const EB_AWAITING: RecordSet = {
+  key: "uscis-eb-awaiting",
+  label: "Approved petitions waiting for a visa",
+  one: "count",
+  many: "counts",
+  shelf: USCIS,
+  table: "uscis_eb_awaiting_visa",
+  base: "country <> 'TOTAL' AND category <> 'TOTAL'",
+  fields: [
+    { key: "report", label: "Report", kind: "date", sql: "as_of || '-01'", grain: "month" },
+    { key: "country", label: "Country of birth", kind: "choice", sql: "country", choices: { India: "India", China: "China", Mexico: "Mexico", Philippines: "Philippines", "Rest of the World": "Rest of World" } },
+    {
+      key: "category",
+      label: "Category",
+      kind: "choice",
+      sql: "category",
+      choices: {
+        EB1: "EB-1",
+        EB2: "EB-2",
+        EB3: "EB-3",
+        EW3: "EB-3 Other Workers",
+        EB4: "EB-4",
+        EB4R: "EB-4 Religious Workers",
+        EB5U: "EB-5 Unreserved",
+        EB5S: "EB-5 Set-asides",
+      },
+    },
+    count("count", "Approved petitions waiting", { bands: [0, 1000, 10_000, 100_000] }),
+  ],
+  title: "category",
+  rowLink: { path: "/i140-awaiting-visa" },
+  tie: ["as_of", "country", "category"],
+  sort: { key: "count", dir: "desc" },
+  lead: ["report", "country", "count"],
+  bound: { field: "report", max: 1, unless: [] },
+  source:
+    "From USCIS's count of approved employment-based petitions (I-140, I-360 and I-526) whose worker is waiting for a visa number, by preference and country of birth, as of each report. USCIS's totals are left out, so a sum over countries or categories is the report's total.",
+};
+
+/**
+ * USCIS's I-129 requests for evidence, month by month and visa by visa since FY2015 (scripts/ingest_uscis_rfe.py
+ * writes `uscis_i129_rfe`). Shares as the RFE page works them out (src/lib/uscisRfe.ts `share`).
+ */
+const I129_RFE: RecordSet = {
+  key: "uscis-i129-rfe",
+  label: "I-129 requests for evidence",
+  one: "visa and month",
+  many: "visas and months",
+  shelf: USCIS,
+  table: "uscis_i129_rfe",
+  fields: [
+    { key: "visa", label: "Visa", kind: "choice", sql: "visa", choices: Object.fromEntries(RFE_VISAS.map((v) => [v.key, v.label])) },
+    // USCIS's fiscal months: October to December fall in the calendar year before.
+    { key: "month", label: "Month", kind: "date", sql: "printf('%04d-%02d-01', CASE WHEN month >= 10 THEN fy - 1 ELSE fy END, month)", grain: "month" },
+    fiscalYear(2015),
+    count("received", "Received", { bands: [0, 100, 1000, 10_000] }),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    count("completions", "Decided"),
+    count("pending", "Pending"),
+    count("rfe_completions", "Decided after an RFE"),
+    count("rfe_approved", "Approved after an RFE"),
+    {
+      key: "rfe_share",
+      label: "Share decided after an RFE",
+      kind: "number",
+      sql: "ROUND(100.0 * rfe_completions / NULLIF(completions, 0), 1)",
+      unit: "percent",
+      bands: [0, 5, 10, 20, 40],
+    },
+    {
+      key: "rfe_approved_share",
+      label: "Approved, of those decided after an RFE",
+      kind: "number",
+      sql: "ROUND(100.0 * rfe_approved / NULLIF(rfe_completions, 0), 1)",
+      unit: "percent",
+      bands: [0, 50, 75, 90],
+    },
+  ],
+  title: "visa",
+  rowLink: { path: "/uscis-rfe-rates" },
+  tie: ["fy", "month", "visa"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "completions", "rfe_completions", "rfe_share"],
+  source:
+    "From USCIS's quarterly I-129 request for evidence data: each visa's petitions received, decided and pending in each month since FY2015, those decided after a request for evidence, and how many of those were approved. L-1A and L-1B together is a line of its own beside each, so a sum over visas counts an L-1 petition twice.",
+};
+
+/** The I-765 by eligibility category and kind of filing, each quarter from FY2025 (`uscis_i765_categories`). */
+const I765_CATEGORIES: RecordSet = {
+  key: "uscis-i765-categories",
+  label: "I-765s by eligibility category",
+  one: "category and quarter",
+  many: "categories and quarters",
+  shelf: USCIS,
+  table: "uscis_i765_categories",
+  base: "code <> 'ALL'",
+  fields: [
+    { key: "description", label: "Category", kind: "text", sql: "description", words: true, group: true },
+    { key: "code", label: "Category code", kind: "text", sql: "code", words: true },
+    { key: "discretion", label: "USCIS must grant it", kind: "choice", sql: "discretion", choices: { mandatory: "Must grant", discretionary: "May grant" } },
+    fiscalYear(2025),
+    QUARTER,
+    QUARTER_END,
+    ...fourCounts(
+      [
+        ["initial", "Initial"],
+        ["renewal", "Renewal"],
+        ["replacement", "Replacement"],
+        ["not_requested", "Card not requested"],
+        ["all", "Every I-765"],
+      ],
+      "all_pending",
+    ),
+  ],
+  title: "description",
+  rowLink: { path: "/uscis-processing-times/i-765" },
+  tie: ["fy", "quarter", "code"],
+  sort: { key: "all_pending", dir: "desc" },
+  lead: ["code", "all_received", "all_approved", "all_pending"],
+  bound: newestQuarter(["description", "code", "discretion"]),
+  source:
+    "From USCIS's quarterly I-765 data by eligibility category (FY2025 on): work permit applications received, approved and denied in the quarter and pending at its end, by kind of filing. USCIS's total row is left out. A different count from USCIS's pending-days file, so the two don't agree.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -617,4 +1030,13 @@ export const RECORD_SETS: readonly RecordSet[] = [
   FIRM_RANKS,
   FIRM_PROGRAMS,
   BULLETIN_CUTOFFS,
+  POSTED_TIMES,
+  FORM_QUARTERS,
+  MONTHLY_FORMS,
+  I485_OFFICES,
+  N400_OFFICES,
+  I140_CLASS_COUNTRY,
+  EB_AWAITING,
+  I129_RFE,
+  I765_CATEGORIES,
 ];

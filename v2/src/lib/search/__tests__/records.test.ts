@@ -322,6 +322,115 @@ describe("the visa bulletin's cutoffs", () => {
   });
 });
 
+describe("USCIS's own figures", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("opens the posted times on USCIS's newest posting, each code under its own name, and a form's every posting", async () => {
+    const newest = await page(ask("uscis-posted-times"), null, "2026-12-09");
+    expect(vals(newest, "form", "category", "office", "posted")).toEqual([
+      ["I-485", "Employment-based adjustment applications", "Nebraska Service Center", 9.5],
+      // A code with no name of its own reads as the code.
+      ["I-485", "Family-based adjustment applications", "HAR", 14],
+      ["I-765", "C09", "Nebraska Service Center", 4],
+    ]);
+    expect(newest.refused.join(" ")).toMatch(
+      /open on the newest posting day, Dec 9, 2026: pick a range under Posting day, or narrow by form, form's name, category or office, to read the others/,
+    );
+    const i485 = await page(ask("uscis-posted-times", { filters: { form: ["485"] }, sort: { key: "published", dir: "asc" } }), null, "2026-12-09");
+    expect(vals(i485, "published", "posted")).toEqual([
+      ["2026-11-10", 10],
+      ["2026-12-09", 9.5],
+      ["2026-12-09", 14],
+    ]);
+    expect(i485.refused).toEqual([]);
+    expect((await page(ask("uscis-posted-times"), "nebraska", "2026-12-09")).groups).toBe(2);
+    expect((await page(ask("uscis-posted-times"), "adjust status", "2026-12-09")).groups).toBe(2);
+    const byOffice = await page(ask("uscis-posted-times", { group: ["office"] }), null, "2026-12-09");
+    expect(vals(byOffice, "office", "n")).toEqual([
+      ["Nebraska Service Center", 2],
+      ["HAR", 1],
+    ]);
+    expect(valueWords(fieldOf(recordSet("uscis-posted-times")!, "posted")!, 9.5)).toBe("9.5 months");
+  });
+
+  it("counts every form by quarter and by month, USCIS's total rows left out", async () => {
+    const quarters = await page(ask("uscis-form-quarters"));
+    expect(vals(quarters, "form", "fy", "quarter", "received")).toEqual([
+      ["I-140", 2026, 3, 40000],
+      ["I-485", 2026, 3, 50000],
+      ["I-485", 2026, 2, 45000],
+    ]);
+    expect(quarters.total.sums.received).toBe(135_000);
+    expect(valueWords(fieldOf(recordSet("uscis-form-quarters")!, "quarter")!, 3)).toBe("Q3, April to June");
+    const months = await page(ask("uscis-monthly-forms"));
+    expect(vals(months, "month", "form", "basis")).toEqual([
+      ["2026-10-01", "I-485", "Employment"],
+      ["2026-10-01", "I-485", "Family"],
+      ["2026-10-01", "N-400", "all"],
+      ["2026-09-01", "N-400", "all"],
+    ]);
+    expect((await page(ask("uscis-monthly-forms", { filters: { basis: ["all"], fy: ["2027"] } }))).groups).toBe(1);
+  });
+
+  it("opens each office's figures on the newest quarter, an office's own on every quarter", async () => {
+    const i485 = await page(ask("uscis-i485-offices"), null, "2026-06-30");
+    expect(vals(i485, "office", "emp_pending", "all_pending")).toEqual([
+      ["Montgomery", 90, 532],
+      ["Anchorage", 40, 200],
+    ]);
+    expect(i485.refused.join(" ")).toMatch(/open on the newest quarter ended, Jun 30, 2026: pick a range under Quarter ended, or narrow by fiscal year, quarter, office, state or office code, to read the others/);
+    const montgomery = await page(ask("uscis-i485-offices", { filters: { office: ["montgomery"] } }), null, "2026-06-30");
+    expect(vals(montgomery, "quarter_end", "all_pending")).toEqual([
+      ["2026-06-30", 532],
+      ["2026-03-31", 504],
+    ]);
+    // USCIS held a count back: a blank cell, never a zero.
+    expect(i485.rows[1]!.values.emp_denied).toBeNull();
+    const n400 = await page(ask("uscis-n400-offices"), null, "2026-06-30");
+    expect(vals(n400, "office", "all_pending")).toEqual([
+      ["Phoenix", 9030],
+      ["Tucson", 2000],
+    ]);
+    const i765 = await page(ask("uscis-i765-categories"), null, "2026-06-30");
+    expect(vals(i765, "code", "all_pending")).toEqual([
+      ["C09", 390210],
+      ["C26", 35000],
+    ]);
+    expect((await page(ask("uscis-i765-categories", { filters: { code: ["c09"] } }), null, "2026-06-30")).groups).toBe(2);
+  });
+
+  it("reads the I-140 and waiting counts from the newest report, an older one by its date", async () => {
+    const i140 = await page(ask("uscis-i140-class-country"), null, "2025-12-31");
+    expect(vals(i140, "country", "measure", "count")).toEqual([
+      ["All Countries", "total", 140000],
+      ["India", "approved_NIW", 3000],
+      ["India", "pending", 20000],
+    ]);
+    const older = await page(ask("uscis-i140-class-country", { filters: { report: ["2025-07-01..2025-09-30"] } }), null, "2025-12-31");
+    expect(vals(older, "count")).toEqual([[120000], [25000]]);
+    const waiting = await page(ask("uscis-eb-awaiting"), null, "2026-06-01");
+    expect(vals(waiting, "country", "category", "count")).toEqual([
+      ["India", "EB2", 400000],
+      ["India", "EB3", 140000],
+      ["China", "EB2", 60000],
+    ]);
+    // USCIS's totals left out, the rows add up to the report's total.
+    expect(waiting.total.sums.count).toBe(600_000);
+  });
+
+  it("counts requests for evidence by visa and month, each share as the RFE page works it out", async () => {
+    const got = await page(ask("uscis-i129-rfe"));
+    expect(vals(got, "month", "visa", "rfe_share", "rfe_approved_share")).toEqual([
+      ["2026-01-01", "h1b", 11, 80.6],
+      // FY2026's December is December 2025; nothing decided is no share.
+      ["2025-12-01", "h1b", 10, 79.3],
+      ["2025-12-01", "o", null, null],
+      ["2025-12-01", "tn", 15.3, 64.9],
+    ]);
+    expect((await page(ask("uscis-i129-rfe", { filters: { rfe_share: ["12.."] } }))).groups).toBe(1);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {

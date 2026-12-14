@@ -121,4 +121,111 @@ export function makeRecords(db: DatabaseSync): void {
       ('2026-12', NULL, NULL, '{"EB2": {"india": "01NOV13", "worldwide": "C"}, "EB3": {"india": "01JAN14"}}',
         '{"EB2": {"india": "15JAN15"}}', 0, '{"F1": {"mexico": "2OCT91"}}', '{}');
   `);
+  makeUscisFigures(db);
+}
+
+/**
+ * USCIS's figures in the shape their loaders write them (scripts/ingest_uscis_posted_times.py,
+ * ingest_uscis_quarterly.py, ingest_uscis_monthly_forms.py, ingest_uscis_rfe.py), with each file's total rows, which
+ * the lists leave out.
+ */
+function makeUscisFigures(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE uscis_posted_times (form TEXT NOT NULL, subtype TEXT NOT NULL, office TEXT NOT NULL, published TEXT NOT NULL,
+      posted REAL, posted_text TEXT, second REAL, second_text TEXT, request_date TEXT, first_seen TEXT, last_seen TEXT,
+      PRIMARY KEY (form, subtype, office, published));
+    CREATE TABLE uscis_posted_labels (kind TEXT NOT NULL, code TEXT NOT NULL, form TEXT NOT NULL DEFAULT '', label TEXT,
+      PRIMARY KEY (kind, code, form));
+    INSERT INTO uscis_posted_labels VALUES
+      ('form', 'I-485', '', 'Application to Register Permanent Residence or Adjust Status'),
+      ('subtype', '131A', 'I-485', 'Employment-based adjustment applications'),
+      ('subtype', '131A-FAM', 'I-485', 'Family-based adjustment applications'),
+      ('office', 'NSC', '', 'Nebraska Service Center');
+    INSERT INTO uscis_posted_times VALUES
+      ('I-485', '131A', 'NSC', '2026-12-09', 9.5, '9.5 Months', NULL, NULL, '2026-02-20', '2026-12-10', '2026-12-10'),
+      ('I-485', '131A-FAM', 'HAR', '2026-12-09', 14, '14 Months', NULL, NULL, '2025-10-01', '2026-12-10', '2026-12-10'),
+      ('I-765', 'C09', 'NSC', '2026-12-09', 4, '4 Months', NULL, NULL, '2026-08-01', '2026-12-10', '2026-12-10'),
+      ('I-485', '131A', 'NSC', '2026-11-10', 10, '10 Months', NULL, NULL, '2026-01-10', '2026-11-11', '2026-12-08');
+
+    CREATE TABLE uscis_form_quarters (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, form TEXT NOT NULL, title TEXT NOT NULL,
+      category TEXT NOT NULL, quarter_start TEXT NOT NULL, quarter_end TEXT NOT NULL, received INTEGER, approved INTEGER,
+      denied INTEGER, completed INTEGER, pending INTEGER, median_months REAL, ytd_received INTEGER, ytd_approved INTEGER,
+      ytd_denied INTEGER, ytd_completed INTEGER, ytd_pending INTEGER, source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, form, title));
+    INSERT INTO uscis_form_quarters VALUES
+      (2026, 3, 'I-485', 'Adjust Status (Employment)', 'Employment Based', '2026-04-01', '2026-06-30', 50000, 30000, 2000, 32000, 200000, 11.2, NULL, NULL, NULL, NULL, NULL, 'q.xlsx'),
+      (2026, 3, 'I-140', 'Immigrant Petition for Alien Workers', 'Employment Based', '2026-04-01', '2026-06-30', 40000, 35000, 3000, 38000, 90000, 7.5, NULL, NULL, NULL, NULL, NULL, 'q.xlsx'),
+      (2026, 2, 'I-485', 'Adjust Status (Employment)', 'Employment Based', '2026-01-01', '2026-03-31', 45000, 28000, 1900, 29900, 182000, 11.9, NULL, NULL, NULL, NULL, NULL, 'q.xlsx'),
+      (2026, 3, 'TOTAL', 'All forms', '', '2026-04-01', '2026-06-30', 2000000, 1300000, 245000, 1500000, 12800000, NULL, NULL, NULL, NULL, NULL, NULL, 'q.xlsx');
+
+    CREATE TABLE uscis_monthly_forms (month TEXT NOT NULL, form TEXT NOT NULL, line TEXT NOT NULL, basis TEXT NOT NULL,
+      received INTEGER, approved INTEGER, denied INTEGER, pending INTEGER, pending_6mo INTEGER, avg_months REAL, source TEXT NOT NULL,
+      PRIMARY KEY (month, form, line));
+    INSERT INTO uscis_monthly_forms VALUES
+      ('2026-10', 'I-485', 'Adjust Status (Employment)', 'Employment', 20000, 15000, 900, 300000, 150000, 12.1, 'oct.csv'),
+      ('2026-10', 'I-485', 'Adjust Status (Family)', 'Family', 30000, 25000, 1500, 500000, 260000, 10.2, 'oct.csv'),
+      ('2026-10', 'N-400', 'Application for Naturalization', '', 46192, 11006, 4089, 873390, 573169, 14.1, 'oct.csv'),
+      ('2026-09', 'N-400', 'Application for Naturalization', '', 50000, 40000, 3000, 840000, 550000, 13.8, 'sep.csv');
+
+    CREATE TABLE uscis_i485_offices (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, state TEXT NOT NULL,
+      office TEXT NOT NULL, code TEXT NOT NULL, fam_received INTEGER, fam_approved INTEGER, fam_denied INTEGER, fam_pending INTEGER,
+      emp_received INTEGER, emp_approved INTEGER, emp_denied INTEGER, emp_pending INTEGER, hum_received INTEGER, hum_approved INTEGER,
+      hum_denied INTEGER, hum_pending INTEGER, oth_received INTEGER, oth_approved INTEGER, oth_denied INTEGER, oth_pending INTEGER,
+      all_received INTEGER, all_approved INTEGER, all_denied INTEGER, all_pending INTEGER, suppressed INTEGER NOT NULL DEFAULT 0,
+      source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, code));
+    INSERT INTO uscis_i485_offices VALUES
+      (2026, 3, '2026-06-30', 'Alabama', 'Montgomery', 'MGA', 100, 80, 5, 400, 20, 15, 1, 90, NULL, NULL, NULL, 12, 10, 10, NULL, 30, 135, 110, 7, 532, 3, 'i.xlsx'),
+      (2026, 3, '2026-06-30', 'Alaska', 'Anchorage', 'ANC', 50, 40, 2, 150, 10, 8, NULL, 40, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 10, 65, 52, 3, 200, 5, 'i.xlsx'),
+      (2026, 2, '2026-03-31', 'Alabama', 'Montgomery', 'MGA', 90, 70, 4, 380, 18, 12, 1, 85, NULL, NULL, NULL, 11, 10, 9, NULL, 28, 120, 95, 6, 504, 3, 'i.xlsx'),
+      (2026, 3, '2026-06-30', 'Total', 'Total', 'ALL', 9000, 8000, 500, 90000, 2000, 1500, 100, 40000, 10, 10, 1, 500, 100, 90, 5, 900, 11110, 9600, 606, 131400, 0, 'i.xlsx');
+
+    CREATE TABLE uscis_n400_offices (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, state TEXT NOT NULL,
+      office TEXT NOT NULL, code TEXT NOT NULL, civ_received INTEGER, civ_approved INTEGER, civ_denied INTEGER, civ_pending INTEGER,
+      mil_received INTEGER, mil_approved INTEGER, mil_denied INTEGER, mil_pending INTEGER, all_received INTEGER, all_approved INTEGER,
+      all_denied INTEGER, all_pending INTEGER, suppressed INTEGER NOT NULL DEFAULT 0, source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, code));
+    INSERT INTO uscis_n400_offices VALUES
+      (2026, 3, '2026-06-30', 'Arizona', 'Phoenix', 'PHO', 3000, 2500, 100, 9000, 20, 18, NULL, 30, 3020, 2518, 100, 9030, 1, 'n.xlsx'),
+      (2026, 3, '2026-06-30', 'Arizona', 'Tucson', 'TUC', 800, 700, 20, 2000, NULL, NULL, NULL, NULL, 800, 700, 20, 2000, 4, 'n.xlsx'),
+      (2026, 3, '2026-06-30', 'Total', 'Total', 'ALL', 200000, 180000, 9000, 700000, 900, 800, 20, 1500, 200900, 180800, 9020, 701500, 0, 'n.xlsx');
+
+    CREATE TABLE uscis_i140_class_country (as_of TEXT NOT NULL, country TEXT NOT NULL, preference TEXT NOT NULL, measure TEXT NOT NULL,
+      fy INTEGER NOT NULL, count INTEGER NOT NULL, source_file TEXT NOT NULL, PRIMARY KEY (as_of, country, preference, measure, fy));
+    INSERT INTO uscis_i140_class_country VALUES
+      ('2026-Q1', 'All Countries', 'ALL', 'total', 2025, 140000, 'c.xlsx'),
+      ('2026-Q1', 'India', 'EB2', 'pending', 2025, 20000, 'c.xlsx'),
+      ('2026-Q1', 'India', 'EB2', 'approved_NIW', 2025, 3000, 'c.xlsx'),
+      ('2025-Q4', 'All Countries', 'ALL', 'total', 2025, 120000, 'b.xlsx'),
+      ('2025-Q4', 'India', 'EB2', 'pending', 2025, 25000, 'b.xlsx');
+
+    CREATE TABLE uscis_eb_awaiting_visa (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL, count INTEGER NOT NULL,
+      source_file TEXT NOT NULL, PRIMARY KEY (as_of, country, category));
+    INSERT INTO uscis_eb_awaiting_visa VALUES
+      ('2026-06', 'India', 'EB2', 400000, 'e.xlsx'),
+      ('2026-06', 'India', 'EB3', 140000, 'e.xlsx'),
+      ('2026-06', 'China', 'EB2', 60000, 'e.xlsx'),
+      ('2026-06', 'TOTAL', 'EB2', 460000, 'e.xlsx'),
+      ('2026-06', 'India', 'TOTAL', 540000, 'e.xlsx'),
+      ('2026-03', 'India', 'EB2', 390000, 'd.xlsx');
+
+    CREATE TABLE uscis_i129_rfe (fy INTEGER NOT NULL, month INTEGER NOT NULL, visa TEXT NOT NULL, received INTEGER, approved INTEGER,
+      denied INTEGER, completions INTEGER, pending INTEGER, rfe_completions INTEGER, rfe_approved INTEGER, source_file TEXT NOT NULL,
+      PRIMARY KEY (fy, month, visa));
+    INSERT INTO uscis_i129_rfe VALUES
+      (2026, 12, 'h1b', 30000, 28000, 1000, 29000, 50000, 2900, 2300, 'r.xlsx'),
+      (2026, 1, 'h1b', 31000, 27000, 1200, 28200, 52000, 3100, 2500, 'r.xlsx'),
+      (2026, 12, 'tn', 1207, 1029, 71, 1100, 1821, 168, 109, 'r.xlsx'),
+      (2026, 12, 'o', 900, 850, 0, 0, 1000, 0, 0, 'r.xlsx');
+
+    CREATE TABLE uscis_i765_categories (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, code TEXT NOT NULL,
+      description TEXT NOT NULL, discretion TEXT, initial_received INTEGER, initial_approved INTEGER, initial_denied INTEGER,
+      initial_pending INTEGER, renewal_received INTEGER, renewal_approved INTEGER, renewal_denied INTEGER, renewal_pending INTEGER,
+      replacement_received INTEGER, replacement_approved INTEGER, replacement_denied INTEGER, replacement_pending INTEGER,
+      not_requested_received INTEGER, not_requested_approved INTEGER, not_requested_denied INTEGER, not_requested_pending INTEGER,
+      all_received INTEGER, all_approved INTEGER, all_denied INTEGER, all_pending INTEGER, suppressed INTEGER NOT NULL DEFAULT 0,
+      source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, code));
+    INSERT INTO uscis_i765_categories VALUES
+      (2026, 3, '2026-06-30', 'C09', 'PENDING ADJUSTMENT OF STATUS', 'discretionary', 90000, 80000, 2000, 300000, 50000, 45000, 500, 90000, 1000, 900, 10, 200, 5, 5, 0, 10, 141005, 125905, 2510, 390210, 0, 'x.xlsx'),
+      (2026, 3, '2026-06-30', 'C26', 'H-4 SPOUSE', 'discretionary', 20000, 18000, 300, 30000, 9000, 8500, 50, 5000, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 29000, 26500, 350, 35000, 2, 'x.xlsx'),
+      (2026, 2, '2026-03-31', 'C09', 'PENDING ADJUSTMENT OF STATUS', 'discretionary', 85000, 79000, 1900, 290000, 48000, 44000, 450, 88000, 900, 800, 10, 190, 4, 4, 0, 9, 133904, 123804, 2360, 378199, 0, 'x.xlsx'),
+      (2026, 3, '2026-06-30', 'ALL', 'All eligibility categories', NULL, 900000, 800000, 20000, 2000000, 300000, 280000, 3000, 400000, 9000, 8000, 100, 2000, 50, 50, 0, 100, 1209050, 1088050, 23100, 2402100, 0, 'x.xlsx');
+  `);
 }

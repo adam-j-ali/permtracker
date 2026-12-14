@@ -627,10 +627,11 @@ export function planRecords(
       const v = String(newest);
       const sql = filterSql(f, [f.kind === "date" ? `${v}..${v}` : v], args, hidden);
       if (sql) parts.push(sql);
-      const others = bound.unless.map((k) => fieldOf(set, k)?.label.toLowerCase()).filter(Boolean);
+      const others = bound.unless.map((k) => fieldOf(set, k)?.label.toLowerCase()).filter((s): s is string => !!s);
+      const narrow = others.length > 1 ? `${others.slice(0, -1).join(", ")} or ${others[others.length - 1]}` : (others[0] ?? "");
       refused.push(
         f.kind === "date"
-          ? `${set.label} open on the newest ${f.label.toLowerCase()}, ${valueWords(f, v)}: pick a range under ${f.label}${others.length ? `, or a ${others.join(" or a ")},` : ""} to read the others`
+          ? `${set.label} open on the newest ${f.label.toLowerCase()}, ${valueWords(f, v)}: pick a range under ${f.label}${narrow ? `, or narrow by ${narrow},` : ""} to read the others`
           : `${set.label} are read ${one ? `one ${boundWords.one}` : `up to ${bound.max} ${boundWords.many}`} at a time, so this shows ${valueWords(f, newest)}: pick ${one ? "another" : "others"} under ${f.label}`,
       );
     }
