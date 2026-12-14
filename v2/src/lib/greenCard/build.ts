@@ -13,6 +13,9 @@ import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
 import { i140LaneOf, OFFICE_MIN_PEOPLE, REPORTED_MIN_PEOPLE, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import type { EmployerMove } from "@/lib/employerStages";
+import { entityKey } from "@convex/lib/entityKey";
+import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
@@ -28,6 +31,7 @@ import type { StepInquiry } from "@/lib/caseInquiry";
 /** A saved case as the app's list returns it, with the fields the home reads. */
 export interface HomeCaseInput extends RoadCase {
   _id: string;
+  employerName?: string | null;
   isSample?: boolean;
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
@@ -53,6 +57,8 @@ export interface HomeInput {
   alerts: readonly HomeAlert[];
   /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the windows and each number's usual. */
   stepFigures?: StepFiguresPayload | null;
+  /** This week's employer-wide moves from the daily sweep (src/lib/employerStages.ts employerMoves). */
+  employerMoves?: readonly EmployerMove[] | null;
   /** Whether each pending USCIS step on the road can be asked about yet (useCaseInquiries), for "To do now". */
   inquiries?: readonly StepInquiry[];
   /**
@@ -237,6 +243,21 @@ function permPeers(c: HomeCaseInput, road: readonly RoadViewStep[], corpus: AppC
 }
 
 /**
+ * The employer on the person's road, when DOL moved its cases this week: the same lines the Monday email carries,
+ * matched by the one employer rule (entityKey: any spelling of the same employer). Null with no move, so nothing shows.
+ */
+function employerWeek(c: HomeCaseInput, moves: readonly EmployerMove[] | null, today: string): GreenCardHomeData["employer"] {
+  const name = typeof c.employerName === "string" ? c.employerName.trim() : "";
+  if (!name || !moves?.length) return null;
+  const key = entityKey(name);
+  const own = moves.filter((m) => entityKey(m.name) === key);
+  const lines = employerWeekLines(own, today);
+  if (!lines.length) return null;
+  const slug = own.find((m) => m.slug)?.slug ?? null;
+  return { name: own[0]!.name, href: slug ? `/perm-employers/${slug}` : null, lines };
+}
+
+/**
  * With no receipt month or PERM month to place the case in, the step it's on among the people who reported the same
  * step (scripts/lib_reported_summary.py): the I-140 in its own lane, the I-485 at its field office when the office has
  * enough people, else everyone's. The days so far against the days half and three in four took; a reported step counts
@@ -313,6 +334,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null) ??
       (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null),
     next: forecast?.next ?? labelsOnly,
+    employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,
     alerts: [...input.alerts],
     sample: sample !== null,

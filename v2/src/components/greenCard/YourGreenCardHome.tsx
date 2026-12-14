@@ -116,6 +116,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
     stepFigures,
     alerts: homeAlertsFrom(prefs ?? null),
     corpus: server === undefined ? undefined : server.corpus,
+    employerMoves: server?.employerMoves ?? null,
     plan,
     line: line.data?.line ?? null,
     consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,

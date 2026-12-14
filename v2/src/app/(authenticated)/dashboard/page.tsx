@@ -22,6 +22,9 @@
 
 import type { Metadata } from "next";
 import { DashboardPageClient } from "./DashboardPageClient";
+import { format, subDays } from "date-fns";
+import { getEmployerStages } from "@/lib/db/employerStages";
+import { employerMoves as employerMoves_ } from "@/lib/employerStages";
 import { HomeFiguresProvider } from "@/components/greenCard/HomeFiguresProvider";
 import { getAppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { getBulletinCheck } from "@/lib/db/bulletinCheck";
@@ -37,14 +40,18 @@ export default async function DashboardPage() {
   // What "Your green card" dates a person's road with, none of it about the account: the case page's estimate corpus,
   // the planner's figures and the bulletin backtest. A read that fails is null, and the home says that part couldn't be
   // read; the rest of the dashboard is unaffected.
-  const [corpus, reading, check] = await Promise.all([
+  const [corpus, reading, check, stages] = await Promise.all([
     getAppCaseCorpus().catch(softFail("dashboard/page.getAppCaseCorpus", null)),
     getPlanReading().catch(softFail("dashboard/page.getPlanReading", null)),
     getBulletinCheck().catch(softFail("dashboard/page.getBulletinCheck", null)),
+    getEmployerStages().catch(softFail("dashboard/page.getEmployerStages", null)),
   ]);
   const plan = reading ? { figures: reading.figures, asOf: reading.asOf ?? null, check } : null;
+  // The last 8 days' employer moves only (the home shows this week's): page weight, every account the same.
+  const since = format(subDays(new Date(), 8), "yyyy-MM-dd");
+  const employerMoves = stages ? employerMoves_(stages).filter((m) => m.date >= since) : null;
   return (
-    <HomeFiguresProvider figures={{ corpus, plan }}>
+    <HomeFiguresProvider figures={{ corpus, plan, employerMoves }}>
       <DashboardPageClient />
     </HomeFiguresProvider>
   );

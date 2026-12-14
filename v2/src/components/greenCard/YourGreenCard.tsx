@@ -223,7 +223,10 @@ export function YourGreenCard({
           ) : null}{" "}
 
           {/* People like you shows only with its figures: an empty card asking for a receipt was noise. */}
-          {data.peers ? <Peers peers={data.peers} headingAs={Sub} /> : null}
+          {data.peers ? <Peers peers={data.peers} headingAs={Sub} /> : null}{" "}
+
+          {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
+          {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} /> : null}
         </div>
       </div>
     </div>
@@ -648,6 +651,31 @@ function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData
           All the figures
         </Link>
       </p>
+    </section>
+  );
+}
+
+/** What DOL did this week with the cases of the employer on the road (GreenCardHomeData.employer). */
+function EmployerWeek({ employer, headingAs: Sub }: { employer: NonNullable<GreenCardHomeData["employer"]>; headingAs: "h2" | "h3" }) {
+  return (
+    <section aria-labelledby="your-employer">
+      <Sub id="your-employer" className="font-heading text-xl font-bold">
+        Your employer this week
+      </Sub>{" "}
+      <ul className="mt-3 space-y-2 text-base leading-relaxed" data-private>
+        {employer.lines.map((line) => (
+          <li key={line}>
+            <KeepWhole>{line}</KeepWhole>{" "}
+          </li>
+        ))}
+      </ul>{" "}
+      {employer.href ? (
+        <p className="mt-2 text-sm">
+          <Link href={employer.href} className="link inline-flex min-h-11 items-center font-semibold">
+            Every PERM decision for <span data-private>{employer.name}</span>
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

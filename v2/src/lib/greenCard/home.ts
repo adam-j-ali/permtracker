@@ -104,6 +104,9 @@ export interface GreenCardHomeData {
   next: HomeNextStep[];
   /** The one thing to do now, when there is one. */
   doNow: { label: string; href: string } | null;
+  /** What DOL did this week with the cases of the employer on the person's road, one sentence each (the Monday
+   *  email's lines, convex/lib/digestRoads.ts employerWeekLines); absent with no move this week. */
+  employer?: { name: string; href: string | null; lines: string[] } | null;
   alerts: HomeAlert[];
   /** The road is the sample case's: the account holds nothing of its own yet (src/lib/greenCard/build.ts). */
   sample?: boolean;

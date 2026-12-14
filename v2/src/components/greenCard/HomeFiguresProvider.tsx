@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import type { BulletinCheck } from "@/lib/bulletinCheck";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import type { EmployerMove } from "@/lib/employerStages";
 import type { PlanBase, PlanReading } from "@/lib/db/planFigures";
 
 /**
@@ -18,6 +19,8 @@ import type { PlanBase, PlanReading } from "@/lib/db/planFigures";
 export interface HomeFigures {
   corpus: AppCaseCorpus | null;
   plan: { figures: PlanBase; asOf: NonNullable<PlanReading["asOf"]> | null; check: BulletinCheck | null } | null;
+  /** This week's employer-wide moves (employer_stages), for the employer line; null when unread. */
+  employerMoves?: EmployerMove[] | null;
 }
 
 const HomeFiguresContext = createContext<HomeFigures | undefined>(undefined);
