@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanCarriedNumber } from "@/lib/carriedCase";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 
 import { cn } from "@/lib/utils";
@@ -156,7 +157,7 @@ export function CaseAlertForm({
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} className={className} />;
+    return <AlertDone message={state.message} queued={state.queued} email={email} carry={cleanCarriedNumber(caseNumber)} className={className} />;
   }
 
   if (askedOn) {

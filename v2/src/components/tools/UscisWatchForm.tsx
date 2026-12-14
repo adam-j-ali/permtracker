@@ -1,5 +1,6 @@
 "use client";
 
+import { carriedReceipt } from "@/lib/carriedCase";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { useId, useState } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
@@ -103,7 +104,7 @@ export function UscisWatchForm({
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} className={className} />;
+    return <AlertDone message={state.message} queued={state.queued} email={email} carry={carriedReceipt(receipt ?? typedReceipt, null)} className={className} />;
   }
 
   const refused = state.kind === "refused";

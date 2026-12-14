@@ -2,6 +2,7 @@ import { CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
 import { AccountOffer, SIGNUP_EMAIL_KEY } from "@/components/alerts/AccountOffer";
+import type { CarriedNumber } from "@/lib/carriedCase";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { cn } from "@/lib/utils";
 
@@ -69,11 +70,14 @@ export function AlertNote({ limit, id, className }: { limit?: string; id?: strin
  * What replaces a form once it's sent: the server's own words, verbatim (they
  * are the same for every address on purpose), then the fixed rules.
  */
-export function AlertDone({ message, queued, email, className }: {
+export function AlertDone({ message, queued, email, carry, className }: {
   message: string;
   queued?: boolean;
   /** The address the form just used: with one, a free account for it is offered under the line. */
   email?: string;
+  /** The number the form just followed, when it can be a step on the person's road: the offer carries it through
+   *  sign-up ("Save it to my road"). */
+  carry?: CarriedNumber | null;
   className?: string;
 }) {
   const done = (
@@ -82,8 +86,7 @@ export function AlertDone({ message, queued, email, className }: {
       <span>
         <b className="font-semibold text-foreground">{message}</b>{" "}
         {queued ? "Confirm it when it arrives. Nothing is sent until you do." : "Nothing is sent until you confirm."} No
-        email within 10 minutes? Try again then. A change to a case, or news about an employer you follow, is emailed when
-        we find it. A filing month and the visa bulletin come together in one email a day.
+        email within 10 minutes? Try again then.
       </span>
     </p>
   );
@@ -92,7 +95,7 @@ export function AlertDone({ message, queued, email, className }: {
   return (
     <div className={className}>
       {done}{" "}
-      <AccountOffer email={address} />
+      <AccountOffer email={address} carry={carry ?? null} />
     </div>
   );
 }
