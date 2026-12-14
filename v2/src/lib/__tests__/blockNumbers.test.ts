@@ -10,7 +10,8 @@ import {
   type BlockCount,
 } from "../blockNumbers";
 
-// Safe numbers only (the repository is public): the IOE00000 block and its neighbour.
+// Safe numbers only (the repository is public): the IOE00000000 family, and service-center numbers from a fiscal
+// year never issued.
 const BLOCK = "IOE00000";
 const GROUPS = ["approved", "waiting", "rfe", "denied"];
 const FORMS = ["I-765", "I-131", null, "I-485"];
@@ -23,10 +24,11 @@ function sampleDb() {
   // 40 numbers in the block, with repeated groups, forms and days so every order has ties to break.
   for (let i = 0; i < 40; i++) {
     const grp = GROUPS[i % 4]!;
-    put.run(`${BLOCK}${String(i * 7).padStart(5, "0")}`, FORMS[Math.floor(i / 3) % 4]!, grp, `Status ${i % 2}`, `2026-12-0${1 + (i % 3)}`, `2026-11-0${1 + (i % 5)}`);
+    put.run(`${BLOCK}${String(i).padStart(5, "0")}`, FORMS[Math.floor(i / 3) % 4]!, grp, `Status ${i % 2}`, `2026-12-0${1 + (i % 3)}`, `2026-11-0${1 + (i % 5)}`);
   }
-  // The next block's numbers sit just past the range and must never be listed.
-  put.run("IOE0000100000", "I-765", "approved", "Status 0", "2026-12-01", "2026-11-01");
+  // Numbers either side of the block's range must never be listed.
+  put.run("EAC3000000000", "I-765", "approved", "Status 0", "2026-12-01", "2026-11-01");
+  put.run("LIN3000000000", "I-765", "approved", "Status 0", "2026-12-01", "2026-11-01");
   return db;
 }
 
