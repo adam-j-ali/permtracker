@@ -75,6 +75,7 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   eta9089ReconsiderationDate?: string | null;
   eta9089ReconsiderationDeniedDate?: string | null;
   eta9089BalcaRequestDate?: string | null;
+  eta9089AuditDate?: string | null;
 
   // I-140 dates
   i140FilingDate?: string | null;
@@ -216,6 +217,7 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     eta9089_reconsideration_date: fields.eta9089ReconsiderationDate || null,
     eta9089_reconsideration_denied_date: fields.eta9089ReconsiderationDeniedDate || null,
     eta9089_balca_request_date: fields.eta9089BalcaRequestDate || null,
+    eta9089_audit_date: fields.eta9089AuditDate || null,
 
     // I-140 dates
     i140_filing_date: fields.i140FilingDate || null,

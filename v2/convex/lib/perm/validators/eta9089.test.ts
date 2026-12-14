@@ -332,6 +332,25 @@ describe('validateETA9089', () => {
     });
   });
 
+  describe('V-ETA-06: an audit letter answers a filed application', () => {
+    const filed = {
+      recruitment_start_date: '2026-04-01',
+      recruitment_end_date: '2026-07-15',
+      eta9089_filing_date: '2026-08-15',
+      pwd_expiration_date: '2027-06-30',
+      eta9089_certification_date: null,
+      eta9089_expiration_date: null,
+    };
+    it('refuses an audit dated before the filing', () => {
+      const result = validateETA9089({ ...filed, eta9089_audit_date: '2026-08-01' });
+      expect(result.errors).toEqual([expect.objectContaining({ ruleId: 'V-ETA-06', field: 'eta9089_audit_date' })]);
+    });
+    it('allows an audit on or after the filing, and an audit with no filing date', () => {
+      expect(validateETA9089({ ...filed, eta9089_audit_date: '2026-08-15' }).errors).toEqual([]);
+      expect(validateETA9089({ ...filed, eta9089_filing_date: null, eta9089_audit_date: '2026-08-01' }).errors).toEqual([]);
+    });
+  });
+
   describe('V-ETA-04: ETA 9089 certification must be after filing date', () => {
     it('should pass when certification is after filing', () => {
       // Filing Aug 15 within 180 days of start (Apr 1 + 180 = Sep 28)

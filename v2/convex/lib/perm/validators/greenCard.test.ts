@@ -143,6 +143,14 @@ describe("dates across the green card's steps", () => {
     expect(ids({ i485_approval_date: "2026-05-01", card_produced_date: "2026-05-03" })).toEqual([]);
   });
 
+  it("refuses an NVC case made before the petition it rides on was approved, and allows the same day", () => {
+    expect(ids({ i140_approval_date: "2026-04-10", nvc_received_date: "2026-04-01" })).toContain("V-GC-32:nvc_received_date");
+    expect(ids({ i130_approval_date: "2026-04-10", nvc_received_date: "2026-04-01" })).toContain("V-GC-32:nvc_received_date");
+    expect(ids({ i140_approval_date: "2026-04-10", nvc_received_date: "2026-04-10" })).toEqual([]);
+    // Two petitions: the NVC case may ride on either, so only a date before both approvals is refused.
+    expect(ids({ i140_approval_date: "2020-02-01", i130_approval_date: "2026-04-10", nvc_received_date: "2021-01-05" })).toEqual([]);
+  });
+
   it("refuses an asylee's I-485 filed before the grant, and leaves other roads alone", () => {
     expect(ids({ case_basis: "asylum", asylum_decision_date: "2026-01-10", i485_filing_date: "2025-12-01" })).toContain("V-GC-31:i485_filing_date");
     expect(ids({ case_basis: "employment", asylum_decision_date: "2026-01-10", i485_filing_date: "2025-12-01" })).not.toContain("V-GC-31:i485_filing_date");

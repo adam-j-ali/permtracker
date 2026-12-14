@@ -37,7 +37,9 @@ export interface GreenCardValidationInput {
   i140_filing_date?: string | null;
   i140_receipt_date?: string | null;
   i140_denial_date?: string | null;
+  i140_approval_date?: string | null;
   i130_filing_date?: string | null;
+  i130_approval_date?: string | null;
   case_basis?: string | null;
   i589_filing_date?: string | null;
   asylum_interview_date?: string | null;
@@ -138,6 +140,7 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * The two cards' ends, as printed on them (V-GC-19 is the save's own refusal of the consulate's details, cases.ts):
  * - V-GC-20: The work permit card can't expire before the day it was approved
  * - V-GC-21: The travel document can't expire before the day it was approved
+ * - V-GC-32: NVC can't make the case before USCIS approved the petition it rides on (the earliest approval on the case)
  *
  * A TPS case's steps, in TPS_ROAD's order (convex/lib/road/steps.ts):
  * - V-TPS-02: The biometrics appointment can't be before the I-821 was filed
@@ -214,6 +217,10 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   if (input.case_basis === 'asylum') {
     notBefore('V-GC-31', 'i485_filing_date', input.i485_filing_date, input.asylum_decision_date, 'An asylee files the I-485 after asylum is granted, not before');
   }
+  // NVC makes a case once USCIS approves the petition and sends it on. A person can hold two petitions (an I-140 and
+  // an I-130) and the NVC case can ride on either, so only a date before every approval on the case is refused.
+  const approvals = [day(input.i140_approval_date), day(input.i130_approval_date)].filter((d): d is string => d !== null).sort();
+  notBefore('V-GC-32', 'nvc_received_date', input.nvc_received_date, approvals[0] || null, 'NVC cannot make the case before USCIS approved the petition');
   // The whole chain, not only each step's neighbour: with a step left blank, a later date still can't come before an
   // earlier one (Dec 13 2026: a DS-260 dated before NVC made the case saved while the fees date was blank). Only a date
   // no rule above already flagged.

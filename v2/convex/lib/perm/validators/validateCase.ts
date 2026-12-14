@@ -80,6 +80,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
       pwd_expiration_date: caseData.pwd_expiration_date,
       eta9089_certification_date: caseData.eta9089_certification_date,
       eta9089_expiration_date: caseData.eta9089_expiration_date,
+      eta9089_audit_date: caseData.eta9089_audit_date,
     }),
     validateDenialReview({
       eta9089_filing_date: caseData.eta9089_filing_date,

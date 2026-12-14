@@ -18,7 +18,7 @@ export type ETA9089ValidationInput = Pick<
   | 'eta9089_certification_date'
   | 'eta9089_expiration_date'
 > &
-  Partial<Pick<CaseData, 'pwd_determination_date' | 'pwd_recruitment_start_date'>>;
+  Partial<Pick<CaseData, 'pwd_determination_date' | 'pwd_recruitment_start_date' | 'eta9089_audit_date'>>;
 
 /**
  * Validate ETA 9089 dates according to PERM regulations.
@@ -30,6 +30,7 @@ export type ETA9089ValidationInput = Pick<
  *   began inside its validity period (dates/pwdValidity.ts)
  * - V-ETA-04: ETA 9089 certification must be after filing date
  * - V-ETA-05: Warning if expiration doesn't match calculated value (180 days after certification)
+ * - V-ETA-06: An audit letter (20 CFR 656.20) answers a filed application, so it can't be dated before the filing
  *
  * Filing window logic:
  * - OPENS: 30 days after LAST recruitment step ends (recruitment_end_date)
@@ -198,6 +199,20 @@ export function validateETA9089(
         severity: 'error',
         field: 'eta9089_certification_date',
         message: 'ETA 9089 certification date must be after filing date',
+      });
+    }
+  }
+
+  // V-ETA-06: DOL audits an application already filed (20 CFR 656.20), so its letter can't be dated before the filing.
+  if (input.eta9089_audit_date && eta9089_filing_date) {
+    const audit = parseISO(input.eta9089_audit_date);
+    const filing = parseISO(eta9089_filing_date);
+    if (isValid(audit) && isValid(filing) && audit < filing) {
+      errors.push({
+        ruleId: 'V-ETA-06',
+        severity: 'error',
+        field: 'eta9089_audit_date',
+        message: 'The audit letter cannot be dated before the ETA 9089 was filed',
       });
     }
   }

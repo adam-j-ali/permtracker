@@ -171,6 +171,8 @@ export interface CaseData {
   eta9089_reconsideration_date?: string | null;
   eta9089_reconsideration_denied_date?: string | null;
   eta9089_balca_request_date?: string | null;
+  // DOL's audit letter (20 CFR 656.20), on a filed application
+  eta9089_audit_date?: string | null;
 
   // I-140 dates
   i140_filing_date: string | null;
