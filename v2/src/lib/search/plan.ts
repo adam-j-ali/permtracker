@@ -11,7 +11,7 @@
 
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
-import { daysBetweenOrNull } from "@convex/lib/time";
+import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
@@ -192,6 +192,11 @@ export interface ListShape {
    * so a page stops after its rows, where fetching the matches and sorting them read every one.
    */
   sortWalk?: boolean;
+  /**
+   * A first letter's count reads the employer's sort index (letterCount): the program and status terms are written so
+   * they can't pick an index, and a withheld name's rows are left out by their row ids, which the index holds.
+   */
+  byLetter?: boolean;
 }
 
 /** A state, occupation or visa search matching more cases than this reads in date order (planAttributeCount). */
@@ -285,6 +290,81 @@ function rangeWalk(q: SearchQuery): boolean {
  */
 const COUNT_WALK_DAYS = 400;
 
+/**
+ * A first letter with nothing else but programs and status groups (the employer directory's letters). The letter is a
+ * test on each case's name (the month pages' rule), so with no date range every case of the program was read twice
+ * (Dec 14 2026, live: PERM under "J", newest first, passed the 20 s deadline on every release, its list and its count
+ * each reading all 1.94 million PERM cases through the program-wage index). Two reads keep it quick: newest first by
+ * either date, the list walks that date's index and stops at its page (letterWalk), and the count reads the employer's
+ * sort index, where a letter's names are a range (letterCount). Any other date order, or a case index without that
+ * sort index, is searched over the last year of the order's date instead, said in words (letterWindow).
+ */
+export const letterLed = (q: SearchQuery): boolean => q.letters.length > 0 && countsOnly({ ...q, letters: [] });
+
+const NEWEST_FIRST: readonly Sort[] = ["filed-desc", "decided-desc"];
+const letterWalk = (q: SearchQuery): boolean => letterLed(q) && NEWEST_FIRST.includes(listedSort(q));
+
+/**
+ * A first letter over a range its list walks and counts along the dates (letterWindow's year, or one asked): its
+ * chips and bars read the same dates, never the whole program (Dec 14 2026, live: through the program index).
+ */
+const letterInWalkedRange = (q: SearchQuery): boolean => q.letters.length > 0 && rangeWalk(q) && shortRange(q);
+
+/** The employer's sort index on each DOL table (scripts/data/search_sort_indexes.json `sort_employer`). */
+export const LETTER_INDEX = "sort_employer";
+
+/** The days a first letter alone is searched over while its count can't read the employer's index: a year, walked. */
+export const LETTER_WINDOW_DAYS = 365;
+
+/**
+ * A first letter alone, read the way it stays quick (see letterLed): unchanged when the list walks its date and the
+ * count reads the employer's index (`indexed`, that index built on every table the search reads); otherwise narrowed
+ * to the last LETTER_WINDOW_DAYS of the list's own date up to `today`, which the date index walks and counts, with
+ * words saying so. Any other search is unchanged.
+ */
+export function letterWindow(q: SearchQuery, indexed: boolean, today: string): { query: SearchQuery; note: string | null } {
+  const sort = listedSort(q);
+  if (!letterLed(q) || !DATE_SORTS.includes(sort) || (indexed && letterWalk(q))) return { query: q, note: null };
+  const from = dayFromNumber(dayNumber(today) - (LETTER_WINDOW_DAYS - 1));
+  const decided = sort.startsWith("decided");
+  return {
+    query: decided ? { ...q, decidedFrom: from, decidedTo: today } : { ...q, filedFrom: from, filedTo: today },
+    note: `A first letter with no date range is searched over the last 12 months of ${decided ? "decisions" : "filings"}, since every year at once takes too long to read. Pick a date range to see other years`,
+  };
+}
+
+/**
+ * The employer index's names under each first letter, never overlapping, in its order: capitals fold to small letters
+ * (COLLATE NOCASE), so "J" is the names from "j" up to "k". A name that starts with a space trims to its letter, so
+ * those few are read too, and "#" (a number, a mark or a letter past ASCII) is everything before "a" and from "{" on.
+ * The letter test on each name keeps exactly the month pages' rule.
+ */
+function letterRanges(letters: readonly string[]): Test[] {
+  const col = "employer COLLATE NOCASE";
+  const between = (from: string, to: string): Test => ({ sql: `${col} >= ? AND ${col} < ?`, args: [from, to] });
+  const out = letters
+    .filter((l) => l !== OTHER_INITIAL)
+    .map((l) => l.toLowerCase())
+    .map((l) => between(l, String.fromCharCode(l.charCodeAt(0) + 1)));
+  if (letters.includes(OTHER_INITIAL)) out.push({ sql: `${col} < ?`, args: ["a"] }, { sql: `${col} >= ?`, args: ["{"] });
+  else if (out.length) out.push(between(" ", "!"));
+  return out;
+}
+
+/**
+ * A first letter's count through the employer's sort index: one count for each of its ranges, added up, since SQLite
+ * reads an OR of ranges by scanning the table (its plan for it, Dec 14 2026). Every term the count tests is in the
+ * index (the name, the program, the status group, the row id), so no case is opened.
+ */
+function letterCount(q: SearchQuery, table: IndexTable): { countSql: string; countArgs: Arg[] } {
+  const where = whereOf(q, table, undefined, { datesFirst: false, broadWords: false, byLetter: true });
+  const ranges = letterRanges(q.letters);
+  return {
+    countSql: `SELECT ${ranges.map((r) => `(SELECT COUNT(*) FROM ${table} ${andWhere(where.clause, r.sql)})`).join(" + ")} AS n`,
+    countArgs: ranges.flatMap((r) => [...where.args, ...r.args]),
+  };
+}
+
 function shortRange(q: SearchQuery): boolean {
   const days = q.sort.startsWith("filed") ? daysBetweenOrNull(q.filedFrom, q.filedTo) : daysBetweenOrNull(q.decidedFrom, q.decidedTo);
   return days !== null && days >= 0 && days <= COUNT_WALK_DAYS;
@@ -365,7 +445,7 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     args.push(...values);
   };
   const list = (column: string, values: readonly string[]) =>
-    add(`${datesFirst || shape?.byAttribute || listed ? "+" : ""}${column} IN (${marks(values)})`, ...values);
+    add(`${datesFirst || shape?.byAttribute || shape?.byLetter || listed ? "+" : ""}${column} IN (${marks(values)})`, ...values);
   // Any of several values; one value reads as plain equality, which every index on the column serves.
   const anyOf = (column: string, values: readonly string[]) =>
     values.length === 1 ? add(`${lead(column)} = ?`, values[0]!) : add(`${lead(column)} IN (${marks(values)})`, ...values);
@@ -433,7 +513,13 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   // Tested on each case the statement reads. A row with a column a test can't read (no slug, no name) isn't a withheld
   // one: IS NOT TRUE keeps it.
   const withheld = withheldTests(q, withheldKinds(q, sorted));
-  if (withheld.length) add(`(${withheld.map((t) => t.sql).join(" OR ")}) IS NOT TRUE`, ...withheld.flatMap((t) => t.args));
+  if (withheld.length && shape?.byLetter) {
+    // The same rows, by the row ids their own indexes find: an id is in every index, so the count never opens a case.
+    const ids = withheldRowids(withheld, table);
+    add(`rowid NOT IN (${ids.sql})`, ...ids.args);
+  } else if (withheld.length) {
+    add(`(${withheld.map((t) => t.sql).join(" OR ")}) IS NOT TRUE`, ...withheld.flatMap((t) => t.args));
+  }
 
   if (onlyWaiting(q) && (q.wageMin !== null || q.wageMax !== null)) {
     refused.push("A wage is known only once DOL publishes a decided case in its file, so no case still waiting has one");
@@ -723,7 +809,7 @@ export function planList(
   // live: "amazon" in PERM read every PERM case through the program index and sorted them, 10 s; walked, 0.4 s).
   const datesFirst =
     DATE_SORTS.includes(q.sort) &&
-    (countsOnly(q) || rangeWalk(q) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
+    (countsOnly(q) || rangeWalk(q) || letterWalk(q) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
   const where = whereOf(q, table, undefined, { datesFirst, broadWords, byAttribute });
   // The count reads through the filter's own index, but a walked range of a year or less is counted along the dates.
   const counting =
@@ -736,7 +822,8 @@ export function planList(
   return {
     sql: `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
     args: [...moved.args, ...where.args, q.per, (q.page - 1) * q.per],
-    ...countOf(q, table, where, counting),
+    // A first letter alone, newest first: the count reads the employer's index (the list walks the date's).
+    ...(letterWalk(q) ? letterCount(q, table) : countOf(q, table, where, counting)),
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };
@@ -889,7 +976,7 @@ export function planSeries(q: SearchQuery, grain: Grain, lens: Lens, table: Inde
       args,
     };
   }
-  const where = whereOf(q, table);
+  const where = whereOf(q, table, undefined, letterInWalkedRange(q) ? { datesFirst: true, broadWords: false } : undefined);
   const column = lens === "filed" ? "filed_on" : "decided_on";
   const dated = `${column} IS NOT NULL`;
   const clause = where.clause ? `${where.clause} AND ${dated}` : `WHERE ${dated}`;
@@ -947,11 +1034,16 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
   // status counts in California or Texas, 6.2 s through the program index, 3.1 s through the state's).
   const byAttribute =
     (q.states.length > 0 && field !== "state") || (q.socs.length > 0 && field !== "soc_group") || (q.visas.length > 0 && field !== "visa_class");
-  const where = whereOf(q, table, field, { datesFirst: false, broadWords: false, byAttribute });
-  const present = `${field} IS NOT NULL`;
+  // A first letter over a walked range reads its dates' own index, the field a test on each case it reads: written so
+  // no index of the field's own is taken (Dec 14 2026, live: the status chips skipped through the status-date index,
+  // opening every program's cases in the range, 0.8 s a month).
+  const walked = letterInWalkedRange(field === "status_group" ? { ...q, groups: [] } : q);
+  const key = walked ? `+${field}` : field;
+  const where = whereOf(q, table, field, { datesFirst: walked, broadWords: false, byAttribute });
+  const present = `${key} IS NOT NULL`;
   const clause = where.clause ? `${where.clause} AND ${present}` : `WHERE ${present}`;
   return {
-    sql: `SELECT ${field} AS value, COUNT(*) AS n FROM ${table} ${clause} GROUP BY ${field} ORDER BY n DESC, value LIMIT 60`,
+    sql: `SELECT ${key} AS value, COUNT(*) AS n FROM ${table} ${clause} GROUP BY ${key} ORDER BY n DESC, value LIMIT 60`,
     args: where.args,
   };
 }

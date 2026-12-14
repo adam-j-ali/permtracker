@@ -3,6 +3,7 @@ import "server-only";
 import { tableIndexes } from "@/lib/db/tableColumns";
 import { softFail } from "@/lib/softRead";
 
+import { LETTER_INDEX } from "./plan";
 import type { Hidden } from "./records";
 
 /** The case index's tables a DOL search reads, and the sort index each name column's comparison walks. */
@@ -30,4 +31,14 @@ export async function withheldForBuiltIndexes(hidden: Hidden): Promise<Hidden> {
     out[kind] = named.cases && !TABLES.every((t, i) => names[i]!.has(`${t}_sort_case`)) ? { ...named, cases: [] } : named;
   }
   return out;
+}
+
+/**
+ * Whether every DOL table among `tables` holds the employer's sort index, which a first letter's count reads
+ * (plan.ts letterWindow). A failed index read counts as not built: the letter is then searched over the last year.
+ */
+export async function letterIndexBuilt(tables: readonly string[]): Promise<boolean> {
+  const dol = TABLES.filter((t) => tables.includes(t));
+  const names = await Promise.all(dol.map((t) => Promise.resolve().then(() => tableIndexes(t)).catch(softFail("search.withheldReady.letterIndex", new Set<string>()))));
+  return dol.every((t, i) => names[i]!.has(`${t}_${LETTER_INDEX}`));
 }

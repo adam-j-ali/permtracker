@@ -8,7 +8,7 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { bySortIndex, FACET_FIELDS, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
+import { bySortIndex, FACET_FIELDS, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt, type IndexNames } from "@/lib/search/sortIndexes";
 import { tableIndexes } from "@/lib/db/tableColumns";
@@ -20,7 +20,7 @@ import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { HIDDEN, readRecords, recordsMissing } from "@/lib/db/records";
-import { withheldForBuiltIndexes } from "@/lib/search/withheldReady";
+import { letterIndexBuilt, withheldForBuiltIndexes } from "@/lib/search/withheldReady";
 import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
 import { SITE_URL } from "@/lib/constants/site";
 
@@ -205,7 +205,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     const parsed = parseSearch(p);
     // A name withheld at its owner's request is masked by the read; a view with words or a first letter, and a list
     // sorted by that name, leave its rows out too, so nothing they show says what the name is (plan.ts whereOf).
-    const query: SearchQuery = { ...parsed.query, withheld: await withheldForBuiltIndexes(HIDDEN) };
+    let query: SearchQuery = { ...parsed.query, withheld: await withheldForBuiltIndexes(HIDDEN) };
     const refused = [...occupationRefused, ...parsed.refused];
     if (view === "courts") return await courtsView(request, p, query, refused);
     if (view === "court-names") return await courtNamesView(query);
@@ -225,6 +225,14 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (view === "facets") return NextResponse.json({ values: [], refused: [...refused, note] }, { headers: CACHE });
     }
     if (view === "compare" && !dolAsked(query)) return bad("A comparison counts DOL's cases: pick a DOL program to compare");
+    // A first letter alone, with no date range, reads every year only where the employer's index counts it; otherwise
+    // its list, bars and chips read the last year of the list's date, and say so (plan.ts letterWindow). A comparison
+    // bounds its own two periods.
+    if (view !== "compare" && letterLed(query)) {
+      const windowed = letterWindow(query, await letterIndexBuilt(tablesFor(query)), easternDay());
+      query = windowed.query;
+      if (windowed.note) refused.push(windowed.note);
+    }
     // Before any read: a search of the receipts while their indexes aren't built would scan millions of rows.
     const tables = tablesFor(query);
     const built = await builtFor(query, tables);
