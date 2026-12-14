@@ -9,6 +9,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, StarIcon, TrashIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
+import { nowStepLabel } from "@/lib/caseRoadView";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AppBreadcrumb } from "../../components/AppBreadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -659,7 +660,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               </span>
             )
           ) : null}
-          {kind !== "green-card" ? null : (
+          {kind !== "green-card" ? null : mine ? (
+            // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
+            (() => {
+              const label = nowStepLabel(caseData as never);
+              return label ? <Badge className="font-normal">{label}</Badge> : null;
+            })()
+          ) : (
             <>
               <CaseStageBadge stage={caseData.caseStatus} />
               <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} />

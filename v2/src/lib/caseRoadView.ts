@@ -183,6 +183,9 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const stoppedAt = steps.find((id) => denialStands(c, id)) ?? null;
   // A stage the road has no step for (an empty case's first stage is the wage request) puts the person at its first step.
   const nowIndex = at === "done" ? steps.length : at === "closed" ? -1 : Math.max(0, steps.indexOf(at));
+  // On a closed case, the last step with a date of its own: every step before it was passed, the visa bulletin's wait
+  // (which has no date) included. Dec 13 2026: a case closed with its card showed the bulletin step still "ahead".
+  const lastDated = nowIndex < 0 ? steps.reduce((last, id, i) => (EVENTS[id].some(([field]) => dateOf(c, field)) || noticeEvents(c, id).length > 0 ? i : last), -1) : -1;
   return steps.map((id, i) => {
     const events = [
       ...EVENTS[id].flatMap(([field, label]) => {
@@ -195,7 +198,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     let state: RoadStepState;
     if (stoppedAt === id) state = "stopped";
     else if (stoppedAt) state = steps.indexOf(stoppedAt) < i ? "ahead" : "done";
-    else if (nowIndex < 0) state = events.length ? "done" : "ahead";
+    else if (nowIndex < 0) state = events.length || i < lastDated ? "done" : "ahead";
     else state = i < nowIndex ? "done" : i === nowIndex ? "now" : "ahead";
     return {
       id,
@@ -243,4 +246,18 @@ export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string)
   }
   if (e.step === "pwd") return { pwd: `Likely determined around ${day(e.pwd.date)}.` };
   return {};
+}
+
+/**
+ * What a person's own case is at, in a few words for its page's header: the road's step now ("Now: I-140"), "Green
+ * card received" once every step is done, or null. The waiting side's header shows this, never the case manager's
+ * stage badge: that reads `caseStatus`, which stays "pwd" on a road started from a later number (Dec 10 2026, "when i
+ * add a case in top left it says pwd").
+ */
+export function nowStepLabel(c: RoadCase): string | null {
+  const steps = caseRoadView(c);
+  const now = steps.find((s) => s.state === "now");
+  if (now) return `Now: ${now.name}`;
+  if (steps.length > 0 && steps.every((s) => s.state === "done")) return "Green card received";
+  return null;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, roadEstimateLines, roadStepLines } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadStepLines } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -164,3 +164,34 @@ describe("roadStepLines", () => {
   });
 });
 
+
+describe("nowStepLabel: the person's own case page header", () => {
+  it("names the step the road is on, never the case manager's stored stage", () => {
+    // A road started from an I-140 receipt: caseStatus still says "pwd", the road is at the I-140.
+    const label = nowStepLabel({ caseStatus: "pwd", ebCategory: "EB-2-NIW", i140FilingDate: "2026-03-02" });
+    expect(label).toMatch(/^Now: /);
+    expect(label).not.toMatch(/PWD|wage/i);
+  });
+
+  it("says the card is received once every step is done", () => {
+    const label = nowStepLabel({
+      caseStatus: "closed", ebCategory: "EB-2-NIW", greenCardPath: "adjustment",
+      i140FilingDate: "2024-01-02", i140ApprovalDate: "2024-05-01", i485FilingDate: "2024-06-01", i485ApprovalDate: "2025-02-01",
+      cardReceivedDate: "2025-02-20",
+    } as never);
+    expect(label).toBe("Green card received");
+  });
+});
+
+describe("a closed case's road", () => {
+  it("counts the visa bulletin's wait as passed once a later step has a date", () => {
+    const steps = caseRoadView({
+      caseStatus: "closed", ebCategory: "EB-2-NIW", greenCardPath: "adjustment",
+      i140FilingDate: "2024-01-02", i140ApprovalDate: "2024-05-01", i485FilingDate: "2024-06-01", i485ApprovalDate: "2025-02-01",
+    } as never);
+    expect(steps.find((s) => s.id === "visa")?.state).toBe("done");
+    // A closed case that stopped early leaves what it never reached ahead.
+    const early = caseRoadView({ caseStatus: "closed", ebCategory: "EB-2-NIW", i140FilingDate: "2024-01-02" } as never);
+    expect(early.find((s) => s.id === "visa")?.state).toBe("ahead");
+  });
+});
