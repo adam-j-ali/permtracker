@@ -31,17 +31,21 @@ export function CaseRoadView({
   extra = {},
   className,
   sample = false,
+  client = false,
 }: {
   steps: readonly RoadViewStep[];
   extra?: Partial<Record<string, ReactNode>>;
   className?: string;
   /** The road is the onboarding sample case's, never the reader's: its words say so. */
   sample?: boolean;
+  /** The road is a case the reader keeps for someone else (the case manager's page): "the case", never "your case". */
+  client?: boolean;
 }) {
-  const word = (state: RoadStepState) => (sample && state === "now" ? "Where the sample case is" : WORD[state]);
+  const word = (state: RoadStepState) =>
+    state !== "now" ? WORD[state] : sample ? "Where the sample case is" : client ? "Where the case is" : WORD[state];
   return (
     <ol
-      aria-label={sample ? "The sample case, step by step" : "Your case, step by step"}
+      aria-label={sample ? "The sample case, step by step" : client ? "The case, step by step" : "Your case, step by step"}
       className={cn("grid grid-cols-1 gap-3 md:grid-flow-col md:auto-cols-fr md:gap-0", className)}
     >
       {steps.map((s, i) => (
@@ -68,7 +72,8 @@ export function CaseRoadView({
               <ul className="mt-1.5 space-y-0.5 text-sm text-muted-foreground">
                 {s.events.map((e) => (
                   <li key={`${e.label}-${e.date}`}>
-                    <KeepWhole>{`${e.label}, ${shortDate(e.date)}`}</KeepWhole>{" "}
+                    {/* The date stays on one line: in a narrow step "Jul 6, 2026" broke after "Jul". */}
+                    <KeepWhole>{`${e.label},`}</KeepWhole>{" "}<span className="whitespace-nowrap">{shortDate(e.date)}</span>{" "}
                   </li>
                 ))}
               </ul>

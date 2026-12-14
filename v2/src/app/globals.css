@@ -1007,6 +1007,13 @@ html:has(.chapter-ground) {
 .fc-val.num { font-variant-numeric: tabular-nums; }
 .fc-val.dim { color: var(--muted-foreground); font-weight: 400; }
 .fc-val-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+/* On a phone each field is one row, its label on the left and its value on the right: label over value, one field a
+   row, put six fields (three of them dashes) a screen tall on the case's overview. */
+@media (max-width: 639px) {
+  .field-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px; border-right: none; }
+  .field-cell .fc-label { margin-bottom: 0; flex-shrink: 0; max-width: 50%; }
+  .field-cell .fc-val { min-width: 0; text-align: right; }
+}
 
 /* Figures grid */
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; }
@@ -1069,7 +1076,7 @@ html:has(.chapter-ground) {
 .next-up-stat { padding: 16px 20px; text-align: right; min-width: 150px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; }
 .next-up-stat .big { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .next-up-stat .label { font-size: 0.875rem; color: var(--muted-foreground); margin-top: 4px; }
-.next-up-stat .date { font-size: 0.875rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.next-up-stat .date { font-size: 0.875rem; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 639px) {
   .next-up { flex-direction: column; }
   .next-up-stat { flex-direction: row; align-items: baseline; gap: 10px; padding-top: 0; text-align: left; }
@@ -1095,8 +1102,11 @@ html:has(.chapter-ground) {
 .detail-subhead { padding: 12px 20px 6px; font-weight: 600; font-size: 0.875rem; color: var(--foreground); }
 
 /* Recruitment grid */
-.recruit-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
-@media (min-width: 768px) { .recruit-grid { grid-template-columns: 1fr 1fr; } }
+/* Tracks that start at 0 and items that may shrink: at 1fr the notice calendar and the methods' dates widened the
+   column past a phone's screen, and every step card ran off its right edge. */
+.recruit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.recruit-grid > * { min-width: 0; }
+@media (min-width: 768px) { .recruit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Recruitment range bar */
 .recruit-range-bar { display: flex; align-items: center; gap: 0; }
@@ -1326,6 +1336,12 @@ html:has(.chapter-ground) {
 .recruit-title { font-family: var(--font-heading); font-weight: 700; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recruit-detail{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recruit-date{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; color: var(--muted-foreground); }
+/* On a phone a method's dates go under its name (past the 28px mark and its 12px gap): beside it, "Jul 10 to Aug 10"
+   cut "Employer's Website" to "Employ...". */
+@media (max-width: 639px) {
+  .recruit-row { flex-wrap: wrap; }
+  .recruit-row .recruit-date { flex-basis: 100%; padding-left: 40px; margin-top: -8px; }
+}
 .recruit-sub-entries { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
 .recruit-sub-entry{ display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); }
 .recruit-sub-date { font-weight: 600; white-space: nowrap; }

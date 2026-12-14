@@ -44,6 +44,9 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // The form opens on "Add someone": on every case it stood open under the overview, an empty box and a lime button
+  // a case manager only needs now and then.
+  const [adding, setAdding] = useState(false);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,6 +60,7 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
       const r = await invite({ caseId, email });
       if (r.ok) {
         setEmail("");
+        setAdding(false);
         toast.success("Invitation sent. Their reminders start once they confirm.");
       } else {
         setError(r.message);
@@ -103,14 +107,20 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground">
           Send this case&apos;s deadline reminders to one more person, like a paralegal or the employer&apos;s HR
-          contact. They get the reminders your email switches in Settings send you, for this case only. Each email
-          names the employer, the job title and the deadlines.
+          contact.
+          {recipient === null && !adding
+            ? null
+            : " They get the reminders your email switches in Settings send you, for this case only. Each email names the employer, the job title and the deadlines."}
         </p>{" "}
         {closed ? (
           <p className="text-base text-muted-foreground">This case is closed, so it has no reminders to send.</p>
         ) : null}{" "}
 
-        {recipient === undefined ? null : recipient === null ? (
+        {recipient === undefined ? null : recipient === null && !adding ? (
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setAdding(true)}>
+            <EnvelopeSimpleIcon aria-hidden="true" className="h-4 w-4" /> Add someone
+          </Button>
+        ) : recipient === null ? (
           <form onSubmit={(e) => void send(e)} noValidate className="space-y-3">
             <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
               <Label htmlFor={`${id}-email`} className="text-base font-bold">
@@ -132,6 +142,8 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : `${id}-help`}
                 className="min-h-11"
+                // Opened by the reader's own press of "Add someone": the box they came for takes the focus.
+                autoFocus
               />
             </div>{" "}
             {error ? (
@@ -143,9 +155,23 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
                 We email them once to confirm. Nothing else is sent until they do.
               </p>
             )}{" "}
-            <Button type="submit" className="min-h-11" disabled={sending} aria-busy={sending}>
-              <EnvelopeSimpleIcon aria-hidden="true" className="h-4 w-4" /> Send invitation
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" className="min-h-11" disabled={sending} aria-busy={sending}>
+                <EnvelopeSimpleIcon aria-hidden="true" className="h-4 w-4" /> Send invitation
+              </Button>{" "}
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11"
+                disabled={sending}
+                onClick={() => {
+                  setAdding(false);
+                  setError(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
           </form>
         ) : (
           <div className="space-y-3">

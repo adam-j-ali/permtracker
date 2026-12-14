@@ -322,6 +322,30 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
       ? "When DOL could decide"
       : "DOL’s record";
 
+  // No number to watch and nothing to estimate: the card holds only the suggestion of DOL's record, so it's drawn only
+  // when there is one. It stood as a heading over nothing whenever the search found no match.
+  if (!watched && !est && !pwd && suggest) {
+    return (
+      <CaseNumberSuggestion
+        caseId={caseData._id}
+        employerName={suggest.employerName}
+        filingDate={suggest.filingDate}
+        program={suggest.program}
+        frame={(suggestion) => (
+          <section aria-label="DOL decision estimate" className="detail-card">
+            <div className="detail-card-head ch-eta">
+              <h2 className="flex items-start gap-1.5">
+                <HourglassMediumIcon className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {title}
+              </h2>
+            </div>{" "}
+            <div className="px-5 py-4">{suggestion}</div>
+          </section>
+        )}
+      />
+    );
+  }
+
   return (
     <section aria-label="DOL decision estimate" className="detail-card">
       <div className={cn("detail-card-head", pwd ? "ch-pwd" : "ch-eta")}>

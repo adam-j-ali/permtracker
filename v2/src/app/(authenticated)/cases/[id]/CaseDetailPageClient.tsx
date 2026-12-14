@@ -702,12 +702,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           )}
           {caseData.liveStatus ? <LiveStatusChip status={caseData.liveStatus} /> : null}
           {isProfessionalOccupation ? (
-            <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
+            // A fact about the job, not where the case is now: an outline, never the lime the stage beside it wears.
+            <Badge variant="outline" className="font-normal" title="Professional occupation: the extra recruitment steps apply">
               Professional
             </Badge>
           ) : null}
           {isSample ? (
-            <Badge className="border-dashed font-normal" title="Sample case. Delete it anytime">
+            <Badge variant="outline" className="border-dashed font-normal" title="Sample case. Delete it anytime">
               Sample
             </Badge>
           ) : null}

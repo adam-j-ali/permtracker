@@ -19,8 +19,8 @@ interface ResponseEntryGridProps {
   /** Subtitle label: "DOL Audit" or "USCIS" */
   subtitle: string;
   entries: ResponseEntry[];
-  /** Icon shown in empty state */
-  emptyIcon: ReactNode;
+  /** Kept for the callers that pass one; an empty state draws no icon (`.detail-empty-state svg` is hidden). */
+  emptyIcon?: ReactNode;
   /** Description shown when no entries exist */
   emptyDescription: string;
 }
@@ -36,7 +36,6 @@ export function ResponseEntryGrid({
   form,
   subtitle,
   entries,
-  emptyIcon,
   emptyDescription,
 }: ResponseEntryGridProps) {
   const named = form ? `${form} ${type}` : type;
@@ -78,10 +77,9 @@ export function ResponseEntryGrid({
           </div>
         ) : (
           <div className="detail-card-body">
+            {/* No icon box: an empty state draws no icon (globals.css hides it), and its empty 32px box stood above
+                the words as a gap. */}
             <div className="detail-empty-state">
-              <div className="h-8 w-8 mx-auto mb-3 text-muted-foreground opacity-50 flex items-center justify-center">
-                {emptyIcon}
-              </div>
               <div className="detail-empty-state-title">{keepWhole(`No ${named} entries`)}</div>{" "}
               <div className="detail-empty-state-desc">{keepWhole(emptyDescription)}</div>
             </div>

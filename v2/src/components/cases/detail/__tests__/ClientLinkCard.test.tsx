@@ -86,13 +86,18 @@ describe("sharing a case with a client", () => {
   it("says the client accepts from an account on the address typed", () => {
     state.rows = [];
     render(<ClientLinkCard caseId={caseId} />);
+    // Folded until wanted: the form opens on its button.
+    expect(screen.queryByLabelText("Your client's email address")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Invite your client" }));
     expect(screen.getByText(/accept from a PERM Tracker account on this address/)).toBeTruthy();
+    expect(screen.getByLabelText("Your client's email address")).toHaveFocus();
   });
 
   it("sends an invitation and shows the server's reason when it can't", async () => {
     state.rows = [];
     state.invite.mockResolvedValueOnce({ ok: false, message: "That email address doesn't look right." });
     render(<ClientLinkCard caseId={caseId} />);
+    fireEvent.click(screen.getByRole("button", { name: "Invite your client" }));
     fireEvent.change(screen.getByLabelText("Your client's email address"), { target: { value: "nope" } });
     fireEvent.click(screen.getByRole("button", { name: /send invitation/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That email address doesn't look right.");

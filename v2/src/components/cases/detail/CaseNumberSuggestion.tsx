@@ -10,7 +10,7 @@
  * @module
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAction, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -44,11 +44,14 @@ export function CaseNumberSuggestion({
   employerName,
   filingDate,
   program,
+  frame = (suggestion) => suggestion,
 }: {
   caseId: Id<"cases">;
   employerName: string;
   filingDate: string;
   program: "perm" | "pwd";
+  /** What holds the suggestion when there is one: a card with nothing else in it draws only around a suggestion. */
+  frame?: (suggestion: ReactNode) => ReactNode;
 }) {
   const suggest = useAction(api.appCaseMatch.suggestDolCase);
   const updateCase = useMutation(api.cases.update);
@@ -103,7 +106,7 @@ export function CaseNumberSuggestion({
 
   const one = result.likely ? result.candidates.find((c) => c.caseNumber === result.likely) ?? null : null;
 
-  return (
+  return frame(
     <div className="border border-dashed border-input p-3 text-sm">
       {one ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -145,6 +148,6 @@ export function CaseNumberSuggestion({
           </button>
         </div>
       )}
-    </div>
+    </div>,
   );
 }

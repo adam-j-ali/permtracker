@@ -308,9 +308,13 @@ export function RecruitmentResultsCard({
                 {keepWhole(config.label)}
               </span>
             </div>
-            <p className={cn("text-sm font-medium ml-7", config.text)}>
-              {status.message}
-            </p>
+            {/* Ready says itself in the label, and its days in the line under the window: its message
+                ("Ready to file. 19 days remaining") only said both again. */}
+            {status.status === "ready" ? null : (
+              <p className={cn("text-sm font-medium ml-7", config.text)}>
+                {status.message}
+              </p>
+            )}
             {status.filingWindowOpens && status.filingWindowCloses && (
               <div className={cn("mt-2 ml-7 space-y-0.5", config.text)}>
                 <p className="text-sm">

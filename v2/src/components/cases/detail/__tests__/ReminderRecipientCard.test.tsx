@@ -75,15 +75,29 @@ describe("a case's reminders for someone else", () => {
     render(<ReminderRecipientCard caseId={caseId} />);
     expect(screen.getByRole("heading", { name: "Reminders for someone else" })).toBeInTheDocument();
     expect(screen.getByText(/like a paralegal or the employer's HR contact/)).toBeInTheDocument();
+    // Folded until wanted: the form and its detail open on "Add someone".
+    expect(screen.queryByLabelText("Their email address")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add someone" }));
     expect(screen.getByText(/names the employer, the job title and the deadlines/)).toBeInTheDocument();
     expect(screen.getByText("We email them once to confirm. Nothing else is sent until they do.")).toBeInTheDocument();
     expect(screen.getByLabelText("Their email address")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Their email address")).toHaveFocus();
+  });
+
+  it("folds the form again on Cancel", () => {
+    state.recipient = null;
+    render(<ReminderRecipientCard caseId={caseId} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add someone" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Their email address")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add someone" })).toBeInTheDocument();
   });
 
   it("sends the invitation for this case with the typed address", async () => {
     state.recipient = null;
     state.invite.mockResolvedValue({ ok: true });
     render(<ReminderRecipientCard caseId={caseId} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add someone" }));
     fireEvent.change(screen.getByLabelText("Their email address"), { target: { value: "para@firm.example" } });
     fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
     await waitFor(() => expect(state.invite).toHaveBeenCalledWith({ caseId, email: "para@firm.example" }));
@@ -94,6 +108,7 @@ describe("a case's reminders for someone else", () => {
     state.recipient = null;
     state.invite.mockResolvedValue({ ok: false, message: "That's your own address. Your reminders already come to you." });
     render(<ReminderRecipientCard caseId={caseId} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add someone" }));
     const field = screen.getByLabelText("Their email address");
     fireEvent.change(field, { target: { value: "me@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
@@ -106,6 +121,7 @@ describe("a case's reminders for someone else", () => {
   it("asks for an address before sending anything", async () => {
     state.recipient = null;
     render(<ReminderRecipientCard caseId={caseId} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add someone" }));
     fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Type their email address first.");
     expect(state.invite).not.toHaveBeenCalled();

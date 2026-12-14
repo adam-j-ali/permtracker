@@ -110,6 +110,9 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
   const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState<Id<"clientCaseLinks"> | null>(null);
   const [confirming, setConfirming] = useState<ClientLinkRow | null>(null);
+  // The case manager's form opens on its button: open on every case's overview, it was an empty box and a second
+  // lime button under the reminders' own. A person sharing their own case sees it open, as before.
+  const [inviting, setInviting] = useState(own);
   // Read once per visit: whether a waiting invitation ran out only needs the day.
   const [now] = useState(() => Date.now());
 
@@ -129,6 +132,7 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
         setError(r.message);
       } else {
         setEmail("");
+        if (!own) setInviting(false);
         if (r.sent) toast.success("Invitation sent. The case shows in their account once they accept.");
         else toast.error("We saved the invitation but couldn't send the email. Use Send again.");
       }
@@ -247,6 +251,10 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
             This case is shared with {LIVE_LINKS_PER_CASE} people, the most a case holds. End a link to invite someone
             else.
           </p>
+        ) : !inviting ? (
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setInviting(true)}>
+            <UserPlusIcon aria-hidden="true" className="h-4 w-4" /> {rows.length > 0 ? "Invite someone else" : "Invite your client"}
+          </Button>
         ) : (
           <form onSubmit={(e) => void send(e)} noValidate className="space-y-3">
             <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
@@ -269,6 +277,8 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : `${id}-help`}
                 className="min-h-11"
+                // Opened by the reader's own press of the invite button: the box they came for takes the focus.
+                autoFocus={!own}
               />
             </div>{" "}
             {error ? (
@@ -281,9 +291,28 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
                 works for {INVITE_DAYS} days.
               </p>
             )}{" "}
-            <Button type="submit" className="min-h-11" disabled={sending} aria-busy={sending}>
-              <UserPlusIcon aria-hidden="true" className="h-4 w-4" /> Send invitation
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" className="min-h-11" disabled={sending} aria-busy={sending}>
+                <UserPlusIcon aria-hidden="true" className="h-4 w-4" /> Send invitation
+              </Button>
+              {own ? null : (
+                <>
+                  {" "}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="min-h-11"
+                    disabled={sending}
+                    onClick={() => {
+                      setInviting(false);
+                      setError(null);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </>
+              )}
+            </div>
           </form>
         )}
       </div>

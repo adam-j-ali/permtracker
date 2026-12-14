@@ -170,10 +170,11 @@ export function OverviewTab({
       {/* The whole road, wage request (or I-140, or I-130) to the card: across on a wide screen, down on a phone. It
           replaced the side timeline, which stopped at the I-140's approval (Wave 1 item 7). */}
       <section aria-labelledby="road-title" className="object p-4 sm:p-6">
+        {/* This page is the case manager's (or the sample case's): the road is the case's, never "your" road. */}
         <h2 id="road-title" className="font-heading text-xl font-bold">
-          Your road to the green card
+          The road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices))} extra={roadExtra} className="mt-5" />
+        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices))} extra={roadExtra} className="mt-5" client />
       </section>
 
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">

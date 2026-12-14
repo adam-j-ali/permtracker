@@ -311,7 +311,9 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 {hasNOF ? (
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                     <div className="recruit-posting-info" style={{ marginBottom: 10, textAlign: "center" }}>
-                      10 consecutive business days, {fmtISOShort(caseData.noticeOfFilingStartDate)} to {fmtISODate(caseData.noticeOfFilingEndDate)}
+                      10 consecutive business days,{" "}
+                      <span className="whitespace-nowrap">{fmtISOShort(caseData.noticeOfFilingStartDate)}</span> to{" "}
+                      <span className="whitespace-nowrap">{fmtISODate(caseData.noticeOfFilingEndDate)}</span>
                     </div>
                     {caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate && (
                       <NOFMiniCalendar start={caseData.noticeOfFilingStartDate} end={caseData.noticeOfFilingEndDate} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { fmtISOShort, type WindowStatus } from "./case-detail-utils";
+import { fmtISODate, fmtISOShort, type WindowStatus } from "./case-detail-utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 interface WindowCardProps {
@@ -16,6 +16,9 @@ interface WindowCardProps {
  * Displays a progress bar showing how far through a date window we are.
  */
 export function WindowCard({ ws, title, stageColor, startDate, endDate }: WindowCardProps) {
+  // A window that crosses into another year names both years: "Jun 10" to "Jun 30" read as twenty days beside a
+  // count of 198.
+  const day = startDate && endDate && startDate.slice(0, 4) !== endDate.slice(0, 4) ? fmtISODate : fmtISOShort;
   return (
     <div>
       <div className="win-card">
@@ -40,7 +43,7 @@ export function WindowCard({ ws, title, stageColor, startDate, endDate }: Window
             </div>
           )}
           <div className="win-progress">
-            <span className="win-date">{fmtISOShort(startDate)}</span>
+            <span className="win-date">{day(startDate)}</span>
             <div className="win-bar">
               <div
                 className="win-bar-fill"
@@ -51,7 +54,7 @@ export function WindowCard({ ws, title, stageColor, startDate, endDate }: Window
                 }}
               />
             </div>
-            <span className="win-date">{fmtISOShort(endDate)}</span>
+            <span className="win-date">{day(endDate)}</span>
           </div>
         </div>
       </div>
