@@ -42,10 +42,10 @@
  },
  {
   "name": "processing-times",
-  "url": "https://permtracker.app/perm-processing-times",
+  "url": "https://permtracker.app/perm-queue#wait",
   "wait": "main",
   "width": 1280,
-  "height": 820,
+  "height": 980,
   "settle": 1500
  },
  {
@@ -139,19 +139,19 @@
  },
  {
   "name": "priority-date",
-  "url": "https://permtracker.app/tools/i485-queue-position",
-  "wait": "main",
+  "url": "https://permtracker.app/tools/i485-queue-position#bulletin",
+  "wait": "#bulletin figure",
   "width": 1280,
   "height": 820,
   "settle": 1500,
-  "clip": "main figure"
+  "clip": "#bulletin figure"
  },
  {
   "name": "tools-overview",
-  "url": "https://permtracker.app/tools",
+  "url": "https://permtracker.app/today",
   "wait": "main",
   "width": 1280,
-  "height": 820,
+  "height": 1350,
   "settle": 1500
  },
  {
@@ -197,6 +197,7 @@
   "url": "https://permtracker.app/uscis-case-status?receipt=EAC3512345678",
   "clip": "section[aria-labelledby=\"decoded-heading\"]",
   "wait": "main",
+  "load": "load",
   "width": 1280,
   "height": 820,
   "settle": 1500

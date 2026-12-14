@@ -2,7 +2,7 @@
 title: "What DOL actually publishes about PERM"
 description: "The Department of Labor puts out PERM data in three places: quarterly files, a case status system and a processing times page. What each one leaves out."
 date: "2026-09-03"
-updated: "2026-12-14"
+updated: "2026-11-03"
 author: "PERM Tracker team"
 image: "/images/content/heroes/blog/what-dol-publishes-about-perm.webp"
 imageAlt: "The corner of the Frances Perkins Building, the Department of Labor's headquarters, with its sign"
@@ -30,27 +30,27 @@ DOL publishes three sources: quarterly disclosure files of decided cases, a case
 
 ## What's in the quarterly disclosure files
 
-Four times a year DOL publishes a spreadsheet of every PERM case it has finished. When this was last revised, on November 3, 2026, the newest was `PERM_Disclosure_Data_FY2026_Q3.xlsx`, covering decisions through 30 June 2026. DOL has published a newer one since, and [the note on DOL's newest file](/blog/dol-perm-file-fy2026-q4) reads it. One row per case, and the row is generous: employer name, job title, worksite state, the occupation code DOL assigned, the filing date, the decision date, the outcome, the law firm that filed it, and the wage the employer committed to pay.
+Four times a year DOL publishes a spreadsheet of every PERM case it has finished. The current one is `PERM_Disclosure_Data_FY2026_Q3.xlsx`, covering decisions through 30 June 2026. One row per case, and the row is generous: employer name, job title, worksite state, the occupation code DOL assigned, the filing date, the decision date, the outcome, the law firm that filed it, and the wage the employer committed to pay.
 
 Almost every population-level figure you'll see anywhere comes from these files. That includes approval rates by employer, median wages by occupation and how long cases filed in a given month actually took. [The wage pages](/perm-wages), [the employer records](/perm-employers) and [the denial rates](/perm-denial-risk) all read them.
 
 The files leave out the present entirely. A case only enters a disclosure file once it's finished, so every row has a decision date and there are no pending rows at all. You can't count the backlog from them, and you can't find a case in them until DOL has already decided it.
 
-DOL publishes prevailing wage determinations the same way. About 634,600 decided determinations were on record here on September 3, 2026, going back to received dates in 2021. Each has the wage DOL set, the occupation, the worksite state and how long the determination stays valid.
+DOL publishes prevailing wage determinations the same way. About 634,600 decided determinations are on record here, going back to received dates in 2021. Each has the wage DOL set, the occupation, the worksite state and how long the determination stays valid.
 
 <ScreenshotFigure
   src="/images/content/shots/tools-overview.webp"
-  alt="The data hub: the month DOL is deciding, its average and the wage requests still pending, above a case lookup"
-  caption="The figures across the top are DOL's own live ones. The pages built on its quarterly files hold only decided cases. That's why none of them, on their own, can say anything about a case still waiting."
+  alt="Where every step stands today, on December 14, 2026: a box for a case or receipt number, then four steps with live figures. DOL's middle wage request decision on December 11 was filed September 3, 2026, its middle PERM decision on December 13 was filed April 24, 2026, USCIS's typical I-140 takes 3.9 months, and EB-2 for the rest of the world is current for dates before April 1, 2025"
+  caption="The first two figures under the box come from DOL's live case statuses, read every day. The pages built on its quarterly files hold only decided cases. That's why none of them, on their own, can say anything about a case still waiting."
   step={1}
-  aspectRatio={1600 / 1025}
+  aspectRatio={1600 / 1688}
 />
 
 ## What's in the case status system
 
 DOL runs a case status search on its FLAG site. Give it a case number and it returns the current status, the employer, the job title and the filing date. It answers for pending cases, which is the one thing the disclosure files can't do.
 
-It also covers more than PERM. The same system holds prevailing wage requests (`P-100-`), H-1B labor condition applications (`I-200-` and `I-203-`) and H-2A, H-2B and CW-1 applications, alongside PERM numbers in the current `G-100-` form and the older `A-` form. [The lookup here](/perm-case-status) takes all of them in one box and works out the program from the prefix. No account is needed for it, or for any data page on this site.
+It also covers more than PERM. The same system holds prevailing wage requests (`P-100-`) and H-1B labor condition applications (`I-200-` and `I-203-`), alongside PERM numbers in the current `G-100-` form and the older `A-` form. [The lookup here](/perm-case-status) takes all of them in one box and works out the program from the prefix. No account is needed for it, or for any data page on this site.
 
 <Callout type="important" title="A myth worth clearing up">
 You'll read in a lot of places that DOL only exposes decided prevailing wage records, so a pending request can't be tracked. That isn't right. DOL's case status system answers for pending requests too, and for pending LCAs.
@@ -68,7 +68,7 @@ It leaves out everything except status. There's no wage, occupation, worksite or
   step={2}
 />
 
-On September 3, 2026 this site held about 414,000 PERM case statuses, 20,000 live wage requests and 49,000 LCAs. Each is refreshed daily against DOL. If a number isn't already held, the site asks DOL for it at that moment and records the answer. Every program is also searchable by employer, job title and filing month in [Search every case](/case-search). It opens on one program at a time at [/pwd-cases](/pwd-cases), [/lca-cases](/lca-cases) and [/perm-cases](/perm-cases).
+There are about 414,000 PERM case statuses held here, plus 20,000 live wage requests and 49,000 LCAs, refreshed daily against DOL. If a number isn't already held, the site asks DOL for it at that moment and records the answer. Wage requests and LCAs are also searchable by employer, job title and filing month at [/pwd-cases](/pwd-cases) and [/lca-cases](/lca-cases), and PERM cases at [/perm-cases](/perm-cases).
 
 ## What's on the processing times page
 
@@ -78,11 +78,11 @@ Those last two are one stage, split. DOL runs two prevailing wage queues, one fo
 
 <ScreenshotFigure
   src="/images/content/figures/blog/what-dol-publishes-about-perm-movement.webp"
-  alt="Every DOL reading of its analyst review position since August 20, 2026, drawn as steps from September to December 2025"
+  alt="All 23 DOL readings of its analyst review position, August 1, 2025 to October 21, 2026, drawn as steps climbing from April 2024 filings to January 2026"
   caption="DOL replaces the figure each time it publishes. Kept reading by reading, the steps show when the queue actually moved."
-  credit="Screenshot of permtracker.app, October 15, 2026"
-  creditHref="/perm-queue#wait"
-  aspectRatio={1600 / 956}
+  credit="Screenshot of permtracker.app, December 14, 2026"
+  creditHref="/perm-queue#movement"
+  aspectRatio={1600 / 913}
   step={3}
 />
 
@@ -106,7 +106,7 @@ None of it gives a decision date, DOL's reasons, your odds, or anything after DO
 - DOL publishes outcomes without its reasoning. A denial shows up as a denial. There's no field explaining what went wrong and no way to work it out from the file.
 - DOL reports both wage queue positions but doesn't tag which queue a request is in.
 - Your odds aren't one number. We publish the measured denial and audit rates. We keep them out of a single score on purpose, because the factors aren't independent and one number would hide which one is doing the work.
-- DOL's record ends at its decision. The I-140 and I-485 stages are USCIS data, which this site reads on [USCIS processing times](/uscis-processing-times) and [USCIS case status](/uscis-case-status). Priority dates are the State Department's, on the [visa bulletin](/visa-bulletin).
+- The record ends at DOL's decision. The I-140 and I-485 stages are USCIS data, and priority dates are the State Department's.
 - Some very recent filings can be missing. DOL indexes cases on its own schedule, so a filing from the last few days can be pending and still absent.
 
 ## Related
