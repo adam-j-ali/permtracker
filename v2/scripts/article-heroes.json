@@ -1931,6 +1931,15 @@
     "credit": "Screenshot of permtracker.app, December 13, 2026",
     "alt": "The What changes section of the post on DOL's final wage rule: a table of the four prevailing wage levels from February 9, 2027, Level I moving from the 17th to the 34th percentile, Level II from the 34th to the 52nd, Level III from the 50th to the 70th and Level IV from the 67th to the 88th."
   },
+  "changelog/every-program-at-a-glance-and-the-money-checks": {
+    "capture": {
+      "url": "/perm-by-the-numbers",
+      "scroll": "text:Every program at a glance",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 14, 2026",
+    "alt": "Every program at a glance on PERM by the numbers: a tile for each program with its newest figure and a bar on one shared scale"
+  },
   "changelog/is-my-employer-suspended-and-a-privacy-mask": {
     "capture": {
       "url": "/perm-employers/under-review",
