@@ -1,5 +1,6 @@
 "use client";
 
+import { needsStepFigures } from "@/lib/caseRoadView";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useQuery } from "convex/react";
 
@@ -78,7 +79,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   const { data } = useReceiptFigures(null, key);
   // USCIS's posted times, fetched only when there's an I-485 or a work permit to time (the case page's own figures).
   const forms = [...held.map((r) => r.form), ...followed.map((f) => data?.figures[f.receipt]?.form)];
-  const timed = !!cases?.some((c) => !c.isSample && (c.i485FilingDate || c.i485ReceiptDate)) || forms.some((f) => f === "I-485" || f === "I-765");
+  const timed = !!cases?.some((c) => !c.isSample && needsStepFigures(c as unknown as Record<string, unknown>)) || forms.some((f) => f === "I-485" || f === "I-765");
   // The road's field office, so a pending I-485 is dated by its own office's reports when they hold enough people.
   const ownCases = (cases ?? []).filter((c) => !c.isSample);
   const office = mainCaseOf(ownCases as never)?.i485FieldOffice ?? null;

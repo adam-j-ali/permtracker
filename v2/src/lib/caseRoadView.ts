@@ -61,6 +61,20 @@ export function tpsStepPending(c: Record<string, unknown>): boolean {
   return states.tpsWorkPermit === "now" || states.tpsDecision === "now" || states.tpsBiometrics === "now";
 }
 
+/**
+ * Whether a case has a step the step figures date (/api/step-estimates): an I-140 or an I-485 filed and not decided, or
+ * a TPS road's pending step. The one rule for when a page fetches them, so a step the estimate can date never goes
+ * without its figures.
+ */
+export function needsStepFigures(c: Record<string, unknown>): boolean {
+  const pending = (filed: unknown[], decided: unknown[]) => filed.some(Boolean) && !decided.some(Boolean);
+  return (
+    pending([c.i140FilingDate, c.i140ReceiptDate], [c.i140ApprovalDate, c.i140DenialDate]) ||
+    pending([c.i485FilingDate, c.i485ReceiptDate], [c.i485ApprovalDate, c.i485DenialDate]) ||
+    tpsStepPending(c)
+  );
+}
+
 /** The estimate's shape the road reads (src/lib/caseStepEstimate.ts's result, narrowed to what it shows). */
 export type RoadEstimate =
   | { step: "perm"; perm: { estimate: { kind: string; estimatedDate?: string; earliestDate?: string | null; latestDate?: string | null } | null } }
