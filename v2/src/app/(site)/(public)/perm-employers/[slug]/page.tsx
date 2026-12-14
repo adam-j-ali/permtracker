@@ -55,7 +55,7 @@ import { employerHistoryCases, employerYears, historyMakeup, workerFacets } from
 import { lcaYears } from "@/lib/db/lcaYears";
 import { getDisclosureSummary, getFreshness, liveOnlyLastChanged } from "@/lib/db/publicData";
 import { getDateSources } from "@/lib/db/dateSources";
-import { employerOwnDate, pageDate } from "@/lib/pageDates";
+import { employerOwnDate, newer, pageDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { LiveQueueBand } from "@/components/entities/LiveQueueBand";
 import { EmployerWait } from "@/components/entities/EmployerWait";
@@ -1046,7 +1046,12 @@ export default async function EmployerPage({
     h1b: { href: "#programs", text: "Its H-1B record" },
   };
 
-  const updated = pageDate("/perm-employers/[slug]", await getDateSources());
+  // The page's date is its newest figure's. Its cases waiting with DOL come from the daily sweep, so while it has any,
+  // the sweep's day counts too (employerOwnDate, as the LCA-only and live-only pages date theirs); with none, the
+  // published record's day as before. It printed the record's day under counts the sweep had refreshed since.
+  const dateSources = await getDateSources();
+  const recordDay = pageDate("/perm-employers/[slug]", dateSources);
+  const updated = pending && pending.pending > 0 ? newer(employerOwnDate(null, dateSources), recordDay) : recordDay;
   return (
     <>
     <SiteBreadcrumbs date={updated} />
