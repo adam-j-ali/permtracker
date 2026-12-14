@@ -102,6 +102,18 @@ export async function deleteCaseCalendarFeeds(ctx: MutationCtx, caseIds: readonl
   return n;
 }
 
+/** Delete the estimates the given cases were shown (convex/estimateRecords.ts), scored or not, when a case is deleted. */
+export async function deleteCaseEstimateRecords(ctx: MutationCtx, caseIds: readonly Id<"cases">[]): Promise<number> {
+  let n = 0;
+  for (const caseId of caseIds) {
+    for await (const r of ctx.db.query("estimateRecords").withIndex("by_case_step_week", (q) => q.eq("caseId", caseId))) {
+      await ctx.db.delete("estimateRecords", r._id);
+      n += 1;
+    }
+  }
+  return n;
+}
+
 /**
  * Take the given cases out of every household (convex/households.ts): a case linked to a deleted main applicant's case
  * stands alone again, as the Privacy Policy's Case Data list says. The linked case itself keeps everything else.

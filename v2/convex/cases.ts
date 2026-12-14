@@ -53,6 +53,7 @@ import { recordError } from "./lib/errorRecording";
 import {
   deleteCaseApplicants,
   deleteCaseCalendarFeeds,
+  deleteCaseEstimateRecords,
   deleteCaseClientLinks,
   deleteCaseReminderRecipients,
   deleteCaseShares,
@@ -1563,6 +1564,13 @@ async function clearCaseReferences(
     await deleteCaseCalendarFeeds(ctx, caseIds);
   } catch (err) {
     await failed("calendar addresses", "cleanupCalendarFeeds", err);
+  }
+
+  // And the estimates they were shown, kept to score them (convex/estimateRecords.ts).
+  try {
+    await deleteCaseEstimateRecords(ctx, caseIds);
+  } catch (err) {
+    await failed("estimate records", "cleanupEstimateRecords", err);
   }
 
   // And the links that shared them with clients: each leaves its client's account (convex/clientCaseLinks.ts).
