@@ -1,7 +1,9 @@
 /**
- * /uscis-receipt-blocks/IOE09366/numbers: every receipt number the sample checked in one block, in number order, each
- * with the last status the sample saw and its days, a short page at a time (?page=, ?per=). Kept out of search engines,
- * as the Privacy Policy's "Our sample of USCIS cases" says; the block's own page carries its figures and stays found.
+ * /uscis-receipt-blocks/IOE09366/numbers: every receipt number the sample checked in one block, each with the last
+ * status the sample saw and its days, a short page at a time. A status group and a form narrow it and any column
+ * orders it, all read by the database over the whole block (src/lib/blockNumbers.ts), all in the address
+ * (?group=, ?form=, ?sort=, ?dir=, ?page=, ?per=, ?at=). Kept out of search engines, as the Privacy Policy's "Our
+ * sample of USCIS cases" says; the block's own page carries its figures and stays found.
  */
 
 import type { Metadata } from "next";
@@ -9,22 +11,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { choiceVariants } from "@/components/ui/choice";
+import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
-import { getBlockCases, getSampleMeta } from "@/lib/db/uscisSample";
+import { blockNumbersFacets, blockNumbersHref, readBlockNumbersAsk, type BlockNumbersAsk, type BlockNumberSort } from "@/lib/blockNumbers";
+import { getBlockCaseCounts, getBlockCases, getSampleMeta } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { clampPage } from "@/lib/pageItems";
 import { withSocialCard } from "@/lib/socialCard";
-import { BLOCK_NUMBERS_PER, groupCounts, isBlock, receiptBlock, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { BLOCK_NUMBERS_PER, groupCounts, isBlock, receiptBlock, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
-// Rendered per request: its pager reads ?page= and ?per=. Declaring static params as well failed every request with
-// DYNAMIC_SERVER_USAGE in production (query-pages-render-per-request.test.ts). Kept out of search engines, so a fresh
-// render each visit costs little.
+// Rendered per request: it reads its filters, order and page from the address. Declaring static params as well failed
+// every request with DYNAMIC_SERVER_USAGE in production (query-pages-render-per-request.test.ts). Kept out of search
+// engines, so a fresh render each visit costs little.
 
 type Params = { block: string };
-type Search = { page?: string; per?: string; at?: string };
+type Search = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { block } = await params;
@@ -43,20 +49,32 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   );
 }
 
+const int = (n: number) => n.toLocaleString("en-US");
+
+/** A filter's choice: a link to the list with it picked, from the first page. */
+function Choice({ href, picked, children }: { href: string; picked: boolean; children: React.ReactNode }) {
+  return (
+    <Link href={href} scroll={false} aria-current={picked ? "true" : undefined} className={choiceVariants({ on: picked })}>
+      {children}
+    </Link>
+  );
+}
+
 export default async function BlockNumbersPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
   const { block } = await params;
   if (!isBlock(block)) notFound();
-  const q = await searchParams;
-  const per = BLOCK_NUMBERS_PER.find((n) => String(n) === q.per) ?? BLOCK_NUMBERS_PER[0];
-  const asked = Number(q.page ?? "1");
-  const [meta, first] = await Promise.all([getSampleMeta(), getBlockCases(block, 1, per)]);
-  const pageCount = Math.max(1, Math.ceil(first.total / per));
-  const page = clampPage(asked, pageCount);
-  const { total, rows } = page === 1 ? first : await getBlockCases(block, page, per);
-  const href = (p: number, n: number) =>
-    `/uscis-receipt-blocks/${block}/numbers${p > 1 || n !== BLOCK_NUMBERS_PER[0] ? `?${new URLSearchParams({ ...(p > 1 ? { page: String(p) } : {}), ...(n !== BLOCK_NUMBERS_PER[0] ? { per: String(n) } : {}) })}` : ""}`;
-  const mark = q.at && receiptBlock(q.at) === block ? q.at : undefined;
-  const counts = groupCounts(rows);
+  const ask = readBlockNumbersAsk(await searchParams);
+  const [meta, counts, asked] = await Promise.all([getSampleMeta(), getBlockCaseCounts(block), getBlockCases(block, ask)]);
+  const facets = blockNumbersFacets(counts, ask);
+  const pageCount = Math.max(1, Math.ceil(facets.total / ask.per));
+  const page = clampPage(ask.page, pageCount);
+  const rows = page === ask.page ? asked : await getBlockCases(block, { ...ask, page });
+  const href = (change: Partial<BlockNumbersAsk>) => blockNumbersHref(block, ask, change);
+  const mark = ask.at && receiptBlock(ask.at) === block ? ask.at : undefined;
+  const narrowed = Boolean(ask.group || ask.form);
+  // The picked choice stays on offer even when the other filter leaves it nothing, so it can be seen and cleared.
+  const groups = ask.group && !facets.groups.some((g) => g.grp === ask.group) ? [...facets.groups, { grp: ask.group, n: 0 }] : facets.groups;
+  const forms = ask.form && !facets.forms.some((f) => f.form === ask.form) ? [...facets.forms, { form: ask.form, n: 0 }] : facets.forms;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -80,7 +98,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
           page has today&apos;s status.
         </p>
       </header>{" "}
-      {total === 0 ? (
+      {facets.all === 0 ? (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
             {meta
@@ -95,29 +113,104 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
       ) : (
         <section className="mt-8" aria-labelledby="numbers-title">
           <h2 id="numbers-title" className="font-heading text-2xl font-bold">
-            {total.toLocaleString("en-US")} numbers checked
+            {`${int(facets.all)} numbers checked`}
           </h2>{" "}
-          <p className="mt-2 text-base">
-            On this page:{" "}
-            {counts.map((c, i) => (
-              <span key={c.grp}>
-                {i ? ", " : ""}
-                {c.n.toLocaleString("en-US")} {(SAMPLE_GROUP_WORD[c.grp] ?? c.grp).toLowerCase()}
-              </span>
-            ))}
-            .
-          </p>{" "}
-          <SampleCaseTable rows={rows} label={`Receipt numbers checked in block ${block}, page ${page}`} mark={mark} />{" "}
-          <ServerPager
-            page={page}
-            pageCount={pageCount}
-            total={total}
-            per={per}
-            perOptions={BLOCK_NUMBERS_PER}
-            href={href}
-            noun="numbers"
-            label={`Pages of the numbers in block ${block}`}
-          />
+          <div className="mt-4 space-y-4">
+            <nav aria-label="Status">
+              <h3 className="text-base font-semibold">Last status we saw</h3>{" "}
+              <ul className="mt-2 flex flex-wrap gap-2">
+                <li>
+                  {" "}
+                  <Choice href={href({ group: null })} picked={!ask.group}>
+                    Any status <span className="font-mono tabular-nums">{int(groups.reduce((n, g) => n + g.n, 0))}</span>
+                  </Choice>
+                </li>
+                {groups.map((g) => (
+                  <li key={g.grp}>
+                    {" "}
+                    <Choice href={href({ group: g.grp })} picked={ask.group === g.grp}>
+                      <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[g.grp] ?? "flat"]}`} />
+                      {SAMPLE_GROUP_WORD[g.grp] ?? g.grp} <span className="font-mono tabular-nums">{int(g.n)}</span>
+                    </Choice>
+                  </li>
+                ))}
+              </ul>
+            </nav>{" "}
+            {forms.length > 1 || ask.form ? (
+              <nav aria-label="Form">
+                <h3 className="text-base font-semibold">Form</h3>{" "}
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  <li>
+                    {" "}
+                    <Choice href={href({ form: null })} picked={!ask.form}>
+                      Every form
+                    </Choice>
+                  </li>
+                  {forms.map((f) => (
+                    <li key={f.form}>
+                      {" "}
+                      <Choice href={href({ form: f.form })} picked={ask.form === f.form}>
+                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{int(f.n)}</span>
+                      </Choice>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+          </div>{" "}
+          {facets.total === 0 ? (
+            <p className="mt-6 text-base">
+              No number in this block matches these choices.{" "}
+              <Link href={href({ group: null, form: null })} className="link">
+                Show every number in the block
+              </Link>
+              .
+            </p>
+          ) : (
+            <>
+              {narrowed ? (
+                <p className="mt-6 text-base">
+                  {`${int(facets.total)} of ${int(facets.all)} numbers match these choices.`}{" "}
+                  <Link href={href({ group: null, form: null })} className="link">
+                    Clear the filters
+                  </Link>
+                </p>
+              ) : null}{" "}
+              {ask.group ? null : (
+                <p className="mt-4 text-base">
+                  On this page:{" "}
+                  {groupCounts(rows).map((c, i) => (
+                    <span key={c.grp}>
+                      {i ? ", " : ""}
+                      {c.n.toLocaleString("en-US")} {(SAMPLE_GROUP_WORD[c.grp] ?? c.grp).toLowerCase()}
+                    </span>
+                  ))}
+                  .
+                </p>
+              )}{" "}
+              <SampleCaseTable
+                rows={rows}
+                label={`Receipt numbers checked in block ${block}, page ${page}`}
+                mark={mark}
+                sort={{
+                  by: ask.sort,
+                  desc: ask.desc,
+                  href: (key, desc) => href({ sort: key as BlockNumberSort, desc }),
+                  label: `Order of the numbers in block ${block}`,
+                }}
+              />{" "}
+              <ServerPager
+                page={page}
+                pageCount={pageCount}
+                total={facets.total}
+                per={ask.per}
+                perOptions={BLOCK_NUMBERS_PER}
+                href={(p, n) => href({ page: p, per: n })}
+                noun="numbers"
+                label={`Pages of the numbers in block ${block}`}
+              />
+            </>
+          )}
         </section>
       )}{" "}
       <DataProvenance datasets={["uscis-sample"]} className="mt-10" />

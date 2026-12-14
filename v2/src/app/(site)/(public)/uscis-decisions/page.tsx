@@ -2,8 +2,9 @@
  * /uscis-decisions: every case our USCIS sample saw decided on a day (approved, denied, an evidence request sent,
  * withdrawn, closed), by form, service center and the days its receipt block's cases were received, a short page at a
  * time. The answer to "which USCIS cases were approved today?", from the numbers the sample reads on USCIS's own Case
- * Status page. Filters and pages are links in the address (?day=, ?group=, ?form=, ?center=, ?month=, ?page=), so the
- * page works with no script and its first rows are in the HTML.
+ * Status page. Filters, the order and pages are links in the address (?day=, ?group=, ?form=, ?center=, ?month=,
+ * ?sort=, ?dir=, ?page=), so the page works with no script and its first rows are in the HTML. Every filter and order
+ * runs over the whole day's decisions on the server, before the page is cut (src/lib/uscisDecisions.ts).
  *
  * A receipt number shows as its block and four stars (src/lib/uscisDecisions.ts): the block's page has the rest. A
  * filtered address is kept out of search engines; the plain page stays found.
@@ -26,6 +27,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import {
+  DECISION_GROUPS,
   DECISIONS_PATH,
   DECISIONS_PER,
   decisionsFormFields,
@@ -35,6 +37,7 @@ import {
   quietDays,
   quietDaysSentence,
   readDecisionsAsk,
+  type DecisionSort,
   type DecisionsAsk,
 } from "@/lib/uscisDecisions";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
@@ -81,6 +84,9 @@ const TILES = [
   { group: "rfe", word: "Evidence requests" },
 ] as const;
 
+/** The rest of the decision groups, each a choice under the tiles. */
+const OTHER_GROUPS = DECISION_GROUPS.filter((g) => !TILES.some((t) => t.group === g));
+
 const CHOICE = "inline-flex min-h-11 items-center gap-2 border-2 px-3 text-base font-semibold";
 
 function Choice({ href, picked, children }: { href: string; picked: boolean; children: React.ReactNode }) {
@@ -109,6 +115,8 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const quiet = quietDaysSentence(quietDays(days, today));
   const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
   const forms = Object.entries(got.counts.form).slice(0, 10);
+  // Every form with a decision under the other filters, A to Z, for a form past the ten busiest (the chips).
+  const allForms = Object.keys(got.counts.form).sort((a, b) => a.localeCompare(b, "en-US", { numeric: true }));
   const centers = Object.entries(got.counts.center);
   const months = Object.entries(got.counts.month).slice(0, 6);
   // Every month with a decision, for a receipt older than the six busiest (the chips): "filed near my date".
@@ -177,11 +185,24 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 );
               })}
             </ul>{" "}
-            <p className="mt-3 text-base">
-              <Choice href={href({ group: "all" })} picked={ask.group === "all"}>
-                {`Every decision (${int(got.counts.all)})`}
-              </Choice>
-            </p>{" "}
+            {/* Every decision group in the site's status code: the three tiles, then the rarer outcomes the day had. */}
+            <ul className="mt-3 flex flex-wrap gap-2">
+              <li>
+                {" "}
+                <Choice href={href({ group: "all" })} picked={ask.group === "all"}>
+                  {`Every decision (${int(got.counts.all)})`}
+                </Choice>
+              </li>
+              {OTHER_GROUPS.filter((g) => (got.counts.group[g] ?? 0) > 0 || ask.group === g).map((g) => (
+                <li key={g}>
+                  {" "}
+                  <Choice href={href({ group: g })} picked={ask.group === g}>
+                    <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[g] ?? "flat"]}`} />
+                    {`${SAMPLE_GROUP_WORD[g] ?? g} (${int(got.counts.group[g] ?? 0)})`}
+                  </Choice>
+                </li>
+              ))}
+            </ul>{" "}
             {/* The day picker lists only days with a decision: a weekend or a holiday between them is said, never
                 skipped. Under the day's totals, so the answer keeps its place on a phone's first screen. */}
             {quiet ? <p className="mt-3 text-base text-soft">{quiet}</p> : null}
@@ -207,7 +228,29 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                     </Choice>
                   </li>
                 ))}
-              </ul>
+              </ul>{" "}
+              {/* The chips show the ten busiest forms; every other form the day decided is one pick away. */}
+              {allForms.length > forms.length ? (
+                <form action={DECISIONS_PATH} method="get" className="mt-3 flex flex-wrap items-end gap-2">
+                  {decisionsFormFields(ask, days, "form").map(([k, v]) => (
+                    <input key={k} type="hidden" name={k} value={v} />
+                  ))}
+                  <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
+                    All forms{" "}
+                    <select name="form" defaultValue={ask.form ?? ""} className="min-h-11 border-2 border-border bg-card px-3 text-base font-normal">
+                      <option value="">Every form</option>
+                      {allForms.map((f) => (
+                        <option key={f} value={f}>
+                          {`${f} (${int(got.counts.form[f] ?? 0)})`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>{" "}
+                  <button type="submit" className={`${CHOICE} border-foreground bg-primary text-primary-foreground`}>
+                    Show that form
+                  </button>
+                </form>
+              ) : null}
             </div>{" "}
             <div>
               <h3 className="text-base font-semibold">Where it was filed</h3>{" "}
@@ -284,7 +327,16 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               <p className="mt-3 text-base text-muted-foreground">Nothing matches these choices that day. Pick another form, center or day.</p>
             ) : (
               <>
-                <DecisionTable rows={got.rows} label={`Cases ${groupWord} on ${dayName(ask.day)}, page ${got.page}`} />{" "}
+                <DecisionTable
+                  rows={got.rows}
+                  label={`Cases ${groupWord} on ${dayName(ask.day)}, page ${got.page}`}
+                  sort={{
+                    by: ask.sort,
+                    desc: ask.desc,
+                    href: (key, desc) => href({ sort: key as DecisionSort, desc }),
+                    label: "Order of the day's decisions",
+                  }}
+                />{" "}
                 <ServerPager
                   page={got.page}
                   pageCount={got.pages}

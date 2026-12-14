@@ -12,6 +12,8 @@ import { MONTH_NAMES, weekdayName } from "@convex/lib/months";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { dayFromNumber, dayNumber, daysBetween } from "@convex/lib/time";
+import { compareNullsLast } from "@/lib/tableSort";
+import { SAMPLE_GROUP_WORD, sampleFormParam } from "@/lib/uscisSample";
 
 /** The moves that are a decision, or a step toward one the reader acts on: an evidence request. */
 export const DECISION_GROUPS = ["approved", "denied", "rfe", "withdrawn", "closed", "revoked", "rejected"] as const;
@@ -50,6 +52,17 @@ export interface ShownDecision {
   receivedTo: string | null;
 }
 
+/** The list's columns, each an order over every case the filters keep: the header's words, and which read newest first. */
+export const DECISION_COLUMNS = [
+  { key: "receipt", label: "Receipt number" },
+  { key: "form", label: "Form" },
+  { key: "decision", label: "Decision" },
+  { key: "received", label: "Received", descFirst: true },
+] as const;
+export type DecisionSort = (typeof DECISION_COLUMNS)[number]["key"];
+
+const descFirst = (sort: DecisionSort) => DECISION_COLUMNS.some((c) => c.key === sort && "descFirst" in c);
+
 /** What the address asks for, read and checked. */
 export interface DecisionsAsk {
   day: string;
@@ -57,6 +70,9 @@ export interface DecisionsAsk {
   form: string | null;
   center: string | null;
   month: string | null;
+  /** The column the list is ordered by (receipt number by default, so a block's cases sit together), and its direction. */
+  sort: DecisionSort;
+  desc: boolean;
   page: number;
   per: number;
 }
@@ -74,15 +90,18 @@ export function readDecisionsAsk(q: Readonly<Record<string, string | string[] | 
   const day = days.includes(one(q.day)) ? one(q.day) : days[0] ?? "";
   const g = one(q.group).toLowerCase();
   const group = g === "all" || (DECISION_GROUPS as readonly string[]).includes(g) ? (g as DecisionGroup | "all") : "approved";
-  const f = one(q.form).toUpperCase();
-  const form = /^(?:I|N|G)-\d{2,4}[A-Z]?$/.test(f) ? f : null;
+  const form = sampleFormParam(one(q.form));
   const c = one(q.center).toUpperCase();
   const center = /^[A-Z]{3}$/.test(c) ? c : null;
   const m = one(q.month);
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : null;
+  const s = one(q.sort);
+  const sort: DecisionSort = DECISION_COLUMNS.find((col) => col.key === s)?.key ?? "receipt";
+  const dir = one(q.dir);
+  const desc = dir === "desc" ? true : dir === "asc" ? false : descFirst(sort);
   const per = DECISIONS_PER.find((n) => String(n) === one(q.per)) ?? DECISIONS_PER[0];
   const p = Number.parseInt(one(q.page), 10);
-  return { day, group, form, center, month, page: Number.isFinite(p) && p > 0 ? p : 1, per };
+  return { day, group, form, center, month, sort, desc, page: Number.isFinite(p) && p > 0 ? p : 1, per };
 }
 
 const spanOf = (spans: Spans, block: string | null): [string, string] | null => {
@@ -113,12 +132,39 @@ const tally = (rows: readonly DecisionRow[], key: (r: DecisionRow) => string | n
   return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 };
 
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const GROUP_ORDER = Object.keys(SAMPLE_GROUP_WORD);
+
+/**
+ * Every row the filters keep, in the order the address asks: by the column, a row missing it (no form, a paper number
+ * with no received days) last either way, and ties in receipt order, so a page always holds the same rows.
+ */
+function ordered(picked: readonly DecisionRow[], ask: Pick<DecisionsAsk, "sort" | "desc">, spans: Spans): DecisionRow[] {
+  const dir = ask.desc ? -1 : 1;
+  const key = (r: DecisionRow): (string | number | null)[] => {
+    if (ask.sort === "form") return [r.form];
+    if (ask.sort === "decision") return [GROUP_ORDER.includes(r.grp) ? GROUP_ORDER.indexOf(r.grp) : GROUP_ORDER.length, r.status];
+    if (ask.sort === "received") return spanOf(spans, receiptBlock(r.receipt)) ?? [null];
+    return [];
+  };
+  const keyed = picked.map((r) => ({ r, k: key(r) }));
+  keyed.sort((a, b) => {
+    for (let i = 0; i < a.k.length; i++) {
+      const c = compareNullsLast(a.k[i] ?? null, b.k[i] ?? null, dir);
+      if (c) return c;
+    }
+    return ask.sort === "receipt" ? dir * byText(a.r.receipt, b.r.receipt) : byText(a.r.receipt, b.r.receipt);
+  });
+  return keyed.map((x) => x.r);
+}
+
 /**
  * The day's rows the address picks, a page of them as shown, and each filter's choices counted with the other filters
- * applied (so a choice's count is what picking it lists). Rows in receipt order, so a block's cases sit together.
+ * applied (so a choice's count is what picking it lists). Every kept row is ordered before the page is cut, so an
+ * order covers the whole day's list, never the page on screen.
  */
 export function pickDecisions(rows: readonly DecisionRow[], ask: DecisionsAsk, spans: Spans) {
-  const picked = rows.filter((r) => keeps(r, ask, spans)).sort((a, b) => (a.receipt < b.receipt ? -1 : a.receipt > b.receipt ? 1 : 0));
+  const picked = ordered(rows.filter((r) => keeps(r, ask, spans)), ask, spans);
   const pages = Math.max(1, Math.ceil(picked.length / ask.per));
   const page = Math.min(ask.page, pages);
   const shown: ShownDecision[] = picked.slice((page - 1) * ask.per, page * ask.per).map((r) => {
@@ -153,6 +199,8 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
   if (next.form) p.set("form", next.form);
   if (next.center) p.set("center", next.center);
   if (next.month) p.set("month", next.month);
+  if (next.sort !== "receipt") p.set("sort", next.sort);
+  if (next.desc !== descFirst(next.sort)) p.set("dir", next.desc ? "desc" : "asc");
   if (next.per !== DECISIONS_PER[0]) p.set("per", String(next.per));
   if (next.page > 1) p.set("page", String(next.page));
   const s = p.toString();
@@ -160,12 +208,12 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
 }
 
 /**
- * The choices other than the month as hidden fields, for the form that picks any receipt month (the chips show the six
- * busiest): read from the address decisionsHref writes, so the form and the links never disagree. Page 1, as any new
- * filter.
+ * The choices other than `field` as hidden fields, for the form that picks any receipt month or any form (the chips
+ * show the busiest): read from the address decisionsHref writes, so the form and the links never disagree. Page 1, as
+ * any new filter.
  */
-export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[]): [string, string][] {
-  const query = decisionsHref(ask, { month: null }, days).split("?")[1] ?? "";
+export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[], field: "month" | "form" = "month"): [string, string][] {
+  const query = decisionsHref(ask, { [field]: null }, days).split("?")[1] ?? "";
   return [...new URLSearchParams(query)];
 }
 

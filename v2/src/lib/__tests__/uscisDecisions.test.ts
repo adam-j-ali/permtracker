@@ -39,11 +39,17 @@ describe("maskReceipt", () => {
 
 describe("readDecisionsAsk", () => {
   it("reads the newest day by default, approved first, and refuses anything it doesn't know", () => {
-    expect(readDecisionsAsk({}, DAYS)).toEqual({ day: "2026-12-05", group: "approved", form: null, center: null, month: null, page: 1, per: DECISIONS_PER[0] });
+    const plain = { sort: "receipt", desc: false };
+    expect(readDecisionsAsk({}, DAYS)).toEqual({ day: "2026-12-05", group: "approved", form: null, center: null, month: null, ...plain, page: 1, per: DECISIONS_PER[0] });
     const got = readDecisionsAsk({ day: "2026-12-04", group: "denied", form: "I-131", center: "ioe", month: "2026-11", page: "2", per: "50" }, DAYS);
-    expect(got).toEqual({ day: "2026-12-04", group: "denied", form: "I-131", center: "IOE", month: "2026-11", page: 2, per: 50 });
-    const junk = readDecisionsAsk({ day: "2026-01-01", group: "nope", form: "<script>", center: "XYZ1", month: "11/2026", page: "-3", per: "9999" }, DAYS);
-    expect(junk).toEqual({ day: "2026-12-05", group: "approved", form: null, center: null, month: null, page: 1, per: DECISIONS_PER[0] });
+    expect(got).toEqual({ day: "2026-12-04", group: "denied", form: "I-131", center: "IOE", month: "2026-11", ...plain, page: 2, per: 50 });
+    const junk = readDecisionsAsk({ day: "2026-01-01", group: "nope", form: "<script>", center: "XYZ1", month: "11/2026", sort: "drop", page: "-3", per: "9999" }, DAYS);
+    expect(junk).toEqual({ day: "2026-12-05", group: "approved", form: null, center: null, month: null, ...plain, page: 1, per: DECISIONS_PER[0] });
+  });
+
+  it("takes any form name USCIS prints, so a chip drawn from the day's own forms is never refused", () => {
+    expect(readDecisionsAsk({ form: "i-129cw" }, DAYS).form).toBe("I-129CW");
+    expect(readDecisionsAsk({ form: "I-90" }, DAYS).form).toBe("I-90");
   });
 
   it("takes `all` for every decision", () => {
@@ -75,6 +81,25 @@ describe("pickDecisions", () => {
     expect(text).not.toMatch(/[A-Z]{3}\d{10}/);
   });
 
+  it("orders every kept row before the page is cut, a row missing the column last either way, and drops none", () => {
+    const every = (q: Record<string, string>) => {
+      const ask = readDecisionsAsk({ group: "all", per: "25", ...q }, DAYS);
+      return pickDecisions(ROWS, { ...ask, per: 2 }, SPANS);
+    };
+    for (const sort of ["receipt", "form", "decision", "received"]) {
+      for (const dir of ["asc", "desc"]) {
+        const first = every({ sort, dir });
+        const shown = Array.from({ length: first.pages }, (_, i) => every({ sort, dir, page: String(i + 1) }).rows.map((r) => r.shown));
+        expect(shown.flat().sort(), `${sort} ${dir}`).toEqual(ROWS.map((r) => `${r.receipt.slice(0, 9)}****`).sort());
+      }
+    }
+    // Received: the two online numbers' block was received after the paper block; LIN has no span and sorts last.
+    const newest = pickDecisions(ROWS, readDecisionsAsk({ group: "all", sort: "received", per: "25" }, DAYS), SPANS);
+    expect(newest.rows.map((r) => r.receivedFrom)).toEqual(["2026-11-03", "2026-11-03", "2026-11-03", "2026-10-30", "2026-10-30", null]);
+    const oldest = pickDecisions(ROWS, readDecisionsAsk({ group: "all", sort: "received", dir: "asc", per: "25" }, DAYS), SPANS);
+    expect(oldest.rows.at(-1)?.receivedFrom).toBeNull();
+  });
+
   it("clamps a page past the end to the last page", () => {
     const got = pickDecisions(ROWS, readDecisionsAsk({ page: "40" }, DAYS), SPANS);
     expect(got.page).toBe(1);
@@ -90,6 +115,10 @@ describe("decisionsHref", () => {
     expect(decisionsHref(base, { day: "2026-12-04" }, DAYS)).toBe("/uscis-decisions?day=2026-12-04");
     // A new filter starts at page 1.
     expect(decisionsHref({ ...base, page: 3 }, { center: "IOE" }, DAYS)).toBe("/uscis-decisions?center=IOE");
+    // An order names its direction only when it isn't the column's own first one.
+    expect(decisionsHref(base, { sort: "received", desc: true }, DAYS)).toBe("/uscis-decisions?sort=received");
+    expect(decisionsHref(base, { sort: "received", desc: false }, DAYS)).toBe("/uscis-decisions?sort=received&dir=asc");
+    expect(readDecisionsAsk({ sort: "received" }, DAYS)).toMatchObject({ sort: "received", desc: true });
   });
 });
 

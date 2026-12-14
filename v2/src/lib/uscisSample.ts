@@ -523,6 +523,22 @@ export function dayMoves(blocks: readonly (readonly [string, number | string, re
 /** The rows per page a block's list of numbers offers, the first being the default. */
 export const BLOCK_NUMBERS_PER = [25, 50, 100] as const;
 
+/** A sample group named in an address ("Approved" or "approved"), or null when the site's status code has no such group. */
+export function sampleGroupParam(raw: string | null | undefined): string | null {
+  const g = (raw ?? "").trim().toLowerCase();
+  return Object.hasOwn(SAMPLE_GROUP_WORD, g) ? g : null;
+}
+
+/**
+ * A USCIS form named in an address ("i-765" reads "I-765"), or null for anything that can't be a form name. Wide
+ * enough for every form name USCIS prints (I-90, I-821D, I-129CW): a filter link drawn from the sample's own forms must
+ * never be refused and quietly show every form instead.
+ */
+export function sampleFormParam(raw: string | null | undefined): string | null {
+  const f = (raw ?? "").trim().toUpperCase();
+  return /^[A-Z0-9][A-Z0-9-]{0,15}$/.test(f) ? f : null;
+}
+
 /** The block card's outcome groups, in the site's one status code. "other" gathers the rarer decisions. */
 export const BLOCK_MIX_GROUPS = [
   { key: "approved", label: "Approved", fill: "bg-chart-green", from: ["approved"] },

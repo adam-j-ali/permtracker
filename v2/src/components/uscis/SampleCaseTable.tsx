@@ -1,5 +1,7 @@
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { ServerSortChoices, ServerSortHead } from "@/components/ui/server-sort-head";
+import { BLOCK_NUMBER_COLUMNS } from "@/lib/blockNumbers";
 import type { SampleCaseRow } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
@@ -9,22 +11,36 @@ import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
  * Receipt numbers the sample checked, one row each: the number, its form, the last status the sample saw (the group in
  * words beside its colour, then USCIS's own words), the day the sample first saw that status and the day it last
  * checked. A row named in `mark` (the reader's own number) is drawn in ink. Server-rendered, a table that scrolls
- * sideways on a phone.
+ * sideways on a phone. With `sort`, every column's header is a link to the whole list in that order (a block's list,
+ * ordered by the database), and a phone gets the same orders as a row of choices above its cards.
  */
 export function SampleCaseTable({
   rows,
   label,
   mark,
   phoneRows,
+  sort,
 }: {
   rows: readonly SampleCaseRow[];
   label: string;
   mark?: string;
   /** The rows a phone shows as cards, when fewer than the table's (a short list); all of `rows` otherwise. */
   phoneRows?: readonly SampleCaseRow[];
+  /** The list's order now, and the address of the list in any column's order. */
+  sort?: { by: string; desc: boolean; href: (key: string, desc: boolean) => string; label: string };
 }) {
   return (
     <>
+      {sort ? (
+        <ServerSortChoices
+          columns={BLOCK_NUMBER_COLUMNS}
+          sort={sort.by}
+          desc={sort.desc}
+          href={sort.href}
+          label={sort.label}
+          className="mt-4 sm:hidden"
+        />
+      ) : null}{" "}
       {/* On a phone, a card a number: the table's five columns didn't fit and its status sat off screen (Nov 29 2026). */}
       <ul className="mt-4 space-y-2 sm:hidden" aria-label={label}>
         {(phoneRows ?? rows).map((r) => {
@@ -52,25 +68,25 @@ export function SampleCaseTable({
     <ScrollBox className="mt-4 hidden sm:block" label={label}>
       <table className="w-full min-w-[640px] border-collapse text-left text-base">
         <caption className="sr-only">{label}</caption>
-        <thead>
-          <tr className="border-b-2 border-border bg-tint">
-            <th scope="col" className="px-4 py-2 font-semibold">
-              Receipt number{" "}
-            </th>
-            <th scope="col" className="px-4 py-2 font-semibold">
-              Form{" "}
-            </th>
-            <th scope="col" className="px-4 py-2 font-semibold">
-              Last status we saw{" "}
-            </th>
-            <th scope="col" className="px-4 py-2 font-semibold">
-              We first saw it{" "}
-            </th>
-            <th scope="col" className="px-4 py-2 font-semibold">
-              We last checked it{" "}
-            </th>
-          </tr>
-        </thead>
+        {sort ? (
+          <ServerSortHead
+            columns={BLOCK_NUMBER_COLUMNS}
+            sort={sort.by}
+            desc={sort.desc}
+            href={sort.href}
+            rowClassName="border-b-2 border-border bg-tint"
+          />
+        ) : (
+          <thead>
+            <tr className="border-b-2 border-border bg-tint">
+              {BLOCK_NUMBER_COLUMNS.map((c) => (
+                <th key={c.key} scope="col" className="px-4 py-2 font-semibold">
+                  {c.label}{" "}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {rows.map((r) => {
             const tint = SAMPLE_GROUP_TINT[r.grp] ?? "flat";

@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { blockNumbersStatement, type BlockCount } from "@/lib/blockNumbers";
 import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
@@ -263,18 +264,24 @@ const caseRow = (r: Record<string, unknown>): SampleCaseRow => ({
   since_on: String(r.since_on),
 });
 
-/** One page of the numbers the sample checked in a block, in number order, and how many there are in all. */
-export async function getBlockCases(block: string, page: number, per: number): Promise<{ total: number; rows: SampleCaseRow[] }> {
-  if (!isBlock(block)) return { total: 0, rows: [] };
-  const [count, got] = await Promise.all([
-    one<{ n: number | string }>("SELECT COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?", [block, `${block}~`]),
-    rows<Record<string, unknown>>(
-      `SELECT receipt, form, grp, status, checked_on, since_on FROM uscis_sample_cases
-        WHERE receipt >= ? AND receipt < ? ORDER BY receipt LIMIT ? OFFSET ?`,
-      [block, `${block}~`, per, Math.max(0, page - 1) * per],
-    ),
-  ]);
-  return { total: Number(count?.n) || 0, rows: got.map(caseRow) };
+/**
+ * The numbers the sample checked in a block, counted by status group and form: the list's totals and each filter's
+ * choices, in one pass over the block's receipt range (the rows the page's own read walks).
+ */
+export async function getBlockCaseCounts(block: string): Promise<BlockCount[]> {
+  if (!isBlock(block)) return [];
+  const got = await rows<{ grp: string; form: string | null; n: number | string }>(
+    "SELECT grp, form, COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ? GROUP BY grp, form",
+    [block, `${block}~`],
+  );
+  return got.map((r) => ({ grp: String(r.grp), form: r.form === null || r.form === undefined ? null : String(r.form), n: Number(r.n) || 0 }));
+}
+
+/** One page of the numbers the sample checked in a block, filtered and ordered over the whole block (blockNumbersStatement). */
+export async function getBlockCases(block: string, ask: Parameters<typeof blockNumbersStatement>[1]): Promise<SampleCaseRow[]> {
+  if (!isBlock(block)) return [];
+  const { sql, args } = blockNumbersStatement(block, ask);
+  return (await rows<Record<string, unknown>>(sql, args)).map(caseRow);
 }
 
 /** A number in its block: its place in the block's list, and of the lower numbers of its own form, how many were checked and how many are still open. */
