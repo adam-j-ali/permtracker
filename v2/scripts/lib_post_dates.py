@@ -400,11 +400,20 @@ def _subject_form(t: str) -> str | None:
     return None
 
 
-def _named_step(label: re.Match, t: str, kind: str):
-    """The step a label that names its own step gives. An evidence request answered with no form named, in a post that
-    never names the I-140 (a family package's "RFE response received"), can't be told to be the I-140's: nothing."""
-    if label.lastgroup == "i140_rfe_answered" and not I140_NAMED.search(label.group(0)) and not I140_NAMED.search(t):
-        return None
+def _named_step(label: re.Match, before: str, t: str, kind: str):
+    """The step a label that names its own step gives (`before`: the post's text up to the label). An evidence request
+    answered with no form in its label is the I-140's only when the form named right before it is the I-140, or, with
+    none there, the post names the I-140 and not the I-485 (a family package's or an I-485's "RFE response received"
+    is neither the I-140's nor a receipt): otherwise nothing."""
+    if label.lastgroup == "i140_rfe_answered" and not I140_NAMED.search(label.group(0)):
+        form = _form_before(before)
+        if form is not None:
+            if re.sub(r"[^0-9]", "", form.group(1)) != "140":
+                return None
+        else:
+            nums = {re.sub(r"[^0-9]", "", f.group(1)) for f in FORM_TOKEN.finditer(t)}
+            if "140" not in nums or "485" in nums:
+                return None
     return _targets(label.lastgroup, kind) or None
 
 
@@ -429,9 +438,9 @@ def _label_before(t: str, matches: list, i: int, kind: str):
     if not labels or not BETWEEN.match(window[labels[-1].end():]):
         return None
     label = labels[-1].lastgroup
-    if label not in BARE:
-        return _named_step(labels[-1], t, kind)
     label_at = m.start() - len(window) + labels[-1].start()
+    if label not in BARE:
+        return _named_step(labels[-1], t[:label_at], t, kind)
     sentence = t[max(t.rfind(". ", 0, label_at), t.rfind("! ", 0, label_at), t.rfind("? ", 0, label_at)) + 1:label_at]
     form = _form_before(t[:label_at])
     if form and form.group(1).lower() != "perm" and _both_forms(sentence):
@@ -467,7 +476,7 @@ def _label_after(t: str, matches: list, i: int, kind: str):
         return None
     label = labels[0].lastgroup
     if label not in BARE:
-        return _named_step(labels[0], t, kind)
+        return _named_step(labels[0], seg[:labels[0].start()], t, kind)
     if _both_forms(seg):
         return None
     forms = list(FORM_TOKEN.finditer(seg))

@@ -331,6 +331,11 @@ def main() -> int:
           f"'RFE response received' is the evidence answered, never a receipt nor an I-140 step in a post without one: {r}")
     r = read("I-140 RFE issued 02/03/2026, RFE response received 03/01/2026", "mixed", p6)
     check(r is not None and r.get("i140_rfe_answered") == "2026-03-01", f"an I-140's own RFE answer still reads: {r}")
+    r = read("I-140 approved 01/05/2026. I-485 filed 02/01/2026, I-485 RFE response received 05/01/2026", "mixed", p6)
+    check(r is not None and "i140_rfe_answered" not in r and r.get("i140_decided") == "2026-01-05",
+          f"an RFE answer the I-485 is named beside is never the I-140's: {r}")
+    r = read("I-140 approved 01/05/2026\nI-485 filed 02/01/2026\n05/01/2026 RFE response received", "mixed", p6)
+    check(r is not None and "i140_rfe_answered" not in r, f"nor in a post naming both, with no form beside it: {r}")
     check(read("I-485 approved 12/09/2025\nI-485 filed 09/11/2026\nBiometrics 10/08/2026\nEAD 10/09/2026", "mixed", dec10) is None,
           "a timeline not written in order is never put in order")
 
