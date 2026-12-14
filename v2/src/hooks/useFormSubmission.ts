@@ -109,7 +109,7 @@ export function useFormSubmission({
 
         // Build informative toast message with field labels
         const labeledErrors = result.errors.map((e) => {
-          const label = getFieldLabel(e.field);
+          const label = getFieldLabel(e.field, currentFormData);
           return `${label}: ${e.message}`;
         });
         const errorMessages = labeledErrors.slice(0, 3);

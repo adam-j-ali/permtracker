@@ -561,7 +561,7 @@ describe("extractRfeDeadlines", () => {
 
     const milestones = extractRfeDeadlines(entries);
 
-    expect(milestones[0].label).toBe("Wage Level Evidence");
+    expect(milestones[0].label).toBe("Wage Level Evidence (I-140 RFE)");
   });
 
   it("should handle multiple RFEs with numbering", () => {

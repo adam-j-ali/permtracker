@@ -819,3 +819,27 @@ describe('the work permit card and the travel document, as the form checks them'
     expect(result.errors.map((e) => e.field)).not.toContain('apExpirationDate');
   });
 });
+
+describe("a request for evidence's problem, on its own form's entry (rfeForms.ts)", () => {
+  const filed = { caseStatus: 'i485', progressStatus: 'filed', i140FilingDate: '2024-01-02', i485FilingDate: '2024-08-01' } as const;
+  const v01 = (rfeEntries: CaseFormData['rfeEntries']) =>
+    validateCaseForm(createValidCaseFormData({ ...filed, rfeEntries })).errors.filter((e) => e.ruleId === 'V-RFE-01').map((e) => e.field);
+
+  it("puts the I-485's on the I-485's entry, never the I-140's", () => {
+    expect(
+      v01([
+        { id: 'a', receivedDate: '2024-03-01', responseDueDate: '2024-05-27', createdAt: 1 },
+        { id: 'b', receivedDate: '2024-07-01', responseDueDate: '2024-09-25', createdAt: 2, form: 'I-485' },
+      ]),
+    ).toEqual(['rfeEntries.1.receivedDate']);
+  });
+
+  it("puts the I-140's on the I-140's entry, never the I-485's", () => {
+    expect(
+      v01([
+        { id: 'b', receivedDate: '2024-09-02', responseDueDate: '2024-11-28', createdAt: 1, form: 'I-485' },
+        { id: 'a', receivedDate: '2023-12-01', responseDueDate: '2024-02-25', createdAt: 2 },
+      ]),
+    ).toEqual(['rfeEntries.1.receivedDate']);
+  });
+});

@@ -2,6 +2,7 @@
 
 import { WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { fmtISODate } from "./case-detail-utils";
 
 interface ResponseEntry {
@@ -13,6 +14,8 @@ interface ResponseEntry {
 interface ResponseEntryGridProps {
   /** "RFI" or "RFE" */
   type: "RFI" | "RFE";
+  /** The form the requests are on ("I-140", "I-485"), named in the heading and on each entry */
+  form?: string;
   /** Subtitle label: "DOL Audit" or "USCIS" */
   subtitle: string;
   entries: ResponseEntry[];
@@ -23,19 +26,21 @@ interface ResponseEntryGridProps {
 }
 
 /**
- * Shared RFI/RFE entry grid used by ETA9089Tab and I140Tab.
- * The two sections are structurally identical, differing only in labels and icons.
+ * Shared RFI/RFE entry grid used by ETA9089Tab, I140Tab and GreenCardTab.
+ * The sections are structurally identical, differing only in labels and icons; an RFE grid names its form.
  */
 const alertTriangleIcon = <WarningIcon className="h-3.5 w-3.5" weight="bold" aria-hidden="true" />;
 
 export function ResponseEntryGrid({
   type,
+  form,
   subtitle,
   entries,
   emptyIcon,
   emptyDescription,
 }: ResponseEntryGridProps) {
-  const fullLabel = type === "RFI" ? "RFI (Request for Information)" : "RFE (Request for Evidence)";
+  const named = form ? `${form} ${type}` : type;
+  const fullLabel = type === "RFI" ? `${named} (Request for Information)` : `${named} (Request for Evidence)`;
 
   return (
     <div>
@@ -43,7 +48,7 @@ export function ResponseEntryGrid({
         <div className="detail-card-head ch-muted">
           <h2 className="flex items-center gap-1.5">
             {alertTriangleIcon}
-            {fullLabel}
+            {keepWhole(fullLabel)}
           </h2>{" "}
           <span className="head-badge border-2 px-2 py-0.5 bg-muted border-border">
             {subtitle}
@@ -53,7 +58,7 @@ export function ResponseEntryGrid({
           <div className="detail-card-body space-y-4">
             {entries.map((entry, i) => (
               <div key={i} className="bg-tint p-3 border-2 border-border">
-                <div className="mb-1 text-sm font-semibold">{type} {i + 1}</div>
+                <div className="mb-1 text-sm font-semibold">{keepWhole(`${named} ${i + 1}`)}</div>
                 <div className="field-grid">
                   <div className="field-cell">
                     <div className="fc-label">Received</div>
@@ -77,8 +82,8 @@ export function ResponseEntryGrid({
               <div className="h-8 w-8 mx-auto mb-3 text-muted-foreground opacity-50 flex items-center justify-center">
                 {emptyIcon}
               </div>
-              <div className="detail-empty-state-title">No {type} entries</div>
-              <div className="detail-empty-state-desc">{emptyDescription}</div>
+              <div className="detail-empty-state-title">{keepWhole(`No ${named} entries`)}</div>{" "}
+              <div className="detail-empty-state-desc">{keepWhole(emptyDescription)}</div>
             </div>
           </div>
         )}

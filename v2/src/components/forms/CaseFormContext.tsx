@@ -17,7 +17,8 @@
  * Architecture:
  * - CaseFormProvider wraps the form and provides RHF context
  * - useCaseFormContext gives child components access to form methods
- * - useRequestEntryArray manages RFI/RFE entries with automatic error cleanup
+ * - RequestArraysProvider holds the RFI and RFE arrays once; useRequestEntryArray manages a list of them with
+ *   automatic error cleanup
  */
 
 "use client";
@@ -39,6 +40,7 @@ import {
   type RFEEntry,
 } from "@/lib/forms/case-form-schema";
 import { newEntryId } from "@convex/lib/ids";
+import { rfeFormOf, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { DEFAULT_FORM_DATA, initializeFormData } from "./case-form.helpers";
 
 // ============================================================================
@@ -240,7 +242,9 @@ export function CaseFormProvider({
 
   return (
     <CaseFormContext.Provider value={contextValue}>
-      <FormProvider {...form}>{children}</FormProvider>
+      <FormProvider {...form}>
+        <RequestArraysProvider>{children}</RequestArraysProvider>
+      </FormProvider>
     </CaseFormContext.Provider>
   );
 }
@@ -279,19 +283,79 @@ export function useCaseFormMethods(): UseFormReturn<CaseFormData> {
 /** The two kinds of agency request a case tracks: DOL's RFIs and USCIS's RFEs. */
 export type RequestKind = "rfi" | "rfe";
 
+/** One entry of a request list, with its place in the case's whole array, which is where it reads and writes. */
+export interface RequestListEntry {
+  /** useFieldArray's own key for the entry, stable across renders. */
+  key: string;
+  /** The entry's index in the case's whole `rfiEntries` or `rfeEntries`. */
+  index: number;
+  responseSubmittedDate?: string;
+  createdAt: number;
+}
+
+/** One request array, as the lists use it. */
+interface RequestArray {
+  fields: ReadonlyArray<(RFIEntry | RFEEntry) & { id: string }>;
+  append: (entry: RFIEntry | RFEEntry) => void;
+  remove: (index: number) => void;
+}
+
+const RequestArraysContext = createContext<Record<RequestKind, RequestArray> | null>(null);
+
+/**
+ * The case's RFI and RFE arrays, each held by one useFieldArray for the whole form. react-hook-form keeps a field
+ * array's rows in the instance that changed them and allows one instance per name, so the I-140's RFE list and the
+ * I-485's share this one: with an instance each, one list's rows go stale when the other adds or removes, and its
+ * edits land on the wrong index. CaseForm and CaseFormProvider both hold it, inside their FormProvider.
+ */
+export function RequestArraysProvider({ children }: { children: React.ReactNode }) {
+  const { control } = useCaseFormMethods();
+  const rfi = useFieldArray({ control, name: "rfiEntries" });
+  const rfe = useFieldArray({ control, name: "rfeEntries" });
+  const value: Record<RequestKind, RequestArray> = {
+    rfi: { fields: rfi.fields, append: (entry) => rfi.append(entry), remove: rfi.remove },
+    rfe: { fields: rfe.fields, append: (entry) => rfe.append(entry), remove: rfe.remove },
+  };
+  return <RequestArraysContext.Provider value={value}>{children}</RequestArraysContext.Provider>;
+}
+
+/** Whether the request arrays are here: a section drawn outside the case form (its own tests) has none. */
+export function useHasRequestArrays(): boolean {
+  return useContext(RequestArraysContext) !== null;
+}
+
+function useRequestArray(kind: RequestKind): RequestArray {
+  const arrays = useContext(RequestArraysContext);
+  if (!arrays) {
+    throw new Error("useRequestEntryArray must be used within RequestArraysProvider (CaseForm or CaseFormProvider)");
+  }
+  return arrays[kind];
+}
+
 /**
  * useRequestEntryArray - Manage a case's RFI or RFE entries
  *
  * Removing an entry through useFieldArray also clears that index's validation
  * errors and re-indexes the rest, so a deleted entry with errors can't keep
  * blocking the save button.
+ *
+ * An RFE list for one form (rfeForms.ts) holds that form's entries only: it lists them, adds an entry naming the form
+ * (the I-140's names none, as every entry did before entries named their form), and removes only its own. The other
+ * form's entries stay in the array as they are. Each entry keeps its index in the whole array, so an edit lands on it.
  */
-export function useRequestEntryArray(kind: RequestKind) {
-  const { control } = useCaseFormMethods();
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: `${kind}Entries` as const,
-  });
+export function useRequestEntryArray(kind: RequestKind, form?: RfeEntryForm) {
+  const { fields, append, remove } = useRequestArray(kind);
+  const onForm = kind === "rfe" && form ? form : null;
+
+  const entries = useMemo<RequestListEntry[]>(
+    () =>
+      fields.flatMap((field, index) =>
+        onForm && rfeFormOf(field as RFEEntry) !== onForm
+          ? []
+          : [{ key: field.id, index, responseSubmittedDate: field.responseSubmittedDate, createdAt: field.createdAt }],
+      ),
+    [fields, onForm]
+  );
 
   const addEntry = useCallback(
     (entry: Omit<RFIEntry | RFEEntry, "id" | "createdAt">) => {
@@ -299,19 +363,22 @@ export function useRequestEntryArray(kind: RequestKind) {
         ...entry,
         id: newEntryId(kind),
         createdAt: Date.now(),
+        ...(onForm && onForm !== "I-140" ? { form: onForm } : {}),
       });
     },
-    [append, kind]
+    [append, kind, onForm]
   );
 
   const removeEntry = useCallback(
     (index: number) => {
+      const field = fields[index];
+      if (!field || (onForm && rfeFormOf(field as RFEEntry) !== onForm)) return;
       remove(index);
     },
-    [remove]
+    [fields, onForm, remove]
   );
 
-  return { entries: fields, addEntry, removeEntry };
+  return { entries, total: fields.length, addEntry, removeEntry };
 }
 
 // ============================================================================

@@ -465,8 +465,10 @@ export function I140Section(props: I140SectionProps) {
             Request for Evidence (RFE)
           </h3>
 
+          {/* The petition's own requests; an I-485's sit in the green card section */}
           <RequestEntryList
             kind="rfe"
+            form="I-140"
             minReceivedDate={values.i140FilingDate ? formatDate(addDays(new Date(values.i140FilingDate + "T00:00:00"), 1), "yyyy-MM-dd") : undefined}
             receivedDisabled={
               !values.i140FilingDate

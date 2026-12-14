@@ -12,7 +12,7 @@
  */
 
 import Link from "next/link";
-import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, PencilSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, PencilSimpleIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
@@ -34,6 +34,7 @@ import {
   greenCardPathOf,
   isFamilyBased,
   needsLaborCertification,
+  rfeEntriesOn,
   type ChartKind,
   type GreenCardDateField,
   type GreenCardReceiptField,
@@ -42,6 +43,7 @@ import {
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
+import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { useBulletinLine } from "./useBulletinLine";
 import { StepEstimatesCard } from "./StepEstimatesCard";
@@ -296,6 +298,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const Icon = path === "consular" ? AirplaneTiltIcon : IdentificationCardIcon;
   const chargeability = chargeabilityOf(caseData);
   const family = isFamilyBased(caseData);
+  const i485Rfes = rfeEntriesOn(caseData.rfeEntries, "I-485");
 
   return (
     <div className="space-y-6">
@@ -378,6 +381,21 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
             </div>
           )}
       </div>
+
+      {/* The I-485's requests for evidence (rfeForms.ts), once one is recorded (the green card section of the case form
+          adds them); the petition's are on the I-140 tab. */}
+      {i485Rfes.length > 0 ? (
+        <Link href={buildEditSectionUrl(caseData._id, "greenCard")} className="detail-card-link" title="Edit in case form">
+          <ResponseEntryGrid
+            type="RFE"
+            form="I-485"
+            subtitle="USCIS"
+            entries={i485Rfes}
+            emptyIcon={<ShieldIcon className="h-8 w-8" />}
+            emptyDescription="Entries will appear here if USCIS issues a request during I-485 review."
+          />
+        </Link>
+      ) : null}
 
       {/* An immigration court case's court and hearings, on either path, once the case has one (HEARING_DATES_OPEN). */}
       <CourtHearingsCard caseData={caseData} />

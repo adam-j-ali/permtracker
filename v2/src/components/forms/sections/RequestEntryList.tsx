@@ -4,15 +4,14 @@ import { useMemo, useCallback } from "react";
 import { useWatch } from "react-hook-form";
 import { PlusIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { RequestEntry, REQUEST_KINDS } from "./RequestEntry";
-import { useRequestEntryArray, type RequestKind } from "@/components/forms/CaseFormContext";
-import type { CaseFormData, RFIEntry, RFEEntry } from "@/lib/forms/case-form-schema";
-import type { ISODateString } from "@/lib/perm";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { RequestEntry, requestCopy } from "./RequestEntry";
+import { useRequestEntryArray, type RequestKind, type RequestListEntry } from "@/components/forms/CaseFormContext";
+import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import { rfeFormOf, type ISODateString, type RfeEntryForm } from "@/lib/perm";
 
 /** The most entries of one kind a case holds; the add button says so when it stops. */
 const REQUEST_ENTRIES_MAX = 50;
-
-type Entry = RFIEntry | RFEEntry;
 
 // ============================================================================
 // TYPES
@@ -23,6 +22,11 @@ export interface RequestEntryListProps {
    * Which kind of request the list holds
    */
   kind: RequestKind;
+
+  /**
+   * For an RFE list, the form whose requests it holds (rfeForms.ts): it shows, adds and removes that form's only.
+   */
+  form?: RfeEntryForm;
 
   /**
    * Min date for received dates (the day after the filing the requests follow)
@@ -52,38 +56,38 @@ export interface RequestEntryListProps {
  * An entry without responseSubmittedDate blocks adding new entries,
  * regardless of whether other fields are filled.
  */
-function isActiveEntry(entry: Entry): boolean {
+function isActiveEntry(entry: RequestListEntry): boolean {
   return !entry.responseSubmittedDate;
 }
 
 /**
- * Compute the sorted order of entries (returns array of indices).
+ * Compute the sorted order of entries (returns their indices in the case's whole array).
  * Only changes when sorting-relevant data changes (count, completion, createdAt).
  */
-function computeSortOrder(entries: Entry[]): number[] {
-  return entries
-    .map((entry, index) => ({ entry, index }))
+function computeSortOrder(entries: RequestListEntry[]): number[] {
+  return [...entries]
     .sort((a, b) => {
-      const aActive = isActiveEntry(a.entry);
-      const bActive = isActiveEntry(b.entry);
+      const aActive = isActiveEntry(a);
+      const bActive = isActiveEntry(b);
 
       // Active entries first
       if (aActive && !bActive) return -1;
       if (!aActive && bActive) return 1;
 
       // Then by createdAt descending (newest first)
-      return b.entry.createdAt - a.entry.createdAt;
+      return b.createdAt - a.createdAt;
     })
-    .map((item) => item.index);
+    .map((entry) => entry.index);
 }
 
 /**
- * Generate a sort key based on entry count and completion states.
- * Only changes when entries are added/removed or completion status changes.
+ * Generate a sort key based on entry count, places and completion states.
+ * Only changes when entries are added/removed, move in the whole array (the other form's list removed one before
+ * them), or completion status changes.
  */
-function getSortKey(entries: Entry[]): string {
+function getSortKey(entries: RequestListEntry[]): string {
   const completionStates = entries
-    .map((e) => `${e.id}:${e.responseSubmittedDate ? "1" : "0"}`)
+    .map((e) => `${e.key}@${e.index}:${e.responseSubmittedDate ? "1" : "0"}`)
     .join(",");
   return `${entries.length}|${completionStates}`;
 }
@@ -96,11 +100,12 @@ function getSortKey(entries: Entry[]): string {
  * RequestEntryList Component
  *
  * Manages a case's RFI or RFE entries using react-hook-form's useFieldArray.
+ * An RFE list names its form: the I-140 section's holds the I-140's requests, the green card section's the I-485's,
+ * and neither shows, edits or removes the other's.
  *
  * Features:
- * - Add button (disabled while an entry has no submitted date)
+ * - Add button (disabled while an entry of the list has no submitted date)
  * - Active entries first, then newest first
- * - Animated add/remove
  *
  * Each RequestEntry uses useWatch internally for field subscriptions,
  * so the list only re-renders when entries are added or removed, or when an
@@ -117,22 +122,27 @@ function getSortKey(entries: Entry[]): string {
  */
 export function RequestEntryList({
   kind,
+  form,
   minReceivedDate,
   maxReceivedDate,
   receivedDisabled,
 }: RequestEntryListProps) {
-  const { label, name, agency } = REQUEST_KINDS[kind];
-  const { entries, addEntry, removeEntry } = useRequestEntryArray(kind);
+  const { label, name, agency } = requestCopy(kind, form);
+  const { entries, total, addEntry, removeEntry } = useRequestEntryArray(kind, form);
+  const onForm = kind === "rfe" && form ? form : null;
 
   // Watch live form values to detect completion status changes.
   // useFieldArray's `fields` only contains default/initial values and doesn’t update
   // when setValue is called on individual fields (like responseSubmittedDate).
   const watchedEntries = useWatch<CaseFormData, `${RequestKind}Entries`>({ name: `${kind}Entries` });
 
-  // Check if there’s already an active entry using LIVE watched values
+  // An active entry of this list's own, from the LIVE watched values: one open request per form.
   const hasActiveEntry = useMemo(
-    () => (watchedEntries ?? []).some((e) => !e?.responseSubmittedDate),
-    [watchedEntries]
+    () =>
+      (watchedEntries ?? []).some(
+        (e) => !!e && !e.responseSubmittedDate && (!onForm || rfeFormOf(e as { form?: string }) === onForm)
+      ),
+    [watchedEntries, onForm]
   );
 
   // Generate a sort key that only changes when sorting-relevant data changes
@@ -155,7 +165,7 @@ export function RequestEntryList({
   }, [addEntry]);
 
   /**
-   * Remove an entry by index
+   * Remove an entry by its index in the whole array
    * Note: useFieldArray automatically clears errors for removed entries!
    */
   const handleRemove = useCallback(
@@ -174,39 +184,40 @@ export function RequestEntryList({
           variant="outline"
           size="sm"
           onClick={handleAdd}
-          disabled={hasActiveEntry || entries.length >= REQUEST_ENTRIES_MAX}
+          disabled={hasActiveEntry || total >= REQUEST_ENTRIES_MAX}
           className="gap-1.5"
         >
           <PlusIcon className="h-4 w-4" />
-          {`Add ${label}`}
+          <KeepWhole>{`Add ${label}`}</KeepWhole>
         </Button>
 
         {hasActiveEntry && (
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground" title={`Add a response submitted date to the existing ${label} before adding another`}>
             <AlertCircle className="h-4 w-4" />
-            <span>{`Submit or remove existing ${label} first`}</span>
+            <span>{keepWhole(`Submit or remove existing ${label} first`)}</span>
           </div>
         )}
 
-        {!hasActiveEntry && entries.length >= REQUEST_ENTRIES_MAX && (
+        {!hasActiveEntry && total >= REQUEST_ENTRIES_MAX && (
           <p className="text-sm font-semibold text-foreground" role="status">
-            {REQUEST_ENTRIES_MAX}{` ${label}s is the most a case can hold. Remove one to add another.`}
+            {REQUEST_ENTRIES_MAX}{` ${requestCopy(kind).label}s is the most a case can hold. Remove one to add another.`}
           </p>
         )}
       </div>
 
-      {/* Entry List - initial={false} prevents re-animation on every keystroke */}
+      {/* Entry List: each entry reads and writes at its own index in the whole array */}
       <>
         {sortedIndices.map((originalIndex) => {
-          const entry = entries[originalIndex];
+          const entry = entries.find((e) => e.index === originalIndex);
           if (!entry) return null;
 
           return (
             <div
-              key={entry.id}
+              key={entry.key}
             >
               <RequestEntry
                 kind={kind}
+                form={form}
                 index={originalIndex}
                 minReceivedDate={minReceivedDate}
                 maxReceivedDate={maxReceivedDate}
@@ -222,7 +233,7 @@ export function RequestEntryList({
       {entries.length === 0 && (
         <div className="border-2 border-dashed border-border p-6 text-center">
           <p className="text-sm text-muted-foreground">
-            {`No ${label}s recorded. Click "Add ${label}" to track a ${name} from ${agency}.`}
+            {keepWhole(`No ${label}s recorded. Click "Add ${label}" to track a ${name} from ${agency}.`)}
           </p>
         </div>
       )}

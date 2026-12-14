@@ -49,6 +49,7 @@ import {
   fieldsOutsideBasis,
   type CaseBasis,
   type CaseRoad,
+  rfeFormOf,
 } from "@/lib/perm";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -86,6 +87,7 @@ import { WorkVisaSection } from "./sections/WorkVisaSection";
 import { NotesJournal } from "./NotesJournal";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { FormSectionProvider } from "./useCaseFormSection";
+import { RequestArraysProvider } from "./CaseFormContext";
 import { useFormCalculations } from "@/hooks/useFormCalculations";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useDateFieldValidation } from "@/hooks/useDateFieldValidation";
@@ -590,13 +592,16 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     if (fieldName.startsWith("pwd")) return "pwd";
     if (fieldName.startsWith("sundayAd") || fieldName.startsWith("jobOrder") || fieldName.startsWith("noticeOfFiling") || fieldName.startsWith("additional") || fieldName.startsWith("recruitment")) return "recruitment";
     if (fieldName.startsWith("eta9089") || fieldName.startsWith("rfi")) return "eta9089";
+    // An RFE sits with its own form: the I-485's in the green card section, the I-140's in the I-140's (rfeForms.ts).
+    const rfeAt = fieldName.match(/^rfeEntries\.(\d+)\./);
+    if (rfeAt && rfeFormOf(getValues().rfeEntries?.[Number(rfeAt[1])]) === "I-485") return "greenCard";
     if (fieldName.startsWith("i140") || fieldName.startsWith("rfe") || fieldName === "ebCategory") return "i140";
     if (GREEN_CARD_FORM_FIELDS.has(fieldName)) return "greenCard";
     // An immigration court case's court and hearings sit in the green card section (CourtHearingsField).
     if (fieldName === "immigrationCourt" || fieldName.startsWith("courtHearings")) return "greenCard";
     if (fieldName.startsWith("notes")) return "notes";
     return null;
-  }, []);
+  }, [getValues]);
 
   const scrollToField = useCallback(
     (fieldName: string) => {
@@ -649,6 +654,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
   return (
     <FormProvider {...form}>
+      {/* The RFI and RFE arrays, one field array each for the whole form: the I-140's and the I-485's RFE lists share it */}
+      <RequestArraysProvider>
       <FormSectionProvider
         mode={mode}
         formData={formData}
@@ -671,7 +678,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       <form onSubmit={handleSubmit} className="space-y-8 pb-24" data-scroll-target="form-section">
         {/* Error Summary */}
         {showErrorSummary && mergedErrorCount > 0 && (
-          <ErrorSummary errors={mergedErrors} errorCount={mergedErrorCount} onDismiss={() => setShowErrorSummary(false)} onFieldClick={scrollToField} />
+          <ErrorSummary errors={mergedErrors} errorCount={mergedErrorCount} rfeEntries={formData.rfeEntries} onDismiss={() => setShowErrorSummary(false)} onFieldClick={scrollToField} />
         )}
 
         {/* Warning Summary */}
@@ -798,6 +805,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
       </form>
       </FormSectionProvider>
+      </RequestArraysProvider>
     </FormProvider>
   );
 }
@@ -806,7 +814,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 // SUB-COMPONENTS
 // ============================================================================
 
-function ErrorSummary({ errors, errorCount, onDismiss, onFieldClick }: { errors: Record<string, string>; errorCount: number; onDismiss: () => void; onFieldClick: (field: string) => void }) {
+function ErrorSummary({ errors, errorCount, rfeEntries, onDismiss, onFieldClick }: { errors: Record<string, string>; errorCount: number; rfeEntries: CaseFormData["rfeEntries"]; onDismiss: () => void; onFieldClick: (field: string) => void }) {
   return (
     <div className="border border-destructive p-4" role="alert">
       <div className="flex items-start gap-3">
@@ -819,12 +827,13 @@ function ErrorSummary({ errors, errorCount, onDismiss, onFieldClick }: { errors:
           <p className="mb-3 text-sm text-muted-foreground">Fix these before saving:</p>
           <ul className="space-y-1">
             {Object.entries(errors).map(([field, message]) => {
-              const label = getFieldLabel(field);
+              // An RFE's date names its form, the I-140's or the I-485's (rfeForms.ts)
+              const label = getFieldLabel(field, { rfeEntries });
               return (
                 <li key={field} className="flex items-start gap-2">
                   <span className="text-destructive font-bold shrink-0">-</span>
                   <button type="button" onClick={() => onFieldClick(field)} className="text-sm text-left hover:underline hover:text-destructive-text transition-colors cursor-pointer flex-1">
-                    <span className="font-semibold">{label}:</span> {message}
+                    <span className="font-semibold">{keepWhole(label)}:</span> {keepWhole(message)}
                   </button>
                 </li>
               );

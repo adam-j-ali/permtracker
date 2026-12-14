@@ -26,6 +26,7 @@ import {
   FILING_WINDOW_CLOSE_DAYS,
   isDeadlineActive,
   needsLaborCertification,
+  rfeFormOf,
   type CaseDataForDeadlines,
 } from "../perm";
 
@@ -383,7 +384,8 @@ export function extractRfiDeadlines(entries: RfiEntry[]): Milestone[] {
 /**
  * Extract active RFE deadlines from RFE entries.
  *
- * Active RFE = has responseDueDate but no responseSubmittedDate.
+ * Active RFE = has responseDueDate but no responseSubmittedDate. Each label names the entry's form, the I-140's or
+ * the I-485's (rfeForms.ts), so two requests on one row read apart; several on one form are numbered within it.
  *
  * @param entries - Array of RFE entries from case data
  * @returns Array of Milestone objects for active RFE deadlines
@@ -392,7 +394,7 @@ export function extractRfiDeadlines(entries: RfiEntry[]): Milestone[] {
  * extractRfeDeadlines([
  *   { id: "1", receivedDate: "2024-03-01", responseDueDate: "2024-04-15" },
  * ])
- * // Returns milestone for the active RFE
+ * // Returns the milestone "I-140 RFE due" for the active RFE
  */
 export function extractRfeDeadlines(entries: RfeEntry[]): Milestone[] {
   const milestones: Milestone[] = [];
@@ -408,9 +410,12 @@ export function extractRfeDeadlines(entries: RfeEntry[]): Milestone[] {
   );
 
   sortedEntries.forEach((entry, index) => {
+    const form = rfeFormOf(entry);
+    const onForm = sortedEntries.filter((e) => rfeFormOf(e) === form);
+    const number = onForm.length > 1 ? ` #${onForm.indexOf(entry) + 1}` : "";
     milestones.push({
       field: `rfeDeadline_${entry.id}`,
-      label: entry.title || `RFE due${sortedEntries.length > 1 ? ` #${index + 1}` : ""}`,
+      label: entry.title ? `${entry.title} (${form} RFE)` : `${form} RFE due${number}`,
       date: entry.responseDueDate,
       stage: "rfe",
       color: STAGE_COLORS.rfe,

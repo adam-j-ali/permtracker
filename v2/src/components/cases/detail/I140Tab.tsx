@@ -69,6 +69,7 @@ export function I140Tab({ caseData }: I140TabProps) {
       <Link href={buildEditSectionUrl(caseData._id, "i140")} className="detail-card-link" title="Edit in case form">
         <ResponseEntryGrid
           type="RFE"
+          form={form}
           subtitle="USCIS"
           entries={rfeEntries}
           emptyIcon={<ShieldIcon className="h-8 w-8" />}

@@ -29,7 +29,7 @@ import {
   type WorkVisaNumberField,
 } from '@convex/lib/perm/workVisa';
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
-import { RFE_ENTRY_FORMS, rfeEntriesOn } from '@convex/lib/perm/rfeForms';
+import { RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormOf } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -706,9 +706,13 @@ export const FIELD_LABELS: Record<string, string> = {
 
 /**
  * Get a human-readable label for a field path.
- * Handles nested paths like "additionalRecruitmentMethods.0.date".
+ * Handles nested paths like "additionalRecruitmentMethods.0.date". Given the form's RFE entries, an RFE's date names
+ * its form ("I-485 RFE Received Date").
  */
-export function getFieldLabel(fieldPath: string): string {
+export function getFieldLabel(
+  fieldPath: string,
+  data?: { rfeEntries?: ReadonlyArray<{ form?: string | null }> | null },
+): string {
   // Direct match
   if (FIELD_LABELS[fieldPath]) return FIELD_LABELS[fieldPath];
   // The basis, the I-130 and the green card's fields, named as everywhere else (convex/lib/perm/greenCard.ts)
@@ -751,7 +755,7 @@ export function getFieldLabel(fieldPath: string): string {
     return `RFI ${subfieldLabels[rfiMatch[2]!] ?? rfiMatch[2]}`;
   }
 
-  // Handle rfeEntries.{index}.{subfield}
+  // Handle rfeEntries.{index}.{subfield}, named for the entry's form when the form's entries are given (rfeForms.ts)
   const rfeMatch = fieldPath.match(/^rfeEntries\.(\d+)\.(\w+)$/);
   if (rfeMatch) {
     const subfieldLabels: Record<string, string> = {
@@ -759,7 +763,8 @@ export function getFieldLabel(fieldPath: string): string {
       responseDueDate: 'Due Date',
       responseSubmittedDate: 'Submitted Date',
     };
-    return `RFE ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
+    const entry = data?.rfeEntries?.[Number(rfeMatch[1])];
+    return `${entry ? `${rfeFormOf(entry)} ` : ''}RFE ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
   }
 
   // Fallback: convert camelCase to Title Case
@@ -867,24 +872,40 @@ const PERM_TO_FORM_FIELD_MAP: Record<string, string> = {
   card_received_date: 'cardReceivedDate',
   country_of_birth: 'countryOfBirth',
   chargeability_country: 'chargeabilityCountry',
-  // RFI/RFE use arrays - map to specific entry fields (index 0 = active entry)
-  rfi_received_date: 'rfiEntries.0.receivedDate',
-  rfi_due_date: 'rfiEntries.0.responseDueDate',
-  rfi_submitted_date: 'rfiEntries.0.responseSubmittedDate',
-  rfe_received_date: 'rfeEntries.0.receivedDate',
-  rfe_due_date: 'rfeEntries.0.responseDueDate',
-  rfe_submitted_date: 'rfeEntries.0.responseSubmittedDate',
   is_professional_occupation: 'isProfessionalOccupation',
   recruitment_end_date: 'additionalRecruitmentEndDate', // General recruitment field
 };
 
+/** A request's validated dates, by the entry field each one is (the RFI's, the I-140's RFE, the I-485's RFE). */
+const REQUEST_ISSUE_FIELDS: Record<string, 'receivedDate' | 'responseDueDate' | 'responseSubmittedDate'> = {
+  received_date: 'receivedDate',
+  due_date: 'responseDueDate',
+  submitted_date: 'responseSubmittedDate',
+};
+
+/**
+ * The entry an RFI or RFE issue is about, by its path in the form: the validators judge each list's active entry
+ * (formDataToValidationData), so the issue goes to that entry's own index in the whole array. An issue on the I-485's
+ * request lands on the I-485's entry and one on the I-140's on the I-140's (rfeForms.ts), never on the other.
+ */
+function requestIssuePath(field: string, data: CaseFormData): string | null {
+  const match = field.match(/^(rfi|rfe|i485_rfe)_(received_date|due_date|submitted_date)$/);
+  if (!match) return null;
+  const [, which, part] = match;
+  const list = which === 'rfi' ? 'rfiEntries' : 'rfeEntries';
+  const form = which === 'i485_rfe' ? 'I-485' : which === 'rfe' ? 'I-140' : null;
+  const entries: Array<{ responseSubmittedDate?: string; form?: string }> = data[list] ?? [];
+  const at = entries.findIndex((e) => !e.responseSubmittedDate && (form === null || rfeFormOf(e) === form));
+  return `${list}.${Math.max(at, 0)}.${REQUEST_ISSUE_FIELDS[part!]}`;
+}
+
 /**
  * Convert lib/perm validation issues to field errors.
- * Maps snake_case field names to camelCase form field names.
+ * Maps snake_case field names to camelCase form field names, and a request's dates to its own entry.
  */
-function permValidationToFieldErrors(issues: readonly PermValidationIssue[]): FieldError[] {
+function permValidationToFieldErrors(issues: readonly PermValidationIssue[], data: CaseFormData): FieldError[] {
   return issues.map((issue) => ({
-    field: PERM_TO_FORM_FIELD_MAP[issue.field] || issue.field,
+    field: requestIssuePath(issue.field, data) ?? (PERM_TO_FORM_FIELD_MAP[issue.field] || issue.field),
     message: issue.message,
     ruleId: issue.ruleId,
   }));
@@ -1029,8 +1050,8 @@ export function validateCaseForm(data: CaseFormData): CaseFormErrors {
 
     // The reader's own today: a decision can't be dated after it (V-DT-02), the same rule the save applies.
     const permResult = validateCase(fullValidationData, { today: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()) });
-    allErrors.push(...permValidationToFieldErrors(permResult.errors));
-    allWarnings.push(...permValidationToFieldErrors(permResult.warnings));
+    allErrors.push(...permValidationToFieldErrors(permResult.errors, data));
+    allWarnings.push(...permValidationToFieldErrors(permResult.warnings, data));
 
     // Run V-PROF validators for professional methods
     if (data.isProfessionalOccupation && data.additionalRecruitmentMethods?.length) {

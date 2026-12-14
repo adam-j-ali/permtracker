@@ -279,7 +279,8 @@ describe("RFEEntry", () => {
       renderRFEEntry({
         receivedDisabled: { disabled: true, reason: "I-140 filing date required" },
       });
-      expect(screen.getByText(/I-140 filing date required/i)).toBeInTheDocument();
+      // The hint keeps "I-140" whole in a span of its own, so it's read as the box's description.
+      expect(screen.getByLabelText(/received date/i)).toHaveAccessibleDescription(/I-140 filing date required/i);
     });
 
     it("disables response submitted when no received date or due date", () => {
@@ -338,7 +339,7 @@ describe("RFEEntry", () => {
 
     it("shows hint about date constraints when provided", () => {
       renderRFEEntry({ minReceivedDate: "2024-01-10" });
-      expect(screen.getByText(/must be after i-140 filing/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/received date/i)).toHaveAccessibleDescription(/must be after i-140 filing/i);
     });
   });
 });

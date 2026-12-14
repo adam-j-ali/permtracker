@@ -13,11 +13,11 @@ import { cn } from "@/lib/utils";
 import { ToneBadge } from "@/components/ui/badge";
 import { getRfiRfeUrgency, type UrgencyLevelWithCompletion } from "@/lib/status/urgency";
 import { calculateRFIDueDate } from "@/lib/perm";
-import type { ISODateString } from "@/lib/perm";
+import type { ISODateString, RfeEntryForm } from "@/lib/perm";
 import type { RequestKind } from "@/components/forms/CaseFormContext";
 import type { CaseFormData, RFIEntry, RFEEntry } from "@/lib/forms/case-form-schema";
 import { CharLimit } from "@/components/ui/char-limit";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
 // KINDS
@@ -70,6 +70,23 @@ export const REQUEST_KINDS: Record<RequestKind, RequestKindCopy> = {
   },
 };
 
+/**
+ * A request's words, for its kind and, for an RFE, its form (rfeForms.ts). An RFE on the I-485 is named for its form,
+ * so it reads apart from the I-140's on the same page, follows the I-485's filing, and is due on the day its notice
+ * prints. An RFE naming no form, or the I-140, keeps the words above.
+ */
+export function requestCopy(kind: RequestKind, form?: RfeEntryForm): RequestKindCopy {
+  const copy = REQUEST_KINDS[kind];
+  if (kind !== "rfe" || form !== "I-485") return copy;
+  return {
+    ...copy,
+    label: "I-485 RFE",
+    priorFiling: "I-485",
+    titlePlaceholder: "e.g., Updated medical exam",
+    dueHint: "The due date printed on the notice",
+  };
+}
+
 type EntryKey = keyof (RFIEntry | RFEEntry);
 type EntryPath<K extends EntryKey> = `${RequestKind}Entries.${number}.${K}`;
 
@@ -84,7 +101,12 @@ export interface RequestEntryProps {
   kind: RequestKind;
 
   /**
-   * Index of this entry in the array (for field registration)
+   * For an RFE, the form its list holds (rfeForms.ts), which names it and the filing it follows
+   */
+  form?: RfeEntryForm;
+
+  /**
+   * Index of this entry in the case's whole array (for field registration)
    */
   index: number;
 
@@ -157,13 +179,14 @@ const URGENCY_CLASSES: Record<UrgencyLevelWithCompletion, string> = {
  */
 function RequestEntryComponent({
   kind,
+  form,
   index,
   minReceivedDate,
   maxReceivedDate,
   receivedDisabled,
   onRemove,
 }: RequestEntryProps) {
-  const copy = REQUEST_KINDS[kind];
+  const copy = requestCopy(kind, form);
   const { setValue, formState: { errors } } = useFormContext<CaseFormData>();
 
   // Use useWatch to subscribe to specific fields - this is much more efficient
@@ -353,7 +376,7 @@ function RequestEntryComponent({
             label="Received date"
             name={fieldId("receivedDate")}
             error={fieldErrors?.receivedDate}
-            hint={receivedHint}
+            hint={keepWhole(receivedHint)}
           >
             <DateInput
               id={fieldId("receivedDate")}
@@ -432,6 +455,7 @@ function RequestEntryComponent({
 function arePropsEqual(prevProps: RequestEntryProps, nextProps: RequestEntryProps): boolean {
   return (
     prevProps.kind === nextProps.kind &&
+    prevProps.form === nextProps.form &&
     prevProps.index === nextProps.index &&
     prevProps.minReceivedDate === nextProps.minReceivedDate &&
     prevProps.maxReceivedDate === nextProps.maxReceivedDate &&

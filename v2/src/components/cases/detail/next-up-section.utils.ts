@@ -12,6 +12,7 @@ import {
   hasGreenCardDates,
   isFamilyBased,
   needsLaborCertification,
+  rfeFormOf,
   type CaseStatus,
   type GreenCardFields,
   type ProgressStatus,
@@ -184,9 +185,9 @@ interface ResponseEntry {
  * Find the first active (unanswered) entry from a list of RFI/RFE entries.
  * An entry is active if it has a receivedDate but no responseSubmittedDate.
  */
-function findActiveEntry(
-  entries: ResponseEntry[] | null | undefined
-): ResponseEntry | null {
+function findActiveEntry<T extends ResponseEntry>(
+  entries: T[] | null | undefined
+): T | null {
   return (entries ?? []).find(
     (e) => e.receivedDate && !e.responseSubmittedDate
   ) ?? null;
@@ -318,12 +319,13 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     };
   }
 
+  // The open request names its form, the I-140's or the I-485's (rfeForms.ts)
   const activeRfe = findActiveEntry(caseData.rfeEntries);
   if (activeRfe) {
     const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);
     return {
       action: "Respond to RFE",
-      description: `RFE response due ${formatDaysText(daysUntil)}`,
+      description: `${rfeFormOf(activeRfe)} RFE response due ${formatDaysText(daysUntil)}`,
       icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
       urgency: getUrgencyLevel(daysUntil),
     };

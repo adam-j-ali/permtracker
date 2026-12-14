@@ -18,6 +18,7 @@ import {
   buildDeadlineInput,
   extractActiveDeadlines,
   pickGreenCardDates,
+  rfeFormOf,
   type ExtractedDeadline,
   type LooseDeadlineCaseData,
 } from "@/lib/perm";
@@ -249,10 +250,15 @@ function deadlineToCalendarEvent(
   if (isNaN(eventDate.getTime())) return null;
   const { type, stage } = CENTRAL_TO_CALENDAR[deadline.type];
 
-  // A named RFI/RFE keeps its own title, as the milestone did.
+  // A named RFI/RFE keeps its own title, as the milestone did, and an RFE names its form, the I-140's or the I-485's
+  // (rfeForms.ts). No colon: the popover reads the title up to its first one.
   const entries = type === "rfiDue" ? caseData.rfiEntries : type === "rfeDue" ? caseData.rfeEntries : undefined;
-  const entryTitle = deadline.entryId ? entries?.find((e) => e.id === deadline.entryId)?.title : undefined;
-  const label = entryTitle || DEADLINE_TYPE_LABELS[type];
+  const entry = deadline.entryId ? entries?.find((e) => e.id === deadline.entryId) : undefined;
+  const entryTitle = entry?.title;
+  const rfeForm = type === "rfeDue" ? rfeFormOf(entry as { form?: string } | undefined) : null;
+  const label = rfeForm
+    ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
+    : entryTitle || DEADLINE_TYPE_LABELS[type];
 
   return createCalendarEvent({
     id: generateEventId(caseData._id as string, type, deadline.date),
