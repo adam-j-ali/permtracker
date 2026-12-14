@@ -1,21 +1,35 @@
+import { addDays, format, parseISO } from 'date-fns';
+
 import { PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from '../constants';
 import { addBusinessDays } from '../dates/businessDays';
+import { isBusinessDay } from '../dates/holidays';
 import { validateISODate } from '../dates';
 
 /**
- * The day USCIS must act on a premium I-140 by. USCIS, "How Do I Request Premium Processing?" (last reviewed Nov 10
- * 2026): the period begins when USCIS receives a properly completed I-907 at the correct address, and within it USCIS
- * approves, denies, sends a request for evidence or a notice of intent to deny, or opens a fraud investigation, or it
- * refunds the premium fee. A request for evidence or a notice of intent to deny stops the period, and a new one begins
- * when USCIS receives the response, so the same count runs from that day.
+ * The premium processing clock: the site's one rule for it, read by the public pages, the waiting side's road and case
+ * page, and the attorney side's case page, deadlines and calendar. scripts/lib_premium_clock.py is its Python half,
+ * held to the same answers by scripts/fixtures/premium_clock.json.
  *
- * 8 CFR 106.4 (eCFR, read Nov 25 2026): 15 business days for most I-140 classes, 45 for EB-1C and a national interest
- * waiver ((e)(17), (e)(18)). The 15-day count starts when USCIS receives the form and fee ((f)(2)(i)); the 45-day count
- * starts when it has received "all prerequisites for adjudication", the form and the fee ((f)(2)(ii)), which is
- * usually the same day for an I-140 filed whole. A business day is one federal offices are open ((e)(22)).
+ * 8 CFR 106.4 (eCFR as of Dec 10 2026, read Dec 14 2026):
+ * - (e): the period in business days: 15 for the I-129 and most I-140 classes, 45 for an I-140 for a multinational
+ *   executive or manager (E13) or a national interest waiver (E21), 30 for the I-539 and the I-765. A business day is
+ *   one the federal government is open ((e)(22)).
+ * - (f)(1): within it USCIS approves, denies, or sends a request for evidence or a notice of intent to deny.
+ * - (f)(2): it begins when USCIS receives the I-907 and its fee, or, for the E13 and E21 I-140, the I-539 and the I-765,
+ *   when USCIS has every prerequisite for adjudication (biometrics among them).
+ * - (f)(3): a request for evidence or a notice of intent to deny stops it, and a new whole period begins the day USCIS
+ *   receives the response.
+ * - (f)(4): past the period with no such action, USCIS refunds the premium fee and keeps working the case; (f)(5): it
+ *   may keep the fee, and say nothing, when it opens a fraud investigation.
+ * USCIS, "How Do I Request Premium Processing?" (last reviewed Nov 10 2026) says the same, and to call 866-315-5718 about
+ * a filed I-907.
  *
  * Business days leave out weekends and federal holidays (addBusinessDays). A day federal offices close for weather
- * doesn't count either, and no calculator can know one in advance: the page says so.
+ * doesn't count either, and no calculator can know one in advance: every page says so.
+ *
+ * DHS proposed on Dec 15 2026 (Federal Register 2026-25482) a 30-day period for EB-1A and EB-1B (E11, E12), a
+ * biometrics or interview notice as another stop, and more cases where USCIS keeps the fee. That's a proposal: today's
+ * rule drives the clock until a final rule takes effect.
  */
 export const I140_PREMIUM_BUSINESS_DAYS = {
   standard: PREMIUM_I140_BUSINESS_DAYS,
@@ -24,8 +38,257 @@ export const I140_PREMIUM_BUSINESS_DAYS = {
 
 export type I140PremiumClass = keyof typeof I140_PREMIUM_BUSINESS_DAYS;
 
+/** 8 CFR 106.4(e): each form's period in business days (an I-140's class can lengthen it, premiumBusinessDays). */
+export const PREMIUM_BUSINESS_DAYS = {
+  'I-129': 15,
+  'I-140': PREMIUM_I140_BUSINESS_DAYS,
+  'I-539': 30,
+  'I-765': 30,
+} as const;
+
+export type PremiumForm = keyof typeof PREMIUM_BUSINESS_DAYS;
+
+export const PREMIUM_FORMS = Object.keys(PREMIUM_BUSINESS_DAYS) as PremiumForm[];
+
+export function isPremiumForm(form: string | null | undefined): form is PremiumForm {
+  return typeof form === 'string' && form in PREMIUM_BUSINESS_DAYS;
+}
+
+/** 106.4(f)(2)(ii): these forms' period waits for every prerequisite, so the I-907's day doesn't start it. */
+export const PREMIUM_FROM_PREREQUISITES: ReadonlySet<PremiumForm> = new Set<PremiumForm>(['I-539', 'I-765']);
+
+/** The period for a form, an I-140 by its class. */
+export function premiumBusinessDays(form: PremiumForm, i140Class: I140PremiumClass = 'standard'): number {
+  return form === 'I-140' ? I140_PREMIUM_BUSINESS_DAYS[i140Class] : PREMIUM_BUSINESS_DAYS[form];
+}
+
+/**
+ * An I-140's class from its category: EB-1C (E13) and a national interest waiver (E21) wait 45 business days, every
+ * other class 15. A case naming neither subclass reads as the standard one.
+ */
+export function i140PremiumClassOf(c: { ebCategory?: string | null; i140Category?: string | null }): I140PremiumClass {
+  return c.ebCategory === 'EB-1C' || c.ebCategory === 'EB-2-NIW' || c.i140Category === 'EB-2-NIW' ? 'e13OrNiw' : 'standard';
+}
+
 /** The last business day of the period that began on `receivedOn` (the I-907, or the answer to an RFE or NOID). */
 export function premiumActionDeadline(receivedOn: string, cls: I140PremiumClass): string {
   validateISODate(receivedOn, 'receivedOn');
   return addBusinessDays(receivedOn, I140_PREMIUM_BUSINESS_DAYS[cls]);
+}
+
+/** The last business day of a period of `days` business days that began on `start`. */
+export function premiumDeadline(start: string, days: number): string {
+  validateISODate(start, 'start');
+  return addBusinessDays(start, days);
+}
+
+/** Business days after `today`, up to and including `deadline` (0 on the last day and after it). */
+export function businessDaysLeft(today: string, deadline: string): number {
+  let n = 0;
+  for (let d = nextDay(today); d <= deadline; d = nextDay(d)) if (isBusinessDay(d)) n++;
+  return n;
+}
+
+function nextDay(day: string): string {
+  return format(addDays(parseISO(day), 1), 'yyyy-MM-dd');
+}
+
+/**
+ * What happened to a premium case, each on its day: `start` the period began (the I-907, or every prerequisite in);
+ * `stop` USCIS asked for evidence or sent a notice of intent to deny; `restart` USCIS received the answer, so a new
+ * period began; `decided` an approval or a denial; `refund` USCIS said it refunds the premium fee.
+ */
+export type PremiumEventKind = 'start' | 'stop' | 'restart' | 'decided' | 'refund';
+
+export interface PremiumEvent {
+  kind: PremiumEventKind;
+  on: string;
+}
+
+/**
+ * Where a premium clock stands on `today`:
+ * - `none`: nothing starts it yet (premium not asked for, or no day known);
+ * - `running`: a period is counting toward `deadline`;
+ * - `stopped`: USCIS asked for evidence and waits for the answer (no clock runs);
+ * - `owed`: the period's last day passed with no action, so USCIS owes the premium fee back (106.4(f)(4));
+ * - `refunded`: USCIS said it refunds the fee;
+ * - `decided`: approved or denied.
+ * `late` is true when any period ran out before USCIS acted, so the fee was owed back even if the case moved on since.
+ */
+export interface PremiumClockState {
+  phase: 'none' | 'running' | 'stopped' | 'owed' | 'refunded' | 'decided';
+  days: number;
+  /** The current (or last) period's first day and last day. */
+  periodStart: string | null;
+  deadline: string | null;
+  /** Business days left after today, while `running`. */
+  daysLeft: number | null;
+  /** How many new periods began after an answer. */
+  restarts: number;
+  /** The day USCIS last stopped the clock for evidence. */
+  stoppedOn: string | null;
+  late: boolean;
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const day = (v: string | null | undefined): string | null => (v && ISO.test(v) ? v : null);
+
+/** The case fields the I-140's clock reads. */
+export interface PremiumI140Dates {
+  i140PremiumProcessing?: boolean | null;
+  i140ReceiptDate?: string | null;
+  i140FilingDate?: string | null;
+  i140ApprovalDate?: string | null;
+  i140DenialDate?: string | null;
+  ebCategory?: string | null;
+  i140Category?: string | null;
+  rfeEntries?: readonly { receivedDate: string; responseSubmittedDate?: string | null; form?: string | null }[] | null;
+}
+
+/**
+ * A premium I-140's events from the case's own dates: its period from the receipt date (the filing day when there's
+ * none), each request for evidence on the I-140 a stop and the day the answer went back a restart, and the approval or
+ * denial. Premium asked for after filing starts on the day USCIS received the I-907, which a case doesn't keep, so the
+ * clock reads the petition's day: every place that shows it says so.
+ */
+export function premiumEventsFromCase(c: PremiumI140Dates): PremiumEvent[] {
+  if (!c.i140PremiumProcessing) return [];
+  const out: PremiumEvent[] = [];
+  const start = day(c.i140ReceiptDate) ?? day(c.i140FilingDate);
+  if (start) out.push({ kind: 'start', on: start });
+  for (const r of c.rfeEntries ?? []) {
+    if ((r.form ?? 'I-140') !== 'I-140') continue;
+    const asked = day(r.receivedDate);
+    const answered = day(r.responseSubmittedDate);
+    if (asked) out.push({ kind: 'stop', on: asked });
+    if (answered) out.push({ kind: 'restart', on: answered });
+  }
+  const decided = day(c.i140ApprovalDate) ?? day(c.i140DenialDate);
+  if (decided) out.push({ kind: 'decided', on: decided });
+  return out;
+}
+
+/** The I-140's clock on `today` from the case's own dates (premiumEventsFromCase), its class from its category. */
+export function i140PremiumClock(c: PremiumI140Dates, today: string): PremiumClockState | null {
+  const events = premiumEventsFromCase(c);
+  if (events.length === 0) return null;
+  return premiumClock(events, premiumBusinessDays('I-140', i140PremiumClassOf(c)), today);
+}
+
+/** USCIS's premium status titles, in its words (closed up: it prints one restart with two spaces). */
+export const PREMIUM_TITLES = {
+  changed: 'Case Was Changed To A Premium Processing Case',
+  requested: 'Request For Premium Processing Services Was Received',
+  started: 'Premium Processing Clock Started for My Case',
+  stopped: 'Premium Processing Clock Was Stopped For My Case',
+  answerRestarted: 'Response Was Received And My Premium Processing Clock Was Restarted',
+  restarted: 'Premium Processing Clock Was Restarted for My Case',
+  refund: 'Premium Processing Fee Will Be Refunded',
+} as const;
+
+const norm = (s: string) => s.split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+const T = Object.fromEntries(Object.entries(PREMIUM_TITLES).map(([k, v]) => [k, norm(v)])) as Record<keyof typeof PREMIUM_TITLES, string>;
+
+/** Whether a USCIS status title is one of the premium ones. */
+export function isPremiumTitle(status: string | null | undefined): boolean {
+  const s = norm(status ?? '');
+  return Object.values(T).includes(s);
+}
+
+/**
+ * What a USCIS status is to a clock (scripts/lib_premium_clock.py kind_of): a premium start, a restart, a stop (an
+ * evidence request, a notice of intent to deny, or USCIS's own "stopped"), a decision, the refund, or nothing. For the
+ * I-539 and the I-765 the period waits for every prerequisite, so only "Clock Started" starts it.
+ */
+export function premiumEventKind(form: PremiumForm, status: string, grp: string): PremiumEventKind | null {
+  const s = norm(status);
+  if (s === T.started) return 'start';
+  if (s === T.changed || s === T.requested) return PREMIUM_FROM_PREREQUISITES.has(form) ? null : 'start';
+  if (s === T.answerRestarted || s === T.restarted) return 'restart';
+  if (s === T.stopped || s.includes('evidence was sent') || s.includes('intent to deny')) return 'stop';
+  if (s === T.refund) return 'refund';
+  if (grp === 'approved' || grp === 'denied' || grp === 'decided' || /^card (was|is)/.test(s)) return 'decided';
+  return null;
+}
+
+/**
+ * A receipt's premium events from the statuses USCIS showed it (a lookup's history, or a watched receipt's): each on
+ * USCIS's own day when its words give one, otherwise the day the page first showed it, which is never earlier than
+ * the real day. A clock started from such a day gives a last day that's the latest it can be (`fromFirstLook`).
+ */
+export function premiumEventsFromStatuses(
+  form: PremiumForm,
+  visits: readonly { status: string; grp: string; firstSeen: string | null; uscOn: string | null }[],
+): { events: PremiumEvent[]; fromFirstLook: boolean } {
+  const events: PremiumEvent[] = [];
+  let fromFirstLook = false;
+  for (const v of visits) {
+    const kind = premiumEventKind(form, v.status, v.grp);
+    const on = day(v.uscOn) ?? day(v.firstSeen);
+    if (!kind || !on) continue;
+    if (kind === 'start' || kind === 'restart') fromFirstLook = !day(v.uscOn);
+    events.push({ kind, on });
+  }
+  return { events, fromFirstLook };
+}
+
+const ORDER: Record<PremiumEventKind, number> = { start: 0, stop: 1, restart: 2, decided: 3, refund: 4 };
+
+/** The clock over a case's premium events (any order; a day may hold several), on `today`. */
+export function premiumClock(events: readonly PremiumEvent[], days: number, today: string): PremiumClockState {
+  const state: PremiumClockState = {
+    phase: 'none',
+    days,
+    periodStart: null,
+    deadline: null,
+    daysLeft: null,
+    restarts: 0,
+    stoppedOn: null,
+    late: false,
+  };
+  const dated = events
+    .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.on))
+    .slice()
+    .sort((a, b) => (a.on === b.on ? ORDER[a.kind] - ORDER[b.kind] : a.on < b.on ? -1 : 1));
+  const begin = (on: string) => {
+    state.periodStart = on;
+    state.deadline = premiumDeadline(on, days);
+    state.phase = 'running';
+  };
+  for (const e of dated) {
+    if (state.phase === 'decided' || state.phase === 'refunded') {
+      if (e.kind === 'decided') state.phase = 'decided';
+      continue;
+    }
+    switch (e.kind) {
+      case 'start':
+        // A second word for the same period ("Changed to premium", then "Clock started") keeps the first.
+        if (state.phase === 'none') begin(e.on);
+        break;
+      case 'restart':
+        if (state.phase === 'running' && state.deadline && e.on > state.deadline) state.late = true;
+        state.restarts += 1;
+        begin(e.on);
+        break;
+      case 'stop':
+      case 'decided':
+        if (state.phase === 'running' && state.deadline && e.on > state.deadline) state.late = true;
+        if (e.kind === 'stop') state.stoppedOn = e.on;
+        state.phase = e.kind === 'stop' ? 'stopped' : 'decided';
+        break;
+      case 'refund':
+        state.phase = 'refunded';
+        state.late = true;
+        break;
+    }
+  }
+  if (state.phase === 'running' && state.deadline) {
+    if (today > state.deadline) {
+      state.phase = 'owed';
+      state.late = true;
+    } else {
+      state.daysLeft = businessDaysLeft(today, state.deadline);
+    }
+  }
+  return state;
 }

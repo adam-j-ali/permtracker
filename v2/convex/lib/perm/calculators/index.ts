@@ -256,7 +256,31 @@ export {
   type CptResult,
 } from './f1Dates';
 export { h4EadEligibility, type H4EadAnswers, type H4EadBasis, type H4EadEligibility } from './h4Ead';
-export { I140_PREMIUM_BUSINESS_DAYS, premiumActionDeadline, type I140PremiumClass } from './premiumClock';
+export {
+  I140_PREMIUM_BUSINESS_DAYS,
+  PREMIUM_BUSINESS_DAYS,
+  PREMIUM_FORMS,
+  PREMIUM_FROM_PREREQUISITES,
+  PREMIUM_TITLES,
+  businessDaysLeft,
+  i140PremiumClassOf,
+  i140PremiumClock,
+  isPremiumForm,
+  isPremiumTitle,
+  premiumActionDeadline,
+  premiumBusinessDays,
+  premiumClock,
+  premiumDeadline,
+  premiumEventKind,
+  premiumEventsFromCase,
+  premiumEventsFromStatuses,
+  type I140PremiumClass,
+  type PremiumClockState,
+  type PremiumEvent,
+  type PremiumEventKind,
+  type PremiumForm,
+  type PremiumI140Dates,
+} from './premiumClock';
 export {
   n400EarliestFiling,
   N400_EARLY_FILING_DAYS,

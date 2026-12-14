@@ -1,6 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { I140_PREMIUM_BUSINESS_DAYS, premiumActionDeadline } from './premiumClock';
+import {
+  I140_PREMIUM_BUSINESS_DAYS,
+  PREMIUM_BUSINESS_DAYS,
+  i140PremiumClassOf,
+  i140PremiumClock,
+  premiumActionDeadline,
+  premiumClock,
+  premiumDeadline,
+  premiumEventKind,
+  premiumEventsFromStatuses,
+  type PremiumEvent,
+  type PremiumForm,
+} from './premiumClock';
 
 /**
  * The day USCIS must act on a premium I-140 by (USCIS, "How Do I Request Premium Processing?", last reviewed
@@ -32,5 +46,104 @@ describe('premiumActionDeadline', () => {
   it('refuses a day that is not a date', () => {
     expect(() => premiumActionDeadline('2026-13-40', 'standard')).toThrow();
     expect(() => premiumActionDeadline('next week', 'standard')).toThrow();
+  });
+});
+
+/** scripts/fixtures/premium_clock.json: the answers scripts/lib_premium_clock.py is held to as well. */
+const fixture = JSON.parse(readFileSync(resolve(process.cwd(), 'scripts/fixtures/premium_clock.json'), 'utf8')) as {
+  days: Record<string, number>;
+  i140_longer: number;
+  deadlines: { start: string; days: number; deadline: string; why: string }[];
+  kinds: { form: PremiumForm; status: string; grp: string; kind: string | null }[];
+  clocks: {
+    why: string;
+    days: number;
+    today: string;
+    events: PremiumEvent[];
+    phase: string;
+    deadline: string | null;
+    daysLeft: number | null;
+    late: boolean;
+    restarts: number;
+  }[];
+};
+
+describe('the premium clock (scripts/fixtures/premium_clock.json)', () => {
+  it("holds each form's period from 8 CFR 106.4(e)", () => {
+    expect(PREMIUM_BUSINESS_DAYS).toEqual(fixture.days);
+    expect(I140_PREMIUM_BUSINESS_DAYS.e13OrNiw).toBe(fixture.i140_longer);
+  });
+
+  it.each(fixture.deadlines)('$start plus $days business days is $deadline ($why)', ({ start, days, deadline }) => {
+    expect(premiumDeadline(start, days)).toBe(deadline);
+  });
+
+  it.each(fixture.kinds)('$form "$status" is $kind', ({ form, status, grp, kind }) => {
+    expect(premiumEventKind(form, status, grp)).toBe(kind);
+  });
+
+  it.each(fixture.clocks)('$why', ({ events, days, today, ...want }) => {
+    const got = premiumClock(events, days, today);
+    expect({ phase: got.phase, deadline: got.deadline, daysLeft: got.daysLeft, late: got.late, restarts: got.restarts }).toEqual({
+      phase: want.phase,
+      deadline: want.deadline,
+      daysLeft: want.daysLeft,
+      late: want.late,
+      restarts: want.restarts,
+    });
+  });
+});
+
+describe("a case's own I-140 clock", () => {
+  it('reads 45 business days for EB-1C and a waiver, 15 otherwise', () => {
+    expect(i140PremiumClassOf({ ebCategory: 'EB-1C' })).toBe('e13OrNiw');
+    expect(i140PremiumClassOf({ ebCategory: 'EB-2-NIW' })).toBe('e13OrNiw');
+    expect(i140PremiumClassOf({ i140Category: 'EB-2-NIW' })).toBe('e13OrNiw');
+    expect(i140PremiumClassOf({ ebCategory: 'EB-1A' })).toBe('standard');
+    expect(i140PremiumClassOf({})).toBe('standard');
+  });
+
+  it('runs only when premium is marked', () => {
+    expect(i140PremiumClock({ i140ReceiptDate: '2026-11-23' }, '2026-12-01')).toBeNull();
+  });
+
+  it('stops at an I-140 evidence request and restarts from the answer, ignoring an I-485 request', () => {
+    const got = i140PremiumClock(
+      {
+        i140PremiumProcessing: true,
+        i140FilingDate: '2026-11-20',
+        i140ReceiptDate: '2026-11-23',
+        rfeEntries: [
+          { receivedDate: '2026-12-04', responseSubmittedDate: '2026-12-14' },
+          { receivedDate: '2026-12-20', form: 'I-485' },
+        ],
+      },
+      '2026-12-20',
+    );
+    expect(got).toMatchObject({ phase: 'running', periodStart: '2026-12-14', deadline: '2027-01-06', restarts: 1, late: false });
+  });
+
+  it('says the fee is owed once the last day passes with no decision', () => {
+    const got = i140PremiumClock({ i140PremiumProcessing: true, i140ReceiptDate: '2026-11-23' }, '2026-12-16');
+    expect(got).toMatchObject({ phase: 'owed', deadline: '2026-12-15', late: true });
+  });
+});
+
+describe("a receipt's statuses", () => {
+  it("dates a start USCIS's words don't date by the page's first showing, and says so", () => {
+    const got = premiumEventsFromStatuses('I-129', [
+      { status: 'USCIS Is currently Processing the Case', grp: 'waiting', firstSeen: '2026-11-25', uscOn: null },
+      { status: 'Case Was Changed To A Premium Processing Case', grp: 'waiting', firstSeen: '2026-12-01', uscOn: null },
+    ]);
+    expect(got).toEqual({ events: [{ kind: 'start', on: '2026-12-01' }], fromFirstLook: true });
+  });
+
+  it("keeps USCIS's own day for a restart", () => {
+    const got = premiumEventsFromStatuses('I-129', [
+      { status: 'Premium Processing Clock Was Stopped For My Case', grp: 'waiting', firstSeen: '2026-11-30', uscOn: '2026-11-27' },
+      { status: 'Response Was Received And My Premium Processing Clock Was Restarted', grp: 'waiting', firstSeen: '2026-12-09', uscOn: '2026-12-08' },
+    ]);
+    expect(got.fromFirstLook).toBe(false);
+    expect(premiumClock(got.events, 15, '2026-12-14')).toMatchObject({ phase: 'running', deadline: '2026-12-30' });
   });
 });
