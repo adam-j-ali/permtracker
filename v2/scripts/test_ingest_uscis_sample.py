@@ -1130,14 +1130,14 @@ def test_an_asked_blocks_load():
         db = _shim_db()
         db.script(m.DDL)
         lib_db.write_doc(db, "uscis_sample", {"as_of": "2026-12-13", "cases": 10, "made_at": "2026-12-13T06:00:00-05:00"})
-        m.write_block_rows(db, "2026-12-13", {"online": {"IOE09366": {"_checked": 100000}, "IOE86544": entry(40_000, 2)},
+        m.write_block_rows(db, "2026-12-13", {"online": {"IOE09366": {"_checked": 100000}, "IOE00000": entry(40_000, 2)},
                                               "mix": {"IOE09366": {"I-485": [["approved", "", 5]]}}})
-        stmts = m.case_statements([{"receipt": f"IOE865440{i:04d}", "form": "I-129", "grp": "approved",
+        stmts = m.case_statements([{"receipt": f"IOE00000000{i:02d}", "form": "I-129", "grp": "approved",
                                     "status": "Case Was Approved", "checked_on": "2026-12-14", "since_on": "2026-12-14",
                                     "month": "", "kind": "priority"} for i in range(30)], [], [])
         lib_db.run_stmts(db, stmts, one_commit=True)
         bundle = {"as_of": "2026-12-14", "made_at": "2026-12-14T21:05:00.123456-05:00",
-                  "by_block": {"IOE86544": entry(100_000, 30), "IOE09093": entry(11_124, 40)}}
+                  "by_block": {"IOE00000": entry(100_000, 30), "IOE09093": entry(11_124, 40)}}
 
         def send(b) -> int:
             with open(os.path.join(folder, m.BLOCKS_FILE), "w") as f:
@@ -1149,9 +1149,9 @@ def test_an_asked_blocks_load():
         try:
             check(send(bundle) == 0, "the asked blocks' file loads")
             got = rows(db)
-            check(got.get(("online", "IOE86544")) == ("2026-12-14", bundle["by_block"]["IOE86544"]),
+            check(got.get(("online", "IOE00000")) == ("2026-12-14", bundle["by_block"]["IOE00000"]),
                   "the walked block's estimate row is the file's entry, with the file's day")
-            card = got.get(("mix", "IOE86544"), ("", {}))
+            card = got.get(("mix", "IOE00000"), ("", {}))
             check(card[0] == "2026-12-14" and card[1] == {"I-129": [["approved", "", 30]]},
                   f"its card counted from its 30 cases in the table: {card}")
             check(got.get(("online", "IOE09366")) == ("2026-12-13", {"_checked": 100000})
@@ -1162,28 +1162,28 @@ def test_an_asked_blocks_load():
                                     [f"{m.SCRIPT}:blocks"])[0]
             check(run[0] == "failed" and "IOE09093" in run[1], f"and the run says so, red: {run}")
             written = json.load(open(os.path.join(folder, m.BLOCKS_WRITTEN)))
-            check(set(written["by_block"]) == {"IOE86544"} and written["totals"] == {"IOE86544": 30}
+            check(set(written["by_block"]) == {"IOE00000"} and written["totals"] == {"IOE00000": 30}
                   and written["as_of"] == "2026-12-14", f"written.json names what was written: {written.get('totals')}")
             before = rows(db)
-            bad = {**bundle, "by_block": {"IOE86544": {**entry(100_000, 30), "note": "IOE8654400001"}}}
+            bad = {**bundle, "by_block": {"IOE00000": {**entry(100_000, 30), "note": "IOE0000000001"}}}
             check(send(bad) == 1 and rows(db) == before, "a file holding a receipt number is refused whole")
-            for name, b in (("a walked share past one", {**bundle, "by_block": {"IOE86544": {**entry(100_000, 30), "_walked_share": 2}}}),
-                            ("an unknown field", {**bundle, "by_block": {"IOE86544": {**entry(100_000, 30), "_secret": 1}}}),
+            for name, b in (("a walked share past one", {**bundle, "by_block": {"IOE00000": {**entry(100_000, 30), "_walked_share": 2}}}),
+                            ("an unknown field", {**bundle, "by_block": {"IOE00000": {**entry(100_000, 30), "_secret": 1}}}),
                             ("a paper block", {**bundle, "by_block": {"EAC359021": entry(10_000, 3)}}),
                             ("no day", {k: v for k, v in bundle.items() if k != "as_of"}),
                             ("a day older than the last load's", {**bundle, "as_of": "2026-12-12"})):
                 check(send(b) == 1 and rows(db) == before, f"{name} is refused, nothing written")
             # A full load whose export read the block before its walk was over writes its older reading ...
-            m.write_block_rows(db, "2026-12-15", {"online": {"IOE86544": entry(60_000, 12)},
-                                                  "mix": {"IOE86544": {"I-129": [["approved", "", 12]]}}})
+            m.write_block_rows(db, "2026-12-15", {"online": {"IOE00000": entry(60_000, 12)},
+                                                  "mix": {"IOE00000": {"I-129": [["approved", "", 12]]}}})
             lib_db.write_doc(db, "uscis_sample", {"as_of": "2026-12-15", "cases": 10})
             check(m.load_blocks(folder, after_load=True) == 0, "the put-back after a full load runs")
             got = rows(db)
-            check(got[("online", "IOE86544")][1]["_checked"] == 100_000 and got[("mix", "IOE86544")][1] == {"I-129": [["approved", "", 30]]},
-                  f"... and the newer reading is put back: {got[('online', 'IOE86544')][1]['_checked']}")
-            m.write_block_rows(db, "2026-12-15", {"online": {"IOE86544": entry(100_000, 30)}})
+            check(got[("online", "IOE00000")][1]["_checked"] == 100_000 and got[("mix", "IOE00000")][1] == {"I-129": [["approved", "", 30]]},
+                  f"... and the newer reading is put back: {got[('online', 'IOE00000')][1]['_checked']}")
+            m.write_block_rows(db, "2026-12-15", {"online": {"IOE00000": entry(100_000, 30)}})
             m.load_blocks(folder, after_load=True)
-            check(rows(db)[("online", "IOE86544")][0] == "2026-12-15", "a full load's reading as far along wins after it")
+            check(rows(db)[("online", "IOE00000")][0] == "2026-12-15", "a full load's reading as far along wins after it")
         finally:
             lib_db.Database = was
 
