@@ -279,9 +279,10 @@ export default async function GreenCardTimelinesPage() {
                 </div>{" "}
                 <FinePrint summary="How to read the bars" className="mt-3">
                   <p>
-                    The bar is the middle half of the cases and the amber tick is the median. Each step counts the cases
-                    that finished it in the last 6 months, or 12 when 6 hold too few, so older years don&apos;t outvote
-                    this one. The blue line is the median by the month each case finished.
+                    The long bar is the middle half of the cases and the upright tick across it is the median. Each step
+                    counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years
+                    don&apos;t outvote this one. The small bars at the right end of a row are the median by the month each
+                    case finished.
                   </p>
                 </FinePrint>{" "}
                 <BesideTheCase side={summary.side} />{" "}
