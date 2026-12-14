@@ -78,6 +78,7 @@
   "/i485-by-field-office/[office]": "2026-12-08",
   "/immigration-courts": "2026-12-09",
   "/immigration-courts/[court]": "2026-12-08",
+  "/immigration-courts/explore": "2026-12-14",
   "/immigration-judges": "2026-12-08",
   "/immigration-judges/[judge]": "2026-12-09",
   "/law-firm-rankings": "2026-12-08",
