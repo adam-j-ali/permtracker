@@ -10,7 +10,10 @@ import { keepWhole } from "@/components/ui/keep-whole";
 /** The word the server sends when it can't say what changed: under "Recent changes" it says nothing, on every row. */
 const GENERIC_ACTION = "Updated";
 
-/** One recent change: the case, what changed when that's known, its job, its stage and DOL's word, and when. */
+/**
+ * One recent change: the case, what changed when that's known (on its own line, in ink: it's the news), then its job,
+ * its stage and DOL's word, and when.
+ */
 export default function RecentActivityCard({ activity }: { activity: RecentActivityItem }) {
   const stage = STAGE_VISUALS[activity.caseStatus]?.label;
   const dol = activity.liveStatus ? `DOL: ${activity.liveStatus}` : null;
@@ -19,7 +22,12 @@ export default function RecentActivityCard({ activity }: { activity: RecentActiv
     <WidgetRow
       href={`/cases/${activity.id}`}
       title={caseTitle(activity)}
-      detail={keepWhole([what, activity.positionTitle, stage, dol].filter(Boolean).join(", "))}
+      detail={
+        <>
+          {what ? <span className="block text-foreground">{keepWhole(what)}</span> : null}{" "}
+          <span className="block">{keepWhole([activity.positionTitle, stage, dol].filter(Boolean).join(", "))}</span>
+        </>
+      }
       asideDetail={
         <time dateTime={new Date(activity.timestamp).toISOString()} data-testid="activity-timestamp">
           {safeFormatDistanceToNow(activity.timestamp)}

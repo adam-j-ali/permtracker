@@ -10,7 +10,9 @@ describe("RecentActivityCard", () => {
     const a = createMockActivityItem({ action: "PWD filed", positionTitle: "Data Engineer", caseStatus: "pwd" });
     renderWithProviders(<RecentActivityCard activity={a} />);
     expect(screen.getByText(a.employerName)).toBeInTheDocument();
-    expect(screen.getByText("PWD filed, Data Engineer, PWD")).toBeInTheDocument();
+    // What changed leads on its own line; the role and stage follow on the next.
+    expect(screen.getByText("PWD filed")).toBeInTheDocument();
+    expect(screen.getByText("Data Engineer, PWD")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", `/cases/${a.id}`);
     expect(screen.getByTestId("activity-timestamp")).toBeInTheDocument();
   });

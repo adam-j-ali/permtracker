@@ -7,8 +7,9 @@ import { caseTitle } from "@convex/lib/caseLabel";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * One deadline: the employer, what's due and the role, then how long until
- * it and the date. The whole row opens the case.
+ * One deadline: the employer, what's due on its own line, the role under it,
+ * then how long until it and the date. The whole row opens the case. What's due
+ * and the role were one line joined by a comma, and a narrow column cut both.
  */
 export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType }) {
   const overdue = deadline.urgency === "overdue";
@@ -22,13 +23,14 @@ export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType 
       href={`/cases/${deadline.caseId}`}
       title={caseTitle({ employerName: deadline.employerName, beneficiaryIdentifier: deadline.beneficiaryName })}
       detail={
-        roleIsPerson ? (
-          <>
-            {keepWhole(`${deadline.label},`)} <span data-private>{role}</span>
-          </>
-        ) : (
-          keepWhole(role ? `${deadline.label}, ${role}` : deadline.label)
-        )
+        <>
+          <span className="block text-foreground">{keepWhole(deadline.label)}</span>{" "}
+          {role ? (
+            <span className="block truncate" data-private={roleIsPerson ? true : undefined}>
+              {roleIsPerson ? role : keepWhole(role)}
+            </span>
+          ) : null}
+        </>
       }
       aside={countdownWords(deadline.daysUntil)}
       asideClassName={overdue ? "text-destructive" : undefined}

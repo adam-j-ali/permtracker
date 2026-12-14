@@ -86,7 +86,7 @@ export function WidgetRow({
       </span>{" "}
       <span className="flex items-start justify-between gap-4">
         <span className="min-w-0 flex-1">
-          {detail ? <span className="line-clamp-2 text-sm text-muted-foreground">{detail}</span> : null}
+          {detail ? <span className="line-clamp-3 text-sm text-muted-foreground">{detail}</span> : null}
         </span>{" "}
         {aside !== undefined || asideDetail !== undefined ? (
           <span className="shrink-0 text-right">

@@ -11,7 +11,9 @@ describe("DeadlineItem", () => {
     const d = createMockDeadlineItem({ positionTitle: "Data Engineer" });
     renderWithProviders(<DeadlineItem deadline={d} />);
     expect(screen.getByText(d.employerName)).toBeInTheDocument();
-    expect(screen.getByText(`${d.label}, Data Engineer`)).toBeInTheDocument();
+    // What's due and the role each on a line of their own: joined by a comma, a narrow column cut both.
+    expect(screen.getByText(d.label)).toBeInTheDocument();
+    expect(screen.getByText("Data Engineer")).toBeInTheDocument();
     expect(screen.getByText(countdownWords(d.daysUntil))).toBeInTheDocument();
     expect(screen.getByText(formatDeadlineDate(d.dueDate))).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", `/cases/${d.caseId}`);
@@ -22,7 +24,7 @@ describe("DeadlineItem", () => {
     renderWithProviders(<DeadlineItem deadline={d} />);
     const name = screen.getByText("H-2B");
     expect(name.className).toMatch(/whitespace-nowrap/);
-    expect(name.parentElement?.textContent).toBe("H-2B application window closes, Landscape laborer");
+    expect(name.parentElement?.textContent).toBe("H-2B application window closes");
   });
 
   it("says how late an overdue deadline is, in red", () => {

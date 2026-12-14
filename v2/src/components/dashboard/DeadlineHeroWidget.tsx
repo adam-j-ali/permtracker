@@ -65,20 +65,25 @@ const whose = (d: DeadlineItem): ReactNode => (
   <span data-private>{caseTitle({ employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, "your case")}</span>
 );
 
-/** The one sentence the dashboard leads with. */
+/**
+ * The one sentence the dashboard leads with. Each deadline reads as its label then its date ("Start notice of filing by
+ * Dec 12, 2026", "RFE response due Dec 17, 2026"), which every label reads right with; a label straight before "for"
+ * read "the earliest Start notice of filing by for" the case.
+ */
 export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): ReactNode {
   const late = data.overdue.length;
   const next = soonest([...data.thisWeek, ...data.thisMonth, ...data.later]);
   const nextLine = next ? (
     <>
-      Next: {next.label} for {whose(next)}, {formatDeadlineDate(next.dueDate)} ({countdownWords(next.daysUntil).toLowerCase()}).
+      Next: {next.label} {formatDeadlineDate(next.dueDate)}, for {whose(next)} ({countdownWords(next.daysUntil).toLowerCase()}).
     </>
   ) : null;
   if (late > 0) {
     const first = soonest(data.overdue)!;
     const lead = (
       <>
-        {late} {late === 1 ? "deadline is" : "deadlines are"} late, the earliest {first.label} for {whose(first)}.
+        {late === 1 ? "1 deadline is late:" : `${late} deadlines are late. The earliest:`} {first.label}{" "}
+        {formatDeadlineDate(first.dueDate)}, for {whose(first)}.
       </>
     );
     return next ? (
