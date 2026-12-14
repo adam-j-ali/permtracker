@@ -437,7 +437,69 @@ function BlockedIpsTab() {
 // FLAGGED USERS TAB
 // ==========================================================================
 
+/** Suspend any account by its email address, for some days or until lifted (adminSuspendByEmail). */
+function SuspendByEmailForm() {
+  const suspend = useMutation(api.adminSecurity.adminSuspendByEmail);
+  const [email, setEmail] = useState("");
+  const [reason, setReason] = useState("");
+  const [days, setDays] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const n = Number.parseInt(days, 10);
+      await suspend({ email, reason, ...(Number.isFinite(n) && n > 0 ? { days: n } : {}) });
+      toast.success(`Suspended ${email.trim().toLowerCase()}`);
+      setEmail("");
+      setReason("");
+      setDays("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't suspend that account");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="border">
+      <CardHeader className="border-b-2 border-border">
+        <CardTitle className="font-heading text-base font-bold">Suspend an account</CardTitle>
+      </CardHeader>
+      <CardContent className="p-4">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end [&>*]:min-w-0">
+          <label className="grid gap-1 text-sm font-semibold">
+            Email{" "}
+            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+          </label>{" "}
+          <label className="grid gap-1 text-sm font-semibold">
+            Reason{" "}
+            <Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+          </label>{" "}
+          <label className="grid gap-1 text-sm font-semibold">
+            Days (empty: until lifted){" "}
+            <Input type="number" inputMode="numeric" min={1} value={days} onChange={(e) => setDays(e.target.value)} />
+          </label>{" "}
+          <Button type="submit" variant="destructive" className="min-h-11" disabled={busy}>
+            {busy ? <CircleNotchIcon className="h-4 w-4 animate-spin" aria-hidden /> : "Suspend"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
 function FlaggedUsersTab() {
+  return (
+    <div className="space-y-6">
+      <SuspendByEmailForm />{" "}
+      <FlaggedUsersList />
+    </div>
+  );
+}
+
+function FlaggedUsersList() {
   const flagged = useQuery(api.adminSecurity.listFlaggedUsers, {});
   const unsuspend = useMutation(api.adminSecurity.adminUnsuspendUser);
   const [pending, setPending] = useState<string | null>(null);

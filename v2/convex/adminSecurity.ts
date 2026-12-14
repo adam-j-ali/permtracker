@@ -206,6 +206,33 @@ export const adminUnsuspendUser = mutation({
   },
 });
 
+/**
+ * Admin: suspend the account an email address belongs to, for the days given or until lifted. The security page's
+ * form, for an account the automatic checks never flagged. The address is matched trimmed and lower-cased, as accounts
+ * store it; an address with no account says so and suspends nobody.
+ */
+export const adminSuspendByEmail = mutation({
+  args: { email: v.string(), reason: v.string(), days: v.optional(v.number()) },
+  handler: async (ctx, { email, reason, days }) => {
+    await requireAdmin(ctx);
+    const address = email.trim().toLowerCase();
+    const user = address.length <= 320 ? await ctx.db.query("users").withIndex("email", (q) => q.eq("email", address)).first() : null;
+    if (!user) throw new Error(`No account uses ${address || "that address"}`);
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", user._id))
+      .unique();
+    if (!profile) throw new Error("That account has no profile to suspend");
+    const now = Date.now();
+    const why = reason.trim().slice(0, 200) || "Suspended by the admin";
+    await ctx.db.patch(
+      profile._id,
+      setSuspension({ atMs: now, reason: why, untilMs: days && days > 0 ? now + days * MS_PER_DAY : undefined }),
+    );
+    return { ok: true };
+  },
+});
+
 /** Admin: manually suspend a user. Used from the flagged-users tab's override. */
 export const adminSuspendUser = mutation({
   args: {
