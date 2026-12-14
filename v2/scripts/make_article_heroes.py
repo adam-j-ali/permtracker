@@ -140,13 +140,19 @@ def drop_orphan_end(im: Image.Image) -> Image.Image:
     def short(b: list[int]) -> bool:
         return b[1] - b[0] <= 60
 
+    def rule_alone(bs: list[list[int]]) -> bool:
+        """A section rule caught from the next section: a thin line under a wide gap. A table row's bottom border
+        hugs the row above it, so a line closer than 40 rows to what's above it is the table's own edge and stays
+        (Dec 13 2026: a header lost its table's last border, then its last row as an orphan)."""
+        return bool(bs) and is_rule(bs[-1]) and (len(bs) < 2 or bs[-1][0] - bs[-2][1] >= 40)
+
     cut = h
     for _ in range(3):
         # A picture that ends on a box's own bottom edge ends where it should.
         if blocks and closes_box(blocks[-1]):
             break
         kept = list(blocks)
-        if blocks and is_rule(blocks[-1]):
+        if rule_alone(blocks):
             blocks.pop()
         if len(blocks) >= 3 and short(blocks[-1]) and blocks[-1][0] - blocks[-2][1] >= 56:
             blocks.pop()
@@ -159,7 +165,7 @@ def drop_orphan_end(im: Image.Image) -> Image.Image:
         ):
             blocks.pop()
             blocks.pop()
-        if blocks and is_rule(blocks[-1]):
+        if rule_alone(blocks):
             blocks.pop()
         if not blocks or len(blocks) == len(kept) or blocks[-1][1] + 12 < h * 0.6:
             blocks = kept
@@ -294,10 +300,15 @@ def main() -> int:
         make_hero_crops.crops_for(dest, shown_whole, force=True)
         print(f"ok {key} {dest.stat().st_size // 1024} KB (with its 16x9 and 1x1 copies)")
     # Every header shown whole, for the guide cards: they show these with object-contain on the
-    # same ground, where a photograph still fills its card.
-    if not a.only:
-        listed = sorted(f"/images/content/heroes/{k}.webp" for k in whole)
-        (ROOT / "src" / "lib" / "content" / "whole-heroes.json").write_text(json.dumps(listed, indent=1) + "\n")
+    # same ground, where a photograph still fills its card. A run made with --only updates its own
+    # headers' lines and keeps every other line as it was (Dec 13 2026: such runs left the list
+    # alone, so 17 changelog headers made that way were cropped on their cards).
+    path = ROOT / "src" / "lib" / "content" / "whole-heroes.json"
+    shown = {f"/images/content/heroes/{k}.webp" for k in whole}
+    if a.only:
+        prior = set(json.loads(path.read_text())) if path.exists() else set()
+        shown |= prior - {f"/images/content/heroes/{k}.webp" for k in a.only}
+    path.write_text(json.dumps(sorted(shown), indent=1) + "\n")
     return 1 if bad else 0
 
 
