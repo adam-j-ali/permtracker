@@ -2,6 +2,8 @@ import { BADGE_KINDS } from "@/lib/badge";
 
 /** The pages that print the USCIS sample's figures, expired after each load (`permtracker-uscis uscis-sample`). */
 export const USCIS_SAMPLE_PAGES = [
+  // What usually comes next after each status (the history load's uscis_sample_next).
+  "/uscis-case-statuses",
   // Every program at a glance: the receipts tile prints the newest month the sample saw half decided.
   "/perm-by-the-numbers",
   // The USCIS and visas hub's road shows USCIS's newest day from the sample.
