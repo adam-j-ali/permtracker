@@ -644,6 +644,23 @@ describe("DOL's own figures", () => {
   });
 });
 
+describe("occupations", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("reads job titles one letter at a time unless a job code names them, and O*NET's occupations by what the work is", async () => {
+    const a = await page(ask("soc-titles"), null, "a");
+    expect(vals(a, "title", "soc7", "filings")).toEqual([
+      ["Architect", "15-1299", 9129],
+      ["Architect", "17-1011", 4000],
+      ["Application Developer", "15-1252", 3000],
+    ]);
+    expect(a.refused.join(" ")).toMatch(/read one letter at a time, so this shows A/);
+    const code = await page(ask("soc-titles", { filters: { soc7: ["15-1252"] } }), null, "a");
+    expect([vals(code, "title"), code.refused]).toEqual([[["Software Engineer"], ["Application Developer"]], []]);
+    expect(vals(await page(ask("onet"), "network software"), "onet_code", "job_zone")).toEqual([["15-1252.00", 4]]);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {

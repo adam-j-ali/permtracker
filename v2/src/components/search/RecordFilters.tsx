@@ -67,7 +67,7 @@ export function RecordFilters({
         </Fold>
       ) : null}{" "}
       {texts.map((f) => (
-        <TextFilter key={f.key} id={`${pre}-${f.key}`} field={f} values={values(f)} onChange={(v) => put(f.key, v)} />
+        <TextFilter key={f.key} id={`${pre}-${f.key}`} field={f} single={set.pin?.field === f.key} values={values(f)} onChange={(v) => put(f.key, v)} />
       ))}{" "}
       {choices.map((f) => (
         <ChoiceFilter key={f.key} id={`${pre}-${f.key}`} set={set} field={f} values={values(f)} onChange={(v) => put(f.key, v)} />
@@ -88,22 +88,51 @@ export function RecordFilters({
   );
 }
 
-/** Words looked for in one text field: each picked set of words is a tick, a new one is typed and kept with Enter. */
-function TextFilter({ id, field, values, onChange }: { id: string; field: RecordField; values: string[]; onChange: (v: string[]) => void }) {
+/**
+ * Words looked for in one text field: each picked set of words is a tick, a new one is typed and kept with Enter. A
+ * code matched whole reads as the code, and a field read one value at a time (`single`) takes the new one in its place.
+ */
+function TextFilter({
+  id,
+  field,
+  single = false,
+  values,
+  onChange,
+}: {
+  id: string;
+  field: RecordField;
+  single?: boolean;
+  values: string[];
+  onChange: (v: string[]) => void;
+}) {
   const [typed, setTyped] = useState("");
   const add = () => {
     const v = typed.trim().replace(/\s+/g, " ");
-    if (v && !values.includes(v)) onChange([...values, v]);
+    if (v && !values.includes(v)) onChange(single ? [v] : [...values, v]);
     setTyped("");
   };
+  const ask = field.exact
+    ? single || !values.length
+      ? "A whole code"
+      : "Or a whole code"
+    : values.length
+      ? "Or has these letters or words"
+      : "Has these letters or words";
   return (
     <fieldset>
       <legend className="font-heading text-base font-bold">{field.label}</legend>{" "}
+      {field.note ? <p className="text-sm text-soft">{field.note}</p> : null}{" "}
       {values.map((v) => (
-        <Tick key={v} id={`${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`} label={`Has "${v}"`} checked onChange={() => onChange(values.filter((x) => x !== v))} />
+        <Tick
+          key={v}
+          id={`${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`}
+          label={field.exact ? `Code ${v}` : `Has "${v}"`}
+          checked
+          onChange={() => onChange(values.filter((x) => x !== v))}
+        />
       ))}{" "}
       <label htmlFor={`${id}-words`} className="mt-1 block text-sm">
-        {values.length ? "Or has these letters or words" : "Has these letters or words"}{" "}
+        {ask}{" "}
         <input
           id={`${id}-words`}
           type="search"

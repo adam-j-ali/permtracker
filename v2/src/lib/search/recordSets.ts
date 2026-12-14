@@ -1504,6 +1504,7 @@ const WILLFUL_LCAS: RecordSet = {
 const WAGES = "Wages";
 
 /** A six-digit job code ("15-1252"), O*NET's two more digits ("15-1252.00") read as the code. */
+// eslint-disable-next-line security/detect-unsafe-regex -- anchored and bounded: fixed digit counts, one optional part
 const SOC_EXACT = /^(\d{2}-\d{4})(?:\.\d{2})?$/;
 
 /**
@@ -1986,6 +1987,94 @@ const DOL_TIMES: RecordSet = {
     "From DOL's processing times page (flag.dol.gov/processingtimes), every reading kept: the month of filings DOL is working on for each PERM queue and for wage requests, PERM's average days to a decision, and the PERM wage requests still waiting by the month received. Where DOL printed \"--\" the month is blank. DOL republishes about once a month; each date shows the reading recorded last.",
 };
 
+const OCCUPATIONS = "Occupations";
+
+/**
+ * Every job title the job code finder knows, from DOL's filings and from O*NET, with the code each names and how often
+ * it was filed (scripts/build_soc_titles.py writes `soc_titles`, 105,000 rows). Read one first letter at a time through
+ * the key's own order, unless a job code narrows it through its index: every title counted by source took 1.25 s cold
+ * on the live database (Dec 14 2026).
+ */
+const SOC_TITLES: RecordSet = {
+  key: "soc-titles",
+  label: "Job titles and their codes",
+  one: "title and code",
+  many: "titles and codes",
+  shelf: OCCUPATIONS,
+  table: "soc_titles",
+  fields: [
+    {
+      key: "letter",
+      label: "First letter",
+      kind: "choice",
+      sql: "title_key",
+      choices: LETTER_CHOICES,
+      ranges: LETTER_RANGES,
+      note: "The titles are read one letter at a time; a job code reads all of its titles.",
+    },
+    // A to Z in the key's own order (the title folded), which the table's key gives.
+    { key: "title", label: "Job title", kind: "text", sql: "title", words: true, order: "title_key" },
+    { key: "soc7", label: "Job code", kind: "text", sql: "soc7", exact: SOC_EXACT },
+    {
+      key: "source",
+      label: "Where the title is from",
+      kind: "choice",
+      sql: "source",
+      choices: { dol: "DOL's filings", onet: "O*NET", both: "Both" },
+    },
+    count("filings", "Filings naming it", { bands: [0, 1, 10, 100, 1000] }),
+    count("perm", "PERM filings"),
+    count("pwd", "Wage requests"),
+    count("lca", "H-1B LCAs"),
+  ],
+  title: "title",
+  rowLink: { path: "/soc-codes" },
+  tie: ["title_key", "soc7"],
+  sort: { key: "filings", dir: "desc" },
+  lead: ["soc7", "source", "filings"],
+  bound: { field: "letter", max: 1, unless: ["soc7"], open: "a", words: { one: "letter", many: "letters" } },
+  source:
+    "From DOL's PERM, wage request and H-1B LCA files and O*NET's own titles: each job title and the six-digit job code it names, with how many filings named it. A title can name more than one code, a row each.",
+};
+
+/** O*NET's occupations: each code's title, Job Zone and Bright Outlook (scripts/ingest_onet.py writes `onet_occupations`). */
+const ONET: RecordSet = {
+  key: "onet",
+  label: "O*NET occupations",
+  one: "occupation",
+  many: "occupations",
+  shelf: OCCUPATIONS,
+  table: "onet_occupations",
+  fields: [
+    { key: "title", label: "Occupation", kind: "text", sql: "title", words: true },
+    { key: "onet_code", label: "O*NET code", kind: "text", sql: "onet_code", words: true },
+    { key: "soc7", label: "Job code", kind: "text", sql: "soc7", words: true, group: true },
+    { key: "description", label: "What the work is", kind: "text", sql: "description", words: true, column: false },
+    {
+      key: "job_zone",
+      label: "Job Zone",
+      kind: "choice",
+      sql: "job_zone",
+      numeric: true,
+      choices: {
+        "1": "1, little or no preparation",
+        "2": "2, some preparation",
+        "3": "3, medium preparation",
+        "4": "4, considerable preparation",
+        "5": "5, extensive preparation",
+      },
+    },
+    { key: "bright", label: "Bright Outlook", kind: "text", sql: "bright", group: true },
+  ],
+  title: "title",
+  rowLink: { path: "/soc-codes" },
+  tie: ["onet_code"],
+  sort: { key: "onet_code", dir: "asc" },
+  lead: ["onet_code", "job_zone", "bright"],
+  source:
+    "From O*NET, the Labor Department's occupation database: each occupation's code, title, what the work is, its Job Zone (how much preparation it takes, one to five) and whether O*NET expects it to grow fast or have many openings (Bright Outlook).",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -2029,4 +2118,6 @@ export const RECORD_SETS: readonly RecordSet[] = [
   RULE_PIPELINE,
   DAILY_DECISIONS,
   DOL_TIMES,
+  SOC_TITLES,
+  ONET,
 ];

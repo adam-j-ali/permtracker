@@ -27,6 +27,9 @@ db.exec(`
   -- In the lottery by its slug, and on ICE's list by its name alone (ICE's lists carry no slug).
   INSERT INTO h1b_lottery_employers VALUES (2024, 'JANE Q EXAMPLE', 'jane-q-example', 5, 5, 5, 5, 0);
   INSERT INTO sevp_top_employers VALUES (2024, 'opt', 3, 'Jane Q Example', 50, 50, NULL, NULL, 'a.pdf');
+  -- A WARN notice under its slug, and one a state printed under the name alone.
+  INSERT INTO warn_notices VALUES ('wj1', 'DE', '2026-12-01', NULL, 'Jane Q Example', 'Layoff', 4, 'Kent', NULL, 'jane-q-example', 'u', 0, NULL);
+  INSERT INTO warn_notices VALUES ('wj2', 'DE', '2026-12-02', NULL, 'JANE Q EXAMPLE', 'Layoff', 2, 'Kent', NULL, NULL, 'u', 0, NULL);
 `);
 process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||";
 const missing = { current: false, column: null as string | null };
@@ -239,6 +242,22 @@ describe("GET /api/search, a list of records", () => {
     expect(await hrefs("programs=uscis-monthly-forms&uscis-monthly-forms.month=2026-09")).toEqual(["/uscis-processing-times/n-400"]);
     const opened = (await (await GET(get("view=records&programs=uscis-i140-class-country"))).json()) as Body;
     expect(opened.refused.some((s) => /open on the newest report, Dec 31, 2025/.test(s))).toBe(true);
+  });
+
+  it("leaves a withheld employer out of the compliance lists by slug and name, and links every other row to its page", async () => {
+    type Counted = Body & { total: { n: number } };
+    const warn = (await (await GET(get("view=records&programs=warn-notices&warn-notices.state=DE,CA,MI"))).json()) as Counted;
+    expect(warn.rows.map((r) => [r.values.company, r.href ?? null])).toEqual([
+      ["Corner Diner", null],
+      ["Acme Corp (Main Campus)", "/perm-employers/acme-corp"],
+      ["Acme Corp", "/perm-employers/acme-corp"],
+    ]);
+    expect(warn.total.n).toBe(3);
+    const hrefs = async (qs: string) => ((await (await GET(get(`view=records&${qs}`))).json()) as Body).rows.map((r) => r.href ?? null);
+    expect(await hrefs("programs=visa-waits")).toEqual(Array(3).fill("/visa-wait-times"));
+    expect(await hrefs("programs=wage-levels&wage-levels.collection=alc")).toEqual(["/tools/wage-levels", "/tools/wage-levels"]);
+    // A spelling the map gives a page links there; one with none links nowhere.
+    expect(await hrefs("programs=willful-lcas")).toEqual(["/perm-employers/acme-corp", "/perm-employers/zenith-health", null]);
   });
 
   it("says in words, never as nothing, when a list's table isn't built yet", async () => {

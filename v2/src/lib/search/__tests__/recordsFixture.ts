@@ -127,6 +127,29 @@ export function makeRecords(db: DatabaseSync): void {
   makeJobs(db);
   makePolicy(db);
   makeDolFigures(db);
+  makeOccupations(db);
+}
+
+/** The job code finder's titles and O*NET's occupations (scripts/build_soc_titles.py, ingest_onet.py). */
+function makeOccupations(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE soc_titles (title_key TEXT NOT NULL, soc7 TEXT NOT NULL, title TEXT NOT NULL, source TEXT NOT NULL, filings INTEGER NOT NULL,
+      perm INTEGER NOT NULL, pwd INTEGER NOT NULL, lca INTEGER NOT NULL, spellings TEXT, key_filings INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (title_key, soc7));
+    CREATE INDEX idx_soc_titles_soc ON soc_titles (soc7, filings DESC);
+    INSERT INTO soc_titles VALUES
+      ('software engineer', '15-1252', 'Software Engineer', 'both', 202378, 27268, 42157, 132953, NULL, 0),
+      ('systems analyst', '15-1211', 'Systems Analyst', 'dol', 5000, 800, 1200, 3000, NULL, 0),
+      ('architect', '15-1299', 'Architect', 'dol', 9129, 0, 1, 9128, NULL, 0),
+      ('architect', '17-1011', 'Architect', 'both', 4000, 900, 1100, 2000, NULL, 0),
+      ('application developer', '15-1252', 'Application Developer', 'dol', 3000, 500, 500, 2000, NULL, 0);
+
+    CREATE TABLE onet_occupations (onet_code TEXT PRIMARY KEY, soc7 TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL,
+      job_zone INTEGER, bright TEXT, detail TEXT NOT NULL);
+    INSERT INTO onet_occupations VALUES
+      ('15-1252.00', '15-1252', 'Software Developers', 'Research, design, and develop computer and network software.', 4, 'Rapid Growth', '{}'),
+      ('11-1011.00', '11-1011', 'Chief Executives', 'Determine and formulate policies.', 5, NULL, '{}');
+  `);
 }
 
 /** DOL's daily decisions and its posted processing times as kept (`daily_decisions`, `processing_time_readings`). */
