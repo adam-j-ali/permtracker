@@ -25,6 +25,12 @@ describe("renamed pages are still found by their old words", () => {
     ["find a sponsor", "/sponsor-finder"],
     ["ead extension", "/tools/ead-extension"],
     ["h1b lottery calculator", "/tools/h1b-lottery-odds-calculator"],
+    // Three pages folded into one on Dec 13 2026: each old name finds the one page.
+    ["priority date calculator", "/tools/i485-queue-position"],
+    ["is my priority date current", "/tools/i485-queue-position"],
+    ["green card line", "/tools/i485-queue-position"],
+    ["i-485 queue position", "/tools/i485-queue-position"],
+    ["i485 queue position", "/tools/i485-queue-position"],
   ])("“%s” finds %s", (typed, href) => {
     expect(found(typed)).toContain(href);
   });
