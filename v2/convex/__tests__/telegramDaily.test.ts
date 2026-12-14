@@ -13,7 +13,7 @@ const { settleScheduled, finishScheduledNow, trackedTestContext: createTestConte
 const { internal } = await import("../_generated/api");
 const { TELEGRAM_BUDGETS, TELEGRAM_DAILY_NOW_CHAT_LIMIT } = await import("../lib/alertBudgets");
 const { webhookSecret } = await import("../lib/telegramDelivery");
-const { DAILY_DEFAULTS, DAILY_NOW_PAUSED_REPLY, DAILY_NOW_UNREAD_REPLY } = await import("../lib/telegramDailyParts");
+const { DAILY_DEFAULTS, DAILY_NOW_PAUSED_REPLY, DAILY_NOW_RETRY_MINUTES, DAILY_NOW_RETRY_REPLY, DAILY_NOW_UNREAD_REPLY } = await import("../lib/telegramDailyParts");
 const { DAILY_NOW_FOOT, dailyMessage } = await import("../telegramSend");
 const { DAILY_EVENING_HELP } = await import("../lib/telegramDailyParts");
 
@@ -332,8 +332,8 @@ describe("/today and /daily now: the figures at once", () => {
     const t = createTestContext();
     vi.stubEnv("REVALIDATE_SECRET", "wrong");
     await chatSays(t, "/today");
-    expect(sent()).toEqual([DAILY_NOW_UNREAD_REPLY]);
-    expect(DAILY_NOW_UNREAD_REPLY).toBe("The figures couldn't be read just now; try again in a few minutes.");
+    // The first failure promises the figures; the tries after it are scheduled (below, one at a time).
+    expect(sent()).toEqual([DAILY_NOW_RETRY_REPLY]);
     // The site answered, but couldn't read a part that was asked for: that part says so, the rest are told.
     vi.stubEnv("REVALIDATE_SECRET", "site-secret");
     siteUnread = ["uscis"];
@@ -346,6 +346,49 @@ describe("/today and /daily now: the figures at once", () => {
     calls = [];
     await chatSays(t, "/today perm");
     expect(sent()[0]).toContain(PERM.text);
+  });
+});
+
+describe("/today when the site doesn't answer: a few tries over the hour", () => {
+  const tryAt = (t: T, attempt: number) =>
+    t.action(internal.telegramSend.sendDailyNow, { chatId: String(CHAT), parts: ["perm"], attempt });
+  const errorsFor = (t: T) =>
+    t.run(async (ctx) => (await ctx.db.query("systemErrors").collect()).filter((e) => e.operation === "telegramSend.sendDailyNow.read").length);
+  const nextTry = (t: T) =>
+    t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect())
+        .filter((f) => f.name.includes("sendDailyNow") && f.state.kind === "pending")
+        .map((f) => (f.args[0] as { attempt?: number }).attempt),
+    );
+
+  it("promises the figures on the first failure, schedules the next try, and records no error", async () => {
+    const t = createTestContext();
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await tryAt(t, 0);
+    expect(sent()).toEqual([DAILY_NOW_RETRY_REPLY]);
+    expect(await nextTry(t)).toEqual([1]);
+    expect(await errorsFor(t)).toBe(0);
+  });
+
+  it("tries again quietly, and sends the figures once the site answers", async () => {
+    const t = createTestContext();
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await tryAt(t, 2);
+    expect(sent()).toEqual([]);
+    expect(await nextTry(t)).toEqual([3]);
+    vi.stubEnv("REVALIDATE_SECRET", "site-secret");
+    await tryAt(t, 3);
+    expect(sent()[0]).toContain(PERM.text);
+  });
+
+  it("after the last try fails, says to try later and records one error", async () => {
+    const t = createTestContext();
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await tryAt(t, DAILY_NOW_RETRY_MINUTES.length);
+    expect(sent()).toEqual([DAILY_NOW_UNREAD_REPLY]);
+    expect(await nextTry(t)).toEqual([]);
+    await finishScheduledNow(t);
+    expect(await errorsFor(t)).toBe(1);
   });
 });
 

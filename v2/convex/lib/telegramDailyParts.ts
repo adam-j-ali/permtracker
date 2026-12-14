@@ -180,8 +180,18 @@ export function dailyReply(on: boolean, parts: readonly DailyPart[]): string {
   );
 }
 
-/** /today's answer when the figures couldn't be read: never half a message. */
-export const DAILY_NOW_UNREAD_REPLY = "The figures couldn't be read just now; try again in a few minutes.";
+/** /today's last answer when every try to read the figures failed: never half a message. */
+export const DAILY_NOW_UNREAD_REPLY = "The figures still couldn't be read. Try /today again later.";
+
+/** /today's first answer when the figures couldn't be read: they follow once they can (telegramSend.sendDailyNow). */
+export const DAILY_NOW_RETRY_REPLY = "The figures can't be read just now. I'll send them here as soon as they can be, within the hour.";
+
+/**
+ * The waits between tries, in minutes. Every failed read on Dec 11 and Dec 12 2026 fell inside the site's automatic
+ * Cloudflare defense window (about 40 minutes), so a few tries over the hour reach past one, and only the last
+ * failure is recorded as an error: a passing window never raises an alarm.
+ */
+export const DAILY_NOW_RETRY_MINUTES: readonly number[] = [5, 10, 15, 15];
 
 /** /today's answer once the day's pool for it is spent. */
 export const DAILY_NOW_PAUSED_REPLY = "Figures on request are paused for today. Try again tomorrow.";

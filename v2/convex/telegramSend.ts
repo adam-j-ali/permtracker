@@ -38,6 +38,8 @@ import { longDate, weekdayName } from "./lib/months";
 import {
   DAILY_EVENING_HELP,
   DAILY_NOW_HELP,
+  DAILY_NOW_RETRY_MINUTES,
+  DAILY_NOW_RETRY_REPLY,
   DAILY_NOW_UNREAD_REPLY,
   DAILY_PART_TITLES,
   DAILY_PARTS,
@@ -741,11 +743,13 @@ export function dailyNowMessage(got: DayParts | null, asked: readonly string[]):
  * day or the bulletin the evening message last told.
  */
 export const sendDailyNow = internalAction({
-  args: { chatId: v.string(), parts: v.array(v.string()) },
+  // `attempt`: which try this is, when the first couldn't read the figures (DAILY_NOW_RETRY_MINUTES).
+  args: { chatId: v.string(), parts: v.array(v.string()), attempt: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, a) => {
     const token = telegramToken();
     if (!token) return null;
+    const attempt = a.attempt ?? 0;
     let got: DayParts | null = null;
     let failure: unknown = null;
     try {
@@ -754,7 +758,17 @@ export const sendDailyNow = internalAction({
     } catch (error) {
       failure = error;
     }
-    if (failure) await recordError(ctx, "action", "telegramSend.sendDailyNow.read", failure).catch(() => undefined);
+    if (failure) {
+      // A read that failed tries again a few times over the hour: the first failure tells the chat the figures will
+      // follow, and only the last one, still failing, is an error and the "try later" reply.
+      const wait = DAILY_NOW_RETRY_MINUTES[attempt];
+      if (wait !== undefined) {
+        if (attempt === 0) await new Run(ctx, token, "telegramSend.sendDailyNow.delivery").send(a.chatId, DAILY_NOW_RETRY_REPLY);
+        await ctx.scheduler.runAfter(wait * 60_000, internal.telegramSend.sendDailyNow, { chatId: a.chatId, parts: a.parts, attempt: attempt + 1 });
+        return null;
+      }
+      await recordError(ctx, "action", "telegramSend.sendDailyNow.read", failure).catch(() => undefined);
+    }
     const text = dailyNowMessage(got, a.parts);
     await new Run(ctx, token, "telegramSend.sendDailyNow.delivery").send(a.chatId, text === DAILY_NOW_UNREAD_REPLY ? text : { text, html: true });
     return null;
