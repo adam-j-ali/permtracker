@@ -141,7 +141,8 @@ const REMINDER_NOTIFICATION_TYPES: ReadonlySet<string> = new Set(["deadline_remi
  * - RFE response due dates (rfeEntries[].responseDueDate)
  *
  * Deduplication: Excludes deadlines that already have a notification for the
- * same (caseId, deadlineType, daysUntilDeadline) combination.
+ * same (caseId, deadlineType, deadlineDate, daysUntilDeadline); a notification
+ * stored without a deadline day counts for every day.
  *
  * Every read goes through an index (Nov 4 2026): live cases through
  * `by_deleted_at`; each case's account once, its user by id, its auth accounts
@@ -201,14 +202,9 @@ export const getCasesNeedingReminders = internalQuery({
         // An RFI or RFE reminder is stored under its own type (deadlineDigest.ts), so all three count as sent:
         // with "deadline_reminder" alone, a second run on the same day sent those two again.
         if (REMINDER_NOTIFICATION_TYPES.has(notif.type) && notif.deadlineType && notif.daysUntilDeadline !== undefined) {
-          existingKeys.add(`${caseDoc._id}:${notif.deadlineType}:${notif.daysUntilDeadline}`);
-          // A hearing's reminder is also keyed by its day, so a hearing moved to a new day is reminded again.
-          if (notif.deadlineType === HEARING_REMINDER_TYPE && notif.deadlineDate) {
-            existingKeys.add(`${caseDoc._id}:${HEARING_REMINDER_TYPE}:${notif.deadlineDate}:${notif.daysUntilDeadline}`);
-          }
-          if (notif.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE && notif.deadlineDate) {
-            existingKeys.add(`${caseDoc._id}:${ASYLUM_INTERVIEW_REMINDER_TYPE}:${notif.deadlineDate}:${notif.daysUntilDeadline}`);
-          }
+          // Keyed by the deadline's own day, so a reminder for an earlier deadline of the same kind (a second RFE, the
+          // next card's expiry) never stands in for a later one. A row without a day counts for every day.
+          existingKeys.add(`${caseDoc._id}:${notif.deadlineType}:${notif.deadlineDate ?? "*"}:${notif.daysUntilDeadline}`);
         }
       }
 
@@ -233,9 +229,13 @@ export const getCasesNeedingReminders = internalQuery({
             // For overdue, only send once (at days = -1 to avoid spam)
             if (daysUntil < 0 && daysUntil !== -1) continue;
 
-            // Check for deduplication
-            const key = `${caseDoc._id}:${deadlineType}:${daysUntil}`;
-            if (existingKeys.has(key)) continue;
+            // Check for deduplication: this deadline's day, or a row that kept no day.
+            if (
+              existingKeys.has(`${caseDoc._id}:${deadlineType}:${deadlineDate}:${daysUntil}`) ||
+              existingKeys.has(`${caseDoc._id}:${deadlineType}:*:${daysUntil}`)
+            ) {
+              continue;
+            }
 
             reminders.push({
               userId: caseDoc.userId,

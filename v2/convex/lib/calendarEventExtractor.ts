@@ -13,7 +13,7 @@
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
-import { getActiveRfeEntry, getActiveRfiEntry } from "./perm/deadlines/isDeadlineActive";
+import { getActiveRfiEntry } from "./perm/deadlines/isDeadlineActive";
 import type { DeadlineType } from "./perm/deadlines/types";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import {
@@ -218,11 +218,13 @@ export function extractCalendarEvents(
     rfiEntries: caseData.rfiEntries?.map((e) => ({ ...e, createdAt: 0 })),
     rfeEntries: caseData.rfeEntries?.map((e) => ({ ...e, createdAt: 0 })),
   });
+  // The synced calendar keeps one event per kind (calendarEventIds), so with an open RFE on both the I-140 and the
+  // I-485 it carries the one due first; the rules list them most urgent first.
+  const added = new Set<string>();
   for (const d of extractActiveDeadlines(input, todayISO)) {
-    const entryId =
-      d.type === "rfi_due" ? getActiveRfiEntry(input.rfiEntries ?? [])?.id
-      : d.type === "rfe_due" ? getActiveRfeEntry(input.rfeEntries ?? [])?.id
-      : undefined;
+    if (added.has(d.type)) continue;
+    added.add(d.type);
+    const entryId = d.type === "rfi_due" ? getActiveRfiEntry(input.rfiEntries ?? [])?.id : d.type === "rfe_due" ? d.entryId : undefined;
     tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId);
   }
 

@@ -39,6 +39,7 @@ import {
   renewalDeadlineDate,
 } from "./renewalDeadlines";
 import { caseTypeOf } from "../workVisa";
+import { RFE_ENTRY_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
@@ -133,9 +134,12 @@ export function extractActiveDeadlines(
   const rfiDeadline = extractSingleDeadline("rfi_due", activeRfi?.responseDueDate, caseData, resolveToday("rfi_due"), activeRfi?.id);
   if (rfiDeadline) deadlines.push(rfiDeadline);
 
-  const activeRfe = getActiveRfeEntry(caseData.rfeEntries ?? []);
-  const rfeDeadline = extractSingleDeadline("rfe_due", activeRfe?.responseDueDate, caseData, resolveToday("rfe_due"), activeRfe?.id);
-  if (rfeDeadline) deadlines.push(rfeDeadline);
+  // One open evidence request per form, each its own deadline: the I-140's and the I-485's run at once (rfeForms.ts).
+  for (const form of RFE_ENTRY_FORMS) {
+    const open = getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries ?? [], form));
+    const rfeDeadline = extractSingleDeadline("rfe_due", open?.responseDueDate, caseData, resolveToday("rfe_due"), open?.id);
+    if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}` });
+  }
 
   // Per-step recruitment deadlines (computed from first recruitment + PWD)
   const perStepDeadlines = extractPerStepDeadlines(caseData, resolveToday);
