@@ -10,6 +10,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { FORM_WORDS, PICKABLE_FORMS, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { analytics } from "@/lib/analytics";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { cn } from "@/lib/utils";
 
@@ -89,6 +90,9 @@ export function RoadNumberForm({
       const text = [r.message, filled, dated].filter(Boolean).join(" ");
       setSaid({ ok: r.ok, text });
       if (r.ok) {
+        // The waiting side's way of making or filling a case, counted beside the case manager's case_created (no
+        // number in the event, only what kind it was).
+        analytics.capture("road_number_added", { form: pick ?? (/^[A-Z]-\d/i.test(value) ? "dol" : "receipt"), to_chosen_case: Boolean(pickedCase) });
         setNumber("");
         setAskForm(false);
         setForm(null);
@@ -217,6 +221,7 @@ function StartFromDates({ onStarted }: { onStarted?: (caseId: Id<"cases">) => vo
           setFailed(false);
           try {
             const { caseId } = await start({});
+            analytics.capture("road_started_from_dates", {});
             if (onStarted) await onStarted(caseId);
             else pushWithProgress(router, `/cases/${caseId}`);
           } catch {
