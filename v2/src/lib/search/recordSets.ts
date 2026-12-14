@@ -1677,6 +1677,104 @@ const PERM_WAGE_STATS: RecordSet = {
     "Worked out from DOL's PERM disclosure files, as the PERM wages pages show them: the yearly wage offered, by job, by job and state, and by state, each fiscal year and over every year held. A job or state with few cases shows wide percentiles.",
 };
 
+const JOBS = "Jobs";
+
+/**
+ * The sponsor finder's table: each employer's PERM filings, certifications, denials, median wage and wait for each job
+ * and state, and for every job and every state, each named from the sponsor index (scripts/build_sponsor_index.py
+ * writes `sponsor_jobs`, 510,000 rows, and `sponsor_index`). Read one job at a time on the table's key, opening on
+ * every job; "every state" is the table's empty state, a total row beside each state's.
+ */
+const SPONSOR_JOBS_FROM =
+  "(SELECT j.soc, j.state, j.slug, j.filed, j.certified, j.denied, j.median_wage, j.median_days, s.name, s.sector_label " +
+  "FROM sponsor_jobs AS j JOIN sponsor_index AS s ON s.slug = j.slug) AS jobs";
+
+const SPONSOR_JOBS: RecordSet = {
+  key: "sponsor-jobs",
+  label: "Sponsors by job and state",
+  one: "employer",
+  many: "employers",
+  shelf: JOBS,
+  family: "employer",
+  table: "sponsor_jobs",
+  from: SPONSOR_JOBS_FROM,
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    { key: "soc", label: "Job code", kind: "text", sql: "soc", exact: SOC_EXACT, blank: "Every job", note: "A six-digit job code, like 15-1252 for software developers." },
+    {
+      key: "state",
+      label: "State",
+      kind: "choice",
+      sql: "COALESCE(NULLIF(state, ''), 'US')",
+      choices: { US: "Every state", ...STATES },
+      pattern: STATE_RE,
+      note: "Every state is a total of its own beside each state's.",
+    },
+    { key: "sector", label: "Industry", kind: "text", sql: "sector_label", group: true },
+    count("filed", "PERM filings", { bands: [1, 10, 100, 1000] }),
+    count("certified", "Certified"),
+    count("denied", "Denied"),
+    { key: "median_wage", label: "Median yearly wage", kind: "number", sql: "median_wage", unit: "dollars", bands: WAGE_BANDS },
+    { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    employerPage("slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug", mapped: true },
+  tie: ["soc", "state", "slug"],
+  sort: { key: "filed", dir: "desc" },
+  lead: ["state", "filed", "certified", "median_wage"],
+  start: { filters: { state: ["US"] } },
+  pin: { field: "soc", open: "", words: { one: "job", many: "jobs" } },
+  source:
+    "Worked out each night from DOL's PERM files and live record, as the sponsor finder reads them: each employer's PERM filings, certifications and denials for a job in a state, and the median wage offered and days to a decision. Every state is a total of its own, so a sum over states counts a filing twice.",
+};
+
+/**
+ * DOL's SeasonalJobs feeds: H-2A and H-2B applications DOL accepted, and H-2A job orders, since February 2024, the job
+ * itself before a decision (scripts/ingest_seasonal_jobs.py writes `seasonal_postings`, 175,000 rows).
+ */
+const JOB_ORDERS: RecordSet = {
+  key: "job-orders",
+  label: "H-2A and H-2B job orders",
+  one: "job order",
+  many: "job orders",
+  shelf: JOBS,
+  family: "employer",
+  table: "seasonal_postings",
+  fields: [
+    { key: "employer", label: "Employer", kind: "text", sql: "employer_name", words: true, group: true },
+    { key: "case_number", label: "Case number", kind: "text", sql: "case_number", words: true },
+    {
+      key: "feed",
+      label: "Kind",
+      kind: "choice",
+      sql: "feed",
+      choices: { h2a: "H-2A application", h2b: "H-2B application", jo: "H-2A job order" },
+      note: "An H-2A case is listed as its application and again as its job order.",
+    },
+    { key: "job_title", label: "Job, as the employer wrote it", kind: "text", sql: "job_title", words: true, group: true },
+    { key: "soc_title", label: "Job", kind: "text", sql: "soc_title", group: true },
+    { key: "worksite_city", label: "Work city", kind: "text", sql: "worksite_city", group: true },
+    { key: "worksite_state", label: "Work state", kind: "choice", sql: "worksite_state", choices: STATES, pattern: STATE_RE },
+    count("workers", "Workers wanted", { bands: [1, 5, 20, 100] }),
+    count("workers_foreign", "Foreign workers asked for"),
+    { key: "wage", label: "Wage", kind: "number", sql: "wage", unit: "money", bands: [0, 10, 15, 20, 30] },
+    { key: "wage_unit", label: "Wage per", kind: "text", sql: "wage_unit", group: true },
+    { key: "begin_date", label: "Work starts", kind: "date", sql: "begin_date" },
+    { key: "end_date", label: "Work ends", kind: "date", sql: "end_date" },
+    { key: "accepted_date", label: "Accepted by DOL", kind: "date", sql: "accepted_date" },
+    employerPage("employer_slug = ?"),
+  ],
+  title: "employer",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["case_number"],
+  sort: { key: "accepted_date", dir: "desc" },
+  lead: ["feed", "worksite_state", "workers", "wage"],
+  start: { filters: { feed: ["h2a", "h2b"] } },
+  source:
+    "From DOL's SeasonalJobs data feeds (February 2024 on): each H-2A and H-2B application DOL accepted and each H-2A job order, with the job, the workers wanted, the wage offered and its unit, the work period and the city and state of the work. No contact details or street addresses are kept.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -1714,4 +1812,6 @@ export const RECORD_SETS: readonly RecordSet[] = [
   WAGE_LEVELS,
   OEWS,
   PERM_WAGE_STATS,
+  SPONSOR_JOBS,
+  JOB_ORDERS,
 ];

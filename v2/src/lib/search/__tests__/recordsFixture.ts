@@ -124,6 +124,44 @@ export function makeRecords(db: DatabaseSync): void {
   makeConsular(db);
   makeCompliance(db);
   makeWages(db);
+  makeJobs(db);
+}
+
+/** The sponsor finder's tables and DOL's seasonal job feeds (scripts/build_sponsor_index.py, ingest_seasonal_jobs.py). */
+function makeJobs(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE sponsor_index (slug TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT, sector TEXT, sector_label TEXT,
+      cap_exempt INTEGER NOT NULL, perm_recent INTEGER NOT NULL, perm_decided INTEGER NOT NULL, perm_rate REAL, lca_24m INTEGER NOT NULL,
+      transfer_share REAL, senior_share REAL, uscis_rate REAL, debarred INTEGER NOT NULL, warn_2y INTEGER NOT NULL, dependent INTEGER,
+      parts TEXT NOT NULL, facts TEXT NOT NULL, live_only INTEGER NOT NULL DEFAULT 0, pending_now INTEGER NOT NULL DEFAULT 0, latest_filed TEXT);
+    INSERT INTO sponsor_index (slug, name, state, sector_label, cap_exempt, perm_recent, perm_decided, lca_24m, debarred, warn_2y, parts, facts) VALUES
+      ('acme-corp', 'Acme Corp', 'WA', 'Information', 0, 300, 1100, 900, 0, 2, '[]', '[]'),
+      ('zenith-health', 'Zenith Health', 'MA', 'Health Care', 0, 0, 9, 10, 0, 0, '[]', '[]');
+    CREATE TABLE sponsor_jobs (soc TEXT NOT NULL, state TEXT NOT NULL, slug TEXT NOT NULL, filed INTEGER NOT NULL, certified INTEGER NOT NULL,
+      denied INTEGER NOT NULL, median_wage INTEGER, median_days INTEGER, PRIMARY KEY (soc, state, slug));
+    INSERT INTO sponsor_jobs VALUES
+      ('', '', 'acme-corp', 1200, 1100, 20, 150000, 400),
+      ('', '', 'zenith-health', 9, 8, 1, 61000, NULL),
+      ('', 'WA', 'acme-corp', 1000, 920, 15, 152000, 390),
+      ('', 'CA', 'acme-corp', 200, 180, 5, 160000, 420),
+      ('15-1252', '', 'acme-corp', 800, 760, 10, 155000, 395),
+      ('15-1252', 'WA', 'acme-corp', 700, 670, 8, 156000, 390);
+
+    CREATE TABLE seasonal_postings (case_number TEXT PRIMARY KEY, feed TEXT NOT NULL, visa TEXT NOT NULL, employer_name TEXT, employer_slug TEXT,
+      employer_city TEXT, employer_state TEXT, naics TEXT, job_title TEXT, soc_code TEXT, soc_title TEXT, workers INTEGER, workers_foreign INTEGER,
+      begin_date TEXT, end_date TEXT, wage REAL, wage_unit TEXT, worksite_city TEXT, worksite_county TEXT, worksite_state TEXT,
+      job_order_number TEXT, pwd_number TEXT, submitted_date TEXT, accepted_date TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL);
+    INSERT INTO seasonal_postings VALUES
+      ('H-300-26329-386584', 'h2a', 'H-2A', 'Alpine Farms', 'alpine-farms', 'Hartley', 'TX', '115113', 'Ag Equipment Operator', '45-2091.00',
+        'Agricultural Equipment Operators', 13, 12, '2027-02-01', '2027-12-01', 12.27, 'HOUR', 'Hartley', 'Hartley', 'TX', 'JO-A-300-26329-386584',
+        NULL, '2026-12-11', '2026-12-13', '2026-12-14', '2026-12-14'),
+      ('JO-A-300-26329-386584', 'jo', 'H-2A', 'Alpine Farms', 'alpine-farms', 'Hartley', 'TX', '115113', 'Ag Equipment Operator', '45-2091.00',
+        'Agricultural Equipment Operators', 13, 12, '2027-02-01', '2027-12-01', 12.27, 'HOUR', 'Hartley', 'Hartley', 'TX', NULL,
+        NULL, '2026-12-11', '2026-12-13', '2026-12-14', '2026-12-14'),
+      ('H-400-25216-220338', 'h2b', 'H-2B', 'Azure Ski Resort', 'azure-ski-resort', 'Vail', 'CO', '713920', 'Lift Operator', '39-3091.00',
+        'Amusement and Recreation Attendants', 40, 40, '2026-11-15', '2027-04-15', 18.5, 'HOUR', 'Vail', 'Eagle', 'CO', NULL,
+        'P-400-25100-111111', '2026-08-01', '2026-08-04', '2026-08-05', '2026-08-25');
+  `);
 }
 
 /** Wage tables in the shape their loaders write them (scripts/ingest_oflc_wages.py, ingest_bls.py, db_migrate_public.py). */

@@ -568,6 +568,40 @@ describe("wages", () => {
   });
 });
 
+describe("jobs", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("reads the sponsor finder's table one job at a time, opening on every job, every state a total of its own", async () => {
+    const every = await page(ask("sponsor-jobs", { filters: { state: ["US"] } }));
+    expect(vals(every, "name", "soc", "state", "filed")).toEqual([
+      ["Acme Corp", "", "US", 1200],
+      ["Zenith Health", "", "US", 9],
+    ]);
+    const soc = fieldOf(recordSet("sponsor-jobs")!, "soc")!;
+    expect(valueWords(soc, "")).toBe("Every job");
+    expect(every.refused.join(" ")).toMatch(/read one job at a time, so this shows Every job: pick another under Job code/);
+    // The job's own rows only: never every job's beside them.
+    const byState = await page(ask("sponsor-jobs", { filters: { soc: ["15-1252"] }, group: ["state"] }));
+    expect(vals(byState, "state", "n", "sum_filed")).toEqual([
+      ["US", 1, 800],
+      ["WA", 1, 700],
+    ]);
+    expect(planRecords(ask("sponsor-jobs", { filters: { soc: ["15-1252", "13-2011"] } }), null, 1, 25).refused.join(" ")).toMatch(
+      /read one job at a time: the first one picked is shown/,
+    );
+  });
+
+  it("lists seasonal job orders by kind, place and wage", async () => {
+    const got = await page(ask("job-orders", { filters: { feed: ["h2a", "h2b"] } }));
+    expect(vals(got, "employer", "feed", "wage", "wage_unit")).toEqual([
+      ["Alpine Farms", "h2a", 12.27, "HOUR"],
+      ["Azure Ski Resort", "h2b", 18.5, "HOUR"],
+    ]);
+    expect(valueWords(fieldOf(recordSet("job-orders")!, "wage")!, 12.27)).toBe("$12.27");
+    expect((await page(ask("job-orders", { filters: { worksite_state: ["CO"] } }))).groups).toBe(1);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {
