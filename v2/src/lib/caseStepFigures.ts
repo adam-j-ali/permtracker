@@ -97,6 +97,12 @@ function community(step: GreenCardStep, summary: ReportedSummary | null): StepFi
   return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
 }
 
+/** One of people's reported side figures (an RFE's answer to approval), in the figures' shape; null when absent. */
+function sideStep(summary: ReportedSummary | null, id: string): ReportedStep | null {
+  const s = summary?.side?.find((x) => x.id === id);
+  return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+}
+
 /** People's reported I-140s, lane by lane (scripts/lib_reported_summary.py STEPS); null when nothing could be read. */
 function i140Lanes(summary: ReportedSummary | null): I140Lanes | null {
   if (!summary) return null;
@@ -136,6 +142,7 @@ export function buildStepFigures(input: {
     // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
     steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none },
     i140: i140Lanes(input.summary),
+    rfeDecision: sideStep(input.summary, "rfe-decision"),
     tps: tpsPostedTimes(input.posted, input.today),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),

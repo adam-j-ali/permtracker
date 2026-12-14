@@ -97,6 +97,8 @@ export interface StepFiguresPayload {
   steps: Record<EstimateStep, StepFigureSet>;
   /** The I-140's reported lanes; the case's own lane is chosen by bestWindow. */
   i140?: I140Lanes | null;
+  /** People's reported days from answering a request for evidence to approval, either form (the "rfe-decision" side figure). */
+  rfeDecision?: ReportedStep | null;
   /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
   tps?: TpsStepFigures | null;
   /** The case's own field office, when the page named one and it holds figures. */
@@ -130,6 +132,8 @@ export interface EstimateCaseDates {
   i140Category?: string | null;
   /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
   ebCategory?: string | null;
+  /** Requests for evidence (the case's rfeEntries): one received after a step's filing switches its estimate. */
+  rfeEntries?: readonly { receivedDate?: string | null; responseSubmittedDate?: string | null }[] | null;
   // A TPS road's I-821 and its country (convex/lib/tps.ts); its work permit uses the ead fields above.
   i821FilingDate?: string | null;
   i821ApprovalDate?: string | null;
@@ -243,7 +247,7 @@ function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: Est
 export const OFFICE_MIN_PEOPLE = 8;
 export const REPORTED_MIN_PEOPLE = 20;
 
-export type WindowBasis = "office-interview" | "office" | "reported" | "premium" | "posted";
+export type WindowBasis = "office-interview" | "office" | "reported" | "premium" | "rfe" | "posted";
 
 /** A pending step's likely decision, the source that dated it, and that source in a sentence. */
 export interface BestWindow {
@@ -274,6 +278,12 @@ export function bestWindow(
 ): BestWindow | null {
   const { filed, reportedFrom, decided } = caseClock(step, c);
   if (decided || !filed) return null;
+  // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
+  // people whose case met one, or not at all until it's answered (the home says when the answer is due).
+  if (step === "i140" || step === "i485") {
+    const rfe = rfeSince(c, filed, today);
+    if (rfe) return rfe.answered ? rfeWindow(figures, rfe.answered) : null;
+  }
   if (step === "i140") return i140Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;
   const interview = day(c.i485InterviewDate);
@@ -290,6 +300,25 @@ export function bestWindow(
   if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from your I-485 filing` };
   const posted = officialWindow(step, figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
+}
+
+/** The newest request for evidence received on or after the filing: its answer's day, if answered. Null without one. */
+function rfeSince(c: EstimateCaseDates, filed: string, today: string): { answered: string | null } | null {
+  const after = (c.rfeEntries ?? []).filter((e) => {
+    const got = day(e?.receivedDate);
+    return got !== null && got >= filed && got <= today;
+  });
+  if (after.length === 0) return null;
+  const newest = after.reduce((a, b) => ((day(b.receivedDate) ?? "") > (day(a.receivedDate) ?? "") ? b : a));
+  return { answered: day(newest.responseSubmittedDate) };
+}
+
+/** Days from an answer to approval, from the people whose case met a request for evidence (8 or more). */
+function rfeWindow(figures: StepFiguresPayload, answered: string): BestWindow | null {
+  const r = figures.rfeDecision;
+  const span = reportedSpan(r, answered, OFFICE_MIN_PEOPLE);
+  if (!span || !r) return null;
+  return { ...span, basis: "rfe", note: `The middle half of ${formatInt(r.n)} people's reported cases approved after answering a request for evidence, counted from your answer` };
 }
 
 /**
