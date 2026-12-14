@@ -76,10 +76,14 @@ def main() -> int:
     check("states rank by the listed employers' LCAs", [s["state"] for s in doc["states"]] == ["MA", "MI"]
           and doc["statesTotal"] == 2)
 
-    rows = b.listed_rows(pages)
-    check("the table holds every listed employer, by slug, with its kind and counts",
-          rows == [["med-center", "affiliated", 4, 6], ["state-u", "higher-ed", 9, 10]], str(rows))
-    check("a stored row reads the same as the planned one", b.norm(["state-u", "higher-ed", "9", "10"]) == b.norm(rows[1]))
+    rows = b.listed_rows(pages, {"state-u": "State University"})
+    check("the table holds every listed employer, by slug, with its kind, counts, and the page's name and state",
+          rows == [["med-center", "affiliated", 4, 6, "MED CENTER INC", "MA"], ["state-u", "higher-ed", 9, 10, "State University", "MI"]],
+          str(rows))
+    check("a stored row reads the same as the planned one",
+          b.norm(["state-u", "higher-ed", "9", "10", "State University", "MI"]) == b.norm(rows[1]))
+    check("a row stored before the name and state were kept reads as changed, so the next run fills them",
+          b.norm(["state-u", "higher-ed", "9", "10", None, None]) != b.norm(rows[1]))
 
     print(f"\n{FAILED} failed")
     return 1 if FAILED else 0

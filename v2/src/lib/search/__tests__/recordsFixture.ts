@@ -83,10 +83,6 @@ export function makeRecords(db: DatabaseSync): void {
       ('zephyr-co', 'Zephyr Co', 3, 0, 0, 0, 0, 0, 3, '2023-07-01', 5, '2024-07-01'),
       ('7-seas-shipping', '7 Seas Shipping', 9, 0, 9, 0, 0, 0, 0, '2018-03-03', 6, '2020-01-01');
 
-    CREATE TABLE perm_live_only_index (slug TEXT PRIMARY KEY, name TEXT NOT NULL, cases INTEGER NOT NULL, first_filed TEXT,
-      rank INTEGER NOT NULL, last_changed TEXT);
-    INSERT INTO perm_live_only_index VALUES ('new-lab-llc', 'New Lab LLC', 2, '2026-01-01', 1, '2026-02-01');
-
     CREATE TABLE h1b_lottery_employers (fy INTEGER NOT NULL, employer TEXT NOT NULL, employer_slug TEXT,
       registrations INTEGER NOT NULL, selected INTEGER NOT NULL, petitioned INTEGER NOT NULL, approved INTEGER NOT NULL,
       denied INTEGER NOT NULL, PRIMARY KEY (fy, employer));
@@ -98,12 +94,13 @@ export function makeRecords(db: DatabaseSync): void {
       (2023, 'ACME CORP', 'acme-corp', 900, 300, 290, 280, 4),
       (2021, 'APEX DATA INC', 'apex-data-inc', 20, 10, 9, 9, 0);
 
-    CREATE TABLE cap_exempt_employers (slug TEXT PRIMARY KEY, kind TEXT, requests INTEGER NOT NULL, answered INTEGER NOT NULL);
+    CREATE TABLE cap_exempt_employers (slug TEXT PRIMARY KEY, kind TEXT, requests INTEGER NOT NULL, answered INTEGER NOT NULL,
+      name TEXT, state TEXT);
     INSERT INTO cap_exempt_employers VALUES
-      ('zenith-health', 'affiliated', 9, 10),
-      ('apex-data-inc', 'research', 18, 20),
-      ('new-lab-llc', 'research', 2, 2),
-      ('state-university', 'higher-ed', 1200, 1210);
+      ('zenith-health', 'affiliated', 9, 10, 'Zenith Health', 'MA'),
+      ('apex-data-inc', 'research', 18, 20, 'Apex Data Inc', 'CA'),
+      ('new-lab-llc', 'research', 2, 2, 'New Lab LLC', 'NY'),
+      ('state-university', 'higher-ed', 1200, 1210, 'State University', 'MI');
 
     CREATE TABLE sevp_top_employers (year INTEGER NOT NULL, list TEXT NOT NULL, rank INTEGER NOT NULL, employer TEXT NOT NULL,
       total INTEGER NOT NULL, opt INTEGER, stem_opt INTEGER, cpt INTEGER, source_file TEXT NOT NULL, PRIMARY KEY (year, list, rank));

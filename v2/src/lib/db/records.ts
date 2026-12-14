@@ -146,8 +146,22 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
   const set = recordSet(ask.set);
   if (!set) throw new Error(`No set is called "${ask.set}"`);
   if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
-  const newest = await newestOf(set);
-  return linked(set, await readRecordPage(ask, text, page, per, readerOf(set), newest, HIDDEN));
+  try {
+    const newest = await newestOf(set);
+    return await linked(set, await readRecordPage(ask, text, page, per, readerOf(set), newest, HIDDEN));
+  } catch (e) {
+    // A column the set's loader adds on its next run: the list is being added. Any other missing column is a fault.
+    const m = e instanceof Error ? /no such column: ([\w.]+)/.exec(e.message) : null;
+    if (m && set.pending?.includes(m[1]!.split(".").pop()!)) throw new NotBuiltYet(set);
+    throw e;
+  }
+}
+
+/** A list read before its loader wrote a column it reads. */
+class NotBuiltYet extends Error {
+  constructor(readonly set: RecordSet) {
+    super(`${set.table} lacks a column its next load adds`);
+  }
 }
 
 /** A name as the masker compares it: case and spacing don't count (convex/lib/withheldNames.ts squash). */
@@ -176,8 +190,12 @@ export function resetRecordCachesForTests(): void {
   figures.clear();
 }
 
-/** The set a missing table belongs to (before its loader's first run): said in words, never "nothing". */
+/**
+ * The set a missing table belongs to (before its loader's first run), or whose loader hasn't yet added a column it
+ * reads: said in words, never "nothing".
+ */
 export function recordsMissing(err: unknown): RecordSet | null {
+  if (err instanceof NotBuiltYet) return err.set;
   const m = err instanceof Error ? /no such table: (\w+)/.exec(err.message) : null;
   if (!m) return null;
   return RECORD_SET_KEYS.map((k) => recordSet(k)!).find((s) => s.table === m[1]) ?? null;

@@ -95,6 +95,8 @@ export interface RecordSet {
   family?: "employer" | "firm";
   /** The table its rows are read from (named when it isn't built yet). */
   table: string;
+  /** Columns its loader adds on its next run: until then a read says the list is being added, never fails. */
+  pending?: readonly string[];
   /** Rows read from a fixed subquery over `table` instead of the table itself, written `(SELECT ...) AS name`. */
   from?: string;
   /** A fixed condition every read keeps (`kind = 'employer'`), written as a literal. */

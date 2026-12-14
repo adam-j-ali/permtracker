@@ -242,11 +242,12 @@ describe("employers outside PERM", () => {
     expect(valueWords(fieldOf(recordSet("h1b-lottery")!, "selected_share")!, 33.3)).toBe("33.3%");
   });
 
-  it("names each likely cap-exempt employer from its page, whichever list holds it", async () => {
+  it("lists the likely cap-exempt employers by kind and state, each under its page's name", async () => {
     const all = await page(ask("cap-exempt"));
-    expect(names(all)).toEqual(["state-university", "Apex Data Inc", "Zenith Health", "New Lab LLC"]);
+    expect(names(all)).toEqual(["State University", "Apex Data Inc", "Zenith Health", "New Lab LLC"]);
     expect(all.rows.map((r) => r.values.covered_share)).toEqual([99.2, 90, 90, 100]);
     expect(names(await page(ask("cap-exempt", { filters: { kind: ["research"] } })))).toEqual(["Apex Data Inc", "New Lab LLC"]);
+    expect(names(await page(ask("cap-exempt", { filters: { state: ["CA", "MI"] } })))).toEqual(["State University", "Apex Data Inc"]);
     expect(names(await page(ask("cap-exempt"), "lab"))).toEqual(["New Lab LLC"]);
     const byKind = await page(ask("cap-exempt", { group: ["kind"] }));
     expect(byKind.rows.map((r) => [r.values.kind, r.values.n, r.values.sum_requests])).toEqual([

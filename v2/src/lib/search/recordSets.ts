@@ -413,15 +413,11 @@ const H1B_LOTTERY: RecordSet = {
     "From USCIS's H-1B cap registrations for lottery years FY2021 to FY2024, released under the Freedom of Information Act (sourced from USCIS and obtained by Bloomberg): each employer name's registrations, how many were selected, the petitions filed and USCIS's first decision on them. A frozen snapshot USCIS queried in May 2024. Registrations USCIS withheld carry no employer and aren't in it.",
 };
 
-/** A cap-exempt employer's name, from its page: the table keys each row by the page alone. */
-const CAP_EXEMPT_NAME =
-  "COALESCE((SELECT name FROM perm_entities WHERE kind = 'employer' AND slug = cap_exempt_employers.slug), " +
-  "(SELECT name FROM perm_live_only_index WHERE slug = cap_exempt_employers.slug), " +
-  "(SELECT name FROM employer_other_index WHERE slug = cap_exempt_employers.slug), cap_exempt_employers.slug)";
-
 /**
  * Employers likely exempt from the H-1B cap: each employer page whose wage requests mostly say the American
- * Competitiveness and Workforce Improvement Act covers it (scripts/build_cap_exempt.py writes `cap_exempt_employers`).
+ * Competitiveness and Workforce Improvement Act covers it, with the name its page shows and the state its requests
+ * name most (scripts/build_cap_exempt.py writes `cap_exempt_employers`; the name and state since Dec 14 2026, when a
+ * name looked up in three page tables a row at a time took over a second on the live database).
  */
 const CAP_EXEMPT: RecordSet = {
   key: "cap-exempt",
@@ -431,8 +427,10 @@ const CAP_EXEMPT: RecordSet = {
   shelf: ENTITIES,
   family: "employer",
   table: "cap_exempt_employers",
+  pending: ["name", "state"],
   fields: [
-    { key: "name", label: "Employer", kind: "text", sql: CAP_EXEMPT_NAME, words: true },
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
     {
       key: "kind",
       label: "Kind",
@@ -456,7 +454,7 @@ const CAP_EXEMPT: RecordSet = {
   link: { kind: "employer", slug: "slug", mapped: true },
   tie: ["slug"],
   sort: { key: "requests", dir: "desc" },
-  lead: ["kind", "requests", "answered"],
+  lead: ["kind", "state", "requests"],
   source:
     "From DOL's prevailing wage requests, each of which asks whether the American Competitiveness and Workforce Improvement Act covers the employer: an employer is listed when most of its requests that answer say it does, under the kind it named most (a college or university, a nonprofit affiliated with one, or a research organization). That's the employer's own answer to DOL, not a USCIS finding, so it's likely exempt from the H-1B cap, not certainly.",
 };

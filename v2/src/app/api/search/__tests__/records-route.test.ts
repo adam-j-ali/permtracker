@@ -29,11 +29,12 @@ db.exec(`
   INSERT INTO sevp_top_employers VALUES (2024, 'opt', 3, 'Jane Q Example', 50, 50, NULL, NULL, 'a.pdf');
 `);
 process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||";
-const missing = { current: false };
+const missing = { current: false, column: null as string | null };
 
 vi.mock("@/lib/db/client", () => {
   const rows = vi.fn(async (sql: string, args: unknown[] = []) => {
     if (missing.current && /uscis_h1b_employers/.test(sql)) throw new Error("SQLITE_ERROR: no such table: uscis_h1b_employers");
+    if (missing.column && /cap_exempt_employers/.test(sql)) throw new Error(`SQLITE_ERROR: no such column: ${missing.column}`);
     return db.prepare(sql).all(...(args as never[]));
   });
   return { rows, one: async (sql: string, args: unknown[] = []) => (await rows(sql, args))[0] ?? null };
@@ -55,6 +56,7 @@ describe("GET /api/search, a list of records", () => {
   beforeEach(() => {
     vi.stubEnv("SEARCH_API", "on");
     missing.current = false;
+    missing.column = null;
     resetListPagingForTests();
     resetRecordCachesForTests();
   });
@@ -229,5 +231,17 @@ describe("GET /api/search, a list of records", () => {
     const r = await GET(get("view=records&programs=h1b-approvals"));
     expect(r.status).toBe(503);
     expect(((await r.json()) as { error: string }).error).toMatch(/USCIS H-1B approvals by petitioner are being added to search/);
+  });
+
+  it("says a list is being added while its loader hasn't added a column it reads, and fails on any other", async () => {
+    missing.column = "name";
+    const added = await GET(get("view=records&programs=cap-exempt"));
+    expect(added.status).toBe(503);
+    expect(((await added.json()) as { error: string }).error).toMatch(/Employers likely exempt from the H-1B cap are being added to search/);
+    missing.column = "kind";
+    resetRecordCachesForTests();
+    const fault = await GET(get("view=records&programs=cap-exempt"));
+    expect(fault.status).toBe(503);
+    expect(((await fault.json()) as { error: string }).error).toBe("search unavailable");
   });
 });

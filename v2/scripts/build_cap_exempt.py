@@ -47,12 +47,17 @@ from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 DOC_KEY = "cap_exempt"
 TABLE = "cap_exempt_employers"
-COLS = ["slug", "kind", "requests", "answered"]
+COLS = ["slug", "kind", "requests", "answered", "name", "state"]
 DDL = [f"""CREATE TABLE IF NOT EXISTS {TABLE} (
     slug TEXT PRIMARY KEY,
     kind TEXT,
     requests INTEGER NOT NULL,
-    answered INTEGER NOT NULL)"""]
+    answered INTEGER NOT NULL,
+    name TEXT,
+    state TEXT)"""]
+# Columns added since the table was first built (Dec 14 2026: the master search lists the employers by name and
+# state, where a name looked up in three page tables a row at a time took seconds): added in place, then filled.
+ADDED = {"name": "TEXT", "state": "TEXT"}
 WRITE_CHUNK = 300
 WRITE_PAUSE_S = 0.3
 KINDS = ("higher-ed", "affiliated", "research")
@@ -187,6 +192,16 @@ def read_uscis(db: Database, page_of: dict[str, str]) -> tuple[int | None, dict[
     return fy, {k: (v[0], v[1]) for k, v in out.items()}
 
 
+def name_of(page: str, a: dict, names: dict[str, str]) -> str:
+    """The name its page shows, else DOL's commonest spelling on its wage requests, else its slug."""
+    return names.get(page) or (a["spell"].most_common(1)[0][0] if a["spell"] else page)
+
+
+def state_of(a: dict) -> str | None:
+    """The state most of its wage requests saying ACWIA covers it name for the job."""
+    return a["states"].most_common(1)[0][0] if a["states"] else None
+
+
 def plan(acwia: dict, lca: dict, loose: Counter, uscis: dict, names: dict[str, str], fy: int | None) -> dict:
     """The doc, from the reads. Pure: the tests drive it."""
     listed = {page: a for page, a in acwia.items() if qualifies(a["yes"], a["answered"])}
@@ -195,7 +210,7 @@ def plan(acwia: dict, lca: dict, loose: Counter, uscis: dict, names: dict[str, s
     rows = []
     for page, a in listed.items():
         kind = kind_of(a["kinds"])
-        state = a["states"].most_common(1)[0][0] if a["states"] else None
+        state = state_of(a)
         l = lca.get(page, {"lcas": 0, "positions": 0})
         new, appr = uscis.get(page, (0, 0))
         if kind:
@@ -205,8 +220,7 @@ def plan(acwia: dict, lca: dict, loose: Counter, uscis: dict, names: dict[str, s
             states[state]["employers"] += 1
             states[state]["lcas"] += l["lcas"]
         rows.append({
-            "slug": page, "linked": page in names,
-            "name": names.get(page) or (a["spell"].most_common(1)[0][0] if a["spell"] else page),
+            "slug": page, "linked": page in names, "name": name_of(page, a, names),
             "kind": kind, "state": state, "requests": a["yes"], "lcas": l["lcas"], "positions": l["positions"],
             "uscisNew": new, "uscisAppr": appr,
         })
@@ -232,22 +246,30 @@ def plan(acwia: dict, lca: dict, loose: Counter, uscis: dict, names: dict[str, s
     }
 
 
-def listed_rows(acwia: dict) -> list[list]:
-    """The table's rows: every listed employer, by slug."""
-    return sorted([page, kind_of(a["kinds"]), a["yes"], a["answered"]]
+def listed_rows(acwia: dict, names: dict[str, str]) -> list[list]:
+    """The table's rows: every listed employer, by slug, named and placed as the page's rows are."""
+    return sorted([page, kind_of(a["kinds"]), a["yes"], a["answered"], name_of(page, a, names), state_of(a)]
                   for page, a in acwia.items() if qualifies(a["yes"], a["answered"]))
 
 
 def norm(row) -> tuple:
     """One shape for a planned row and a stored one: the database hands integers back as strings."""
-    slug, kind, req, ans = row
-    return (str(slug), None if kind is None else str(kind), int(float(req)), int(float(ans)))
+    slug, kind, req, ans, name, state = row
+    text = lambda v: None if v is None else str(v)  # noqa: E731
+    return (str(slug), text(kind), int(float(req)), int(float(ans)), text(name), text(state))
 
 
 def write_diff(db: Database, want: list[list]) -> tuple[int, int]:
     """Write only the rows that changed and delete the ones gone, so the table is never empty."""
     for stmt in DDL:
         db.execute(stmt)
+    # TABLE and ADDED are this module's constants, never input.
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    have = {str(r[1]) for r in rows_of(db.execute(f"PRAGMA table_info({TABLE})"))}
+    for col, kind in ADDED.items():
+        if col not in have:
+            # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+            db.execute(f"ALTER TABLE {TABLE} ADD COLUMN {col} {kind}")
     # COLS and TABLE are this module's constants, never input.
     # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
     stored = {norm(r)[0]: norm(r) for r in rows_of(db.execute(f"SELECT {','.join(COLS)} FROM {TABLE}"))}
@@ -294,7 +316,7 @@ def main() -> int:
         log("  " + json.dumps(r, ensure_ascii=False))
     if args.dry_run:
         return 0
-    want = listed_rows(acwia)
+    want = listed_rows(acwia, names)
     changed, gone = write_diff(db, want)
     write_doc(db, DOC_KEY, doc)
     back = read_doc(db, DOC_KEY)
