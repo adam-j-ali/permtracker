@@ -11,6 +11,7 @@ import { getCurrentUserId } from "./lib/auth";
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./lib/caseReceipts";
 import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "./lib/receiptReconcile";
 import { applyReceiptFact, storedFact } from "./lib/receiptReconcileStore";
+import { I485J_RECEIPT_FIELD, i485jReceiptsOpen } from "./lib/i485jReceipts";
 
 export const apply = internalMutation({
   args: {
@@ -55,7 +56,12 @@ export const keepMine = mutation({
         return { ok: false, message: "That date already matches what you typed." };
       }
     } else {
-      const back = check.movedFrom ? CASE_RECEIPT_FIELDS.find((f) => f.form === check.movedFrom && f.field !== args.field) : undefined;
+      // The Supplement J slot is written only while it's open, like every other way into it.
+      const back = check.movedFrom
+        ? CASE_RECEIPT_FIELDS.find(
+            (f) => f.form === check.movedFrom && f.field !== args.field && (f.field !== I485J_RECEIPT_FIELD || i485jReceiptsOpen()),
+          )
+        : undefined;
       if (back) {
         const there = c[back.field as CaseReceiptField];
         if (typeof there === "string" && there.trim() !== "" && there !== check.receipt) {

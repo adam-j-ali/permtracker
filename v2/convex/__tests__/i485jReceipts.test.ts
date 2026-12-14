@@ -58,6 +58,23 @@ describe("an I-485J receipt while the switch is off", () => {
     await finishScheduledFunctions(t);
   });
 
+  it("is never put back into its own field by keep-mine while the switch is off", async () => {
+    open(false);
+    const { t, me } = await person();
+    const id = await me.mutation(api.cases.create, CASE);
+    // Moved out of the Supplement J slot while the switch was on, then the switch went off.
+    await t.run((ctx) =>
+      ctx.db.patch(id, {
+        i485ReceiptNumber: I485J,
+        receiptChecks: { i485ReceiptNumber: { receipt: I485J, form: "I-485J", movedFrom: "I-485J", checkedAt: 1 } },
+      } as never),
+    );
+    await me.mutation(api.receiptChecks.keepMine, { caseId: id, field: "i485ReceiptNumber", what: "form" });
+    const c = await t.run((ctx) => ctx.db.get(id));
+    expect(c?.i485jReceiptNumber).toBeUndefined();
+    await finishScheduledFunctions(t);
+  });
+
   it("is flagged where it was typed when USCIS files it as an I-485J, never moved into its own field", () => {
     const fact = { receipt: I485J, form: "I-485J", status: "Case Was Received", receivedOn: "2026-11-02", checkedAt: 1 };
     const road = { ownRoad: true, i485ReceiptNumber: I485J };
