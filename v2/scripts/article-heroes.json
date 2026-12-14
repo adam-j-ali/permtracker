@@ -36,10 +36,12 @@
   },
   "guides/the-data-pages-and-what-each-answers": {
     "capture": {
-      "url": "/tools"
+      "url": "/today",
+      "clip": "sel:main div:has(> ol[aria-label='The four steps, in order'])",
+      "maxHeight": 1200
     },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "The data overview on permtracker.app: DOL's oldest month in review, its average days to decide and the wage requests waiting, each dated"
+    "credit": "Screenshot of permtracker.app, December 14, 2026",
+    "alt": "Where every step stands on permtracker.app: four cards for the wage request, the PERM, the I-140 and the visa bulletin, each with its live figure and which way it's moving"
   },
   "guides/perm-application-on-hold-meaning": {
     "photo": {
@@ -128,15 +130,12 @@
     "alt": "Every decided PERM case on permtracker.app, with decisions per working day drawn as a line"
   },
   "guides/tracking-a-case-without-an-account": {
-    "tour": {
-      "file": "email-light.webp",
-      "focus": [
-        0.5,
-        0.0
-      ]
+    "capture": {
+      "url": "/perm-case-status",
+      "height": 740
     },
-    "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-    "alt": "A PERM Tracker reminder email listing a case's next deadlines"
+    "credit": "Screenshot of permtracker.app, December 14, 2026",
+    "alt": "The case lookup on permtracker.app: its status in plain English, its place in DOL's queue, an estimated decision date and a free email the moment it changes, with no account needed, above the box for the case number"
   },
   "guides/how-the-perm-queue-works": {
     "photo": {
