@@ -20,6 +20,8 @@ export function GET(): Response {
       {
         anchor: MCP_URL,
         "service-doc": [{ href: `${DEVELOPERS_URL}#assistants`, type: "text/html", title: "Model Context Protocol server: the same reads as assistant tools" }],
+        // The server card (SEP-2127), the extension's own description of the server before a client connects.
+        "service-desc": [{ href: `${MCP_URL}/server-card`, type: "application/json", title: "MCP server card" }],
       },
     ],
   };
