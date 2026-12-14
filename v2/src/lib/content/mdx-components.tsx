@@ -6,6 +6,7 @@
  */
 
 import type { MDXComponents } from "mdx/types";
+import { Children, cloneElement, isValidElement } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { SiteImage } from "@/components/ui/site-image";
@@ -145,30 +146,38 @@ function ProductCTA({
   );
 }
 
+interface StepProps {
+  /** The step's place in the list. Left out, StepByStep counts it. */
+  number?: number;
+  title: string;
+  children: React.ReactNode;
+}
+
+/** Numbered steps. A step written without a number takes its place in the list, so no step draws an empty box. */
 function StepByStep({ children }: { children: React.ReactNode }) {
+  let place = 0;
+  const steps = Children.map(children, (child) => {
+    if (!isValidElement<StepProps>(child) || child.type !== Step) return child;
+    place += 1;
+    return child.props.number === undefined ? cloneElement(child, { number: place }) : child;
+  });
   return (
     <div className="my-6 space-y-4 border-l border-border pl-6">
-      {children}
+      {steps}
     </div>
   );
 }
 
-function Step({
-  number,
-  title,
-  children,
-}: {
-  number: number;
-  title: string;
-  children: React.ReactNode;
-}) {
+function Step({ number, title, children }: StepProps) {
   return (
     // The spaces keep the number, the title and the text apart for anything reading the page as text: without them
     // a live guide served "Search the employerOpen the case search".
     <div className="relative">
-      <div className="absolute -left-[38px] flex size-7 items-center justify-center border border-input bg-background font-mono text-sm font-bold text-foreground">
-        {number}
-      </div>{" "}
+      {number === undefined ? null : (
+        <div className="absolute -left-[38px] flex size-7 items-center justify-center border border-input bg-background font-mono text-sm font-bold text-foreground">
+          {number}
+        </div>
+      )}{" "}
       {/* A title arrives as a prop, past the MDX step that keeps form names whole ("File the I-485"). */}
       <p className="mb-1 font-heading text-base font-bold">{keepWhole(title)}</p>{" "}
       <div className="text-sm text-muted-foreground">{children}</div>{" "}
