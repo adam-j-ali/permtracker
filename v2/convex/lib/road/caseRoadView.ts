@@ -9,8 +9,9 @@ import { caseRoadShown, isEbCategory, petitionFormOf, type CaseRoad, type NoGree
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import type { CaseStatus } from "../perm/statusTypes";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
+import { n400EligibilityEvents } from "../naturalization";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
-import { DACA_ROAD, ROAD, TPS_ROAD, type DacaStepId, type TpsStepId } from "./steps";
+import { DACA_ROAD, N400_ROAD, ROAD, TPS_ROAD, type DacaStepId, type N400StepId, type TpsStepId } from "./steps";
 
 export type CaseRoadStepId =
   | "pwd"
@@ -24,7 +25,8 @@ export type CaseRoadStepId =
   | "consular"
   | "card"
   | TpsStepId
-  | DacaStepId;
+  | DacaStepId
+  | N400StepId;
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
 export interface RoadEvent {
@@ -44,7 +46,7 @@ export interface RoadViewStep {
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
 export interface RoadCase {
   caseStatus: CaseStatus;
-  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | null;
+  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   [field: string]: unknown;
@@ -63,6 +65,7 @@ const NAMES: Record<CaseRoadStepId, string> = {
   card: "Green card",
   ...(Object.fromEntries(TPS_ROAD.map((s) => [s.id, s.name])) as Record<TpsStepId, string>),
   ...(Object.fromEntries(DACA_ROAD.map((s) => [s.id, s.name])) as Record<DacaStepId, string>),
+  ...(Object.fromEntries(N400_ROAD.map((s) => [s.id, s.name])) as Record<N400StepId, string>),
 };
 
 /** Each step's dates, in the order they happen, by the case field that holds each. */
@@ -119,6 +122,11 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   dacaWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"]],
   dacaDecision: [["i821dApprovalDate", "DACA approved"], ["i821dDenialDate", "DACA denied"]],
   dacaRenewal: [["dacaRenewalFilingDate", "Renewal filed"]],
+  n400Filed: [["n400FilingDate", "N-400 filed"]],
+  n400Biometrics: [["n400BiometricsDate", "Biometrics"]],
+  n400Interview: [["n400InterviewDate", "Interview"]],
+  n400Decision: [["n400ApprovalDate", "N-400 approved"], ["n400DenialDate", "N-400 denied"]],
+  n400Oath: [["n400OathDate", "Took the oath"]],
 };
 
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
@@ -175,6 +183,8 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   tps: TPS_ROAD.map((s) => s.id),
   // Nor has DACA: it's kept by renewing before it ends.
   daca: DACA_ROAD.map((s) => s.id),
+  // Naturalization comes after the card, and ends at the oath.
+  n400: N400_ROAD.map((s) => s.id),
 };
 
 /** The step a case's computed stage is on. */
@@ -280,7 +290,7 @@ interface RenewedRoad {
   resting: { denied: string; renewed: string; approved: string };
 }
 
-const RENEWED_ROADS: Record<NoGreenCardBasis, RenewedRoad> = {
+const RENEWED_ROADS: Record<Exclude<NoGreenCardBasis, "n400">, RenewedRoad> = {
   tps: {
     road: TPS_ROAD,
     fields: { receipt: "i821ReceiptNumber", filed: "i821FilingDate", biometrics: "i821BiometricsDate", approved: "i821ApprovalDate", denied: "i821DenialDate" },
@@ -345,8 +355,46 @@ export function dacaStepStates(c: RoadCase): Record<DacaStepId, RoadStepState> {
   return renewedStepStates(c, RENEWED_ROADS.daca) as Record<DacaStepId, RoadStepState>;
 }
 
-/** The step states of a road read from its own facts (TPS or DACA), by step; null for a green card road. */
+/**
+ * A naturalization road's steps (N400_ROAD), each read from its own facts. The N-400 is filed once its receipt or any
+ * later fact is in; the biometrics are done once their day, the interview's, a decision or the oath is in. The interview
+ * stays where the person is until USCIS decides: 8 CFR 335.3(a) has the decision "made at the time of the initial
+ * examination or within 120-days after", and a saved interview day may still be ahead, so it never reads as past. The
+ * decision is done on an approval, or on the oath, which can't come without one; a denial that stands (no later
+ * approval or oath) stops the road there. The oath is the last step: under way after the approval, done on its day,
+ * which a save keeps only once it has come (8 CFR 337.9(a): a citizen as of that day).
+ */
+export function n400StepStates(c: RoadCase): Record<N400StepId, RoadStepState> {
+  const d = (field: string) => dateOf(c, field);
+  const has = (field: string) => typeof c[field] === "string" && (c[field] as string).trim() !== "";
+  const approved = d("n400ApprovalDate");
+  const denied = d("n400DenialDate");
+  const oath = d("n400OathDate");
+  const deniedStands = !!denied && (!approved || denied > approved) && !(oath && oath > denied);
+  const decided = !!approved || !!denied || !!oath;
+  const approvedStands = (!!approved || !!oath) && !deniedStands;
+  const filed = has("n400ReceiptNumber") || !!d("n400FilingDate") || !!d("n400BiometricsDate") || !!d("n400InterviewDate") || decided;
+  const biometrics = !!d("n400BiometricsDate") || !!d("n400InterviewDate") || decided;
+  const closed: Record<N400StepId, boolean> = {
+    n400Filed: filed,
+    n400Biometrics: biometrics,
+    n400Interview: decided,
+    n400Decision: approvedStands,
+    n400Oath: !!oath,
+  };
+  const open: Record<N400StepId, boolean> = {
+    n400Filed: false,
+    n400Biometrics: filed && !biometrics,
+    n400Interview: biometrics && !decided,
+    n400Decision: false,
+    n400Oath: approvedStands && !oath,
+  };
+  return factStepStates(N400_ROAD.map((s) => s.id), closed, open, deniedStands ? "n400Decision" : null);
+}
+
+/** The step states of a road read from its own facts (TPS, DACA or naturalization), by step; null for a green card road. */
 export function ownRoadStepStates(c: RoadCase): Partial<Record<CaseRoadStepId, RoadStepState>> | null {
+  if (c.caseBasis === "n400") return n400StepStates(c);
   const r = renewedRoadOf(c);
   return r ? (renewedStepStates(c, r) as Partial<Record<CaseRoadStepId, RoadStepState>>) : null;
 }
@@ -397,6 +445,8 @@ function renewedRoadView(c: RoadCase, r: RenewedRoad): RoadViewStep[] {
 export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const renewed = renewedRoadOf(c);
   if (renewed) return renewedRoadView(c, renewed);
+  // A naturalization road: beside its first step, the first day to file until the N-400 is filed.
+  if (c.caseBasis === "n400") return factRoadView(c, N400_ROAD, n400StepStates(c), { n400Filed: n400EligibilityEvents(c) });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
   const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
   // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.
@@ -480,7 +530,8 @@ export function cleanRoadName(v: string): string | undefined {
 
 /**
  * Where a road rests when no step is under way, in a few words: a green card road with every step done has its card;
- * a TPS or DACA road was denied, renewed for the period in force, or approved. Null when there's nothing to say.
+ * a TPS or DACA road was denied, renewed for the period in force, or approved; a naturalization road was denied,
+ * approved, or ended at the oath. Null when there's nothing to say.
  */
 export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseRoadView(c)): string | null {
   const renewed = renewedRoadOf(c);
@@ -491,28 +542,38 @@ export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseR
     if (at(3) === "done") return renewed.resting.approved;
     return null;
   }
+  if (c.caseBasis === "n400") {
+    const at = (id: CaseRoadStepId) => steps.find((s) => s.id === id)?.state;
+    if (at("n400Decision") === "stopped") return "N-400 denied";
+    if (at("n400Oath") === "done") return "U.S. citizen";
+    if (at("n400Decision") === "done") return "N-400 approved";
+    return null;
+  }
   return steps.length > 0 && steps.every((s) => s.state === "done") ? "Green card received" : null;
 }
 
 /**
  * What a road rests on, as the journey map's lane and the weekly email name it when a person keeps more than one: a
- * job, family or asylum, or Temporary Protected Status or DACA, which have no green card at their end. An unset basis
- * is a job, as every case was before family cases.
+ * job, family or asylum, or Temporary Protected Status or DACA, which have no green card at their end, or
+ * naturalization, which comes after it. An unset basis is a job, as every case was before family cases.
  */
 export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "family") return "Green card through family";
   if (caseBasis === "asylum") return "Green card after asylum";
   if (caseBasis === "tps") return "Temporary Protected Status";
   if (caseBasis === "daca") return "Deferred Action for Childhood Arrivals";
+  if (caseBasis === "n400") return "Naturalization";
   return "Green card through a job";
 }
 
 /**
- * A road with no green card at its end, in the short name people use for it: its lane on the home, its timeline and
- * its Monday email title ("Your DACA"). Null for a green card road.
+ * A road with no green card at its end, in the short name people use for it, as it reads inside a sentence: its
+ * timeline's and its Monday email's title ("Your DACA", "Your citizenship") and its lane on the home (with a capital).
+ * Null for a green card road.
  */
 export function ownRoadShortName(caseBasis: unknown): string | null {
   if (caseBasis === "tps") return "TPS";
   if (caseBasis === "daca") return "DACA";
+  if (caseBasis === "n400") return "citizenship";
   return null;
 }

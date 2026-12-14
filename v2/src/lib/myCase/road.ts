@@ -6,7 +6,7 @@
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
 import { caseRoadView, ownRoadStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { DACA_ROAD, TPS_ROAD, type DacaStepId, type TpsStepId } from "@convex/lib/road/steps";
+import { DACA_ROAD, N400_ROAD, TPS_ROAD, type DacaStepId, type N400StepId, type TpsStepId } from "@convex/lib/road/steps";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
 /** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
@@ -16,7 +16,7 @@ export type RoadState = "done" | "now" | "ahead" | "stopped";
 const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
 
 export interface MyRoadStep {
-  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId;
+  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId | N400StepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -65,6 +65,11 @@ export const END: Record<MyRoadStep["key"], string> = {
   dacaWorkPermit: "eadApprovalDate",
   dacaDecision: "i821dApprovalDate",
   dacaRenewal: "dacaRenewalFilingDate",
+  n400Filed: "n400FilingDate",
+  n400Biometrics: "n400BiometricsDate",
+  n400Interview: "n400InterviewDate",
+  n400Decision: "n400ApprovalDate",
+  n400Oath: "n400OathDate",
 };
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
@@ -99,10 +104,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
   // A denial is never asked for: its day shows on its step only once the case holds it.
   const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
-  const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | "daca" | null | undefined) ?? null;
+  const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (road === "tps" || road === "daca") return ownCaseRoad(c, OWN_CASE_ROADS[road], one, val, skip);
+  if (road === "tps" || road === "daca" || road === "n400") return ownCaseRoad(c, OWN_CASE_ROADS[road], one, val, skip);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -286,18 +291,18 @@ type OwnRoadAsk = MyRoadAsk & { reached: boolean };
  */
 interface OwnCaseRoad {
   road: readonly { id: MyRoadStep["key"]; name: string }[];
-  about: [string, MyCaseFieldKind, string][];
+  about: (val: (f: string) => string | null) => [string, MyCaseFieldKind, string][];
   fields: Partial<Record<MyRoadStep["key"], StepFields>>;
   denied: { step: MyRoadStep["key"]; field: string };
-  asks: (now: MyRoadStep | null, steps: readonly MyRoadStep[]) => OwnRoadAsk[];
+  asks: (now: MyRoadStep | null, steps: readonly MyRoadStep[], val: (f: string) => string | null) => OwnRoadAsk[];
 }
 
 const filedOrBiometrics = (now: MyRoadStep | null, filed: string, biometrics: string) => now?.key === filed || now?.key === biometrics;
 
-const OWN_CASE_ROADS: Record<"tps" | "daca", OwnCaseRoad> = {
+const OWN_CASE_ROADS: Record<"tps" | "daca" | "n400", OwnCaseRoad> = {
   tps: {
     road: TPS_ROAD,
-    about: [["tpsCountry", "choice", "TPS for"]],
+    about: () => [["tpsCountry", "choice", "TPS for"]],
     fields: {
       tpsFiled: { numbers: [["i821ReceiptNumber", "number", "I-821 receipt number"]], dates: [["i821FilingDate", "Filed"]] },
       tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
@@ -322,7 +327,7 @@ const OWN_CASE_ROADS: Record<"tps" | "daca", OwnCaseRoad> = {
   },
   daca: {
     road: DACA_ROAD,
-    about: [["dacaRequestType", "choice", "Request"]],
+    about: () => [["dacaRequestType", "choice", "Request"]],
     fields: {
       dacaFiled: { numbers: [["i821dReceiptNumber", "number", "I-821D receipt number"]], dates: [["i821dFilingDate", "Filed"]] },
       dacaBiometrics: { numbers: [], dates: [["i821dBiometricsDate", "Appointment"]] },
@@ -351,6 +356,46 @@ const OWN_CASE_ROADS: Record<"tps" | "daca", OwnCaseRoad> = {
       ];
     },
   },
+  n400: {
+    road: N400_ROAD,
+    // What the first day to file is counted from (convex/lib/naturalization.ts), the marriage's two days on the
+    // three-year rule only.
+    about: (val) => [
+      ["residentSinceDate", "date", "Resident since"],
+      ["naturalizationPath", "choice", "Filing under"],
+      ...(val("naturalizationPath") === "three"
+        ? ([["n400MarriageDate", "date", "Married"], ["n400SpouseCitizenDate", "date", "Spouse a citizen since"]] as [string, MyCaseFieldKind, string][])
+        : []),
+    ],
+    fields: {
+      n400Filed: { numbers: [["n400ReceiptNumber", "number", "N-400 receipt number"]], dates: [["n400FilingDate", "Filed"]] },
+      n400Biometrics: { numbers: [], dates: [["n400BiometricsDate", "Appointment"]] },
+      // The field office is the I-485's own field: USCIS posts its N-400 time by it.
+      n400Interview: { numbers: [["i485FieldOffice", "office", "Field office"]], dates: [["n400InterviewDate", "Interview"]] },
+      n400Decision: { numbers: [], dates: [["n400ApprovalDate", "Approved"], ["n400DenialDate", "Denied"]] },
+      n400Oath: { numbers: [], dates: [["n400OathDate", "Took the oath"]] },
+    },
+    denied: { step: "n400Decision", field: "n400DenialDate" },
+    // Before filing, what the first day to file is counted from; then the N-400's receipt and day, the biometrics, and
+    // at the interview the field office (it picks USCIS's posted time) and the day. The oath is added once it's taken.
+    asks: (now, steps, val) => {
+      const notFiled = steps[0]?.state !== "done";
+      const early = filedOrBiometrics(now, "n400Filed", "n400Biometrics");
+      const three = val("naturalizationPath") === "three";
+      const interview = now?.key === "n400Interview";
+      return [
+        { field: "residentSinceDate", kind: "date", question: "When did you become a permanent resident?", help: "The date under Resident since on your green card. Your first day to file is counted from it.", step: null, reached: notFiled },
+        { field: "naturalizationPath", kind: "choice", question: "Which rule are you filing under?", help: "Five years as a permanent resident, or three years married to and living with a U.S. citizen.", step: null, reached: notFiled },
+        { field: "n400MarriageDate", kind: "date", question: "When did you marry your U.S. citizen spouse?", help: "The three years count from your wedding, or from the day your spouse became a citizen if that came later.", step: null, reached: notFiled && three },
+        { field: "n400SpouseCitizenDate", kind: "date", question: "When did your spouse become a U.S. citizen?", help: "If they were already a citizen when you married, your wedding day works.", step: null, reached: notFiled && three },
+        { field: "n400ReceiptNumber", kind: "number", question: "What's your N-400 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "N-400", reached: early },
+        { field: "n400FilingDate", kind: "date", question: "When was your N-400 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "N-400", reached: early },
+        { field: "n400BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "n400Biometrics" },
+        { field: "i485FieldOffice", kind: "office", question: "Which field office has your case?", help: "It's on your interview notice. USCIS posts its N-400 time for each field office.", step: "Interview", reached: interview },
+        { field: "n400InterviewDate", kind: "date", question: "When is your interview?", help: "The day on your interview notice.", step: "Interview", reached: interview },
+      ];
+    },
+  },
 };
 
 /**
@@ -366,7 +411,7 @@ function ownCaseRoad(
   skip: ReadonlySet<string>,
 ): MyRoad {
   const states = ownRoadStepStates(c as RoadCase) ?? {};
-  const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), ...spec.about.map(([field, kind, name]) => one(field, kind, name))];
+  const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
   const steps: MyRoadStep[] = spec.road.map(({ id, name }) => {
     const state = states[id as keyof typeof states] ?? "ahead";
     const f = spec.fields[id] ?? { numbers: [], dates: [] };
@@ -379,7 +424,7 @@ function ownCaseRoad(
     };
   });
   const now = steps.find((s) => s.state === "now") ?? null;
-  const next = spec.asks(now, steps).find((a) => a.reached && !val(a.field) && !skip.has(a.field)) ?? null;
+  const next = spec.asks(now, steps, val).find((a) => a.reached && !val(a.field) && !skip.has(a.field)) ?? null;
   const ask: MyRoadAsk | null = next ? { field: next.field, kind: next.kind, question: next.question, help: next.help, step: next.step } : null;
   // Counted: what it's about, each finished step's closing day, and the step they're on, its number and first date.
   const known = [

@@ -24,10 +24,10 @@ import type { SourceKind } from "@/lib/sourceKind";
 
 /**
  * The steps an estimate dates: the I-485 and its work permit, a TPS road's two pending steps, its I-821 and its work
- * permit (I-765), whose posted times differ by country (`tps` below), and a DACA road's two, its I-821D and its work
- * permit (`daca` below).
+ * permit (I-765), whose posted times differ by country (`tps` below), a DACA road's two, its I-821D and its work
+ * permit (`daca` below), and a naturalization road's N-400, by the case's field office (`n400` below).
  */
-export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad";
+export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -114,6 +114,11 @@ export interface StepFiguresPayload {
   tps?: TpsStepFigures | null;
   /** A DACA road's posted times; null when USCIS's posting couldn't be read or isn't current. */
   daca?: DacaStepFigures | null;
+  /**
+   * USCIS's posted N-400 time at the field office the page asked for (the case's i485FieldOffice, the one field both
+   * roads keep it in); null with no office asked, none posted there, or a posting that isn't current.
+   */
+  n400?: { office: string; time: OfficialTime } | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
@@ -157,6 +162,12 @@ export interface EstimateCaseDates {
   i821dApprovalDate?: string | null;
   i821dDenialDate?: string | null;
   dacaRequestType?: string | null;
+  // A naturalization road's N-400 (convex/lib/naturalization.ts) and the field office its posted time is read for.
+  n400FilingDate?: string | null;
+  n400ApprovalDate?: string | null;
+  n400DenialDate?: string | null;
+  n400OathDate?: string | null;
+  i485FieldOffice?: string | null;
 }
 
 export interface StepEstimate {
@@ -220,6 +231,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to the work permit",
     done: "in hand",
   },
+  n400: {
+    posted: "N-400s",
+    sample: "online N-400s",
+    reported: "from filing to decision",
+    done: "decided",
+  },
 };
 
 /**
@@ -234,6 +251,8 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // So do a DACA road's.
   if (step === "i821d") return { filed: day(c.i821dFilingDate), reportedFrom: null, decided: Boolean(c.i821dApprovalDate || c.i821dDenialDate) };
   if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  // And a naturalization road's N-400: the oath can't come without its approval.
+  if (step === "n400") return { filed: day(c.n400FilingDate), reportedFrom: null, decided: Boolean(c.n400ApprovalDate || c.n400DenialDate || c.n400OathDate) };
   if (step === "i140") {
     const filed = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
     return { filed, reportedFrom: filed, decided: Boolean(c.i140ApprovalDate || c.i140DenialDate) };
@@ -277,7 +296,8 @@ export function estimatePending(step: EstimateStep, c: EstimateCaseDates): boole
 /**
  * USCIS's posted time for a step: the step's own, or for a TPS road's step the one posted for the case's country (the
  * work permit's TPS category for the country, else USCIS's "All other applications"), or for a DACA road's I-821D the
- * one posted for its kind, a first request or a renewal (none while the kind isn't saved: the two differ).
+ * one posted for its kind, a first request or a renewal (none while the kind isn't saved: the two differ), or for a
+ * naturalization road's N-400 the one posted at the case's own field office (none at any other office's).
  */
 function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
   const country = typeof c.tpsCountry === "string" ? c.tpsCountry : "";
@@ -288,6 +308,7 @@ function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: Est
     return kind === "renewal" || kind === "initial" ? figures.daca?.i821d[kind] ?? null : null;
   }
   if (step === "dacaEad") return figures.daca?.ead ?? null;
+  if (step === "n400") return figures.n400 && figures.n400.office === c.i485FieldOffice ? figures.n400.time : null;
   return figures.steps[step]?.official ?? null;
 }
 

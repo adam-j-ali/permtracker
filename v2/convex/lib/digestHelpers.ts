@@ -53,6 +53,12 @@ export interface DigestStats {
 }
 
 /**
+ * The Monday email names a day still to come (a DACA renewal window opening, a first day to file the N-400) only this
+ * many days ahead: about a month's notice, the app's choice.
+ */
+export const WEEK_NOTE_LEAD_DAYS = 28;
+
+/**
  * One road on the weekly email of someone waiting on their own green card (convex/lib/digestRoads.ts): what it's
  * called, the step it's on, what moved on it this week, and its page.
  */
@@ -68,8 +74,9 @@ export interface DigestRoad {
   /** What DOL did this week with the cases of the road's employer, one sentence each (digestRoads.ts
    *  employerWeekLines); left out when the employer had no move. */
   employer?: string[];
-  /** A TPS road's country this week (its re-registration window or its end, convex/lib/tps.ts tpsWeekLines), or a
-   *  DACA road's renewal window (convex/lib/daca.ts dacaWeekLines), when there's one to act on; left out otherwise. */
+  /** A TPS road's country this week (its re-registration window or its end, convex/lib/tps.ts tpsWeekLines), a DACA
+   *  road's renewal window (convex/lib/daca.ts dacaWeekLines) or an N-400 road's first day to file
+   *  (convex/lib/naturalization.ts n400WeekLines), when there's one to act on; left out otherwise. */
   notes?: string[];
 }
 

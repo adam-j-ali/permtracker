@@ -28,6 +28,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "i821ReceiptNumber", form: "I-821" },
   // A DACA case's request (convex/lib/daca.ts), the same way.
   { field: "i821dReceiptNumber", form: "I-821D" },
+  // A naturalization case's N-400 (convex/lib/naturalization.ts), the same way.
+  { field: "n400ReceiptNumber", form: "N-400" },
 ] as const;
 
 export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];

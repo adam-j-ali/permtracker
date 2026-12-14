@@ -21,11 +21,14 @@ export function roadStepLines(
   const own = ownEstimatesOf(c);
   if (own) {
     // A TPS or DACA road's pending work permit and its own form, each by USCIS's posted time (for a TPS road, the
-    // case's country's; for DACA, its request's kind).
+    // case's country's; for DACA, its request's kind); a naturalization road's N-400 under the step it's on.
+    const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
     const out: Partial<Record<CaseRoadStepId, string>> = {};
-    for (const { step, estimate, words } of own) {
+    for (const { step, estimate, words, whileNow } of own) {
+      if (whileNow && states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) out[step] = `USCIS's posted time puts ${words} between ${day(w.from)} and ${day(w.to)}.`;
+      // USCIS posts one figure for most of these rows: one day, said as one day.
+      if (w) out[step] = `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
     }
     return out;
   }
@@ -45,11 +48,14 @@ function windowLine(w: BestWindow, day: (iso: string) => string): string {
   return `Likely decided between ${day(w.from)} and ${day(w.to)}, from ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
 }
 
-type OwnRoadEstimate = { step: CaseRoadStepId; estimate: EstimateStep; words: string };
+/** A step an estimate dates; `whileNow` shows it only while the step is where the person is. */
+type OwnRoadEstimate = { step: CaseRoadStepId; estimate: EstimateStep; words: string; whileNow?: true };
 
 /**
  * The steps of a road with no green card at its end that an estimate dates, in the road's order, and what each window
- * is in a sentence: TPS's and DACA's work permit and decision.
+ * is in a sentence: TPS's and DACA's work permit and decision; and a naturalization road's decision, under the
+ * biometrics or the interview, whichever the person is at (its decision is never the step they're on: it's made at
+ * the interview or within 120 days of it, 8 CFR 335.3(a)).
  */
 const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = {
   tps: [
@@ -60,6 +66,10 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
     { step: "dacaWorkPermit", estimate: "dacaEad", words: "the work permit" },
     { step: "dacaDecision", estimate: "i821d", words: "the decision" },
   ],
+  n400: [
+    { step: "n400Biometrics", estimate: "n400", words: "the decision", whileNow: true },
+    { step: "n400Interview", estimate: "n400", words: "the decision", whileNow: true },
+  ],
 };
 
 const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
@@ -68,8 +78,8 @@ const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROA
 export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set(Object.values(OWN_ROAD_ESTIMATES).flatMap((list) => (list ?? []).map((e) => e.step)));
 
 /**
- * Whether a TPS or DACA road has a step an estimate dates under way (its work permit or its own form, filed and not
- * decided), so the posted times are fetched only then.
+ * Whether a TPS, DACA or naturalization road has a step an estimate dates under way (its work permit or its own form,
+ * filed and not decided), so the posted times are fetched only then.
  */
 export function ownRoadStepPending(c: Record<string, unknown>): boolean {
   const own = ownEstimatesOf(c);

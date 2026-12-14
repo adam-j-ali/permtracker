@@ -22,8 +22,11 @@ import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 
-/** The green card steps, whose figures come from all three sources; a TPS or DACA road's are USCIS's posted times alone. */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad">;
+/**
+ * The green card steps, whose figures come from all three sources; a TPS, DACA or naturalization road's are USCIS's
+ * posted times alone.
+ */
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765" };
@@ -103,6 +106,19 @@ export function dacaPostedTimes(posted: UscisPosted | null, today: string): Daca
   };
 }
 
+/**
+ * USCIS's posted N-400 time at one field office, from its newest posting while it's current: the row USCIS calls
+ * "Application for Naturalization" (subtype 160A) at that office's code, the same three letters as the office list
+ * (src/lib/uscisOffices.json; in the December 9 2026 posting, 90 field offices, Atlanta's 15.5 months). The military
+ * N-400 is its own row and never read. Null with no row there, or a row with a note and no time.
+ */
+export function n400PostedTime(posted: UscisPosted | null, today: string, office: { code: string; name: string } | null): StepFiguresPayload["n400"] {
+  if (!posted || !office || !isCurrent(posted, today)) return null;
+  const row = posted.newest.find((r) => r.form === "N-400" && r.office === office.code && /^application for naturalization$/i.test((r.label ?? "").trim()));
+  if (!row || row.posted === null) return null;
+  return { office: office.code, time: { min: row.posted, max: row.posted, postedOn: posted.published, where: `${office.name} field office` } };
+}
+
 function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
   if (!posted || !isCurrent(posted, today)) return null;
   if (step === "ead") {
@@ -166,19 +182,20 @@ export function buildStepFigures(input: {
     measured: measured(step, input.sample),
     community: community(step, input.summary),
   });
-  // A TPS road's steps carry their posted times by country, in `tps`, and a DACA road's in `daca`; nobody's reports or
-  // our sample date them.
+  // A TPS road's steps carry their posted times by country, in `tps`, a DACA road's in `daca`, and a naturalization
+  // road's N-400 its field office's in `n400`; nobody's reports or our sample date them.
   const none: StepFigureSet = { official: null, measured: null, community: null };
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc") }
     : null;
   return {
     // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
-    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none },
+    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     tps: tpsPostedTimes(input.posted, input.today),
     daca: dacaPostedTimes(input.posted, input.today),
+    n400: n400PostedTime(input.posted, input.today, input.office ?? null),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),
   };

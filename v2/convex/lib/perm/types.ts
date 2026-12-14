@@ -240,6 +240,16 @@ export interface CaseData {
   daca_expiration_date?: string | null;
   daca_renewal_filing_date?: string | null;
   daca_request_type?: string | null;
+  n400_filing_date?: string | null;
+  n400_biometrics_date?: string | null;
+  n400_interview_date?: string | null;
+  n400_approval_date?: string | null;
+  n400_denial_date?: string | null;
+  n400_oath_date?: string | null;
+  resident_since_date?: string | null;
+  n400_marriage_date?: string | null;
+  n400_spouse_citizen_date?: string | null;
+  naturalization_path?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

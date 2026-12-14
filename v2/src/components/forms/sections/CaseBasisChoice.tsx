@@ -9,7 +9,7 @@
  */
 
 import * as React from "react";
-import { ArrowRightIcon, ArrowsClockwiseIcon, BriefcaseIcon, ShieldIcon, UmbrellaIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowsClockwiseIcon, BriefcaseIcon, FlagIcon, ShieldIcon, UmbrellaIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
@@ -22,6 +22,7 @@ const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
   asylum: ["I-589", "Interview", "Decision", "Green card"],
   tps: ["I-821", "Biometrics", "Work permit", "Decision", "Re-registration"],
   daca: ["I-821D", "Biometrics", "Work permit", "Decision", "Renewal"],
+  n400: ["N-400", "Biometrics", "Interview", "Decision", "Oath"],
 };
 
 const BASIS_NOTE: Record<CaseBasis, string> = {
@@ -30,6 +31,7 @@ const BASIS_NOTE: Record<CaseBasis, string> = {
   asylum: "The person asked for asylum on Form I-589, and adjusts to a green card a year after it's granted.",
   tps: "The person applied for Temporary Protected Status on Form I-821, and re-registers each period the Federal Register sets.",
   daca: "The person asked for Deferred Action for Childhood Arrivals on Form I-821D, and renews it before it ends.",
+  n400: "The person applied to become a U.S. citizen on Form N-400, and becomes one at the oath ceremony.",
 };
 
 const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
@@ -38,10 +40,11 @@ const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
   asylum: ShieldIcon,
   tps: UmbrellaIcon,
   daca: ArrowsClockwiseIcon,
+  n400: FlagIcon,
 };
 
 /** The stage colour each road is drawn in: its first stage's. */
-const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485" } as const;
+const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485" } as const;
 
 /** The kind of a case, in a few words, once it's chosen. */
 const BASIS_CHOSEN: Record<CaseBasis, string> = {
@@ -50,6 +53,7 @@ const BASIS_CHOSEN: Record<CaseBasis, string> = {
   asylum: "Asylum case.",
   tps: "TPS case.",
   daca: "DACA case.",
+  n400: "Naturalization case.",
 };
 
 export interface CaseBasisChoiceProps {

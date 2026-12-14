@@ -20,6 +20,7 @@
  *
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page and the Monday email read the same rules.
  */
+import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import { dayFromNumber, dayNumber } from "./time";
 
 /** "between 120 and 150 days (4 to 5 months) before the expiration date": the window's first and last day. */
@@ -31,9 +32,6 @@ export const DACA_PAGE = { url: "https://www.uscis.gov/DACA", updated: "2025-01-
 
 /** USCIS's own sentence on first requests, quoted where a first request is waiting. */
 export const INITIAL_REQUESTS_WORDS = "USCIS will continue to accept initial requests but will not process initial DACA requests at this time.";
-
-/** The Monday email names a window still to open only this many days ahead: about a month's notice, the app's choice. */
-const WEEK_LINE_LEAD_DAYS = 28;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -122,13 +120,13 @@ export function dacaRenewalLines(c: DacaFacts, today: string, day: (iso: string)
 
 /**
  * What a DACA road says this week, one sentence each, for the Monday email: the recommended window while it's open,
- * about to open (WEEK_LINE_LEAD_DAYS) or past with the DACA still in force, and the renewal not filed. Nothing when
+ * about to open (WEEK_NOTE_LEAD_DAYS) or past with the DACA still in force, and the renewal not filed. Nothing when
  * there's nothing to do. `day` writes a date the way the email does.
  */
 export function dacaWeekLines(c: DacaFacts, today: string, day: (iso: string) => string): string[] {
   const w = dacaRenewalWindow(c, today);
   if (!w || dacaRenewalFiled(c)) return [];
-  if (w.state === "upcoming" && dayNumber(w.opens) - dayNumber(today) <= WEEK_LINE_LEAD_DAYS) {
+  if (w.state === "upcoming" && dayNumber(w.opens) - dayNumber(today) <= WEEK_NOTE_LEAD_DAYS) {
     return [`USCIS's recommended window for your DACA renewal opens ${day(w.opens)}.`];
   }
   if (w.state === "open") return [`USCIS recommends filing your DACA renewal by ${day(w.closes)}. Your DACA ends ${day(w.ends)}.`];

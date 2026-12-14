@@ -1,7 +1,7 @@
 import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { DACA_REQUEST_TYPES, isCountryCode } from '../greenCard';
+import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS } from '../greenCard';
 import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
 
@@ -55,6 +55,13 @@ export interface GreenCardValidationInput {
   daca_expiration_date?: string | null;
   daca_renewal_filing_date?: string | null;
   daca_request_type?: string | null;
+  n400_filing_date?: string | null;
+  n400_biometrics_date?: string | null;
+  n400_interview_date?: string | null;
+  n400_approval_date?: string | null;
+  n400_denial_date?: string | null;
+  n400_oath_date?: string | null;
+  naturalization_path?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -120,6 +127,12 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-DACA-03: DACA can't be approved or denied before the I-821D was filed
  * - V-DACA-04: The deferred action can't end before the day it was approved
  * - V-DACA-05: The I-821D is a first request or a renewal, as its Part 1 asks
+ *
+ * A naturalization case's steps, in N400_ROAD's order (convex/lib/road/steps.ts):
+ * - V-N400-02: The biometrics appointment and the interview can't be before the N-400 was filed
+ * - V-N400-03: The N-400 can't be approved or denied before it was filed
+ * - V-N400-04: The oath can't be before the N-400 was approved
+ * - V-N400-05: The N-400 is filed under the five-year rule or the three-year rule
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -210,6 +223,17 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-DACA-04', 'daca_expiration_date', input.daca_expiration_date, input.i821d_approval_date, 'DACA cannot end before the day it was approved');
   if (input.daca_request_type && !(DACA_REQUEST_TYPES as readonly string[]).includes(input.daca_request_type)) {
     errors.push(error('V-DACA-05', 'daca_request_type', 'The I-821D is either a first request or a renewal.'));
+  }
+  // A naturalization case's N-400 (convex/lib/road/steps.ts N400_ROAD): its appointments and decision come after its
+  // filing, and the oath after the approval (8 CFR 335.3(a) has the oath's procedures notified once it's granted). The
+  // oath's own day is never after today (V-DT-02, ./dates.ts): the person is a citizen from it (8 CFR 337.9(a)).
+  notBefore('V-N400-02', 'n400_biometrics_date', input.n400_biometrics_date, input.n400_filing_date, 'The biometrics appointment cannot be before the N-400 was filed');
+  notBefore('V-N400-02', 'n400_interview_date', input.n400_interview_date, input.n400_filing_date, 'The interview cannot be before the N-400 was filed');
+  notBefore('V-N400-03', 'n400_approval_date', input.n400_approval_date, input.n400_filing_date, 'The N-400 cannot be approved before it was filed');
+  notBefore('V-N400-03', 'n400_denial_date', input.n400_denial_date, input.n400_filing_date, 'The N-400 cannot be denied before it was filed');
+  notBefore('V-N400-04', 'n400_oath_date', input.n400_oath_date, input.n400_approval_date, 'The oath cannot be before the N-400 was approved');
+  if (input.naturalization_path && !(NATURALIZATION_PATHS as readonly string[]).includes(input.naturalization_path)) {
+    errors.push(error('V-N400-05', 'naturalization_path', 'The N-400 is filed under the five-year rule or the three-year rule.'));
   }
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)

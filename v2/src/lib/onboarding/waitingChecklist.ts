@@ -70,9 +70,9 @@ export function waitingChecklist({ cases, receipts, alerts }: WaitingChecklistIn
   });
   const mine = myCaseRoad(road);
   const step = (key: MyRoadStep["key"]) => mine.steps.find((s) => s.key === key);
-  if (kind === "tps" || kind === "daca") {
-    // A TPS or DACA road (convex/lib/tps.ts, convex/lib/daca.ts): its own form, which the box and the receipt alerts
-    // take, then the alert itself.
+  if (kind === "tps" || kind === "daca" || kind === "n400") {
+    // A TPS, DACA or naturalization road (convex/lib/tps.ts, daca.ts, naturalization.ts): its own form, which the box and
+    // the receipt alerts take, then the alert itself.
     const filed = mine.steps[0]!;
     const form = OWN_ROAD_FORM[kind];
     return [

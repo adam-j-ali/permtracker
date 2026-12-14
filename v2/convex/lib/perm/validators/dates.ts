@@ -6,9 +6,10 @@ import { error } from '../utils/validation';
  * Every date on a case, wherever it sits:
  * - V-DT-01: a real calendar day in YYYY-MM-DD (Feb 30 is refused even with nothing to compare it to)
  * - V-DT-02: a decision, receipt or issue date isn't after today (a filing may be planned ahead; an approval can't).
- *   Checked only when the caller passes today, so pure checks of old records stay as they were.
+ *   Nor is the day a person took the oath (a citizen from that day, 8 CFR 337.9(a)), or the day their permanent
+ *   residence began. Checked only when the caller passes today, so pure checks of old records stay as they were.
  */
-const DECIDED = /_(approval|certification|determination|denial|decision|issued|received|receipt|produced|withdrawal)_date$/;
+const DECIDED = /_(approval|certification|determination|denial|decision|issued|received|receipt|produced|withdrawal|oath|since)_date$/;
 
 export function isCalendarDay(v: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);

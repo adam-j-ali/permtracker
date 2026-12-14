@@ -665,6 +665,22 @@ export default defineSchema({
     i821dDenialDate: v.optional(v.string()),
     dacaExpirationDate: v.optional(v.string()),
     dacaRenewalFilingDate: v.optional(v.string()),
+    // A naturalization case (convex/lib/perm/greenCard.ts N400_TEXT_FIELDS): the N-400's receipt and filing day, its
+    // biometrics, the interview (at the field office kept in i485FieldOffice), the decision, the day the person took the
+    // oath, and what the first day to file is counted from: "Resident since" on the green card, the rule ("five" or
+    // "three"), and on the three-year rule the wedding and the day the spouse became a citizen. Kept only while
+    // N400_ROAD is on and the Privacy Policy names them (convex/lib/roadSwitches.ts). No field holds an A-number.
+    n400ReceiptNumber: v.optional(v.string()),
+    n400FilingDate: v.optional(v.string()),
+    n400BiometricsDate: v.optional(v.string()),
+    n400InterviewDate: v.optional(v.string()),
+    n400ApprovalDate: v.optional(v.string()),
+    n400DenialDate: v.optional(v.string()),
+    n400OathDate: v.optional(v.string()),
+    residentSinceDate: v.optional(v.string()),
+    naturalizationPath: v.optional(v.string()),
+    n400MarriageDate: v.optional(v.string()),
+    n400SpouseCitizenDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),

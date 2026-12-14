@@ -56,6 +56,11 @@ export interface StatusCalculationInput extends GreenCardFields {
   i821dFilingDate?: string | null;
   i821dApprovalDate?: string | null;
 
+  // A naturalization case's N-400 (greenCard.ts N400_TEXT_FIELDS).
+  n400ReceiptNumber?: string | null;
+  n400FilingDate?: string | null;
+  n400ApprovalDate?: string | null;
+
   // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
@@ -313,12 +318,12 @@ function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult 
 }
 
 /**
- * A TPS or DACA case has no green card stage. It's kept at the stage of an application USCIS holds, as an asylum case
- * is, so it stays among the person's live cases; nothing on the waiting side reads it (its road reads its own dates,
- * convex/lib/road/caseRoadView.ts tpsStepStates and dacaStepStates). A denial stops its road there, never closing the
- * case: it can be reopened, and the person keeps seeing it.
+ * A TPS, DACA or naturalization case has no green card stage. It's kept at the stage of an application USCIS holds, as
+ * an asylum case is, so it stays among the person's live cases; nothing on the waiting side reads it (its road reads its
+ * own dates, convex/lib/road/caseRoadView.ts ownRoadStepStates). A denial stops its road there, never closing the case:
+ * it can be reopened, and the person keeps seeing it.
  */
-function calculateRenewedRoadStatus(approved: string | null | undefined, filed: string | null | undefined, receipt: string | null | undefined): AutoStatusResult {
+function calculateOwnRoadStatus(approved: string | null | undefined, filed: string | null | undefined, receipt: string | null | undefined): AutoStatusResult {
   if (approved) return { caseStatus: 'i485', progressStatus: 'approved' };
   if (filed || held(receipt)) return { caseStatus: 'i485', progressStatus: 'filed' };
   return { caseStatus: 'i485', progressStatus: 'working' };
@@ -327,9 +332,9 @@ function calculateRenewedRoadStatus(approved: string | null | undefined, filed: 
 /** The stage a new case starts in, by its road (greenCard.ts, caseRoadOf): the PWD, the I-140, or the I-130. */
 export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'> & { ownRoad?: boolean; householdRole?: unknown }): CaseStatus {
   const road = caseRoadShown(c);
-  // An asylum case walks to the I-485 (an asylee adjusts a year after the grant); its own steps are the I-589's. A TPS
-  // or DACA case is kept at the same stage (calculateRenewedRoadStatus).
-  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : road === 'asylum' || road === 'tps' || road === 'daca' ? 'i485' : 'pwd';
+  // An asylum case walks to the I-485 (an asylee adjusts a year after the grant); its own steps are the I-589's. A TPS,
+  // DACA or naturalization case is kept at the same stage (calculateOwnRoadStatus).
+  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : road === 'perm' ? 'pwd' : 'i485';
 }
 
 // ============================================================================
@@ -370,8 +375,9 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (road === 'family') return calculateFamilyStatus(input);
   if (road === 'petition') return calculatePetitionStatus(input);
   if (road === 'asylum') return calculateAsylumStatus(input);
-  if (road === 'tps') return calculateRenewedRoadStatus(input.i821ApprovalDate, input.i821FilingDate, input.i821ReceiptNumber);
-  if (road === 'daca') return calculateRenewedRoadStatus(input.i821dApprovalDate, input.i821dFilingDate, input.i821dReceiptNumber);
+  if (road === 'tps') return calculateOwnRoadStatus(input.i821ApprovalDate, input.i821FilingDate, input.i821ReceiptNumber);
+  if (road === 'daca') return calculateOwnRoadStatus(input.i821dApprovalDate, input.i821dFilingDate, input.i821dReceiptNumber);
+  if (road === 'n400') return calculateOwnRoadStatus(input.n400ApprovalDate, input.n400FilingDate, input.n400ReceiptNumber);
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

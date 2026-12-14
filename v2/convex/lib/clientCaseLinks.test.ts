@@ -135,6 +135,18 @@ const KEPT_FROM_CLIENT = [
   "i821dDenialDate",
   "dacaExpirationDate",
   "dacaRenewalFilingDate",
+  // A naturalization case (convex/lib/naturalization.ts): its Privacy Policy line names the person's own use alone.
+  "n400ReceiptNumber",
+  "n400FilingDate",
+  "n400BiometricsDate",
+  "n400InterviewDate",
+  "n400ApprovalDate",
+  "n400DenialDate",
+  "n400OathDate",
+  "residentSinceDate",
+  "naturalizationPath",
+  "n400MarriageDate",
+  "n400SpouseCitizenDate",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.

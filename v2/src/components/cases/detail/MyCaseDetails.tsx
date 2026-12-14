@@ -6,6 +6,7 @@ import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
+import { N400EligibilityNote } from "./N400Note";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { TpsDesignationNote } from "./TpsDesignationNote";
 import { BulletinLineCard } from "./GreenCardTab";
@@ -622,8 +623,9 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
 }
 
 /**
- * What comes next on a TPS or DACA road's step, by its key: the receipt alerts watch its own form and the work permit;
- * nothing is emailed for its filing (no receipt yet) or its renewal (the case page and the Monday email say the window).
+ * What comes next on a TPS, DACA or naturalization road's step, by its key: the receipt alerts watch its own form and
+ * the work permit; nothing is emailed for its filing (no receipt yet), its renewal (the case page and the Monday email
+ * say the window) or the oath (its notice comes from USCIS).
  */
 const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   tpsFiled: null,
@@ -636,6 +638,11 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   dacaWorkPermit: "We'll email you when USCIS moves your work permit.",
   dacaDecision: "We'll email you when USCIS moves your I-821D.",
   dacaRenewal: null,
+  n400Filed: null,
+  n400Biometrics: "We'll email you when USCIS moves your N-400.",
+  n400Interview: "We'll email you when USCIS moves your N-400.",
+  n400Decision: "We'll email you when USCIS moves your N-400.",
+  n400Oath: null,
 };
 
 function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
@@ -907,7 +914,10 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "dacaRenewal" && caseData) return <DacaRenewalNote caseData={caseData} className="mt-3" />;
   // A first DACA request waiting on its decision: USCIS's own sentence on first requests (it posts no time for them).
   if (step.key === "dacaDecision" && caseData && caseData.dacaRequestType === "initial") return <DacaInitialNote caseData={caseData} className="mt-3" />;
-  // A TPS or DACA road's pending work permit and decision: USCIS's posted time, from the step's own filing.
+  // A naturalization road's first step until it's filed: the first day to file, by the public calculator's rule.
+  if (step.key === "n400Filed" && step.state === "now" && caseData) return <N400EligibilityNote caseData={caseData} className="mt-3" />;
+  // A TPS or DACA road's pending work permit and decision, or the naturalization step the person is at: USCIS's posted
+  // time, from the step's own filing.
   if ((OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(step.key) && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={step.key as CaseRoadStepId} className="mt-3" />;
   }

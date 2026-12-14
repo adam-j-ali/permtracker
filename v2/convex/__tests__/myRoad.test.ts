@@ -169,3 +169,31 @@ describe("a DACA road, behind DACA_ROAD until its Privacy Policy line is live", 
     await finishScheduledFunctions(t);
   });
 });
+
+describe("a naturalization road, behind N400_ROAD until its Privacy Policy line is live", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps nothing of a naturalization case while the switch is off", async () => {
+    vi.stubEnv("N400_ROAD", "");
+    const t = createTestContext();
+    const u = await makeUser(t, "n400-off@example.com");
+    expect((await as(t, u).query(api.myRoad.openRoads, {})).n400).toBe(false);
+    expect(await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "N-400" })).toMatchObject({ ok: false });
+    expect(await as(t, u).mutation(api.myRoad.setGoal, { goal: "n400" })).toMatchObject({ ok: false });
+    expect(await roadOf(t, u)).toHaveLength(0);
+    await finishScheduledFunctions(t);
+  });
+
+  it("puts an N-400 beside a green card road on a case of its own, its first day counted from that card", async () => {
+    vi.stubEnv("N400_ROAD", "on");
+    const t = createTestContext();
+    const u = await makeUser(t, "n400-on@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "SRC3512312345", form: "I-485" });
+    const road = (await roadOf(t, u))[0]!;
+    await t.run(async (ctx) => ctx.db.patch(road._id, { i485ApprovalDate: "2022-03-15" }));
+    expect((await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "N-400" })).ok).toBe(true);
+    const n400 = (await roadOf(t, u)).find((c) => c.caseBasis === "n400");
+    expect(n400).toMatchObject({ ownCase: true, n400ReceiptNumber: "IOE0000000000", residentSinceDate: "2022-03-15" });
+    await finishScheduledFunctions(t);
+  });
+});

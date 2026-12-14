@@ -7,6 +7,7 @@
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
 import { dacaWindowEvents } from "@convex/lib/daca";
+import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 
@@ -92,11 +93,15 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
   });
 }
 
-/** A TPS or DACA road's last step: the dates beside it that no field holds (the designation's, or the renewal window). */
+/**
+ * The dates beside a step of a road with no green card at its end that no field holds: a TPS road's designation and a
+ * DACA road's renewal window on their last step, a naturalization road's first day to file on its first.
+ */
 function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
   if (key === "tpsReregistration" && c.caseBasis === "tps") return designationEvents(c);
   // A DACA road's last step: the renewal window USCIS recommends (convex/lib/daca.ts); its end date is the step's own.
   if (key === "dacaRenewal" && c.caseBasis === "daca") return dacaWindowEvents(c);
+  if (key === "n400Filed" && c.caseBasis === "n400") return n400EligibilityEvents(c);
   return [];
 }
 

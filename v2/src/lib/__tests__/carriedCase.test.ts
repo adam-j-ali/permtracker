@@ -150,9 +150,9 @@ describe("the number a lookup carries to the person's road", () => {
     expect(carriedReceipt("IOE0000000011", "I-485")).toEqual({ number: "IOE0000000011", form: "I-485" });
     expect(carriedReceipt("IOE0000000011", " i-140 ")).toEqual({ number: "IOE0000000011", form: "I-140" });
     expect(carriedReceipt("IOE0000000011", null)).toEqual({ number: "IOE0000000011" });
-    // An H-1B petition or a citizenship application isn't a step of a green card road.
+    // An H-1B petition isn't a step of any road; a citizenship application is its own road's (naturalization).
     expect(carriedReceipt("IOE0000000011", "I-129")).toBeNull();
-    expect(carriedReceipt("IOE0000000011", "N-400")).toBeNull();
+    expect(carriedReceipt("IOE0000000011", "N-400")).toEqual({ number: "IOE0000000011", form: "N-400" });
   });
 
   it("starts sign-up on the waiting side, and sign-in, with the number on the address", () => {

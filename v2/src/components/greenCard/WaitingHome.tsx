@@ -47,7 +47,8 @@ export function WaitingHome(): ReactNode {
   const others = rows.filter(
     (c) => c !== road && c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card",
   );
-  // The green card home below reads green card roads only: a TPS or DACA road is drawn in its lane and on its own page.
+  // The green card home below reads green card roads only: a TPS, DACA or naturalization road is drawn in its lane and
+  // on its own page.
   const greenCardRoad = [road, ...others].some((c) => c && !hasNoGreenCard(c));
   // The household's roads (a spouse's, then each child's), each its own lane after the person's own.
   const household = familyRoads(rows.filter((c) => c.isSample !== true && !c.duplicateOf) as never) as unknown as CaseRow[];
@@ -92,8 +93,10 @@ function familyLaneOf(c: CaseRow): JourneyLane {
 /** A green card case's lane: its road's steps (caseRoadView), named by its kind when there's more than one. */
 function laneOf(c: CaseRow, named: boolean): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
-  // A TPS or DACA road is named for itself: it has no green card at its end. The person's own name for a case wins.
-  const title = roadNameOf(c, ownRoadShortName(c.caseBasis) ?? (named ? greenCardKindName(c.caseBasis) : "Green card"));
+  // A TPS, DACA or naturalization road is named for itself: it has no green card at its end. The person's own name for
+  // a case wins.
+  const short = ownRoadShortName(c.caseBasis);
+  const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : named ? greenCardKindName(c.caseBasis) : "Green card");
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps };
 }
 

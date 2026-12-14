@@ -85,6 +85,21 @@ export const DACA_ROAD = [
 
 export type DacaStepId = (typeof DACA_ROAD)[number]["id"];
 
+/**
+ * Naturalization, the road after the green card: the N-400 filed (its receipt and day), the biometrics appointment, the
+ * interview at the field office, USCIS's decision, then the oath ceremony, where the person becomes a citizen
+ * (convex/lib/naturalization.ts). One list, in order, read by the same two places.
+ */
+export const N400_ROAD = [
+  { id: "n400Filed", name: "N-400" },
+  { id: "n400Biometrics", name: "Biometrics" },
+  { id: "n400Interview", name: "Interview" },
+  { id: "n400Decision", name: "N-400 decision" },
+  { id: "n400Oath", name: "Oath ceremony" },
+] as const;
+
+export type N400StepId = (typeof N400_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),

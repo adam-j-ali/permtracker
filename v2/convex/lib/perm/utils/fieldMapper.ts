@@ -98,6 +98,17 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   dacaExpirationDate?: string | null;
   dacaRenewalFilingDate?: string | null;
   dacaRequestType?: string | null;
+  // A naturalization case's own dates and rule (greenCard.ts N400_TEXT_FIELDS)
+  n400FilingDate?: string | null;
+  n400BiometricsDate?: string | null;
+  n400InterviewDate?: string | null;
+  n400ApprovalDate?: string | null;
+  n400DenialDate?: string | null;
+  n400OathDate?: string | null;
+  residentSinceDate?: string | null;
+  n400MarriageDate?: string | null;
+  n400SpouseCitizenDate?: string | null;
+  naturalizationPath?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
 
@@ -250,6 +261,16 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     daca_expiration_date: fields.dacaExpirationDate || null,
     daca_renewal_filing_date: fields.dacaRenewalFilingDate || null,
     daca_request_type: fields.dacaRequestType || null,
+    n400_filing_date: fields.n400FilingDate || null,
+    n400_biometrics_date: fields.n400BiometricsDate || null,
+    n400_interview_date: fields.n400InterviewDate || null,
+    n400_approval_date: fields.n400ApprovalDate || null,
+    n400_denial_date: fields.n400DenialDate || null,
+    n400_oath_date: fields.n400OathDate || null,
+    resident_since_date: fields.residentSinceDate || null,
+    n400_marriage_date: fields.n400MarriageDate || null,
+    n400_spouse_citizen_date: fields.n400SpouseCitizenDate || null,
+    naturalization_path: fields.naturalizationPath || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,
 
