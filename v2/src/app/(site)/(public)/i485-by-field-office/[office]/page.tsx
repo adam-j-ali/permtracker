@@ -7,7 +7,8 @@
  * interview and the green card. Under the answer: the office's last quarters from USCIS's file, where its pile stands
  * among the others, the posted time's history, each step as people report it, and the timelines and cases people
  * shared from here (components/community/OfficeTimelines.tsx, OfficeReportedCases.tsx), self-reported and kept apart
- * from USCIS's counts. How each figure is made, and what it can't say, waits in a fold beside it.
+ * from USCIS's counts, and the office's citizenship applications (N-400) from USCIS's own quarterly file. How each
+ * figure is made, and what it can't say, waits in a fold beside it.
  *
  * Every count is USCIS's, from its quarterly file. What the page won't do is the same as the index: it never turns
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
@@ -17,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
-import { HourglassMediumIcon, UsersIcon } from "@phosphor-icons/react/ssr";
+import { HourglassMediumIcon, SealCheckIcon, TrayIcon, UsersIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -42,7 +43,8 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { countVs } from "@/lib/uscisTrends";
 import { slotShort } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
-import { getI485OfficeQuarters } from "@/lib/db/uscisQuarterly";
+import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
+import { n400Figures, n400Here, type N400Figure, type N400OfficeRows } from "@/lib/n400Office";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
@@ -173,6 +175,14 @@ function yearTrend(c: YearChange): FigureTrend {
 const quarterWords = (fy: number, quarter: number) => quarterLabel(fy, quarter).replace(/^FY\d+ Q\d \((.*)\)$/, "$1");
 
 
+/** Each N-400 figure's small mark: what came in, what was approved or denied, and who's still waiting. */
+const N400_ICONS: Record<N400Figure["key"], ReactNode> = {
+  received: <TrayIcon weight="bold" className="text-primary-text" />,
+  approved: <SealCheckIcon weight="bold" className="text-primary-text" />,
+  denied: <XCircleIcon weight="bold" className="text-primary-text" />,
+  pending: <UsersIcon weight="bold" className="text-primary-text" />,
+};
+
 /** "the largest", "the 2nd largest". */
 const largest = (rank: number) => (rank === 1 ? "the largest" : `the ${ordinal(rank)} largest`);
 
@@ -192,7 +202,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const office = officeBySlug((await params).office);
   if (!office) notFound();
 
-  const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample] = await Promise.all([
+  const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows] = await Promise.all([
     getI485OfficeQuarters(),
     getUscisPosted(),
     // People's own timelines from this office. A failed read is named on the page, never drawn as "nobody has shared".
@@ -210,6 +220,11 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     isCenter(office)
       ? getSampleMonths().catch(softFail<SampleMonthsDoc | null>("i485-by-field-office/[office].sample", null))
       : Promise.resolve(null),
+    // The office's citizenship applications (N-400). USCIS's N-400 file lists field offices only, so a center reads
+    // nothing. A failed read is null: the page says so, never draws it as zeros.
+    isCenter(office)
+      ? Promise.resolve<N400OfficeRows>({ newest: null, rows: [] })
+      : getN400OfficeQuarters(office.code).catch(softFail<N400OfficeRows | null>("i485-by-field-office/[office].n400", null)),
   ]);
   // Family-based cases people reported here: their own step times, never mixed with the employment ones above.
   const famSummary = await getOfficeFamilySummary(office.code).catch(
@@ -217,6 +232,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   );
   const famStepsMeasured = !!famSummary && famSummary.steps.some((st) => st.median !== null);
   const sampleShown = sample !== null && monthProgress(sample, "I-485").length > 0;
+  const n400 = n400Rows ? n400Here(n400Rows) : null;
+  const n400Figs = n400 ? n400Figures(n400) : [];
   const stepsMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const waiting = summary?.waiting?.open ? summary.waiting : null;
   const waitingBody = (w: NonNullable<typeof waiting>) => (
@@ -536,8 +553,15 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </>
         ) : null}
         {famFigures.length > 0 ? (
-          <a href="#family" className="link inline-flex min-h-11 items-center font-bold">
-            Filed through a relative? The family-based figures
+          <>
+            <a href="#family" className="link inline-flex min-h-11 items-center font-bold">
+              Filed through a relative? The family-based figures
+            </a>{" "}
+          </>
+        ) : null}
+        {n400 ? (
+          <a href="#n400" className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>{"Citizenship (N-400) applications here"}</KeepWhole>
           </a>
         ) : null}
       </p>{" "}
@@ -718,6 +742,50 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           ) : null}
         </>
       )}
+
+      {n400 ? (
+        <section id="n400" className="mt-12 scroll-mt-24" aria-labelledby="n400-h">
+          <h2 id="n400-h" className="font-heading text-2xl font-bold">
+            <KeepWhole>{"Citizenship (N-400) here"}</KeepWhole>
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>
+              {`Applications for naturalization (Form N-400) at ${theOffice(office)} in ${quarterWords(n400.now.fy, n400.now.quarter)}, by USCIS's own count${
+                n400.before ? `, each against ${quarterWords(n400.before.fy, n400.before.quarter)}` : ""
+              }.`}
+            </KeepWhole>
+          </p>{" "}
+          <FigureRow className="mt-4">
+            {n400Figs.map((f) => (
+              <Fragment key={f.key}>
+                <Figure
+                  kind="official"
+                  label={f.label}
+                  icon={N400_ICONS[f.key]}
+                  value={f.value === null ? "Withheld" : formatInt(f.value)}
+                  trend={f.trend}
+                />{" "}
+              </Fragment>
+            ))}
+          </FigureRow>{" "}
+          <FinePrint summary="What these counts mean, and their source" className="mt-3">
+            <p>
+              Civilian and military applications together. Pending means still waiting on the quarter&apos;s last day.
+              &ldquo;Withheld&rdquo; is a cell USCIS prints as D because it holds one to nine cases. This compares how busy
+              the office is; it doesn&apos;t tell you how long one application will take.
+            </p>{" "}
+            <p>
+              Source: USCIS, {n400.now.sourceFile}, through {formatAsOf(n400.now.quarterEnd)}.
+            </p>
+          </FinePrint>
+        </section>
+      ) : n400Rows === null ? (
+        <NoteBanner alert className="mt-12 max-w-2xl">
+          <p>
+            <KeepWhole>{"USCIS's citizenship (N-400) figures for this office can't be read right now. Try again in a few minutes."}</KeepWhole>
+          </p>
+        </NoteBanner>
+      ) : null}{" "}
 
       {officeForms.length > 0 && posted ? (
         <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
@@ -911,7 +979,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         </ul>
       </section>
 
-      <DataProvenance datasets={sampleShown ? [...DATASETS, "uscis-sample"] : DATASETS} />
+      <DataProvenance
+        datasets={[...DATASETS, ...(n400 ? (["uscis-n400-offices"] as const) : []), ...(sampleShown ? (["uscis-sample"] as const) : [])]}
+      />
     </div>
   );
 }

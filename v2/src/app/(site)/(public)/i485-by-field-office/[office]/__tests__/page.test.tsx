@@ -20,7 +20,9 @@ vi.mock("next/navigation", () => ({
 }));
 const getI485OfficeQuarters = vi.fn();
 const getUscisPosted = vi.fn();
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters }));
+// The office's citizenship applications: none held unless a test says so.
+const getN400OfficeQuarters = vi.fn(async () => ({ newest: null, rows: [] }) as unknown);
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters, getN400OfficeQuarters }));
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));

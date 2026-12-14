@@ -2253,11 +2253,12 @@ def main(argv: list[str] | None = None) -> int:
     unpaged = offices_without_a_page(newest_office_rows(db))
     if unpaged:
         note += f"; NO PAGE on the site for {len(unpaged)} office(s): {', '.join(unpaged)}"
-    # The N-400 offices share the I-485 offices' codes and pages. No page shows them yet, so one the
-    # list lacks is named here for the day one does, without turning the run red.
-    unpaged_n400 = offices_without_a_page(newest_office_rows(db, "uscis_n400_offices"))
+    # The N-400 offices share the I-485 offices' codes and pages, and each office's page prints its N-400 figures, so
+    # an N-400 office the list lacks turns the run red the same way.
+    unpaged_n400 = [o for o in offices_without_a_page(newest_office_rows(db, "uscis_n400_offices")) if o not in unpaged]
     if unpaged_n400:
-        note += f"; N-400 offices with no page on the site: {', '.join(unpaged_n400)}"
+        note += f"; NO PAGE on the site for {len(unpaged_n400)} N-400 office(s): {', '.join(unpaged_n400)}"
+    unpaged += unpaged_n400
     # The pages that print these figures are rebuilt only after a run that changed them (permtracker-uscis quarterly).
     if loaded_names or factsheet_moved:
         note_pages_changed(f"uscis quarterly: {', '.join(loaded_names) or 'the historical times factsheet'}")

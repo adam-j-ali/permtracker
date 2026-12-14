@@ -5,6 +5,7 @@ import { cache } from "react";
 import { one, rows } from "./client";
 import type { AwaitingCell, ClassCountryCell, OfficeQuarter, OfficeRow } from "@/lib/uscisQuarterlyShape";
 import type { FormQuarterRow } from "@/lib/uscisForms";
+import type { N400OfficeRows } from "@/lib/n400Office";
 import { beforeFirstLoad } from "./firstLoad";
 
 /**
@@ -307,6 +308,43 @@ export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> =>
     q.byCode[String(r.code)] = officeRow(r);
   }
   return out;
+});
+
+// ---------------------------------------------------------------------------
+// The N-400 by office
+// ---------------------------------------------------------------------------
+
+/**
+ * One office's N-400 rows for the two newest quarters the office file holds, and which quarter is newest, so the page
+ * can tell an office USCIS stopped listing from one it lists. Civilian and military together (the file's Total
+ * columns); a withheld cell is null. Throws on a failed read: the office page names it, never draws it as zeros.
+ */
+export const getN400OfficeQuarters = cache(async (code: string): Promise<N400OfficeRows> => {
+  const heads = await rows<{ fy: number; quarter: number }>(
+    "SELECT DISTINCT fy, quarter FROM uscis_n400_offices ORDER BY fy DESC, quarter DESC LIMIT 2",
+  ).catch(beforeFirstLoad<{ fy: number; quarter: number }[]>([]));
+  const [head, prev] = heads;
+  if (!head) return { newest: null, rows: [] };
+  const list = await rows<Record<string, unknown>>(
+    `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
+       FROM uscis_n400_offices
+      WHERE code = ? AND ((fy = ? AND quarter = ?) OR (fy = ? AND quarter = ?))
+      ORDER BY fy, quarter`,
+    [code, head.fy, head.quarter, prev?.fy ?? head.fy, prev?.quarter ?? head.quarter],
+  );
+  return {
+    newest: { fy: Number(head.fy), quarter: Number(head.quarter) },
+    rows: list.map((r) => ({
+      fy: Number(r.fy),
+      quarter: Number(r.quarter),
+      quarterEnd: String(r.quarter_end),
+      sourceFile: String(r.source_file),
+      received: num(r.all_received),
+      approved: num(r.all_approved),
+      denied: num(r.all_denied),
+      pending: num(r.all_pending),
+    })),
+  };
 });
 
 // ---------------------------------------------------------------------------
