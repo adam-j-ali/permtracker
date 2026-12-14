@@ -23,11 +23,11 @@ describe("the waiting side's calendar", () => {
     expect(link.getAttribute("href")).toContain("dates=20270115%2F20270116");
   });
 
-  it("lists what already happened newest first, under its month", () => {
+  it("lists what already happened newest first, under one heading a year", () => {
     render(<MyCalendar caseData={ROAD} today="2026-12-09" onShowAll={() => {}} />);
     const past = screen.getByRole("region", { name: "Already happened" });
-    const months = within(past).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(months).toEqual(["June 2026", "May 2026"]);
+    const years = within(past).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(years).toEqual(["2026"]);
   });
 
   it("builds an all-day event that ends the next day", () => {

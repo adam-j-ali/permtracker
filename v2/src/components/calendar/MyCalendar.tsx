@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CalendarBlankIcon, CalendarPlusIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { MONTH_NAMES, longDate } from "@convex/lib/months";
+import { longDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { myTimeline, type MyTimeline as MyTimelineData, type TimelineEvent } from "@/lib/myCase/timeline";
 import { dayCount } from "@/lib/myCase/roadGlance";
@@ -52,8 +52,9 @@ export function MyCalendar({
   // now" rule: the dates that matter most come first.
   const due = timeline ? [] : roadDeadlines(caseData, today);
   const past = events.filter((e) => !e.ahead).reverse();
-  const byMonth = new Map<string, TimelineEvent[]>();
-  for (const e of past) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
+  // One heading a year: a heading a month stood over nearly every row, and each row already says its month and day.
+  const byYear = new Map<string, TimelineEvent[]>();
+  for (const e of past) byYear.set(e.date.slice(0, 4), [...(byYear.get(e.date.slice(0, 4)) || []), e]);
   return (
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -122,9 +123,9 @@ export function MyCalendar({
             Already happened
           </h2>{" "}
           <div className="mt-4 space-y-6">
-            {[...byMonth.entries()].map(([ym, list]) => (
-              <div key={ym}>
-                <h3 className="text-sm font-semibold text-muted-foreground">{`${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`}</h3>{" "}
+            {[...byYear.entries()].map(([year, list]) => (
+              <div key={year}>
+                <h3 className="font-mono text-sm font-bold text-muted-foreground">{year}</h3>{" "}
                 <ul className="mt-2 divide-y-2 divide-border border-y-2 border-border">
                   {list.map((e) => (
                     <li key={`${e.step}-${e.label}-${e.date}`} className="grid grid-cols-[7rem_1fr] items-baseline gap-4 py-3 [&>*]:min-w-0">
