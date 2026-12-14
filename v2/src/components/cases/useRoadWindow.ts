@@ -15,7 +15,7 @@ export function useRoadWindow(caseData: Record<string, unknown>, enabled = true)
   // A pending I-140 or I-485, or a TPS road's pending step (dated by USCIS's posted time for its country; no country
   // leaves the page): the one rule, needsStepFigures.
   const pending = enabled && needsStepFigures(caseData);
-  const { figures } = useStepFigures(pending, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null);
+  const { figures } = useStepFigures(pending, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis ?? null);
   const w = enabled ? roadEstimateWindow(estimate, figures, caseData) : null;
   useNoteEstimate(enabled && typeof caseData._id === "string" ? caseData._id : null, w);
   return w;

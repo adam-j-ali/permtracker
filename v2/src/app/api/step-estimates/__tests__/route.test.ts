@@ -10,9 +10,11 @@ const getUscisPosted = vi.fn();
 const getSampleMonths = vi.fn();
 const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
+const getFamilySummary = vi.fn();
+const getOfficeFamilySummary = vi.fn();
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted }));
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummary, getFamilySummary, getOfficeFamilySummary }));
 
 const ask = (query = "") => new Request(`https://permtracker.app/api/step-estimates${query}`);
 
@@ -29,6 +31,8 @@ describe("GET /api/step-estimates", () => {
     getUscisPosted.mockReset().mockResolvedValue(null);
     getSampleMonths.mockReset().mockResolvedValue(null);
     getReportedSummary.mockReset().mockResolvedValue(SUMMARY);
+    getFamilySummary.mockReset().mockResolvedValue({ steps: [{ ...SUMMARY.steps[0], n: 21, median: 300, p25: 250, p75: 340 }] });
+    getOfficeFamilySummary.mockReset().mockResolvedValue({ today: "2026-12-13", cases: 9, steps: [{ ...SUMMARY.steps[0], n: 9, median: 200, p25: 150, p75: 260 }] });
     getOfficeSummary.mockReset().mockResolvedValue({
       today: "2026-12-13",
       cases: 40,
@@ -44,6 +48,18 @@ describe("GET /api/step-estimates", () => {
     const none = await (await GET(ask("?office=ZZZ"))).json();
     expect(getOfficeSummary).not.toHaveBeenCalled();
     expect(none.office).toBeUndefined();
+  });
+
+  it("dates a family case from family reports and an asylum case from no one's, never from employment reports", async () => {
+    const family = await (await GET(ask("?basis=family&office=phi"))).json();
+    expect(family.steps.i485.community).toMatchObject({ median: 300, n: 21 });
+    expect(getOfficeFamilySummary).toHaveBeenCalledWith("PHI");
+    expect(getOfficeSummary).not.toHaveBeenCalled();
+    expect(family.office).toMatchObject({ code: "PHI", i485: { n: 9, median: 200 } });
+    const asylum = await (await GET(ask("?basis=asylum"))).json();
+    expect(asylum.steps.i485.community).toBeNull();
+    const employment = await (await GET(ask("?basis=employment"))).json();
+    expect(employment.steps.i485.community).toMatchObject({ median: 410, n: 37 });
   });
 
   it("answers both steps, cached for a while, from the readers the public pages use", async () => {

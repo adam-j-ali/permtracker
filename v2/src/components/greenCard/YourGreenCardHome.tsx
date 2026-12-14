@@ -83,8 +83,9 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   const timed = !!cases?.some((c) => !c.isSample && needsStepFigures(c as unknown as Record<string, unknown>)) || forms.some((f) => f === "I-485" || f === "I-765");
   // The road's field office, so a pending I-485 is dated by its own office's reports when they hold enough people.
   const ownCases = (cases ?? []).filter((c) => !c.isSample);
-  const office = mainCaseOf(ownCases as never)?.i485FieldOffice ?? null;
-  const { figures: stepFigures } = useStepFigures(timed, typeof office === "string" ? office : null);
+  const mainOwn = mainCaseOf(ownCases as never);
+  const office = mainOwn?.i485FieldOffice ?? null;
+  const { figures: stepFigures } = useStepFigures(timed, typeof office === "string" ? office : null, mainOwn?.caseBasis ?? null);
   // The dashboard server's figures; the case furthest along asks for its line's people ahead and its consulate.
   const server = useHomeFigures();
   const main = cases ? mainCaseOf(cases) : null;

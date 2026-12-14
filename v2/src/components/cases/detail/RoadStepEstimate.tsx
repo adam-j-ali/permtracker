@@ -25,7 +25,7 @@ export function RoadStepEstimate({
 }): ReactNode {
   // A naturalization road's posted time is its field office's (the I-485's own field, as on that road).
   const office = typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null;
-  const { figures } = useStepFigures(ownRoadStepPending(caseData), office);
+  const { figures } = useStepFigures(ownRoadStepPending(caseData), office, caseData.caseBasis ?? null);
   const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
   if (!line) return null;
   return (

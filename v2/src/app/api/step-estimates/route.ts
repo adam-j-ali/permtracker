@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { easternDay } from "@/lib/time";
 import { buildStepFigures } from "@/lib/caseStepFigures";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
-import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { officeByCode } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
@@ -26,8 +26,14 @@ type Source = StepFiguresPayload["unreadable"][number];
 
 export async function GET(request: Request) {
   // The case's field office, when the page sends one: a known office's code only, so its own figures come along.
-  const code = new URL(request.url).searchParams.get("office")?.trim().toUpperCase() ?? "";
+  const params = new URL(request.url).searchParams;
+  const code = params.get("office")?.trim().toUpperCase() ?? "";
   const known = /^[A-Z]{3}$/.test(code) ? officeByCode(code) : undefined;
+  // People's reports are kept by basis: a family case is dated from family cases, an employment case (or one that
+  // doesn't say) from employment cases, and any other basis (asylum, TPS...) from no one's, since none are held for it.
+  const basis = params.get("basis") ?? "employment";
+  const reportedOf = basis === "family" ? getFamilySummary : basis === "employment" ? getReportedSummary : async () => null;
+  const officeOf = basis === "family" ? getOfficeFamilySummary : basis === "employment" ? getOfficeSummary : async () => null;
   const unreadable: Source[] = [];
   const read = async <T,>(source: Source, run: () => Promise<T | null>): Promise<T | null> => {
     try {
@@ -41,8 +47,8 @@ export async function GET(request: Request) {
   const [posted, sample, summary, officeSummary] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
-    read("reported", getReportedSummary),
-    known ? getOfficeSummary(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
+    read("reported", reportedOf),
+    known ? officeOf(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
   ]);
   if (unreadable.length === 3) {
     return NextResponse.json(
