@@ -52,8 +52,9 @@ export function WidgetLink({ href, children }: { href: string; children: ReactNo
 }
 
 /**
- * One case in a dashboard list. The whole row is the link; the right side
- * holds the figure (a countdown, a time) and its line under it.
+ * One case in a dashboard list. The whole row is the link. The case's name runs the row's full width on its own line,
+ * so a narrow column (the deadlines' four, side by side) never cuts it to a few letters; under it, the detail on the
+ * left and the figure (a countdown, a time) with its line on the right.
  */
 export function WidgetRow({
   href,
@@ -77,25 +78,27 @@ export function WidgetRow({
     <Link
       href={href}
       data-testid={testId}
-      className="group flex min-h-14 items-center justify-between gap-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group block min-h-14 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="min-w-0 flex-1">
-        {/* Every row names a case: the privacy mask blurs it. */}
-        <span className="block truncate font-semibold group-hover:text-primary-text" data-private>
-          {title}
-        </span>
-        {detail ? <span className="line-clamp-2 text-sm text-muted-foreground">{detail}</span> : null}
+      {/* Every row names a case: the privacy mask blurs it. */}
+      <span className="block truncate font-semibold group-hover:text-primary-text" data-private>
+        {title}
       </span>{" "}
-      {aside !== undefined || asideDetail !== undefined ? (
-        <span className="shrink-0 text-right">
-          {aside !== undefined ? (
-            <span className={cn("block whitespace-nowrap text-sm font-semibold tabular-nums", asideClassName)}>{aside}</span>
-          ) : null}
-          {asideDetail !== undefined ? (
-            <span className="block whitespace-nowrap text-sm text-muted-foreground">{asideDetail}</span>
-          ) : null}
-        </span>
-      ) : null}
+      <span className="flex items-start justify-between gap-4">
+        <span className="min-w-0 flex-1">
+          {detail ? <span className="line-clamp-2 text-sm text-muted-foreground">{detail}</span> : null}
+        </span>{" "}
+        {aside !== undefined || asideDetail !== undefined ? (
+          <span className="shrink-0 text-right">
+            {aside !== undefined ? (
+              <span className={cn("block whitespace-nowrap text-sm font-semibold tabular-nums", asideClassName)}>{aside}</span>
+            ) : null}
+            {asideDetail !== undefined ? (
+              <span className="block whitespace-nowrap text-sm text-muted-foreground">{asideDetail}</span>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
     </Link>
   );
 }

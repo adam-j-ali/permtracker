@@ -14,4 +14,10 @@ describe("RecentActivityCard", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", `/cases/${a.id}`);
     expect(screen.getByTestId("activity-timestamp")).toBeInTheDocument();
   });
+
+  it("leaves out the server's generic 'Updated', which every row under Recent changes would repeat", () => {
+    const a = createMockActivityItem({ action: "Updated", positionTitle: "Data Engineer", caseStatus: "pwd" });
+    renderWithProviders(<RecentActivityCard activity={a} />);
+    expect(screen.getByText("Data Engineer, PWD")).toBeInTheDocument();
+  });
 });

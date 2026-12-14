@@ -5,16 +5,21 @@ import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import type { RecentActivityItem } from "@convex/lib/dashboardTypes";
 import { WidgetRow } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { keepWhole } from "@/components/ui/keep-whole";
 
-/** One recent change: the case, what changed and its stage, and when. */
+/** The word the server sends when it can't say what changed: under "Recent changes" it says nothing, on every row. */
+const GENERIC_ACTION = "Updated";
+
+/** One recent change: the case, what changed when that's known, its job, its stage and DOL's word, and when. */
 export default function RecentActivityCard({ activity }: { activity: RecentActivityItem }) {
   const stage = STAGE_VISUALS[activity.caseStatus]?.label;
   const dol = activity.liveStatus ? `DOL: ${activity.liveStatus}` : null;
+  const what = activity.action === GENERIC_ACTION ? null : activity.action;
   return (
     <WidgetRow
       href={`/cases/${activity.id}`}
       title={caseTitle(activity)}
-      detail={[activity.action, activity.positionTitle, stage, dol].filter(Boolean).join(", ")}
+      detail={keepWhole([what, activity.positionTitle, stage, dol].filter(Boolean).join(", "))}
       asideDetail={
         <time dateTime={new Date(activity.timestamp).toISOString()} data-testid="activity-timestamp">
           {safeFormatDistanceToNow(activity.timestamp)}
