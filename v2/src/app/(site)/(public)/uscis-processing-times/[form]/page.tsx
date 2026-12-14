@@ -256,7 +256,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PageSection
         id="sample"
         title={`How far USCIS has got with online ${page.form}s`}
-        lede="Our own daily sample of USCIS's Case Status page, beside USCIS's figures."
       >
         <SampleMonthProgress
           doc={sample}
@@ -264,7 +263,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           share={{ slug: page.slug }}
           marked={marked ?? null}
           mix={sampleMix({ page, rows, posted, today: easternDay() })}
-        />
+        />{" "}
+        <FinePrint summary="Where this comes from" className="mt-3">
+          <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
+        </FinePrint>
       </PageSection>
     ) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
@@ -328,9 +330,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <PageSection
           id="reported"
           title={`What people reported about their own ${page.form}s`}
-          lede={`From ${formatInt(summary!.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
         >
           <StepFigures steps={reportedSteps} allHref="/green-card-timelines" />{" "}
+          <FinePrint summary="How these are counted" className="mt-3">
+            <p>
+              {`From ${formatInt(summary!.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
+            </p>
+          </FinePrint>{" "}
           {page.form === "I-485" ? (
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
               Each step explained:{" "}
@@ -390,12 +396,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         lead && leadNow?.row?.medianMonths != null
           ? keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))
           : keepWhole(`How long USCIS takes to decide the ${page.form}, from its own figures.`)
-      }
-      notice={
-        <div className="max-w-3xl">
-          <p className="text-lg font-semibold">{page.name}</p>{" "}
-          <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(page.who)}</p>
-        </div>
       }
       chapters={chapters}
       yourCase={
@@ -545,28 +545,31 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               <div className="object p-4 sm:p-5">
                 <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
               </div>{" "}
-              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">
-                The median above is one figure over every {keepWhole(page.form)} USCIS decided in a quarter. These are by category,
-                and each is the time for 8 cases in 10. From{" "}
-                <a href={PROCESSING_TIMES_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="link">
-                  USCIS&apos;s processing-times page
-                </a>
-                {i140Read ? (
-                  <>, read there {formatAsOf(PROCESSING_TIMES_AS_OF)}.{" "}</>
-                ) : (
-                  <>
-                    , as copied each day by the open-source{" "}
-                    <a href={posted.project} target="_blank" rel="noopener noreferrer" className="link">
-                      jzebedee/uscis project
-                    </a>
-                    .{" "}
-                  </>
-                )}
-                <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link">
+              <p className="mt-3 max-w-3xl text-base leading-relaxed">
+                <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold">
                   Put your own {keepWhole(page.form)} on the calendar
                 </Link>
-                .
-              </p>
+              </p>{" "}
+              <FinePrint summary="How these differ from the median, and their source" className="mt-1">
+                <p>
+                  The median above is one figure over every {keepWhole(page.form)} USCIS decided in a quarter. These are by category,
+                  and each is the time for 8 cases in 10. From{" "}
+                  <a href={PROCESSING_TIMES_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="link">
+                    USCIS&apos;s processing-times page
+                  </a>
+                  {i140Read ? (
+                    <>, read there {formatAsOf(PROCESSING_TIMES_AS_OF)}.</>
+                  ) : (
+                    <>
+                      , as copied each day by the open-source{" "}
+                      <a href={posted.project} target="_blank" rel="noopener noreferrer" className="link">
+                        jzebedee/uscis project
+                      </a>
+                      .
+                    </>
+                  )}
+                </p>
+              </FinePrint>
             </PageSection>
           ) : null}{" "}
               <WaitAnswers form={page.form} />{" "}
@@ -726,13 +729,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </table>
             </ScrollBox>
           ) : null}{" "}
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">
+          <FinePrint summary="What the average means, and its source" className="mt-3">
+          <p>
             {`The average counts months from receipt to decision over every case USCIS finished that month. USCIS says it may differ from the processing times it posts, which give the time for 8 cases in 10. USCIS also revises past months, so a month can change after it's first published. ${monthly.missing.length > 0 ? `Its data page doesn't list ${monthly.missing.length} of the months between ${monthWords(monthly.months[0]!)} and ${monthWords(monthly.newest ?? monthly.months[monthly.months.length - 1]!)}. ` : ""}From`}{" "}
             <a href="https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data" target="_blank" rel="noopener noreferrer" className="link">
               USCIS&apos;s data page
             </a>
             .
           </p>
+          </FinePrint>
         </PageSection>
       ) : null}{" "}
       {factsheet.length > 0 && history ? (
@@ -770,6 +775,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       how={
         <>
+      {/* What the form is and who files it: someone here already holds one, so it waits here, under the figures. */}
+      <div className="mb-6 max-w-3xl">
+        <p className="text-lg font-semibold">{page.name}</p>{" "}
+        <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(page.who)}</p>
+      </div>{" "}
       {page.form === "I-140" || page.form === "I-485" ? (
         <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">
           <FormPicture form={page.form} />{" "}
