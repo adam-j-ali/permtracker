@@ -204,7 +204,7 @@ with tempfile.TemporaryDirectory() as tmp:
 import re as _re
 _low = int(_re.search(r"^DISK_LOW_GB = (\d+)$", (HERE / "bin" / "permtracker-alarm").read_text(), _re.M).group(1))
 _after = (prune.KEEP_FREE + prune.BUDGET["standby"] * prune.COPIES) / prune.GB
-check("the idle slot's pages give back more than a release takes", prune.BUDGET["standby"] * prune.COPIES >= 5.3 * prune.GB)
+check("the idle slot holds no pages, so a release never waits on giving them back (Dec 14 2026)", prune.BUDGET["standby"] == 0)
 check("and a release's own 10 GB still leaves the disk above the alarm's line", _after - 10 >= _low, f"{_after:.0f} - 10 against {_low}")
 
 # The cap's floor sits above the alarm's clear line by the caches' growth between two runs (Nov 24 2026). With 30 GB
@@ -220,6 +220,6 @@ check("the cap's floor sits above the alarm's clear line by the growth between t
 # a folder's budget is half the slot's: two live folders must fit 60 GB.
 check("the live slot's two folders share 60 GB", prune.BUDGET["live"] * 2 == 60 * prune.GB,
       str(prune.BUDGET["live"] / prune.GB))
-check("the standby slot's two folders share 6 GB", prune.BUDGET["standby"] * 2 == 6 * prune.GB)
+check("the standby slot keeps no pages (it serves only after a rollback, which refills it)", prune.BUDGET["standby"] == 0)
 
 sys.exit(1 if failures else 0)

@@ -19,7 +19,8 @@ page.
 
 BUDGETS, per slot (each slot's two copies split it, see COPIES):
   live slot       60 GB of rendered pages (30 GB per copy)
-  standby slot     6 GB (it serves only after a rollback)
+  standby slot     0    (it serves only after a rollback, which refills it; Dec 14 2026: its 6 GB of dead
+                         pages, 7.2 GB in fact between runs, pushed the disk under the alarm line)
   older releases   0    (kept for their build; they serve nothing)
 Below 20 GB of free disk the live slot's budget drops to 8 GB and the standby's to 0.
 The live budget was 20 GB until Sep 29 2026 and was raised on the owner's
@@ -69,7 +70,7 @@ GB = 1024 ** 3
 # budget is split between them: 30 + 30 GB keeps the live slot's 60 GB. At
 # 60 GB a folder the two live copies alone could take 120 GB of the 145 GB disk.
 COPIES = 2
-BUDGET = {"live": 60 * GB // COPIES, "standby": 6 * GB // COPIES, "old": 0}
+BUDGET = {"live": 60 * GB // COPIES, "standby": 0, "old": 0}
 TIGHT = {"live": 8 * GB // COPIES, "standby": 0, "old": 0}
 FREE_FLOOR = 20 * GB
 # 35 GB since Nov 24 2026 (30 before): the caches grow about 5 GB between two runs after a deploy, and at 30 the disk
