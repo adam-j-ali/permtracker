@@ -417,13 +417,13 @@ export function MyCaseDetails({
         </div>
       ) : null}{" "}
       {road.ask ? (
-        road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} steps={road.steps} onSkip={addSkip} />
+        road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} steps={road.steps} onSkip={addSkip} />
       ) : (
         <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
       )}{" "}
       {answer}{" "}
       <div>
-        <h3 className="font-heading text-xl font-bold">About you</h3>{" "}
+        <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
         <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
           {road.about.map((f) => (
             <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
@@ -501,11 +501,14 @@ function AskCard({
   total,
   steps,
   onSkip,
+  about = "About you",
 }: {
   caseId: Id<"cases">;
   ask: MyRoadAsk & { kind: MyCaseField["kind"] };
   filled: number;
   total: number;
+  /** "About you", or about the spouse or child whose case this is. */
+  about?: string;
   steps: MyRoadStep[];
   onSkip: (field: string) => void;
 }) {
@@ -534,7 +537,7 @@ function AskCard({
       }}
     >
       <p className="text-sm font-semibold text-muted-foreground">
-        {at >= 0 ? `Step ${at + 1} of ${steps.length}: ${ask.step}` : `About you, ${filled} of ${total} added`}
+        {at >= 0 ? `Step ${at + 1} of ${steps.length}: ${ask.step}` : `${about}, ${filled} of ${total} added`}
       </p>{" "}
       <label htmlFor={inputId} className="mt-3 block font-heading text-2xl font-bold leading-tight sm:text-3xl">
         <KeepWhole>{ask.question}</KeepWhole>
@@ -937,4 +940,9 @@ function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: 
       ) : null}
     </button>
   );
+}
+
+/** "About you", or about the spouse or child whose case this is. */
+function aboutHeading(c: { householdRole?: unknown }): string {
+  return c.householdRole === "spouse" ? "About your spouse" : c.householdRole === "child" ? "About your child" : "About you";
 }

@@ -255,7 +255,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
 
   // What the case is for comes before anything else on the person's own road while it holds nothing.
   const needsGoal = c.ownRoad === true && !basis && !pick.ebCategory && !steps.some(stepStarted);
-  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal });
+  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed.
   const known = [
@@ -332,7 +332,30 @@ function tpsCaseRoad(
   return { about, steps, ask, filled: known.filter((f) => f.value).length, total: known.length };
 }
 
-function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean }): MyRoadAsk | null {
+/** Whose case the questions ask about: the person's own, or a spouse's or child's in their household. */
+export interface Whose {
+  /** "you", "your spouse" */
+  who: string;
+  /** "your", "your spouse's" */
+  whose: string;
+  /** "are", "is" */
+  are: string;
+  /** "were", "was" */
+  were: string;
+  /** "Your", "Their" at the start of a help sentence */
+  Their: string;
+}
+
+const SELF: Whose = { who: "you", whose: "your", are: "are", were: "were", Their: "Your" };
+
+/** The words for a case by its household role: a spouse's or child's case is asked about them, never "you". */
+export function whoseOf(c: { householdRole?: unknown }): Whose {
+  if (c.householdRole === "spouse") return { who: "your spouse", whose: "your spouse's", are: "is", were: "was", Their: "Their" };
+  if (c.householdRole === "child") return { who: "your child", whose: "your child's", are: "is", were: "was", Their: "Their" };
+  return SELF;
+}
+
+function nextAsk({ about, now, needsPath, form, skip, needsGoal, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; w?: Whose }): MyRoadAsk | null {
   if (needsGoal && !skip.has("goal")) {
     return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
   }
@@ -341,20 +364,20 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCa
     return {
       field: "ebCategory",
       kind: "category",
-      question: "Which green card category are you in?",
-      help: "It's on your PERM or petition papers, and it decides which line you wait in.",
+      question: `Which green card category ${w.are} ${w.who} in?`,
+      help: w === SELF ? "It's on your PERM or petition papers, and it decides which line you wait in." : "The category of the main case they're on: it decides which line they wait in.",
       step: null,
     };
   }
   const country = about.find((f) => f.field === "countryOfBirth");
   if (country && !country.value && !skip.has("countryOfBirth")) {
-    return { field: "countryOfBirth", kind: "country", question: "Where were you born?", help: "Your country of birth sets your place in the visa bulletin's line.", step: null };
+    return { field: "countryOfBirth", kind: "country", question: `Where ${w.were} ${w.who} born?`, help: `${w.Their} country of birth sets ${w === SELF ? "your" : "their"} place in the visa bulletin's line.`, step: null };
   }
   if (needsPath && !skip.has("greenCardPath")) {
     return {
       field: "greenCardPath",
       kind: "path",
-      question: "Where will you finish your green card?",
+      question: w === SELF ? "Where will you finish your green card?" : `Where will ${w.who} finish their green card?`,
       help: `In the US with an I-485, or abroad at a consulate. Your ${form} is approved, so this is next.`,
       step: null,
     };
@@ -367,7 +390,7 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCa
     return {
       field: number.field,
       kind: "post",
-      question: "Which consulate has your case?",
+      question: `Which consulate has ${w.whose} case?`,
       help: "The US embassy or consulate that will interview you. It sets the waits we compare you with.",
       step: now.title,
     };
@@ -377,7 +400,7 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCa
     return {
       field: number.field,
       kind: "number",
-      question: `What's your ${number.label}?`,
+      question: `What's ${w.whose} ${number.label}?`,
       help:
         number.field === "i589ReceiptNumber"
           ? "Three letters and ten digits, at the top of your I-797C receipt notice."
@@ -389,7 +412,7 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCa
   }
   const filed = now.dates[0];
   if (filed && !filed.value && now.key !== "card" && !skip.has(filed.field)) {
-    const question = now.key === "consulate" ? "When did NVC create your case?" : `When was your ${now.title} filed?`;
+    const question = now.key === "consulate" ? `When did NVC create ${w.whose} case?` : `When was ${w.whose} ${now.title} filed?`;
     return { field: filed.field, kind: "date", question, help: "The day on your receipt notice. It dates every estimate after it.", step: now.title };
   }
   return null;
