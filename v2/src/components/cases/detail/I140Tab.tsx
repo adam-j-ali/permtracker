@@ -9,6 +9,7 @@ import { fmtISODate, computeWindowStatus } from "./case-detail-utils";
 import { WindowCard } from "./WindowCard";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { ReportedI140ForCase } from "./ReportedI140ForCase";
+import { I140PremiumNote } from "./I140PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { PRIORITY_DATE_SOURCE_WORDS, casePriorityDate, needsLaborCertification, petitionFormOf, rfeEntriesOn } from "@/lib/perm";
@@ -53,6 +54,12 @@ export function I140Tab({ caseData }: I140TabProps) {
 
       {/* I-140 Petition Card */}
       <I140PetitionCard caseData={caseData} />
+
+      {/* A premium I-140's clock: USCIS's last day, stopped and restarted by an evidence request, or the fee owed
+          back once the day passes with nothing on the case (I140PremiumNote, the one rule in convex/lib/perm). */}
+      {caseData.i140PremiumProcessing ? (
+        <I140PremiumNote caseData={caseData as unknown as Record<string, unknown>} className="detail-card p-4 sm:p-5" />
+      ) : null}
 
       {/* How I-140s like this one are going, from every case people reported: only for an I-140, never an EB-4's
           I-360 or an EB-5's I-526, which people's I-140 reports say nothing about. */}

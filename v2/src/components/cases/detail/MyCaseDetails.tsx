@@ -13,6 +13,7 @@ import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
+import { I140PremiumNote } from "./I140PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import { RoadStepEstimate } from "./RoadStepEstimate";
@@ -1232,6 +1233,10 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
         </Link>
       </p>
     );
+  }
+  // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm premiumClock).
+  if (step.key === "petition" && caseData && caseData.i140PremiumProcessing === true) {
+    return <I140PremiumNote caseData={caseData} className="mt-3" />;
   }
   // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.
   if (step.key === "tpsReregistration" && caseData) return <TpsDesignationNote caseData={caseData} className="mt-3" />;

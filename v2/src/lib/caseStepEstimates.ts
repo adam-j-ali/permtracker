@@ -14,7 +14,7 @@
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
-import { addBusinessDays, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, rfeFormOf, type RfeEntryForm } from "@convex/lib/perm";
+import { i140PremiumClock, premiumClock, rfeFormOf, type PremiumEvent, type RfeEntryForm } from "@convex/lib/perm";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -398,7 +398,8 @@ export function bestWindow(
   if (decided || !filed) return null;
   // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
   // people whose case met one, or not at all until it's answered (the home says when the answer is due).
-  if (step === "i140" || step === "i485") {
+  // A premium I-140 keeps premium's own clock through a request: stopped while it waits, a new period from the answer.
+  if ((step === "i140" && !c.i140PremiumProcessing) || step === "i485") {
     const rfe = rfeSince(c, step === "i140" ? "I-140" : "I-485", filed, today);
     if (rfe) return rfe.answered ? rfeWindow(figures, rfe.answered) : null;
   }
@@ -476,15 +477,22 @@ function rfeWindow(figures: StepFiguresPayload, answered: string): BestWindow | 
  * case through the inquiry step (src/lib/caseInquiry.ts), which counts the same months.
  */
 function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
-  const niw = c.i140Category === "EB-2-NIW" || c.ebCategory === "EB-2-NIW";
   if (c.i140PremiumProcessing) {
-    const longer = niw || c.ebCategory === "EB-1C";
-    const days = longer ? PREMIUM_I140_E13_E21_BUSINESS_DAYS : PREMIUM_I140_BUSINESS_DAYS;
-    const to = addBusinessDays(filed, days);
-    // The clock starts when USCIS receives the premium request, which the case doesn't keep: a petition upgraded
-    // after filing would read a day already past, so a passed day says nothing rather than something wrong.
-    if (to < today) return null;
-    return { from: filed, to, basis: "premium", note: `Premium processing: USCIS acts within ${days} business days of filing, unless it asks for evidence` };
+    // The one premium clock (convex/lib/perm i140PremiumClock): from the receipt (the filing while there's none), 45
+    // business days for EB-1C or a waiver, stopped by an I-140 request and started again from the answer. It starts when
+    // USCIS receives the premium request, which the case doesn't keep: a petition upgraded after filing would read a
+    // day already past, so a passed day (or a stopped clock) says nothing rather than something wrong.
+    const clock = i140PremiumClock(
+      {
+        ...c,
+        i140FilingDate: filed,
+        rfeEntries: (c.rfeEntries ?? []).flatMap((e) => (e.receivedDate ? [{ ...e, receivedDate: e.receivedDate }] : [])),
+      },
+      today,
+    );
+    if (!clock || clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
+    const from = clock.restarts > 0 ? "your answer" : "filing";
+    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Premium processing: USCIS acts within ${clock.days} business days of ${from}, unless it asks for evidence` };
   }
   const lane = i140LaneOf(figures, c);
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
@@ -504,11 +512,13 @@ function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: stri
   const answered = day(c.o1RfeResponseDate);
   if (asked && asked >= filed && !(answered && answered >= asked)) return null;
   if (c.o1Premium === "yes") {
-    const restarted = asked && answered && answered >= asked ? answered : null;
-    const from = restarted ?? filed;
-    const to = addBusinessDays(from, O_PREMIUM.businessDays);
-    if (to < today) return null;
-    return { from, to, basis: "premium", note: `Premium processing: USCIS acts within ${O_PREMIUM.businessDays} business days of ${restarted ? "your answer" : "filing"}, unless it asks for evidence` };
+    // The one premium clock (convex/lib/perm premiumClock), its period O_PREMIUM's.
+    const events: PremiumEvent[] = [{ kind: "start", on: filed }];
+    if (asked && asked >= filed) events.push({ kind: "stop", on: asked });
+    if (asked && answered && answered >= asked) events.push({ kind: "restart", on: answered });
+    const clock = premiumClock(events, O_PREMIUM.businessDays, today);
+    if (clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
+    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Premium processing: USCIS acts within ${O_PREMIUM.businessDays} business days of ${clock.restarts > 0 ? "your answer" : "filing"}, unless it asks for evidence` };
   }
   const posted = officialWindow("o1", figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
