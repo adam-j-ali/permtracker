@@ -4,7 +4,7 @@ import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
 import { blockPlace, getCasesAround } from "@/lib/db/uscisSample";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
-import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, blockFromInput, groupCounts } from "@/lib/uscisSample";
+import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, blockFromInput, decidedOn, groupCounts } from "@/lib/uscisSample";
 
 const NO_PLACE = { place: 0, checked: 0, open: 0 };
 
@@ -33,7 +33,8 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
   const after = around.filter((r) => r.receipt > receipt).slice(0, NEAREST);
   const counts = groupCounts(around);
   const listPage = Math.floor(place.place / BLOCK_NUMBERS_PER[0]) + 1;
-  const ahead = form && place.checked > 0 ? place : null;
+  // An I-485J's lower numbers all read as waiting because USCIS's page never moves them: no count of them is a line.
+  const ahead = form && !decidedOn(form) && place.checked > 0 ? place : null;
   const listHref = block
     ? `/uscis-receipt-blocks/${block}/numbers?${new URLSearchParams({ ...(listPage > 1 ? { page: String(listPage) } : {}), at: receipt })}`
     : null;

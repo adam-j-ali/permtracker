@@ -8,6 +8,7 @@
 import { formatShareOf } from "@/lib/format";
 import { USCIS_STATUS_GROUPS, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { wilsonInterval } from "@convex/lib/wilson";
+import { decidedOn } from "@/lib/uscisSample";
 
 export interface NextStatus {
   /** USCIS's title, or "" for every other status counted together. */
@@ -49,7 +50,9 @@ export function nextAfter(
   status: string,
 ): { entry: NextEntry; pooled: boolean } | null {
   const title = uscisStatusTitle(status);
-  if (!doc || !title) return null;
+  // A receipt USCIS's page never moves (the I-485J) has no next status of its own, and every form's pooled moves
+  // would read as its decision coming.
+  if (!doc || !title || decidedOn(form ?? undefined)) return null;
   const own = form ? doc.entries.find((e) => e.form === form && e.status === title) : undefined;
   if (own) return { entry: own, pooled: false };
   const all = doc.entries.find((e) => e.form === null && e.status === title);

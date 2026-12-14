@@ -126,6 +126,20 @@ export function decidedOn(form: string | undefined): string | null {
   return (form && DECIDED_ON[form.toUpperCase()]) || null;
 }
 
+/**
+ * What a typed receipt of such a form says under its status (/uscis-case-status): where its decision shows, with the
+ * sample's count behind it.
+ */
+export function decidedOnLine(form: string | undefined): string | null {
+  const on = decidedOn(form);
+  if (!on || !form) return null;
+  return (
+    `USCIS decides the ${form} together with your ${on}, and this receipt's own page almost never changes: of the ` +
+    `24,493 ${form} receipts our sample had checked by November 27, 2026, none showed an approval. Your ${on}'s ` +
+    "receipt is the one that shows the decision."
+  );
+}
+
 export interface SeriesPoint {
   block: string;
   counted: number;

@@ -7,7 +7,7 @@ import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
-import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine } from "@/lib/uscisSample";
 
 /**
  * A typed receipt's answer, first on /uscis-case-status: the last status our sample saw for this exact number, as a
@@ -69,6 +69,7 @@ export function ReceiptStatusCard({
   }
 
   const tint = SAMPLE_GROUP_TINT[seen.grp] ?? "flat";
+  const elsewhere = decidedOnLine(seen.form ?? undefined);
   const checked = formatAsOf(seen.checked_on) ?? seen.checked_on;
   const since = formatAsOf(seen.since_on) ?? seen.since_on;
   return (
@@ -83,6 +84,14 @@ export function ReceiptStatusCard({
       <h2 id="status-card-title" className="mt-3 font-heading text-2xl font-bold sm:text-3xl">
         {seen.status}
       </h2>{" "}
+      {elsewhere ? (
+        <p className="mt-3 max-w-2xl border-l-4 border-foreground pl-3 text-base leading-relaxed">
+          {keepWhole(elsewhere)}{" "}
+          <Link href="/uscis-case-status" className="font-bold underline underline-offset-2 hover:text-primary">
+            Look up that receipt
+          </Link>
+        </p>
+      ) : null}{" "}
       <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
         <div>
           <dt className="text-sm font-semibold text-muted-foreground">We last checked it</dt>{" "}

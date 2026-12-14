@@ -37,6 +37,27 @@ describe("ReceiptStatusCard", () => {
     );
   });
 
+  it("says an I-485J's decision shows on the I-485's receipt, and says nothing of the kind for an I-485", () => {
+    const j = render(
+      <ReceiptStatusCard
+        receipt="IOE0000000012"
+        uscisUrl={URL}
+        seen={{ form: "I-485J", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-24", since_on: "2026-06-02" }}
+      />,
+    );
+    expect(j.container.textContent).toContain("USCIS decides the I-485J together with your I-485");
+    expect(j.getByRole("link", { name: "Look up that receipt" }).getAttribute("href")).toBe("/uscis-case-status");
+    j.unmount();
+    const own = render(
+      <ReceiptStatusCard
+        receipt="IOE0000000012"
+        uscisUrl={URL}
+        seen={{ form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-24", since_on: "2026-06-02" }}
+      />,
+    );
+    expect(own.container.textContent).not.toContain("decides the");
+  });
+
   it("links the priority date view only for a green card form", () => {
     const { queryByRole } = render(
       <ReceiptStatusCard
