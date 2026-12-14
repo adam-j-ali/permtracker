@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
-import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
@@ -11,6 +11,8 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
+import { StepBothSources } from "@/components/community/StepBothSources";
+import type { StepGroup } from "@/lib/reportedSummary";
 import { NextStatusCard } from "@/components/uscis/NextStatuses";
 import { PremiumStatusCard } from "@/components/uscis/PremiumStatusCard";
 import { easternDay } from "@/lib/time";
@@ -160,6 +162,9 @@ const READING = [
 
 const link = "font-bold underline underline-offset-2 hover:text-primary";
 
+/** The forms whose step people report and an agency times: their receipt shows both beside its answer. */
+const STEP_OF_FORM: Partial<Record<string, StepGroup>> = { "I-130": "i130", "I-140": "i140", "I-485": "i485" };
+
 export default async function UscisCaseStatusPage({
   searchParams,
 }: {
@@ -259,7 +264,27 @@ export default async function UscisCaseStatusPage({
           today={easternDay()}
         />
       ) : null}
-      {seen ? <NextStatusCard doc={nextDoc} form={seen.form} status={seen.status} /> : null}
+      {seen ? <NextStatusCard doc={nextDoc} form={seen.form} status={seen.status} /> : null}{" "}
+      {/* How long its form is taking, from USCIS's own figure and from people's reports, and the day it can be asked
+          about: the next questions after "where is it". */}
+      {seen?.form && STEP_OF_FORM[seen.form] ? (
+        <StepBothSources
+          groups={[STEP_OF_FORM[seen.form]!]}
+          title={`How long the ${seen.form} is taking, from both sides`}
+          id="form-both-sources"
+        />
+      ) : null}{" "}
+      {seen?.form ? (
+        <p className="mt-6 text-base">
+          <Link
+            href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(seen.form)}`}
+            className="link inline-flex min-h-11 items-center gap-1 font-semibold"
+          >
+            {keepWhole(`When USCIS decides ${seen.form}s like this one, and the day you can ask about it`)}{" "}
+            <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          </Link>
+        </p>
+      ) : null}
       {enabled && receipt ? (
         <div className="mt-8">
           <UscisStatusResult receipt={receipt} />
