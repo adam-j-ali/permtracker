@@ -142,6 +142,8 @@ function WaitingCases({ onShowAll }: { onShowAll: () => void }) {
 
 function CaseManagerCases() {
   const router = useRouter();
+  // The waiting side reaches this list too (every case, or no road yet): the firm's offers are for case managers.
+  const managing = useOnboardingOptional()?.side !== "waiting";
   const searchParams = useListParams();
 
   // ============================================================================
@@ -953,7 +955,7 @@ function CaseManagerCases() {
         <ErrorBoundary fallback={<></>}>
           <SharedWithYouList className="mb-8" />
         </ErrorBoundary>
-        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={() => setByNumberOpen(true)} />
+        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
         {/* An account with no cases yet can bring its cases in: the moment someone with a spreadsheet arrives. */}
         <ImportModal
           open={importModalOpen}
@@ -1065,6 +1067,20 @@ function CaseManagerCases() {
       </div>
 
       <CaseCapNotice truncated={caseListData.pagination.truncated} />
+
+      {/* A firm with only a few cases in: the faster way to the rest (Dec 14 2026: managing accounts add one or two, none
+          their caseload). Gone once five are in. */}
+      {managing && caseListData.pagination.totalUnfilteredCount < 5 ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-border bg-card p-4">
+          <p className="min-w-0 flex-1 basis-64 text-base">
+            Have more cases? Paste their PERM or wage request numbers and each one fills in from DOL&apos;s record.
+          </p>{" "}
+          <Button variant="outline" className="h-11" onClick={() => setByNumberOpen(true)}>
+            <ListNumbersIcon className="max-sm:hidden" aria-hidden="true" />
+            Add cases by number
+          </Button>
+        </div>
+      ) : null}
 
       {/* Cases another account keeps for this one and shared with it, read-only (nothing when there are none). */}
       <ErrorBoundary fallback={<></>}>
