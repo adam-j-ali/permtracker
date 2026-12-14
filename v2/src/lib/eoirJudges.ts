@@ -21,6 +21,15 @@ export interface EoirJudge {
   /** Share 0 to 1 of the decisions that were removal orders in absentia; null under the loader's smallest count. */
   in_absentia: number | null;
   decisions_by_fy: Record<string, number>;
+  /** Each fiscal year the judge decided in, oldest first: decisions, outcomes and the in absentia share (Dec 14 2026). */
+  by_fy?: EoirJudgeYear[];
+}
+
+export interface EoirJudgeYear {
+  fy: number;
+  decisions: number;
+  outcomes: EoirOutcomes;
+  in_absentia: number | null;
 }
 
 export interface EoirJudgesDoc {
@@ -131,6 +140,35 @@ export function judgeShares(j: Pick<EoirJudge, "decisions" | "outcomes">): { rem
   const total = o.removal + o.protection + o.relief + o.voluntary_departure + o.terminated + o.other;
   if (total < MIN_SHARE_DECISIONS) return null;
   return { removed: o.removal / total, reliefOrProtection: (o.relief + o.protection) / total };
+}
+
+/** A judge's year: decisions, then each share over every outcome (null under the same floor as the newest year's). */
+export interface JudgeYearRow {
+  fy: number;
+  decisions: number;
+  removed: number | null;
+  reliefOrProtection: number | null;
+  voluntaryDeparture: number | null;
+  inAbsentia: number | null;
+}
+
+/** A judge's years, newest first, each read by judgeShares' rule; empty for a record loaded before the years were kept. */
+export function judgeYears(j: Pick<EoirJudge, "by_fy">): JudgeYearRow[] {
+  return [...(j.by_fy ?? [])]
+    .sort((a, b) => b.fy - a.fy)
+    .map((y) => {
+      const s = judgeShares(y);
+      const o = y.outcomes;
+      const total = o.removal + o.protection + o.relief + o.voluntary_departure + o.terminated + o.other;
+      return {
+        fy: y.fy,
+        decisions: y.decisions,
+        removed: s ? s.removed : null,
+        reliefOrProtection: s ? s.reliefOrProtection : null,
+        voluntaryDeparture: s ? o.voluntary_departure / total : null,
+        inAbsentia: s ? y.in_absentia : null,
+      };
+    });
 }
 
 /** The judges whose busiest court is `court`, most decisions first. */

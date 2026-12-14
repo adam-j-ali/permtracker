@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EoirJudge, EoirJudgesDoc } from "../eoirJudges";
-import { judgeHref, judgeName, judgeShares, judgesAt, MIN_SHARE_DECISIONS, shownJudges } from "../eoirJudges";
+import { judgeHref, judgeName, judgeShares, judgesAt, judgeYears, MIN_SHARE_DECISIONS, shownJudges } from "../eoirJudges";
 
 const outcomes = (removal: number, relief = 0, protection = 0, other = 0) => ({
   removal,
@@ -99,5 +99,29 @@ describe("judgesAt", () => {
   it("the judges who decided most at one court, by decisions", () => {
     const d = doc([judge("A", "A, B", 10, "MIA"), judge("C", "C, D", 30, "ATL"), judge("E", "E, F", 20, "MIA")]);
     expect(judgesAt(shownJudges(d), "MIA").map((j) => j.code)).toEqual(["E", "A"]);
+  });
+});
+
+describe("judgeYears: a judge's shares year by year", () => {
+  const outcomes = (removal: number, relief: number, vd: number, terminated = 0) => ({
+    removal, protection: 0, relief, voluntary_departure: vd, terminated, other: 0,
+  });
+
+  it("gives each year's decisions and shares, newest first, with the same floor as the newest year's", () => {
+    const rows = judgeYears({
+      by_fy: [
+        { fy: 2024, decisions: 20, outcomes: outcomes(10, 5, 5), in_absentia: 0.25 },
+        { fy: 2025, decisions: 4, outcomes: outcomes(4, 0, 0), in_absentia: null },
+        { fy: 2026, decisions: 40, outcomes: outcomes(30, 4, 2, 4), in_absentia: 0.5 },
+      ],
+    });
+    expect(rows.map((r) => r.fy)).toEqual([2026, 2025, 2024]);
+    expect(rows[0]).toEqual({ fy: 2026, decisions: 40, removed: 0.75, reliefOrProtection: 0.1, voluntaryDeparture: 0.05, inAbsentia: 0.5 });
+    expect(rows[1]).toEqual({ fy: 2025, decisions: 4, removed: null, reliefOrProtection: null, voluntaryDeparture: null, inAbsentia: null });
+    expect(rows[2]!.removed).toBe(0.5);
+  });
+
+  it("is empty for a record loaded before the years were kept", () => {
+    expect(judgeYears({})).toEqual([]);
   });
 });

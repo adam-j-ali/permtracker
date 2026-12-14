@@ -13,10 +13,11 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { courtHref, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
-import { judgeHref, judgesAt, judgeShares, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
+import { judgeHref, judgesAt, judgeShares, judgeYears, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
 import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -93,6 +94,8 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
     text: formatInt(j.decisions_by_fy[y] ?? 0),
     tone: "green",
   }));
+  // Each year's shares, read by the same rule as the newest year's (judgeYears); empty until the load keeps the years.
+  const yearShares = judgeYears(j);
   const colleagues = judgesAt(judges, j.court).filter((x) => x.slug !== j.slug).slice(0, 8);
   const name = `Immigration Judge ${j.display}`;
 
@@ -172,6 +175,42 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           <BarRows rows={yearRows} max={most} label={`Decisions each fiscal year by Judge ${j.display}`} />
         </FigurePlate>
       ) : null}{" "}
+      {yearShares.length > 1 ? (
+        <FigurePlate
+          title="How each year's decisions ended"
+          subject={`Judge ${j.display}, fiscal years, newest first`}
+          caption={`Each share is of that year's decisions; a year with fewer than ${MIN_SHARE_DECISIONS} gives none.`}
+          source="Justice Department, EOIR case data"
+          className="mt-10"
+        >
+          <ScrollBox label={`Each fiscal year's outcomes for Judge ${j.display}`} className="border-t-2 border-[var(--object-border)] bg-card">
+            <table className="w-full min-w-[640px] text-left text-base">
+              <thead className="border-b-2 border-border bg-sage">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-bold">Fiscal year{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Decisions{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Ordered removed{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Relief or protection{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Voluntary departure{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Removed in absentia{" "}</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {yearShares.map((y) => (
+                  <tr key={y.fy} className="border-b border-border last:border-b-0">
+                    <th scope="row" className="px-3 py-2 font-normal">{`FY${y.fy}`}{" "}</th>
+                    <td className="px-3 py-2 text-right font-mono">{formatInt(y.decisions)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.removed)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.reliefOrProtection)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.voluntaryDeparture)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.inAbsentia)}{" "}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollBox>
+        </FigurePlate>
+      ) : null}{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
         <h2 id="read-title" className="font-heading text-xl font-bold">
           What these figures can tell you
@@ -210,6 +249,11 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );
+}
+
+/** A share for a table cell, or "Too few" under the floor. */
+function shareCell(v: number | null): string {
+  return v === null ? "Too few" : formatShare(v);
 }
 
 function ordinal(n: number): string {

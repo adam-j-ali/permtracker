@@ -493,7 +493,7 @@ class Court:
 
 
 class Judge:
-    """One judge's decisions: the newest year's outcomes and the courts they were in, and every year's count."""
+    """One judge's decisions: the newest year's outcomes and the courts they were in, and every year's count and outcomes."""
 
     def __init__(self, years: list[int]) -> None:
         self.decisions = 0
@@ -501,6 +501,9 @@ class Judge:
         self.absentia = 0
         self.courts = Counter()
         self.by_year = dict.fromkeys(years, 0)
+        # Each year's outcomes and in absentia removals, so a judge's shares can be read year by year (Dec 14 2026).
+        self.outcomes_by_year = {y: Counter() for y in years}
+        self.absentia_by_year = dict.fromkeys(years, 0)
 
 
 class Tally:
@@ -598,6 +601,9 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
             judge = t.judge(ij.strip()) if ij.strip() else None
             if judge is not None:
                 judge.by_year[year] += 1
+                judge.outcomes_by_year[year][cat] += 1
+                if cat == "removal" and in_absentia:
+                    judge.absentia_by_year[year] += 1
             if year == fy:
                 court.decisions += 1
                 court.outcomes[cat] += 1
@@ -873,6 +879,8 @@ def judge_figures(t: Tally, names: dict[str, tuple[str, bool]]) -> list[dict]:
             "code": code, "name": name, "active": active, "court": judge.courts.most_common(1)[0][0],
             "decisions": judge.decisions, "outcomes": outcome_counts(judge.outcomes),
             "in_absentia": share(judge.absentia, judge.decisions), "decisions_by_fy": by_year(judge.by_year),
+            "by_fy": [{"fy": y, "decisions": n, "outcomes": outcome_counts(judge.outcomes_by_year[y]),
+                       "in_absentia": share(judge.absentia_by_year[y], n)} for y, n in sorted(judge.by_year.items()) if n],
         })
     out.sort(key=lambda j: (-j["decisions"], j["code"]))
     return out

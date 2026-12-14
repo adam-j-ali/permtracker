@@ -414,6 +414,18 @@ def test_judges(tmp: pathlib.Path) -> None:
     check("the judge's decisions are the newest year's", j.get("decisions"), courts["national"]["decisions"])
     check("and the outcomes", j.get("outcomes"), courts["national"]["outcomes"])
     check("the court the judge sat in most", j.get("court") in {c["code"] for c in courts["courts"]}, True)
+    # Each year's outcomes, so a reader can follow a judge's shares year by year (Dec 14 2026, a reporter's ask):
+    # with the one judge on every case, each year's figures are the nation's series for that year.
+    by_fy = {row["fy"]: row for row in j.get("by_fy") or []}
+    for s in courts["series"]:
+        if not s["decisions"]:
+            continue
+        row = by_fy.get(s["fy"]) or {}
+        check(f"FY{s['fy']}: the judge's decisions and outcomes are the year's", (row.get("decisions"), row.get("outcomes")),
+              (s["decisions"], s["outcomes"]))
+        check(f"FY{s['fy']}: and its in absentia share", row.get("in_absentia"), eoir.share(s["in_absentia"], s["decisions"]))
+    check("a year with no decision isn't listed", all(r["decisions"] > 0 for r in j.get("by_fy") or []), True)
+    check("the years run oldest first", [r["fy"] for r in j.get("by_fy") or []], sorted(by_fy))
     text = json.dumps(got)
     leaks = [s for s in (JUDGE_STREET, JUDGE_PHONE, NATION, LANGUAGE, ATTORNEY) if s in text]
     leaks += [str(CASE0 + n) for n in range(100, 130) if str(CASE0 + n) in text]
