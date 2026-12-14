@@ -19,6 +19,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons/react/ssr";
 
+import { NvcNow } from "@/components/consular/NvcNow";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
@@ -302,6 +303,8 @@ export default async function ConsularPostsPage() {
         {asOf ? `, update of ${longDate(asOf)}` : ""}, and its monthly immigrant visa issuances by post
         {index.issuedTo ? ` through ${monthName(index.issuedTo)}` : ""}.
       </p>
+      {/* Before a case reaches a consulate it waits at the National Visa Center: NVC's own two figures this week. */}
+      <NvcNow className="mt-12" />{" "}
       <section aria-labelledby="interview-questions" className="mt-12">
         <JsonLdScript schema={getFAQPageSchema(FAQS)} />
         <h2 id="interview-questions" className="font-heading text-2xl font-bold">
@@ -319,7 +322,7 @@ export default async function ConsularPostsPage() {
           { href: "/nvc-waiting-list", label: "NVC waiting list", note: "how many wait at the consular stage" },
         ]}
       />
-      <DataProvenance datasets={["iv-scheduling", "visa-issuances", "niv-issuances"]} />
+      <DataProvenance datasets={["iv-scheduling", "visa-issuances", "niv-issuances", "nvc-timeframes"]} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db/nvcWaitingList", () => ({ getNvcWaitingList: vi.fn() }));
 // Reads Turso for the freshness line; not what this file is about.
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => <div data-testid="provenance" /> }));
+vi.mock("@/components/consular/NvcNow", () => ({ NvcNow: () => null }));
 
 import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
 import type { NvcWaitingListDoc } from "@/lib/nvcWaitingList";

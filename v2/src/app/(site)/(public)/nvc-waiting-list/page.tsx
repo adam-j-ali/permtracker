@@ -28,6 +28,7 @@ import { MONTH_ABBR } from "@convex/lib/months";
 import { CaveatFold } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { NvcNow } from "@/components/consular/NvcNow";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -249,8 +250,10 @@ export default async function NvcWaitingListPage() {
         </>
       )}
 
+      {/* How long NVC itself is taking this week, its own two figures, beside the waiting list's yearly count. */}
+      <NvcNow className="mt-12" />{" "}
       <StepBothSources here="/nvc-waiting-list" groups={["consular"]} />{" "}
-      <DataProvenance datasets={["nvc-waiting-list"]} />
+      <DataProvenance datasets={["nvc-waiting-list", "nvc-timeframes"]} />
 
       <ToolPageFooter
         currentHref={PATH}
