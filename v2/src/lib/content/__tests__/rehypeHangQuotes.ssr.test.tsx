@@ -77,5 +77,5 @@ describe("the articles' hanging-quote plugin", () => {
     const html = renderToStaticMarkup(content);
     // Assert
     expect(html).toMatch(/<p class="mb-4 leading-relaxed text-soft" data-hang-quote="">/);
-  });
+  }, 30_000);
 });

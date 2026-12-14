@@ -117,13 +117,16 @@ export function secondScripts(files: readonly Source[]): string[] {
   });
 }
 
+// Each test reads every code file: seconds of work, more while other suites share the machine.
+const SCAN_MS = 30_000;
+
 describe("one engine for the community figures (D7)", () => {
   const files = codeFiles();
 
   it("no file names a retired engine or the queries that served it", () => {
     const self = "src/lib/__tests__/one-community-engine.test.ts";
     expect(retiredNames(files.filter((f) => f.path !== self))).toEqual([]);
-  });
+  }, SCAN_MS);
 
   it("no file reading people's reports works out a median of its own, beyond the listed ones", () => {
     expect(secondEngines(files)).toEqual([]);
@@ -133,11 +136,11 @@ describe("one engine for the community figures (D7)", () => {
       expect(f, path).toBeDefined();
       expect((code(f!.text).match(MEDIAN_TS) ?? []).length, `${path}: ${a.why}`).toBe(a.count);
     }
-  });
+  }, SCAN_MS);
 
   it("no script but the summary works out a median over the reported cases", () => {
     expect(secondScripts(scriptFiles())).toEqual([]);
-  });
+  }, SCAN_MS);
 
   // The probes: each rule fails on a copy shaped like the one it retired.
   it("catches the board's engine coming back", () => {
@@ -147,7 +150,7 @@ describe("one engine for the community figures (D7)", () => {
     };
     expect(retiredNames([board])).toEqual(["convex/lib/communityTimeline.ts: computeMetrics"]);
     expect(secondEngines([{ ...board, text: `import { x } from "./communityTimeline";\n${board.text}` }], {})).toHaveLength(1);
-  });
+  }, SCAN_MS);
 
   it("catches the consulate's engine coming back under a new name", () => {
     const consulate: Source = {
@@ -162,7 +165,7 @@ describe("one engine for the community figures (D7)", () => {
     expect(secondEngines([{ ...page, text: page.text.replace("consularReportView", "reportedSummary") }])).toHaveLength(1);
     expect(secondEngines([{ ...page, text: 'import { reportView } from "@/lib/reportedSummary";\n<b>{view.wait.median}</b>' }])).toEqual([]);
     expect(retiredNames([{ path: "src/app/x/page.tsx", text: "queryStatic(api.consularReports.forPost, { post })" }])).toHaveLength(1);
-  });
+  }, SCAN_MS);
 
   it("catches a second script working out the reported cases' medians", () => {
     const script: Source = {
@@ -171,10 +174,10 @@ describe("one engine for the community figures (D7)", () => {
     };
     expect(secondScripts([script])).toEqual(["scripts/report_waits.py: works out a median over the reported cases"]);
     expect(secondScripts([{ ...script, text: "# statistics.median over reported_cases once lived here\n" }])).toEqual([]);
-  });
+  }, SCAN_MS);
 
   it("allows a listed median only up to its count", () => {
     const listed = files.find((f) => f.path === "src/lib/reportedCases.ts")!;
     expect(secondEngines([{ ...listed, text: `${listed.text}\nconst median = (xs) => xs[Math.floor(xs.length / 2)];` }])).toHaveLength(1);
-  });
+  }, SCAN_MS);
 });
