@@ -26,7 +26,7 @@ vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
 
@@ -247,7 +247,7 @@ describe("what people reported, on the pages of the forms they report", () => {
   });
 
   it("reads nothing on the page of a form nobody reports", async () => {
-    await page("i-130");
+    await page("i-90");
     expect(getReportedSummary).not.toHaveBeenCalled();
   });
 
