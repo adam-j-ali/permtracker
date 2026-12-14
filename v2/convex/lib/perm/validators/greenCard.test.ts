@@ -126,3 +126,25 @@ describe("the consular dates as one chain", () => {
     expect(r.errors.filter((e) => e.ruleId === "V-GC-28")).toEqual([]);
   });
 });
+
+describe("dates across the green card's steps", () => {
+  const ids = (input: Parameters<typeof validateGreenCard>[0]) => validateGreenCard(input).errors.map((e) => `${e.ruleId}:${e.field}`);
+
+  it("refuses a work permit or travel document filed before its I-485, and allows the same day", () => {
+    expect(ids({ i485_filing_date: "2026-03-02", ead_filing_date: "2026-03-01", ap_filing_date: "2026-02-20" })).toEqual(
+      expect.arrayContaining(["V-GC-29:ead_filing_date", "V-GC-29:ap_filing_date"]),
+    );
+    expect(ids({ i485_filing_date: "2026-03-02", ead_filing_date: "2026-03-02", ap_filing_date: "2026-03-02" })).toEqual([]);
+  });
+
+  it("refuses a card made before the I-485's approval or the entry on the immigrant visa", () => {
+    expect(ids({ i485_approval_date: "2026-05-01", card_produced_date: "2026-04-28" })).toContain("V-GC-30:card_produced_date");
+    expect(ids({ visa_issued_date: "2026-05-01", us_entry_date: "2026-06-01", card_produced_date: "2026-05-15" })).toContain("V-GC-30:card_produced_date");
+    expect(ids({ i485_approval_date: "2026-05-01", card_produced_date: "2026-05-03" })).toEqual([]);
+  });
+
+  it("refuses an asylee's I-485 filed before the grant, and leaves other roads alone", () => {
+    expect(ids({ case_basis: "asylum", asylum_decision_date: "2026-01-10", i485_filing_date: "2025-12-01" })).toContain("V-GC-31:i485_filing_date");
+    expect(ids({ case_basis: "employment", asylum_decision_date: "2026-01-10", i485_filing_date: "2025-12-01" })).not.toContain("V-GC-31:i485_filing_date");
+  });
+});

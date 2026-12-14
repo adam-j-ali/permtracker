@@ -133,6 +133,15 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-GC-15', 'consular_admin_processing_date', input.consular_admin_processing_date, input.consular_interview_date, '221(g) administrative processing cannot begin before the interview');
   notBefore('V-GC-16', 'visa_issued_date', input.visa_issued_date, latest(input.consular_interview_date, input.consular_admin_processing_date), 'The visa cannot be issued before the interview or before administrative processing began');
   notBefore('V-GC-17', 'us_entry_date', input.us_entry_date, input.visa_issued_date, 'The entry to the US cannot be before the visa was issued');
+  // Across steps (Dec 13 2026): the work permit and travel document filed with or after the I-485 they ride on; the
+  // card made only once the I-485 is approved or the person has entered on the immigrant visa; an asylee's I-485 only
+  // after the grant.
+  notBefore('V-GC-29', 'ead_filing_date', input.ead_filing_date, input.i485_filing_date, 'The work permit cannot be filed before the I-485 it rides on');
+  notBefore('V-GC-29', 'ap_filing_date', input.ap_filing_date, input.i485_filing_date, 'The travel document cannot be filed before the I-485 it rides on');
+  notBefore('V-GC-30', 'card_produced_date', input.card_produced_date, latest(input.i485_approval_date, input.us_entry_date), 'The card cannot be made before the I-485 was approved or before the entry to the US');
+  if (input.case_basis === 'asylum') {
+    notBefore('V-GC-31', 'i485_filing_date', input.i485_filing_date, input.asylum_decision_date, 'An asylee files the I-485 after asylum is granted, not before');
+  }
   // The whole chain, not only each step's neighbour: with a step left blank, a later date still can't come before an
   // earlier one (Dec 13 2026: a DS-260 dated before NVC made the case saved while the fees date was blank). Only a date
   // no rule above already flagged.
