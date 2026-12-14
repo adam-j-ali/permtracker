@@ -552,6 +552,12 @@ html:has(.chapter-ground) {
   --font-heading: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  /* Mono shows case numbers, receipts and codes, where a zero must never read as the letter O. Tailwind gives this to
+     `font-mono`, `@apply font-mono` and code, kbd, samp and pre. JetBrains Mono as served draws a dotted zero already
+     (Google's subset drops the font's own `zero` feature), so this marks the zero in a fallback mono font too, while
+     the web font is loading or when it's blocked. Every rule below that sets the mono family by hand carries it too
+     (design-polish.test.ts). */
+  --font-mono--font-feature-settings: "zero";
 }
 
 @layer utilities {
@@ -559,6 +565,7 @@ html:has(.chapter-ground) {
   /* Monospace font utility */
   .mono {
     font-family: var(--font-mono);
+    font-feature-settings: "zero";
   }
 
   /* Skeleton placeholder: the card's own muted ground, with a slow band that
@@ -717,6 +724,7 @@ html:has(.chapter-ground) {
     flex-wrap: nowrap;
     gap: 3px;
     font-family: var(--font-mono);
+    font-feature-settings: "zero";
     font-size: clamp(1.25rem, 5vw, 1.6rem);
   }
   .flap-cell {
@@ -958,7 +966,7 @@ html:has(.chapter-ground) {
 .field-cell:last-child { border-right: none; }
 .fc-label { font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 2px; }
 .fc-val { font-weight: 600; font-size: 1rem; overflow-wrap: break-word; word-break: break-word; }
-.fc-val.mono { font-family: var(--font-mono); }
+.fc-val.mono { font-family: var(--font-mono); font-feature-settings: "zero"; }
 .fc-val.num { font-variant-numeric: tabular-nums; }
 .fc-val.dim { color: var(--muted-foreground); font-weight: 400; }
 .fc-val-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
@@ -1245,14 +1253,14 @@ html:has(.chapter-ground) {
 }
 .pending-upload-name {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: var(--font-mono); font-size: 0.875rem; font-weight: 700;
+  font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; font-weight: 700;
 }
 
 /* NOF mini-calendar */
 .nof-months { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; width: 100%; }
 .nof-months > div { flex: 1 1 0; min-width: 200px; max-width: 320px; }
-.nof-month-label{ font-family: var(--font-mono); font-size: 0.875rem; font-weight: 700; text-align: center; padding: 6px 0 4px; color: var(--foreground); }
-.nof-calendar{ display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.875rem; text-align: center; }
+.nof-month-label{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; font-weight: 700; text-align: center; padding: 6px 0 4px; color: var(--foreground); }
+.nof-calendar{ display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; border: 1px solid var(--border); font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; text-align: center; }
 .nof-calendar .nof-hdr{ padding: 4px 0; font-weight: 700; background: var(--muted); border-bottom: 1px solid var(--border); color: var(--muted-foreground); font-size: 0.875rem; aspect-ratio: auto; }
 .nof-calendar .nof-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .nof-calendar .nof-day:nth-child(7n+8) { border-right: none; }
@@ -1279,10 +1287,10 @@ html:has(.chapter-ground) {
 /* Recruitment method row — mockup matching */
 .recruit-info { flex: 1; min-width: 0; }
 .recruit-title { font-family: var(--font-heading); font-weight: 700; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recruit-detail{ font-family: var(--font-mono); font-size: 0.875rem; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recruit-date{ font-family: var(--font-mono); font-size: 0.875rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; color: var(--muted-foreground); }
+.recruit-detail{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recruit-date{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; color: var(--muted-foreground); }
 .recruit-sub-entries { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
-.recruit-sub-entry{ display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); font-size: 0.875rem; color: var(--muted-foreground); }
+.recruit-sub-entry{ display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); }
 .recruit-sub-date { font-weight: 600; white-space: nowrap; }
 .recruit-sub-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
 
@@ -1675,6 +1683,7 @@ body[data-scroll-locked] {
 /* Code — inline */
 .prose-article :not(pre) > code {
   font-family: var(--font-mono);
+  font-feature-settings: "zero";
   font-size: 0.875em;
   background: var(--muted);
   border: 1px solid var(--border);
@@ -1685,6 +1694,7 @@ body[data-scroll-locked] {
 /* Code — block (pre) */
 .prose-article pre {
   font-family: var(--font-mono);
+  font-feature-settings: "zero";
   font-size: 0.875rem;
   line-height: 1.7;
   background: hsl(0 0% 8%);

@@ -67,7 +67,7 @@
 .iso-dots[data-tone="mid"] circle { opacity: 0.45; }
 .iso-dots[data-tone="lo"] circle { opacity: 0.22; }
 .iso-dots[data-tone="faint"] circle { opacity: 0.12; }
-.iso-face-text { fill: var(--anatomy-mid); font-family: var(--font-mono), ui-monospace, monospace; }
+.iso-face-text { fill: var(--anatomy-mid); font-family: var(--font-mono), ui-monospace, monospace; font-feature-settings: "zero"; }
 .iso-face-text[data-tone="hi"] { fill: var(--anatomy-hi); }
 .iso-face-text[data-tone="lo"] { fill: var(--anatomy-lo); }
 

@@ -174,6 +174,7 @@ export function ChatCompactionDivider({
                     )}
                     style={{
                       fontFamily: 'var(--font-mono)',
+                      fontFeatureSettings: '"zero"',
                       ...(summary.trim().length > 0 && {
                         borderTop: '1px solid color-mix(in oklch, var(--border) 40%, transparent)',
                       }),
