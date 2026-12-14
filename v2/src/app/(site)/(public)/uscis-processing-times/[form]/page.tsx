@@ -824,7 +824,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PageSection id="next" title="Where to go next">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
-            { href: `/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`, label: `Your own ${page.form} on the calendar, and the day you can ask USCIS` },
+            // The calendar works from USCIS's posted times: a form with none would open on another form's.
+            ...(categories.length > 0 && posted
+              ? [{ href: `/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`, label: `Your own ${page.form} on the calendar, and the day you can ask USCIS` }]
+              : []),
             ...page.links,
           ].map((l) => (
             <Fragment key={l.href}>

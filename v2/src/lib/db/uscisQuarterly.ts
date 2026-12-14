@@ -54,6 +54,11 @@ export interface UscisFormQuarter {
 
 const num = (v: unknown): number | null =>
   v === null || v === undefined || v === "" ? null : Number(v);
+/** A median: USCIS prints 0.0 where it computed none (every quarter of some forms), which is no figure, not zero months. */
+const median = (v: unknown): number | null => {
+  const n = num(v);
+  return n === null || n <= 0 ? null : n;
+};
 
 function formRow(r: Record<string, unknown>): UscisFormRow {
   return {
@@ -65,7 +70,7 @@ function formRow(r: Record<string, unknown>): UscisFormRow {
     denied: num(r.denied),
     completed: num(r.completed),
     pending: num(r.pending),
-    medianMonths: num(r.median_months),
+    medianMonths: median(r.median_months),
     ytdReceived: num(r.ytd_received),
     ytdCompleted: num(r.ytd_completed),
     ytdPending: num(r.ytd_pending),
@@ -123,7 +128,7 @@ export const getUscisFormHistory = cache(async (form: string): Promise<UscisForm
     quarter: Number(r.quarter),
     quarterEnd: String(r.quarter_end),
     title: String(r.title),
-    medianMonths: num(r.median_months),
+    medianMonths: median(r.median_months),
     pending: num(r.pending),
     received: num(r.received),
     completed: num(r.completed),
@@ -152,7 +157,7 @@ export const getUscisFormRows = cache(async (form: string): Promise<FormQuarterR
     denied: num(r.denied),
     completed: num(r.completed),
     pending: num(r.pending),
-    medianMonths: num(r.median_months),
+    medianMonths: median(r.median_months),
   }));
 });
 
@@ -177,7 +182,7 @@ export const getUscisFormMedian = cache(
     const r = await one<Record<string, unknown>>(
       `SELECT form, title, median_months, fy, quarter, quarter_end, pending, completed
          FROM uscis_form_quarters
-        WHERE form = ? AND median_months IS NOT NULL${titleContains ? " AND title LIKE ?" : ""}
+        WHERE form = ? AND median_months > 0${titleContains ? " AND title LIKE ?" : ""}
         ORDER BY fy DESC, quarter DESC LIMIT 1`,
       titleContains ? [form, `%${titleContains}%`] : [form],
     ).catch(beforeFirstLoad(null));
@@ -199,7 +204,7 @@ export const getUscisFormMedian = cache(
 export const getUscisFormMedianSeries = cache(async (form: string, quarters = 8): Promise<number[]> => {
   const got = await rows<Record<string, unknown>>(
     `SELECT median_months FROM uscis_form_quarters
-      WHERE form = ? AND median_months IS NOT NULL
+      WHERE form = ? AND median_months > 0
       ORDER BY fy DESC, quarter DESC LIMIT ?`,
     [form, quarters],
   ).catch(beforeFirstLoad([] as Record<string, unknown>[]));

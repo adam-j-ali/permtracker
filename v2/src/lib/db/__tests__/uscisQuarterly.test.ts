@@ -34,6 +34,13 @@ describe("getUscisFormQuarter", () => {
     expect(rows.mock.calls[0]![1]).toEqual(["2026", "3"]);
   });
 
+  it("reads USCIS's 0.0, printed where it computed no median, as no median", async () => {
+    one.mockResolvedValue({ fy: "2026", quarter: "3" });
+    rows.mockResolvedValue([{ ...ROW, form: "I-131", median_months: "0.0" }, { ...ROW, median_months: "0" }]);
+    const q = await getUscisFormQuarter();
+    expect(q!.forms.map((f) => f.medianMonths)).toEqual([null, null]);
+  });
+
   it("holds nothing when no quarter is loaded, or the table isn't made yet", async () => {
     one.mockResolvedValue(null);
     expect(await getUscisFormQuarter()).toBeNull();
