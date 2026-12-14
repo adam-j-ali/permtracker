@@ -63,9 +63,12 @@ export function ApplicantLog({
   caseId,
   applicants,
   steps,
+  typedCount,
 }: {
   caseId: Id<"cases">;
   applicants: readonly Applicant[] | undefined;
+  /** The applicant count typed on the case, when nobody is logged yet. */
+  typedCount?: number;
   steps: readonly RecruitmentStep[];
 }) {
   const id = useId();
@@ -133,7 +136,11 @@ export function ApplicantLog({
         {applicants === undefined ? (
           <p className="text-base">Loading the log.</p>
         ) : applicants.length === 0 ? (
-          <p className="text-base">No applicants yet.</p>
+          <p className="text-base">
+            {typedCount
+              ? `None logged yet. The case says ${typedCount} ${typedCount === 1 ? "applicant" : "applicants"}: log each one here so the report counts them.`
+              : "No applicants yet."}
+          </p>
         ) : (
           <ScrollBox label="The applicant log">
             <table className="w-full min-w-[640px] border-collapse text-base">

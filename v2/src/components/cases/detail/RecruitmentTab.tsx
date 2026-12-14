@@ -449,7 +449,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
         </div>
       </div>
 
-      <ApplicantLog caseId={caseData._id} applicants={applicants} steps={steps} />
+      <ApplicantLog caseId={caseData._id} applicants={applicants} steps={steps} typedCount={caseData.recruitmentApplicantsCount ?? undefined} />
       {onUpload ? (
         <RecruitmentProof
           caseId={caseData._id}
