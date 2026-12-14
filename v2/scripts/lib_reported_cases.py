@@ -389,7 +389,10 @@ def merge(records: list[dict]) -> list[dict]:
                         for m in c["members"]],
             # What the anonymous figures count (scripts/lib_reported_summary.py): every member, a private one too.
             "figures": {**_combine(c["members"], everyone=True),
-                        "as_of": max((m["as_of"] for m in c["members"] if m.get("as_of")), default=None)},
+                        "as_of": max((m["as_of"] for m in c["members"] if m.get("as_of")), default=None),
+                        # Which sources, never which records: the interviews since the pause count a report sent
+                        # on this site from the report itself.
+                        "sources": sorted({m["source"] for m in c["members"]})},
             "checked": any(m.get("checked") and m.get("shows", True) for m in c["members"]),
             "shows": any(m.get("shows", True) for m in c["members"]),
             "conflicts": [x for m in c["members"] for x in m.get("conflicts", [])],

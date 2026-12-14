@@ -412,12 +412,15 @@ def write(db, rows: list[dict], force: bool = False) -> Changes:
 
 
 SUMMARY_TABLE = "reported_summary"
+# The interviews people report since the pause, every consulate in one (lib_reported_summary.SINCE_PAUSE_KEY).
+SINCE_PAUSE = "since-pause"
 
 
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None) -> dict[str, str]:
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
     member's dates, a private timeline's too, which no figure can trace back to a person. `reports`: the consulate
-    reports as report rows, or None when the export didn't send them (no "reports:" summary is made)."""
+    reports as report rows, or None when the export didn't send them (no "reports:" or "since-pause" summary is
+    made)."""
     import lib_reported_summary as rs
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
             for k, v in rs.all_summaries([c["figures"] for c in cases], today, reports=reports).items()}
@@ -441,14 +444,17 @@ def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> s
     return {k for k in set(stored) | set(after) if stored.get(k) != after.get(k)}
 
 
-def refreshed_posts(moved: set[str]) -> list[str]:
+def refreshed_posts(moved: set[str], bodies: dict[str, str] | None = None) -> list[str]:
     """The consulates whose pages show a summary that moved: their steps ("post:") or their reports ("reports:"),
-    never the reports of every consulate or of none, which the index page and no one consulate's page carry."""
+    never the reports of every consulate or of none, which the index page and no one consulate's page carry. When
+    the interviews since the pause moved, every consulate that list names: each one's page carries its line."""
     out = set()
     for k in moved:
         kind, _, slug = k.partition(":")
         if kind in ("post", "reports") and slug not in ("all", "_none"):
             out.add(slug)
+    if SINCE_PAUSE in moved and (bodies or {}).get(SINCE_PAUSE):
+        out |= {p["post"] for p in json.loads(bodies[SINCE_PAUSE])["posts"]}
     return sorted(out)
 
 
@@ -472,7 +478,8 @@ def main() -> int:
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
         reports = [report_row(r) for r in raw_reports] if raw_reports is not None else None
-        keep = () if reports is not None else ("reports:",)
+        # The parts made only with Convex's reports stay as they were when it didn't send them.
+        keep = () if reports is not None else ("reports:", SINCE_PAUSE)
         cases, counts = build_cases(sources)
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
@@ -492,12 +499,13 @@ def main() -> int:
         built = int(time.time() * 1000)
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
         from lib_db import et_today
-        moved = write_summaries(db, summary_rows(cases, dt.date.fromisoformat(et_today()), reports), keep=keep)
+        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports)
+        moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
                         cadence="hourly", note=line, max_age_days=3)
         notes = [line] if reports is not None else [line, "Convex sent no consulate reports: their figures kept"]
         offices = sorted(changed.offices | {k.split(":", 1)[1] for k in moved if k.startswith("office:")})
-        posts = refreshed_posts(moved)
+        posts = refreshed_posts(moved, bodies)
         if changed.anything or offices or moved:
             from lib_policy_feed import expire_policy_page
             from itertools import zip_longest

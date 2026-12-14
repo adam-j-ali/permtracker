@@ -13,8 +13,12 @@ share form promises that) and is never listed.
 from __future__ import annotations
 
 import datetime as dt
+import functools
+import json
+import os
 import re
 import statistics
+import unicodedata
 
 FLOOR = 5            # no figure from fewer cases (the board's METRIC_MIN_N)
 PREFER = 20          # the 6-month window is used once it holds this many
@@ -644,6 +648,95 @@ def report_summaries(reports: list[dict], today: dt.date) -> dict[str, dict]:
     return out
 
 
+# "Has my consulate resumed?" (Dec 13 2026): State paused immigrant visa interviews worldwide from the hand-kept
+# record's `pause.since` and names no post that restarted, so each consulate's answer here is the interviews people
+# report there since that day. People's reports, never State's word; the pages say so.
+FACTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "consular_facts.json")
+# The report form's immigrant visas. A K-1 is a nonimmigrant visa; "another visa" can be either.
+IMMIGRANT_REPORTS = ("employment", "family", "immediate")
+SINCE_PAUSE_KEY = "since-pause"
+
+
+def _fold(name: str) -> str:
+    t = unicodedata.normalize("NFKD", name)
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower().replace("&", " and ")
+    return re.sub(r"^the ", "", re.sub(r"[^a-z]+", " ", t).strip())
+
+
+@functools.lru_cache(maxsize=1)
+def pause_facts() -> dict:
+    """What the count reads from the record: the pause's first day, the day the 75-country pause was struck down, and
+    the consulates in those 75 countries (by every name src/lib/consular/postCountries.ts gives each one's country)."""
+    import lib_posts
+    with open(FACTS_FILE, encoding="utf-8") as fh:
+        facts = json.load(fh)
+    paused = {_fold(name) for name, _key in facts["seventyFive"]["countries"]}
+    posts = frozenset(slug for slug, names in lib_posts.post_countries().items() if any(_fold(n) in paused for n in names))
+    return {"since": facts["pause"]["since"], "vacated": facts["seventyFive"]["vacated"], "posts75": posts}
+
+
+def _complete_on_or_after(v, day: str) -> bool:
+    """The case was documentarily complete on or after `day`: a month counts from its first day, so "2026-08" never
+    passes Aug 21."""
+    t = str(v or "")
+    t = t + "-01" if re.fullmatch(r"\d{4}-\d{2}", t) else t
+    start = _day(t) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) else None
+    return bool(start) and start.isoformat() >= day
+
+
+def regular_interview(x: dict, today: dt.date, facts: dict) -> bool:
+    """A regular immigrant visa interview held since the pause began: what "this consulate interviews again" means.
+
+    - An immigrant visa: a report of an employment, family preference or immediate relative case. Never a K-1, a
+      nonimmigrant visa or "another visa", and never a drop box.
+    - Held: dated by the interview itself, on or after the pause's first day and not after today. Nothing else
+      dates one: a 221(g) cleared, an approval or a visa printed after the pause, an interview letter or an expedite
+      with no interview day, a questionnaire (no source records one). A cancelled or moved appointment isn't held.
+    - Told after it happened: the report was made (saved, or the sheet's row sent) on or after the interview day.
+      A record with no such day can't be told from an appointment typed ahead, so it doesn't count. (A sheet row
+      sent Sep 1 2025 read "interview Dec 10 2026, visa ready Dec 20 2026".)
+    - Never a second interview: State re-interviews the cases it refused under the 75-country pause while first
+      interviews stay paused, so at a consulate in one of those countries an interview counts only when its case
+      was documentarily complete on or after the day that pause was struck down. A case complete before it may be
+      such a re-interview. (A national of those countries interviewing elsewhere can't be told apart.)
+
+    `x`: post, interview, made, nvc (a day or a month), held, immigrant."""
+    day, made = _day(x.get("interview")), _day(x.get("made"))
+    if not (x.get("post") and x.get("immigrant") and x.get("held") and day and made):
+        return False
+    if len(str(x["interview"])) != 10 or day.isoformat() < facts["since"] or day > today or day > made:
+        return False
+    return x["post"] not in facts["posts75"] or _complete_on_or_after(x.get("nvc"), facts["vacated"])
+
+
+def _from_report(r: dict) -> dict:
+    return {"post": r.get("post"), "interview": r.get("interview"), "made": r.get("saved"), "nvc": r.get("nvc_month"),
+            "held": _held(r), "immigrant": r.get("category") in IMMIGRANT_REPORTS}
+
+
+def _from_case(c: dict) -> dict | None:
+    """A reported case at a consulate: every one is a green card case. One that holds a report sent on this site is
+    counted from the report itself, which says whether the interview was held, cancelled or moved."""
+    if not c.get("post") or "consular-report" in (c.get("sources") or ()):
+        return None
+    return {"post": c["post"], "interview": c.get("consular_interview"), "made": c.get("as_of"),
+            "nvc": c.get("nvc_complete"), "held": True, "immigrant": True}
+
+
+def since_pause(cases: list[dict], reports: list[dict], today: dt.date, facts: dict | None = None) -> dict:
+    """Each consulate with a regular interview reported since the pause began: how many, the first and the newest
+    day, newest first. A consulate with none isn't listed."""
+    facts = facts or pause_facts()
+    days: dict[str, list[str]] = {}
+    for x in [_from_report(r) for r in reports] + [x for x in map(_from_case, cases) if x]:
+        if regular_interview(x, today, facts):
+            days.setdefault(x["post"], []).append(x["interview"])
+    posts = sorted(({"post": p, "count": len(d), "first": min(d), "newest": max(d)} for p, d in days.items()),
+                   key=lambda p: p["post"])
+    posts.sort(key=lambda p: (p["newest"], p["count"]), reverse=True)
+    return {"today": today.isoformat(), "since": facts["since"], "posts": posts}
+
+
 # People with your priority date (N27 Q.2, Nov 29 2026, after a PERM group asked "PD Nov 2024, has anyone gotten their
 # EADs?"): the cases that gave a category, a country and a priority date, one line per category, country of
 # chargeability and priority date month. Each step's count shows at any size; its days (and the I-485's filing month)
@@ -711,7 +804,7 @@ def priority_date_view(cases: list[dict], today: dt.date) -> dict:
 
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None) -> dict[str, dict]:
     """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
-    they were read ("reports:..."; None when the export didn't send them)."""
+    they were read ("reports:..." and "since-pause"; None when the export didn't send them)."""
     cases = prepared(cases)
     out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
            "priority-dates": priority_date_view(cases, today)}
@@ -720,4 +813,6 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     out.update({f"post:{k}": v for k, v in post_summaries(cases, today).items()})
     if reports is not None:
         out.update(report_summaries(reports, today))
+        # It reads the reports too, so it's made with them, and kept as it was when they weren't sent.
+        out[SINCE_PAUSE_KEY] = since_pause(cases, reports, today)
     return out

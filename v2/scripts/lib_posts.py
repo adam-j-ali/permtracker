@@ -49,6 +49,14 @@ def known_countries() -> dict[str, str]:
     return out
 
 
+@functools.lru_cache(maxsize=1)
+def post_countries() -> dict[str, tuple[str, ...]]:
+    """Each post's key and every name the list gives its country, its first name first ("burma": Burma, Myanmar)."""
+    with open(POSTS_FILE, encoding="utf-8") as fh:
+        pairs = re.findall(r'^\s*"?([a-z][a-z-]+)"?:\s*"([^"]+)"', fh.read(), re.M)
+    return {k: tuple(n.strip() for n in v.split(",") if n.strip()) for k, v in pairs}
+
+
 def post_key(text: str | None) -> str | None:
     """The site's key for a post as a person wrote it, or None."""
     if not text or not text.strip():

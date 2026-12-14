@@ -85,6 +85,8 @@ PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple((f, re.compile(p)) for f, p
     ("row", r"^row( non row| nrow)?$"),
     ("country", r"^country( of birth| of chargeability)?$|^chargeability$"),
     ("valid_as_of", r"^(information )?valid as of|^last updated"),
+    # A Google Form's own column: the moment the row was sent, or last edited.
+    ("submitted", r"^timestamp$"),
 ))
 DEFAULT_REQUIRED = ("receipt_date",)
 COLUMNS = ("source", "row_no", "office", "category", "visa_availability", "visa_status", "chargeability", "country",
@@ -179,6 +181,11 @@ def parse_date(v: str) -> str | None:
 
 FULL_DATE = re.compile(r"\b\d{1,2}[/-]\d{1,2}[/-](?:\d{4}|\d{2})\b|\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b")
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+def form_day(v: str) -> str | None:
+    """The day of a Google Form's timestamp ("9/1/2025 19:43:18"), or None."""
+    return parse_date(re.sub(r"\s+\d{1,2}:\d{2}(:\d{2})?(\s*[ap]\.?m\.?)?$", "", (v or "").strip(), flags=re.I))
 
 
 def cell_date(v: str) -> str | None:
@@ -300,6 +307,10 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
             post = post_key(cell(r, "post")) or (post if not cell(r, "post") else None)
             if cell(r, "post") and post is None:
                 counts["unknown_posts"] = counts.get("unknown_posts", 0) + 1
+        if post and not valid:
+            # A consulate row sent through a form is as of the day it was sent: an interview dated after it was an
+            # appointment typed ahead, never one held (lib_reported_summary.regular_interview).
+            valid = form_day(cell(r, "submitted"))
         if norm(cell(r, "still_here")).startswith("no"):
             office = None  # the case moved on from the sheet's office, to one the sheet doesn't name
         if cell(r, "moved_to"):
