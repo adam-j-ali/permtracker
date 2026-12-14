@@ -150,6 +150,51 @@ describe("a picked option sticks out without moving", () => {
   });
 });
 
+describe("overlapping pieces fade in as one group", () => {
+  const css = stripCssComments(read("app/globals.css"));
+
+  it("fades the review burst's box in, and starts each stacked piece solid", () => {
+    expect(css).toMatch(/\.review-burst\s*\{\s*animation:\s*review-burst-in\b/);
+    const pieces = /@keyframes review-burst\s*\{\s*0%\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(pieces).toMatch(/opacity:\s*1;/);
+  });
+});
+
+describe("a fade eases in and out, never a straight two-stop ramp", () => {
+  /** The stops of each linear-gradient in a mask, split at the top-level commas. */
+  const stops = (gradient: string) => {
+    const parts: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const c of gradient) {
+      if (c === "(") depth++;
+      if (c === ")") depth--;
+      if (c === "," && depth === 0) {
+        parts.push(cur.trim());
+        cur = "";
+      } else cur += c;
+    }
+    parts.push(cur.trim());
+    return parts.filter((p) => !/^to\s/.test(p));
+  };
+
+  it("draws every fading mask in the stylesheet with eight or more stops", () => {
+    const css = stripCssComments(read("app/globals.css"));
+    const masks = [...css.matchAll(/(?<!-)mask-image:\s*linear-gradient\(([^;]*)\);/g)].map((m) => m[1]!);
+    expect(masks.length).toBeGreaterThan(2);
+    const straight = masks.filter((g) => {
+      const s = stops(g);
+      const colours = new Set(s.map((p) => p.replace(/\s+[\d.]+%$/, "")));
+      return colours.size > 1 && s.length < 8;
+    });
+    expect(straight).toEqual([]);
+  });
+
+  it("keeps fades out of class strings, where a two-stop ramp is the easy thing to type", () => {
+    expect(FILES.filter(({ src }) => /\[mask-image:linear-gradient\(/.test(src)).map((f) => f.rel)).toEqual([]);
+  });
+});
+
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
   // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
   const PENDING = new Set(["app/(authenticated)/layout.tsx"]);

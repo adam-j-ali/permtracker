@@ -134,7 +134,7 @@ function DriftRow({
   }, [register, index, hold, dir, still]);
 
   return (
-    <div className={drifts ? "[mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)]" : undefined}>
+    <div className={drifts ? "edge-fade-x" : undefined}>
       <div
         ref={row}
         role="group"

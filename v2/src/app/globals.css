@@ -825,11 +825,19 @@ html:has(.chapter-ground) {
   -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.28));
   mask-image: linear-gradient(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.28));
 }
+/* The fade from faint to whole is eased (a smoothstep through eight stops), so it starts and ends softly: a straight
+   two-stop ramp drew a visible edge where it began and where it ended. */
 @media (min-width: 64rem) {
   .hero-ground::before {
-    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.12) 46%, #000 64%);
-    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.12) 46%, #000 64%);
+    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.12) 46%, rgb(0 0 0 / 0.158) 48.25%, rgb(0 0 0 / 0.258) 50.5%, rgb(0 0 0 / 0.398) 52.75%, rgb(0 0 0 / 0.56) 55%, rgb(0 0 0 / 0.722) 57.25%, rgb(0 0 0 / 0.863) 59.5%, rgb(0 0 0 / 0.962) 61.75%, #000 64%);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.12) 46%, rgb(0 0 0 / 0.158) 48.25%, rgb(0 0 0 / 0.258) 50.5%, rgb(0 0 0 / 0.398) 52.75%, rgb(0 0 0 / 0.56) 55%, rgb(0 0 0 / 0.722) 57.25%, rgb(0 0 0 / 0.863) 59.5%, rgb(0 0 0 / 0.962) 61.75%, #000 64%);
   }
+}
+/* A row that drifts sideways (the reviews carousel) fades out at both ends, eased the same way so neither end of the
+   fade draws a line. */
+.edge-fade-x {
+  -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.043) 0.625%, rgb(0 0 0 / 0.156) 1.25%, rgb(0 0 0 / 0.316) 1.875%, rgb(0 0 0 / 0.5) 2.5%, rgb(0 0 0 / 0.684) 3.125%, rgb(0 0 0 / 0.844) 3.75%, rgb(0 0 0 / 0.957) 4.375%, #000 5%, #000 95%, rgb(0 0 0 / 0.957) 95.625%, rgb(0 0 0 / 0.844) 96.25%, rgb(0 0 0 / 0.684) 96.875%, rgb(0 0 0 / 0.5) 97.5%, rgb(0 0 0 / 0.316) 98.125%, rgb(0 0 0 / 0.156) 98.75%, rgb(0 0 0 / 0.043) 99.375%, rgb(0 0 0 / 0) 100%);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.043) 0.625%, rgb(0 0 0 / 0.156) 1.25%, rgb(0 0 0 / 0.316) 1.875%, rgb(0 0 0 / 0.5) 2.5%, rgb(0 0 0 / 0.684) 3.125%, rgb(0 0 0 / 0.844) 3.75%, rgb(0 0 0 / 0.957) 4.375%, #000 5%, #000 95%, rgb(0 0 0 / 0.957) 95.625%, rgb(0 0 0 / 0.844) 96.25%, rgb(0 0 0 / 0.684) 96.875%, rgb(0 0 0 / 0.5) 97.5%, rgb(0 0 0 / 0.316) 98.125%, rgb(0 0 0 / 0.156) 98.75%, rgb(0 0 0 / 0.043) 99.375%, rgb(0 0 0 / 0) 100%);
 }
 .dark .hero-ground::before {
   background-image:
@@ -2783,7 +2791,10 @@ a:focus-visible .u-title,
 }
 
 /* A 4 or 5 also gets a small burst of square lime pieces from the middle of the stars, spreading all round them on an
-   oval, once, as the last star lands. Under reduced motion the pieces never show. */
+   oval, once, as the last star lands. Under reduced motion the pieces never show.
+   The pieces start stacked on one spot, so they fade in as one group: the burst's box fades, never each piece, or
+   the half-clear pieces would show through each other where they overlap. Each piece fades out alone at the end,
+   once they've spread apart. */
 .review-burst {
   position: absolute;
   inset: 0;
@@ -2799,9 +2810,12 @@ a:focus-visible .u-title,
   border: 1.5px solid var(--foreground);
   opacity: 0;
 }
+@keyframes review-burst-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
 @keyframes review-burst {
-  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 0; }
-  12% { opacity: 1; }
+  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
   60% { opacity: 1; }
   100% {
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.9) rotate(calc(var(--r, 1) * 135deg));
@@ -2809,7 +2823,9 @@ a:focus-visible .u-title,
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Starts as the last star of the hop lands (five stars, 70ms apart). */
+  /* Starts as the last star of the hop lands (five stars, 70ms apart). The group's fade-in is the pieces' first
+     eighth (100 of 820ms). */
+  .review-burst { animation: review-burst-in 100ms linear 540ms both; }
   .review-burst > span { animation: review-burst 820ms cubic-bezier(0.2, 0.6, 0.35, 1) 540ms both; }
 }
 
