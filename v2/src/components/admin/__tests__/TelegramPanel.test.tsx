@@ -41,7 +41,9 @@ describe("TelegramPanel", () => {
     expect(screen.getByRole("region", { name: "Newest Telegram follows" })).toBeTruthy();
     expect(screen.getByText("a receipt in IOE091234")).toBeTruthy();
     expect(screen.getByText(/^Stopped .* after 5 failed sends$/)).toBeTruthy();
-    expect(screen.getByText("Not read yet")).toBeTruthy();
+    // A stopped follow that never read anything says so; an open one says it hasn't been checked yet.
+    expect(screen.getByText("Never checked")).toBeTruthy();
+    expect(screen.queryByText("Not read yet")).toBeNull();
   });
 
   it("puts a missing token or a failure first, and says so plainly when nobody follows anything", () => {

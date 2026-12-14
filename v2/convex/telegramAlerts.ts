@@ -20,7 +20,7 @@ import { FORM_RE } from "./lib/blockUpdate";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { isBlock } from "./lib/receiptBlocks";
 import { chatIdOk } from "./lib/telegramDelivery";
-import { sameTarget, targetFields, telegramKind, telegramTarget, type TelegramTarget } from "./lib/telegramKinds";
+import { sameTarget, targetFields, telegramKind, telegramTarget, type TelegramTarget, QUEUE_TOLD } from "./lib/telegramKinds";
 import { chargeDailyNow, chargeSend, closeFollow } from "./lib/telegramStore";
 import {
   ALREADY_REPLY,
@@ -918,8 +918,6 @@ export const endMatch = internalMutation({
 // DOL's queue reaching a month, and an employer's moves
 // ============================================================================
 
-/** The key a queue follow's one message is claimed under (`toldKeys`), so two runs at once send it once. */
-const QUEUE_TOLD = "queue-reached";
 /** An employer's moves remembered per follow, newest kept, as the email follow keeps them: the census holds a week. */
 const MOVES_KEPT = 200;
 const keepMoves = (keys: readonly string[]): string[] => [...new Set(keys)].slice(-MOVES_KEPT);

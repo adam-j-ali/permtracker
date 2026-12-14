@@ -124,7 +124,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
                         {KIND_LABEL[f.kind]}: <span className="font-mono">{f.target}</span>
                       </span>
                     </td>
-                    <td className="p-2">{f.status ?? "Not read yet"}</td>
+                    <td className="p-2">{f.status ?? (f.open ? "Not checked yet" : "Never checked")}</td>
                     <td className="p-2 whitespace-nowrap">{when(f.createdAt)}</td>
                     <td className="p-2">
                       {f.open

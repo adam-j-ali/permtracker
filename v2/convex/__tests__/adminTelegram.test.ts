@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { followStatus } from "../adminTelegram";
 import { TELEGRAM_BUDGETS } from "../lib/alertBudgets";
 
 const ADMIN = "admin@telegram-test.com";
@@ -76,5 +77,25 @@ describe("adminTelegram.getTelegram", () => {
     expect(text).not.toMatch(/IOE0000000012|IOE0000000034/);
     expect(d.follows.filter((f) => f.kind === "receipt").map((f) => f.target)).toEqual(["a receipt in IOE000000", "a receipt in IOE000000"]);
     expect(d.follows.find((f) => f.kind === "block")?.target).toBe("IOE091234, I-485 only");
+  });
+});
+
+describe("followStatus: what each kind of follow last saw", () => {
+  it("reads a case's and a receipt's status, and nothing for one not read yet", () => {
+    expect(followStatus({ kind: "case", lastSeenStatus: "Analyst Review" })).toBe("Analyst Review");
+    expect(followStatus({ kind: "receipt" })).toBeNull();
+  });
+
+  it("reads a bulletin line's month and cutoff, never \"not read\" once it has them", () => {
+    expect(followStatus({ kind: "bulletin", lastSeenBulletin: "2026-12", lastSeenCutoff: "2024-03-01" })).toMatch(/^December 2026 bulletin: /);
+    expect(followStatus({ kind: "bulletin", lastSeenBulletin: "2026-12", lastSeenCutoff: "C" })).toBe("December 2026 bulletin: current");
+    expect(followStatus({ kind: "bulletin" })).toBeNull();
+  });
+
+  it("says whether DOL reached a queue month, and that a block or an employer is being watched", () => {
+    expect(followStatus({ kind: "queue", toldKeys: ["queue-reached"] })).toBe("DOL reached the month, told");
+    expect(followStatus({ kind: "queue", lastCheckedAt: 1 })).toBe("Waiting for DOL to reach the month");
+    expect(followStatus({ kind: "block", toldKeys: ["a"], lastCheckedAt: 1 })).toBe("Watching for moves");
+    expect(followStatus({ kind: "employer" })).toBeNull();
   });
 });

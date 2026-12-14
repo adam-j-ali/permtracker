@@ -86,3 +86,6 @@ export function targetFields(t: TelegramTarget): Omit<TelegramTarget, "kind"> {
       return { employer: t.employer, employerName: t.employerName };
   }
 }
+
+/** The key a queue follow's one message is claimed under (`toldKeys`), so two runs at once send it once. */
+export const QUEUE_TOLD = "queue-reached";

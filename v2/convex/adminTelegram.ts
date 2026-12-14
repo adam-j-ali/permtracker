@@ -16,7 +16,8 @@ import { TELEGRAM_BUDGETS, telegramWindowFor } from "./lib/alertBudgets";
 import { lineName } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import { telegramToken } from "./lib/telegramDelivery";
-import { telegramKind, type TelegramTarget } from "./lib/telegramKinds";
+import { QUEUE_TOLD, telegramKind, type TelegramTarget } from "./lib/telegramKinds";
+import { longDate, monthYear } from "./lib/months";
 import { MS_PER_DAY } from "./lib/time";
 
 /** Every follow ever made is read (a few hundred at most for a long while); past this the panel says so. */
@@ -41,6 +42,38 @@ export function followTarget(f: TelegramTarget): string {
       return [f.queue ?? "perm", f.filingMonth ?? "a month"].join(", ");
     case "employer":
       return f.employerName ?? f.employer ?? "an employer";
+  }
+}
+
+/**
+ * What a follow last saw, in its own kind's terms. Only a case and a receipt keep a status (`lastSeenStatus`); a
+ * bulletin line keeps the bulletin's month and its cutoff, a queue month whether DOL reached it, and a block or an
+ * employer only which of its moves were told. Dec 13 2026: the panel read `lastSeenStatus` alone, so every bulletin,
+ * block, queue and employer follow read "Not read yet" however long it had been watched. Null: nothing read yet.
+ */
+export function followStatus(f: {
+  kind: TelegramTarget["kind"];
+  lastSeenStatus?: string;
+  lastSeenBulletin?: string;
+  lastSeenCutoff?: string;
+  toldKeys?: string[];
+  lastCheckedAt?: number;
+}): string | null {
+  switch (f.kind) {
+    case "case":
+    case "receipt":
+      return f.lastSeenStatus ?? null;
+    case "bulletin":
+      if (!f.lastSeenBulletin) return null;
+      return `${monthYear(f.lastSeenBulletin) ?? f.lastSeenBulletin} bulletin: ${
+        !f.lastSeenCutoff ? "no cutoff read" : f.lastSeenCutoff === "C" ? "current" : (longDate(f.lastSeenCutoff) ?? f.lastSeenCutoff)
+      }`;
+    case "queue":
+      if ((f.toldKeys ?? []).includes(QUEUE_TOLD)) return "DOL reached the month, told";
+      return f.lastCheckedAt ? "Waiting for DOL to reach the month" : null;
+    case "block":
+    case "employer":
+      return f.lastCheckedAt ? "Watching for moves" : null;
   }
 }
 
@@ -122,7 +155,7 @@ export const getTelegram = query({
         chat: `Chat ${chatNo.get(f.chatId)}`,
         kind: f.kind,
         target: followTarget(f),
-        status: f.lastSeenStatus ?? null,
+        status: followStatus(f),
         open: f.closedAt === undefined,
         createdAt: f.createdAt,
         lastCheckedAt: f.lastCheckedAt ?? null,
