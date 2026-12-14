@@ -40,4 +40,14 @@ describe("replyQuoteOf", () => {
       "On December 10, 2026, Maria wrote:\n> One\n>\n> Two",
     );
   });
+
+  it("decodes each entity once, so an escaped entity stays as typed, and leaves no tag behind", () => {
+    const q = replyQuoteOf(
+      { bodyHtml: "<p>I typed &amp;lt;b&amp;gt; and 5 &lt; 6</p><scr<script>x</script>ipt>alert(1)</p>", _creationTime: Date.UTC(2026, 11, 10, 15) },
+      "Maria",
+    );
+    expect(q?.text).toContain("I typed &lt;b&gt; and 5 < 6");
+    expect(q?.text).not.toMatch(/<[a-z/]/i);
+  });
 });
+

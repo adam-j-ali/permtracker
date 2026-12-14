@@ -15,18 +15,19 @@ export interface ReplyQuote {
   text: string;
 }
 
-const strip = (html: string): string =>
-  html
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/** The text of a message's HTML: tags taken out until none is left, then each entity decoded once (so "&amp;lt;" stays "&lt;"). */
+const strip = (html: string): string => {
+  let text = html
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n");
+  for (let before = ""; before !== text; ) {
+    before = text;
+    text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "").replace(/<[^<>]*>/g, "");
+  }
+  return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name] ?? "");
+};
 
 /** Where an older message the person quoted starts: an "On ... wrote:" line, or the first "> " line. */
 function ownPart(text: string): string {
