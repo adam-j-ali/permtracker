@@ -14,6 +14,7 @@ import { analytics } from "@/lib/analytics";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { cn } from "@/lib/utils";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
+import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 
 const INPUT =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 font-mono text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -47,9 +48,12 @@ export function RoadNumberForm({
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
   // A road's own form (the I-821, the I-821D, the N-400, an O-1's I-129) is offered only while its road can be kept
-  // (convex/lib/roadSwitches.ts).
+  // (convex/lib/roadSwitches.ts), and the I-485's Supplement J only while a case may keep its receipt
+  // (convex/lib/i485jReceipts.ts): closed, it's a form we don't follow, as it was.
   const open = useOpenRoads();
-  const forms = withOpenRoads(PICKABLE_FORMS, open, ownRoadOfForm);
+  const i485jOpen = useI485jReceiptsOpen();
+  const offered: readonly PickableForm[] = i485jOpen ? PICKABLE_FORMS : PICKABLE_FORMS.filter((f) => f !== "I-485J");
+  const forms = withOpenRoads(offered, open, ownRoadOfForm);
   const fillFromDol = useFillFromDol();
   const fillReceiptDates = useFillReceiptDates();
   const inputId = useId();
@@ -80,7 +84,7 @@ export function RoadNumberForm({
     try {
       // A receipt our records already know is placed by USCIS's own form, never asked (src/app/api/my-road/receipt).
       const known = !form ? await knownReceipt(value) : null;
-      if (known && known.form && !PICKABLE_FORMS.includes(known.form as PickableForm)) {
+      if (known && known.form && !offered.includes(known.form as PickableForm)) {
         setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which we don't follow on your green card or H-1B. Check the number against your notice.` });
         return;
       }

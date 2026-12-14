@@ -173,6 +173,12 @@ export interface CarriedNumber {
 
 export const ROAD_PARAM = "road";
 const NUMBER_STORE_KEY = "pt:lookup-number";
+
+/**
+ * The road's forms a lookup's number carries with it. Never the I-485J: a case keeps its receipt only while
+ * I485J_RECEIPTS_OPEN is on (convex/lib/i485jReceipts.ts), which a lookup can't see, so it isn't carried.
+ */
+const CARRIED_FORMS: readonly RoadForm[] = ROAD_FORMS.filter((f) => f !== "I-485J");
 /** Longer than any number the road takes with its form: `IOE0912345678_I-140` is 19. */
 const NUMBER_MAX = 40;
 
@@ -196,7 +202,7 @@ export function cleanCarriedNumber(raw: string | null | undefined, form?: string
 export function carriedReceipt(receipt: string, form: string | null | undefined): CarriedNumber | null {
   const read = form?.trim().toUpperCase() || null;
   if (!read) return cleanCarriedNumber(receipt);
-  const known = ROAD_FORMS.find((f) => f === read);
+  const known = CARRIED_FORMS.find((f) => f === read);
   return known ? cleanCarriedNumber(receipt, known) : null;
 }
 
@@ -210,7 +216,7 @@ export function decodeCarriedNumber(raw: string | null | undefined): CarriedNumb
   const [number, form, extra] = raw.split("_");
   if (extra !== undefined) return null;
   // A form the road doesn't have is dropped, and the road's box asks: the number is still the person's.
-  const known = ROAD_FORMS.find((f) => f === form);
+  const known = CARRIED_FORMS.find((f) => f === form);
   return cleanCarriedNumber(number, known ?? null);
 }
 

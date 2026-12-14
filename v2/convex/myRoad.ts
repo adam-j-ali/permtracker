@@ -23,6 +23,7 @@ import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
 import { greenCardDay } from "./lib/naturalization";
+import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 
 const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 
@@ -103,7 +104,7 @@ export const start = mutation({
 
 /** The facts that put a road under way: any of them saved and its kind can no longer change. */
 const UNDER_WAY = [
-  "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
+  "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i485jReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
   "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "pwdFilingDate", "eta9089FilingDate", "i130FilingDate",
   "i140FilingDate", "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate", "optFilingDate",
   "nvcReceivedDate",
@@ -190,6 +191,8 @@ export const add = mutation({
     if (placed.kind === "needsForm") return { ok: false, needs: "form", message: "Which form is this receipt for?" };
     const closed = placed.kind === "receipt" ? closedFor(ownRoadOfForm(placed.form)) : null;
     if (closed) return { ok: false, message: closed };
+    // An I-485J's receipt waits for its Privacy Policy line (I485J_RECEIPTS_OPEN, lib/i485jReceipts.ts).
+    if (placed.kind === "receipt" && placed.form === I485J_FORM && !i485jReceiptsOpen()) return { ok: false, message: I485J_RECEIPTS_CLOSED };
 
     // An LCA number or an I-129 receipt: the person's own H-1B, beside the road, never on it.
     if (placed.kind === "lca" || placed.kind === "visaReceipt") {

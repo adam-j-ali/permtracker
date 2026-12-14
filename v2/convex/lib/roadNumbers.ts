@@ -14,8 +14,23 @@ import { petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/gr
 // (convex/lib/naturalization.ts), an I-129 picked as an O-1 petition ("I-129 O-1") the person's own O-1 road's
 // (convex/lib/o1Road.ts) and an I-765 picked as OPT ("I-765 OPT") their OPT road's (convex/lib/optRoad.ts), each taken
 // only while its switch is on (convex/lib/roadSwitches.ts). A pick of one form for one road names the form first, then
-// the road: USCIS files it under the form alone (uscisFormOf).
-export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526", "I-821", "I-821D", "N-400", "I-129 O-1", "I-765 OPT"] as const;
+// the road: USCIS files it under the form alone (uscisFormOf). The I-485J, the I-485's Supplement J, goes on the case
+// that holds the I-485, taken only while I485J_RECEIPTS_OPEN is on (convex/lib/i485jReceipts.ts).
+export const ROAD_FORMS = [
+  "I-140",
+  "I-485",
+  "I-485J",
+  "I-765",
+  "I-131",
+  "I-130",
+  "I-360",
+  "I-526",
+  "I-821",
+  "I-821D",
+  "N-400",
+  "I-129 O-1",
+  "I-765 OPT",
+] as const;
 export type RoadForm = (typeof ROAD_FORMS)[number];
 
 /**
@@ -62,6 +77,7 @@ export const OWN_ROAD_WORK_PERMIT: ReadonlySet<CaseBasis> = new Set<CaseBasis>([
 export const RECEIPT_FIELD = {
   "I-140": "i140ReceiptNumber",
   "I-485": "i485ReceiptNumber",
+  "I-485J": "i485jReceiptNumber",
   "I-765": "eadReceiptNumber",
   "I-131": "apReceiptNumber",
   "I-130": "i130ReceiptNumber",
@@ -97,6 +113,7 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-129": "I-129, the H-1B petition",
   "I-140": "I-140, the immigrant petition",
   "I-485": "I-485, the green card application",
+  "I-485J": "I-485J, the I-485's Supplement J",
   "I-765": "I-765, the work permit",
   "I-131": "I-131, the travel document",
   "I-130": "I-130, the family petition",
@@ -134,6 +151,7 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "optReceiptNumber", kind: "receipt", form: "I-765" },
   { field: "i140ReceiptNumber", kind: "receipt" },
   { field: "i485ReceiptNumber", kind: "receipt", form: "I-485" },
+  { field: "i485jReceiptNumber", kind: "receipt", form: "I-485J" },
   { field: "eadReceiptNumber", kind: "receipt", form: "I-765" },
   { field: "apReceiptNumber", kind: "receipt", form: "I-131" },
   { field: "lcaCaseNumber", kind: "case", label: "LCA" },
