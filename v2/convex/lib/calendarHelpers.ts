@@ -281,6 +281,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "rfe_due",
   "denial_review_due",
   "balca_request_due",
+  "premium_action_due",
   "biometrics_appointment",
   "i485_interview",
   "consular_interview",

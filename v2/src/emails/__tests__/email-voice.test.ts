@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { possessivesIn } from "../../../test-utils/possessive-on-value";
 import { ALL_DEADLINE_TYPES, RENEWAL_DEADLINE_TYPES, WORK_VISA_DEADLINE_TYPES } from "@convex/lib/perm/deadlines";
+import { NOT_EMAILED } from "@convex/lib/perm/deadlines/extractActiveDeadlines";
 import { deadlineTitle, formatDeadlineType, generateNotificationMessage } from "@convex/lib/notificationHelpers";
 import { formatDeadlineType as digestDeadlineName } from "@convex/lib/digestHelpers";
 
@@ -98,7 +99,11 @@ describe("email voice", () => {
     // case's, in the reminder's title, its message, its row and the weekly summary's row.
     const KEPT_CAPITAL = /^(PWD|ETA|RFI|RFE|BALCA|LCA|Sunday|[A-Z]+-\d+[A-Z]?)$/;
     const hits: string[] = [];
-    for (const type of [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...WORK_VISA_DEADLINE_TYPES]) {
+    // A deadline no reminder emails (NOT_EMAILED: USCIS's premium day) is never printed in one.
+    const emailed = [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...WORK_VISA_DEADLINE_TYPES].filter(
+      (t) => !(NOT_EMAILED as ReadonlySet<string>).has(t),
+    );
+    for (const type of emailed) {
       const lines = [
         formatDeadlineType(type),
         digestDeadlineName(type),

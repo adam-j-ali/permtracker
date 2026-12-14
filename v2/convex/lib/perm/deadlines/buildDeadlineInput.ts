@@ -89,6 +89,12 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     eta9089ReconsiderationDeniedDate: date(c.eta9089ReconsiderationDeniedDate),
     eta9089BalcaRequestDate: date(c.eta9089BalcaRequestDate),
     i140FilingDate: date(c.i140FilingDate),
+    // The I-140's premium clock (calculators/premiumClock.ts), each only when the case has it.
+    ...(c.i140PremiumProcessing ? { i140PremiumProcessing: true } : {}),
+    ...(date(c.i140ReceiptDate) ? { i140ReceiptDate: date(c.i140ReceiptDate) } : {}),
+    ...(date(c.i140ApprovalDate) ? { i140ApprovalDate: date(c.i140ApprovalDate) } : {}),
+    ...(date(c.i140DenialDate) ? { i140DenialDate: date(c.i140DenialDate) } : {}),
+    ...(c.i140Category ? { i140Category: c.i140Category } : {}),
     rfiEntries: c.rfiEntries || undefined,
     rfeEntries: c.rfeEntries || undefined,
     ...recruitment,

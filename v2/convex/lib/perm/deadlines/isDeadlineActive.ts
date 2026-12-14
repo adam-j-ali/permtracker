@@ -22,6 +22,7 @@ import { ALL_DEADLINE_TYPES, SUPERSESSION_REASONS } from "./types";
 import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
+import { i140PremiumClock } from "../calculators/premiumClock";
 import { needsLaborCertification } from "../greenCard";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
@@ -112,8 +113,9 @@ export function isDeadlineActive(
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.FAMILY_BASED };
   }
   // So is a case whose category needs no labor certification: every other deadline is a PERM's (the I-140's filing
-  // deadline counts from a certification), and the PERM dates it may hold are hidden (greenCard.ts).
-  if (!needsLaborCertification(caseData) && deadlineType !== "rfe_due") {
+  // deadline counts from a certification), and the PERM dates it may hold are hidden (greenCard.ts). Premium
+  // processing's clock is the I-140's own, so a waiver or an EB-1 case keeps it.
+  if (!needsLaborCertification(caseData) && deadlineType !== "rfe_due" && deadlineType !== "premium_action_due") {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_LABOR_CERTIFICATION };
   }
 
@@ -155,6 +157,13 @@ export function isDeadlineActive(
 
     case "balca_request_due":
       return checkDenialStepActive(caseData, "request-balca");
+
+    case "premium_action_due":
+      // While the I-140's premium clock counts: not before the petition's day, not while an evidence request waits
+      // for its answer, not after the decision (calculators/premiumClock.ts).
+      return i140PremiumClock(caseData, null)?.phase === "running"
+        ? { isActive: true }
+        : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
 
     default: {
       // Exhaustiveness check — compile error if a new DeadlineType is added without a case

@@ -214,6 +214,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   rfe_due: { type: "rfeDue", stage: "rfe" },
   denial_review_due: { type: "denialReviewDue", stage: "eta9089" },
   balca_request_due: { type: "balcaRequestDue", stage: "eta9089" },
+  premium_action_due: { type: "premiumActionDue", stage: "i140" },
   lca_filing_opens: { type: "lcaFilingOpens", stage: "workVisa" },
   h1b_petition_filing_opens: { type: "h1bPetitionFilingOpens", stage: "workVisa" },
   h1b_extension_filing_opens: { type: "h1bExtensionFilingOpens", stage: "workVisa" },

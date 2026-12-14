@@ -173,6 +173,12 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     ...dates,
     caseBasis: caseDoc.caseBasis,
     ebCategory: caseDoc.ebCategory,
+    // The I-140's premium clock, for USCIS's premium day (perm/calculators/premiumClock.ts)
+    i140PremiumProcessing: caseDoc.i140PremiumProcessing,
+    i140ReceiptDate: caseDoc.i140ReceiptDate,
+    i140ApprovalDate: caseDoc.i140ApprovalDate,
+    i140DenialDate: caseDoc.i140DenialDate,
+    i140Category: caseDoc.i140Category,
     // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
     ...workVisaFieldsOf(caseDoc),
     // The I-485's filing and the two cards' expiries, for the work permit and travel document dates
@@ -206,6 +212,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
       receivedDate: entry.receivedDate,
       responseDueDate: entry.responseDueDate,
       responseSubmittedDate: entry.responseSubmittedDate,
+      // An I-485's request never stops the I-140's premium clock (rfeForms.ts)
+      ...(entry.form ? { form: entry.form } : {}),
     })),
     // The sample case is demo data: no events, so no calendar reminders.
     calendarSyncEnabled: caseDoc.isSample ? false : caseDoc.calendarSyncEnabled,

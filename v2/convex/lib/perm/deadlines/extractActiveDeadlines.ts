@@ -45,6 +45,7 @@ import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } f
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
 import { calculateBalcaRequestDeadline, calculateDenialReviewDeadline } from "../calculators/denialReview";
+import { i140PremiumClock } from "../calculators/premiumClock";
 
 const log = loggers.deadline;
 
@@ -111,6 +112,8 @@ export function extractActiveDeadlines(
         ? calculateBalcaRequestDeadline(caseData.eta9089ReconsiderationDeniedDate)
         : undefined,
     },
+    // The last day of the I-140's premium clock (calculators/premiumClock.ts), while it counts.
+    { type: "premium_action_due", date: i140PremiumClock(caseData, null)?.deadline ?? undefined },
   ];
 
   for (const { type, date } of fieldDeadlines) {
@@ -119,6 +122,9 @@ export function extractActiveDeadlines(
     // simply open (perm_flow.md: "ready to file ... only goes away when filed
     // or passes"). Kept, it read as an overdue deadline on every surface.
     if (deadline && type === "filing_window_opens" && deadline.daysUntil < 0) continue;
+    // USCIS's premium day is USCIS's to meet, never the person's: once passed it isn't an overdue task. The case page
+    // says the fee is owed back instead (I140PremiumNote).
+    if (deadline && type === "premium_action_due" && deadline.daysUntil < 0) continue;
     if (deadline) deadlines.push(deadline);
   }
 
@@ -325,16 +331,25 @@ export function isFilingOpening(type: DeadlineType): boolean {
  * filing's opening (a date to act from, not one a user can miss), except the
  * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal).
  * Both email paths read this, so an email never lists a deadline the
- * dashboard and calendar do not, or misses one they show.
+ * dashboard and calendar do not, or misses one they show. One exception:
+ * USCIS's premium day (premium_action_due) is USCIS's to meet, and no line of
+ * the Privacy Policy names an email for it yet, so it's on the dashboard and
+ * the calendar only (NOT_EMAILED).
  */
 export function extractReminderDeadlines(
   caseData: LooseDeadlineCaseData,
   userTimezone: string = DEFAULT_USER_TIMEZONE
-): ExtractedDeadline[] {
+): (ExtractedDeadline & { type: EmailedDeadlineType })[] {
   return extractActiveDeadlines(buildDeadlineInput(caseData), undefined, userTimezone).filter(
-    (d) => !isFilingOpening(d.type) || (isRenewalDeadlineType(d.type) && REMINDED_OPENINGS.has(d.type))
+    (d): d is ExtractedDeadline & { type: EmailedDeadlineType } =>
+      !(NOT_EMAILED as ReadonlySet<DeadlineType>).has(d.type) &&
+      (!isFilingOpening(d.type) || (isRenewalDeadlineType(d.type) && REMINDED_OPENINGS.has(d.type)))
   );
 }
+
+/** Deadlines the dashboard and calendar show that no reminder email names (extractReminderDeadlines). */
+export const NOT_EMAILED = new Set(["premium_action_due"] as const);
+type EmailedDeadlineType = Exclude<DeadlineType, typeof NOT_EMAILED extends Set<infer T> ? T : never>;
 
 /**
  * Check if a specific deadline type should trigger a reminder.

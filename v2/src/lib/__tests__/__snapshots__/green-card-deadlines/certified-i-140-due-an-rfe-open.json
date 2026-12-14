@@ -92,6 +92,10 @@
   "balca_request_due": {
    "isActive": false,
    "supersededReason": "ETA 9089 has not been denied"
+  },
+  "premium_action_due": {
+   "isActive": false,
+   "supersededReason": "No premium processing clock is running on the I-140"
   }
  },
  "activeTypes": [

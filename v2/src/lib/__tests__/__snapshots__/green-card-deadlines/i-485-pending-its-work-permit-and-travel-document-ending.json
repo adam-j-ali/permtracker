@@ -19,6 +19,7 @@
   "eta9089ReconsiderationDeniedDate": "<undefined>",
   "eta9089BalcaRequestDate": "<undefined>",
   "i140FilingDate": "2024-06-01",
+  "i140ApprovalDate": "2024-09-01",
   "rfiEntries": "<undefined>",
   "rfeEntries": "<undefined>",
   "sundayAdFirstDate": "<undefined>",
@@ -90,6 +91,10 @@
   "balca_request_due": {
    "isActive": false,
    "supersededReason": "ETA 9089 has not been denied"
+  },
+  "premium_action_due": {
+   "isActive": false,
+   "supersededReason": "No premium processing clock is running on the I-140"
   }
  },
  "activeTypes": [

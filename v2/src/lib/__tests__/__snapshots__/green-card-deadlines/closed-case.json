@@ -87,6 +87,10 @@
   "balca_request_due": {
    "isActive": false,
    "supersededReason": "Case is closed"
+  },
+  "premium_action_due": {
+   "isActive": false,
+   "supersededReason": "Case is closed"
   }
  },
  "activeTypes": [],

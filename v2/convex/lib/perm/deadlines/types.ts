@@ -43,7 +43,9 @@ export type PermDeadlineType =
   | "rfi_due"
   | "rfe_due"
   | "denial_review_due"
-  | "balca_request_due";
+  | "balca_request_due"
+  // USCIS's own day under premium processing (calculators/premiumClock.ts): the I-140's clock's last day.
+  | "premium_action_due";
 
 /**
  * A green card case's PERM and petition deadline types, as a constant array: the ones isDeadlineActive decides one by
@@ -65,6 +67,7 @@ export const ALL_DEADLINE_TYPES: readonly PermDeadlineType[] = [
   "rfe_due",
   "denial_review_due",
   "balca_request_due",
+  "premium_action_due",
 ] as const;
 
 /**
@@ -84,6 +87,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
+  premium_action_due: "USCIS acts on the premium I-140 by",
   ...RENEWAL_DEADLINE_LABELS,
   ...PERSONAL_DOC_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
@@ -165,6 +169,13 @@ export interface CaseDataForDeadlines
 
   // I-140 dates (for supersession checks)
   i140FilingDate?: string;
+  // Premium processing's clock on the I-140 (calculators/premiumClock.ts): runs from the receipt (or filing) day,
+  // stops at an I-140 evidence request, starts again from the answer, and ends with the decision.
+  i140PremiumProcessing?: boolean;
+  i140ReceiptDate?: string;
+  i140ApprovalDate?: string;
+  i140DenialDate?: string;
+  i140Category?: string;
 
   // RFI/RFE entries
   rfiEntries?: RfiEntry[];
@@ -272,6 +283,7 @@ export const SUPERSESSION_REASONS = {
   REVIEW_REQUESTED: "Reconsideration or BALCA review has been requested",
   RECONSIDERATION_PENDING: "Reconsideration has not been decided",
   BALCA_REQUESTED: "BALCA review has been requested",
+  PREMIUM_NOT_RUNNING: "No premium processing clock is running on the I-140",
 } as const;
 
 export type SupersessionReason =

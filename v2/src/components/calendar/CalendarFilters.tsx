@@ -135,6 +135,7 @@ const DEADLINE_TYPE_GROUPS: {
     color: "#059669",
     types: [
       { value: "i140Filed", label: "I-140 filed" },
+      { value: "premiumActionDue", label: "USCIS premium day" },
       { value: "i140Approved", label: "I-140 approved" },
     ],
   },

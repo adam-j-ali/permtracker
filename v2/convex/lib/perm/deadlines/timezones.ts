@@ -65,6 +65,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   rfe_due: "local", // Response submitted to USCIS
   denial_review_due: "dol", // Requested in DOL FLAG
   balca_request_due: "dol", // Requested in DOL FLAG ("Continue to BALCA")
+  premium_action_due: "local", // USCIS's premium clock, counted in business days from the case's own days
   // An H-1B or H-2 case (workVisaDeadlines.ts): the filings DOL's FLAG takes run on Eastern time, the rest on the
   // person's own day.
   lca_filing_opens: "dol", // The LCA (ETA-9035) is filed in DOL FLAG

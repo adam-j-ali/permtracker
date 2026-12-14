@@ -45,6 +45,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   rfe_due: "rfe_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
+  premium_action_due: "premium_action_due",
   // An H-1B or H-2 case's dates: each event type carries the central name
   lca_filing_opens: "lca_filing_opens",
   h1b_petition_filing_opens: "h1b_petition_filing_opens",

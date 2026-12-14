@@ -148,6 +148,8 @@ export type DeadlineType =
   // ETA 9089 denial: reconsideration or BALCA review
   | "denialReviewDue"
   | "balcaRequestDue"
+  // USCIS's premium day on the I-140 (convex/lib/perm/calculators/premiumClock.ts)
+  | "premiumActionDue"
   // An H-1B or H-2 case's dates (the central list's, convex/lib/perm/deadlines/workVisaDeadlines.ts)
   | "lcaFilingOpens"
   | "h1bPetitionFilingOpens"
@@ -237,6 +239,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   rfeDue: "RFE due",
   denialReviewDue: "Denial review due",
   balcaRequestDue: "BALCA request due",
+  premiumActionDue: "USCIS premium day",
   lcaFilingOpens: "LCA filing opens",
   h1bPetitionFilingOpens: "H-1B filing opens",
   h1bExtensionFilingOpens: "H-1B extension opens",

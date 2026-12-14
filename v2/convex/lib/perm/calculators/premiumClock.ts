@@ -169,7 +169,7 @@ export function premiumEventsFromCase(c: PremiumI140Dates): PremiumEvent[] {
 }
 
 /** The I-140's clock on `today` from the case's own dates (premiumEventsFromCase), its class from its category. */
-export function i140PremiumClock(c: PremiumI140Dates, today: string): PremiumClockState | null {
+export function i140PremiumClock(c: PremiumI140Dates, today: string | null): PremiumClockState | null {
   const events = premiumEventsFromCase(c);
   if (events.length === 0) return null;
   return premiumClock(events, premiumBusinessDays('I-140', i140PremiumClassOf(c)), today);
@@ -234,8 +234,12 @@ export function premiumEventsFromStatuses(
 
 const ORDER: Record<PremiumEventKind, number> = { start: 0, stop: 1, restart: 2, decided: 3, refund: 4 };
 
-/** The clock over a case's premium events (any order; a day may hold several), on `today`. */
-export function premiumClock(events: readonly PremiumEvent[], days: number, today: string): PremiumClockState {
+/**
+ * The clock over a case's premium events (any order; a day may hold several), on `today`. With `today` null it reads
+ * the events alone: a period still counting is `running` whatever the day, with no days left worked out (a deadline
+ * list counts those from its own today).
+ */
+export function premiumClock(events: readonly PremiumEvent[], days: number, today: string | null): PremiumClockState {
   const state: PremiumClockState = {
     phase: 'none',
     days,
@@ -282,7 +286,7 @@ export function premiumClock(events: readonly PremiumEvent[], days: number, toda
         break;
     }
   }
-  if (state.phase === 'running' && state.deadline) {
+  if (state.phase === 'running' && state.deadline && today !== null) {
     if (today > state.deadline) {
       state.phase = 'owed';
       state.late = true;

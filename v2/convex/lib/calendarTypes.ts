@@ -13,6 +13,7 @@
 import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
+import type { RfeEntryForm } from "./perm/rfeForms";
 import type { CourtHearing, HearingKind } from "./courtHearings";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES, type WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
@@ -68,6 +69,8 @@ export type CalendarEventType =
   | "rfe_due"
   | "denial_review_due"
   | "balca_request_due"
+  // USCIS's premium day on the I-140 (perm/calculators/premiumClock.ts), with the I-140's switch
+  | "premium_action_due"
   // The green card's appointments: dates USCIS or the consulate sets, never a deadline
   | "biometrics_appointment"
   | "i485_interview"
@@ -101,6 +104,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
+  premium_action_due: "USCIS acts on the premium I-140 by",
   biometrics_appointment: "Biometrics appointment",
   i485_interview: "I-485 interview",
   consular_interview: "Consular interview",
@@ -172,6 +176,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   rfe_due: "calendarSyncRfe",
   denial_review_due: "calendarSyncEta9089",
   balca_request_due: "calendarSyncEta9089",
+  premium_action_due: "calendarSyncI140",
   biometrics_appointment: "calendarSyncBiometrics",
   i485_interview: "calendarSyncInterviews",
   consular_interview: "calendarSyncInterviews",
@@ -201,6 +206,7 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   rfe_due: "rfe_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
+  premium_action_due: "premium_action_due",
   biometrics_appointment: "biometrics_appointment",
   i485_interview: "i485_interview",
   consular_interview: "consular_interview",
@@ -244,6 +250,7 @@ export const CALENDAR_EVENT_SLOTS = [
   "second_sunday_ad_deadline",
   "denial_review_due",
   "balca_request_due",
+  "premium_action_due",
   "biometrics_appointment",
   "i485_interview",
   "consular_interview",
@@ -391,6 +398,8 @@ export interface CalendarRfeEntry {
   receivedDate: string;
   responseDueDate: string;
   responseSubmittedDate?: string;
+  /** The form it's on (perm/rfeForms.ts); none is the I-140's. */
+  form?: RfeEntryForm;
 }
 
 /**
@@ -454,6 +463,12 @@ export interface CaseDataForCalendar
 
   // I-140 dates
   i140FilingDate?: string;
+  // The I-140's premium clock, for USCIS's premium day (perm/calculators/premiumClock.ts)
+  i140PremiumProcessing?: boolean;
+  i140ReceiptDate?: string;
+  i140ApprovalDate?: string;
+  i140DenialDate?: string;
+  i140Category?: string;
 
   /** Employment or family (perm/greenCard.ts): a family case has no PERM or I-140 deadline. */
   caseBasis?: CaseBasis;

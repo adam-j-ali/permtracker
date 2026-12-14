@@ -22,7 +22,8 @@ const kept = {
 describe("a case with no PERM's deadlines", () => {
   it("has none of a labor certification's, whatever PERM dates it kept", () => {
     const c = { ebCategory: "EB-2-NIW" as const, ...kept };
-    for (const type of ALL_DEADLINE_TYPES.filter((t) => t !== "rfe_due")) {
+    // An I-140's open evidence request and its premium clock are the petition's own, not a PERM's.
+    for (const type of ALL_DEADLINE_TYPES.filter((t) => t !== "rfe_due" && t !== "premium_action_due")) {
       expect(isDeadlineActive(type, c), type).toEqual({ isActive: false, supersededReason: SUPERSESSION_REASONS.NO_LABOR_CERTIFICATION });
     }
     expect(extractActiveDeadlines(buildDeadlineInput(c), "2026-06-15")).toEqual([]);
@@ -36,6 +37,20 @@ describe("a case with no PERM's deadlines", () => {
     });
     expect(c.ebCategory).toBe("EB-1A");
     expect(extractActiveDeadlines(c, "2026-06-15").map((d) => [d.type, d.date])).toEqual([["rfe_due", "2026-08-01"]]);
+  });
+
+  it("keeps a premium waiver's USCIS day, 45 business days from the receipt, until USCIS asks for evidence", () => {
+    // Received Tue Dec 1 2026; Christmas, New Year's Day and Martin Luther King Day (Jan 18 2027) skipped: day 45 is
+    // Fri Feb 5 2027, counted by hand.
+    const premium = { ebCategory: "EB-2-NIW" as const, ...kept, i140PremiumProcessing: true, i140ReceiptDate: "2026-12-01" };
+    expect(extractActiveDeadlines(buildDeadlineInput(premium), "2026-12-14").map((d) => [d.type, d.date])).toEqual([
+      ["premium_action_due", "2027-02-05"],
+    ]);
+    const asked = buildDeadlineInput({
+      ...premium,
+      rfeEntries: [{ id: "r1", receivedDate: "2026-12-10", responseDueDate: "2027-03-01", createdAt: 0 }],
+    });
+    expect(extractActiveDeadlines(asked, "2026-12-14").map((d) => d.type)).toEqual(["rfe_due"]);
   });
 
   it("leaves the deadlines of a case that needs a labor certification as they were", () => {

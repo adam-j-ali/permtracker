@@ -138,6 +138,7 @@ export const updateCaseCalendarEventIds = internalMutation({
       second_sunday_ad_deadline: v.optional(v.string()),
       denial_review_due: v.optional(v.string()),
       balca_request_due: v.optional(v.string()),
+      premium_action_due: v.optional(v.string()),
       biometrics_appointment: v.optional(v.string()),
       i485_interview: v.optional(v.string()),
       consular_interview: v.optional(v.string()),

@@ -820,6 +820,8 @@ export default defineSchema({
         second_sunday_ad_deadline: v.optional(v.string()),
         denial_review_due: v.optional(v.string()),
         balca_request_due: v.optional(v.string()),
+        // USCIS's premium day on the I-140 (lib/perm/calculators/premiumClock.ts)
+        premium_action_due: v.optional(v.string()),
         // The green card's appointments
         biometrics_appointment: v.optional(v.string()),
         i485_interview: v.optional(v.string()),

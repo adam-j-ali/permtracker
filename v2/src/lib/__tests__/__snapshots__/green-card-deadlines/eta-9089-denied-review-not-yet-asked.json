@@ -86,6 +86,10 @@
   "balca_request_due": {
    "isActive": false,
    "supersededReason": "Reconsideration has not been decided"
+  },
+  "premium_action_due": {
+   "isActive": false,
+   "supersededReason": "No premium processing clock is running on the I-140"
   }
  },
  "activeTypes": [

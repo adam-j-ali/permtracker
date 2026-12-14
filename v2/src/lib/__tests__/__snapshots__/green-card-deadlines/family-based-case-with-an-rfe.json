@@ -93,6 +93,10 @@
   "balca_request_due": {
    "isActive": false,
    "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "premium_action_due": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
   }
  },
  "activeTypes": [
