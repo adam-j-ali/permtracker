@@ -65,6 +65,8 @@ import { MY_ROAD_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
+import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
+import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import {
   I485_RFE_QUESTIONS,
   i485RfeOf,
@@ -499,6 +501,7 @@ export function MyCaseDetails({
         </div>
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
+      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}
     </>
   );
 }

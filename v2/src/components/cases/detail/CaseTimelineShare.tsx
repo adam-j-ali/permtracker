@@ -23,7 +23,8 @@ const TimelinePicturePanel = dynamic(
   { ssr: false, loading: () => <p className="text-base">Drawing your timeline&hellip;</p> },
 );
 
-export function CaseTimelineShare({ caseData }: { caseData: CaseForTimeline }) {
+/** `own`: the person's own road (the waiting side's case page), said to them; otherwise a case they manage. */
+export function CaseTimelineShare({ caseData, own = false }: { caseData: CaseForTimeline; own?: boolean }) {
   const prefill = useMemo(() => timelineFromCase(caseData, easternDay()), [caseData]);
   const [open, setOpen] = useState(false);
   const [picture, setPicture] = useState(false);
@@ -39,8 +40,10 @@ export function CaseTimelineShare({ caseData }: { caseData: CaseForTimeline }) {
       </div>
       <div className="space-y-3 p-4 text-base">
         <p>
-          Add this case&rsquo;s steps to the green card timelines people compare their waits with. We&rsquo;ve filled
-          in its dates. Nothing is sent until you press Save, and a person reads each timeline before it counts.
+          {own
+            ? "Add your road's dates to the green card timelines people compare their waits with. We've filled them in from your case."
+            : "Add this case's steps to the green card timelines people compare their waits with. We've filled in its dates."}{" "}
+          Nothing is sent until you press Save, and it shows once it passes our checks.
         </p>{" "}
         {picture ? <TimelinePicturePanel form={prefill} /> : null}{" "}
         {open ? (
@@ -48,7 +51,7 @@ export function CaseTimelineShare({ caseData }: { caseData: CaseForTimeline }) {
         ) : (
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" className="min-h-11" onClick={() => setOpen(true)}>
-              Share this case&rsquo;s timeline
+              {own ? "Share my timeline" : "Share this case\u2019s timeline"}
             </Button>{" "}
             {picture ? null : (
               <Button variant="outline" className="min-h-11" onClick={() => setPicture(true)}>
