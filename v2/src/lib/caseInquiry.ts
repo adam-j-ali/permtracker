@@ -13,7 +13,7 @@
  * name says nothing.
  */
 
-import { longDate } from "../../convex/lib/months";
+import { longDate, monthYear } from "../../convex/lib/months";
 import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "../../convex/lib/receiptReconcile";
 import { caseRoadOf, type FamilyCategory } from "../../convex/lib/perm";
 import { inquiryAnswer, type InquiryAnswer } from "./uscisInquiry";
@@ -314,4 +314,35 @@ export function inquirySentence(s: StepInquiry, whose: "your" | "this"): string 
   return inquirySegments(s, whose)
     .map((t) => t.text)
     .join("");
+}
+
+/** USCIS's posted months as days, for a date: a month is 30.44 days on average. */
+const POSTED_DAYS_A_MONTH = 30.44;
+
+function plusPostedMonths(iso: string, months: number): string {
+  const t = Date.parse(`${iso}T12:00:00Z`) + Math.round(months * POSTED_DAYS_A_MONTH) * 86_400_000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/**
+ * When USCIS's posted time puts a pending step's decision, in one sentence for the Monday email: the step's receipt day
+ * plus the time USCIS took to finish 80% of such cases, at the case's own office or across the offices it posts the
+ * category under (then as a span of months). Null for a step with no posted time for its category, and once the
+ * posted time has passed: from then the inquiry line says what to do.
+ */
+export function postedDecisionLine(c: CaseLike, posted: UscisPosted | null, today: string): string | null {
+  if (!posted) return null;
+  for (const ask of inquiryAsks(c, today)) {
+    if (!ask.category) continue;
+    const months = posted.newest
+      .filter((r) => r.form === ask.form && r.subtype === ask.category && (ask.office === null || r.office === ask.office))
+      .flatMap((r) => (r.posted !== null && r.posted > 0 ? [r.posted] : []));
+    if (months.length === 0) continue;
+    const from = plusPostedMonths(ask.receipt, Math.min(...months)).slice(0, 7);
+    const to = plusPostedMonths(ask.receipt, Math.max(...months)).slice(0, 7);
+    if (to < today.slice(0, 7)) continue;
+    const when = from === to ? `around ${monthYear(from)}` : `between ${monthYear(from)} and ${monthYear(to)}`;
+    return `USCIS's posted time puts a decision on your ${formWords(ask)} ${when}, counted from its receipt date.`;
+  }
+  return null;
 }
