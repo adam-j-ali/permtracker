@@ -8,8 +8,9 @@ export const GOAL_CHOICES = [
   { goal: "eb1a", label: "A green card on my own: EB-1A", hint: "Your I-140 receipt, from your I-797 notice." },
   { goal: "family", label: "A green card through family", hint: "Your I-130 receipt, from your I-797 notice." },
   { goal: "asylum", label: "Asylum", hint: "Add your I-589's dates on your case after this; any USCIS receipt goes here." },
-  // Offered only while TPS_ROAD is on (useTpsRoadOpen): its Privacy Policy line ships with it.
+  // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD): its Privacy Policy line ships with it.
   { goal: "tps", label: "Temporary Protected Status", hint: "Your I-821 receipt, from your I-797C notice." },
+  { goal: "daca", label: "DACA", hint: "Your I-821D receipt, from your I-797C notice." },
   { goal: "h1b", label: "An H-1B", hint: "Your LCA number (I-200-…) or your I-129 receipt." },
 ] as const;
 

@@ -26,12 +26,7 @@ import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, 
 import {
   GREEN_CARD_TEXT_FIELDS,
   basisChangeRefused,
-  ASYLUM_TEXT_FIELDS,
-  CASE_DETAIL_TEXT_FIELDS,
-  TPS_TEXT_FIELDS,
-  type AsylumTextField,
-  type CaseDetailTextField,
-  type TpsTextField,
+  PERSONAL_ONLY_FIELDS,
   i140CategoryFor,
   type CaseBasis,
   type EbCategory,
@@ -41,7 +36,7 @@ import {
   type I140Category,
 } from "./lib/perm/greenCard";
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
-import { tpsDetailsRefused, tpsRoadOpen } from "./lib/tps";
+import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
@@ -353,9 +348,9 @@ const greenCardClearables = Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) =>
   typeof clearableText
 >;
 
-/** An asylum case's fields, a TPS case's, and the two later-step details (lib/perm/greenCard.ts), each clearable on update. */
-const caseDetailClearables = Object.fromEntries([...ASYLUM_TEXT_FIELDS, ...TPS_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS].map((f) => [f, clearableText])) as Record<
-  AsylumTextField | TpsTextField | CaseDetailTextField,
+/** An asylum case's fields, a TPS case's, a DACA case's, and the later-step details (lib/perm/greenCard.ts), each clearable on update. */
+const caseDetailClearables = Object.fromEntries(PERSONAL_ONLY_FIELDS.map((f) => [f, clearableText])) as Record<
+  (typeof PERSONAL_ONLY_FIELDS)[number],
   typeof clearableText
 >;
 
@@ -549,9 +544,8 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // So do an immigration court and its hearings (HEARING_DATES_OPEN), which keep only a listed court and real days.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
-  // A TPS case waits for its Privacy Policy line (TPS_ROAD, lib/tps.ts).
-  const tpsRefusal = tpsDetailsRefused(args, tpsRoadOpen(process.env.TPS_ROAD));
-  if (tpsRefusal) validationErrors.push(`[V-TPS-01] tps: ${tpsRefusal}`);
+  // A TPS or DACA case waits for its Privacy Policy line (TPS_ROAD, DACA_ROAD: lib/roadSwitches.ts).
+  validationErrors.push(...switchedDetailsRefused(args, openRoads()));
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
@@ -931,8 +925,8 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) greenCardText[f] = value;
   }
-  // A TPS case's own fields, merged the same way, so its days are checked in order on every save (V-TPS).
-  for (const f of TPS_TEXT_FIELDS) {
+  // A TPS or DACA case's own fields, merged the same way, so its days are checked in order on every save (V-TPS, V-DACA).
+  for (const f of SWITCHED.flatMap((road) => SWITCHED_ROADS[road].fields)) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) (greenCardText as Record<string, string>)[f] = value;
   }
@@ -999,9 +993,8 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // So do an immigration court and its hearings (HEARING_DATES_OPEN); a clear is taken.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
-  // A TPS case waits for its Privacy Policy line (TPS_ROAD, lib/tps.ts); a clear is taken.
-  const tpsRefusal = tpsDetailsRefused(args, tpsRoadOpen(process.env.TPS_ROAD));
-  if (tpsRefusal) validationErrors.push(`[V-TPS-01] tps: ${tpsRefusal}`);
+  // A TPS or DACA case waits for its Privacy Policy line (lib/roadSwitches.ts); a clear is taken.
+  validationErrors.push(...switchedDetailsRefused(args, openRoads()));
   if (!isMetadataOnlyUpdate) {
     // Today, Eastern: a decision can't be dated after it (V-DT-02).
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData), { today: easternDay() });

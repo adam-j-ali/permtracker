@@ -1,6 +1,7 @@
 "use client";
 
 import { caseRoadView, greenCardKindName, restingLabel, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
@@ -60,7 +61,7 @@ export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases
           const family = !!c.householdRole;
           return (
             <li key={c._id} className={family ? undefined : "md:col-span-2"}>
-              <RoadCard c={c} today={today} compact={family} kind={!family && (ownRoads > 1 || c.caseBasis === "tps") ? greenCardKindName(c.caseBasis) : null} />
+              <RoadCard c={c} today={today} compact={family} kind={!family && (ownRoads > 1 || hasNoGreenCard(c)) ? greenCardKindName(c.caseBasis) : null} />
             </li>
           );
         })}

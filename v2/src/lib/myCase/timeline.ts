@@ -6,6 +6,7 @@
  */
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
+import { dacaWindowEvents } from "@convex/lib/daca";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 
@@ -59,6 +60,7 @@ const SPAN: Partial<Record<MyRoadStep["key"], [string, string]>> = {
   adjustment: ["i485FilingDate", "i485ApprovalDate"],
   consulate: ["nvcReceivedDate", "visaIssuedDate"],
   tpsWorkPermit: ["eadFilingDate", "eadApprovalDate"],
+  dacaWorkPermit: ["eadFilingDate", "eadApprovalDate"],
 };
 
 const month = (iso: string) => iso.slice(0, 7);
@@ -90,9 +92,12 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
   });
 }
 
-/** A TPS road's last step: its country's designation dates from the Federal Register (convex/lib/tps.ts). */
+/** A TPS or DACA road's last step: the dates beside it that no field holds (the designation's, or the renewal window). */
 function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
-  return key === "tpsReregistration" && c.caseBasis === "tps" ? designationEvents(c) : [];
+  if (key === "tpsReregistration" && c.caseBasis === "tps") return designationEvents(c);
+  // A DACA road's last step: the renewal window USCIS recommends (convex/lib/daca.ts); its end date is the step's own.
+  if (key === "dacaRenewal" && c.caseBasis === "daca") return dacaWindowEvents(c);
+  return [];
 }
 
 export function myTimeline(c: Record<string, unknown>, today: string): MyTimeline {

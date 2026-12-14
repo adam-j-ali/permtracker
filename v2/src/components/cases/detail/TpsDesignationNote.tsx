@@ -6,8 +6,6 @@ import { longDate } from "@convex/lib/months";
 import { tpsCountryNote } from "@convex/lib/tps";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { useStepFigures } from "@/hooks/useStepFigures";
-import { roadStepLines, tpsStepPending } from "@/lib/caseRoadView";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
@@ -41,29 +39,5 @@ export function TpsDesignationNote({ caseData, className }: { caseData: Record<s
         </NewTabLink>
       </p>
     </div>
-  );
-}
-
-/**
- * Under a TPS road's pending work permit or I-821 decision: USCIS's posted time for the case's country, counted from
- * the step's own filing (roadStepLines, the one rule the cards and the timeline read). The figures are fetched only
- * while one of them is pending, and no case data leaves the page.
- */
-export function TpsStepEstimate({
-  caseData,
-  step,
-  className,
-}: {
-  caseData: Record<string, unknown>;
-  step: "tpsWorkPermit" | "tpsDecision";
-  className?: string;
-}): ReactNode {
-  const { figures } = useStepFigures(tpsStepPending(caseData));
-  const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
-  if (!line) return null;
-  return (
-    <p className={cn("text-base", className)}>
-      <KeepWhole>{line}</KeepWhole>
-    </p>
   );
 }

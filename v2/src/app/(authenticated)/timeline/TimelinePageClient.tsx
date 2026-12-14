@@ -3,6 +3,8 @@
 
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { BackToMine } from "@/components/layout/BackToMine";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
+import { ownRoadShortName } from "@/lib/caseRoadView";
 import { ownVisaTimeline } from "@/lib/myCase/timeline";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
@@ -94,14 +96,16 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   // The road by its mark (never the H-1B, never a family member's or a duplicate); the person's own H-1B beside it.
   const own = roadCaseOf(rows);
   const visa = visaCaseOf(rows);
-  // A TPS case of the person's own beside a green card road (myRoad.add): its own timeline under the road's.
-  const tps = rows.find((c) => c !== own && c.caseBasis === "tps" && c.ownCase === true && c.isSample !== true && !c.householdRole && !c.duplicateOf) ?? null;
+  // A TPS or DACA case of the person's own beside a green card road (myRoad.add): each its own timeline under the road's.
+  const beside = rows.filter((c) => c !== own && hasNoGreenCard(c) && c.ownCase === true && c.isSample !== true && !c.householdRole && !c.duplicateOf);
   if (!own && !visa) return <CaseManagerTimeline />;
   const today = readerToday();
   return (
     <div className="space-y-12">
       {own ? <MyTimeline caseData={withAccountNotices(own, accountNotices)} today={today} onShowAll={onShowAll} /> : null}{" "}
-      {own && tps ? <MyTimeline caseData={tps} today={today} heading="h2" title="Your TPS" /> : null}{" "}
+      {own
+        ? beside.map((c) => <MyTimeline key={String(c._id)} caseData={c} today={today} heading="h2" title={`Your ${ownRoadShortName(c.caseBasis) ?? "case"}`} />)
+        : null}{" "}
       {visa ? (
         <MyTimeline caseData={visa} today={today} timeline={ownVisaTimeline(visa, today)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
       ) : null}

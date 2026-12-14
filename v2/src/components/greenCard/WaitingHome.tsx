@@ -3,7 +3,8 @@
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
-import { caseRoadView, greenCardKindName, roadNameOf } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardKindName, ownRoadShortName, roadNameOf } from "@/lib/caseRoadView";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -46,8 +47,8 @@ export function WaitingHome(): ReactNode {
   const others = rows.filter(
     (c) => c !== road && c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card",
   );
-  // The green card home below reads green card roads only: a TPS road is drawn in its lane and on its own page.
-  const greenCardRoad = [road, ...others].some((c) => c && c.caseBasis !== "tps");
+  // The green card home below reads green card roads only: a TPS or DACA road is drawn in its lane and on its own page.
+  const greenCardRoad = [road, ...others].some((c) => c && !hasNoGreenCard(c));
   // The household's roads (a spouse's, then each child's), each its own lane after the person's own.
   const household = familyRoads(rows.filter((c) => c.isSample !== true && !c.duplicateOf) as never) as unknown as CaseRow[];
   const lanes: JourneyLane[] = [
@@ -83,7 +84,7 @@ export function WaitingHome(): ReactNode {
 /** A spouse's or child's road: its own lane, named for them ("Your spouse's green card"), their own name for it first. */
 function familyLaneOf(c: CaseRow): JourneyLane {
   const lane = laneOf(c, false);
-  const kind = c.caseBasis === "tps" ? "TPS" : "green card";
+  const kind = ownRoadShortName(c.caseBasis) ?? "green card";
   const whose = c.householdRole === "spouse" ? `Your spouse's ${kind}` : `Your child's ${kind}`;
   return { ...lane, title: roadNameOf(c, whose) };
 }
@@ -91,8 +92,8 @@ function familyLaneOf(c: CaseRow): JourneyLane {
 /** A green card case's lane: its road's steps (caseRoadView), named by its kind when there's more than one. */
 function laneOf(c: CaseRow, named: boolean): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
-  // A TPS road is named for itself: it has no green card at its end. The person's own name for a case wins.
-  const title = roadNameOf(c, c.caseBasis === "tps" ? "TPS" : named ? greenCardKindName(c.caseBasis) : "Green card");
+  // A TPS or DACA road is named for itself: it has no green card at its end. The person's own name for a case wins.
+  const title = roadNameOf(c, ownRoadShortName(c.caseBasis) ?? (named ? greenCardKindName(c.caseBasis) : "Green card"));
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps };
 }
 

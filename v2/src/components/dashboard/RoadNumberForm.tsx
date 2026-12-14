@@ -7,13 +7,13 @@ import { useMutation } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { FORM_WORDS, PICKABLE_FORMS, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
+import { FORM_WORDS, ownRoadOfForm, PICKABLE_FORMS, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { cn } from "@/lib/utils";
-import { useTpsRoadOpen, withTpsWhenOpen } from "@/hooks/useTpsRoadOpen";
+import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 
 const INPUT =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 font-mono text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -46,8 +46,8 @@ export function RoadNumberForm({
   onStarted?: (caseId: Id<"cases">) => void | Promise<void>;
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
-  // The I-821 is offered only while a TPS road can be kept (TPS_ROAD).
-  const forms = withTpsWhenOpen(PICKABLE_FORMS, useTpsRoadOpen(), (f) => f === "I-821");
+  // The I-821 and the I-821D are offered only while a TPS or DACA road can be kept (TPS_ROAD, DACA_ROAD).
+  const forms = withOpenRoads(PICKABLE_FORMS, useOpenRoads(), ownRoadOfForm);
   const fillFromDol = useFillFromDol();
   const fillReceiptDates = useFillReceiptDates();
   const inputId = useId();

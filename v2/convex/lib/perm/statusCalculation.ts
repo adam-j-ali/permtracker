@@ -51,6 +51,11 @@ export interface StatusCalculationInput extends GreenCardFields {
   i821FilingDate?: string | null;
   i821ApprovalDate?: string | null;
 
+  // A DACA case's I-821D (greenCard.ts DACA_TEXT_FIELDS).
+  i821dReceiptNumber?: string | null;
+  i821dFilingDate?: string | null;
+  i821dApprovalDate?: string | null;
+
   // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
@@ -308,14 +313,14 @@ function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult 
 }
 
 /**
- * A TPS case has no green card stage. It's kept at the stage of an application USCIS holds, as an asylum case is, so it
- * stays among the person's live cases; nothing on the waiting side reads it (its road reads its own dates,
- * convex/lib/road/caseRoadView.ts tpsStepStates). A denial stops its road there, never closing the case: it can be
- * reopened, and the person keeps seeing it.
+ * A TPS or DACA case has no green card stage. It's kept at the stage of an application USCIS holds, as an asylum case
+ * is, so it stays among the person's live cases; nothing on the waiting side reads it (its road reads its own dates,
+ * convex/lib/road/caseRoadView.ts tpsStepStates and dacaStepStates). A denial stops its road there, never closing the
+ * case: it can be reopened, and the person keeps seeing it.
  */
-function calculateTpsStatus(input: StatusCalculationInput): AutoStatusResult {
-  if (input.i821ApprovalDate) return { caseStatus: 'i485', progressStatus: 'approved' };
-  if (input.i821FilingDate || held(input.i821ReceiptNumber)) return { caseStatus: 'i485', progressStatus: 'filed' };
+function calculateRenewedRoadStatus(approved: string | null | undefined, filed: string | null | undefined, receipt: string | null | undefined): AutoStatusResult {
+  if (approved) return { caseStatus: 'i485', progressStatus: 'approved' };
+  if (filed || held(receipt)) return { caseStatus: 'i485', progressStatus: 'filed' };
   return { caseStatus: 'i485', progressStatus: 'working' };
 }
 
@@ -323,8 +328,8 @@ function calculateTpsStatus(input: StatusCalculationInput): AutoStatusResult {
 export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'> & { ownRoad?: boolean; householdRole?: unknown }): CaseStatus {
   const road = caseRoadShown(c);
   // An asylum case walks to the I-485 (an asylee adjusts a year after the grant); its own steps are the I-589's. A TPS
-  // case is kept at the same stage (calculateTpsStatus).
-  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : road === 'asylum' || road === 'tps' ? 'i485' : 'pwd';
+  // or DACA case is kept at the same stage (calculateRenewedRoadStatus).
+  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : road === 'asylum' || road === 'tps' || road === 'daca' ? 'i485' : 'pwd';
 }
 
 // ============================================================================
@@ -365,7 +370,8 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (road === 'family') return calculateFamilyStatus(input);
   if (road === 'petition') return calculatePetitionStatus(input);
   if (road === 'asylum') return calculateAsylumStatus(input);
-  if (road === 'tps') return calculateTpsStatus(input);
+  if (road === 'tps') return calculateRenewedRoadStatus(input.i821ApprovalDate, input.i821FilingDate, input.i821ReceiptNumber);
+  if (road === 'daca') return calculateRenewedRoadStatus(input.i821dApprovalDate, input.i821dFilingDate, input.i821dReceiptNumber);
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

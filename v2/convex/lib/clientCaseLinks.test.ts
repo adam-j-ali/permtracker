@@ -126,6 +126,15 @@ const KEPT_FROM_CLIENT = [
   "i821ApprovalDate",
   "i821DenialDate",
   "tpsReregistrationDate",
+  // A DACA case (convex/lib/daca.ts): its Privacy Policy line names the person's own use alone.
+  "i821dReceiptNumber",
+  "dacaRequestType",
+  "i821dFilingDate",
+  "i821dBiometricsDate",
+  "i821dApprovalDate",
+  "i821dDenialDate",
+  "dacaExpirationDate",
+  "dacaRenewalFilingDate",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.

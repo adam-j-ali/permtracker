@@ -1,6 +1,7 @@
 /**
- * Temporary Protected Status: each country's designation as the Federal Register prints it, the re-registration window
- * for the period in force, and the switch that keeps a TPS road closed until its Privacy Policy line is live.
+ * Temporary Protected Status: each country's designation as the Federal Register prints it, and the re-registration
+ * window for the period in force. The switch that keeps a TPS road closed until its Privacy Policy line is live is
+ * TPS_ROAD (./roadSwitches.ts).
  *
  * Every date is copied from the country's newest Federal Register notice (its citation and address beside it), or from
  * USCIS's own country page where a court moved a termination's day after the notice (./tpsDesignations.ts), never
@@ -9,29 +10,7 @@
  *
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page and the Monday email read the same entries.
  */
-import { TPS_TEXT_FIELDS } from "./perm/greenCard";
 import { DESIGNATIONS } from "./tpsDesignations";
-
-/**
- * Whether a person can keep a TPS case: off until its Privacy Policy line is approved and live (a line ships with its
- * feature, never after it). Set with `npx convex env set TPS_ROAD on`; anything else is off.
- */
-export function tpsRoadOpen(env: string | undefined): boolean {
-  return env === "on";
-}
-
-/** The words a save or a pick gets while the switch is off. */
-export const TPS_CLOSED_MESSAGE = "Temporary Protected Status cases aren't open yet.";
-
-/**
- * Why a save can't keep what it sends while the switch is off: the TPS kind, or any TPS field with a value. A clear
- * (null or empty) or an absent field is always taken, so a save that leaves them alone never fails on them.
- */
-export function tpsDetailsRefused(sent: Record<string, unknown>, open: boolean): string | null {
-  if (open) return null;
-  const held = sent.caseBasis === "tps" || TPS_TEXT_FIELDS.some((f) => typeof sent[f] === "string" && (sent[f] as string) !== "");
-  return held ? TPS_CLOSED_MESSAGE : null;
-}
 
 /** One country's designation, from its newest Federal Register notice. */
 export interface TpsDesignation {

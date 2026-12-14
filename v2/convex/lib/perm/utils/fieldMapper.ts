@@ -90,6 +90,14 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   i821DenialDate?: string | null;
   tpsReregistrationDate?: string | null;
   tpsCountry?: string | null;
+  // A DACA case's own dates (greenCard.ts DACA_DATE_FIELDS)
+  i821dFilingDate?: string | null;
+  i821dBiometricsDate?: string | null;
+  i821dApprovalDate?: string | null;
+  i821dDenialDate?: string | null;
+  dacaExpirationDate?: string | null;
+  dacaRenewalFilingDate?: string | null;
+  dacaRequestType?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
 
@@ -235,6 +243,13 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     i821_denial_date: fields.i821DenialDate || null,
     tps_reregistration_date: fields.tpsReregistrationDate || null,
     tps_country: fields.tpsCountry || null,
+    i821d_filing_date: fields.i821dFilingDate || null,
+    i821d_biometrics_date: fields.i821dBiometricsDate || null,
+    i821d_approval_date: fields.i821dApprovalDate || null,
+    i821d_denial_date: fields.i821dDenialDate || null,
+    daca_expiration_date: fields.dacaExpirationDate || null,
+    daca_renewal_filing_date: fields.dacaRenewalFilingDate || null,
+    daca_request_type: fields.dacaRequestType || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,
 

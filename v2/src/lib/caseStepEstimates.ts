@@ -23,10 +23,11 @@ import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
 /**
- * The steps an estimate dates: the I-485 and its work permit, and a TPS road's two pending steps, its I-821 and its
- * work permit (I-765), whose posted times differ by country (`tps` below).
+ * The steps an estimate dates: the I-485 and its work permit, a TPS road's two pending steps, its I-821 and its work
+ * permit (I-765), whose posted times differ by country (`tps` below), and a DACA road's two, its I-821D and its work
+ * permit (`daca` below).
  */
-export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140";
+export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -83,6 +84,16 @@ export interface TpsStepFigures {
 }
 
 /**
+ * USCIS's posted times for a DACA road: the I-821D by its kind (a first request, or a renewal), and the work permit
+ * filed with it (I-765 category (c)(33)). Each is null where USCIS prints a note and no time
+ * (src/lib/caseStepFigures.ts dacaPostedTimes).
+ */
+export interface DacaStepFigures {
+  i821d: { initial: OfficialTime | null; renewal: OfficialTime | null };
+  ead: OfficialTime | null;
+}
+
+/**
  * People's reported I-140s (scripts/lib_reported_summary.py), in the four lanes that differ most: premium or regular,
  * a national interest waiver or a PERM-based EB-2 or EB-3. EB-1 petitions have no lane of their own yet.
  */
@@ -101,6 +112,8 @@ export interface StepFiguresPayload {
   rfeDecision?: ReportedStep | null;
   /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
   tps?: TpsStepFigures | null;
+  /** A DACA road's posted times; null when USCIS's posting couldn't be read or isn't current. */
+  daca?: DacaStepFigures | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
@@ -139,6 +152,11 @@ export interface EstimateCaseDates {
   i821ApprovalDate?: string | null;
   i821DenialDate?: string | null;
   tpsCountry?: string | null;
+  // A DACA road's I-821D and its kind (convex/lib/daca.ts); its work permit uses the ead fields above.
+  i821dFilingDate?: string | null;
+  i821dApprovalDate?: string | null;
+  i821dDenialDate?: string | null;
+  dacaRequestType?: string | null;
 }
 
 export interface StepEstimate {
@@ -190,6 +208,18 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to the work permit",
     done: "in hand",
   },
+  i821d: {
+    posted: "DACA requests (I-821D) of your kind",
+    sample: "online I-821Ds",
+    reported: "from filing to decision",
+    done: "decided",
+  },
+  dacaEad: {
+    posted: "a work permit filed with an I-821D (category (c)(33))",
+    sample: "online work permit applications (I-765, every category)",
+    reported: "from filing to the work permit",
+    done: "in hand",
+  },
 };
 
 /**
@@ -201,6 +231,9 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // A TPS road's steps count from their own filing; nobody's reports date them.
   if (step === "i821") return { filed: day(c.i821FilingDate), reportedFrom: null, decided: Boolean(c.i821ApprovalDate || c.i821DenialDate) };
   if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  // So do a DACA road's.
+  if (step === "i821d") return { filed: day(c.i821dFilingDate), reportedFrom: null, decided: Boolean(c.i821dApprovalDate || c.i821dDenialDate) };
+  if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
   if (step === "i140") {
     const filed = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
     return { filed, reportedFrom: filed, decided: Boolean(c.i140ApprovalDate || c.i140DenialDate) };
@@ -233,13 +266,28 @@ export function officialWindow(step: EstimateStep, figures: StepFiguresPayload, 
 }
 
 /**
+ * Whether a step is under way: filed (by a day the case holds) and not decided. A road's posted times are fetched only
+ * while one of its dated steps is.
+ */
+export function estimatePending(step: EstimateStep, c: EstimateCaseDates): boolean {
+  const { filed, decided } = caseClock(step, c);
+  return !!filed && !decided;
+}
+
+/**
  * USCIS's posted time for a step: the step's own, or for a TPS road's step the one posted for the case's country (the
- * work permit's TPS category for the country, else USCIS's "All other applications").
+ * work permit's TPS category for the country, else USCIS's "All other applications"), or for a DACA road's I-821D the
+ * one posted for its kind, a first request or a renewal (none while the kind isn't saved: the two differ).
  */
 function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
   const country = typeof c.tpsCountry === "string" ? c.tpsCountry : "";
   if (step === "i821") return figures.tps?.i821[country] ?? null;
   if (step === "tpsEad") return figures.tps?.ead[country] ?? figures.tps?.ead.other ?? null;
+  if (step === "i821d") {
+    const kind = c.dacaRequestType;
+    return kind === "renewal" || kind === "initial" ? figures.daca?.i821d[kind] ?? null : null;
+  }
+  if (step === "dacaEad") return figures.daca?.ead ?? null;
   return figures.steps[step]?.official ?? null;
 }
 

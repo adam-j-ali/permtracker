@@ -5,13 +5,29 @@
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { SITE_URL } from "./links";
-import { petitionFormOf } from "./perm/greenCard";
+import { petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
 // go in the petition's slot beside the I-140's (petitionFormOf names the form). The I-821 is a TPS road's
-// (convex/lib/tps.ts), taken only while TPS_ROAD is on.
-export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526", "I-821"] as const;
+// (convex/lib/tps.ts) and the I-821D a DACA road's (convex/lib/daca.ts), each taken only while its switch is on
+// (convex/lib/roadSwitches.ts).
+export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526", "I-821", "I-821D"] as const;
 export type RoadForm = (typeof ROAD_FORMS)[number];
+
+/**
+ * The form each road with no green card at its end is filed on: its receipt makes or lands on that road alone, and
+ * never crosses to a green card road's forms (convex/lib/receiptReconcile.ts).
+ */
+export const OWN_ROAD_FORM = { tps: "I-821", daca: "I-821D" } as const satisfies Record<NoGreenCardBasis, RoadForm>;
+
+/** The road with no green card at its end a form is filed for, or null for a green card road's form. */
+export function ownRoadOfForm(form: unknown): NoGreenCardBasis | null {
+  const hit = (Object.entries(OWN_ROAD_FORM) as [NoGreenCardBasis, string][]).find(([, f]) => f === form);
+  return hit ? hit[0] : null;
+}
+
+/** The roads whose work permit (Form I-765) is one of their own steps: TPS's and DACA's, filed with their form. */
+export const OWN_ROAD_WORK_PERMIT: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["tps", "daca"]);
 
 /** The saved case's field each form's receipt fills. */
 export const RECEIPT_FIELD = {
@@ -23,6 +39,7 @@ export const RECEIPT_FIELD = {
   "I-360": "i140ReceiptNumber",
   "I-526": "i140ReceiptNumber",
   "I-821": "i821ReceiptNumber",
+  "I-821D": "i821dReceiptNumber",
 } as const satisfies Record<RoadForm, string>;
 export type ReceiptField = (typeof RECEIPT_FIELD)[RoadForm];
 
@@ -44,6 +61,7 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-360": "I-360, the special immigrant petition",
   "I-526": "I-526, the investor petition",
   "I-821": "I-821, Temporary Protected Status",
+  "I-821D": "I-821D, DACA",
 };
 
 /** A number a saved case holds: a DOL case number or a USCIS receipt, named as the person's pages name it. */
@@ -65,6 +83,7 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "i130ReceiptNumber", kind: "receipt", form: "I-130" },
   { field: "i589ReceiptNumber", kind: "receipt", form: "I-589" },
   { field: "i821ReceiptNumber", kind: "receipt", form: "I-821" },
+  { field: "i821dReceiptNumber", kind: "receipt", form: "I-821D" },
   { field: "i140ReceiptNumber", kind: "receipt" },
   { field: "i485ReceiptNumber", kind: "receipt", form: "I-485" },
   { field: "eadReceiptNumber", kind: "receipt", form: "I-765" },
@@ -102,6 +121,7 @@ const FORM_NAMES: Record<string, string> = {
   H1B: "I-129",
   ASYLUM: "I-589",
   TPS: "I-821",
+  DACA: "I-821D",
   "SUPPLEMENT J": "I-485J",
 };
 

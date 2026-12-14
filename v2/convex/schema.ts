@@ -653,6 +653,18 @@ export default defineSchema({
     i821ApprovalDate: v.optional(v.string()),
     i821DenialDate: v.optional(v.string()),
     tpsReregistrationDate: v.optional(v.string()),
+    // A DACA case (convex/lib/perm/greenCard.ts DACA_TEXT_FIELDS): the I-821D's receipt and filing day, whether it's a
+    // first request or a renewal, its biometrics, its decision, the day the deferred action ends (from the approval
+    // notice), and the day the person filed to renew it. Kept only while DACA_ROAD is on and the Privacy Policy names
+    // them (convex/lib/roadSwitches.ts). No field holds an A-number.
+    i821dReceiptNumber: v.optional(v.string()),
+    dacaRequestType: v.optional(v.string()),
+    i821dFilingDate: v.optional(v.string()),
+    i821dBiometricsDate: v.optional(v.string()),
+    i821dApprovalDate: v.optional(v.string()),
+    i821dDenialDate: v.optional(v.string()),
+    dacaExpirationDate: v.optional(v.string()),
+    dacaRenewalFilingDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),

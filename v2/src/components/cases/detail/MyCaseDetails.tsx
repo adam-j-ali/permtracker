@@ -2,8 +2,12 @@
 
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
-import { useTpsRoadOpen, withTpsWhenOpen } from "@/hooks/useTpsRoadOpen";
-import { TpsDesignationNote, TpsStepEstimate } from "./TpsDesignationNote";
+import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
+import { OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
+import type { CaseBasis } from "@convex/lib/perm/greenCard";
+import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
+import { RoadStepEstimate } from "./RoadStepEstimate";
+import { TpsDesignationNote } from "./TpsDesignationNote";
 import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
@@ -126,7 +130,7 @@ function useSaveField(caseId: Id<"cases">) {
     }
     try {
       if (f.kind === "basis") {
-        const r = await setBasis({ basis: (saved ?? "employment") as "employment" | "family" | "asylum" | "tps", caseId });
+        const r = await setBasis({ basis: (saved ?? "employment") as CaseBasis, caseId });
         return { error: r.ok ? null : r.message, alerted: false };
       }
       await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
@@ -198,7 +202,7 @@ function FieldInput({
   placeholder?: string;
   autoFocus?: boolean;
 }) {
-  const tpsOpen = useTpsRoadOpen();
+  const openRoads = useOpenRoads();
   const cls = cn(CONTROL, large && "h-14 text-lg");
   if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(cls, "min-w-0")} aria-describedby={describedBy} autoFocus={autoFocus} />;
   if (f.kind === "text")
@@ -228,7 +232,7 @@ function FieldInput({
     );
   if (f.kind === "post") return <PostSelect id={id} value={value} onChange={onChange} className={cls} describedBy={describedBy} autoFocus={autoFocus} />;
   if (f.kind === "choice" || f.kind === "yesno" || f.kind === "basis") {
-    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? withTpsWhenOpen(BASIS_CHOICES, tpsOpen, (b) => b.value === "tps") : MY_CASE_CHOICES[f.field ?? ""] ?? [];
+    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? withOpenRoads(BASIS_CHOICES, openRoads, (b) => b.value) : MY_CASE_CHOICES[f.field ?? ""] ?? [];
     return (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
         <option value="">Choose one</option>
@@ -566,7 +570,7 @@ function AskCard({
 /** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
 function GoalAsk({ onSkip }: { onSkip: () => void }) {
   const setGoal = useMutation(api.myRoad.setGoal);
-  const goals = withTpsWhenOpen(GOAL_CHOICES, useTpsRoadOpen(), (c) => c.goal === "tps");
+  const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal);
   const router = useRouter();
   const headingId = useId();
   const [busy, setBusy] = useState<Goal | null>(null);
@@ -617,6 +621,23 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
   );
 }
 
+/**
+ * What comes next on a TPS or DACA road's step, by its key: the receipt alerts watch its own form and the work permit;
+ * nothing is emailed for its filing (no receipt yet) or its renewal (the case page and the Monday email say the window).
+ */
+const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
+  tpsFiled: null,
+  tpsBiometrics: "We'll email you when USCIS moves your I-821.",
+  tpsWorkPermit: "We'll email you when USCIS moves your work permit.",
+  tpsDecision: "We'll email you when USCIS moves your I-821.",
+  tpsReregistration: null,
+  dacaFiled: null,
+  dacaBiometrics: "We'll email you when USCIS moves your I-821D.",
+  dacaWorkPermit: "We'll email you when USCIS moves your work permit.",
+  dacaDecision: "We'll email you when USCIS moves your I-821D.",
+  dacaRenewal: null,
+};
+
 function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
   // Nothing to say, say nothing: once every question is answered, the card says only what comes next (the email when
   // the step moves), and with nothing coming it isn't shown.
@@ -624,13 +645,9 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
     nowStep && nowStep.key !== "card"
       ? nowStep.key === "asylum"
         ? "We'll remind you before your interview."
-        : nowStep.key === "tpsReregistration" || nowStep.key === "tpsFiled"
-          ? null
-          : nowStep.key === "tpsBiometrics" || nowStep.key === "tpsDecision"
-            ? "We'll email you when USCIS moves your I-821."
-            : nowStep.key === "tpsWorkPermit"
-              ? "We'll email you when USCIS moves your work permit."
-              : `We'll email you when your ${nowStep.title} moves.`
+        : nowStep.key in OWN_ROAD_NEXT
+          ? (OWN_ROAD_NEXT[nowStep.key] ?? null)
+          : `We'll email you when your ${nowStep.title} moves.`
       : null;
   if (!next) return null;
   return (
@@ -886,9 +903,13 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   }
   // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.
   if (step.key === "tpsReregistration" && caseData) return <TpsDesignationNote caseData={caseData} className="mt-3" />;
-  // Its pending work permit and decision: USCIS's posted time for the country, from the step's own filing.
-  if ((step.key === "tpsWorkPermit" || step.key === "tpsDecision") && step.state === "now" && caseData) {
-    return <TpsStepEstimate caseData={caseData} step={step.key} className="mt-3" />;
+  // A DACA road's last step: the renewal window USCIS recommends, from the end date on the approval notice.
+  if (step.key === "dacaRenewal" && caseData) return <DacaRenewalNote caseData={caseData} className="mt-3" />;
+  // A first DACA request waiting on its decision: USCIS's own sentence on first requests (it posts no time for them).
+  if (step.key === "dacaDecision" && caseData && caseData.dacaRequestType === "initial") return <DacaInitialNote caseData={caseData} className="mt-3" />;
+  // A TPS or DACA road's pending work permit and decision: USCIS's posted time, from the step's own filing.
+  if ((OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(step.key) && step.state === "now" && caseData) {
+    return <RoadStepEstimate caseData={caseData} step={step.key as CaseRoadStepId} className="mt-3" />;
   }
   if (step.key === "adjustment") {
     const code = valueOf("i485FieldOffice");

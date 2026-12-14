@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
@@ -67,8 +68,8 @@ function trackClick(e: MouseEvent<HTMLElement>) {
 export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { headingAs?: "h1" | "h2"; mapAbove?: boolean } = {}) {
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
-  // Green card roads only: a TPS road (no green card at its end) is drawn on the journey map and its own page.
-  const cases = useQuery(api.cases.list, {})?.filter((c) => c.caseBasis !== "tps");
+  // Green card roads only: a TPS or DACA road (no green card at its end) is drawn on the journey map and its own page.
+  const cases = useQuery(api.cases.list, {})?.filter((c) => !hasNoGreenCard(c));
   const list = useQuery(api.caseReceipts.mine);
   const prefs = useQuery(api.emailPrefs.mine);
   // The notices the person's own USCIS account lists, on each case's road beside its own dates.

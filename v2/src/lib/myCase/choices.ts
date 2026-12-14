@@ -9,6 +9,11 @@ export const MY_CASE_CHOICES: Record<string, readonly { value: string; label: st
   asylumOffice: ASYLUM_OFFICES.map((o) => ({ value: o.id, label: asylumOfficeLabel(o) })),
   // The countries with a TPS designation since 2025, by the Federal Register's names (convex/lib/tps.ts).
   tpsCountry: TPS_COUNTRY_CHOICES,
+  // The two kinds of I-821D, as its Part 1 asks (convex/lib/perm/greenCard.ts DACA_REQUEST_TYPES).
+  dacaRequestType: [
+    { value: "initial", label: "My first request" },
+    { value: "renewal", label: "A renewal" },
+  ],
 };
 
 /** What a person's own road rests on, picked while it's still empty. */
@@ -16,8 +21,9 @@ export const BASIS_CHOICES = [
   { value: "employment", label: "Employment-based" },
   { value: "family", label: "Through family" },
   { value: "asylum", label: "Asylum" },
-  // Offered only while TPS_ROAD is on (useTpsRoadOpen).
+  // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD).
   { value: "tps", label: "Temporary Protected Status" },
+  { value: "daca", label: "DACA" },
 ] as const;
 
 /** A choice field's saved value as it reads. */

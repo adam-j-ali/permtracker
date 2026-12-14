@@ -26,6 +26,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "apReceiptNumber", form: "I-131" },
   // A TPS case's application (convex/lib/tps.ts): watched like the others once it's saved.
   { field: "i821ReceiptNumber", form: "I-821" },
+  // A DACA case's request (convex/lib/daca.ts), the same way.
+  { field: "i821dReceiptNumber", form: "I-821D" },
 ] as const;
 
 export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];

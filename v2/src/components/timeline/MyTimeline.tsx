@@ -9,6 +9,8 @@ import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { shortDate } from "@convex/lib/months";
 import { dayNumber, daysBetween } from "@convex/lib/time";
 import { restingLabel, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
+import { OWN_ROAD_FORM } from "@convex/lib/roadNumbers";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,8 @@ const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = {
   i485: "adjustment",
   tpsWorkPermit: "tpsWorkPermit",
   tpsDecision: "tpsDecision",
+  dacaWorkPermit: "dacaWorkPermit",
+  dacaDecision: "dacaDecision",
 };
 
 const day = (iso: string) => shortDate(iso) ?? iso;
@@ -49,8 +53,8 @@ export function MyTimeline({
   title?: string;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
-  // A TPS road has no green card at its end: its own words when it rests (convex/lib/road/caseRoadView.ts).
-  const tps = !timeline && caseData.caseBasis === "tps";
+  // A TPS or DACA road has no green card at its end: its own words when it rests (convex/lib/road/caseRoadView.ts).
+  const ownForm = !timeline && hasNoGreenCard(caseData) ? OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM] : null;
   // The estimate belongs to the green card road; an H-1B has none.
   const window = useRoadWindow(caseData, !timeline);
   const windowRow = window ? (WINDOW_ROW[window.step] ?? null) : null;
@@ -82,8 +86,8 @@ export function MyTimeline({
         <div className="bg-tint p-5">
           <p className="text-base">
             <KeepWhole>
-              {tps
-                ? "No dates yet. Add the day your I-821 was filed on your case page, and each date shows here on its step."
+              {ownForm
+                ? `No dates yet. Add the day your ${ownForm} was filed on your case page, and each date shows here on its step.`
                 : "No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
                   "shows here on its step."}
             </KeepWhole>
@@ -96,7 +100,7 @@ export function MyTimeline({
         </div>
       ) : (
         <>
-          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : tps ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} />{" "}
+          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : ownForm ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} />{" "}
           <section aria-label={`${title}, step by step`}>
             <Scale path={path} today={today} />
             <ol className="mt-2">

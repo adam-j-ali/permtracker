@@ -1,0 +1,34 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { longDate } from "@convex/lib/months";
+import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { useStepFigures } from "@/hooks/useStepFigures";
+import { ownRoadStepPending, roadStepLines } from "@/lib/caseRoadView";
+import { cn } from "@/lib/utils";
+
+/**
+ * Under a pending step of a road with no green card at its end (TPS's or DACA's work permit or decision): USCIS's posted
+ * time, counted from the step's own filing (roadStepLines, the one rule the cards and the timeline read). The figures
+ * are fetched only while such a step is pending, and no case data leaves the page.
+ */
+export function RoadStepEstimate({
+  caseData,
+  step,
+  className,
+}: {
+  caseData: Record<string, unknown>;
+  step: CaseRoadStepId;
+  className?: string;
+}): ReactNode {
+  const { figures } = useStepFigures(ownRoadStepPending(caseData));
+  const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
+  if (!line) return null;
+  return (
+    <p className={cn("text-base", className)}>
+      <KeepWhole>{line}</KeepWhole>
+    </p>
+  );
+}

@@ -1,0 +1,51 @@
+/**
+ * The roads that stay closed until their Privacy Policy line is approved and live (a line ships with its feature, never
+ * after it): Temporary Protected Status (TPS_ROAD) and DACA (DACA_ROAD). Each switch is a Convex env var, set with
+ * `npx convex env set DACA_ROAD on`; anything but "on" is off. While a road is off, nothing offers it, and every save,
+ * pick and number refuses it (convex/myRoad.ts, convex/cases.ts); the pages ask myRoad.openRoads.
+ */
+import { DACA_TEXT_FIELDS, TPS_TEXT_FIELDS, type CaseBasis } from "./perm/greenCard";
+
+export const SWITCHED_ROADS = {
+  tps: { fields: TPS_TEXT_FIELDS, code: "TPS", closed: "Temporary Protected Status cases aren't open yet." },
+  daca: { fields: DACA_TEXT_FIELDS, code: "DACA", closed: "DACA cases aren't open yet." },
+} as const satisfies Partial<Record<CaseBasis, { fields: readonly string[]; code: string; closed: string }>>;
+
+export type SwitchedRoad = keyof typeof SWITCHED_ROADS;
+export const SWITCHED: readonly SwitchedRoad[] = Object.keys(SWITCHED_ROADS) as SwitchedRoad[];
+
+/** Every switched road, closed: what the pages assume until the server answers. */
+export const ALL_CLOSED: Readonly<Record<SwitchedRoad, boolean>> = { tps: false, daca: false };
+
+export function isSwitchedRoad(value: unknown): value is SwitchedRoad {
+  return typeof value === "string" && value in SWITCHED_ROADS;
+}
+
+/** One switch's value: only "on" opens it. */
+export function switchOn(value: string | undefined): boolean {
+  return value === "on";
+}
+
+/** Which switched roads are open on this deployment. Read from its env vars; each named, never looked up by a string. */
+export function openRoads(): Record<SwitchedRoad, boolean> {
+  return { tps: switchOn(process.env.TPS_ROAD), daca: switchOn(process.env.DACA_ROAD) };
+}
+
+/** The words a pick, a start or a number of a closed road gets; null for an open road or one with no switch. */
+export function closedRoadMessage(basis: unknown, open: Record<SwitchedRoad, boolean>): string | null {
+  return isSwitchedRoad(basis) && !open[basis] ? SWITCHED_ROADS[basis].closed : null;
+}
+
+/**
+ * Why a save can't keep what it sends, one line per closed road it touches: that road's kind, or any of its fields
+ * with a value ("[V-DACA-01] daca: ..."). A clear (null or empty) or an absent field is always taken, so a save that
+ * leaves them alone never fails on them.
+ */
+export function switchedDetailsRefused(sent: Record<string, unknown>, open: Record<SwitchedRoad, boolean>): string[] {
+  return SWITCHED.flatMap((road) => {
+    if (open[road]) return [];
+    const { fields, code, closed } = SWITCHED_ROADS[road];
+    const held = sent.caseBasis === road || fields.some((f) => typeof sent[f] === "string" && (sent[f] as string) !== "");
+    return held ? [`[V-${code}-01] ${road}: ${closed}`] : [];
+  });
+}

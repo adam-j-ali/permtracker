@@ -68,8 +68,8 @@ export interface DigestRoad {
   /** What DOL did this week with the cases of the road's employer, one sentence each (digestRoads.ts
    *  employerWeekLines); left out when the employer had no move. */
   employer?: string[];
-  /** A TPS road's country this week: its re-registration window or its end, when there's one to act on
-   *  (convex/lib/tps.ts tpsWeekLines); left out otherwise. */
+  /** A TPS road's country this week (its re-registration window or its end, convex/lib/tps.ts tpsWeekLines), or a
+   *  DACA road's renewal window (convex/lib/daca.ts dacaWeekLines), when there's one to act on; left out otherwise. */
   notes?: string[];
 }
 

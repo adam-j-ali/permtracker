@@ -1,17 +1,19 @@
 /**
  * The weekly email's roads for someone waiting on their own green card (convex/scheduledJobs.ts sendWeeklyDigest): one
  * per road the account keeps, the person's own first and then their household's (convex/lib/ownRoad.ts), each with the
- * step it's on as its page's header says it (nowStepLabel), what moved on it this week, and its page. A Temporary
- * Protected Status road is its own, "Your TPS", with its country's re-registration window or end when there's one to
- * act on (convex/lib/tps.ts). Pure, so the cron and its test share it.
+ * step it's on as its page's header says it (nowStepLabel), what moved on it this week, and its page. A road with no
+ * green card at its end is named for itself: "Your TPS", with its country's re-registration window or end when there's
+ * one to act on (convex/lib/tps.ts), and "Your DACA", with the renewal window USCIS recommends while it's near or open
+ * (convex/lib/daca.ts). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
 import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
-import { caseRoadView, greenCardKindName, nowStepLabel, roadNameOf, type RoadCase } from "./road/caseRoadView";
+import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, type RoadCase } from "./road/caseRoadView";
 import { daysBetween, formatWeekdayDay } from "./time";
+import { dacaWeekLines } from "./daca";
 import { tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
@@ -53,13 +55,14 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
-  // A TPS road is named for itself; the green card roads by their kind only when there's more than one of them.
-  const tps = (c: DigestRoadCase) => c.caseBasis === "tps";
-  const greenCards = own.filter((c) => !tps(c)).length;
+  // A TPS or DACA road is named for itself; the green card roads by their kind only when there's more than one of them.
+  const short = (c: DigestRoadCase) => ownRoadShortName(c.caseBasis);
+  const greenCards = own.filter((c) => !short(c)).length;
   const titled = [
-    ...own.map((c) => ({ c, title: tps(c) ? "Your TPS" : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),
-    ...familyRoads(live).map((c) => ({ c, title: `${c.householdRole === "spouse" ? "Your spouse's" : "Your child's"} ${tps(c) ? "TPS" : "green card"}` })),
+    ...own.map((c) => ({ c, title: short(c) ? `Your ${short(c)}` : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),
+    ...familyRoads(live).map((c) => ({ c, title: `${c.householdRole === "spouse" ? "Your spouse's" : "Your child's"} ${short(c) ?? "green card"}` })),
   ];
+  const day = (d: string) => formatWeekdayDay(d) ?? d;
   const uses = new Map<string, number>();
   for (const { title } of titled) uses.set(title, (uses.get(title) || 0) + 1);
   return titled.map(({ c, title }) => {
@@ -69,7 +72,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const number = (c as { caseNumber?: unknown }).caseNumber;
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
     const notes = [
-      ...(tps(c) ? tpsWeekLines(c, today, (d) => formatWeekdayDay(d) ?? d) : []),
+      ...(c.caseBasis === "tps" ? tpsWeekLines(c, today, day) : c.caseBasis === "daca" ? dacaWeekLines(c, today, day) : []),
       ...(ask ? [ask] : []),
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),
     ];

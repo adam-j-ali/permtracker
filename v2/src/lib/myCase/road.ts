@@ -5,8 +5,8 @@
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
-import { caseRoadView, tpsStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { TPS_ROAD, type TpsStepId } from "@convex/lib/road/steps";
+import { caseRoadView, ownRoadStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { DACA_ROAD, TPS_ROAD, type DacaStepId, type TpsStepId } from "@convex/lib/road/steps";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
 /** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
@@ -16,7 +16,7 @@ export type RoadState = "done" | "now" | "ahead" | "stopped";
 const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
 
 export interface MyRoadStep {
-  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId;
+  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -60,6 +60,11 @@ export const END: Record<MyRoadStep["key"], string> = {
   tpsWorkPermit: "eadApprovalDate",
   tpsDecision: "i821ApprovalDate",
   tpsReregistration: "tpsReregistrationDate",
+  dacaFiled: "i821dFilingDate",
+  dacaBiometrics: "i821dBiometricsDate",
+  dacaWorkPermit: "eadApprovalDate",
+  dacaDecision: "i821dApprovalDate",
+  dacaRenewal: "dacaRenewalFilingDate",
 };
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
@@ -94,10 +99,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
   // A denial is never asked for: its day shows on its step only once the case holds it.
   const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
-  const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | null | undefined) ?? null;
+  const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | "daca" | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (road === "tps") return tpsCaseRoad(c, one, val, skip);
+  if (road === "tps" || road === "daca") return ownCaseRoad(c, OWN_CASE_ROADS[road], one, val, skip);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -269,62 +274,118 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   return { about, steps: placed, ask, filled: known.filter((f) => f.value).length, total: known.length };
 }
 
-/** Each TPS step's numbers and dates on the case page, in TPS_ROAD's order (its names). */
-const TPS_FIELDS: Record<TpsStepId, { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][] }> = {
-  tpsFiled: { numbers: [["i821ReceiptNumber", "number", "I-821 receipt number"]], dates: [["i821FilingDate", "Filed"]] },
-  tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
-  tpsWorkPermit: {
-    numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-    dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+type StepFields = { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][] };
+
+/** A question the page may ask, and whether the person has reached it. */
+type OwnRoadAsk = MyRoadAsk & { reached: boolean };
+
+/**
+ * A road with no green card at its end, as its own page shows it: what it's about after its kind, each step's numbers
+ * and dates in the road's order, the decision's denial field (a denial reads as decided here, its date saying which),
+ * and the questions it asks in order, each once the person has reached it.
+ */
+interface OwnCaseRoad {
+  road: readonly { id: MyRoadStep["key"]; name: string }[];
+  about: [string, MyCaseFieldKind, string][];
+  fields: Partial<Record<MyRoadStep["key"], StepFields>>;
+  denied: { step: MyRoadStep["key"]; field: string };
+  asks: (now: MyRoadStep | null, steps: readonly MyRoadStep[]) => OwnRoadAsk[];
+}
+
+const filedOrBiometrics = (now: MyRoadStep | null, filed: string, biometrics: string) => now?.key === filed || now?.key === biometrics;
+
+const OWN_CASE_ROADS: Record<"tps" | "daca", OwnCaseRoad> = {
+  tps: {
+    road: TPS_ROAD,
+    about: [["tpsCountry", "choice", "TPS for"]],
+    fields: {
+      tpsFiled: { numbers: [["i821ReceiptNumber", "number", "I-821 receipt number"]], dates: [["i821FilingDate", "Filed"]] },
+      tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
+      tpsWorkPermit: {
+        numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+      },
+      tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
+      tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
+    },
+    denied: { step: "tpsDecision", field: "i821DenialDate" },
+    // The country first (it sets the re-registration window), then the I-821's receipt and day, then the biometrics.
+    asks: (now) => {
+      const early = filedOrBiometrics(now, "tpsFiled", "tpsBiometrics");
+      return [
+        { field: "tpsCountry", kind: "choice", question: "Which country is your TPS for?", help: "It sets your re-registration window, from the Federal Register.", step: null, reached: true },
+        { field: "i821ReceiptNumber", kind: "number", question: "What's your I-821 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-821", reached: early },
+        { field: "i821FilingDate", kind: "date", question: "When was your I-821 filed?", help: "The day on your receipt notice. It dates every estimate after it.", step: "I-821", reached: early },
+        { field: "i821BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "tpsBiometrics" },
+      ];
+    },
   },
-  tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
-  tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
+  daca: {
+    road: DACA_ROAD,
+    about: [["dacaRequestType", "choice", "Request"]],
+    fields: {
+      dacaFiled: { numbers: [["i821dReceiptNumber", "number", "I-821D receipt number"]], dates: [["i821dFilingDate", "Filed"]] },
+      dacaBiometrics: { numbers: [], dates: [["i821dBiometricsDate", "Appointment"]] },
+      dacaWorkPermit: {
+        numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+      },
+      dacaDecision: { numbers: [], dates: [["i821dApprovalDate", "Approved"], ["i821dDenialDate", "Denied"]] },
+      // The end date comes on the approval notice; the window USCIS recommends is counted back from it.
+      dacaRenewal: { numbers: [], dates: [["dacaExpirationDate", "DACA ends"], ["dacaRenewalFilingDate", "Renewal filed"]] },
+    },
+    denied: { step: "dacaDecision", field: "i821dDenialDate" },
+    // The I-821D's receipt and day, its kind (it sets USCIS's posted time) while it waits, the biometrics; once it's
+    // approved, the day the DACA ends (it sets the renewal window).
+    asks: (now, steps) => {
+      const early = filedOrBiometrics(now, "dacaFiled", "dacaBiometrics");
+      const decision = steps.find((s) => s.key === "dacaDecision");
+      const waiting = decision?.state !== "done";
+      const approved = !!decision?.dates.find((d) => d.field === "i821dApprovalDate")?.value;
+      return [
+        { field: "i821dReceiptNumber", kind: "number", question: "What's your I-821D receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-821D", reached: early },
+        { field: "i821dFilingDate", kind: "date", question: "When was your I-821D filed?", help: "The day on your receipt notice. It dates every estimate after it.", step: "I-821D", reached: early },
+        { field: "dacaRequestType", kind: "choice", question: "Is this your first DACA request, or a renewal?", help: "Part 1 of your I-821D says which. USCIS posts a time for renewals only.", step: null, reached: waiting },
+        { field: "i821dBiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "dacaBiometrics" },
+        { field: "dacaExpirationDate", kind: "date", question: "When does your DACA end?", help: "The end date on your I-797 approval notice. USCIS recommends filing your renewal 120 to 150 days before it.", step: "Renewal", reached: approved && !waiting },
+      ];
+    },
+  },
 };
 
 /**
- * A TPS case on its own page: the country (it sets the re-registration window), then the road's five steps, each in
- * the state the one rule gives it (tpsStepStates; a denial reads as decided here, its date saying which). What's asked
- * is only what can be known today: the country, the I-821's receipt and filing day, the biometrics appointment.
+ * A TPS or DACA case on its own page (OwnCaseRoad): its kind and what it's about, then the road's five steps, each in
+ * the state the one rule gives it (ownRoadStepStates). What's asked is only what can be known today: the first question
+ * the person has reached that's unanswered and not skipped.
  */
-function tpsCaseRoad(
+function ownCaseRoad(
   c: CaseLike,
+  spec: OwnCaseRoad,
   one: (field: string, kind: MyCaseFieldKind, name?: string) => MyCaseField,
   val: (f: string) => string | null,
   skip: ReadonlySet<string>,
 ): MyRoad {
-  const states = tpsStepStates(c as RoadCase);
-  const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), one("tpsCountry", "choice", "TPS for")];
-  const steps: MyRoadStep[] = TPS_ROAD.map(({ id, name }) => {
-    const state = states[id];
+  const states = ownRoadStepStates(c as RoadCase) ?? {};
+  const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), ...spec.about.map(([field, kind, name]) => one(field, kind, name))];
+  const steps: MyRoadStep[] = spec.road.map(({ id, name }) => {
+    const state = states[id as keyof typeof states] ?? "ahead";
+    const f = spec.fields[id] ?? { numbers: [], dates: [] };
     return {
       key: id,
       title: name,
       state: state === "stopped" ? "done" : state,
-      numbers: TPS_FIELDS[id].numbers.map(([field, kind, label]) => one(field, kind, label)),
-      dates: TPS_FIELDS[id].dates.map(([field, label]) => one(field, "date", label)),
+      numbers: f.numbers.map(([field, kind, label]) => one(field, kind, label)),
+      dates: f.dates.map(([field, label]) => one(field, "date", label)),
     };
   });
   const now = steps.find((s) => s.state === "now") ?? null;
-  let ask: MyRoadAsk | null = null;
-  if (!val("tpsCountry") && !skip.has("tpsCountry")) {
-    ask = { field: "tpsCountry", kind: "choice", question: "Which country is your TPS for?", help: "It sets your re-registration window, from the Federal Register.", step: null };
-  } else if (now?.key === "tpsFiled" || now?.key === "tpsBiometrics") {
-    const filed = steps[0]!;
-    const receipt = filed.numbers[0]!;
-    const day = filed.dates[0]!;
-    if (!receipt.value && !skip.has(receipt.field)) {
-      ask = { field: receipt.field, kind: "number", question: "What's your I-821 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: filed.title };
-    } else if (!day.value && !skip.has(day.field)) {
-      ask = { field: day.field, kind: "date", question: "When was your I-821 filed?", help: "The day on your receipt notice. It dates every estimate after it.", step: filed.title };
-    } else if (now.key === "tpsBiometrics" && !skip.has("i821BiometricsDate")) {
-      ask = { field: "i821BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: now.title };
-    }
-  }
-  // Counted: the country, each finished step's closing day, and the step they're on, its number and filing day.
+  const next = spec.asks(now, steps).find((a) => a.reached && !val(a.field) && !skip.has(a.field)) ?? null;
+  const ask: MyRoadAsk | null = next ? { field: next.field, kind: next.kind, question: next.question, help: next.help, step: next.step } : null;
+  // Counted: what it's about, each finished step's closing day, and the step they're on, its number and first date.
   const known = [
-    about[1]!,
+    ...about.slice(1),
     ...steps.flatMap((s) => {
-      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key] || (s.key === "tpsDecision" && d.field === "i821DenialDate" && d.value));
+      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key] || (s.key === spec.denied.step && d.field === spec.denied.field && d.value));
       if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];
       return [];
     }),

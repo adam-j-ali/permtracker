@@ -1,7 +1,7 @@
 import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { isCountryCode } from '../greenCard';
+import { DACA_REQUEST_TYPES, isCountryCode } from '../greenCard';
 import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
 
@@ -48,6 +48,13 @@ export interface GreenCardValidationInput {
   i821_denial_date?: string | null;
   tps_reregistration_date?: string | null;
   tps_country?: string | null;
+  i821d_filing_date?: string | null;
+  i821d_biometrics_date?: string | null;
+  i821d_approval_date?: string | null;
+  i821d_denial_date?: string | null;
+  daca_expiration_date?: string | null;
+  daca_renewal_filing_date?: string | null;
+  daca_request_type?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -107,6 +114,12 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * A TPS case's steps, in TPS_ROAD's order (convex/lib/road/steps.ts):
  * - V-TPS-02: The biometrics appointment can't be before the I-821 was filed
  * - V-TPS-03: TPS can't be approved or denied before the I-821 was filed
+ *
+ * A DACA case's steps, in DACA_ROAD's order (convex/lib/road/steps.ts):
+ * - V-DACA-02: The biometrics appointment can't be before the I-821D was filed
+ * - V-DACA-03: DACA can't be approved or denied before the I-821D was filed
+ * - V-DACA-04: The deferred action can't end before the day it was approved
+ * - V-DACA-05: The I-821D is a first request or a renewal, as its Part 1 asks
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -188,6 +201,16 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-TPS-02', 'i821_biometrics_date', input.i821_biometrics_date, input.i821_filing_date, 'The biometrics appointment cannot be before the I-821 was filed');
   notBefore('V-TPS-03', 'i821_approval_date', input.i821_approval_date, input.i821_filing_date, 'TPS cannot be approved before the I-821 was filed');
   notBefore('V-TPS-03', 'i821_denial_date', input.i821_denial_date, input.i821_filing_date, 'TPS cannot be denied before the I-821 was filed');
+  // A DACA case's I-821D (convex/lib/road/steps.ts DACA_ROAD), the same way; and the end its approval notice prints
+  // comes after that approval. The renewal's day isn't ordered: a renewal is filed before the end, and may be saved
+  // before the approval of the period it renews is.
+  notBefore('V-DACA-02', 'i821d_biometrics_date', input.i821d_biometrics_date, input.i821d_filing_date, 'The biometrics appointment cannot be before the I-821D was filed');
+  notBefore('V-DACA-03', 'i821d_approval_date', input.i821d_approval_date, input.i821d_filing_date, 'DACA cannot be approved before the I-821D was filed');
+  notBefore('V-DACA-03', 'i821d_denial_date', input.i821d_denial_date, input.i821d_filing_date, 'DACA cannot be denied before the I-821D was filed');
+  notBefore('V-DACA-04', 'daca_expiration_date', input.daca_expiration_date, input.i821d_approval_date, 'DACA cannot end before the day it was approved');
+  if (input.daca_request_type && !(DACA_REQUEST_TYPES as readonly string[]).includes(input.daca_request_type)) {
+    errors.push(error('V-DACA-05', 'daca_request_type', 'The I-821D is either a first request or a renewal.'));
+  }
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)
   if (input.case_basis === 'family') {

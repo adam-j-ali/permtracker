@@ -16,22 +16,26 @@ import { accountEmail, startReceiptAlert } from "./caseReceipts";
 import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
-import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
+import { FORM_WORDS, OWN_ROAD_WORK_PERMIT, classifyRoadNumber, ownRoadOfForm } from "./lib/roadNumbers";
 import { ownRoadCandidates, pickOwnRoad } from "./lib/ownRoad";
-import { CASE_BASES, type CaseBasis } from "./lib/perm/greenCard";
+import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard";
 import { firstStageOf } from "./lib/perm/statusCalculation";
-import { TPS_CLOSED_MESSAGE, tpsRoadOpen } from "./lib/tps";
+import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
+import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
 
 const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 
-/** Whether a TPS road can be kept: TPS_ROAD, off until its Privacy Policy line is live (convex/lib/tps.ts). */
-const tpsOpen = () => tpsRoadOpen(process.env.TPS_ROAD);
+/** Why a road of this kind can't be kept yet (its switch is off, convex/lib/roadSwitches.ts), or null. */
+const closedFor = (basis: unknown) => closedRoadMessage(basis, switchedRoadsOpen());
 
-/** For the pages: whether to offer Temporary Protected Status among the kinds of case. */
-export const tpsRoadIsOpen = query({
+/**
+ * For the pages: which roads behind a switch to offer among the kinds of case (Temporary Protected Status, DACA), each
+ * false until its switch is on.
+ */
+export const openRoads = query({
   args: {},
-  returns: v.boolean(),
-  handler: async () => tpsOpen(),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean() }),
+  handler: async () => switchedRoadsOpen(),
 });
 
 /**
@@ -88,7 +92,8 @@ export const start = mutation({
   returns: v.object({ caseId: v.id("cases") }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
-    if (args.basis === "tps" && !tpsOpen()) throw new ConvexError(TPS_CLOSED_MESSAGE);
+    const closed = closedFor(args.basis);
+    if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     const road = await ensureRoad(ctx, userId, "myRoad.start", args.basis);
     return { caseId: road._id };
@@ -98,7 +103,8 @@ export const start = mutation({
 /** The facts that put a road under way: any of them saved and its kind can no longer change. */
 const UNDER_WAY = [
   "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
-  "pwdFilingDate", "eta9089FilingDate", "i130FilingDate", "i140FilingDate", "i485FilingDate", "i589FilingDate", "i821FilingDate", "nvcReceivedDate",
+  "i821dReceiptNumber", "pwdFilingDate", "eta9089FilingDate", "i130FilingDate", "i140FilingDate", "i485FilingDate", "i589FilingDate",
+  "i821FilingDate", "i821dFilingDate", "nvcReceivedDate",
 ] as const;
 
 /**
@@ -111,7 +117,8 @@ export const setBasis = mutation({
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
-    if (args.basis === "tps" && !tpsOpen()) return { ok: false, message: TPS_CLOSED_MESSAGE };
+    const closed = closedFor(args.basis);
+    if (closed) return { ok: false, message: closed };
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     let road: Doc<"cases">;
     if (args.caseId) {
@@ -153,17 +160,9 @@ const result = v.object({
 /** A green card case of the person's own, named for picking: its kind and the number that names it. */
 function caseChoiceLabel(c: Doc<"cases">): string {
   const kind = roadKindOf(c);
-  const name =
-    kind === "family"
-      ? "Green card through family"
-      : kind === "asylum"
-        ? "Green card after asylum"
-        : kind === "tps"
-          ? "Temporary Protected Status"
-          : kind === "employment"
-            ? "Green card through a job"
-            : "Your green card case";
-  const number = c.i140ReceiptNumber ?? c.i130ReceiptNumber ?? c.caseNumber ?? c.i589ReceiptNumber ?? c.i821ReceiptNumber ?? c.i485ReceiptNumber;
+  const name = kind === null ? "Your green card case" : greenCardKindName(kind);
+  const number =
+    c.i140ReceiptNumber ?? c.i130ReceiptNumber ?? c.caseNumber ?? c.i589ReceiptNumber ?? c.i821ReceiptNumber ?? c.i821dReceiptNumber ?? c.i485ReceiptNumber;
   return number ? `${name} (${number})` : name;
 }
 
@@ -178,7 +177,8 @@ export const add = mutation({
     const placed = classifyRoadNumber(args.number, args.form ?? null);
     if (placed.kind === "other") return { ok: false, message: placed.message };
     if (placed.kind === "needsForm") return { ok: false, needs: "form", message: "Which form is this receipt for?" };
-    if (placed.kind === "receipt" && placed.form === "I-821" && !tpsOpen()) return { ok: false, message: TPS_CLOSED_MESSAGE };
+    const closed = placed.kind === "receipt" ? closedFor(ownRoadOfForm(placed.form)) : null;
+    if (closed) return { ok: false, message: closed };
 
     // An LCA number or an I-129 receipt: the person's own H-1B, beside the road, never on it.
     if (placed.kind === "lca" || placed.kind === "visaReceipt") {
@@ -207,8 +207,10 @@ export const add = mutation({
     // The road the number belongs to (numberKindOf): an empty or undecided road takes its kind; a road under way of
     // another kind never takes it, and it becomes a green card case of its own (an I-140 beside a family I-130).
     const want = numberKindOf(placed);
-    // A TPS road holds its I-821 and its work permit; an I-485 or a travel document belongs to a green card road.
-    const tpsHolds = placed.kind === "receipt" && (placed.form === "I-821" || placed.form === "I-765");
+    // A TPS or DACA road holds its own form and its work permit; an I-485 or a travel document belongs to a green card road.
+    const ownRoadHolds = (k: CaseBasis | null) =>
+      k !== null && placed.kind === "receipt" && (ownRoadOfForm(placed.form) === k || (placed.form === "I-765" && OWN_ROAD_WORK_PERMIT.has(k)));
+    const greenCardOnly = (k: CaseBasis | null) => hasNoGreenCard({ caseBasis: k }) && !ownRoadHolds(k);
     // A number one of the person's own cases already holds is never saved again: a repeat returns that case.
     const own = (await ctx.db
       .query("cases")
@@ -222,7 +224,7 @@ export const add = mutation({
     // A step every road has, while the person has more than one green card case of their own: they say which.
     let chosen: Doc<"cases"> | null = null;
     if (want === null) {
-      const roads = own.filter((c) => c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card" && (tpsHolds || roadKindOf(c) !== "tps"));
+      const roads = own.filter((c) => c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card" && !greenCardOnly(roadKindOf(c)));
       if (roads.length > 1) {
         chosen = args.caseId ? roads.find((c) => c._id === args.caseId) ?? null : null;
         if (!chosen) {
@@ -235,12 +237,12 @@ export const add = mutation({
         }
       }
     }
-    const found = chosen ?? await ensureRoad(ctx, userId, "myRoad.add", want === "family" || want === "tps" ? want : undefined);
+    const found = chosen ?? await ensureRoad(ctx, userId, "myRoad.add", want === "family" || hasNoGreenCard({ caseBasis: want }) ? want ?? undefined : undefined);
     const empty = !UNDER_WAY.some((f) => typeof found[f] === "string" && (found[f] as string).length > 0);
     const has = roadKindOf(found);
-    // On a TPS road, a green card step's number (an I-485, a travel document) makes a green card case of its own, as a
-    // number of another kind does; an empty TPS road takes it, as any empty road takes a number's kind.
-    const kind: CaseBasis | null = want === null && has === "tps" && !tpsHolds ? "employment" : want;
+    // On a TPS or DACA road, a green card step's number (an I-485, a travel document) makes a green card case of its
+    // own, as a number of another kind does; an empty road takes it, as any empty road takes a number's kind.
+    const kind: CaseBasis | null = want === null && greenCardOnly(has) ? "employment" : want;
     let road = found;
     let separate: CaseBasis | null = null;
     if (kind && has !== kind) {
@@ -261,7 +263,8 @@ export const add = mutation({
           road = beside;
         } else {
           // A job-based one stays undecided (no kind, no category), so it starts at the petition, never the wage
-          // request, until its category or DOL's side says PERM (caseRoadShown); a family, asylum or TPS one takes its kind.
+          // request, until its category or DOL's side says PERM (caseRoadShown); a family, asylum, TPS or DACA one takes
+          // its kind.
           const fields = kind === "employment" ? {} : { caseBasis: kind };
           const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", {});
           await ctx.db.patch(id, { ownCase: true });
@@ -287,9 +290,11 @@ export const add = mutation({
     await ctx.db.patch(road._id, { [placed.field]: placed.value, ...(category ? { ebCategory: category } : {}), updatedAt: Date.now() });
     // A later step's number puts the person on that step, whatever is empty before it.
     await restage(ctx, road._id);
-    const roadWords = separate === "family" ? "a family case" : separate === "asylum" ? "an asylum case" : separate === "tps" ? "a TPS case" : "a job-based case";
+    const shortOf = (k: CaseBasis | null) => ownRoadShortName(k);
+    const roadWords =
+      separate === "family" ? "a family case" : separate === "asylum" ? "an asylum case" : shortOf(separate) ? `a ${shortOf(separate)} case` : "a job-based case";
     const where = separate
-      ? `Your road is ${roadWords}, so this ${label} is ${kind === "tps" ? "a TPS case" : "a green card case"} of its own, in Your cases.`
+      ? `Your road is ${roadWords}, so this ${label} is ${shortOf(kind) ? `a ${shortOf(kind)} case` : "a green card case"} of its own, in Your cases.`
       : null;
 
     // Its step's alert, the way watching it anywhere else starts one.
@@ -328,7 +333,8 @@ function numberKindOf(placed: ReturnType<typeof classifyRoadNumber>): CaseBasis 
   if (placed.kind === "perm" || placed.kind === "pwd") return "employment";
   if (placed.kind !== "receipt") return null;
   if (placed.form === "I-130") return "family";
-  if (placed.form === "I-821") return "tps";
+  const own = ownRoadOfForm(placed.form);
+  if (own) return own;
   if (placed.form === "I-140" || placed.form === "I-360" || placed.form === "I-526") return "employment";
   return null;
 }
@@ -340,6 +346,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   const job = ["caseNumber", "pwdCaseNumber", "i140ReceiptNumber", "pwdFilingDate", "pwdDeterminationDate", "eta9089FilingDate", "eta9089CertificationDate", "i140FilingDate", "i140ApprovalDate"];
   if (c.ebCategory || job.some(held)) return "employment";
   if (held("i821ReceiptNumber") || held("i821FilingDate")) return "tps";
+  if (held("i821dReceiptNumber") || held("i821dFilingDate")) return "daca";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
 }
 
@@ -371,7 +378,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -379,6 +386,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   family: { caseBasis: "family" },
   asylum: { caseBasis: "asylum" },
   tps: { caseBasis: "tps" },
+  daca: { caseBasis: "daca" },
 };
 
 /**
@@ -391,7 +399,8 @@ export const setGoal = mutation({
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
-    if (args.goal === "tps" && !tpsOpen()) return { ok: false, message: TPS_CLOSED_MESSAGE };
+    const closed = args.goal === "h1b" ? null : closedFor(GOAL_ROAD[args.goal].caseBasis);
+    if (closed) return { ok: false, message: closed };
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     if (args.goal === "h1b") {
       // An empty green card road goes: the person's H-1B is its own case, made when its first number is added.

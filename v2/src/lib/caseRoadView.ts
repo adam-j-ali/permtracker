@@ -3,8 +3,8 @@
  * types) lives in convex/lib/road/caseRoadView.ts, so the server reads the same road the pages draw; it's re-exported
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
-import { tpsStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { bestWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
+import { ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { bestWindow, estimatePending, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 
 export * from "@convex/lib/road/caseRoadView";
 
@@ -18,10 +18,12 @@ export function roadStepLines(
   c: EstimateCaseDates,
   day: (iso: string) => string,
 ): Partial<Record<CaseRoadStepId, string>> {
-  if (isTps(c)) {
-    // A TPS road's pending work permit and I-821, each by USCIS's posted time for the case's country.
+  const own = ownEstimatesOf(c);
+  if (own) {
+    // A TPS or DACA road's pending work permit and its own form, each by USCIS's posted time (for a TPS road, the
+    // case's country's; for DACA, its request's kind).
     const out: Partial<Record<CaseRoadStepId, string>> = {};
-    for (const { step, estimate, words } of TPS_ESTIMATES) {
+    for (const { step, estimate, words } of own) {
       const w = figures ? bestWindow(estimate, figures, c) : null;
       if (w) out[step] = `USCIS's posted time puts ${words} between ${day(w.from)} and ${day(w.to)}.`;
     }
@@ -43,22 +45,35 @@ function windowLine(w: BestWindow, day: (iso: string) => string): string {
   return `Likely decided between ${day(w.from)} and ${day(w.to)}, from ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
 }
 
-/** A TPS road's two steps an estimate dates, in the road's order, and what each window is in a sentence. */
-const TPS_ESTIMATES: readonly { step: CaseRoadStepId; estimate: EstimateStep; words: string }[] = [
-  { step: "tpsWorkPermit", estimate: "tpsEad", words: "the work permit" },
-  { step: "tpsDecision", estimate: "i821", words: "the decision" },
-];
-
-const isTps = (c: EstimateCaseDates) => (c as { caseBasis?: unknown }).caseBasis === "tps";
+type OwnRoadEstimate = { step: CaseRoadStepId; estimate: EstimateStep; words: string };
 
 /**
- * Whether a TPS road has a step an estimate dates under way (its work permit or its I-821, filed and not decided), so
- * the posted times are fetched only then.
+ * The steps of a road with no green card at its end that an estimate dates, in the road's order, and what each window
+ * is in a sentence: TPS's and DACA's work permit and decision.
  */
-export function tpsStepPending(c: Record<string, unknown>): boolean {
-  if (c.caseBasis !== "tps") return false;
-  const states = tpsStepStates(c as RoadCase);
-  return states.tpsWorkPermit === "now" || states.tpsDecision === "now" || states.tpsBiometrics === "now";
+const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = {
+  tps: [
+    { step: "tpsWorkPermit", estimate: "tpsEad", words: "the work permit" },
+    { step: "tpsDecision", estimate: "i821", words: "the decision" },
+  ],
+  daca: [
+    { step: "dacaWorkPermit", estimate: "dacaEad", words: "the work permit" },
+    { step: "dacaDecision", estimate: "i821d", words: "the decision" },
+  ],
+};
+
+const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
+
+/** Every step an estimate dates on a road with no green card at its end: the case page shows the window under it. */
+export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set(Object.values(OWN_ROAD_ESTIMATES).flatMap((list) => (list ?? []).map((e) => e.step)));
+
+/**
+ * Whether a TPS or DACA road has a step an estimate dates under way (its work permit or its own form, filed and not
+ * decided), so the posted times are fetched only then.
+ */
+export function ownRoadStepPending(c: Record<string, unknown>): boolean {
+  const own = ownEstimatesOf(c);
+  return !!own && own.some((e) => estimatePending(e.estimate, c as EstimateCaseDates));
 }
 
 /**
@@ -71,7 +86,7 @@ export function needsStepFigures(c: Record<string, unknown>): boolean {
   return (
     pending([c.i140FilingDate, c.i140ReceiptDate], [c.i140ApprovalDate, c.i140DenialDate]) ||
     pending([c.i485FilingDate, c.i485ReceiptDate], [c.i485ApprovalDate, c.i485DenialDate]) ||
-    tpsStepPending(c)
+    ownRoadStepPending(c)
   );
 }
 
@@ -101,11 +116,12 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
     return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate", basis: "line" };
   }
   if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate", basis: "line" };
-  if (isTps(c)) {
-    // The first pending step the road dates, in its order: the work permit, then the I-821's decision.
-    const states = tpsStepStates(c as RoadCase);
-    for (const { step, estimate } of TPS_ESTIMATES) {
-      if (states[step as keyof typeof states] !== "now") continue;
+  const own = ownEstimatesOf(c);
+  if (own) {
+    // The first pending step the road dates, in its order: the work permit, then the decision.
+    const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
+    for (const { step, estimate } of own) {
+      if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
       if (w) return { step, from: w.from, to: w.to, source: "posted", basis: w.basis };
     }

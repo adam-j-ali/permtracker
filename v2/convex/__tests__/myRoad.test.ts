@@ -111,7 +111,7 @@ describe("a TPS road, behind TPS_ROAD until its Privacy Policy line is live", ()
     vi.stubEnv("TPS_ROAD", "");
     const t = createTestContext();
     const u = await makeUser(t, "tps-off@example.com");
-    expect(await as(t, u).query(api.myRoad.tpsRoadIsOpen, {})).toBe(false);
+    expect((await as(t, u).query(api.myRoad.openRoads, {})).tps).toBe(false);
     expect(await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-821" })).toMatchObject({ ok: false });
     expect(await as(t, u).mutation(api.myRoad.setGoal, { goal: "tps" })).toMatchObject({ ok: false });
     expect(await roadOf(t, u)).toHaveLength(0);
@@ -135,6 +135,37 @@ describe("a TPS road, behind TPS_ROAD until its Privacy Policy line is live", ()
     expect(tps.eadReceiptNumber).toBe("WAC3512345678");
     expect(tps.i485ReceiptNumber).toBeUndefined();
     expect(cases.find((c) => c.caseBasis !== "tps")).toMatchObject({ ownCase: true, i485ReceiptNumber: "SRC3512312345" });
+    await finishScheduledFunctions(t);
+  });
+});
+
+describe("a DACA road, behind DACA_ROAD until its Privacy Policy line is live", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps nothing of a DACA case while the switch is off", async () => {
+    vi.stubEnv("DACA_ROAD", "");
+    const t = createTestContext();
+    const u = await makeUser(t, "daca-off@example.com");
+    expect((await as(t, u).query(api.myRoad.openRoads, {})).daca).toBe(false);
+    expect(await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-821D" })).toMatchObject({ ok: false });
+    expect(await as(t, u).mutation(api.myRoad.setGoal, { goal: "daca" })).toMatchObject({ ok: false });
+    await expect(as(t, u).mutation(api.myRoad.start, { basis: "daca" })).rejects.toThrow();
+    expect(await roadOf(t, u)).toHaveLength(0);
+    await finishScheduledFunctions(t);
+  });
+
+  it("puts an I-821D receipt and its work permit on a DACA road, and an I-485 on a case of its own", async () => {
+    vi.stubEnv("DACA_ROAD", "on");
+    const t = createTestContext();
+    const u = await makeUser(t, "daca-on@example.com");
+    expect((await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-821D" })).ok).toBe(true);
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000001", form: "I-765" });
+    await as(t, u).mutation(api.myRoad.add, { number: "SRC3512312345", form: "I-485" });
+    const cases = await roadOf(t, u);
+    const daca = cases.find((c) => c.caseBasis === "daca")!;
+    expect(daca).toMatchObject({ i821dReceiptNumber: "IOE0000000000", eadReceiptNumber: "IOE0000000001", ownRoad: true });
+    expect(daca.i485ReceiptNumber).toBeUndefined();
+    expect(cases.find((c) => c.caseBasis !== "daca")).toMatchObject({ ownCase: true, i485ReceiptNumber: "SRC3512312345" });
     await finishScheduledFunctions(t);
   });
 });

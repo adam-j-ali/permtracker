@@ -19,7 +19,7 @@ vi.mock("@/components/onboarding/OnboardingProvider", () => ({
 const add = vi.hoisted(() => vi.fn());
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
-  // Whether TPS is offered (myRoad.tpsRoadIsOpen): not yet answered, so it isn't.
+  // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
   useQuery: () => undefined,
  useMutation: () => add }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));

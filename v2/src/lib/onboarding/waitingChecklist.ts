@@ -6,6 +6,7 @@
  * links where the app does it today: the road's own page, the box on the home, or Settings.
  */
 import { pickOwnRoad, type OwnRoadCandidate } from "@convex/lib/ownRoad";
+import { OWN_ROAD_FORM } from "@convex/lib/roadNumbers";
 import { myCaseRoad, stepStarted, type MyRoadStep } from "@/lib/myCase/road";
 import { caseRoadOf, isCaseBasis, isEbCategory } from "@/lib/perm";
 
@@ -69,18 +70,20 @@ export function waitingChecklist({ cases, receipts, alerts }: WaitingChecklistIn
   });
   const mine = myCaseRoad(road);
   const step = (key: MyRoadStep["key"]) => mine.steps.find((s) => s.key === key);
-  if (kind === "tps") {
-    // A TPS road (convex/lib/tps.ts): its I-821, which the box and the receipt alerts take, then the alert itself.
-    const filed = step("tpsFiled")!;
+  if (kind === "tps" || kind === "daca") {
+    // A TPS or DACA road (convex/lib/tps.ts, convex/lib/daca.ts): its own form, which the box and the receipt alerts
+    // take, then the alert itself.
+    const filed = mine.steps[0]!;
+    const form = OWN_ROAD_FORM[kind];
     return [
       {
         id: "add_petition",
-        label: "Add your I-821",
+        label: `Add your ${form}`,
         description: "Its receipt if you have one, or the day it was filed",
         href,
         done: stepStarted(filed) || filed.state === "done" || receipts > 0,
       },
-      alertsStep("An email when USCIS moves your I-821", alerts > 0),
+      alertsStep(`An email when USCIS moves your ${form}`, alerts > 0),
     ];
   }
   // The step a USCIS form is filed for: the I-589 on an asylum road, the petition on every other (the I-140, I-360 or

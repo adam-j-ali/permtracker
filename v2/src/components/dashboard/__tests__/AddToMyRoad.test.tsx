@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const add = vi.fn();
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
-  // Whether TPS is offered (myRoad.tpsRoadIsOpen): not yet answered, so it isn't.
+  // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
   useQuery: () => undefined,
  useMutation: () => add }));
 

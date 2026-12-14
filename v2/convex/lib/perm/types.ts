@@ -233,6 +233,13 @@ export interface CaseData {
   i821_denial_date?: string | null;
   tps_reregistration_date?: string | null;
   tps_country?: string | null;
+  i821d_filing_date?: string | null;
+  i821d_biometrics_date?: string | null;
+  i821d_approval_date?: string | null;
+  i821d_denial_date?: string | null;
+  daca_expiration_date?: string | null;
+  daca_renewal_filing_date?: string | null;
+  daca_request_type?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

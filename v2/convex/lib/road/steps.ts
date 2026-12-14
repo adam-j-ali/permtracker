@@ -69,6 +69,22 @@ export const TPS_ROAD = [
 
 export type TpsStepId = (typeof TPS_ROAD)[number]["id"];
 
+/**
+ * DACA (Deferred Action for Childhood Arrivals), a road with no green card at its end, in TPS_ROAD's shape: the I-821D
+ * filed (its receipt and day), the biometrics appointment, the work permit filed with it (Form I-765, its approval and
+ * the day its card ends), USCIS's decision on the I-821D, then the renewal before the deferred action ends
+ * (convex/lib/daca.ts). One list, in order, read by the same two places.
+ */
+export const DACA_ROAD = [
+  { id: "dacaFiled", name: "I-821D" },
+  { id: "dacaBiometrics", name: "Biometrics" },
+  { id: "dacaWorkPermit", name: "Work permit (I-765)" },
+  { id: "dacaDecision", name: "I-821D decision" },
+  { id: "dacaRenewal", name: "Renewal" },
+] as const;
+
+export type DacaStepId = (typeof DACA_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),

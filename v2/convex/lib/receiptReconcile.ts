@@ -10,6 +10,7 @@
  * Pure: the caller reads the case and applies the patch (convex/lib/receiptReconcileStore.ts).
  */
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
+import { ownRoadOfForm } from "./roadNumbers";
 
 const PETITION_FORMS = new Set(["I-140", "I-360", "I-526", "I-526E"]);
 import { watchableReceipt } from "./uscisWatch";
@@ -22,6 +23,7 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   eadReceiptNumber: { filed: "eadFilingDate" },
   apReceiptNumber: { filed: "apFilingDate" },
   i821ReceiptNumber: { filed: "i821FilingDate" },
+  i821dReceiptNumber: { filed: "i821dFilingDate" },
 };
 
 /** What USCIS's record says about one receipt. */
@@ -110,8 +112,9 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
     // The petition's slot holds whichever petition the road rests on: an I-140, an I-360 or an I-526 (I-526E).
     const petitionSlot = field === "i140ReceiptNumber" && !!fact.form && PETITION_FORMS.has(fact.form);
     if (fact.form && fact.form !== form && !prior?.keepForm && !petitionSlot) {
-      // A receipt never crosses between a TPS road's I-821 and a green card road's forms: it's flagged where it is.
-      const crossRoad = (form === "I-821") !== (fact.form === "I-821");
+      // A receipt never crosses between a TPS road's I-821, a DACA road's I-821D and a green card road's forms
+      // (OWN_ROAD_FORM): it's flagged where it is.
+      const crossRoad = ownRoadOfForm(form) !== ownRoadOfForm(fact.form);
       const target = crossRoad ? undefined : CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form);
       const there = target ? valueOf(target.field) : undefined;
       const free = !!target && (typeof there !== "string" || there.trim() === "" || watchableReceipt(there) === receipt);

@@ -5,7 +5,7 @@ import { getFunctionName } from "convex/server";
 const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
-  // Whether TPS is offered (myRoad.tpsRoadIsOpen): not yet answered, so it isn't.
+  // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
   useQuery: () => undefined,
 
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
