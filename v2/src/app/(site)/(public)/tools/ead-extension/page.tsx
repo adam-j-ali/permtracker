@@ -7,6 +7,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { EadExtensionCalculator } from "@/components/tools/EadExtensionCalculator";
 import { FaqList } from "@/components/tools/FaqList";
+import { H4EadCheck } from "@/components/tools/H4EadCheck";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -111,6 +112,9 @@ export default async function EadExtensionPage() {
           </a>
           ).
         </p>{" "}
+        <H4EadCheck
+          times={h4 ? { published: h4.published, rows: h4.rows.map((r) => ({ key: r.key, name: r.name, months: r.months })) } : null}
+        />{" "}
         {h4 ? (
           <>
             <p className="mt-3 text-base leading-relaxed text-soft">

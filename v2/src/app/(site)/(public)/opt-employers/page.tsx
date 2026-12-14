@@ -13,6 +13,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { formatInt } from "@/lib/format";
 import { getSevpLists, type SevpList } from "@/lib/db/sevpEmployers";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { NewTabLink } from "@/components/ui/new-tab-link";
 
 /**
  * ICE's yearly top-200 lists of employers of F-1 students on OPT, STEM OPT
@@ -37,6 +38,13 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 const SOURCE = "https://www.ice.gov/sevis/whats-new";
+/**
+ * E-Verify's own employer search, linked from e-verify.gov's home page (read Dec 14 2026; the page last updated
+ * September 24 2024): it finds "employers who are currently enrolled in E-Verify". 8 CFR 214.2(f)(10)(ii)(C)(5), read
+ * on eCFR the same day: a STEM OPT employer "is enrolled in E-Verify ... and the employer remains a participant in good
+ * standing with E-Verify, as determined by USCIS".
+ */
+const EVERIFY_SEARCH = "https://www.e-verify.gov/e-verify-employer-search";
 
 const LEADERS = 10;
 
@@ -192,6 +200,14 @@ export default async function OptEmployersPage() {
               its two parts and their sum.
             </p>
           </FinePrint>{" "}
+          <p>
+            For STEM OPT, the employer has to be enrolled in E-Verify and stay in good standing (8 CFR
+            214.2(f)(10)(ii)(C)(5)).{" "}
+            <NewTabLink href={EVERIFY_SEARCH} inline>
+              E-Verify&apos;s own employer search
+            </NewTabLink>{" "}
+            shows whether one is.
+          </p>{" "}
           <p>
             Planning the next step?{" "}
             <Link href="/tools/h1b-lottery-odds-calculator" className="link">

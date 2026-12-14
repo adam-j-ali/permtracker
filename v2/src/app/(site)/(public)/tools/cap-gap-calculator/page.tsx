@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { CapGapPart, OptDaysPart, OptJobDaysPart } from "@/components/tools/CapGapCalculator";
+import { CapGapPart, CptPart, OptDaysPart, OptJobDaysPart, StemListPart, StemReportsPart } from "@/components/tools/CapGapCalculator";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -11,8 +11,10 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
- * Two F-1 dates, as calculators: how far the cap-gap carries status and OPT to an H-1B start, and the OPT
- * unemployment days left. Both from 8 CFR 214.2(f), read on eCFR (Oct 28 2026 edition), cited under each answer.
+ * The F-1 clocks, as calculators: how far the cap-gap carries status and OPT to an H-1B start, the OPT unemployment
+ * days left, whether a degree's CIP code is on DHS's STEM list, the STEM OPT reports' due dates, and full-time CPT
+ * against the year that ends OPT. Each from 8 CFR 214.2(f) on eCFR (Oct 28 2026; the STEM and CPT rules Dec 14 2026)
+ * and ICE's own pages, cited under each answer.
  */
 
 const TITLE = "Cap-Gap and OPT Unemployment Calculator";
@@ -50,6 +52,18 @@ const FAQS = [
     a: "SEVIS looks back to the OPT start date on the EAD and counts each day with no employer reported, weekends included. A job counts as employment at 20 hours a week or more, and time abroad counts as unemployment unless it's leave from the job or travel for it (SEVIS Help Hub, Unemployment Counter, and SEVP Policy Guidance 1004-03).",
   },
   {
+    q: "How do I know if my degree qualifies for STEM OPT?",
+    a: "Its CIP code has to be on DHS's STEM Designated Degree Program List when the DSO recommends the extension (8 CFR 214.2(f)(10)(ii)(C)(2)). DHS takes every code in engineering (14), biological and biomedical sciences (26), mathematics and statistics (27) and physical sciences (40), and other fields code by code.",
+  },
+  {
+    q: "When are the STEM OPT reports due?",
+    a: "A validation report at 6, 12, 18 and 24 months, each due to the DSO within 10 business days of its reporting date (8 CFR 214.2(f)(12)(ii)(B)). And two self-evaluations on the I-983: one after the first 12 months and a final one when the training ends, each due within 10 days (8 CFR 214.2(f)(10)(ii)(C)(9)).",
+  },
+  {
+    q: "Does CPT use up OPT?",
+    a: "Only full-time CPT, and only at a year or more: \"Students who have received one year or more of full time curricular practical training are ineligible for post-completion academic training\" (8 CFR 214.2(f)(10)(i)). Part-time CPT, 20 hours a week or less, doesn't count.",
+  },
+  {
     q: "Is this legal advice?",
     a: "No. It's the regulation's arithmetic on the dates you enter. Whether a petition was timely or nonfrivolous, and which days count as employment, are for the school's DSO and the attorney who files.",
   },
@@ -65,8 +79,8 @@ export default function CapGapCalculatorPage() {
         <h1 className={PAGE_TITLE}>Cap-gap and OPT days</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"How far a pending H-1B carries F-1 status and OPT, and the unemployment days OPT has left. Dates " +
-              "and citations."}
+            {"How far a pending H-1B carries F-1 status and OPT, the unemployment days OPT has left, the STEM OPT " +
+              "list and reports, and full-time CPT. Dates and citations."}
           </KeepWhole>
         </p>
       </header>
@@ -84,6 +98,21 @@ export default function CapGapCalculatorPage() {
         <OptJobDaysPart />{" "}
         <h3 className="mb-3 mt-10 font-heading text-lg font-bold">Or from the days you&apos;ve counted</h3>{" "}
         <OptDaysPart />
+      </section>{" "}
+      <section id="stem-opt" aria-labelledby="stemopt-h" className="mt-14">
+        <h2 id="stemopt-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
+          STEM OPT: the degree list and the reports
+        </h2>{" "}
+        <h3 className="mb-3 font-heading text-lg font-bold">Is the degree on DHS&apos;s STEM list?</h3>{" "}
+        <StemListPart />{" "}
+        <h3 className="mb-3 mt-10 font-heading text-lg font-bold">When the reports are due</h3>{" "}
+        <StemReportsPart />
+      </section>{" "}
+      <section id="cpt" aria-labelledby="cpt-h" className="mt-14">
+        <h2 id="cpt-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
+          Full-time CPT and OPT
+        </h2>{" "}
+        <CptPart />
       </section>
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
