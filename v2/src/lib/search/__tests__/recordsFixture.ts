@@ -121,6 +121,60 @@ export function makeRecords(db: DatabaseSync): void {
         '{"EB2": {"india": "15JAN15"}}', 0, '{"F1": {"mexico": "2OCT91"}}', '{}');
   `);
   makeUscisFigures(db);
+  makeConsular(db);
+}
+
+/**
+ * State's consular figures in the shape their loaders write them (scripts/ingest_visa_issuances.py,
+ * ingest_niv_issuances.py, ingest_visa_refusals.py, ingest_iv_scheduling.py, ingest_visa_wait_times.py).
+ */
+function makeConsular(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE visa_issuances (month TEXT NOT NULL, dim TEXT NOT NULL, key TEXT NOT NULL, visa_class TEXT NOT NULL,
+      n INTEGER NOT NULL, category TEXT NOT NULL, group_key TEXT NOT NULL, PRIMARY KEY (month, dim, key, visa_class));
+    INSERT INTO visa_issuances VALUES
+      ('2026-02', 'fsc', 'India', 'E21', 300, 'EB-2', 'india'),
+      ('2026-02', 'fsc', 'India', 'IR1', 900, 'Immediate relatives', 'india'),
+      ('2026-02', 'fsc', 'Mexico', 'IR1', 3000, 'Immediate relatives', 'mexico'),
+      ('2026-02', 'post', 'Mumbai', 'E21', 280, 'EB-2', 'mumbai'),
+      ('2026-01', 'fsc', 'India', 'E21', 250, 'EB-2', 'india'),
+      ('2023-01', 'fsc', 'India', 'E21', 100, 'EB-2', 'india');
+
+    CREATE TABLE niv_issuances (month TEXT NOT NULL, post_key TEXT NOT NULL, visa_class TEXT NOT NULL, post TEXT NOT NULL,
+      n INTEGER NOT NULL, PRIMARY KEY (month, post_key, visa_class));
+    CREATE INDEX niv_issuances_class ON niv_issuances (visa_class, month);
+    INSERT INTO niv_issuances VALUES
+      ('2026-02', 'mumbai', 'H1B', 'Mumbai', 5000),
+      ('2026-02', 'mumbai', 'B1/B2', 'Mumbai', 14000),
+      ('2026-02', 'chennai', 'H1B', 'Chennai', 7000),
+      ('2025-06', 'mumbai', 'H1B', 'Mumbai', 9000),
+      ('2024-01', 'mumbai', 'H1B', 'Mumbai', 8000);
+
+    CREATE TABLE visa_refusals (fy INTEGER NOT NULL, line INTEGER NOT NULL, ground_code TEXT NOT NULL, ground TEXT NOT NULL,
+      iv_found INTEGER, iv_overcome INTEGER, niv_found INTEGER, niv_overcome INTEGER, PRIMARY KEY (fy, line));
+    INSERT INTO visa_refusals VALUES
+      (2024, 1, '212(a)(4)', 'Public Charge', 1008, 846, 74, 30),
+      (2024, 2, '214(b)', 'Failure to establish entitlement to nonimmigrant status', NULL, NULL, 3000000, 20000),
+      (2023, 1, '212(a)(4)', 'Public Charge', 1200, 900, 80, 25);
+
+    CREATE TABLE iv_scheduling (as_of TEXT NOT NULL, post_key TEXT NOT NULL, post TEXT NOT NULL, category TEXT NOT NULL,
+      printed TEXT NOT NULL, month TEXT, PRIMARY KEY (as_of, post_key, category));
+    INSERT INTO iv_scheduling VALUES
+      ('2026-12-08', 'mumbai', 'Mumbai (Bombay)', 'employment', 'Oct-2025', '2025-10'),
+      ('2026-12-08', 'mumbai', 'Mumbai (Bombay)', 'family', 'Feb-2025', '2025-02'),
+      ('2026-12-08', 'abidjan', 'Abidjan', 'employment', 'Dec-2026', '2026-12'),
+      ('2026-12-08', 'abidjan', 'Abidjan', 'immediate', 'N/A', NULL),
+      ('2026-11-03', 'mumbai', 'Mumbai (Bombay)', 'employment', 'Sep-2025', '2025-09');
+
+    CREATE TABLE visa_wait_times (reading TEXT NOT NULL, post_key TEXT NOT NULL, interview TEXT NOT NULL, visa_class TEXT NOT NULL,
+      measure TEXT NOT NULL, post TEXT NOT NULL, country TEXT, column_label TEXT NOT NULL, wait_text TEXT NOT NULL, kind TEXT NOT NULL,
+      amount REAL, unit TEXT, bound TEXT, unit_printed INTEGER, days INTEGER, PRIMARY KEY (reading, post_key, interview, visa_class, measure));
+    INSERT INTO visa_wait_times VALUES
+      ('2026-11-24', 'hyderabad', 'required', 'H,L,O,P,Q', 'next', 'Hyderabad', NULL, 'Interview Required', '6.5 Months', 'value', 6.5, 'month', NULL, 1, 195),
+      ('2026-11-24', 'chennai', 'required', 'H,L,O,P,Q', 'next', 'Chennai (Madras)', NULL, 'Interview Required', '< 0.5 Month', 'value', 0.5, 'month', 'under', 1, 15),
+      ('2026-11-24', 'chennai', 'required', 'B1/B2', 'average', 'Chennai (Madras)', NULL, 'Interview Required', 'NA', 'na', NULL, NULL, NULL, NULL, NULL),
+      ('2026-10-21', 'chennai', 'required', 'H,L,O,P,Q', 'next', 'Chennai (Madras)', NULL, 'Interview Required', '2 Months', 'value', 2, 'month', NULL, 1, 60);
+  `);
 }
 
 /**

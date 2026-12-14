@@ -15,12 +15,12 @@
  */
 
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
-import { monthYear, shortDate } from "@convex/lib/months";
+import { monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { RECORD_SETS } from "./recordSets";
 
 export type FieldKind = "text" | "number" | "date" | "choice" | "page";
-/** How a number reads: a count, whole dollars, days, a rank, months (USCIS's times) or a percent. */
-export type Unit = "count" | "dollars" | "days" | "rank" | "months" | "percent";
+/** How a number reads: a count, whole dollars, dollars and cents (an hourly wage), days, a rank, months or a percent. */
+export type Unit = "count" | "dollars" | "money" | "days" | "rank" | "months" | "percent";
 
 /**
  * A row's page when the row isn't an entity's, drawn on the server from the row's own values
@@ -70,6 +70,18 @@ export interface RecordField {
   ranges?: Readonly<Record<string, readonly [string, string]>>;
   /** A date holding the first day of a month (a bulletin's, a report's): read, shown and picked as months. */
   grain?: "month";
+  /**
+   * A month's date whose column holds the month alone ("2026-02"), with `grain: "month"`: a filter binds months, so
+   * the column's own index reads it, never an expression over every row.
+   */
+  stored?: "month";
+  /**
+   * A text field matched whole, never by a part of a word: its value must match this, and the first group (or the
+   * whole match) is what's looked for, so an index on the column reads it (a job's code).
+   */
+  exact?: RegExp;
+  /** What an empty stored value means ("Every job"), where the table writes one for a total. */
+  blank?: string;
   /**
    * The order an index gives the field, written alone (a name in its slug's order: never empty, so never empty-last
    * or case-folded), so a big table's list reads a page of rows from the index rather than sorting them all.
@@ -131,9 +143,10 @@ export interface RecordSet {
   /**
    * A big table read a few values of one field at a time: at most `max` of `field`'s values, unless a filter in
    * `unless` narrows it by an index; none picked reads `open`, or the newest when there's no `open`. `words` name
-   * the values in a sentence ("letter", "letters"; a year field's are fiscal years).
+   * the values in a sentence ("letter", "letters"; a year field's are fiscal years). A date's `span`: the most months
+   * a picked range reads, its newest kept (a whole history read with a word in it walks every row).
    */
-  bound?: { field: string; max: number; unless: readonly string[]; open?: string; words?: { one: string; many: string } };
+  bound?: { field: string; max: number; unless: readonly string[]; open?: string; words?: { one: string; many: string }; span?: number };
   /** How one page's rows open from its name under the search box (year by year, say). */
   pageView?: { group?: string[]; sort?: RecordSort };
   /**
@@ -248,6 +261,10 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
   if (!v) return null;
   switch (f.kind) {
     case "text": {
+      if (f.exact) {
+        const m = f.exact.exec(v.slice(0, TEXT_MAX));
+        return m ? (m[1] ?? m[0]) : null;
+      }
       const t = v.replace(/\s+/g, " ").slice(0, TEXT_MAX);
       return words(t).length ? t : null;
     }
@@ -294,7 +311,7 @@ function valuesFor(params: URLSearchParams, set: RecordSet, f: RecordField, refu
     const parts = f.kind === "text" ? [raw] : raw.split(",");
     for (const part of parts.map((s) => s.trim()).filter(Boolean)) {
       const v = readRecordValue(f, part);
-      if (v === null) refused.push(`"${part.slice(0, 40)}" isn't ${HINT[f.kind]} for ${f.label.toLowerCase()}, so it was left out`);
+      if (v === null) refused.push(`"${part.slice(0, 40)}" isn't ${f.exact ? "a whole code" : HINT[f.kind]} for ${f.label.toLowerCase()}, so it was left out`);
       else if (!out.includes(v)) out.push(v);
     }
   }
@@ -398,6 +415,8 @@ export function numberWords(f: Pick<RecordField, "unit">, n: number): string {
   switch (f.unit) {
     case "dollars":
       return `$${int(n)}`;
+    case "money":
+      return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     case "rank":
       return `#${int(n)}`;
     case "months":
@@ -417,15 +436,17 @@ export function bandWords(f: RecordField, lower: number | null): string {
   const next = i >= 0 ? bands[i + 1] : undefined;
   if (next === undefined) return `${numberWords(f, lower)} or more`;
   // A figure with fractions (dollars, months, a percent) runs up to the next band's start, never to one under it.
-  if (f.unit === "dollars" || f.unit === "months" || f.unit === "percent") return `${numberWords(f, lower)} to under ${numberWords(f, next)}`;
+  if (f.unit === "dollars" || f.unit === "money" || f.unit === "months" || f.unit === "percent") return `${numberWords(f, lower)} to under ${numberWords(f, next)}`;
   return next - 1 === lower ? numberWords(f, lower) : `${numberWords(f, lower)} to ${numberWords(f, next - 1)}`;
 }
 
 /** A date in words: "Sep 11, 2026", or "September 2026" for a month. */
-const dateWords = (f: RecordField, iso: string): string | null => (f.grain === "month" ? monthYear(iso.slice(0, 7)) : shortDate(iso));
+const dateWords = (f: RecordField, iso: string): string | null =>
+  f.grain === "month" || f.stored === "month" ? monthYear(iso.slice(0, 7)) : shortDate(iso);
 
 /** A row's or a group's value of a field, in words. */
 export function valueWords(f: RecordField, v: unknown, grouped = false): string {
+  if (v === "" && f.blank) return f.blank;
   if (v === null || v === undefined || v === "") {
     if (grouped && f.kind === "number") return bandWords(f, null);
     return f.kind === "text" ? "No name given" : "None recorded";
@@ -444,7 +465,7 @@ export function valueWords(f: RecordField, v: unknown, grouped = false): string 
 export function filterWords(set: RecordSet, f: RecordField, v: string): string {
   switch (f.kind) {
     case "text":
-      return `${f.label} has "${v}"`;
+      return f.exact ? `${f.label}: ${v}` : `${f.label} has "${v}"`;
     case "number": {
       const [lo, hi] = rangeOf(v);
       const a = lo ? numberWords(f, Number(lo)) : null;
@@ -548,14 +569,20 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidde
           });
         return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
       }
+      if (f.exact) {
+        // A code matched whole, so the column's index reads it.
+        args.push(...values);
+        return values.length === 1 ? `${f.sql} = ?` : `${f.sql} IN (${marks(values.length)})`;
+      }
       const parts = values.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(f.sql, ws, args)})`);
       return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
     }
     case "number":
     case "date": {
-      // A number's ends bound as numbers, a date's as ISO days (they compare as text in day order).
+      // A number's ends bound as numbers, a date's as ISO days (they compare as text in day order), a month's as its
+      // month when the column holds the month alone.
       const [lo, hi] = rangeOf(values[0]!);
-      const as = (s: string) => (f.kind === "number" ? Number(s) : s);
+      const as = (s: string) => (f.kind === "number" ? Number(s) : f.stored === "month" ? s.slice(0, 7) : s);
       const parts: string[] = [];
       if (lo) {
         parts.push(`${f.sql} >= ?`);
@@ -587,6 +614,19 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidde
       return values.length === 1 ? `(${f.match})` : `(${values.map(() => `(${f.match})`).join(" OR ")})`;
     }
   }
+}
+
+/**
+ * A date range cut to at most `span` months, its newest kept: an open end reads to `newest` (the newest held). The
+ * range as the address writes it, unchanged when it fits.
+ */
+function withinSpan(v: string, newest: number | string | null, span: number): string {
+  const [lo, hi] = rangeOf(v);
+  const top = hi || (newest === null ? "" : String(newest));
+  if (!top) return v;
+  const first = shiftMonth(top.slice(0, 7), 1 - span);
+  if (lo && lo.slice(0, 7) >= first) return v;
+  return `${first}-01..${hi}`;
 }
 
 /** What a set's statements read from: its table, or its fixed subquery over the table. */
@@ -624,6 +664,14 @@ export function planRecords(
         `${set.label} are read ${one ? `one ${boundWords.one}` : `${bound.max} ${boundWords.many}`} at a time: the first ${one ? "one picked is" : `${bound.max} picked are`} shown`,
       );
       values = values.slice(0, bound.max);
+    }
+    if (bound?.span && bound.field === f.key && f.kind === "date" && values.length) {
+      const within = withinSpan(values[0]!, newest, bound.span);
+      if (within !== values[0]) {
+        const [lo, hi] = rangeOf(within);
+        refused.push(`${set.label} are read ${bound.span} months at a time, so this shows ${valueWords(f, lo)} to ${hi ? valueWords(f, hi) : "the newest"}`);
+        values = [within];
+      }
     }
     const sql = filterSql(f, values, args, hidden);
     if (sql) parts.push(sql);
@@ -809,6 +857,7 @@ export function recordCsv(set: RecordSet, group: readonly string[], origin: stri
       row: (r: RecordRow): (string | number | null)[] => [
         ...cols.map((f) => {
           const v = r.values[f.key];
+          if (v === "" && f.blank) return f.blank;
           return f.kind === "choice" && !f.numeric && v !== null && v !== undefined ? (f.choices?.[String(v)] ?? v) : (v ?? null);
         }),
         r.href ? `${origin}${r.href}` : null,

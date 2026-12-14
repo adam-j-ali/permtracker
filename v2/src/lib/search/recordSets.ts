@@ -12,6 +12,9 @@
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { KIND_WORDS } from "@/lib/capExempt";
+import { ALL_CATEGORIES } from "@/lib/consular/issuanceCategories";
+import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
+import { WAIT_COLUMNS } from "@/lib/visaWaits";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { RFE_VISAS } from "@/lib/uscisRfe";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
@@ -1028,6 +1031,192 @@ const I765_CATEGORIES: RecordSet = {
     "From USCIS's quarterly I-765 data by eligibility category (FY2025 on): work permit applications received, approved and denied in the quarter and pending at its end, by kind of filing. USCIS's total row is left out. A different count from USCIS's pending-days file, so the two don't agree.",
 };
 
+const CONSULAR = "Consulates and visas";
+
+/**
+ * The most months a monthly issuance table reads at once. Dec 14 2026 on the live database: a word in the place across
+ * every month of the immigrant table took 1.33 s, twelve months 0.19 s; the month leads each table's key, so a range
+ * reads only its own months.
+ */
+const SPAN_MONTHS = 24;
+
+/**
+ * State's immigrant visas issued abroad, month by month, by visa class, each counted under the country it's charged to
+ * and again under the consulate that issued it (scripts/ingest_visa_issuances.py writes `visa_issuances`, 365,000
+ * rows). Opens on the newest month, its own key's lead; a range reads up to SPAN_MONTHS.
+ */
+const IV_ISSUED: RecordSet = {
+  key: "iv-issued",
+  label: "Immigrant visas issued",
+  one: "count",
+  many: "counts",
+  shelf: CONSULAR,
+  table: "visa_issuances",
+  fields: [
+    { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
+    {
+      key: "dim",
+      label: "Counted by",
+      kind: "choice",
+      sql: "dim",
+      choices: { fsc: "Country charged to", post: "Consulate" },
+      note: "State counts every visa twice: once under the country it's charged to, once under the consulate that issued it.",
+    },
+    { key: "place", label: "Country or consulate", kind: "text", sql: "key", words: true, group: true },
+    { key: "category", label: "Category", kind: "choice", sql: "category", choices: Object.fromEntries(ALL_CATEGORIES.map((c) => [c, c])) },
+    { key: "visa_class", label: "Visa class", kind: "text", sql: "visa_class", words: true, group: true },
+    count("issued", "Visas issued", { sql: "n", bands: [1, 10, 100, 1000] }),
+  ],
+  title: "place",
+  rowLink: { path: "/visa-issuances" },
+  tie: ["month", "dim", "key", "visa_class"],
+  sort: { key: "issued", dir: "desc" },
+  lead: ["month", "category", "visa_class", "issued"],
+  start: { filters: { dim: ["fsc"] } },
+  bound: { field: "month", max: 1, unless: [], span: SPAN_MONTHS },
+  source:
+    "From the State Department's monthly immigrant visa issuance tables (March 2017 on): every immigrant visa its consulates issued abroad that month, by visa class, under the country it's charged to and again under the consulate that issued it, so pick one way of counting before adding up. A green card granted inside the United States isn't here.",
+};
+
+/**
+ * State's temporary (nonimmigrant) visas issued, month by month, by consulate and visa class
+ * (scripts/ingest_niv_issuances.py writes `niv_issuances`, 427,000 rows). Opens on the newest month.
+ */
+const NIV_ISSUED: RecordSet = {
+  key: "niv-issued",
+  label: "Temporary visas issued",
+  one: "count",
+  many: "counts",
+  shelf: CONSULAR,
+  table: "niv_issuances",
+  fields: [
+    { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
+    { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },
+    // "+" keeps SQLite off the class's own index (visa_class, month) for a count by class: walking it fetched every
+    // row of every month to test the consulate (10.8 s for one consulate's 24 months, Dec 14 2026), where the key's
+    // month range reads only those months.
+    { key: "visa_class", label: "Visa class", kind: "text", sql: "+visa_class", words: true, group: true },
+    count("issued", "Visas issued", { sql: "n", bands: [1, 10, 100, 1000, 10_000] }),
+  ],
+  title: "post",
+  rowLink: { path: "/consular-posts" },
+  tie: ["month", "post_key", "visa_class"],
+  sort: { key: "issued", dir: "desc" },
+  lead: ["month", "visa_class", "issued"],
+  // About 4,000 rows a month: one consulate's 24 months counted by class took 0.95 s, so it reads half as many.
+  bound: { field: "month", max: 1, unless: [], span: SPAN_MONTHS / 2 },
+  source:
+    "From the State Department's monthly nonimmigrant visa issuance tables (March 2017 on): every temporary visa each consulate issued that month, by visa class, each month checked against State's own grand total.",
+};
+
+/** State's yearly table of visa refusals by ground of the law (scripts/ingest_visa_refusals.py writes `visa_refusals`). */
+const VISA_REFUSALS: RecordSet = {
+  key: "visa-refusals",
+  label: "Visa refusals by ground",
+  one: "ground and year",
+  many: "grounds and years",
+  shelf: CONSULAR,
+  table: "visa_refusals",
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2000 },
+    { key: "ground", label: "Ground", kind: "text", sql: "ground", words: true, group: true },
+    { key: "code", label: "Section of the law", kind: "text", sql: "ground_code", words: true, group: true },
+    count("iv_found", "Immigrant visa refusals", { bands: [0, 1, 100, 1000, 10_000] }),
+    count("iv_overcome", "Immigrant visa refusals overcome"),
+    count("niv_found", "Temporary visa refusals", { bands: [0, 1, 100, 1000, 10_000] }),
+    count("niv_overcome", "Temporary visa refusals overcome"),
+  ],
+  title: "ground",
+  rowLink: { path: "/visa-refusals" },
+  tie: ["fy", "line"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "code", "iv_found", "niv_found"],
+  source:
+    "From the State Department's yearly report of visa refusals by ground (FY2000 on): the refusals consular officers found under each section of the law, and those overcome or waived later in the year. A blank is State's dash, never a zero, and a refusal can be under more than one ground.",
+};
+
+/** Whole months from a scheduled month back to State's update: 0 is caught up (monthsBehind, src/lib/consular/scheduling.ts). */
+const MONTHS_BEHIND =
+  "MAX(0, (CAST(substr(as_of, 1, 4) AS INTEGER) * 12 + CAST(substr(as_of, 6, 2) AS INTEGER)) - " +
+  "(CAST(substr(month, 1, 4) AS INTEGER) * 12 + CAST(substr(month, 6, 2) AS INTEGER)))";
+
+/**
+ * State's immigrant visa interview scheduling tool, each update: the month of documentarily complete cases NVC is
+ * scheduling at each consulate, by category (scripts/ingest_iv_scheduling.py writes `iv_scheduling`).
+ */
+const IV_SCHEDULING: RecordSet = {
+  key: "iv-scheduling",
+  label: "Immigrant visa interview scheduling",
+  one: "consulate and category",
+  many: "consulates and categories",
+  shelf: CONSULAR,
+  table: "iv_scheduling",
+  fields: [
+    { key: "as_of", label: "State's update", kind: "date", sql: "as_of" },
+    { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },
+    { key: "category", label: "Category", kind: "choice", sql: "category", choices: IV_CATEGORY_LABEL },
+    {
+      key: "month",
+      label: "Scheduling cases complete in",
+      kind: "date",
+      sql: "month",
+      grain: "month",
+      stored: "month",
+      note: "The month of documentarily complete cases NVC is scheduling interviews for: its paperwork queue, not whether the consulate is holding interviews.",
+    },
+    { key: "printed", label: "As State printed it", kind: "text", sql: "printed" },
+    { key: "behind", label: "Months behind the update", kind: "number", sql: MONTHS_BEHIND, bands: [0, 1, 6, 12, 24] },
+  ],
+  title: "post",
+  rowLink: { path: "/consular-posts" },
+  tie: ["as_of", "post_key", "category"],
+  sort: { key: "behind", dir: "desc" },
+  lead: ["category", "month", "behind"],
+  bound: { field: "as_of", max: 1, unless: ["post"] },
+  source:
+    "From the State Department's immigrant visa scheduling tool, each update since April 2025: for each consulate and category, the month of documentarily complete cases the National Visa Center is scheduling interviews for. A consulate showing the update's own month is caught up on paper; it says nothing about how many interviews it holds.",
+};
+
+/** A wait column's key in an address: State's class and measure, letters and digits only ("h-l-o-p-q-next"). */
+const waitKey = (k: string) => k.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+const WAIT_COLUMN =
+  `(CASE visa_class || '|' || measure ${WAIT_COLUMNS.map((c) => `WHEN '${c.key}' THEN '${waitKey(c.key)}'`).join(" ")} ` +
+  "ELSE visa_class || '|' || measure END)";
+
+/** State's Global Visa Wait Times, every monthly reading (scripts/ingest_visa_wait_times.py writes `visa_wait_times`). */
+const VISA_WAITS: RecordSet = {
+  key: "visa-waits",
+  label: "Temporary visa interview waits",
+  one: "wait",
+  many: "waits",
+  shelf: CONSULAR,
+  table: "visa_wait_times",
+  fields: [
+    { key: "reading", label: "State's update", kind: "date", sql: "reading" },
+    { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },
+    { key: "column", label: "Visa and wait", kind: "choice", sql: WAIT_COLUMN, choices: Object.fromEntries(WAIT_COLUMNS.map((c) => [waitKey(c.key), c.label])) },
+    { key: "interview", label: "Interview", kind: "choice", sql: "interview", choices: { required: "Interview required", waiver: "Interview waived" } },
+    { key: "wait_text", label: "As State printed it", kind: "text", sql: "wait_text" },
+    {
+      key: "kind",
+      label: "Figure",
+      kind: "choice",
+      sql: "kind",
+      choices: { value: "A wait", same_day: "Same day", na: "No figure", blank: "Left blank", unread: "Couldn't be read" },
+    },
+    { key: "days", label: "Days", kind: "number", sql: "days", unit: "days", bands: [0, 15, 30, 90, 180, 365], note: "State's own arithmetic: a month is 30 days." },
+  ],
+  title: "post",
+  rowLink: { path: "/visa-wait-times" },
+  tie: ["reading", "post_key", "interview", "visa_class", "measure"],
+  sort: { key: "days", dir: "desc" },
+  lead: ["column", "wait_text", "days"],
+  start: { filters: { column: [waitKey(WAIT_COLUMNS[0].key)] } },
+  bound: { field: "reading", max: 1, unless: ["post"] },
+  source:
+    "From the State Department's Global Visa Wait Times, each monthly update since November 2025: for each consulate, the wait for the next interview by kind of visa, and the visitor visa's average wait last month, as State printed them. State counts a month as 30 days; it never defines \"NA\", so that reads as no figure, never as zero.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -1049,4 +1238,9 @@ export const RECORD_SETS: readonly RecordSet[] = [
   EB_AWAITING,
   I129_RFE,
   I765_CATEGORIES,
+  IV_ISSUED,
+  NIV_ISSUED,
+  VISA_REFUSALS,
+  IV_SCHEDULING,
+  VISA_WAITS,
 ];

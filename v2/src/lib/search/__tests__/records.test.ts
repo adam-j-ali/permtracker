@@ -443,11 +443,65 @@ describe("USCIS's own figures", () => {
   });
 });
 
+describe("State's consular figures", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("reads a month held as its month by the month alone, and a range at most its span, newest kept", async () => {
+    const newest = await page(ask("iv-issued", { filters: { dim: ["fsc"] } }), null, "2026-02");
+    expect(vals(newest, "place", "visa_class", "issued")).toEqual([
+      ["Mexico", "IR1", 3000],
+      ["India", "IR1", 900],
+      ["India", "E21", 300],
+    ]);
+    expect(newest.refused.join(" ")).toMatch(/open on the newest month, February 2026/);
+    const plan = planRecords(ask("iv-issued"), null, 1, 25, "2026-02");
+    // The month's own column against months, which its key's index reads.
+    expect(plan.sql).toMatch(/WHERE month >= \? AND month <= \?/);
+    expect(plan.args.slice(0, 2)).toEqual(["2026-02", "2026-02"]);
+    // Every month asked: cut to the newest 24, so 2023 isn't read, and the answer says so.
+    const all = await page(ask("iv-issued", { filters: { place: ["india"], month: ["2017-01-01.."] }, group: ["visa_class"] }), null, "2026-02");
+    expect(vals(all, "visa_class", "n", "sum_issued")).toEqual([
+      ["E21", 2, 550],
+      ["IR1", 1, 900],
+    ]);
+    expect(all.refused.join(" ")).toMatch(/read 24 months at a time, so this shows March 2024 to the newest/);
+    // Temporary visas read 12: June 2025 is in, January 2024 out.
+    const mumbai = await page(ask("niv-issued", { filters: { post: ["mumbai"], visa_class: ["h1b"], month: ["..2026-02-28"] } }), null, "2026-02");
+    expect(vals(mumbai, "month", "issued")).toEqual([
+      ["2025-06", 9000],
+      ["2026-02", 5000],
+    ]);
+  });
+
+  it("counts by class without the class's own index, and finds refusals, schedules and waits", async () => {
+    expect(planRecords(ask("niv-issued", { group: ["visa_class"] }), null, 1, 25, "2026-02").sql).toMatch(/GROUP BY \+visa_class/);
+    const refusals = await page(ask("visa-refusals", { filters: { ground: ["public charge"] } }));
+    expect(vals(refusals, "fy", "iv_found", "iv_overcome")).toEqual([
+      [2024, 1008, 846],
+      [2023, 1200, 900],
+    ]);
+    const sched = await page(ask("iv-scheduling"), null, "2026-12-08");
+    expect(vals(sched, "post", "category", "behind")).toEqual([
+      ["Mumbai (Bombay)", "family", 22],
+      ["Mumbai (Bombay)", "employment", 14],
+      ["Abidjan", "employment", 0],
+      // No month shown: no figure, never caught up.
+      ["Abidjan", "immediate", null],
+    ]);
+    const waits = await page(ask("visa-waits", { filters: { column: ["h-l-o-p-q-next"] } }), null, "2026-11-24");
+    expect(vals(waits, "post", "wait_text", "days")).toEqual([
+      ["Hyderabad", "6.5 Months", 195],
+      ["Chennai (Madras)", "< 0.5 Month", 15],
+    ]);
+    expect(valueWords(fieldOf(recordSet("visa-waits")!, "column")!, "b1-b2-average")).toBe("Visitors (B1/B2), last month's average wait");
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {
     case "text":
-      return "a";
+      return f.exact ? "15-1252" : "a";
     case "number":
       return "0..";
     case "date":

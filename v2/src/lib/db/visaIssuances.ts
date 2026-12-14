@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { one, rows } from "./client";
+import { EMPLOYMENT_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import type { SeventyFiveMonth } from "@/lib/consular/seventyFive";
 import { shiftMonth } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
@@ -15,15 +16,7 @@ import { softFail } from "@/lib/softRead";
  * Each row carries the category State's own symbol legend puts its class in.
  */
 
-export const EMPLOYMENT_CATEGORIES = ["EB-1", "EB-2", "EB-3", "EB-3 other workers", "EB-4", "EB-5"] as const;
-export const ALL_CATEGORIES = [
-  ...EMPLOYMENT_CATEGORIES,
-  "Immediate relatives",
-  "Family preferences",
-  "Diversity",
-  "Special immigrants",
-  "Other",
-] as const;
+export { ALL_CATEGORIES, EMPLOYMENT_CATEGORIES } from "@/lib/consular/issuanceCategories";
 
 export interface IssuanceSummary {
   months: string[];
