@@ -46,6 +46,7 @@ import { ClientCaseInvite } from "../ClientCaseInvite";
 import { DailyReport } from "../DailyReport";
 import { DailyUpdate } from "../DailyUpdate";
 import { DaySevenCheckIn } from "../DaySevenCheckIn";
+import { PremiumReminder } from "../PremiumReminder";
 import { DeadlineDigest } from "../DeadlineDigest";
 import { DigestConfirm } from "../DigestConfirm";
 import { EmailPreferencesLink } from "../EmailPreferencesLink";
@@ -234,6 +235,7 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
       }),
   ],
   ["DaySevenCheckIn.tsx", "preview", () => preview(DaySevenCheckIn)],
+  ["PremiumReminder.tsx", "preview", () => preview(PremiumReminder)],
   [
     "DaySevenCheckIn.tsx",
     "a case manager's cases",

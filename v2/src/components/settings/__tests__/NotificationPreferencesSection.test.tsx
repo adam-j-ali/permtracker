@@ -350,7 +350,7 @@ describe("NotificationPreferencesSection", () => {
         expect(screen.getByText("PWD expiration")).toBeInTheDocument();
         expect(screen.getByText("Recruitment")).toBeInTheDocument();
         expect(screen.getByText("ETA 9089")).toBeInTheDocument();
-        expect(screen.getByText("I-140")).toBeInTheDocument();
+        expect(screen.getAllByText("I-140").length).toBeGreaterThan(0);
         expect(screen.getByText("RFI response")).toBeInTheDocument();
       });
       expect(screen.queryByText("RFE response")).not.toBeInTheDocument();
