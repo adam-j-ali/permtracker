@@ -314,7 +314,7 @@ function UnsubscribeLine({ unsubscribeUrl }: { unsubscribeUrl?: string }) {
   if (!unsubscribeUrl) return null;
   return (
     <Section style={{ textAlign: "center" as const, marginTop: "12px", paddingTop: "8px" }}>
-      <Text className="em-text-muted" style={{ color: "#a1a1aa", fontSize: "14px", lineHeight: "18px", margin: "0" }}>
+      <Text className="em-text-muted" style={{ color: "#71717a", fontSize: "14px", lineHeight: "21px", margin: "0" }}>
         You get this weekly case summary because it&#39;s on in your settings.{" "}
         <Link href={unsubscribeUrl} className="em-link" style={{ color: "#71717a", textDecoration: "underline" }}>
           Unsubscribe from weekly summaries
@@ -606,7 +606,8 @@ const styles = {
     verticalAlign: "top" as const,
   },
   activityTimeText: {
-    color: "#a1a1aa",
+    // 4.8:1 on white; #a1a1aa was 2.6:1, under WCAG AA's 4.5:1 for text.
+    color: "#71717a",
     fontSize: "14px",
     margin: "0",
   },

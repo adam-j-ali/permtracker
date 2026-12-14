@@ -89,7 +89,7 @@ const styles = {
     margin: "0 0 12px 0",
   },
   note: {
-    color: "#a1a1aa",
+    color: "#71717a",
     fontSize: "14px",
     lineHeight: "20px",
     margin: "12px 0 0 0",
@@ -107,9 +107,9 @@ const styles = {
   },
   unsubSection: { textAlign: "center" as const, marginTop: "20px", paddingTop: "8px" },
   unsubText: {
-    color: "#a1a1aa",
+    color: "#71717a",
     fontSize: "14px",
-    lineHeight: "18px",
+    lineHeight: "21px",
     margin: "0",
   },
   unsubLink: { color: "#71717a", textDecoration: "underline" },
