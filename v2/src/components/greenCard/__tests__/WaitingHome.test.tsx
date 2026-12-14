@@ -6,7 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 const state: { cases: unknown[] } = { cases: [] };
-vi.mock("convex/react", () => ({ useQuery: () => state.cases }));
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  // The profile (RoadAsk reads it) is null here; every other query is the cases.
+  return {
+    useQuery: (q: Parameters<typeof getFunctionName>[0]) => (getFunctionName(q) === "users:currentUserProfile" ? null : state.cases),
+    useMutation: () => vi.fn(),
+  };
+});
 vi.mock("../YourGreenCardHome", () => ({
   YourGreenCardHome: ({ headingAs }: { headingAs: string }) => <div data-testid="gc-home" data-heading={headingAs} />,
 }));

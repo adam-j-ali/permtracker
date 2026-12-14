@@ -13,6 +13,7 @@ export interface OwnRoadCandidate {
   caseType?: string | null;
   duplicateOf?: unknown;
   ownRoad?: true;
+  ownCase?: boolean;
 }
 
 /**
@@ -63,4 +64,29 @@ export function familyRoads<T extends OwnRoadCandidate>(cases: readonly T[]): T[
  */
 export function roadShownOf<T extends OwnRoadCandidate>(cases: readonly T[]): T | null {
   return pickOwnRoad(cases) ?? ownRoadCandidates(cases)[0] ?? null;
+}
+
+/** The person's answer to "Is this the case you're waiting on?", kept on their profile (userProfiles.roadAsk). */
+export interface RoadAskAnswer {
+  answer: "chosen" | "later" | "none";
+  at: number;
+}
+
+/** How long "Not now" holds before the question comes back. */
+export const ROAD_ASK_LATER_DAYS = 7;
+
+export type RoadAsk<T> = { kind: "none" } | { kind: "one"; cases: T[] } | { kind: "pick"; cases: T[] };
+
+/**
+ * Whether to ask which case is the person's own, for accounts whose cases carry no mark saying so (made before the
+ * waiting side, or added from the case form): one unmarked case is asked about as itself, several are listed to pick
+ * from. Never once a case is marked as the road or as their own, never after an answer of chosen or none, and not
+ * again until a while after "Not now". Nothing is marked until the person answers (myRoad.chooseRoad).
+ */
+export function roadAskOf<T extends OwnRoadCandidate>(cases: readonly T[], asked: RoadAskAnswer | undefined, nowMs: number): RoadAsk<T> {
+  if (cases.some((c) => c.ownRoad === true || c.ownCase === true)) return { kind: "none" };
+  if (asked && (asked.answer !== "later" || nowMs - asked.at < ROAD_ASK_LATER_DAYS * 86_400_000)) return { kind: "none" };
+  const mine = ownRoadCandidates(cases);
+  if (mine.length === 0) return { kind: "none" };
+  return mine.length === 1 ? { kind: "one", cases: mine } : { kind: "pick", cases: mine };
 }

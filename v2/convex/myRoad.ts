@@ -17,7 +17,7 @@ import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
-import { pickOwnRoad } from "./lib/ownRoad";
+import { ownRoadCandidates, pickOwnRoad } from "./lib/ownRoad";
 import { CASE_BASES, type CaseBasis } from "./lib/perm/greenCard";
 import { firstStageOf } from "./lib/perm/statusCalculation";
 
@@ -378,3 +378,52 @@ export const setGoal = mutation({
   },
 });
 
+
+const roadAskResult = v.object({ ok: v.boolean(), message: v.string() });
+
+async function profileOf(ctx: MutationCtx, userId: Id<"users">): Promise<Doc<"userProfiles"> | null> {
+  return await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
+}
+
+/**
+ * The person's answer to "Is this the case you're waiting on?" (roadAskOf): the case they pick becomes their road,
+ * marked so every number they add lands on it. Only a case of their own that can be a road, and never while another
+ * case already is; nothing else about the case changes, and the profile keeps which case was chosen.
+ */
+export const chooseRoad = mutation({
+  args: { caseId: v.id("cases") },
+  returns: roadAskResult,
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const rows = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .take(200);
+    const picked = rows.find((c) => c._id === args.caseId);
+    if (!picked) return { ok: false, message: "That case isn't one of yours." };
+    const marked = rows.find((c) => c.ownRoad === true);
+    if (marked && marked._id !== picked._id) return { ok: false, message: "Another case is already your road. Open it from Your journey." };
+    if (!ownRoadCandidates(rows).some((c) => c._id === picked._id)) {
+      return { ok: false, message: "That case can't be your green card road. Pick a green card case of your own." };
+    }
+    if (picked.ownRoad !== true) await ctx.db.patch(picked._id, { ownRoad: true });
+    const profile = await profileOf(ctx, userId);
+    if (profile) await ctx.db.patch(profile._id, { roadAsk: { answer: "chosen", at: Date.now(), caseId: picked._id } });
+    return { ok: true, message: "Saved as your road." };
+  },
+});
+
+/** "Not now" (asked again a week later) or "None of these" (never asked again); no case changes. */
+export const answerRoadAsk = mutation({
+  args: { answer: v.union(v.literal("later"), v.literal("none")) },
+  returns: roadAskResult,
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const profile = await profileOf(ctx, userId);
+    if (!profile) return { ok: false, message: "Your account isn't ready yet. Try again in a minute." };
+    await ctx.db.patch(profile._id, { roadAsk: { answer: args.answer, at: Date.now() } });
+    return { ok: true, message: args.answer === "later" ? "We'll ask again next week." : "Saved." };
+  },
+});

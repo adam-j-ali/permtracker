@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { familyRoads, ownRoadsInOrder, pickOwnRoad } from "./ownRoad";
+import { familyRoads, ownRoadsInOrder, pickOwnRoad, ROAD_ASK_LATER_DAYS, roadAskOf } from "./ownRoad";
 
 /**
  * A person's own road among the cases an account holds: the one marked as theirs, or else their only case. The sample,
@@ -70,5 +70,57 @@ describe("ownRoadsInOrder and familyRoads", () => {
         own("h1b", 3, { householdRole: "spouse", caseType: "h1b" }),
       ]),
     ).toEqual([]);
+  });
+});
+
+/**
+ * Accounts made before the waiting side held cases with no mark saying which is the person's own (88 on Dec 12 2026):
+ * each is asked once which case it is, with a way to say later or none, and nothing is ever moved without the answer.
+ */
+describe("roadAskOf", () => {
+  const own = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ _id: id, _creationTime: at, ...extra });
+  const NOW = Date.UTC(2026, 11, 14);
+  const DAY = 86_400_000;
+
+  it("asks about the one unmarked case", () => {
+    // Arrange
+    const only = own("a", 1);
+    // Act
+    const ask = roadAskOf([only], undefined, NOW);
+    // Assert
+    expect(ask).toEqual({ kind: "one", cases: [only] });
+  });
+
+  it("asks which one among several, oldest first", () => {
+    const a = own("a", 1);
+    const b = own("b", 2);
+    expect(roadAskOf([b, a], undefined, NOW)).toEqual({ kind: "pick", cases: [a, b] });
+  });
+
+  it("asks nothing once a case is marked as the road or as the person's own", () => {
+    expect(roadAskOf([own("a", 1), own("b", 2, { ownRoad: true as const })], undefined, NOW).kind).toBe("none");
+    expect(roadAskOf([own("a", 1), own("b", 2, { ownCase: true })], undefined, NOW).kind).toBe("none");
+  });
+
+  it("never asks about the sample, a family member's case, a duplicate or an H-1B", () => {
+    const cases = [
+      own("sample", 1, { isSample: true }),
+      own("spouse", 2, { householdRole: "spouse" }),
+      own("copy", 3, { duplicateOf: "x" }),
+      own("visa", 4, { ownVisa: true }),
+      own("h1b", 5, { caseType: "h1b" }),
+    ];
+    expect(roadAskOf(cases, undefined, NOW).kind).toBe("none");
+  });
+
+  it("asks nothing after an answer of chosen or none", () => {
+    expect(roadAskOf([own("a", 1)], { answer: "chosen", at: NOW - DAY }, NOW).kind).toBe("none");
+    expect(roadAskOf([own("a", 1)], { answer: "none", at: NOW - 400 * DAY }, NOW).kind).toBe("none");
+  });
+
+  it("asks again a while after later, never sooner", () => {
+    const later = (days: number) => ({ answer: "later" as const, at: NOW - days * DAY });
+    expect(roadAskOf([own("a", 1)], later(ROAD_ASK_LATER_DAYS - 1), NOW).kind).toBe("none");
+    expect(roadAskOf([own("a", 1)], later(ROAD_ASK_LATER_DAYS), NOW).kind).toBe("one");
   });
 });

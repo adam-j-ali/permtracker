@@ -18,6 +18,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { YourGreenCardHome } from "./YourGreenCardHome";
+import { RoadAsk } from "./RoadAsk";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
 
@@ -53,6 +54,7 @@ export function WaitingHome(): ReactNode {
         <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
         {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
       </header>{" "}
+      <RoadAsk cases={rows as never} />{" "}
       <JourneyMap lanes={lanes} today={today} />{" "}
       {road ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}

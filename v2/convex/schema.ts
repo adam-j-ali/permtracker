@@ -343,6 +343,16 @@ export default defineSchema({
     suspendedAt: v.optional(v.number()),
     suspendedReason: v.optional(v.string()),
     suspendedUntil: v.optional(v.number()),
+
+    // "Is this the case you're waiting on?", asked of accounts whose cases carry no mark saying which is the person's
+    // own (convex/lib/ownRoad.ts roadAskOf): the answer, when, and the case chosen, so a choice can be undone by id.
+    roadAsk: v.optional(
+      v.object({
+        answer: v.union(v.literal("chosen"), v.literal("later"), v.literal("none")),
+        at: v.number(),
+        caseId: v.optional(v.id("cases")),
+      }),
+    ),
   })
     .index("by_user_id", ["userId"])
     .index("by_deleted_at", ["deletedAt"])
