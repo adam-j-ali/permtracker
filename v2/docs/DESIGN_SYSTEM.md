@@ -132,7 +132,7 @@ never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
 | Part | Where | Notes |
 |---|---|---|
 | `Button`, `buttonVariants` | `ui/button.tsx` | default (lime, the main action), outline, secondary, ghost, destructive, link. 44px on touch. A working button keeps its label and width and shows a spinner. |
-| `choiceVariants({ on })` | `ui/choice.ts` | every row of choices (filters, views, tabs on a page): the chosen one has a green-ink edge on the tint and `aria-pressed`. |
+| `choiceVariants({ on })` | `ui/choice.ts` | every row of choices (filters, views, tabs on a page): the chosen one is solid lime with an ink edge and `aria-pressed`, at the same weight as the rest so picking never moves the row. |
 | step switch | `home/JobCodeTabs.tsx` | a few steps that each show one picture: one bar holding every choice, a single lime block that slides to the picked one, the rest plain and pressable (owner, Nov 2 2026: a column of cards, then a joined tab strip, didn't read as something you switch). Tabs pattern, left and right arrows. |
 | `.link` | `globals.css` | every text link: green ink, 1px underline, 2px on hover. Use `[&_a]:link` for links inside prose you don't render. |
 | `StatusBadge`, `ToneBadge` | `ui/badge.tsx` | a muted chip with a coloured square, holding DOL's status words as DOL prints them. |
@@ -293,6 +293,7 @@ occupation card is its kind and name beside a drawn manila case folder with the 
 | Test | Holds |
 |---|---|
 | `src/app/__tests__/calm-system.test.ts` | no hard shadows, no hover movement, no `transition-all`, no black-weight headings, no all-caps, no self-running Motion props, reduced motion on, no loops but two, no textures, square corners, no wide tracking or black borders, one hatch, no pale lime wash, no hairline grouping box, the object shadow and caution tape only on their named rules, stage colours only on stages, token contrast in both themes |
+| `src/app/__tests__/design-polish.test.ts` | mono's zero marked (`"zero"`), full-height screens in svh, every dropped outline replaced, a picked option never moving its neighbours (one weight, or `.steady-bold`), stacked pieces fading as a group, fades eased through eight stops, an opening quote mark hung (`.hang-quote`), icons centred on their first line, no weight under 400 or typed size under 14px, the button's no-wrap |
 | `no-glued-jsx-text.test.ts`, `scripts/audit_glued_text.py` | words that render without a space between them (the rendered audit is the authority) |
 | `responsive-grid-tracks.test.ts`, `form-controls-min-width.test.ts` | form grids that overflow on iOS |
 | `one-month-list.test.ts` | one list of month names |
