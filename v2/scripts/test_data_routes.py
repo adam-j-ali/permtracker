@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import functools
+import os
 import pathlib
 import re
 import sys
@@ -50,7 +51,9 @@ def resolve(spec: str, origin: pathlib.Path) -> pathlib.Path | None:
     elif spec.startswith("@convex/"):
         base = ROOT / "convex" / spec[len("@convex/"):]
     elif spec.startswith("."):
-        base = origin.parent / spec
+        # Normalised: "../../convex/lib/x" from src/lib/y.ts is convex/lib/x, one file under one name. Left as written,
+        # every route through a relative import named the same file anew and the walk never ended.
+        base = pathlib.Path(os.path.normpath(origin.parent / spec))
     else:
         return None
     for cand in (base, pathlib.Path(f"{base}.ts"), pathlib.Path(f"{base}.tsx"), base / "index.ts", base / "index.tsx"):
