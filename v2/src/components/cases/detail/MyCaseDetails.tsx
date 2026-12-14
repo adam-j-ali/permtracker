@@ -694,10 +694,12 @@ function RoadStep({
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
   const numbers = step.numbers.filter((n) => n.field !== asked);
+  // The day that closes the step: a family road's petition is the I-130, closed by its approval (road.ts's own rule).
+  const endField = step.key === "petition" && step.dates.some((d) => d.field === "i130ApprovalDate") ? "i130ApprovalDate" : END[step.key];
   // A denied step doesn't offer its approval to fill in: its denial is the day that closed it.
   const stopped = step.state === "stopped";
-  const dates = step.dates.filter((d) => d.field !== asked && !(stopped && d.field === END[step.key] && !d.value));
-  const closing = step.dates.find((d) => d.field === END[step.key]);
+  const dates = step.dates.filter((d) => d.field !== asked && !(stopped && d.field === endField && !d.value));
+  const closing = step.dates.find((d) => d.field === endField);
   // The step's own box, opened: where the person is, or where a denial stopped the road.
   const shown = step.state === "now" || stopped;
   const tiles = (
@@ -715,7 +717,7 @@ function RoadStep({
             open === d.field ? (
               <FieldEditor key={d.field} caseId={caseId} f={d} onDone={onClose} />
             ) : (
-              <Tile key={d.field} f={d} onOpen={() => onToggle(d.field)} short waiting={step.state === "now" && d.field === END[step.key]} />
+              <Tile key={d.field} f={d} onOpen={() => onToggle(d.field)} short waiting={step.state === "now" && d.field === endField} />
             ),
           )}
         </div>

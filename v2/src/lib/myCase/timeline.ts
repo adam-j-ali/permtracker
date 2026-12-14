@@ -7,6 +7,7 @@
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
 import { designationEvents } from "@convex/lib/tps";
+import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
 
@@ -131,6 +132,20 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
   const months: string[] = [];
   for (let m = fromMonth; m <= toMonth; m = addMonths(m, 1)) months.push(m);
   return { from: `${fromMonth}-01`, to: lastDay(toMonth), months, rows, events };
+}
+
+/** The person's own H-1B by date with its six-year limit read from the case (none when the case can't place it). */
+export function ownVisaTimeline(c: Record<string, unknown>, today: string): MyTimeline {
+  let sixYears: string | null = null;
+  try {
+    sixYears =
+      typeof c.h1bFirstStatusDate === "string"
+        ? sixYearEnd({ firstStatusDay: c.h1bFirstStatusDate, recapturedDays: typeof c.h1bRecapturedDays === "number" ? c.h1bRecapturedDays : 0 })
+        : null;
+  } catch {
+    sixYears = null;
+  }
+  return visaTimeline(c, today, sixYears);
 }
 
 /**

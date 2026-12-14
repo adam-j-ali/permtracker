@@ -6,7 +6,7 @@ import { CalendarBlankIcon, CalendarPlusIcon } from "@phosphor-icons/react";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { MONTH_NAMES, longDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-import { myTimeline, type TimelineEvent } from "@/lib/myCase/timeline";
+import { myTimeline, type MyTimeline as MyTimelineData, type TimelineEvent } from "@/lib/myCase/timeline";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
 
@@ -19,16 +19,38 @@ export function googleCalendarHref(e: Pick<TimelineEvent, "label" | "step" | "da
 }
 
 /**
+ * An event in a few words: "PERM: certified". A label that already names its form ("I-129 filed", "LCA certified")
+ * stands alone, and a form's or an agency's capitals ("DS-260 sent", "NVC case created") are never lowered.
+ */
+function eventWords(e: Pick<TimelineEvent, "label" | "step">): string {
+  const form = e.step.split(" ")[0] ?? "";
+  if (form && e.label.startsWith(form)) return e.label;
+  const label = /^[A-Z][a-z]/.test(e.label) ? e.label.charAt(0).toLowerCase() + e.label.slice(1) : e.label;
+  return `${e.step}: ${label}`;
+}
+
+/**
  * The waiting side's calendar: the person's own appointments and milestones. What's coming up first, large, each with a
  * link to add it to their own calendar; then what already happened, month by month. The case manager's calendar of
  * deadlines is one link away.
  */
-export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<string, unknown>; today: string; onShowAll: () => void }): ReactNode {
-  const { events } = myTimeline(caseData, today);
+export function MyCalendar({
+  caseData,
+  today,
+  onShowAll,
+  timeline,
+}: {
+  caseData: Record<string, unknown>;
+  today: string;
+  onShowAll: () => void;
+  /** Another road's own timeline (the person's H-1B, ownVisaTimeline); the green card road's when left out. */
+  timeline?: MyTimelineData;
+}): ReactNode {
+  const { events } = timeline ?? myTimeline(caseData, today);
   const ahead = events.filter((e) => e.ahead);
-  // The road's deadlines (an RFE's answer, the I-140's filing, a denied PERM's review), the home's "To do now" rule: the
-  // dates that matter most come first.
-  const due = roadDeadlines(caseData, today);
+  // The green card road's deadlines (an RFE's answer, the I-140's filing, a denied PERM's review), the home's "To do
+  // now" rule: the dates that matter most come first.
+  const due = timeline ? [] : roadDeadlines(caseData, today);
   const past = events.filter((e) => !e.ahead).reverse();
   const byMonth = new Map<string, TimelineEvent[]>();
   for (const e of past) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
@@ -73,7 +95,7 @@ export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<st
                 <p className="font-mono text-sm font-bold text-muted-foreground">{`In ${dayCount(daysBetween(today, e.date))}`}</p>{" "}
                 <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(e.date)}</p>{" "}
                 <p className="mt-1 text-base font-semibold">
-                  <KeepWhole>{`${e.step}: ${e.label.toLowerCase()}`}</KeepWhole>
+                  <KeepWhole>{eventWords(e)}</KeepWhole>
                 </p>{" "}
                 <a href={googleCalendarHref(e)} target="_blank" rel="noopener noreferrer" className="link mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
                   <CalendarPlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add to Google Calendar
@@ -85,8 +107,10 @@ export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<st
         ) : (
           <p className="mt-4 bg-tint p-5 text-base">
             <KeepWhole>
-              {"Nothing scheduled yet. When USCIS sets your fingerprints or interview, or the consulate sets your interview, add the " +
-                "day on your case page and it shows here."}
+              {timeline
+                ? "Nothing dated ahead yet. Add your H-1B's dates on its page, and each one still to come shows here."
+                : "Nothing scheduled yet. When USCIS sets your fingerprints or interview, or the consulate sets your interview, add the " +
+                  "day on your case page and it shows here."}
             </KeepWhole>
           </p>
         )}
@@ -106,7 +130,7 @@ export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<st
                     <li key={`${e.step}-${e.label}-${e.date}`} className="grid grid-cols-[7rem_1fr] items-baseline gap-4 py-3 [&>*]:min-w-0">
                       <span className="font-mono text-sm font-bold">{longDate(e.date)?.replace(/, \d{4}$/, "")}</span>{" "}
                       <span className="font-semibold">
-                        <KeepWhole>{`${e.step}: ${e.label.toLowerCase()}`}</KeepWhole>
+                        <KeepWhole>{eventWords(e)}</KeepWhole>
                       </span>
                     </li>
                   ))}

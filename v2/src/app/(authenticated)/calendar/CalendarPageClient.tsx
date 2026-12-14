@@ -1,7 +1,8 @@
 
 "use client";
 
-import { roadCaseOf } from "@/lib/myCase/roadCase";
+import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { ownVisaTimeline } from "@/lib/myCase/timeline";
 import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
@@ -187,7 +188,11 @@ export function CalendarPageClient() {
 function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   if (cases === undefined) return <CalendarSkeleton />;
-  const own = roadCaseOf(cases as unknown as (Record<string, unknown> & { _creationTime: number })[]);
+  const rows = cases as unknown as (Record<string, unknown> & { _creationTime: number })[];
+  const own = roadCaseOf(rows);
+  // Someone whose only road is their own H-1B sees its dates, as the timeline shows them.
+  const visa = own ? null : visaCaseOf(rows);
+  if (visa) return <MyCalendar caseData={visa} timeline={ownVisaTimeline(visa, readerToday())} today={readerToday()} onShowAll={onShowAll} />;
   if (!own) return <CaseManagerCalendar />;
   return <MyCalendar caseData={own as unknown as Record<string, unknown>} today={readerToday()} onShowAll={onShowAll} />;
 }

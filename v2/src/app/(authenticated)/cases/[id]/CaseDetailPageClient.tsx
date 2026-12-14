@@ -10,7 +10,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, StarIcon, TrashIcon } from "@phosphor-icons/react";
 import { Badge, ToneBadge } from "@/components/ui/badge";
-import { nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { caseRoadView, nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
 import { CaseNameEditor } from "@/components/cases/detail/CaseNameEditor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AppBreadcrumb } from "../../components/AppBreadcrumb";
@@ -524,7 +525,19 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   const isClosed = caseData.caseStatus === "closed";
   // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
-  const caseTitleText = mine ? roadNameOf(caseData, "Your case") : caseTitle(caseData);
+  // A spouse's or child's case in the household is named as theirs, as Your cases names it.
+  // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
+  const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
+  // The person's own H-1B is "Your H-1B", as the home names it.
+  const ownTitle =
+    caseData.householdRole === "spouse"
+      ? "Your spouse's case"
+      : caseData.householdRole === "child"
+        ? "Your child's case"
+        : kind === "h1b"
+          ? "Your H-1B"
+          : "Your case";
+  const caseTitleText = mine ? roadNameOf(caseData, ownTitle) : caseTitle(caseData);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
@@ -551,7 +564,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-[1_1_16rem]">
             <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
-              {caseTitleText}
+              {keepWhole(caseTitleText)}
             </h1>{" "}
             {mine ? <CaseNameEditor caseId={caseData._id} name={typeof caseData.roadName === "string" ? caseData.roadName : null} /> : null}{" "}
             <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]" data-private>
@@ -725,12 +738,14 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             </div>
           ) : mine ? (
             <div className="space-y-10">
-              {/* When DOL likely decides comes straight after the one question, before the facts about the person. */}
+              {/* While DOL still has the case, when it likely decides comes straight after the one question, before the
+                  facts about the person; once DOL is done, its record sits under the road. */}
               <MyCaseDetails
                 caseId={caseId}
                 caseData={caseData as unknown as Record<string, unknown>}
-                answer={road === "perm" ? <CaseEstimateSection caseData={caseData} /> : null}
+                answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
               />
+              {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
               <HouseholdCard caseId={caseId} />
             </div>
           ) : (

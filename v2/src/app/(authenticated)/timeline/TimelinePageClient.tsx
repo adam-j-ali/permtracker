@@ -3,8 +3,7 @@
 
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { BackToMine } from "@/components/layout/BackToMine";
-import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
-import { visaTimeline } from "@/lib/myCase/timeline";
+import { ownVisaTimeline } from "@/lib/myCase/timeline";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -99,20 +98,12 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   const tps = rows.find((c) => c !== own && c.caseBasis === "tps" && c.ownCase === true && c.isSample !== true && !c.householdRole && !c.duplicateOf) ?? null;
   if (!own && !visa) return <CaseManagerTimeline />;
   const today = readerToday();
-  let sixYears: string | null = null;
-  try {
-    sixYears = visa && typeof visa.h1bFirstStatusDate === "string"
-      ? sixYearEnd({ firstStatusDay: visa.h1bFirstStatusDate, recapturedDays: typeof visa.h1bRecapturedDays === "number" ? visa.h1bRecapturedDays : 0 })
-      : null;
-  } catch {
-    sixYears = null;
-  }
   return (
     <div className="space-y-12">
       {own ? <MyTimeline caseData={withAccountNotices(own, accountNotices)} today={today} onShowAll={onShowAll} /> : null}{" "}
       {own && tps ? <MyTimeline caseData={tps} today={today} heading="h2" title="Your TPS" /> : null}{" "}
       {visa ? (
-        <MyTimeline caseData={visa} today={today} timeline={visaTimeline(visa, today, sixYears)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
+        <MyTimeline caseData={visa} today={today} timeline={ownVisaTimeline(visa, today)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
       ) : null}
     </div>
   );

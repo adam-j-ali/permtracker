@@ -161,6 +161,25 @@ describe("the path read from what the case holds, and each question asked by its
   });
 });
 
+describe("a spouse's case that keeps only its own I-485", () => {
+  it("reads the petition before it as done, never ahead of a step already reached", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "adjustment", i485FilingDate: "2026-05-12" });
+    expect(r.steps.map((s) => [s.key, s.state])).toEqual([
+      ["pwd", "done"],
+      ["perm", "done"],
+      ["petition", "done"],
+      ["line", "done"],
+      ["adjustment", "now"],
+      ["card", "ahead"],
+    ]);
+  });
+
+  it("keeps an I-140 filed with the I-485 open", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", greenCardPath: "adjustment", i140FilingDate: "2026-05-01", i485FilingDate: "2026-05-01" });
+    expect(r.steps.find((s) => s.key === "petition")!.state).toBe("now");
+  });
+});
+
 describe("a denial on the person's own road", () => {
   const base = { caseBasis: "employment", ebCategory: "EB-3", countryOfBirth: "MX", caseNumber: "G-100-25200-000002", pwdDeterminationDate: "2025-03-10", eta9089FilingDate: "2025-07-19" };
 
