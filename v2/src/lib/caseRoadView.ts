@@ -9,11 +9,12 @@ import { bestWindow, estimatePending, type BestWindow, type EstimateCaseDates, t
 export * from "@convex/lib/road/caseRoadView";
 
 /**
- * The lines under a pending I-140 and I-485 on the road: each one's best window (bestWindow: premium's own clock or
- * the people in the I-140's lane; the I-485's field office, then everyone's reports, then USCIS's posted time), the
- * same one every screen shows, and the Monday email under the step a road is on (convex/lib/digestRoads.ts
- * roadDecisionLine). Nothing until the figures come, before the filing, or once it's decided. `today` is the reader's
- * own day on a screen; the email passes its Eastern day.
+ * The lines under a pending I-130, I-140 and I-485 on the road: each one's best window (bestWindow: premium's own
+ * clock, then the people in the I-140's lane, then USCIS's posted time for its kind; the I-130's reporters, then its
+ * category's posted time; the I-485's field office, then everyone's reports, then USCIS's posted time), the same one
+ * every screen shows, and the Monday email under the step a road is on (convex/lib/digestRoads.ts roadDecisionLine).
+ * Nothing until the figures come, before the filing, or once it's decided. `today` is the reader's own day on a
+ * screen; the email passes its Eastern day.
  */
 export function roadStepLines(
   figures: StepFiguresPayload | null,
@@ -39,7 +40,7 @@ export function roadStepLines(
   }
   if (!figures) return {};
   const out: Partial<Record<CaseRoadStepId, string>> = {};
-  for (const step of ["i140", "i485"] as const) {
+  for (const step of ["i130", "i140", "i485"] as const) {
     const w = bestWindow(step, figures, c, today);
     if (w) out[step] = windowLine(w, day);
   }
@@ -94,13 +95,14 @@ export function ownRoadStepPending(c: Record<string, unknown>): boolean {
 }
 
 /**
- * Whether a case has a step the step figures date (/api/step-estimates): an I-140 or an I-485 filed and not decided, or
- * a TPS road's pending step. The one rule for when a page fetches them, so a step the estimate can date never goes
- * without its figures.
+ * Whether a case has a step the step figures date (/api/step-estimates): an I-130, an I-140 or an I-485 filed and not
+ * decided, or a TPS road's pending step. The one rule for when a page fetches them, so a step the estimate can date
+ * never goes without its figures.
  */
 export function needsStepFigures(c: Record<string, unknown>): boolean {
   const pending = (filed: unknown[], decided: unknown[]) => filed.some(Boolean) && !decided.some(Boolean);
   return (
+    pending([c.i130FilingDate, c.i130ReceiptDate], [c.i130ApprovalDate, c.i130DenialDate]) ||
     pending([c.i140FilingDate, c.i140ReceiptDate], [c.i140ApprovalDate, c.i140DenialDate]) ||
     pending([c.i485FilingDate, c.i485ReceiptDate], [c.i485ApprovalDate, c.i485DenialDate]) ||
     ownRoadStepPending(c)
@@ -144,8 +146,8 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
     }
     return null;
   }
-  // The later pending step: the I-485 once it's filed, else the I-140.
-  for (const step of ["i485", "i140"] as const) {
+  // The later pending step: the I-485 once it's filed, else the petition (the I-140, or a family road's I-130).
+  for (const step of ["i485", "i140", "i130"] as const) {
     const w = figures ? bestWindow(step, figures, c) : null;
     if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis };
   }

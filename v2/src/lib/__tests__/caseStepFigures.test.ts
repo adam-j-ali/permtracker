@@ -96,6 +96,23 @@ describe("buildStepFigures", () => {
     expect(none.steps.i485).toEqual({ official: null, measured: null, community: null });
   });
 
+  it("carries every petition category's posted time, across the offices USCIS posts it under, for the page to pick its own", () => {
+    const posted: UscisPosted = {
+      ...POSTED,
+      newest: [
+        row("I-130", "134A-IR", "FOD", 29.5, "U.S. citizen filing for a spouse, parent, or child under 21", "All Field Offices"),
+        row("I-130", "134A-IR", "NBC", 51.5, "U.S. citizen filing for a spouse, parent, or child under 21", "National Benefits Center"),
+        row("I-140", "136A-E13", "SCD", 29.5, "Multinational executive or manager (E13)", "Service Center Operations (SCOPS)"),
+        row("I-140", "136A-NUR", "SCD", null, "Schedule A Nurses", "Service Center Operations (SCOPS)"),
+      ],
+    };
+    const { petitions } = buildStepFigures({ posted, sample: null, summary: null, today: "2026-11-25" });
+    expect(petitions).toEqual({
+      "I-130|134A-IR": { min: 29.5, max: 51.5, postedOn: "2026-11-03", where: "field offices and the National Benefits Center" },
+      "I-140|136A-E13": { min: 29.5, max: 29.5, postedOn: "2026-11-03", where: "Service Center Operations (SCOPS)" },
+    });
+  });
+
   it("holds no receipt number", () => {
     expect(JSON.stringify(built)).not.toMatch(/[A-Za-z]{3}\d{10}/);
   });

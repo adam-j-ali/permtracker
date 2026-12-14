@@ -284,8 +284,8 @@ function pwdPeers(c: HomeCaseInput, corpus: AppCaseCorpus | null, today: string)
 
 /**
  * With no receipt month or PERM month to place the case in, the step it's on among the people who reported the same
- * step (scripts/lib_reported_summary.py): the I-140 in its own lane, the I-485 at its field office when the office has
- * enough people, else everyone's. The days so far against the days half and three in four took; a reported step counts
+ * step (scripts/lib_reported_summary.py): the I-140 in its own lane, a family road's I-130 among everyone who reported
+ * one, the I-485 at its field office when the office has enough people, else everyone's. The days so far against the days half and three in four took; a reported step counts
  * only people whose step ended, so the line says "were decided by", never a share of everyone waiting.
  */
 function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figures: StepFiguresPayload | null): HomePeers | null {
@@ -295,6 +295,8 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
   const pick =
     step.id === "i140"
       ? i140LaneOf(figures, dates)
+      : step.id === "i130"
+        ? { step: figures.steps.i130?.community ?? null, who: "I-130s" }
       : step.id === "i485"
         ? office
           ? { step: office.i485!, who: `I-485s at ${office.name}` }

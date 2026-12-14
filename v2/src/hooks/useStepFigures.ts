@@ -35,9 +35,11 @@ export function useStepFigures(
     dataFetch(q ? `/api/step-estimates?${q}` : "/api/step-estimates")
       .then(async (r) => {
         if (!r.ok) throw new Error(`step estimates ${r.status}`);
-        const body = (await r.json()) as Partial<StepFiguresPayload>;
+        const { ok: _ok, ...body } = (await r.json()) as Partial<StepFiguresPayload> & { ok?: unknown };
         if (!body.steps?.i485 || !body.steps.ead) throw new Error("step estimates: no figures");
-        if (live) setFigures({ steps: body.steps, unreadable: body.unreadable ?? [], office: body.office ?? null, tps: body.tps ?? null, daca: body.daca ?? null, n400: body.n400 ?? null, o1: body.o1 ?? null, opt: body.opt ?? null, i140: body.i140 ?? null, rfeDecision: body.rfeDecision ?? null });
+        // Every figure the route sends, whole: a field picked by hand here was one a reader never got (the card in the
+        // mail and the H-1B waits went missing that way).
+        if (live) setFigures({ ...body, steps: body.steps, unreadable: body.unreadable ?? [] });
       })
       .catch(() => {
         if (live) setFailed(true);

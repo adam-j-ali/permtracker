@@ -323,6 +323,23 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
     expect(emailed(atPhiladelphia).line).toBe(onScreen(atPhiladelphia));
   });
 
+  it("dates a family road's pending I-130 by USCIS's posted time for its own category, as the case page does", () => {
+    const i130 = row("i130", 1, { ownRoad: true, caseBasis: "family", caseStatus: "i130", familyCategory: "IR", i130FilingDate: "2026-07-15" });
+    const { road, line } = emailed(i130);
+    expect(road.step).toBe("Now: I-130");
+    // 29.5 and 51.5 months (field offices, the National Benefits Center) of 30.44 days from Jul 15 2026.
+    expect(line).toBe("USCIS's posted time puts the decision between Dec 29, 2028 and Oct 30, 2030.");
+    expect(line).toBe(onScreen(i130));
+    // Without its category the two kinds' times differ too much to name one.
+    expect(emailed({ ...i130, familyCategory: undefined }).line).toBeNull();
+  });
+
+  it("dates a regular EB-1A I-140 by USCIS's posted time for its kind, as the case page does", () => {
+    const eb1a = row("eb1a", 1, { ownRoad: true, caseBasis: "employment", ebCategory: "EB-1A", i140FilingDate: "2026-07-15" });
+    expect(emailed(eb1a).line).toMatch(/^USCIS's posted time puts the decision between Jul 15, 2029 and Jul 15, 2029\.$/);
+    expect(emailed(eb1a).line).toBe(onScreen(eb1a));
+  });
+
   it("leaves the line out when the figures couldn't be read, and keeps the road's other notes", () => {
     const { road } = emailed(i485);
     expect(roadDecisionLine(null, road.decision!, TODAY)).toBeNull();

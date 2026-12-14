@@ -10,9 +10,10 @@ import { needsStepFigures, roadStepLines } from "@/lib/caseRoadView";
 import { cn } from "@/lib/utils";
 
 /**
- * Under a pending step: a green card road's I-140 or I-485, or a road with no green card at its end (TPS's or DACA's
- * work permit or decision, or the naturalization step the person is at): USCIS's posted time, counted from the step's own filing (roadStepLines, the one rule the cards and the timeline read). The figures
- * are fetched only while such a step is pending, and no case data leaves the page.
+ * Under a pending step: a green card road's I-130, I-140 or I-485, or a road with no green card at its end (TPS's or
+ * DACA's work permit or decision, or the naturalization step the person is at): when it's likely decided, counted from
+ * the step's own filing (roadStepLines, the one rule the cards and the timeline read). The figures are fetched only
+ * while such a step is pending, and no case data leaves the page.
  */
 export function RoadStepEstimate({
   caseData,

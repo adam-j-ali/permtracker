@@ -18,14 +18,15 @@ import type {
   TpsStepFigures,
 } from "@/lib/caseStepEstimates";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
+import { petitionPostedKey } from "@/lib/caseInquiry";
 import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { O_POSTED } from "@/lib/o1Posted";
 
 /**
- * The green card steps, whose figures come from all three sources; a TPS, DACA, naturalization, O-1 or OPT road's are
- * USCIS's posted times alone.
+ * The green card steps, whose figures come from all three sources (a family road's I-130 too, its posted time by the
+ * case's category in `petitions`); a TPS, DACA, naturalization, O-1 or OPT road's are USCIS's posted times alone.
  */
 type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt">;
 
@@ -34,6 +35,7 @@ const SAMPLE_FORM: Record<EstimateStep, string> = {
   i485: "I-485",
   ead: "I-765",
   ap: "I-131",
+  i130: "I-130",
   // The other roads' forms, counted the same way (every kind of each form: the sample doesn't tell an O-1's I-129 or an
   // NIW's I-140 apart from the rest, and the card's words say so).
   i140: "I-140",
@@ -46,8 +48,8 @@ const SAMPLE_FORM: Record<EstimateStep, string> = {
   opt: "I-765",
 };
 
-/** The reported step each one reads (scripts/lib_reported_summary.py STEPS). */
-const REPORTED_STEP: Record<GreenCardStep, string> = { i485: "i485-gc", ead: "i485-ead", ap: "i485-ap" };
+/** The reported step each one reads (scripts/lib_reported_summary.py STEPS); the I-130's is in the family summary only. */
+const REPORTED_STEP: Record<GreenCardStep, string> = { i485: "i485-gc", ead: "i485-ead", ap: "i485-ap", i130: "i130" };
 
 /** How many receipt months to send: enough for a case filed two years ago to find its own. */
 const MONTHS_SENT = 24;
@@ -157,8 +159,35 @@ export function optPostedTime(posted: UscisPosted | null, today: string): Offici
   return row && row.posted !== null ? { min: row.posted, max: row.posted, postedOn: posted.published, where: row.officeLabel ?? row.office } : null;
 }
 
-function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
+/** The petition forms whose posted times `petitions` carries, every category of each. */
+const PETITION_FORMS = ["I-130", "I-140", "I-526", "I-526E"] as const;
+
+/**
+ * USCIS's posted times for the petitions (StepFiguresPayload `petitions`), from its newest posting while it's current:
+ * each form and category's shortest and longest figure across the offices USCIS posts it under, the way its form page
+ * prints the category (postedByCategory). In the December 9 2026 posting the I-130 was posted at two offices for each
+ * category (an immediate relative: 29.5 months at field offices, 51.5 at the National Benefits Center), and each I-140
+ * kind and the investor petitions at one (an EB-1A: 36 months at Service Center Operations). A row with a note and no
+ * figure is left out.
+ */
+export function petitionPostedTimes(posted: UscisPosted | null, today: string): Record<string, OfficialTime> | null {
   if (!posted || !isCurrent(posted, today)) return null;
+  const out: Record<string, OfficialTime> = {};
+  for (const form of PETITION_FORMS) {
+    for (const cat of postedByCategory(posted, form)) {
+      if (cat.min === null || cat.max === null) continue;
+      const offices = posted.newest.filter((r) => r.form === form && r.subtype === cat.subtype && r.posted !== null);
+      // "field offices" alone reads "its field offices"; any other set of offices reads after "the".
+      const places = [...new Set(offices.map((r) => (/^all field offices$/i.test(r.officeLabel ?? "") ? "field offices" : r.officeLabel ?? r.office)))];
+      out[petitionPostedKey({ form, category: cat.subtype })] = { min: cat.min, max: cat.max, postedOn: posted.published, where: places.join(" and the ") };
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
+  // The I-130's time differs by category, so it comes by the case's own one (`petitions`), never one for all.
+  if (step === "i130" || !posted || !isCurrent(posted, today)) return null;
   if (step === "ead") {
     const ead = waitPapers(posted)?.ead;
     return ead ? { min: ead.months, max: ead.months, postedOn: posted.published, where: ead.office } : null;
@@ -239,11 +268,12 @@ export function buildStepFigures(input: {
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc"), transfer: officeStep(input.office.summary, "office-gc") }
     : null;
   return {
-    // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
+    // The I-140's figures are its reported lanes (I140Lanes); its posted time, and the I-130's, by category in `petitions`.
     steps: {
       i485: set("i485"),
       ead: set("ead"),
       ap: set("ap"),
+      i130: set("i130"),
       i821: sampled("i821"),
       tpsEad: sampled("tpsEad"),
       i140: sampled("i140"),
@@ -262,6 +292,7 @@ export function buildStepFigures(input: {
     n400: n400PostedTime(input.posted, input.today, input.office ?? null),
     o1: o1PostedTime(input.posted, input.today),
     opt: optPostedTime(input.posted, input.today),
+    petitions: petitionPostedTimes(input.posted, input.today),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),
   };

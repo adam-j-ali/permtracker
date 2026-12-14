@@ -67,8 +67,8 @@ export function roadMovesThisWeek(c: RoadCase, today: string): string[] {
 export type DigestRoadRow = DigestRoad & { caseNumber: string | null; decision?: RoadDecision };
 
 /**
- * A road on a step the app dates (needsStepFigures: a pending I-140 or I-485, or a TPS, DACA, naturalization, O-1 or
- * OPT step), with its case, so the send can read the step figures for it and say when the step is likely decided
+ * A road on a step the app dates (needsStepFigures: a pending I-130, I-140 or I-485, or a TPS, DACA, naturalization,
+ * O-1 or OPT step), with its case, so the send can read the step figures for it and say when the step is likely decided
  * (roadDecisionLine). The case never goes into the email.
  */
 export interface RoadDecision {

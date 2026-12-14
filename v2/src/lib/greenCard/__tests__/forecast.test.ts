@@ -357,6 +357,14 @@ describe("the home's line under the step the person is at is the Monday email's"
     expect(home.nowLine).toMatch(/^Likely decided between /);
     expect(roadDecisionLine(figuresFor(c), road!.decision!, TODAY)).toBe(home.nowLine);
   });
+
+  it("says the same sentence for a family road's pending I-130, from USCIS's posted time for its category", () => {
+    const c = { _id: "c1", _creationTime: 1, ownRoad: true, caseBasis: "family", caseStatus: "i130", familyCategory: "IR", i130FilingDate: "2026-07-15" } as unknown as HomeCaseInput;
+    const home = homeForecast({ main: c, road: caseRoadView(c), stepFigures: figuresFor(c), today: TODAY });
+    const [road] = digestRoadRowsOf([c] as never, new Set<string>(), TODAY);
+    expect(home.nowLine).toBe("USCIS's posted time puts the decision between Dec 29, 2028 and Oct 30, 2030.");
+    expect(roadDecisionLine(figuresFor(c), road!.decision!, TODAY)).toBe(home.nowLine);
+  });
 });
 
 describe("a line's sentence with no bulletin month read", () => {

@@ -14,7 +14,8 @@
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
-import { i140PremiumClock, premiumClock, rfeFormOf, type PremiumEvent, type RfeEntryForm } from "@convex/lib/perm";
+import { i140PremiumClock, petitionFormOf, premiumClock, rfeFormOf, type PremiumEvent, type RfeEntryForm } from "@convex/lib/perm";
+import { petitionPostedKey, petitionPostedRow } from "@/lib/caseInquiry";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -24,12 +25,13 @@ import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
 /**
- * The steps an estimate dates: the I-485 and its work permit, a TPS road's two pending steps, its I-821 and its work
- * permit (I-765), whose posted times differ by country (`tps` below), a DACA road's two, its I-821D and its work
- * permit (`daca` below), a naturalization road's N-400, by the case's field office (`n400` below), an O-1 road's I-129
- * (`o1` below), and an OPT road's I-765 (`opt` below).
+ * The steps an estimate dates: the I-485 and its work permit, a family road's I-130 and an employment road's petition
+ * (the I-140, or an investor's I-526), each by USCIS's posted time for the case's own category (`petitions` below), a
+ * TPS road's two pending steps, its I-821 and its work permit (I-765), whose posted times differ by country (`tps`
+ * below), a DACA road's two, its I-821D and its work permit (`daca` below), a naturalization road's N-400, by the
+ * case's field office (`n400` below), an O-1 road's I-129 (`o1` below), and an OPT road's I-765 (`opt` below).
  */
-export type EstimateStep = "i485" | "ead" | "ap" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt";
+export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -99,7 +101,9 @@ export interface DacaStepFigures {
 
 /**
  * People's reported I-140s (scripts/lib_reported_summary.py), in the four lanes that differ most: premium or regular,
- * a national interest waiver or a PERM-based EB-2 or EB-3. EB-1 petitions have no lane of their own yet.
+ * a national interest waiver or a PERM-based EB-2 or EB-3. EB-1 petitions have no lane: on Dec 14 2026 no EB-1 kind
+ * held 20 regular petitions decided in a year (EB-1A 2, EB-1B 4, EB-1C none), so a regular one is dated by USCIS's
+ * posted time for its kind.
  */
 export interface I140Lanes {
   premium: ReportedStep | null;
@@ -131,6 +135,13 @@ export interface StepFiguresPayload {
   o1?: OfficialTime | null;
   /** USCIS's posted time for an F-1 student's work permit, I-765 category (c)(3); null when it can't be read. */
   opt?: OfficialTime | null;
+  /**
+   * USCIS's posted times for the petitions, every category's, by `${form}|${category}` (src/lib/caseInquiry.ts
+   * petitionPostedKey): the I-130 by family category, the I-140 by preference category, the I-526 and the I-526E. The
+   * case's own row is picked in the page (petitionPostedRow), so no category leaves it. Null when the posting can't be
+   * read or isn't current.
+   */
+  petitions?: Record<string, OfficialTime> | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
@@ -165,6 +176,15 @@ export interface EstimateCaseDates {
   i140Category?: string | null;
   /** The subclass ("EB-1C"): the multinational manager's premium clock is 45 business days too. */
   ebCategory?: string | null;
+  // A family road's I-130, and the category its posted time is read for (convex/lib/perm/greenCard.ts FAMILY_CATEGORIES).
+  i130FilingDate?: string | null;
+  i130ReceiptDate?: string | null;
+  i130ApprovalDate?: string | null;
+  i130DenialDate?: string | null;
+  familyCategory?: string | null;
+  caseBasis?: string | null;
+  /** What USCIS's record says of each receipt: an investor's petition is told apart by the form it's filed under. */
+  receiptChecks?: unknown;
   /**
    * Requests for evidence (the case's rfeEntries): one received after a step's filing switches its estimate. An entry
    * names its form; one that names none was entered in the I-140's tab and is the I-140's.
@@ -239,6 +259,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     sample: "online I-131s, every kind",
     reported: "from the I-485's filing to the travel document",
     done: "in hand",
+  },
+  i130: {
+    posted: "I-130 petitions in your category",
+    sample: "online I-130s",
+    reported: "from filing to approval",
+    done: "approved",
   },
   i821: {
     posted: "TPS applications (I-821) from the country",
@@ -316,6 +342,11 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
     const filed = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
     return { filed, reportedFrom: filed, decided: Boolean(c.i140ApprovalDate || c.i140DenialDate) };
   }
+  // A family road's I-130, counted from its own filing, the way people report it.
+  if (step === "i130") {
+    const filed = day(c.i130FilingDate) ?? day(c.i130ReceiptDate);
+    return { filed, reportedFrom: filed, decided: Boolean(c.i130ApprovalDate || c.i130DenialDate) };
+  }
   const i485Filed = day(c.i485FilingDate) ?? day(c.i485ReceiptDate);
   if (step === "i485") {
     const decided = Boolean(c.i485ApprovalDate || c.i485DenialDate || c.cardProducedDate || c.cardReceivedDate);
@@ -355,12 +386,18 @@ export function estimatePending(step: EstimateStep, c: EstimateCaseDates): boole
 }
 
 /**
- * USCIS's posted time for a step: the step's own, or for a TPS road's step the one posted for the case's country (the
+ * USCIS's posted time for a step: the step's own, or for a petition (an I-130, an I-140 or an I-526) the one posted
+ * for the case's own category (src/lib/caseInquiry.ts petitionPostedRow: none while the category isn't saved, or for
+ * an I-360, whose kind the case doesn't keep), or for a TPS road's step the one posted for the case's country (the
  * work permit's TPS category for the country, else USCIS's "All other applications"), or for a DACA road's I-821D the
  * one posted for its kind, a first request or a renewal (none while the kind isn't saved: the two differ), or for a
  * naturalization road's N-400 the one posted at the case's own field office (none at any other office's).
  */
-function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
+export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
+  if (step === "i130" || step === "i140") {
+    const row = petitionPostedRow(c as Record<string, unknown>);
+    return row && row.step === step ? figures.petitions?.[petitionPostedKey(row)] ?? null : null;
+  }
   const country = typeof c.tpsCountry === "string" ? c.tpsCountry : "";
   if (step === "i821") return figures.tps?.i821[country] ?? null;
   if (step === "tpsEad") return figures.tps?.ead[country] ?? figures.tps?.ead.other ?? null;
@@ -442,7 +479,9 @@ export function bestWindow(
     }
   }
   const everyone = reportedSpan(figures.steps[step]?.community, reportedFrom, REPORTED_MIN_PEOPLE);
-  if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from your I-485 filing` };
+  // People report the I-485's papers from the I-485's filing, and an I-130 from its own.
+  const fromWords = step === "i130" ? "your filing" : "your I-485 filing";
+  if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from ${fromWords}` };
   const posted = officialWindow(step, figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
 }
@@ -487,8 +526,8 @@ function rfeWindow(figures: StepFiguresPayload, answered: string): BestWindow | 
 /**
  * A pending I-140: premium processing's own clock first (USCIS acts within 15 business days, 45 for a national interest
  * waiver or a multinational manager, 8 CFR 106.4(f)(1); a request for evidence stops it), else the middle half of the
- * people who reported the same lane (regular, waiver or PERM-based). USCIS's posted time for the category reaches the
- * case through the inquiry step (src/lib/caseInquiry.ts), which counts the same months.
+ * people who reported the same lane (regular, waiver or PERM-based) once 20 or more did, else USCIS's posted time for
+ * the case's own category (an EB-1 kind, the waiver, an investor's I-526), the order the I-485 is dated in.
  */
 function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
   if (c.i140PremiumProcessing) {
@@ -510,8 +549,9 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
   }
   const lane = i140LaneOf(figures, c);
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
-  if (!span || !lane) return null;
-  return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.step.n)} people's reported ${lane.who}, counted from your filing` };
+  if (span && lane) return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.step.n)} people's reported ${lane.who}, counted from your filing` };
+  const posted = officialWindow("i140", figures, c);
+  return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
 }
 
 /**
@@ -540,10 +580,12 @@ function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: stri
 
 /**
  * The reported I-140s a case's petition is like: premium or regular, a national interest waiver or a PERM-based EB-2
- * or EB-3, with those people in a few words. Null for EB-1 (no lane of its own yet) or when nothing was read.
+ * or EB-3, with those people in a few words. Null for EB-1 (no lane of its own), for a petition that isn't an I-140
+ * (an EB-4's I-360, an EB-5's I-526), or when nothing was read.
  */
 export function i140LaneOf(figures: StepFiguresPayload, c: EstimateCaseDates): { step: ReportedStep; who: string } | null {
   if ((c.i140Category ?? c.ebCategory ?? "").startsWith("EB-1")) return null;
+  if (petitionFormOf({ ebCategory: c.ebCategory as never }) !== "I-140") return null;
   const niw = c.i140Category === "EB-2-NIW" || c.ebCategory === "EB-2-NIW";
   const premium = Boolean(c.i140PremiumProcessing);
   const lanes = figures.i140;

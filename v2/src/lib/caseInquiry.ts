@@ -123,6 +123,40 @@ type CaseLike = Record<string, unknown>;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The posted row a case's petition is timed by: the step it is, the form and USCIS's category code. */
+export interface PetitionPostedRow {
+  step: "i130" | "i140";
+  form: string;
+  category: string;
+}
+
+/**
+ * The one rule for which posted row a case's petition reads, for the question to USCIS (inquiryAsks) and the
+ * petition's estimate (src/lib/caseStepEstimates.ts): a family case's I-130 by its family category; an employment
+ * case's I-140 by its preference category (the older coarse one only where it holds one row); an investor's I-526 or
+ * I-526E by the form USCIS's record files its receipt under. Null where the case can't name its row: no category yet,
+ * an I-360 (USCIS posts four kinds and the case keeps none), an investor petition its record hasn't named, or a road
+ * with no petition.
+ */
+export function petitionPostedRow(c: CaseLike): PetitionPostedRow | null {
+  const road = caseRoadOf({ caseBasis: c.caseBasis as never, ebCategory: c.ebCategory as never });
+  if (road === "family") {
+    const category = I130_CATEGORY[c.familyCategory as FamilyCategory];
+    return category ? { step: "i130", form: "I-130", category } : null;
+  }
+  if (road !== "perm" && road !== "petition") return null;
+  const eb = typeof c.ebCategory === "string" ? c.ebCategory : "";
+  if (eb === "EB-5") {
+    const form = (c.receiptChecks as ReceiptChecks | undefined)?.i140ReceiptNumber?.form ?? "";
+    return EB5_CATEGORY[form] ? { step: "i140", form, category: EB5_CATEGORY[form]! } : null;
+  }
+  const category = eb ? I140_CATEGORY[eb] : OLD_I140_CATEGORY[typeof c.i140Category === "string" ? c.i140Category : ""];
+  return category ? { step: "i140", form: "I-140", category } : null;
+}
+
+/** The key a posted petition time is kept under in the step figures (src/lib/caseStepFigures.ts petitionPostedTimes). */
+export const petitionPostedKey = (r: { form: string; category: string }): string => `${r.form}|${r.category}`;
+
 /**
  * The posting each pending USCIS step of a case reads, in road order. Nothing for a closed case, the sample, a work
  * visa case, or a case past its I-485 (approved, a card, a visa); nothing for a step that's decided, has no receipt
@@ -153,21 +187,13 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
 
   // No line for an I-589: whether USCIS's case inquiry takes one, and from when, couldn't be read in USCIS's own words
   // (Dec 13 2026: its pages refused the reader), and its asylum pages send some questions to the asylum office instead.
-  if (road === "family") {
-    const category = I130_CATEGORY[c.familyCategory as FamilyCategory];
+  const petition = petitionPostedRow(c);
+  if (petition?.step === "i130") {
     const dates = RECEIPT_DATE_FIELDS.i130ReceiptNumber;
-    if (category) add("i130", "I-130", category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"]);
-  } else if (road !== "asylum" && c.i140PremiumProcessing !== true) {
-    const eb = val("ebCategory");
+    add("i130", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"]);
+  } else if (petition?.step === "i140" && c.i140PremiumProcessing !== true) {
     const dates = RECEIPT_DATE_FIELDS.i140ReceiptNumber;
-    const closers = ["i140ApprovalDate", "i140DenialDate"];
-    if (eb === "EB-5") {
-      const form = (c.receiptChecks as ReceiptChecks | undefined)?.i140ReceiptNumber?.form ?? "";
-      if (EB5_CATEGORY[form]) add("i140", form, EB5_CATEGORY[form]!, null, [dates.receipt, dates.filed], closers);
-    } else {
-      const category = eb ? I140_CATEGORY[eb] : OLD_I140_CATEGORY[val("i140Category") ?? ""];
-      if (category) add("i140", "I-140", category, null, [dates.receipt, dates.filed], closers);
-    }
+    add("i140", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i140ApprovalDate", "i140DenialDate"]);
   }
 
   const fieldOffice = val("i485FieldOffice");

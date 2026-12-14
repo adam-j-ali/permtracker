@@ -186,6 +186,72 @@ describe("bestWindow: a pending I-140", () => {
   it("dates nothing once the I-140 is decided", () => {
     expect(bestWindow("i140", figures, { i140FilingDate: "2026-06-01", i140ApprovalDate: "2026-11-01" }, "2026-12-05")).toBeNull();
   });
+
+  // USCIS's December 9 2026 posting: E11 36 months, E13 29.5, the waiver 32, all at Service Center Operations.
+  const posted = (months: number) => ({ min: months, max: months, postedOn: "2026-12-09", where: "Service Center Operations (SCOPS)" });
+  const withPosted = { ...figures, petitions: { "I-140|136A-E11": posted(36), "I-140|136A-E13": posted(29.5), "I-140|136A-NIW": posted(32) } } as StepFiguresPayload;
+
+  it("dates a regular EB-1 petition, which no lane holds 20 people for, by USCIS's posted time for its own kind", () => {
+    // 36 months of 30.44 days is 1,096 days from Jun 1 2026; 29.5 months is 898.
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", ebCategory: "EB-1A" }, "2026-12-05")).toMatchObject({
+      basis: "posted",
+      from: "2029-06-01",
+      to: "2029-06-01",
+    });
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", ebCategory: "EB-1C" }, "2026-12-05")).toMatchObject({ basis: "posted", from: "2028-11-15" });
+    // The older category alone can't name its row: EB-1 is three.
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", i140Category: "EB-1" }, "2026-12-05")).toBeNull();
+  });
+
+  it("falls to the posted time when the case's own lane holds too few people, and keeps a lane that holds enough", () => {
+    // The waiver's lane has 12 people.
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", ebCategory: "EB-2-NIW" }, "2026-12-05")).toMatchObject({ basis: "posted", from: "2029-01-30" });
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", i140Category: "EB-3" }, "2026-12-05")?.basis).toBe("reported");
+  });
+
+  it("never dates an I-360 or an I-526 from the people who reported I-140s", () => {
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", ebCategory: "EB-4" }, "2026-12-05")).toBeNull();
+    expect(bestWindow("i140", withPosted, { i140FilingDate: "2026-06-01", ebCategory: "EB-5" }, "2026-12-05")).toBeNull();
+  });
+});
+
+describe("bestWindow: a family road's pending I-130", () => {
+  // USCIS's December 9 2026 posting for an immediate relative: 29.5 months at field offices, 51.5 at the National Benefits Center.
+  const petitions = {
+    "I-130|134A-IR": { min: 29.5, max: 51.5, postedOn: "2026-12-09", where: "field offices and the National Benefits Center" },
+    "I-130|134B-F41": { min: 66.5, max: 164, postedOn: "2026-12-09", where: "field offices and the National Benefits Center" },
+  };
+  const figures = (community: { median: number; p25: number; p75: number; n: number; windowDays: number } | null) =>
+    ({ ...FIGURES, steps: { ...FIGURES.steps, i130: { official: null, measured: null, community } }, petitions }) as StepFiguresPayload;
+  const pending = { caseBasis: "family", familyCategory: "IR", i130FilingDate: "2026-03-02" };
+
+  it("dates it from the people who reported an I-130 once 20 or more did, counted from the filing", () => {
+    const w = bestWindow("i130", figures({ median: 300, p25: 250, p75: 400, n: 24, windowDays: 365 }), pending, "2026-12-05");
+    expect(w).toMatchObject({ basis: "reported", from: "2026-11-07", to: "2027-04-06" });
+    expect(w?.note).toBe("The middle half of 24 people's reported cases, counted from your filing");
+  });
+
+  it("else by USCIS's posted time for the case's own category, from the filing", () => {
+    // 29.5 and 51.5 months of 30.44 days: 898 and 1,568 days from Mar 2 2026.
+    expect(bestWindow("i130", figures({ median: 300, p25: 250, p75: 400, n: 6, windowDays: 365 }), pending, "2026-12-05")).toMatchObject({
+      basis: "posted",
+      from: "2028-08-16",
+      to: "2030-06-17",
+    });
+    expect(bestWindow("i130", figures(null), { ...pending, familyCategory: "F4" }, "2026-12-05")?.to > "2035-01-01").toBe(true);
+  });
+
+  it("says nothing without the category, before the filing, or once decided", () => {
+    expect(bestWindow("i130", figures(null), { ...pending, familyCategory: undefined }, "2026-12-05")).toBeNull();
+    expect(bestWindow("i130", figures(null), { caseBasis: "family", familyCategory: "IR" }, "2026-12-05")).toBeNull();
+    expect(bestWindow("i130", figures(null), { ...pending, i130ApprovalDate: "2026-11-01" }, "2026-12-05")).toBeNull();
+    expect(bestWindow("i130", figures(null), { ...pending, i130DenialDate: "2026-11-01" }, "2026-12-05")).toBeNull();
+  });
+
+  it("reads the receipt date when the filing date isn't saved", () => {
+    const { i130FilingDate: _f, ...rest } = pending;
+    expect(bestWindow("i130", figures(null), { ...rest, i130ReceiptDate: "2026-03-02" }, "2026-12-05")).toMatchObject({ from: "2028-08-16" });
+  });
 });
 
 describe("bestWindow: a request for evidence switches the step to the people whose case met one", () => {

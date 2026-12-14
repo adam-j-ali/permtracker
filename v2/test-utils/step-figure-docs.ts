@@ -19,7 +19,10 @@ const reported = (id: string, group: string, n: number, median: number, p25: num
   months: [],
 });
 
-/** USCIS's December 1 posting: the employment-based I-485 at two field offices, 9.5 and 24 months. */
+/**
+ * USCIS's December 1 posting: the employment-based I-485 at two field offices, 9.5 and 24 months; an immediate
+ * relative's I-130 at field offices and the National Benefits Center, 29.5 and 51.5; an EB-1A's I-140, 36.
+ */
 export const POSTED_JSON = JSON.stringify({
   published: "2026-12-01",
   postings: ["2026-11-03", "2026-12-01"],
@@ -27,6 +30,9 @@ export const POSTED_JSON = JSON.stringify({
   newest: [
     { form: "I-485", subtype: "131A", office: "PHI", posted: 9.5, label: "Employment-based adjustment applications", officeLabel: "Philadelphia PA" },
     { form: "I-485", subtype: "131A", office: "NYC", posted: 24, label: "Employment-based adjustment applications", officeLabel: "New York City NY" },
+    { form: "I-130", subtype: "134A-IR", office: "FOD", posted: 29.5, label: "U.S. citizen filing for a spouse, parent, or child under 21", officeLabel: "All Field Offices" },
+    { form: "I-130", subtype: "134A-IR", office: "NBC", posted: 51.5, label: "U.S. citizen filing for a spouse, parent, or child under 21", officeLabel: "National Benefits Center" },
+    { form: "I-140", subtype: "136A-E11", office: "SCD", posted: 36, label: "Extraordinary ability (E11)", officeLabel: "Service Center Operations (SCOPS)" },
   ],
   series: [],
 });
