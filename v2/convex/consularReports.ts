@@ -5,7 +5,9 @@ import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
+  EXTRA_FIELD_KEYS,
   POST_SLUG,
+  extrasRefused,
   ownerDigest,
   postName,
   postSlug,
@@ -85,6 +87,24 @@ export async function consulateListed(slug: string): Promise<boolean | null> {
 
 const HEX64 = /^[0-9a-f]{64}$/;
 
+/**
+ * Whether reports may carry the extras yet (an open slot seen, an expedite request: EXTRA_FIELD_KEYS in
+ * lib/consularReport.ts). Closed until the Privacy Policy names them: the switch is the Convex env var
+ * CONSULAR_REPORT_EXTRAS_OPEN, set with `npx convex env set CONSULAR_REPORT_EXTRAS_OPEN on`; anything but "on" is off.
+ * While off, a save that carries one is refused, a person's own report comes back without them, and the export to the
+ * figures leaves them out.
+ */
+export function consularExtrasOpen(): boolean {
+  return process.env.CONSULAR_REPORT_EXTRAS_OPEN === "on";
+}
+
+/** For the consulate pages: whether the form offers the extras. False until the switch is on. */
+export const extrasOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => consularExtrasOpen(),
+});
+
 const optionalText = v.optional(v.union(v.string(), v.null()));
 const reportInput = v.object({
   category: optionalText,
@@ -101,6 +121,9 @@ const reportInput = v.object({
   line: optionalText,
   holdReason: optionalText,
   cancelledBy: optionalText,
+  slotSeenOn: optionalText,
+  expediteAskedOn: optionalText,
+  expediteAnswer: optionalText,
 });
 
 /** The wire shape of a submission, for the HTTP layer that builds one. */
@@ -123,6 +146,8 @@ export const save = internalMutation({
   handler: async (ctx, a) => {
     // Cheap shape checks first, before anything is read, charged or written.
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
+    const closed = extrasRefused(a.input, consularExtrasOpen());
+    if (closed) return { ok: false, message: closed };
     const checked = validateReport({ ...a.input, post: a.post });
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
@@ -214,8 +239,10 @@ export const mine = internalQuery({
       .withIndex("by_post_key", (q) => q.eq("post", a.post).eq("editKeyHash", a.editKeyHash))
       .first();
     if (!row) return null;
+    // While the extras are closed, a report comes back without them, so the form never sends one back.
+    const shut: ReadonlySet<string> = new Set(consularExtrasOpen() ? [] : EXTRA_FIELD_KEYS);
     const out: Record<string, string> = {};
-    for (const k of REPORT_FIELD_KEYS) if (row[k] !== undefined) out[k] = row[k] as string;
+    for (const k of REPORT_FIELD_KEYS) if (row[k] !== undefined && !shut.has(k)) out[k] = row[k] as string;
     return out as Infer<typeof reportInput>;
   },
 });
@@ -302,14 +329,20 @@ export const exportReports = internalQuery({
       resolvedOn: v.optional(v.string()),
       holdReason: v.optional(v.string()),
       cancelledBy: v.optional(v.string()),
+      slotSeenOn: v.optional(v.string()),
+      expediteAskedOn: v.optional(v.string()),
+      expediteAnswer: v.optional(v.string()),
     }),
   ),
   handler: async (ctx) => {
     // NEWEST first, so past the cap the figures cover the newest SCAN_CAP reports, never the oldest.
     const rows = await ctx.db.query("consularReports").order("desc").take(SCAN_CAP);
+    // The extras reach the figures only while their switch is on.
+    const extras = consularExtrasOpen();
     return rows
       .filter((r) => !r.hidden)
       .map((r) => ({
+        ...(extras ? { slotSeenOn: r.slotSeenOn, expediteAskedOn: r.expediteAskedOn, expediteAnswer: r.expediteAnswer } : {}),
         updatedAt: r.updatedAt,
         post: r.post,
         category: r.category,
@@ -369,6 +402,9 @@ export const listForAdmin = query({
       line: v.union(v.string(), v.null()),
       holdReason: v.union(v.string(), v.null()),
       cancelledBy: v.union(v.string(), v.null()),
+      slotSeenOn: v.union(v.string(), v.null()),
+      expediteAskedOn: v.union(v.string(), v.null()),
+      expediteAnswer: v.union(v.string(), v.null()),
       createdAt: v.number(),
       updatedAt: v.number(),
       hidden: v.boolean(),
@@ -394,6 +430,9 @@ export const listForAdmin = query({
       line: r.line ?? null,
       holdReason: r.holdReason ?? null,
       cancelledBy: r.cancelledBy ?? null,
+      slotSeenOn: r.slotSeenOn ?? null,
+      expediteAskedOn: r.expediteAskedOn ?? null,
+      expediteAnswer: r.expediteAnswer ?? null,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       hidden: r.hidden === true,

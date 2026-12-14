@@ -1,4 +1,4 @@
-import { ChatsCircleIcon, ClockCountdownIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
+import { CalendarCheckIcon, ChatsCircleIcon, ClockCountdownIcon, FastForwardIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -7,9 +7,9 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { NoteBanner } from "@/components/ui/note";
 import { MIN_REPORTS, REPORT_WEEKS, SELF_REPORTED } from "@/lib/consularReport";
-import type { ReportCategoryCell, ReportCount, ReportView } from "@/lib/consularReportView";
+import type { ExpediteView, ReportCategoryCell, ReportCount, ReportView } from "@/lib/consularReportView";
 import { formatInt, formatShareOf } from "@/lib/format";
-import { shortDate } from "@convex/lib/months";
+import { monthYear, shortDate } from "@convex/lib/months";
 
 import { ConsularReportForm } from "./ConsularReportForm";
 
@@ -119,11 +119,26 @@ function shareValue(r: ReportView["results"]): string | null {
   return r.n !== null && r.g221 !== null ? formatShareOf(r.g221, r.n) : null;
 }
 
+/** Each expedite answer as it reads inside a sentence. */
+const EXPEDITE_SHORT: Record<string, string> = { approved: "approved", refused: "refused", pending: "with no answer yet" };
+
+/** The share of expedite requests approved, over the ones answered; null under the floor. */
+function expediteShare(e: ExpediteView | null | undefined): string | null {
+  if (!e || e.share === null || e.answered === 0) return null;
+  return formatShareOf(e.byAnswer.find((a) => a.id === "approved")?.count || 0, e.answered);
+}
+
+/** "in the last year", or "in the last 30 days". */
+function lastDays(days: number): string {
+  return days === 365 ? "in the last year" : `in the last ${days} days`;
+}
+
 export function ConsularReports({
   name,
   post,
   view,
   all,
+  extrasOpen = false,
   className,
 }: {
   name: string;
@@ -133,6 +148,8 @@ export function ConsularReports({
   view: ReportView | null;
   /** Every consulate's figures together, for comparison; null when they couldn't be read. */
   all: ReportView | null;
+  /** Whether the form offers an open slot seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN). */
+  extrasOpen?: boolean;
   className?: string;
 }) {
   const w30 = view?.windows.find((w) => w.days === 30);
@@ -185,6 +202,41 @@ export function ConsularReports({
               }
             />
           </FigureRow>
+
+          {view.slots || view.expedites ? (
+            <FigureRow className="mt-4">
+              {view.slots ? (
+                <Figure
+                  kind="community"
+                  icon={<CalendarCheckIcon weight="bold" />}
+                  label="Newest open appointment slot reported"
+                  value={(view.slots.newest.length === 7 ? monthYear(view.slots.newest) : shortDate(view.slots.newest)) || view.slots.newest}
+                  note={[
+                    view.slots.count > 0 ? `${plural(view.slots.count, "report")} of an open slot ${lastDays(view.slots.days)}.` : null,
+                    view.slots.newest.length === 7 ? `The day shows once ${MIN_REPORTS} people report an open slot.` : null,
+                    `${SELF_REPORTED}.`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                />
+              ) : null}{" "}
+              {view.expedites ? (
+                <Figure
+                  kind="community"
+                  icon={<FastForwardIcon weight="bold" />}
+                  label="Expedited appointments approved"
+                  value={expediteShare(view.expedites) || "Not yet"}
+                  note={[
+                    `Of ${plural(view.expedites.asked, "request")} ${lastDays(view.expedites.days)}: ${view.expedites.byAnswer.map((a) => `${formatInt(a.count)} ${EXPEDITE_SHORT[a.id] || a.label.toLowerCase()}`).join(", ")}.`,
+                    expediteShare(view.expedites) !== null
+                      ? `The share is over the ${formatInt(view.expedites.answered)} answered.${expediteShare(all?.expedites) ? ` Every consulate: ${expediteShare(all?.expedites)}.` : ""}`
+                      : `The share shows once ${MIN_REPORTS} requests have an answer.`,
+                    `${SELF_REPORTED}.`,
+                  ].join(" ")}
+                />
+              ) : null}
+            </FigureRow>
+          ) : null}
 
           <FigurePlate
             title="Interviews held, week by week"
@@ -332,7 +384,7 @@ export function ConsularReports({
         </NoteBanner>
       )}
 
-      <ConsularReportForm post={post} name={name} className="mt-10" />
+      <ConsularReportForm post={post} name={name} extrasOpen={extrasOpen} className="mt-10" />
 
       <FinePrint summary="What these reports can't tell you" className="mt-8">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">

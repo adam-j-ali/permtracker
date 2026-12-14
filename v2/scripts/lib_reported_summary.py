@@ -20,7 +20,9 @@ import re
 import statistics
 import unicodedata
 
-FLOOR = 5            # no figure from fewer cases (the board's METRIC_MIN_N)
+from lib_shares import approved_share_of_decisions
+
+FLOOR = 5           # no figure from fewer cases (the board's METRIC_MIN_N)
 PREFER = 20          # the 6-month window is used once it holds this many
 RECENT_DAYS = 183
 WIDE_DAYS = 365
@@ -489,8 +491,10 @@ def prepared(cases: list[dict]) -> list[dict]:
 # were convex/lib/consularReport.ts summarizeReports until Nov 25 2026 (D7); the medians are now this module's own.
 #
 # A report row (scripts/build_reported_cases.py report_row): post, category, mode, line, outcome, nvc_month,
-# scheduled, interview, approved, resolved, hold_reason, cancelled_by, saved (the Eastern day it was last saved).
-REPORT_FLOOR = 3           # a figure, a breakdown, a week or a median shows from this many reports (MIN_REPORTS in TS)
+# scheduled, interview, approved, resolved, hold_reason, cancelled_by, saved (the Eastern day it was last saved), and,
+# only while Convex's CONSULAR_REPORT_EXTRAS_OPEN is on, slot_seen (the day an open appointment slot was seen there),
+# expedite_asked and expedite_answer (an expedited appointment asked for, and approved, refused or pending).
+REPORT_FLOOR = 3          # a figure, a breakdown, a week or a median shows from this many reports (MIN_REPORTS in TS)
 REPORT_WINDOWS = (30, 90)  # the windows the reports are counted in, by the day of each one's newest step
 REPORT_WEEKS = 12          # weeks of interviews held, the newest holding today
 WAIT_WINDOW = 180          # NVC to the interview, and the interview to the visa, read appointments in this many days
@@ -499,6 +503,9 @@ MOVED_WINDOW = 90
 APPROVED_OUTCOMES = ("approved", "issued", "passport-returned")
 DECIDED_OUTCOMES = (*APPROVED_OUTCOMES, "221g", "refused")
 MOVED_OUTCOMES = ("cancelled", "rescheduled")
+SLOT_WINDOW = 30           # open slots seen are counted over this many days
+SLOT_NEWEST_DAYS = 365     # the newest open slot reported reads this far back: an older one says nothing about now
+EXPEDITE_WINDOW = 365      # expedite requests count by the day they were asked, over this many days
 BUSIEST = 20               # the most consulates the index page's panel lists
 NO_REPORTS = "_none"       # the key of the figures for a consulate nobody has reported yet (never a slug)
 
@@ -626,7 +633,38 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
                   "byWho": _counts(moved, "cancelled_by") if shown(len(moved)) else {}},
         "wait": {"days": WAIT_WINDOW, "n": len(waits) if shown(len(waits)) else None,
                  "median": _median(waits) if shown(len(waits)) else None},
+        "slots": slot_view(reports, today),
+        "expedites": expedite_view(reports, today),
     }
+
+
+def slot_view(reports: list[dict], today: dt.date) -> dict:
+    """Open appointment slots people saw: how many reports saw one in the last SLOT_WINDOW days (a number of reports
+    says nothing about anyone), and the newest day one was seen in the last SLOT_NEWEST_DAYS, as its month alone below
+    REPORT_FLOOR such reports (as since_pause does: one person's day at a named consulate is theirs). None for the
+    newest when nobody saw one in that time, so a page has nothing to print."""
+    seen = [r["slot_seen"] for r in reports if r.get("slot_seen") and r["slot_seen"] >= _plus(today, -(SLOT_NEWEST_DAYS - 1))]
+    recent = _plus(today, -(SLOT_WINDOW - 1))
+    newest = max(seen) if seen else None
+    if newest and len(seen) < REPORT_FLOOR:
+        newest = newest[:7]
+    return {"days": SLOT_WINDOW, "count": sum(1 for d in seen if d >= recent), "newest": newest}
+
+
+def expedite_view(reports: list[dict], today: dt.date) -> dict:
+    """Expedited appointments people asked for in the last EXPEDITE_WINDOW days, by the day asked: how many, each
+    answer's count, and the share approved over the requests answered (approved or refused; one with no answer yet is
+    on neither side, lib_shares). The count and the answers show from REPORT_FLOOR requests, the share only from
+    REPORT_FLOOR answered: under them it's None or empty, so no page prints one person's answer."""
+    start = _plus(today, -(EXPEDITE_WINDOW - 1))
+    asked = [r for r in reports if r.get("expedite_answer") and r.get("expedite_asked") and r["expedite_asked"] >= start]
+    if len(asked) < REPORT_FLOOR:
+        return {"days": EXPEDITE_WINDOW, "asked": None, "answered": None, "byAnswer": {}, "share": None}
+    by = _counts(asked, "expedite_answer")
+    approved, refused = by.get("approved", 0), by.get("refused", 0)
+    answered = approved + refused
+    return {"days": EXPEDITE_WINDOW, "asked": len(asked), "answered": answered, "byAnswer": by,
+            "share": approved_share_of_decisions(approved, refused) if answered >= REPORT_FLOOR else None}
 
 
 def report_summaries(reports: list[dict], today: dt.date) -> dict[str, dict]:

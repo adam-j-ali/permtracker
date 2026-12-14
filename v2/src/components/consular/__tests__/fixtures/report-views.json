@@ -17,6 +17,13 @@
     "waitMedian": null
    }
   },
+  "expedites": {
+   "answered": null,
+   "asked": null,
+   "byAnswer": {},
+   "days": 365,
+   "share": null
+  },
   "floor": 3,
   "moved": {
    "byWho": {},
@@ -29,6 +36,11 @@
    "holdReasons": {},
    "n": 3,
    "share": 0.0
+  },
+  "slots": {
+   "count": 0,
+   "days": 30,
+   "newest": null
   },
   "today": "2026-11-05",
   "total": 4,
@@ -138,6 +150,13 @@
     "waitMedian": null
    }
   },
+  "expedites": {
+   "answered": null,
+   "asked": null,
+   "byAnswer": {},
+   "days": 365,
+   "share": null
+  },
   "floor": 3,
   "moved": {
    "byWho": {},
@@ -150,6 +169,11 @@
    "holdReasons": {},
    "n": 3,
    "share": 0.3333333333333333
+  },
+  "slots": {
+   "count": 0,
+   "days": 30,
+   "newest": null
   },
   "today": "2026-11-05",
   "total": 3,
@@ -256,6 +280,13 @@
     "waitMedian": null
    }
   },
+  "expedites": {
+   "answered": null,
+   "asked": null,
+   "byAnswer": {},
+   "days": 365,
+   "share": null
+  },
   "floor": 3,
   "moved": {
    "byWho": {},
@@ -268,6 +299,11 @@
    "holdReasons": {},
    "n": null,
    "share": null
+  },
+  "slots": {
+   "count": 0,
+   "days": 30,
+   "newest": null
   },
   "today": "2026-11-05",
   "total": 2,

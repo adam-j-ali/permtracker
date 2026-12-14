@@ -248,6 +248,9 @@ def report_row(row: dict) -> dict:
         "outcome": row.get("outcome"), "nvc_month": row.get("nvcCompleteMonth"), "scheduled": row.get("scheduledOn"),
         "interview": row.get("interviewOn"), "approved": row.get("approvedOn"), "resolved": row.get("resolvedOn"),
         "hold_reason": row.get("holdReason"), "cancelled_by": row.get("cancelledBy"), "saved": _et_day(row.get("updatedAt")),
+        # Sent only while Convex's CONSULAR_REPORT_EXTRAS_OPEN is on: an open slot seen, an expedite request.
+        "slot_seen": row.get("slotSeenOn"), "expedite_asked": row.get("expediteAskedOn"),
+        "expedite_answer": row.get("expediteAnswer"),
     }
 
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext, fillRateWindow } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import { GLOBAL_BUDGET, IP_HASH_KEEP_MS, PER_IP, PER_POST_PER_IP } from "../consularReports";
+import { EXTRAS_CLOSED } from "../lib/consularReport";
 
 /**
  * Consulate reports: the save path's refusals and limits (each refusal leaves no charge and no row), that a
@@ -238,6 +239,70 @@ describe("what reaches the figures", () => {
     const [row] = await rows(t);
     await t.mutation(internal.consularReports.hide, { id: row!._id, hidden: true });
     expect(await t.query(internal.consularReports.exportReports, {})).toEqual([]);
+  });
+});
+
+describe("an open slot and an expedite request, behind CONSULAR_REPORT_EXTRAS_OPEN", () => {
+  const open = (on: boolean) => vi.stubEnv("CONSULAR_REPORT_EXTRAS_OPEN", on ? "on" : "");
+  const EXTRAS = { slotSeenOn: daysAgo(6), expediteAskedOn: daysAgo(20), expediteAnswer: "approved" };
+
+  it.each([
+    ["an open slot", { slotSeenOn: daysAgo(6) }],
+    ["an expedite request", { expediteAskedOn: daysAgo(20), expediteAnswer: "pending" }],
+    ["an expedite answer alone", { expediteAnswer: "refused" }],
+  ])("refuses %s while the switch is off, in a plain sentence, and writes and charges nothing", async (_, extra) => {
+    open(false);
+    const t = createTestContext();
+    const r = await t.mutation(internal.consularReports.save, save(extra));
+    expect(r).toEqual({ ok: false, message: EXTRAS_CLOSED });
+    expect(await rows(t)).toHaveLength(0);
+    expect(await charges(t)).toHaveLength(0);
+    expect(await t.query(api.consularReports.extrasOpen, {})).toBe(false);
+  });
+
+  it("a report without them saves and reads back the same with the switch off or on", async () => {
+    const plain = { category: "family", line: "f2a", nvcCompleteMonth: "2026-03", interviewOn: daysAgo(2), outcome: "issued" };
+    const read: unknown[] = [];
+    for (const on of [false, true]) {
+      open(on);
+      const t = createTestContext();
+      expect((await t.mutation(internal.consularReports.save, save({ ...plain, slotSeenOn: null, expediteAnswer: "" }))).ok).toBe(true);
+      read.push(await t.query(internal.consularReports.mine, { post: POST, editKeyHash: KEY }));
+      const [row] = await rows(t);
+      expect(Object.keys(row!).filter((k) => k.startsWith("slot") || k.startsWith("expedite"))).toEqual([]);
+    }
+    expect(read[0]).toEqual(plain);
+    expect(read[1]).toEqual(plain);
+  });
+
+  it("while on, keeps them for the owner and the figures; switched off, they leave both and an edit clears them", async () => {
+    open(true);
+    const t = createTestContext();
+    expect(await t.query(api.consularReports.extrasOpen, {})).toBe(true);
+    expect((await t.mutation(internal.consularReports.save, save(EXTRAS))).ok).toBe(true);
+    expect(await t.query(internal.consularReports.mine, { post: POST, editKeyHash: KEY })).toMatchObject(EXTRAS);
+    expect((await t.query(internal.consularReports.exportReports, {}))[0]).toMatchObject(EXTRAS);
+
+    open(false);
+    const mine = await t.query(internal.consularReports.mine, { post: POST, editKeyHash: KEY });
+    expect(mine).toMatchObject({ category: "employment", outcome: "issued" });
+    expect(mine).not.toHaveProperty("slotSeenOn");
+    expect(mine).not.toHaveProperty("expediteAnswer");
+    const exported = (await t.query(internal.consularReports.exportReports, {}))[0]!;
+    expect(Object.keys(exported).filter((k) => k.startsWith("slot") || k.startsWith("expedite"))).toEqual([]);
+    // The form sends what it shows, so an edit while off keeps none of them.
+    expect((await t.mutation(internal.consularReports.save, save({ outcome: "221g" }))).ok).toBe(true);
+    const [row] = await rows(t);
+    expect([row!.slotSeenOn, row!.expediteAskedOn, row!.expediteAnswer]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("takes an expedite answer only with the day it was asked, and the reverse", async () => {
+    open(true);
+    const t = createTestContext();
+    expect((await t.mutation(internal.consularReports.save, save({ expediteAnswer: "approved" }))).ok).toBe(false);
+    expect((await t.mutation(internal.consularReports.save, save({ expediteAskedOn: daysAgo(4) }))).ok).toBe(false);
+    expect((await t.mutation(internal.consularReports.save, save({ expediteAnswer: "maybe", expediteAskedOn: daysAgo(4) }))).ok).toBe(false);
+    expect(await rows(t)).toHaveLength(0);
   });
 });
 

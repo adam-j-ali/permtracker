@@ -320,6 +320,32 @@ def main() -> int:
           and rs.report_view([moved("consulate"), moved("consulate"), moved()], R)["moved"]
           == {"days": 90, "n": 3, "byWho": {"consulate": 2}}, "who moved the interview, from three moved")
 
+    # Open slots and expedite requests (behind Convex's CONSULAR_REPORT_EXTRAS_OPEN): a report without them reads as
+    # it did, and each figure keeps the floor.
+    plain = [rep(), rep(outcome="221g", hold_reason="admin"), rep(category="h1b", mode="dropbox"), moved("me")]
+    blank = [{**r, "slot_seen": None, "expedite_asked": None, "expedite_answer": None} for r in plain]
+    v = rs.report_view(plain, R)
+    check(v == rs.report_view(blank, R) and v["slots"] == {"days": 30, "count": 0, "newest": None}
+          and v["expedites"] == {"days": 365, "asked": None, "answered": None, "byAnswer": {}, "share": None},
+          "a report without the new fields counts as before, and the new figures have nothing to show")
+    slot = lambda d: rep(slot_seen=d)  # noqa: E731
+    two_slots = rs.report_view([slot("2026-11-03"), slot("2026-10-01"), slot("2025-10-01")], R)["slots"]
+    three_slots = rs.report_view([slot("2026-11-03"), slot("2026-10-01"), slot("2026-06-01")], R)["slots"]
+    check(two_slots == {"days": 30, "count": 1, "newest": "2026-11"},
+          f"under three slots in the year the newest shows as its month; one older than a year is out: {two_slots}")
+    check(three_slots == {"days": 30, "count": 1, "newest": "2026-11-03"}, f"from three the newest shows as its day: {three_slots}")
+    ask = lambda answer, d="2026-09-01": rep(expedite_asked=d, expedite_answer=answer)  # noqa: E731
+    two_asked = rs.report_view([ask("approved"), ask("approved"), ask("refused", "2025-10-01")], R)["expedites"]
+    check(two_asked == {"days": 365, "asked": None, "answered": None, "byAnswer": {}, "share": None},
+          f"two requests in the last year (one asked 13 months ago is out): no count, no answer, no share: {two_asked}")
+    three_asked = rs.report_view([ask("approved"), ask("refused"), ask("pending")], R)["expedites"]
+    check(three_asked == {"days": 365, "asked": 3, "answered": 2, "byAnswer": {"approved": 1, "refused": 1, "pending": 1},
+                          "share": None},
+          f"three requests show their answers, the share waits for three answered: {three_asked}")
+    shared = rs.report_view([ask("approved"), ask("approved"), ask("refused"), ask("pending")], R)["expedites"]
+    check(shared["share"] == 2 / 3 and shared["answered"] == 3 and shared["asked"] == 4,
+          f"the share approved is over the requests answered, a pending one on neither side: {shared}")
+
     busy = [rep(post="manila") for _ in range(4)] + [rep(post="manila", outcome="221g")] + [rep(post="lagos")] * 2
     sums = rs.report_summaries(busy, R)
     check(set(sums) == {"reports:all", "reports:manila", "reports:lagos", "reports:_none"}

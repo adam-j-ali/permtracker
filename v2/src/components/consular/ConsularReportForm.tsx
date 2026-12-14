@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import {
   APPROVED_OUTCOMES,
   CANCELLED_BY,
+  EXPEDITE_ANSWERS,
+  EXTRA_FIELD_KEYS,
   HOLD_REASONS,
   MOVED_OUTCOMES,
   POST_SLUG,
@@ -40,7 +42,9 @@ import { cn } from "@/lib/utils";
  * 2026: everyone goes through the same posts), with employment and the work visas listed first. A question
  * shows only where it applies (NVC's month for an immigrant visa or a K-1; the drop box, the 221(g) slip and
  * the emailed documents for a nonimmigrant visa), and an answer is dropped when the one it depends on
- * changes, so a hidden field never travels. The browser keeps a random key for this consulate
+ * changes, so a hidden field never travels. The day an open appointment slot was seen and an expedite request (its
+ * answer and the day asked) show only while CONSULAR_REPORT_EXTRAS_OPEN is on, and are never sent while it's off.
+ * The browser keeps a random key for this consulate
  * (localStorage), and whoever holds it can update the outcome or remove the report. Without storage the key
  * lasts the visit, and the form still works.
  *
@@ -74,6 +78,15 @@ function newKey(): string {
 type Form = Omit<ReportInput, "post">;
 const EMPTY: Form = {};
 
+const EXTRA_KEYS: ReadonlySet<string> = new Set(EXTRA_FIELD_KEYS);
+
+/** The answers a save sends: the ones given, and an open slot or an expedite request only while they're open. */
+function answers(form: Form, extrasOpen: boolean): Form {
+  return Object.fromEntries(
+    Object.entries(form).filter(([k, x]) => x !== null && x !== undefined && x !== "" && (extrasOpen || !EXTRA_KEYS.has(k))),
+  ) as Form;
+}
+
 const selectCls =
   "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -83,7 +96,21 @@ function years(): number[] {
   return Array.from({ length: now - 2019 }, (_, i) => now - i);
 }
 
-export function ConsularReportForm({ post, name, className }: { post: string; name: string; className?: string }) {
+export function ConsularReportForm({
+  post,
+  name,
+  extrasOpen = false,
+  className,
+}: {
+  post: string;
+  name: string;
+  /**
+   * Whether to offer the day an open slot was seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN, read by the
+   * page). While closed they're never shown or sent, and the save refuses them.
+   */
+  extrasOpen?: boolean;
+  className?: string;
+}) {
   const uid = useId();
   const valid = POST_SLUG.test(post);
   const [key, setKey] = useState<string | null>(null);
@@ -119,7 +146,7 @@ export function ConsularReportForm({ post, name, className }: { post: string; na
       .finally(() => setLoading(false));
   }, [post, valid]);
 
-  const check = useMemo(() => validateReport({ ...form, post }), [form, post]);
+  const check = useMemo(() => validateReport({ ...answers(form, extrasOpen), post }), [form, post, extrasOpen]);
   const yearList = useMemo(() => years(), []);
 
   if (!valid) return null;
@@ -153,6 +180,8 @@ export function ConsularReportForm({ post, name, className }: { post: string; na
         }
         if (!MOVED_OUTCOMES.has(next.outcome ?? "")) next.cancelledBy = null;
       }
+      // The day an expedite was asked goes with its answer.
+      if (k === "expediteAnswer" && !next.expediteAnswer) next.expediteAskedOn = null;
       return next;
     });
     if (state.kind !== "sending") setState({ kind: "idle" });
@@ -184,7 +213,7 @@ export function ConsularReportForm({ post, name, className }: { post: string; na
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Only the answers given: a blank field isn't sent, and the server clears what isn't sent.
-        body: JSON.stringify({ post, key: k, ...Object.fromEntries(Object.entries(form).filter(([, x]) => x !== null && x !== undefined && x !== "")) }),
+        body: JSON.stringify({ post, key: k, ...answers(form, extrasOpen) }),
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
       const ok = res.ok && body?.ok === true;
@@ -462,6 +491,40 @@ export function ConsularReportForm({ post, name, className }: { post: string; na
             ) : null}
           </fieldset>{" "}
 
+          {extrasOpen ? (
+            <Fragment>
+              <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                <legend className="mb-2 text-base font-semibold">Getting the appointment</legend>{" "}
+                <DateField
+                  id={`${uid}-slot`}
+                  label="Saw an open appointment slot here on"
+                  value={form.slotSeenOn}
+                  hint="A free slot on the booking site, whether or not you took it."
+                  onChange={(v) => set("slotSeenOn", v)}
+                />{" "}
+                <ChoiceField
+                  id={`${uid}-expedite`}
+                  label="Asked for an expedited appointment"
+                  value={form.expediteAnswer}
+                  options={EXPEDITE_ANSWERS}
+                  blank="Didn't ask, or not saying"
+                  onChange={(v) => set("expediteAnswer", v)}
+                />
+                {form.expediteAnswer ? (
+                  <Fragment>
+                    {" "}
+                    <DateField
+                      id={`${uid}-expedite-on`}
+                      label="Asked on"
+                      value={form.expediteAskedOn}
+                      onChange={(v) => set("expediteAskedOn", v)}
+                    />
+                  </Fragment>
+                ) : null}
+              </fieldset>{" "}
+            </Fragment>
+          ) : null}
+
           <p className="text-sm leading-relaxed text-muted-foreground">
             This browser keeps a key for this consulate, so you can come back to update the result or remove the report.
             Nothing else about you is kept with it.
@@ -544,17 +607,33 @@ function DateField({
   id,
   label,
   value,
+  hint,
   onChange,
 }: {
   id: string;
   label: string;
   value: string | null | undefined;
+  hint?: string;
   onChange: (v: string | null) => void;
 }) {
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
-      <DateInput id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className="mt-1.5" />
+      <DateInput
+        id={id}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || null)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="mt-1.5"
+      />
+      {hint ? (
+        <>
+          {" "}
+          <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted-foreground">
+            {hint}
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }

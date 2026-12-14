@@ -7,6 +7,7 @@
 
 import {
   CANCELLED_BY,
+  EXPEDITE_ANSWERS,
   HOLD_REASONS,
   REPORT_CATEGORIES,
   REPORT_OUTCOMES,
@@ -71,6 +72,45 @@ export interface ReportView {
   moved: { days: number; n: number | null; byWho: ReportCount[] };
   /** NVC's month to the interview, over interviews held in the window; null under the floor. */
   wait: { days: number; n: number | null; median: number | null };
+  /** Open appointment slots people saw; null when the stored view predates them or nobody saw one in the last year. */
+  slots: SlotView | null;
+  /** Expedited appointments people asked for; null when the stored view predates them or there are too few. */
+  expedites: ExpediteView | null;
+}
+
+/**
+ * Open appointment slots people saw at the consulate: how many reports in the last `days` days, and the newest day one
+ * was seen in the last year, as "YYYY-MM-DD", or "YYYY-MM" (the month alone) under the floor.
+ */
+export interface SlotView {
+  days: number;
+  count: number;
+  newest: string;
+}
+
+/**
+ * Expedited appointments asked for in the last `days` days: how many, how many were answered (approved or refused),
+ * each answer's count, and the share approved over the answered, null under the floor of answered.
+ */
+export interface ExpediteView {
+  days: number;
+  asked: number;
+  answered: number;
+  byAnswer: ReportCount[];
+  share: number | null;
+}
+
+interface StoredSlots {
+  days: number;
+  count: number;
+  newest: string | null;
+}
+interface StoredExpedites {
+  days: number;
+  asked: number | null;
+  answered: number | null;
+  byAnswer: Counts;
+  share: number | null;
 }
 
 /** The consulates with the most reports in the last 30 days, each from the floor (the index page's panel). */
@@ -94,6 +134,9 @@ export interface StoredReportView {
   results: Omit<ReportView["results"], "holdReasons"> & { holdReasons: Counts };
   moved: Omit<ReportView["moved"], "byWho"> & { byWho: Counts };
   wait: ReportView["wait"];
+  /** Absent from a view stored before open slots and expedite requests were counted. */
+  slots?: StoredSlots;
+  expedites?: StoredExpedites;
   busiest?: BusiestPost[];
 }
 
@@ -131,6 +174,17 @@ export function reportView(s: StoredReportView): ReportView {
     results: { ...s.results, holdReasons: labelled(s.results.holdReasons, HOLD_REASONS) },
     moved: { ...s.moved, byWho: labelled(s.moved.byWho, CANCELLED_BY) },
     wait: s.wait,
+    slots: s.slots && s.slots.newest ? { days: s.slots.days, count: s.slots.count, newest: s.slots.newest } : null,
+    expedites:
+      s.expedites && s.expedites.asked !== null && s.expedites.answered !== null
+        ? {
+            days: s.expedites.days,
+            asked: s.expedites.asked,
+            answered: s.expedites.answered,
+            byAnswer: labelled(s.expedites.byAnswer, EXPEDITE_ANSWERS),
+            share: s.expedites.share,
+          }
+        : null,
   };
 }
 

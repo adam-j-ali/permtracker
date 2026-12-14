@@ -18,6 +18,9 @@
  * list, so nothing a stranger types can reach a public page, and a report can't be traced to a case. A
  * tracker's notes box is the one field deliberately left out.
  *
+ * BEHIND A SWITCH: the day an open appointment slot was seen, and an expedite request with its day and answer
+ * (EXTRA_FIELD_KEYS), closed until their Privacy Policy line is live (CONSULAR_REPORT_EXTRAS_OPEN).
+ *
  * THE FLOOR. A figure prints only over at least MIN_REPORTS reports (the timelines' floor of three). Below
  * it, a cell is one or two people's outcomes, readable by anyone who knows they reported.
  */
@@ -164,6 +167,39 @@ export const YES_NO_UNSURE = [
 ] as const;
 export type YesNoUnsureId = (typeof YES_NO_UNSURE)[number]["id"];
 
+/**
+ * What came of a request for an expedited (earlier) interview appointment, as the consulate answered it. Behind the
+ * extras switch, with the day it was asked.
+ */
+export const EXPEDITE_ANSWERS = [
+  { id: "approved", label: "Approved" },
+  { id: "refused", label: "Refused" },
+  { id: "pending", label: "No answer yet" },
+] as const;
+export type ExpediteAnswerId = (typeof EXPEDITE_ANSWERS)[number]["id"];
+
+/**
+ * The fields that stay closed until their Privacy Policy line is live: the day the person saw an open appointment
+ * slot at the consulate, and an expedite request (the day asked and the answer). The switch is the Convex env var
+ * CONSULAR_REPORT_EXTRAS_OPEN (convex/consularReports.ts reads it); while it's off a save that carries any of them is
+ * refused (`extrasRefused`), the form doesn't offer them, and the export to the figures leaves them out. Each is a
+ * date or a choice from a fixed list, like every other field here.
+ */
+export const EXTRA_FIELD_KEYS = ["slotSeenOn", "expediteAskedOn", "expediteAnswer"] as const;
+export type ExtraFieldKey = (typeof EXTRA_FIELD_KEYS)[number];
+
+/** What a save that carries one of the extras is told while the switch is off. */
+export const EXTRAS_CLOSED = "Open appointment slots and expedite requests can't be added to a report yet.";
+
+/**
+ * Why a save can't keep what it sends, or null: one of the extras with a value while the switch is off. A clear
+ * (null or an empty string) or an absent field is always taken, so a report that leaves them alone never fails on them.
+ */
+export function extrasRefused(sent: Partial<Record<ExtraFieldKey, unknown>>, open: boolean): string | null {
+  if (open) return null;
+  return EXTRA_FIELD_KEYS.some((k) => sent[k] !== undefined && sent[k] !== null && sent[k] !== "") ? EXTRAS_CLOSED : null;
+}
+
 /** A consulate page's address segment, the shape `postSlug` makes. */
 export const POST_SLUG = /^[a-z0-9-]{2,60}$/;
 
@@ -231,6 +267,9 @@ export interface ReportInput {
   line?: string | null;
   holdReason?: string | null;
   cancelledBy?: string | null;
+  slotSeenOn?: string | null;
+  expediteAskedOn?: string | null;
+  expediteAnswer?: string | null;
 }
 
 /** A checked report: the post, the category and the outcome always, the rest when given. */
@@ -250,6 +289,9 @@ export interface ReportFields {
   line?: ReportLineId;
   holdReason?: HoldReasonId;
   cancelledBy?: CancelledById;
+  slotSeenOn?: string;
+  expediteAskedOn?: string;
+  expediteAnswer?: ExpediteAnswerId;
 }
 
 /** The fields a save writes beyond the post, each one written so an edit can clear it. */
@@ -268,6 +310,7 @@ export const REPORT_FIELD_KEYS = [
   "line",
   "holdReason",
   "cancelledBy",
+  ...EXTRA_FIELD_KEYS,
 ] as const;
 
 export type ReportProblem =
@@ -286,6 +329,7 @@ export type ReportProblem =
   | "line"
   | "hold-reason"
   | "cancelled-by"
+  | "expedite"
   | "order";
 
 export type ReportCheck = { ok: true; value: ReportFields } | { ok: false; code: ReportProblem; message: string };
@@ -367,18 +411,21 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
     line: pick(REPORT_LINES, input.line),
     holdReason: pick(HOLD_REASONS, input.holdReason),
     cancelledBy: pick(CANCELLED_BY, input.cancelledBy),
+    expediteAnswer: pick(EXPEDITE_ANSWERS, input.expediteAnswer),
   };
   if (Object.values(choices).some((x) => x === null)) {
     return { ok: false, code: "choice", message: "One of the answers isn't one this form records." };
   }
-  const { mode, refusalGround, slipColor, askedToEmailDocs, line, holdReason, cancelledBy } = choices;
+  const { mode, refusalGround, slipColor, askedToEmailDocs, line, holdReason, cancelledBy, expediteAnswer } = choices;
 
   const nvcCompleteMonth = month(input.nvcCompleteMonth, latest);
   const scheduledOn = day(input.scheduledOn, latest);
   const interviewOn = day(input.interviewOn, latest);
   const approvedOn = day(input.approvedOn, latest);
   const resolvedOn = day(input.resolvedOn, latest);
-  if ([nvcCompleteMonth, scheduledOn, interviewOn, approvedOn, resolvedOn].some((x) => x === null)) {
+  const slotSeenOn = day(input.slotSeenOn, latest);
+  const expediteAskedOn = day(input.expediteAskedOn, latest);
+  if ([nvcCompleteMonth, scheduledOn, interviewOn, approvedOn, resolvedOn, slotSeenOn, expediteAskedOn].some((x) => x === null)) {
     return { ok: false, code: "date", message: DATE_MESSAGE };
   }
   if (!nvcCompleteMonth && !scheduledOn && !interviewOn) {
@@ -406,6 +453,13 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
   }
   if (cancelledBy && !MOVED_OUTCOMES.has(outcome)) {
     return { ok: false, code: "cancelled-by", message: "Who cancelled it goes with a cancelled or moved interview." };
+  }
+  // An expedite request is counted by the day it was asked, so the day and the answer come together.
+  if (expediteAnswer && !expediteAskedOn) {
+    return { ok: false, code: "expedite", message: "Add the day you asked for an expedited appointment." };
+  }
+  if (expediteAskedOn && !expediteAnswer) {
+    return { ok: false, code: "expedite", message: "Choose what came of the expedite request, or No answer yet." };
   }
   if (refusalGround && outcome !== "refused") {
     return { ok: false, code: "refusal-ground", message: "A refusal ground goes with a refusal only." };
@@ -454,6 +508,9 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
   if (line) value.line = line;
   if (holdReason) value.holdReason = holdReason;
   if (cancelledBy) value.cancelledBy = cancelledBy;
+  if (slotSeenOn) value.slotSeenOn = slotSeenOn;
+  if (expediteAskedOn) value.expediteAskedOn = expediteAskedOn;
+  if (expediteAnswer) value.expediteAnswer = expediteAnswer;
   return { ok: true, value };
 }
 

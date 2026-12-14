@@ -197,8 +197,14 @@ def main() -> int:
                         "holdReason": "public-charge", "updatedAt": 1795118400000})
     check(rep == {"post": "manila", "category": "k1", "mode": "interview", "line": None, "outcome": "221g",
                   "nvc_month": "2026-08", "scheduled": "2026-10-01", "interview": "2026-11-03", "approved": None,
-                  "resolved": None, "hold_reason": "public-charge", "cancelled_by": None, "saved": "2026-11-19"},
+                  "resolved": None, "hold_reason": "public-charge", "cancelled_by": None, "saved": "2026-11-19",
+                  "slot_seen": None, "expedite_asked": None, "expedite_answer": None},
           f"a report row keeps what its figures read, and the Eastern day it was saved: {rep}")
+    extras = b.report_row({"post": "manila", "category": "h1b", "outcome": "waiting", "scheduledOn": "2026-11-01",
+                           "slotSeenOn": "2026-11-02", "expediteAskedOn": "2026-11-03", "expediteAnswer": "pending",
+                           "updatedAt": 1795118400000})
+    check((extras["slot_seen"], extras["expedite_asked"], extras["expedite_answer"]) == ("2026-11-02", "2026-11-03", "pending"),
+          "the open slot and the expedite request reach the figures when Convex sends them")
     lists = b.export_lists({"ok": True, "timelines": [], "consular": [], "cases": [], "reports": [{"post": "manila"}]})
     check(lists["reports"] == [{"post": "manila"}], "the export's reports list")
     old = b.export_lists({"ok": True, "timelines": [], "consular": []})

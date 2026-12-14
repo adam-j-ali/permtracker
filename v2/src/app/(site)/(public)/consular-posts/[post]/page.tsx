@@ -29,6 +29,8 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { softFail } from "@/lib/softRead";
+import { queryStatic } from "@/lib/convexStatic";
+import { api } from "@convex/_generated/api";
 import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
 import { embassyVisasUrl, shortExcerpt } from "@/lib/consular/embassies";
 import { getConsularIndex, getEmbassyNotices, getPostDetail, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
@@ -145,7 +147,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   if (!post) notFound();
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged, sincePause] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -155,6 +157,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     getReportedSummary().catch(softFail("consular-posts/post.mergedSummary", null)),
     // Whether people report interviews held here since the pause (one list for every consulate, the same build).
     getSincePause().catch(softFail("consular-posts/post.sincePause", null)),
+    // Whether the report form offers an open slot seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN): closed
+    // when it can't be read, since the save refuses them while the switch is off.
+    queryStatic(api.consularReports.extrasOpen, {}, revalidate).catch(softFail("consular-posts/post.extrasOpen", false)),
   ]);
   const postMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const everyConsulate = postMeasured
@@ -346,6 +351,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         post={post.slug}
         view={reports}
         all={everyPost?.all ?? null}
+        extrasOpen={extrasOpen}
         className="mt-12 border-t-2 border-border pt-10"
       />
 

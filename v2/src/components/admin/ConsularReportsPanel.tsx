@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   CANCELLED_BY,
   CATEGORY_LABEL,
+  EXPEDITE_ANSWERS,
   HOLD_REASONS,
   OUTCOME_LABEL,
   REPORT_LINES,
@@ -48,6 +49,7 @@ function details(r: Row): string {
   const day = (iso: string | null) => (iso ? (shortDate(iso) ?? iso) : null);
   const hold = labelOf(HOLD_REASONS, r.holdReason);
   const who = labelOf(CANCELLED_BY, r.cancelledBy);
+  const expedite = labelOf(EXPEDITE_ANSWERS, r.expediteAnswer);
   return [
     labelOf(REPORT_LINES, r.line),
     r.mode === "dropbox" ? "drop box" : null,
@@ -61,6 +63,8 @@ function details(r: Row): string {
     r.askedToEmailDocs ? `asked to email documents: ${r.askedToEmailDocs}` : null,
     hold ? `221(g): ${hold.toLowerCase()}` : null,
     who ? `cancelled or moved by: ${who.toLowerCase()}` : null,
+    r.slotSeenOn ? `open slot seen ${day(r.slotSeenOn)}` : null,
+    r.expediteAskedOn ? `expedite asked ${day(r.expediteAskedOn)}${expedite ? `: ${expedite.toLowerCase()}` : ""}` : null,
   ]
     .filter(Boolean)
     .join(", ");

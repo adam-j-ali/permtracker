@@ -163,4 +163,33 @@ describe("ConsularReportForm", () => {
     await waitFor(() => expect(window.localStorage.getItem(`pt-consular-key:${POST}`)).toBeNull());
     expect(await screen.findByText("Add your report")).toBeInTheDocument();
   });
+
+  it("never offers or sends an open slot or an expedite request while they're closed, even one it was handed", async () => {
+    window.localStorage.setItem(`pt-consular-key:${POST}`, "a".repeat(64));
+    stubFetch({ category: "employment", interviewOn: daysAgo(5), outcome: "issued", slotSeenOn: daysAgo(6), expediteAnswer: "pending" });
+    render(<ConsularReportForm post={POST} name="Mumbai" />);
+    expect(await screen.findByText("Your report for this consulate")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Saw an open appointment slot here on")).toBeNull();
+    expect(screen.queryByLabelText("Asked for an expedited appointment")).toBeNull();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(sent()).not.toBeNull());
+    expect(Object.keys(sent()!).sort()).toEqual(["category", "interviewOn", "key", "outcome", "post"]);
+  });
+
+  it("sends an open slot and an expedite request while they're open, the day asked dropped with its answer", async () => {
+    render(<ConsularReportForm post={POST} name="Mumbai" extrasOpen />);
+    pick("Kind of visa", "h1b");
+    pick("Interview", daysAgo(5));
+    pick("Result", "waiting");
+    pick("Saw an open appointment slot here on", daysAgo(8));
+    pick("Asked for an expedited appointment", "approved");
+    pick("Asked on", daysAgo(20));
+    pick("Asked for an expedited appointment", "");
+    expect(screen.queryByLabelText("Asked on")).toBeNull();
+    pick("Asked for an expedited appointment", "refused");
+    pick("Asked on", daysAgo(21));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(sent()).not.toBeNull());
+    expect(sent()).toMatchObject({ slotSeenOn: daysAgo(8), expediteAnswer: "refused", expediteAskedOn: daysAgo(21) });
+  });
 });

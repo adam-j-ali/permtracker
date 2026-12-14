@@ -2554,6 +2554,14 @@ export default defineSchema({
     ),
     /** Only with outcome "cancelled" or "rescheduled". */
     cancelledBy: v.optional(v.union(v.literal("consulate"), v.literal("me"))),
+    /**
+     * Kept only while CONSULAR_REPORT_EXTRAS_OPEN is on and the Privacy Policy names them (convex/lib/consularReport.ts
+     * EXTRA_FIELD_KEYS): the day the person saw an open appointment slot at this consulate, and the day they asked
+     * for an expedited appointment with what came of it (both or neither).
+     */
+    slotSeenOn: v.optional(v.string()),
+    expediteAskedOn: v.optional(v.string()),
+    expediteAnswer: v.optional(v.union(v.literal("approved"), v.literal("refused"), v.literal("pending"))),
     editKeyHash: v.string(),
     /** Cleared about a day after the report is saved. */
     ipHash: v.optional(v.string()),

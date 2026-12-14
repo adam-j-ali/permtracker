@@ -12,3 +12,10 @@ def denial_rate_pct(denied: int, decided: int) -> float | None:
     if not decided or decided <= 0:
         return None
     return round(denied / decided * 100, 2)
+
+
+def approved_share_of_decisions(approved: int, denied: int) -> float | None:
+    """approved / (approved + denied) as a fraction from 0 to 1, as convex/lib/approval.ts approvedShareOfDecisions;
+    None when nothing was decided. A request still waiting on its answer is on neither side."""
+    decided = approved + denied
+    return approved / decided if decided > 0 else None
