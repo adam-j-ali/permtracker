@@ -386,7 +386,7 @@ function CourtRows({
         ))}
       </ul>{" "}
       {/* A wide screen: one row each, every column sorting both ways. */}
-      <ScrollBox label="Court decisions" className="hidden sm:block">
+      <ScrollBox label="Court decisions" className="hidden sm:block" cue>
         <table className="w-full border-collapse">
           <caption className="sr-only">Immigration court decisions, one row for each mix of the picked groups</caption>
           <thead className="border-b-2 border-foreground">

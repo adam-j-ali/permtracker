@@ -378,7 +378,7 @@ export function ResultsList({
       </ul>{" "}
       {/* A wide screen: one row each, the case with its status and sources in the first column. Every field a header
           names sorts, each by its own button (the days a decision took sit under its date and sort beside it). */}
-      <ScrollBox label="Matching cases" className="hidden sm:block">
+      <ScrollBox label="Matching cases" className="hidden sm:block" cue>
         {receiptsOnly ? (
           <table className="w-full border-collapse">
             <caption className="sr-only">Matching USCIS receipts, one per row</caption>

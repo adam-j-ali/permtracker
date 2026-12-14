@@ -2305,6 +2305,20 @@ html.privacy-mask [data-private] ::placeholder {
     outline: 3px solid var(--ring);
     outline-offset: 4px;
   }
+  /* A wide table shows that it scrolls (ScrollBox's `cue`): the side with more fades out, beside a button that scrolls
+     to it. Not while the box holds the keyboard's focus, since a mask also clips the focus ring; the buttons stay. */
+  .scroll-box[data-more="end"]:not(:focus-visible) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 5rem), rgb(0 0 0 / 0.08));
+    mask-image: linear-gradient(to right, #000 calc(100% - 5rem), rgb(0 0 0 / 0.08));
+  }
+  .scroll-box[data-more="start"]:not(:focus-visible) {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 5rem), rgb(0 0 0 / 0.08));
+    mask-image: linear-gradient(to left, #000 calc(100% - 5rem), rgb(0 0 0 / 0.08));
+  }
+  .scroll-box[data-more="both"]:not(:focus-visible) {
+    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.08), #000 5rem, #000 calc(100% - 5rem), rgb(0 0 0 / 0.08));
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.08), #000 5rem, #000 calc(100% - 5rem), rgb(0 0 0 / 0.08));
+  }
   /* A wide table that scrolls sideways keeps its label column in view on a phone (the admin scorecard, Dec 6 2026:
      its first column scrolled away, leaving figures with no name). The pinned cell takes its row's colour: a header
      row inherits its thead's, a body row the card's. */

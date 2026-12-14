@@ -338,7 +338,7 @@ function Rows({
           </li>
         ))}
       </ul>{" "}
-      <ScrollBox label={set.label} className="hidden sm:block">
+      <ScrollBox label={set.label} className="hidden sm:block" cue>
         <table className="w-full border-collapse">
           <caption className="sr-only">{grouped ? `${set.label}, one row for each mix of the picked groups` : set.label}{" "}</caption>
           <thead className="border-b-2 border-foreground">
