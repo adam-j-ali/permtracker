@@ -396,6 +396,29 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
         unsubscribeUrl: oneClickUnsubscribeUrl(TOKEN, "weekly"),
       }),
   ],
+  [
+    "WeeklyDigest.tsx",
+    "a week with the bulletin digest folded in",
+    () =>
+      WeeklyDigest({
+        digestContent: {
+          userName: "A. Person",
+          userEmail: "person@example.com",
+          weekStartDate: "2026-12-14",
+          weekEndDate: "2026-12-20",
+          stats: { totalActiveCases: 1, overdueCount: 0, urgentCount: 0, unreadNotificationCount: 0 },
+          overdueDeadlines: [],
+          next7DaysDeadlines: [],
+          next14DaysDeadlines: [],
+          recentCaseUpdates: [],
+          isEmpty: true,
+          emptyMessage: "",
+          roads: [{ title: "Your green card", step: "Now: I-140", moves: [], href: `/cases/${caseId}` }],
+        },
+        unsubscribeUrl: oneClickUnsubscribeUrl(TOKEN, "weekly"),
+        week: digest,
+      }),
+  ],
   ["WelcomeEmail.tsx", "preview", () => preview(WelcomeEmail)],
 ];
 

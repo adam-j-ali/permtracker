@@ -37,6 +37,8 @@ import { WeeklyDigest } from "../src/emails/WeeklyDigest";
 import { DeadlineDigest } from "../src/emails/DeadlineDigest";
 import { ReengagementNudge } from "../src/emails/ReengagementNudge";
 import { digestSubject, type DigestContent } from "./lib/digestHelpers";
+import type { DigestData } from "./lib/newsletterCompose";
+import { foldValidator } from "./lib/newsletterValidators";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
 import { weeklyUnsubscribeUrl } from "./lib/prefsLink";
 import { extractUserIdFromAction } from "./lib/auth";
@@ -430,6 +432,8 @@ export const sendWeeklyDigestEmail = internalAction({
   args: {
     to: v.string(),
     digestContent: digestContentValidator,
+    /** This week's bulletin digest, folded in after the cases for someone who takes it (convex/newsletter.ts foldFor). */
+    fold: v.optional(foldValidator),
   },
   handler: async (ctx, args) => {
     // Guard: verify user still exists before sending digest
@@ -450,6 +454,20 @@ export const sendWeeklyDigestEmail = internalAction({
     // Cast to DigestContent type (validators ensure correct shape)
     const digestContent = args.digestContent as DigestContent;
 
+    // The week's bulletin digest, while it's still the issue going out on Tuesday. An issue that can't be read, or
+    // has gone already, leaves the summary as it was, and Tuesday's send still reaches this person.
+    let week: DigestData | undefined;
+    if (args.fold) {
+      const issue = await ctx.runQuery(internal.newsletter.issueForWeek, { weekOf: args.fold.weekOf });
+      if (issue && issue.status === "preview") {
+        try {
+          week = { ...(JSON.parse(issue.data) as DigestData), watchedCase: args.fold.watchedCase };
+        } catch (error) {
+          await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.fold", error, { extra: args.fold.weekOf });
+        }
+      }
+    }
+
     // Render React Email template to HTML
     const html = await render(
       WeeklyDigest({
@@ -457,6 +475,7 @@ export const sendWeeklyDigestEmail = internalAction({
         baseUrl: appUrl,
         settingsUrl,
         unsubscribeUrl,
+        ...(week ? { week } : {}),
       })
     );
 
@@ -476,6 +495,11 @@ export const sendWeeklyDigestEmail = internalAction({
       log.error('Failed to send weekly digest email', { error: error.message, to: args.to });
       await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail", new Error(error.message), { extra: `to: ${args.to}` });
       throw new Error(`Email failed: ${error.message}`);
+    }
+
+    // Sent, or kept in the retry queue to go later: either way this person has the week's issue, so Tuesday skips them.
+    if (week && args.fold) {
+      await ctx.runMutation(internal.newsletter.markFolded, { email: args.to, weekOf: args.fold.weekOf });
     }
 
     log.info('Weekly digest email sent', { to: args.to });

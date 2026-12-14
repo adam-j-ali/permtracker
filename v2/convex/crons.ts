@@ -113,7 +113,9 @@ crons.hourly(
  * - Any unread notifications
  * - Summary of recent case status changes
  *
- * Only sent to users who have opted in via notification preferences.
+ * Only sent to users who have opted in via notification preferences. An account holder who also takes the weekly
+ * bulletin digest gets that week's issue folded in after their cases (built at 14:00, below), and isn't sent it again
+ * on Tuesday.
  */
 crons.weekly(
   "weekly-digest",
@@ -515,18 +517,32 @@ crons.daily(
 );
 
 /**
- * The weekly digest. Composes Tuesday's issue from what the ingests
+ * The weekly digest. Composes the week's issue from what the ingests
  * already hold (DOL's queue, the newest bulletin's moves, the week's Federal
- * Register documents) and stores it as a preview. Sending is gated on the
- * NEWSLETTER_ENABLED deployment variable: with it unset the cron costs one
- * stored document a week and zero emails, and the admin panel shows what
- * would have gone out. 13:00 UTC is 9 AM Eastern, after the 08:10 UTC sweep
- * and clear of every bulk email job above.
+ * Register documents) and stores it as a preview, on Monday at 14:10 UTC, so
+ * the Monday case summaries at 15:00 can carry it to account holders who take
+ * it (one Monday email per person). It sends nothing itself (`hold`).
  */
 crons.cron(
   "weekly-bulletin-digest",
-  "0 13 * * 2",
+  "10 14 * * 1",
   internal.newsletter.buildIssue,
+  { hold: true }
+);
+
+/**
+ * The weekly digest's Tuesday send: Monday's issue to every confirmed
+ * subscriber its Monday summary didn't reach (no account, or a summary that
+ * didn't go that week), or a build and send at once if Monday's build didn't
+ * happen. Sending is gated on the NEWSLETTER_ENABLED deployment variable: with
+ * it unset nothing goes, and the admin panel shows what would have. 13:00 UTC
+ * is 8 AM EST (9 AM EDT), after the 08:10 UTC sweep and clear of every bulk
+ * email job above.
+ */
+crons.cron(
+  "weekly-bulletin-digest-send",
+  "0 13 * * 2",
+  internal.newsletter.sendThisWeek,
   {}
 );
 

@@ -108,7 +108,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   newsletter: {
     name: "Weekly digest",
     one: "Weekly digest",
-    what: "DOL's queue, visa bulletin moves, USCIS times and new rules, in one email.",
+    what: "DOL's queue, visa bulletin moves, USCIS times and new rules, in one email. With an account, it comes inside your Monday case summary instead.",
     when: "Tuesdays",
     start: { label: "Sign up for the digest", href: "/perm-case-alerts#digest" },
   },

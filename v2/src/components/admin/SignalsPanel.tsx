@@ -201,7 +201,7 @@ export function DigestPanel({ signals }: { signals: Signals }) {
           </pre>
         </details>
       ) : (
-        <p className="mt-2 text-sm text-muted-foreground">No issue composed yet. The cron builds one every Tuesday at 9 AM Eastern.</p>
+        <p className="mt-2 text-sm text-muted-foreground">No issue composed yet. The cron builds one every Monday morning, for the Monday summaries and the Tuesday send.</p>
       )}
     </section>
   );

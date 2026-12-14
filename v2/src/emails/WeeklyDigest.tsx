@@ -13,6 +13,9 @@
  * step it's on and the week's moves, their deadlines only when they have some, and a button to their journey. The
  * case manager's email is held byte for byte by __tests__/weeklyDigestManagerUnchanged.test.tsx.
  *
+ * Someone on either side who also takes the weekly bulletin digest gets that week's issue after their cases (`week`,
+ * FoldedWeek below), so they get one email that week instead of a second on Tuesday.
+ *
  * Urgency colors:
  * - overdue: #991B1B (dark red)
  * - urgent (1-7): #DC2626 (red)
@@ -31,6 +34,17 @@ import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
 import { urgencyHeadStyle, urgencyHeadText, urgencyRow, urgencyRowLast } from "./components/emailStyles";
 import { caseInSentence } from "../../convex/lib/caseLabel";
+import { dateLabel, type DigestData } from "../../convex/lib/newsletterCompose";
+import {
+  BulletinSection,
+  EmployerMovesSection,
+  NoticesSection,
+  QueueSection,
+  RuleMovesSection,
+  UscisSection,
+  WatchedCaseSection,
+  weekStyles,
+} from "./components/WeekSections";
 
 export interface WeeklyDigestProps {
   /** Complete digest content built by digestHelpers */
@@ -41,6 +55,11 @@ export interface WeeklyDigestProps {
   settingsUrl?: string;
   /** One-click unsubscribe URL for the weekly case summary (omit to hide the link). */
   unsubscribeUrl?: string;
+  /**
+   * This week's bulletin digest, for someone who also takes it (convex/newsletter.ts foldFor): it follows their cases,
+   * so they get one email that week. Absent, the email is exactly as before.
+   */
+  week?: DigestData;
 }
 
 /**
@@ -52,6 +71,7 @@ export function WeeklyDigest({
   baseUrl = SITE_URL,
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
   unsubscribeUrl,
+  week,
 }: WeeklyDigestProps) {
   if (digestContent.roads) {
     return (
@@ -61,6 +81,7 @@ export function WeeklyDigest({
         baseUrl={baseUrl}
         settingsUrl={settingsUrl}
         unsubscribeUrl={unsubscribeUrl}
+        week={week}
       />
     );
   }
@@ -165,6 +186,8 @@ export function WeeklyDigest({
         </Link>
       </Section>
 
+      {week ? <FoldedWeek d={week} settingsUrl={settingsUrl} /> : null}
+
       <UnsubscribeLine unsubscribeUrl={unsubscribeUrl} />
     </EmailLayout>
   );
@@ -180,12 +203,14 @@ function JourneyWeek({
   baseUrl,
   settingsUrl,
   unsubscribeUrl,
+  week,
 }: {
   digestContent: DigestContent;
   roads: DigestRoad[];
   baseUrl: string;
   settingsUrl: string;
   unsubscribeUrl?: string;
+  week?: DigestData;
 }) {
   const { userName } = digestContent;
   const moved = roadMoveCount(roads) > 0;
@@ -248,8 +273,51 @@ function JourneyWeek({
         </Link>
       </Section>
 
+      {week ? <FoldedWeek d={week} settingsUrl={settingsUrl} /> : null}
+
       <UnsubscribeLine unsubscribeUrl={unsubscribeUrl} />
     </EmailLayout>
+  );
+}
+
+/**
+ * The week's bulletin digest after a person's cases, for someone who takes it: the case they watch first when it
+ * isn't one of their saved cases, then the news (rules that moved, notices, employer-wide moves), then the week's
+ * figures (DOL's queue, a new bulletin's moves, a new USCIS quarter). The same parts the Tuesday digest is drawn
+ * from (./components/WeekSections.tsx); a bulletin already reported says nothing here. Its way out is Settings, where
+ * the account lists the digest beside its other subscriptions.
+ */
+function FoldedWeek({ d, settingsUrl }: { d: DigestData; settingsUrl: string }) {
+  return (
+    <>
+      <Hr className="em-divider" style={styles.divider} />
+      <Section>
+        <Text className="em-text" style={styles.weekHeader}>
+          The week in PERM and the visa bulletin
+        </Text>
+        <Text className="em-text-secondary" style={styles.weekRange}>
+          {`From the record, the week of ${dateLabel(d.weekOf)}.`}
+        </Text>
+      </Section>
+      {d.watchedCase ? <WatchedCaseSection watchedCase={d.watchedCase} /> : null}
+      <RuleMovesSection d={d} />
+      <NoticesSection d={d} />
+      <EmployerMovesSection d={d} />
+      <QueueSection d={d} />
+      <BulletinSection d={d} newOnly />
+      <UscisSection d={d} />
+      <Text className="em-text-secondary" style={weekStyles.small}>
+        Every figure here comes from DOL, USCIS, the State Department or the Federal Register, dated as they published
+        it. We don&apos;t predict any of them.
+      </Text>
+      <Text className="em-text-muted" style={styles.weekWayOut}>
+        It comes with this summary because you asked for the weekly digest. You can stop it in{" "}
+        <Link href={settingsUrl} className="em-link" style={{ color: "#71717a", textDecoration: "underline" }}>
+          your notification settings
+        </Link>
+        .
+      </Text>
+    </>
   );
 }
 
@@ -625,6 +693,18 @@ const styles = {
     fontSize: "16px",
     fontWeight: "700" as const,
     margin: "24px 0 12px 0",
+  },
+  weekHeader: {
+    color: "#18181b",
+    fontSize: "18px",
+    fontWeight: "700" as const,
+    margin: "0 0 4px 0",
+  },
+  weekWayOut: {
+    color: "#71717a",
+    fontSize: "14px",
+    lineHeight: "21px",
+    margin: "16px 0 0",
   },
   ctaSection: {
     textAlign: "center" as const,

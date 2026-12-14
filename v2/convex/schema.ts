@@ -2173,6 +2173,11 @@ export default defineSchema({
     source: v.optional(v.string()),
     /** When the digest's own sign-up (convex/digestSignup.ts) last sent a confirmation: its 10-minute cooldown. */
     lastConfirmationSentAt: v.optional(v.number()),
+    /**
+     * The issue (its weekOf) this address's Monday case summary carried, so Tuesday's send skips it
+     * (convex/newsletter.ts `markFolded`, `confirmedAfter`). An account holder whose summary didn't go keeps Tuesday's.
+     */
+    foldedWeekOf: v.optional(v.string()),
   })
     .index("by_email", ["email"])
     // The 30-day clean-up of sign-ups nobody confirmed (convex/retention.ts).

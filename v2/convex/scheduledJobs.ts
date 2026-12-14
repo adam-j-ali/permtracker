@@ -450,6 +450,9 @@ export const deleteNotification = internalMutation({
  * Someone waiting on their own green card (convex/lib/audience.ts sideOf) gets the same
  * email led by their roads instead of the case manager's tiles; who gets it, and when,
  * is the same rule for both sides.
+ *
+ * Either side's email carries that week's bulletin digest after the cases when the person
+ * also takes it (convex/newsletter.ts foldFor), so they get one email that week, not two.
  */
 export const sendWeeklyDigest = internalAction({
   args: {},
@@ -463,6 +466,9 @@ export const sendWeeklyDigest = internalAction({
     // Stagger emails by 1000ms each to stay under Resend's 2 req/sec rate limit.
     // sendEmailWithRetry adds additional backoff on 429 errors.
     let emailIndex = 0;
+
+    // The weekly bulletin digest's issue for this week, built this morning under the same UTC day (convex/crons.ts).
+    const weekOf = new Date().toISOString().slice(0, 10);
 
     for (const { userId, email, userName, profile } of users) {
       let step = "initializing";
@@ -531,11 +537,17 @@ export const sendWeeklyDigest = internalAction({
           if (roads.length > 0) content = { ...digestContent, roads };
         }
 
+        // One Monday email per person: someone who also takes the weekly bulletin digest gets this week's issue
+        // after their cases, and Tuesday's send leaves them out (convex/newsletter.ts foldFor).
+        step = "reading the week's digest";
+        const fold = await ctx.runQuery(internal.newsletter.foldFor, { email, userId, weekOf });
+
         step = "scheduling email";
         const delayMs = emailIndex * 1000;
         await ctx.scheduler.runAfter(delayMs, internal.notificationActions.sendWeeklyDigestEmail, {
           to: email,
           digestContent: content,
+          ...(fold ? { fold } : {}),
         });
 
         emailIndex++;

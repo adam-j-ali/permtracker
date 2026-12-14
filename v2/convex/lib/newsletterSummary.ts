@@ -32,7 +32,7 @@ export function newsletterDailyCap(): number {
   return scaled(Number.isFinite(n) && n > 0 ? Math.floor(n) : 30);
 }
 
-/** The Tuesday build is weekly, so an issue older than this means the cron stopped. */
+/** The Monday build is weekly, so an issue older than this means the cron stopped. */
 export const STALE_AFTER_DAYS = 8;
 /** Subscribers counted for the list size. */
 const SUBSCRIBERS_READ = 2000;
@@ -64,7 +64,7 @@ export function newsletterHealth(args: {
   }
   const ageDays = Math.floor((args.now - args.latestBuiltAt) / MS_PER_DAY);
   if (args.now - args.latestBuiltAt > STALE_AFTER_DAYS * MS_PER_DAY) {
-    return { level: "warn", message: `flag on, newest issue built ${ageDays} days ago; the Tuesday build has stopped` };
+    return { level: "warn", message: `flag on, newest issue built ${ageDays} days ago; the Monday build has stopped` };
   }
   return { level: "ok", message: `flag on, newest issue built ${ageDays} ${ageDays === 1 ? "day" : "days"} ago` };
 }

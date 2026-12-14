@@ -1,11 +1,17 @@
 /**
  * The weekly digest.
  *
- * Built OFF. `buildIssue` runs every Tuesday from the cron table and composes
- * an issue from what the ingests already hold, then stores it as a preview
- * the admin panel shows. Nothing is sent unless the deployment carries
- * `NEWSLETTER_ENABLED=1`; with it set, `sendBatch` mails confirmed
- * subscribers under a global daily cap and reschedules itself for the rest.
+ * Built OFF. `buildIssue` runs every Monday morning from the cron table and
+ * composes an issue from what the ingests already hold, then stores it as a
+ * preview the admin panel shows. Nothing is sent unless the deployment carries
+ * `NEWSLETTER_ENABLED=1`; with it set, one email per person a week:
+ * - an account holder who takes the digest gets the issue inside their Monday
+ *   case summary, after their cases (`foldFor`, convex/scheduledJobs.ts), and
+ *   the send marks them (`markFolded`);
+ * - on Tuesday `sendThisWeek` starts `sendBatch`, which mails every other
+ *   confirmed subscriber (no account, or a summary that didn't go that week)
+ *   under a global daily cap and reschedules itself for the rest.
+ * Both carry the one issue, so what's news once reaches every reader once.
  *
  * Every figure comes from the public-data database through the public mirror: DOL's processing
  * times, the live remainder's pending count, the two newest bulletins, the
@@ -57,7 +63,8 @@ import { parseCutoff } from "./lib/perm/calculators/priorityDate";
 import { one, rows } from "./lib/publicMirror";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { newsletterDailyCap as dailyCap, newsletterSendingEnabled as sendingEnabled, summarizeNewsletter } from "./lib/newsletterSummary";
-import { adminSummaryValidator, issueStatusValidator } from "./lib/newsletterValidators";
+import { adminSummaryValidator, foldValidator, issueStatusValidator } from "./lib/newsletterValidators";
+import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
 import { employerMoves, parseEmployerStagesDoc } from "../src/lib/employerStages";
 import { MS_PER_DAY } from "./lib/time";
@@ -499,17 +506,21 @@ export const markProgress = internalMutation({
   },
 });
 
-/** Confirmed, not unsubscribed, in email order, after the cursor. */
+/**
+ * Confirmed, not unsubscribed, in email order, after the cursor. With `weekOf`, an address whose Monday case summary
+ * already carried that issue (`markFolded`) is left out: it has the issue once already.
+ */
 export const confirmedAfter = internalQuery({
-  args: { after: v.optional(v.string()), limit: v.number() },
+  args: { after: v.optional(v.string()), limit: v.number(), weekOf: v.optional(v.string()) },
   returns: v.array(v.string()),
-  handler: async (ctx, { after, limit }) => {
+  handler: async (ctx, { after, limit, weekOf }) => {
     const out: string[] = [];
     const q = ctx.db
       .query("newsletterSubscribers")
       .withIndex("by_email", (x) => (after === undefined ? x : x.gt("email", after)))
       .order("asc");
     for await (const row of q) {
+      if (weekOf !== undefined && row.foldedWeekOf === weekOf) continue;
       if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) {
         out.push(row.email);
         if (out.length >= limit) break;
@@ -520,27 +531,108 @@ export const confirmedAfter = internalQuery({
 });
 
 /**
- * The recipient's own case, for the personalised opening.
- *
- * The newest confirmed, still-open case alert on this address: not
- * unsubscribed, not retired by a final status. Read by email through the
- * existing index; a person watching several cases gets the one they added
- * most recently. Null when they watch nothing, and the issue opens generically.
+ * The newest confirmed, still-open case alert on this address: not unsubscribed, not retired by a final status. Read
+ * by email through the existing index; a person watching several cases gets the one they added most recently.
+ */
+async function watchedCaseOf(ctx: QueryCtx, email: string): Promise<{ caseNumber: string; status: string | null } | null> {
+  const rows = await ctx.db
+    .query("caseStatusAlerts")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .take(50);
+  const open = rows
+    .filter((r) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.caseClosedAt === undefined)
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const pick = open[0];
+  if (!pick) return null;
+  return { caseNumber: pick.caseNumber, status: pick.lastSeenStatus ?? null };
+}
+
+/**
+ * The recipient's own case, for the personalised opening. Null when they watch nothing, and the issue opens
+ * generically.
  */
 export const watchedCaseFor = internalQuery({
   args: { email: v.string() },
   returns: v.union(v.null(), v.object({ caseNumber: v.string(), status: v.union(v.null(), v.string()) })),
-  handler: async (ctx, { email }) => {
-    const rows = await ctx.db
-      .query("caseStatusAlerts")
-      .withIndex("by_email", (q) => q.eq("email", email))
-      .take(50);
-    const open = rows
-      .filter((r) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.caseClosedAt === undefined)
-      .sort((a, b) => b.createdAt - a.createdAt);
-    const pick = open[0];
-    if (!pick) return null;
-    return { caseNumber: pick.caseNumber, status: pick.lastSeenStatus ?? null };
+  handler: async (ctx, { email }) => await watchedCaseOf(ctx, email),
+});
+
+/** Saved cases one account's numbers are read from, to tell a watched case it already keeps. */
+const SAVED_CASES_READ = 200;
+
+/**
+ * Whether an account holder's Monday case summary carries this week's issue, and how it opens.
+ *
+ * Only an issue that is going out on Tuesday (sending on, built for `weekOf`, still a preview: not skipped for having
+ * nothing new, not already sent) is folded in, and only for an address that confirmed the digest and hasn't stopped
+ * it. The opening is the case the reader watches through a public alert, unless it's one of their saved cases, which
+ * the summary already shows. Null when the summary goes without it; Tuesday then sends the issue as before.
+ */
+export const foldFor = internalQuery({
+  args: { email: v.string(), userId: v.id("users"), weekOf: v.string() },
+  returns: v.union(v.null(), foldValidator),
+  handler: async (ctx, { email, userId, weekOf }) => {
+    if (!sendingEnabled()) return null;
+    const issue = await ctx.db
+      .query("newsletterIssues")
+      .withIndex("by_weekOf", (q) => q.eq("weekOf", weekOf))
+      .first();
+    if (!issue || issue.status !== "preview") return null;
+    const address = email.trim().toLowerCase();
+    const row = await ctx.db
+      .query("newsletterSubscribers")
+      .withIndex("by_email", (q) => q.eq("email", address))
+      .first();
+    if (!row || row.confirmedAt === undefined || row.unsubscribedAt !== undefined) return null;
+    const watched = await watchedCaseOf(ctx, address);
+    if (!watched) return { weekOf, watchedCase: null };
+    const key = (n: string) => normaliseFlagCaseNumber(n)?.caseNumber ?? n.trim().toUpperCase();
+    const saved = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .take(SAVED_CASES_READ);
+    if (saved.some((c) => typeof c.caseNumber === "string" && key(c.caseNumber) === key(watched.caseNumber))) {
+      return { weekOf, watchedCase: null };
+    }
+    return { weekOf, watchedCase: { ...watched, url: caseLookupUrl(watched.caseNumber) } };
+  },
+});
+
+/** The Monday summary carried this issue to this address: Tuesday's send leaves it out (`confirmedAfter`). */
+export const markFolded = internalMutation({
+  args: { email: v.string(), weekOf: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { email, weekOf }) => {
+    const row = await ctx.db
+      .query("newsletterSubscribers")
+      .withIndex("by_email", (q) => q.eq("email", email.trim().toLowerCase()))
+      .first();
+    if (row) await ctx.db.patch(row._id, { foldedWeekOf: weekOf });
+    return null;
+  },
+});
+
+/**
+ * Tuesday (convex/crons.ts): send the issue Monday's build stored, to every subscriber the Monday summaries didn't
+ * carry it to. When Monday's build didn't happen, build now and send at once, as the Tuesday build always did; a week
+ * with nothing new, or one already sent, sends nothing.
+ */
+export const sendThisWeek = internalMutation({
+  args: {},
+  returns: v.object({
+    weekOf: v.union(v.string(), v.null()),
+    action: v.union(v.literal("send"), v.literal("build"), v.literal("none")),
+  }),
+  handler: async (ctx) => {
+    const yesterday = new Date(Date.now() - MS_PER_DAY).toISOString().slice(0, 10);
+    const latest = await ctx.db.query("newsletterIssues").withIndex("by_weekOf").order("desc").first();
+    if (!latest || latest.weekOf < yesterday) {
+      await ctx.scheduler.runAfter(0, internal.newsletter.buildIssue, {});
+      return { weekOf: null, action: "build" as const };
+    }
+    if (latest.status !== "preview" || !sendingEnabled()) return { weekOf: latest.weekOf, action: "none" as const };
+    await ctx.scheduler.runAfter(0, internal.newsletter.sendBatch, { weekOf: latest.weekOf });
+    return { weekOf: latest.weekOf, action: "send" as const };
   },
 });
 
@@ -561,9 +653,13 @@ export const chargeSend = internalMutation({
 // Building and sending
 // ---------------------------------------------------------------------------
 
-/** Compose this week's issue from the record and store it as a preview. */
+/**
+ * Compose this week's issue from the record and store it as a preview. Monday's build (convex/crons.ts) passes `hold`:
+ * the account holders' Monday summaries fold it in that morning, and Tuesday's `sendThisWeek` sends it to everyone
+ * else. Run by hand without `hold`, it sends at once, as it always has.
+ */
 export const buildIssue = internalAction({
-  args: { weekOf: v.optional(v.string()) },
+  args: { weekOf: v.optional(v.string()), hold: v.optional(v.boolean()) },
   returns: v.object({ weekOf: v.string(), subject: v.string(), scheduledSend: v.boolean() }),
   handler: async (ctx, args): Promise<{ weekOf: string; subject: string; scheduledSend: boolean }> => {
     const weekOf = args.weekOf ?? new Date().toISOString().slice(0, 10);
@@ -613,8 +709,8 @@ export const buildIssue = internalAction({
       // email, every week goes (convex/lib/emailAllowance.ts).
       const news: boolean = !savingEmail() || issueHasNews(data, previousDol);
       if (!news) await ctx.runMutation(internal.newsletter.markSkipped, { weekOf });
-      const enabled = sendingEnabled() && news;
-      log.info("issue built", { weekOf, subject, enabled, news });
+      const enabled = sendingEnabled() && news && args.hold !== true;
+      log.info("issue built", { weekOf, subject, enabled, news, held: args.hold === true });
       if (enabled) {
         await ctx.scheduler.runAfter(0, internal.newsletter.sendBatch, { weekOf });
       }
@@ -670,7 +766,8 @@ export const sendBatch = internalAction({
 
       const result = await runSendLoop(
         {
-          nextBatch: (after, limit) => ctx.runQuery(internal.newsletter.confirmedAfter, { after, limit }),
+          // An address whose Monday summary carried this issue has it already.
+          nextBatch: (after, limit) => ctx.runQuery(internal.newsletter.confirmedAfter, { after, limit, weekOf }),
           charge: () => ctx.runMutation(internal.newsletter.chargeSend, {}),
           send: async (email) => {
             const { token, data: personal } = await personalise(email);
