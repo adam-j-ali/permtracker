@@ -40,11 +40,8 @@ export const seasonal = makeFlagProgram({
 });
 
 export const normaliseSeasonalCaseNumber = seasonal.normalise;
-export const isSeasonalCaseNumber = seasonal.isNumber;
-export const lookupSeasonalCase = seasonal.lookup;
 export const lookupSeasonalCaseOutcome = seasonal.lookupOutcome;
 export const searchSeasonalCases = seasonal.search;
-export const listSeasonalCases = seasonal.list;
 export const getSeasonalSummary = seasonal.getSummary;
 
 export { SEASONAL_FORMS, seasonalForm } from "@/lib/seasonalForms";

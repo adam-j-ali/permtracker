@@ -50,12 +50,3 @@ export const GOOGLE_CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.events",
 ] as const;
 
-/**
- * Check if the granted scopes include all required calendar scopes
- *
- * @param grantedScopes - Scopes returned from Google OAuth
- * @returns true if all required scopes were granted
- */
-export function hasRequiredScopes(grantedScopes: string[]): boolean {
-  return GOOGLE_CALENDAR_SCOPES.every((scope) => grantedScopes.includes(scope));
-}

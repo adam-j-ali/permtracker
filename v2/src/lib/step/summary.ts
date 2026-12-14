@@ -18,7 +18,7 @@
  */
 
 import { change, type Change } from "@/lib/search/compare";
-import { periodLabel, periodOf, periodsCovering, shiftPeriod, type Grain, type Period } from "@/lib/search/periods";
+import { periodLabel, periodOf, periodsCovering, type Grain, type Period } from "@/lib/search/periods";
 import { formatInt } from "@/lib/format";
 import { clockLabel, dayFromNumber, dayNumber } from "@/lib/time";
 import { MONTH_ABBR, shortDate, weekdayName } from "@convex/lib/months";
@@ -497,5 +497,3 @@ function keyOf(pick: Pick, against: Period | null, asItself: boolean, unit: Grai
   return `${name}, ${GRAIN_WORD[unit]} for ${GRAIN_WORD[unit]}`;
 }
 
-/** The period one step on from `p`, for the picker's arrows. */
-export const stepPeriod = (p: Period, n: number) => shiftPeriod(p, n);

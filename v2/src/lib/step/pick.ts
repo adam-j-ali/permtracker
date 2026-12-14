@@ -16,7 +16,7 @@
  */
 
 import { isWorkday } from "@/lib/decisionPeriods";
-import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Grain, type Period } from "@/lib/search/periods";
+import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Period } from "@/lib/search/periods";
 import { dayFromNumber, dayNumber } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
 
@@ -270,5 +270,3 @@ export function pickWords(p: Pick, workdays: boolean): string {
   return against ? `${periodLabel(p.period)}, compared with ${periodLabel(against)}` : periodLabel(p.period);
 }
 
-/** The grains a pick offers, Grain first so the shared period rules name each. */
-export const isGrain = (g: PickGrain): g is Grain => g !== "range";

@@ -130,12 +130,6 @@ export const STAGE_VISUALS: Record<CaseStatus, StageVisual> = {
 /** The four working stages, in filing order. */
 export const PERM_PATH: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140"];
 
-/** A family-based case's road: the relative's I-130, then the green card stages. */
-export const FAMILY_PATH: readonly CaseStatus[] = ["i130"];
-
-/** The stages past the petition: one of the two paths, then the card. */
-export const GREEN_CARD_STAGES: readonly CaseStatus[] = ["i485", "consular", "complete"];
-
 /**
  * The visual a case's tab or chip shows: its PERM stage for a green card case, or for an H-1B or H-2 case its kind in
  * ink (not a stage colour: it has no PERM stage), a closed one keeping the closed visual.

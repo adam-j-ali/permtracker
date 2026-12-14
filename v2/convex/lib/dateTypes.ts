@@ -116,11 +116,3 @@ export function dateToISODate(date: Date): ISODate {
   return `${year}-${month}-${day}` as ISODate;
 }
 
-/**
- * Get today's date as ISODate.
- *
- * @returns Today's date in YYYY-MM-DD format
- */
-export function todayISODate(): ISODate {
-  return dateToISODate(new Date());
-}

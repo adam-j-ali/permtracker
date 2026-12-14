@@ -65,8 +65,6 @@ const TIMEOUT_MS = 10_000;
  * sends at 10 seconds is under 5 minutes.
  */
 const LEASE_MS = 10 * MS_PER_MINUTE;
-/** Pause emails across every account in a day (convex/lib/alertBudgets.ts, the Resend ledger in convex/caseAlerts.ts). */
-export const PAUSE_EMAILS_PER_DAY = BUDGETS.webhookPause.limit;
 /** How long the log keeps a delivery, the queue an event, and a paused endpoint what it holds. */
 export const KEEP_DAYS = 30;
 

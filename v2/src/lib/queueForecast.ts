@@ -1,6 +1,4 @@
-import type { DailyTotal } from "./dolPace";
 import { COHORT_SHAPE } from "@/lib/perm";
-import { businessDayPace } from "./dolPace";
 
 /**
  * A cohort completion forecast that is measured rather than assumed.
@@ -71,36 +69,6 @@ export interface Forecast {
   paceUsed: number;
   /** Working days the pace was measured over. */
   paceDays: number;
-}
-
-/**
- * Days until a filing cohort is ~90% decided, or null when we should not say.
- *
- * Returns null - never a number - when the cohort is into its tail or the
- * pace cannot be measured. A forecast we cannot stand behind is worse than no
- * forecast, and this is the one place the arithmetic is known to be biased.
- */
-export function forecastCohort(
-  pending: number,
-  series: readonly DailyTotal[],
-): Forecast | null {
-  if (!Number.isFinite(pending) || pending < MIN_PENDING_FOR_FORECAST) return null;
-  const pace = businessDayPace(series, PACE_WINDOW_DAYS);
-  if (!pace || pace.perBusinessDay <= 0) return null;
-
-  const effective = pace.perBusinessDay * COHORT_SHARE;
-  const days = Math.round(pending / effective);
-
-  // The band comes from the measured share range (23%-105%), not from a
-  // symmetric guess. A cohort getting more of DOL's attention finishes sooner,
-  // so the FAST end uses the HIGH share.
-  return {
-    days,
-    low: Math.max(1, Math.round(pending / (pace.perBusinessDay * 1.05))),
-    high: Math.round(pending / (pace.perBusinessDay * 0.23)),
-    paceUsed: Math.round(effective),
-    paceDays: pace.businessDays,
-  };
 }
 
 /**
@@ -227,23 +195,3 @@ export const COHORT_PERCENTILE_FACTOR: Readonly<Record<number, number>> = Object
   COHORT_SHAPE.map((s) => [s.percentile, s.factor]),
 );
 
-/**
- * Days-to-decision for a case, adjusted for the stage it is actually at.
- *
- * Takes the cohort's median and moves it to the percentile the stage implies.
- * Returns null only when the stage is a separate proceeding the cohort cannot
- * speak to at all.
- */
-export function stageAdjustedDays(
-  cohortMedianDays: number,
-  status: string | null | undefined,
-): { days: number; percentile: number; note: string } | null {
-  const place = placeCaseInCohort(status);
-  if (!place || place.percentile === null) return null;
-  const factor = COHORT_PERCENTILE_FACTOR[place.percentile] ?? 1;
-  return {
-    days: Math.round(cohortMedianDays * factor),
-    percentile: place.percentile,
-    note: place.note,
-  };
-}

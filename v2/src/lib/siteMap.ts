@@ -387,9 +387,6 @@ export const ROAD_STEP: Readonly<Partial<Record<DataGroup, number>>> = {
   "After the green card": 7,
 };
 
-/** The last step's number, for "step 3 of 7". */
-export const ROAD_STEPS = 7;
-
 /** The groups of the road, in its order, and the groups beside it, as the menu lays them out. */
 export const MENU_ROAD: readonly DataGroup[] = [...ROAD_MENU_GROUPS, "After the green card"];
 export const MENU_BESIDE: readonly DataGroup[] = GROUPS.filter((g) => g !== "Your case" && !MENU_ROAD.includes(g));

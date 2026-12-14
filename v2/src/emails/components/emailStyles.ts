@@ -26,16 +26,6 @@ export const valueStyle: CSSProperties = {
 };
 
 /**
- * Common highlighted value style (used for emphasis).
- */
-export const valueHighlightStyle: CSSProperties = {
-  color: '#18181b',
-  fontSize: '18px',
-  fontWeight: 700,
-  margin: '0 0 8px 0',
-};
-
-/**
  * Common details section container.
  */
 export const detailsSectionStyle: CSSProperties = {
@@ -77,33 +67,6 @@ export function getUrgencyLevel(days: number): 'normal' | 'high' | 'urgent' | 'o
 export function getUrgencyColor(days: number): string {
   return urgencyColors[getUrgencyLevel(days)];
 }
-
-/**
- * Format days remaining text with proper handling of overdue, today, tomorrow.
- */
-export function formatDaysRemaining(days: number): string {
-  if (days < 0) {
-    const absDays = Math.abs(days);
-    return `${absDays} day${absDays !== 1 ? 's' : ''} overdue`;
-  }
-  if (days === 0) return 'Due today';
-  if (days === 1) return 'Due tomorrow';
-  return `${days} day${days !== 1 ? 's' : ''} remaining`;
-}
-
-/**
- * Format date from ISO string to human-readable format.
- */
-export function formatEmailDate(dateStr: string): string {
-  const date = new Date(dateStr + 'T00:00:00Z');
-  return date.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
 
 /**
  * A group of deadlines in a digest: a head filled with its urgency colour,

@@ -49,15 +49,3 @@ export function actionUrl(path: string, token: string): string {
   return `${SITE_URL}${path}?token=${encodeURIComponent(token)}`;
 }
 
-/**
- * The Convex origin, for anything that is NOT an emailed link.
- *
- * Kept available because the rewrite is a convenience for humans reading mail,
- * not a dependency: if it is ever removed, this is what the routes are still
- * reachable on.
- */
-export function convexOrigin(): string {
-  const base = process.env.CONVEX_SITE_URL;
-  if (!base) throw new Error("CONVEX_SITE_URL is not configured");
-  return base;
-}

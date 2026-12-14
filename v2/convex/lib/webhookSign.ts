@@ -38,13 +38,6 @@ export const WEBHOOK_EVENTS = [
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
-/**
- * The ones that fire for everyone subscribed, not for one account's watches. receipt.status_changed and
- * receipt_block.updated are the account's own USCIS receipt alerts and block follows, told to its endpoints too
- * (convex/lib/alertWebhooks.ts).
- */
-export const FEED_EVENTS: readonly WebhookEvent[] = ["bulletin.published", "queue.moved", "processing_times.updated"];
-
 export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "case.status_changed": "A watched case changes status",
   "employer.moved": "DOL moves a watched employer's cases as a group",
@@ -58,10 +51,6 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
 /** What a receipt_block.updated event's `news` names: the block's last number checked, a milestone, the week's sum. */
 export const BLOCK_NEWS_KINDS = ["every_checked", "approved_past_25", "approved_past_50", "approved_past_75", "weekly_summary"] as const;
 export type BlockNewsKind = (typeof BLOCK_NEWS_KINDS)[number];
-
-export function isWebhookEvent(s: string): s is WebhookEvent {
-  return (WEBHOOK_EVENTS as readonly string[]).includes(s);
-}
 
 /** Known events only, each once, in the canonical order. */
 export function normaliseEvents(asked: readonly string[]): WebhookEvent[] {

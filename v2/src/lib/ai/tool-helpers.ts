@@ -3,10 +3,7 @@
  * Eliminates repeated patterns across 30+ tool implementations.
  */
 
-import { fetchQuery } from 'convex/nextjs';
-import { api } from '@convex/_generated/api';
 import {
-  requiresConfirmation,
   getToolPermission,
   isToolAllowed,
   type ActionMode,
@@ -90,28 +87,6 @@ export function checkToolAllowed(
 }
 
 /**
- * Check if a tool needs confirmation and return the confirmation response if so.
- * Returns null if no confirmation needed (tool can proceed).
- */
-export function checkNeedsConfirmation(
-  toolName: string,
-  actionMode: ActionMode,
-  toolCallId: string,
-  params: unknown,
-  description: string,
-  options?: {
-    warning?: string;
-    preview?: Record<string, unknown>;
-    permissionType?: PermissionLevel;
-  }
-): ReturnType<typeof buildConfirmationResponse> | null {
-  if (requiresConfirmation(toolName, actionMode)) {
-    return buildConfirmationResponse(toolName, toolCallId, params, description, options);
-  }
-  return null;
-}
-
-/**
  * Validate that a string is a plausible Convex document ID.
  * Rejects MongoDB ObjectIds (24 hex chars) and empty strings.
  * Returns an error response object if invalid, null if valid.
@@ -136,38 +111,3 @@ export function validateConvexId(
   return null;
 }
 
-/**
- * Resolve bulk case IDs from "all" flag or explicit list.
- * Shared across bulkUpdateStatus, bulkArchiveCases, bulkDeleteCases, bulkCalendarSync.
- */
-export async function resolveBulkCaseIds(
-  params: { all?: boolean; caseIds?: string[]; filterByStatus?: string },
-  token: string,
-  options?: { idsOnly?: boolean; toolName?: string }
-): Promise<string[]> {
-  let caseIds = params.caseIds || [];
-  // Validate explicit caseIds from AI (skip if fetching via all=true, those come from Convex)
-  if (!params.all && caseIds.length > 0) {
-    for (const id of caseIds) {
-      const error = validateConvexId(id, 'case ID');
-      if (error) {
-        throw new Error(error.error);
-      }
-    }
-  }
-  if (params.all) {
-    if (options?.toolName) {
-      console.log(`[Chat API] ${options.toolName}: all=true, fetching all case IDs`);
-    }
-    const queryParams: Record<string, unknown> = options?.idsOnly ? { idsOnly: true } : {};
-    if (params.filterByStatus) queryParams.caseStatus = params.filterByStatus;
-    const queryResult = await fetchQuery(api.chatCaseData.queryCases, queryParams, { token });
-    if ('cases' in queryResult && Array.isArray(queryResult.cases)) {
-      caseIds = queryResult.cases.map((c) => String((c as Record<string, unknown>)._id));
-      if (options?.toolName) {
-        console.log(`[Chat API] ${options.toolName}: found ${caseIds.length} cases`);
-      }
-    }
-  }
-  return caseIds;
-}

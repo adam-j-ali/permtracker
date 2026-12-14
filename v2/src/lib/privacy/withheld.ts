@@ -42,9 +42,6 @@ export const withholdingActive = shipped.active;
 /** A statement with its neutral slugs rewritten to the real ones, and what it was asked by. */
 export const prepareStatement = shipped.prepare;
 
-/** Rows as the public may see them (see the rule's header). */
-export const maskRows = shipped.mask;
-
 /** The same, with each kept row's index among the rows read. */
 export const maskRowsIndexed = shipped.maskIndexed;
 
@@ -81,5 +78,3 @@ export function withheldBySlug(kind: string, slug: string | null | undefined): W
   return k ? shipped.withheldBySlug(k, slug) : null;
 }
 
-/** Every entry, for the deploy's checks and the live check. */
-export const withheldEntries = shipped.entries;

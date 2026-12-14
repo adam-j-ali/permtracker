@@ -444,18 +444,3 @@ export function getUrgencyColor(urgency: DigestDeadline["urgency"]): string {
   }
 }
 
-/**
- * Get urgency background color for email styling.
- */
-export function getUrgencyBgColor(urgency: DigestDeadline["urgency"]): string {
-  switch (urgency) {
-    case "overdue":
-      return "#FEE2E2"; // Light red
-    case "urgent":
-      return "#FEF2F2"; // Very light red
-    case "upcoming":
-      return "#FFF7ED"; // Light orange
-    case "later":
-      return "#EFF6FF"; // Light blue
-  }
-}

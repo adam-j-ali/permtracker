@@ -1,5 +1,5 @@
 import { aboutMonths } from "@/lib/board";
-import { monthsToDays, type DayRange, type PlanStage, type SideStage, type Span, type StageOwner } from "@/lib/perm";
+import { monthsToDays, type DayRange, type PlanStage, type SideStage, type Span } from "@/lib/perm";
 import { MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
@@ -59,4 +59,3 @@ export const toUnit = (days: number, unit: "days" | "months") =>
 export const fromUnit = (n: number, unit: "days" | "months") => (unit === "days" ? n : monthsToDays(n));
 export const spanInUnit = (s: Span, unit: "days" | "months"): Span => ({ low: toUnit(s.low, unit), mid: toUnit(s.mid, unit), high: toUnit(s.high, unit) });
 
-export const OWNER_LABEL: Record<StageOwner, string> = { employer: "Employer", dol: "DOL", uscis: "USCIS", state: "State Dept." };

@@ -96,12 +96,6 @@ export function wholeDecidedFeed(key: string, load: () => Promise<DecidedFeed>):
  */
 const searches = new ListCache<UnifiedSearchResult>(900_000, 64);
 
-export async function wholeSearch(key: string, load: () => Promise<UnifiedSearchResult>): Promise<UnifiedSearchResult> {
-  const result = await searches.get(key, load);
-  if (result.unread.length > 0) searches.delete(key);
-  return result;
-}
-
 export function resetWholeListsForTests(): void {
   searches.clear();
   entityKinds.clear();

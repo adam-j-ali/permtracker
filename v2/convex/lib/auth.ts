@@ -36,28 +36,6 @@ export async function getCurrentUserIdOrNull(ctx: AuthContext): Promise<Id<"user
 }
 
 /**
- * Get the current user's profile (excluding soft-deleted profiles)
- * @throws {Error} If user is not authenticated or profile not found
- */
-export async function getCurrentUserProfile(ctx: AuthContext): Promise<Doc<"userProfiles">> {
-  const userId = await getCurrentUserId(ctx);
-
-  const profile = await ctx.db
-    .query("userProfiles")
-    .withIndex("by_user_id", (q) => q.eq("userId", userId))
-    .filter((q) => q.eq(q.field("deletedAt"), undefined))
-    .first();
-
-  if (!profile) {
-    throw new Error("User profile not found");
-  }
-
-  return profile;
-}
-
-
-
-/**
  * Verify that the current user owns a specific resource
  * @param resource - The resource to check ownership of (or null)
  * @param resourceName - Name of the resource type (for error messages)

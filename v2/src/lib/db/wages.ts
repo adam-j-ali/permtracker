@@ -109,17 +109,6 @@ export async function getVolumeLadders(limit = 12): Promise<Ladder[]> {
   return r.map((x) => toLadder(x, String(x.name), String(x.code)));
 }
 
-/** Every state that carries a ladder, busiest first. */
-export async function getStateLadders(limit = 60): Promise<Ladder[]> {
-  const r = await rows<Record<string, unknown>>(
-    `SELECT key, ${LADDER_COLS} FROM perm_wage_stats
-      WHERE kind = 'state' AND fiscal_year = 'all' AND count >= ?
-      ORDER BY count DESC LIMIT ?`,
-    [MIN_CASES_FOR_LADDER, limit],
-  );
-  return r.map((x) => toLadder(x, String(x.key), String(x.key)));
-}
-
 /**
  * One occupation's ladder in each state that files enough of it.
  *
@@ -162,16 +151,6 @@ export async function getLadderByYear(
     .filter((c) => c.fiscalYear !== "all")
     .sort((a, b) => a.fiscalYear.localeCompare(b.fiscalYear))
     .map((c) => cellToLadder(c, `FY${c.fiscalYear}`, c.fiscalYear));
-}
-
-/** The all-years rollup for one subject, or null when it carries no cell. */
-export async function getLadder(
-  kind: "occupation" | "state" | "occupationState",
-  key: string,
-  label: string,
-): Promise<Ladder | null> {
-  const c = (await getWageCells(kind, key, "all"))[0];
-  return c ? cellToLadder(c, label, key) : null;
 }
 
 // ---------------------------------------------------------------------------

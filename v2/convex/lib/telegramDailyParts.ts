@@ -202,8 +202,3 @@ export function dailyNowLimitReply(limit: number, resetInMs: number): string {
   return `You've asked for the figures ${limit} times in the last hour. You can ask again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }
 
-/** /today's answer when nothing in the parts asked for has come in yet today. */
-export function dailyNowNothingReply(parts: readonly string[]): string {
-  const names = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : (parts[0] ?? "those parts");
-  return `Nothing so far today for ${names}. Ask again later, or try /today all.`;
-}

@@ -218,31 +218,9 @@ export const loggers = {
 // ============================================================================
 
 /**
- * Log an info message with module prefix.
- * Convenience function for quick logging without creating a logger instance.
- */
-export function logInfo(module: string, message: string, context?: LogContext): void {
-  createLogger(module).info(message, context);
-}
-
-/**
- * Log an error message with module prefix.
- * Convenience function for quick logging without creating a logger instance.
- */
-export function logError(module: string, message: string, context?: LogContext): void {
-  createLogger(module).error(message, context);
-}
-
-/**
  * Log a warning message with module prefix.
  */
 export function logWarn(module: string, message: string, context?: LogContext): void {
   createLogger(module).warn(message, context);
 }
 
-/**
- * Log a debug message with module prefix.
- */
-export function logDebug(module: string, message: string, context?: LogContext): void {
-  createLogger(module).debug(message, context);
-}

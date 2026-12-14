@@ -195,11 +195,6 @@ export function seasonalDays(
   return out;
 }
 
-/** A day as the shared decisions shape (src/lib/activityStats.ts): a wage set is DOL granting the request. */
-export function asActivityDay(d: SeasonalDay): ActivityDay {
-  return { date: d.date, total: d.total, certified: d.certified + d.wage, denied: d.denied, withdrawn: d.withdrawn };
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // The newest day's reading
 // ---------------------------------------------------------------------------------------------------------------

@@ -166,15 +166,6 @@ export type ConfirmationStateMap = ReadonlyMap<string, Readonly<ToolConfirmation
 // ============================================================================
 
 /**
- * Check if confirmation has timing info (executing, done, or error states)
- */
-export function hasTimingInfo(
-  state: ToolConfirmationState
-): state is ExecutingConfirmationState | DoneConfirmationState | ErrorConfirmationState {
-  return state.status === 'executing' || state.status === 'done' || state.status === 'error';
-}
-
-/**
  * Check if confirmation has an error (only error state)
  */
 export function hasError(state: ToolConfirmationState): state is ErrorConfirmationState {

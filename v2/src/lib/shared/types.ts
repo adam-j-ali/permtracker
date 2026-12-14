@@ -44,47 +44,6 @@ export interface RfiEntry {
   createdAt: number;
 }
 
-/**
- * Factory function to create an RfiEntry with the 30-day response rule.
- *
- * Enforces the invariant that `responseDueDate` is always 30 days after
- * `receivedDate`, as per DOL RFI response requirements.
- *
- * @param params - RFI entry parameters
- * @returns RfiEntry with computed responseDueDate
- * @throws Error if receivedDate is not a valid date format
- */
-export function createRfiEntry(params: {
-  id: string;
-  receivedDate: string;
-  title?: string;
-  description?: string;
-  notes?: string;
-  responseSubmittedDate?: string;
-}): RfiEntry {
-  // Validate receivedDate format
-  const receivedDateObj = new Date(params.receivedDate + "T00:00:00Z");
-  if (isNaN(receivedDateObj.getTime())) {
-    throw new Error("Invalid receivedDate format - expected YYYY-MM-DD");
-  }
-
-  // Calculate responseDueDate: receivedDate + 30 days
-  const dueDate = new Date(receivedDateObj);
-  dueDate.setUTCDate(dueDate.getUTCDate() + 30);
-  const responseDueDate = dueDate.toISOString().split("T")[0]!;
-
-  return {
-    id: params.id,
-    receivedDate: params.receivedDate,
-    responseDueDate,
-    createdAt: Date.now(),
-    title: params.title,
-    description: params.description,
-    notes: params.notes,
-    responseSubmittedDate: params.responseSubmittedDate,
-  };
-}
-
 // ============================================================================
 // RFE Entry Types
 // ============================================================================

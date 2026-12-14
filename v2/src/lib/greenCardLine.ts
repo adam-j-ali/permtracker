@@ -167,11 +167,6 @@ export const ADJUSTMENT_SHARE: Record<LineCategory, { low: number; high: number 
 /** A check is judged only where at least this share of the line adjusts inside the US. */
 export const CHECK_MIN_ADJUSTMENT = 0.75;
 
-export const FAMILY_SIZE_SOURCES = [
-  "https://ohss.dhs.gov/topics/immigration/yearbook/2024",
-  "https://ohss.dhs.gov/topics/immigration/yearbook/2023/table7",
-] as const;
-
 /**
  * Days from PERM filing to certification, median over certified cases by the
  * fiscal quarter DOL decided them, measured from DOL's disclosure files

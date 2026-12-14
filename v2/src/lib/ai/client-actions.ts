@@ -124,34 +124,6 @@ export function isClientAction(value: unknown): value is ClientAction {
   );
 }
 
-/**
- * Type guard to check if a value is a NavigateAction
- */
-export function isNavigateAction(value: unknown): value is NavigateAction {
-  return isClientAction(value) && value.type === 'navigate';
-}
-
-/**
- * Type guard to check if a value is a ViewCaseAction
- */
-export function isViewCaseAction(value: unknown): value is ViewCaseAction {
-  return isClientAction(value) && value.type === 'viewCase';
-}
-
-/**
- * Type guard to check if a value is a ScrollToAction
- */
-export function isScrollToAction(value: unknown): value is ScrollToAction {
-  return isClientAction(value) && value.type === 'scrollTo';
-}
-
-/**
- * Type guard to check if a value is a RefreshPageAction
- */
-export function isRefreshPageAction(value: unknown): value is RefreshPageAction {
-  return isClientAction(value) && value.type === 'refreshPage';
-}
-
 // =============================================================================
 // Tool Result Interface
 // =============================================================================

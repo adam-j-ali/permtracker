@@ -71,14 +71,6 @@ export type LeadKind = "case" | "employer" | "firm" | "state" | "occupation" | "
 /** The program a review stage belongs to; mirrors `Program` in the search without importing it. */
 export type StageProgram = "perm" | "pwd" | "lca" | "seasonal";
 
-export const LEAD_KINDS: readonly LeadKind[] = [
-  "case",
-  "employer",
-  "firm",
-  "state",
-  "occupation",
-];
-
 /**
  * The outcome buckets, across three programs that spell their statuses
  * differently. Measured vocabularies, not remembered ones - see
@@ -191,11 +183,6 @@ export function isWageSource(v: string): v is WageSourceKey {
   return Object.prototype.hasOwnProperty.call(WAGE_SOURCES, v);
 }
 
-/** What the page says beside the PERM-only controls: why most cases leave them blank. */
-export const OLD_FORM_NOTE =
-  "DOL publishes the worker's citizenship, education and visa for cases filed on its old form " +
-  "(decided through FY2024); the form in use since mid-2023 doesn't carry them.";
-
 /** Why a control is off. One of these is always shown beside a disabled field. */
 export type Refusal =
   /** Nothing has been typed that an index can lead with. */
@@ -249,28 +236,6 @@ export function refusalText(why: Refusal): string {
       return "This field is in DOL's PERM file, and the wage source you've set is in the LCA file. Clear the wage source to use it.";
   }
 }
-
-export const FILTER_LABEL: Record<FilterKey, string> = {
-  programs: "Programs",
-  outcome: "Outcome",
-  title: "Job title",
-  filed: "Filed",
-  decided: "Decided",
-  firm: "Law firm",
-  state: "Worksite state",
-  occupation: "Occupation",
-  fiscalYear: "Fiscal year",
-  stage: "Review stage",
-  wage: "Wage",
-  industry: "Industry",
-  city: "Worksite city",
-  citizenship: "Citizenship",
-  birthCountry: "Country of birth",
-  visaClass: "Visa at filing",
-  education: "Worker's education",
-  jobEducation: "Education the job requires",
-  wageSource: "Prevailing wage source",
-};
 
 /**
  * The lead, chosen from what the form holds, in the order an index can serve.
@@ -414,29 +379,6 @@ export function availableOutcomes(lead: Lead | null): readonly Outcome[] {
 }
 
 /**
- * Whether an outcome can be asked of DOL's published files at all.
- *
- * Every row in a disclosure file has a decision on it - that is what a
- * disclosure file IS - so "still open" over the published half is always
- * empty. The reads skip those sources rather than run three queries that
- * cannot match, and the page says so.
- */
-export function publishedCanAnswer(outcome: Outcome | undefined): boolean {
-  return outcome !== "open";
-}
-
-/**
- * Whether the live tables can answer this outcome.
- *
- * They can answer all four: a live row carries a status and an `is_final`
- * flag, and a case DOL decided since the last quarterly file is live and
- * decided at once.
- */
-export function liveCanAnswer(): boolean {
-  return true;
-}
-
-/**
  * Which of the narrowing fields exist only after publication.
  *
  * Used to say, in the results, that turning one of these on dropped the live
@@ -563,12 +505,6 @@ export const MAX_FIELD = 60;
  * with it too, so a value the route would refuse is flagged before it is sent.
  */
 export const FIELD_RE = /^[\p{L}\p{N} .,'\u2019()&/-]+$/u;
-
-/** A worker or job field the route will take, after trimming. */
-export function isFieldValue(v: string): boolean {
-  const t = v.trim();
-  return t.length > 0 && t.length <= MAX_FIELD && FIELD_RE.test(t);
-}
 
 /** One name a firm or occupation box resolved to, and the others it could mean. */
 export interface ResolvedEntity {

@@ -3,7 +3,6 @@
  * Pure functions for formatting and display logic in CaseCard component.
  */
 
-import { getDaysUntilDeadline } from "@/lib/status/urgency";
 
 /**
  * Format closure reason for display.
@@ -59,11 +58,6 @@ export function countdownParts(daysUntil: number): { value: string; unit: string
   if (daysUntil < 0) return { value: String(-daysUntil), unit: daysUntil === -1 ? "day late" : "days late" };
   if (daysUntil === 0) return { value: "Due", unit: "today" };
   return { value: String(daysUntil), unit: daysUntil === 1 ? "day left" : "days left" };
-}
-
-/** The countdown for a deadline date, read against today. */
-export function deadlineCountdownWords(deadline: string): string {
-  return countdownWords(getDaysUntilDeadline(deadline));
 }
 
 /**

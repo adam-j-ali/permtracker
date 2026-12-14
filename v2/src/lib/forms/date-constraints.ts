@@ -21,7 +21,6 @@
  */
 
 import { addDays, subDays, format, parseISO } from "date-fns";
-import { MS_PER_DAY } from "@/lib/time";
 import type { CaseFormData } from "./case-form-schema";
 import {
   needsLaborCertification,
@@ -794,20 +793,3 @@ export function isEta9089WindowOpen(values: Partial<CaseFormData>): boolean {
   return todayStr >= windowOpenDate;
 }
 
-/**
- * Get the number of days remaining until ETA 9089 filing window opens
- * Returns undefined if recruitment is not complete or date is invalid, or negative if window is already open
- */
-export function getDaysUntilEta9089Window(values: Partial<CaseFormData>): number | undefined {
-  const recruitmentEndDate = getRecruitmentEndDate(values);
-  if (!recruitmentEndDate) return undefined;
-
-  const parsed = safeParseISO(recruitmentEndDate);
-  if (!parsed) return undefined;
-
-  const windowOpenDate = addDays(parsed, FILING_WINDOW_WAIT_DAYS);
-  const today = new Date();
-  const diffTime = windowOpenDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / MS_PER_DAY);
-  return diffDays;
-}
