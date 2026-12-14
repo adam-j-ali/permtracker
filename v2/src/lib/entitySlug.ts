@@ -22,7 +22,7 @@
  */
 
 // The key rule lives beside the withheld-names masker, which reads it too (Convex can't import the site's modules).
-// A relative path: Convex bundles this file too (convex/caseAlerts.ts), and its bundler knows no "@convex" alias.
+// A relative path: Convex bundles this file too (convex/caseAlerts.ts). Its bundler resolves the aliases through each file's nearest tsconfig (Dec 14 2026), but a relative path needs no alias at all.
 export { entityKey, programKey } from "../../convex/lib/entityKey";
 
 export function slugify(raw: string): string {
