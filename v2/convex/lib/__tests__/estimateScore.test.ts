@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+
+import { scoreEstimate } from "../estimateScore";
+
+const shown = { step: "i485", from: "2027-01-10", to: "2027-03-10", week: "2026-12-14" };
+
+describe("scoreEstimate", () => {
+  it("waits until the step is decided", () => {
+    expect(scoreEstimate(shown, {})).toBeNull();
+  });
+
+  it("scores a decision inside the window as a hit, outside it by the days to the nearest edge", () => {
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2027-02-01" })).toMatchObject({ outcome: "inside", missDays: 0 });
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2027-01-01" })).toMatchObject({ outcome: "early", missDays: 9 });
+    expect(scoreEstimate(shown, { i485DenialDate: "2027-03-20" })).toMatchObject({ outcome: "late", missDays: 10 });
+  });
+
+  it("never scores a decision already known when the estimate was shown", () => {
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2026-12-01" })).toBeNull();
+  });
+
+  it("marks a step that met an RFE after the estimate as an exception, not a miss of the normal estimate", () => {
+    const rfe = [{ receivedDate: "2027-01-05" }];
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2027-04-01", rfeEntries: rfe })).toMatchObject({ outcome: "late", exception: true });
+    const earlier = [{ receivedDate: "2026-11-01" }];
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2027-04-01", rfeEntries: earlier })).toMatchObject({ exception: false });
+  });
+
+  it("treats a PERM audit or an RFI as an exception", () => {
+    const perm = { step: "perm", from: "2027-01-01", to: "2027-02-01", week: "2026-12-14" };
+    expect(scoreEstimate(perm, { eta9089CertificationDate: "2027-06-01", liveStatus: "Audit" })).toMatchObject({ exception: true });
+    expect(scoreEstimate(perm, { eta9089CertificationDate: "2027-06-01", rfiEntries: [{ receivedDate: "2027-01-02" }] })).toMatchObject({ exception: true });
+    expect(scoreEstimate(perm, { eta9089CertificationDate: "2027-01-15" })).toMatchObject({ outcome: "inside", exception: false });
+  });
+});

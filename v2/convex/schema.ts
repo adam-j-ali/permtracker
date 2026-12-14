@@ -3248,6 +3248,26 @@ export default defineSchema({
     key: v.string(),
   }).index("by_day_key", ["day", "key"]),
 
+  /** An estimate a person was shown for a step of their own case, once a week, scored when decided (convex/estimateRecords.ts). */
+  estimateRecords: defineTable({
+    userId: v.id("users"),
+    caseId: v.id("cases"),
+    step: v.string(),
+    /** What dated it: the line model, people's reports, a field office's, premium's clock, USCIS's posted time. */
+    basis: v.string(),
+    from: v.string(),
+    to: v.string(),
+    /** The Monday of the week it was shown, Eastern. */
+    week: v.string(),
+    outcome: v.optional(v.union(v.literal("inside"), v.literal("early"), v.literal("late"))),
+    missDays: v.optional(v.number()),
+    exception: v.optional(v.boolean()),
+    decidedOn: v.optional(v.string()),
+  })
+    .index("by_case_step_week", ["caseId", "step", "week"])
+    .index("by_user_week", ["userId", "week"])
+    .index("by_outcome", ["outcome"]),
+
   /**
    * The off-server check on the server (convex/serverWatch.ts): one row, the
    * alarm's state, so it emails when trouble starts, every 6 hours while it

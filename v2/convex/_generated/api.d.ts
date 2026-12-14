@@ -80,6 +80,7 @@ import type * as dolProcessingTimes from "../dolProcessingTimes.js";
 import type * as emailLedger from "../emailLedger.js";
 import type * as emailPrefs from "../emailPrefs.js";
 import type * as employerAlerts from "../employerAlerts.js";
+import type * as estimateRecords from "../estimateRecords.js";
 import type * as employerPushAlerts from "../employerPushAlerts.js";
 import type * as extensionLink from "../extensionLink.js";
 import type * as filingWindowRecompute from "../filingWindowRecompute.js";
@@ -492,6 +493,7 @@ declare const fullApi: ApiFromModules<{
   emailPrefs: typeof emailPrefs;
   employerAlerts: typeof employerAlerts;
   employerPushAlerts: typeof employerPushAlerts;
+  estimateRecords: typeof estimateRecords;
   extensionLink: typeof extensionLink;
   filingWindowRecompute: typeof filingWindowRecompute;
   firmClaims: typeof firmClaims;

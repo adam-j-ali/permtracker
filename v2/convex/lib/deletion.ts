@@ -196,6 +196,10 @@ export async function purgeAllUserData(
   for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {
     await ctx.db.delete("calendarFeeds", f._id);
   }
+  // And the estimates its cases were shown, kept to score them.
+  for await (const r of ctx.db.query("estimateRecords").withIndex("by_user_week", (q) => q.eq("userId", userId))) {
+    await ctx.db.delete("estimateRecords", r._id);
+  }
 
   // The cases it shared with clients leave the clients' accounts, and the cases shared with it leave this one: each
   // owner's card then says only that the link ended (convex/clientCaseLinks.ts).

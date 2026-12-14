@@ -4,7 +4,7 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { tpsStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { bestWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "./caseStepEstimates";
+import { bestWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 
 export * from "@convex/lib/road/caseRoadView";
 
@@ -87,6 +87,8 @@ export interface RoadWindow {
   from: string;
   to: string;
   source: "estimate" | "posted" | "reported";
+  /** What dated it exactly, for scoring each kind (convex/estimateRecords.ts): DOL's line model, or bestWindow's basis. */
+  basis?: "line" | WindowBasis;
 }
 
 /**
@@ -96,23 +98,23 @@ export interface RoadWindow {
 export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload | null, c: EstimateCaseDates): RoadWindow | null {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
     const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
-    return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate" };
+    return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate", basis: "line" };
   }
-  if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate" };
+  if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate", basis: "line" };
   if (isTps(c)) {
     // The first pending step the road dates, in its order: the work permit, then the I-821's decision.
     const states = tpsStepStates(c as RoadCase);
     for (const { step, estimate } of TPS_ESTIMATES) {
       if (states[step as keyof typeof states] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return { step, from: w.from, to: w.to, source: "posted" };
+      if (w) return { step, from: w.from, to: w.to, source: "posted", basis: w.basis };
     }
     return null;
   }
   // The later pending step: the I-485 once it's filed, else the I-140.
   for (const step of ["i485", "i140"] as const) {
     const w = figures ? bestWindow(step, figures, c) : null;
-    if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported" };
+    if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis };
   }
   return null;
 }

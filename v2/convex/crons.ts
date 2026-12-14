@@ -697,4 +697,12 @@ crons.daily(
   {},
 );
 
+/** The estimates people were shown, read against the decisions that came (convex/estimateRecords.ts); nothing while off. */
+crons.daily(
+  "estimate-records-score",
+  { hourUTC: 9, minuteUTC: 40 },
+  internal.estimateRecords.scoreDue,
+  {},
+);
+
 export default crons;

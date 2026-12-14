@@ -1,6 +1,7 @@
 "use client";
 
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
+import { useNoteEstimate } from "@/hooks/useNoteEstimate";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { needsStepFigures, roadEstimateWindow, type RoadWindow } from "@/lib/caseRoadView";
 
@@ -15,5 +16,7 @@ export function useRoadWindow(caseData: Record<string, unknown>, enabled = true)
   // leaves the page): the one rule, needsStepFigures.
   const pending = enabled && needsStepFigures(caseData);
   const { figures } = useStepFigures(pending, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null);
-  return enabled ? roadEstimateWindow(estimate, figures, caseData) : null;
+  const w = enabled ? roadEstimateWindow(estimate, figures, caseData) : null;
+  useNoteEstimate(enabled && typeof caseData._id === "string" ? caseData._id : null, w);
+  return w;
 }

@@ -24,7 +24,7 @@ export function useStepFigures(enabled = true, office?: string | null): { figure
         if (!r.ok) throw new Error(`step estimates ${r.status}`);
         const body = (await r.json()) as Partial<StepFiguresPayload>;
         if (!body.steps?.i485 || !body.steps.ead) throw new Error("step estimates: no figures");
-        if (live) setFigures({ steps: body.steps, unreadable: body.unreadable ?? [], office: body.office ?? null, tps: body.tps ?? null });
+        if (live) setFigures({ steps: body.steps, unreadable: body.unreadable ?? [], office: body.office ?? null, tps: body.tps ?? null, i140: body.i140 ?? null });
       })
       .catch(() => {
         if (live) setFailed(true);
