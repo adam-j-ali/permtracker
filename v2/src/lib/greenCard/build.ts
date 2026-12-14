@@ -9,8 +9,9 @@ import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLin
 import { monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
+import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
-import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { i140LaneOf, OFFICE_MIN_PEOPLE, REPORTED_MIN_PEOPLE, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
@@ -236,6 +237,37 @@ function permPeers(c: HomeCaseInput, road: readonly RoadViewStep[], corpus: AppC
 }
 
 /**
+ * With no receipt month or PERM month to place the case in, the step it's on among the people who reported the same
+ * step (scripts/lib_reported_summary.py): the I-140 in its own lane, the I-485 at its field office when the office has
+ * enough people, else everyone's. The days so far against the days half and three in four took; a reported step counts
+ * only people whose step ended, so the line says "were decided by", never a share of everyone waiting.
+ */
+function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figures: StepFiguresPayload | null): HomePeers | null {
+  if (!figures || days < 0) return null;
+  const dates = c as unknown as EstimateCaseDates;
+  const office = figures.office?.i485 && figures.office.i485.n >= OFFICE_MIN_PEOPLE ? figures.office : null;
+  const pick =
+    step.id === "i140"
+      ? i140LaneOf(figures, dates)
+      : step.id === "i485"
+        ? office
+          ? { step: office.i485!, who: `I-485s at ${office.name}` }
+          : { step: figures.steps.i485.community, who: "employment-based I-485s" }
+        : null;
+  const r = pick?.step;
+  if (!pick || !r || r.median === null || r.n < (office && step.id === "i485" ? OFFICE_MIN_PEOPLE : REPORTED_MIN_PEOPLE)) return null;
+  const quarter = r.p75 !== null ? ` and three in four by day ${formatInt(r.p75)}` : "";
+  return {
+    line: `Yours is at day ${formatInt(days)}. Of ${formatInt(r.n)} people's reported ${pick.who}, half were decided by day ${formatInt(r.median)}${quarter}.`,
+    share: null,
+    standing: "waiting",
+    rows: [{ kind: "community", text: `People's reports: ${formatInt(r.n)} ${pick.who} decided in ${windowText(r.windowDays)}.` }],
+    source: "People's reports",
+    href: "/green-card-timelines",
+  };
+}
+
+/**
  * The account's own road (roadShownOf, the one rule every page uses): the case the home's road, its windows and its
  * place in line are read from. Null for an account with no case of its own (receipts alone, only the sample, or only
  * a family member's cases).
@@ -277,7 +309,9 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     numbers: sample
       ? []
       : [...own.flatMap((c) => caseNumbers(c, ctx)), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, caseOf))],
-    peers: peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null),
+    peers:
+      peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null) ??
+      (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null),
     next: forecast?.next ?? labelsOnly,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,
     alerts: [...input.alerts],

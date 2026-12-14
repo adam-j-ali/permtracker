@@ -309,12 +309,24 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
     if (to < today) return null;
     return { from: filed, to, basis: "premium", note: `Premium processing: USCIS acts within ${days} business days of filing, unless it asks for evidence` };
   }
-  const eb1 = (c.i140Category ?? c.ebCategory ?? "").startsWith("EB-1");
-  const lane = eb1 ? null : niw ? figures.i140?.regularNiw : figures.i140?.regular;
-  const span = reportedSpan(lane, filed, REPORTED_MIN_PEOPLE);
+  const lane = i140LaneOf(figures, c);
+  const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
   if (!span || !lane) return null;
-  const who = niw ? "waiver petitions without premium" : "PERM-based I-140s without premium";
-  return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.n)} people's reported ${who}, counted from your filing` };
+  return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.step.n)} people's reported ${lane.who}, counted from your filing` };
+}
+
+/**
+ * The reported I-140s a case's petition is like: premium or regular, a national interest waiver or a PERM-based EB-2
+ * or EB-3, with those people in a few words. Null for EB-1 (no lane of its own yet) or when nothing was read.
+ */
+export function i140LaneOf(figures: StepFiguresPayload, c: EstimateCaseDates): { step: ReportedStep; who: string } | null {
+  if ((c.i140Category ?? c.ebCategory ?? "").startsWith("EB-1")) return null;
+  const niw = c.i140Category === "EB-2-NIW" || c.ebCategory === "EB-2-NIW";
+  const premium = Boolean(c.i140PremiumProcessing);
+  const lanes = figures.i140;
+  const step = !lanes ? null : niw ? (premium ? lanes.premiumNiw : lanes.regularNiw) : premium ? lanes.premium : lanes.regular;
+  const kind = niw ? "waiver petitions" : "PERM-based I-140s";
+  return step ? { step, who: `${kind} ${premium ? "with" : "without"} premium` } : null;
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
