@@ -24,7 +24,7 @@ import type { CountryKey } from "./calculators/priorityDate";
  * What the green card rests on: an employer's PERM and I-140, or a relative's I-130 (8 CFR 204.1). Chosen once, when
  * the case is made. Family cases never count in an employment-based figure.
  */
-export const CASE_BASES = ["employment", "family", "asylum", "tps", "daca", "n400"] as const;
+export const CASE_BASES = ["employment", "family", "asylum", "tps", "daca", "n400", "o1"] as const;
 export type CaseBasis = (typeof CASE_BASES)[number];
 
 /**
@@ -43,6 +43,7 @@ export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
   tps: "Temporary Protected Status: the I-821, then re-registering each period",
   daca: "DACA: the I-821D, then renewing before it ends",
   n400: "Naturalization: the N-400, then the oath",
+  o1: "O-1: the I-129 petition, then the visa or change of status and its period",
 };
 
 export function isCaseBasis(value: unknown): value is CaseBasis {
@@ -91,11 +92,21 @@ export function isN400(c: { caseBasis?: CaseBasis | null }): boolean {
 }
 
 /**
- * The roads with no green card at their end, each its own road beside any green card road: Temporary Protected Status,
- * DACA, and naturalization (the green card already in hand). The green card's home, its line and its figures never read
- * them.
+ * The person's own O-1 (Form I-129, the O classification for extraordinary ability): its petition, decision, visa or
+ * change of status, and the period its approval notice gives. Its receipt, dates and choices are kept only as its
+ * Privacy Policy line says, and only while O1_ROAD is on (convex/lib/o1Road.ts). Never in a public figure, the client
+ * view or the assistant.
  */
-export const NO_GREEN_CARD_BASES = ["tps", "daca", "n400"] as const satisfies readonly CaseBasis[];
+export function isO1(c: { caseBasis?: CaseBasis | null }): boolean {
+  return caseBasisOf(c) === "o1";
+}
+
+/**
+ * The roads with no green card at their end, each its own road beside any green card road: Temporary Protected Status,
+ * DACA, naturalization (the green card already in hand) and the person's own O-1. The green card's home, its line and
+ * its figures never read them.
+ */
+export const NO_GREEN_CARD_BASES = ["tps", "daca", "n400", "o1"] as const satisfies readonly CaseBasis[];
 export type NoGreenCardBasis = (typeof NO_GREEN_CARD_BASES)[number];
 
 export function hasNoGreenCard(c: object): boolean {
@@ -104,10 +115,10 @@ export function hasNoGreenCard(c: object): boolean {
 
 /**
  * The kinds of case whose Privacy Policy lines keep their details for the person's own case page and reminders alone:
- * asylum, TPS, DACA and naturalization. That a case is one of these is itself never in a public figure, the client view
- * or the assistant.
+ * asylum, TPS, DACA, naturalization and the person's own O-1. That a case is one of these is itself never in a public
+ * figure, the client view or the assistant.
  */
-export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400"]);
+export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400", "o1"]);
 
 export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "family";
@@ -120,7 +131,7 @@ export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
  */
 export function basisChangeRefused(stored: { caseBasis?: CaseBasis | null }, sent: CaseBasis | null | undefined): string | null {
   if (sent === undefined || sent === null || caseBasisOf({ caseBasis: sent }) === caseBasisOf(stored)) return null;
-  return "A case's basis (employment, family, asylum, TPS, DACA or naturalization) is chosen when the case is made and can't be changed. Add a new case instead.";
+  return "A case's basis (employment, family, asylum, TPS, DACA, naturalization or O-1) is chosen when the case is made and can't be changed. Add a new case instead.";
 }
 
 // ============================================================================
@@ -207,6 +218,38 @@ export type N400TextField = (typeof N400_TEXT_FIELDS)[number];
 export const NATURALIZATION_PATHS = Object.keys(NATURALIZATION_RESIDENCE_YEARS) as NaturalizationPath[];
 
 /**
+ * An O-1 case's days, in the road's order (convex/lib/road/steps.ts O1_ROAD): the I-129 filed, a request for evidence
+ * and the day it was answered, USCIS's decision (approved or denied), the visa stamped at a consulate, the period the
+ * approval notice gives (its first and last day), and the day an extension was filed.
+ */
+export const O1_DATE_FIELDS = [
+  "o1FilingDate",
+  "o1RfeIssuedDate",
+  "o1RfeResponseDate",
+  "o1ApprovalDate",
+  "o1DenialDate",
+  "o1VisaIssuedDate",
+  "o1ValidFromDate",
+  "o1ValidUntilDate",
+  "o1ExtensionFilingDate",
+] as const;
+
+/**
+ * Everything an O-1 case keeps of its own, each clearable on update: its days, the I-129's receipt, whether premium
+ * processing was asked for ("yes" or "no"), and how the person takes up the status: a visa stamped at a consulate
+ * ("consular") or a change of status in the United States ("change").
+ */
+export const O1_TEXT_FIELDS = [...O1_DATE_FIELDS, "o1ReceiptNumber", "o1Premium", "o1StatusPath"] as const;
+export type O1TextField = (typeof O1_TEXT_FIELDS)[number];
+
+/** The two ways an approved O-1 is taken up, as the case keeps them. */
+export const O1_STATUS_PATHS = ["consular", "change"] as const;
+export type O1StatusPath = (typeof O1_STATUS_PATHS)[number];
+
+/** A yes or no kept as text, so it clears like every other own-road field. */
+export const YES_NO_TEXT = ["yes", "no"] as const;
+
+/**
  * The USCIS field office handling the I-485 (its code in src/lib/uscisOffices.json), used only to show that office's
  * times and page; and the National Visa Center's case number, shown on the case and never looked up. Neither counts
  * in a public figure.
@@ -217,13 +260,15 @@ export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 
 /**
  * Every field a Privacy Policy line keeps for the person's own case page and reminders alone: an asylum case's, a TPS
- * case's, a DACA case's, a naturalization case's, the field office, the NVC case number and the case's own name.
+ * case's, a DACA case's, a naturalization case's, an O-1 case's, the field office, the NVC case number and the case's
+ * own name.
  */
 export const PERSONAL_ONLY_FIELDS = [
   ...ASYLUM_TEXT_FIELDS,
   ...TPS_TEXT_FIELDS,
   ...DACA_TEXT_FIELDS,
   ...N400_TEXT_FIELDS,
+  ...O1_TEXT_FIELDS,
   ...CASE_DETAIL_TEXT_FIELDS,
 ] as const;
 
@@ -629,10 +674,10 @@ export function isSelfPetition(c: Pick<GreenCardFields, "caseBasis" | "ebCategor
 /**
  * What comes before the case's petition: a PERM ("perm"), nothing, the I-140 being the first step ("petition"), or a
  * relative's I-130 ("family"); an asylum case's I-589 ("asylum"); or no green card at all, Temporary Protected Status
- * ("tps") or DACA ("daca"); or the road after it, naturalization ("n400"). Every place that shows, counts or calculates a
- * case's steps reads this one answer.
+ * ("tps") or DACA ("daca"); or the road after it, naturalization ("n400"); or the person's own O-1 ("o1"). Every place
+ * that shows, counts or calculates a case's steps reads this one answer.
  */
-export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps" | "daca" | "n400";
+export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1";
 
 export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): CaseRoad {
   if (isFamilyBased(c)) return "family";
@@ -640,6 +685,7 @@ export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">)
   if (isTps(c)) return "tps";
   if (isDaca(c)) return "daca";
   if (isN400(c)) return "n400";
+  if (isO1(c)) return "o1";
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 

@@ -31,11 +31,11 @@ const closedFor = (basis: unknown) => closedRoadMessage(basis, switchedRoadsOpen
 
 /**
  * For the pages: which roads behind a switch to offer among the kinds of case (Temporary Protected Status, DACA,
- * naturalization), each false until its switch is on.
+ * naturalization, O-1), each false until its switch is on.
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -104,8 +104,8 @@ export const start = mutation({
 /** The facts that put a road under way: any of them saved and its kind can no longer change. */
 const UNDER_WAY = [
   "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
-  "i821dReceiptNumber", "n400ReceiptNumber", "pwdFilingDate", "eta9089FilingDate", "i130FilingDate", "i140FilingDate", "i485FilingDate",
-  "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "nvcReceivedDate",
+  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "pwdFilingDate", "eta9089FilingDate", "i130FilingDate", "i140FilingDate",
+  "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate", "nvcReceivedDate",
 ] as const;
 
 /**
@@ -163,7 +163,15 @@ function caseChoiceLabel(c: Doc<"cases">): string {
   const kind = roadKindOf(c);
   const name = kind === null ? "Your green card case" : greenCardKindName(kind);
   const number =
-    c.i140ReceiptNumber || c.i130ReceiptNumber || c.caseNumber || c.i589ReceiptNumber || c.i821ReceiptNumber || c.i821dReceiptNumber || c.n400ReceiptNumber || c.i485ReceiptNumber;
+    c.i140ReceiptNumber ||
+    c.i130ReceiptNumber ||
+    c.caseNumber ||
+    c.i589ReceiptNumber ||
+    c.i821ReceiptNumber ||
+    c.i821dReceiptNumber ||
+    c.n400ReceiptNumber ||
+    c.o1ReceiptNumber ||
+    c.i485ReceiptNumber;
   return number ? `${name} (${number})` : name;
 }
 
@@ -250,8 +258,8 @@ export const add = mutation({
     let separate: CaseBasis | "green card" | null = null;
     let since: string | null = null;
     if (kind && has !== kind) {
-      // A TPS, DACA or naturalization number never takes over a road under way, its kind decided or not: an I-485 on
-      // it would vanish from a road with no green card steps (and a naturalization number comes after the card).
+      // A TPS, DACA, naturalization or O-1 number never takes over a road under way, its kind decided or not: an I-485
+      // on it would vanish from a road with no green card steps (and a naturalization number comes after the card).
       if (empty || (has === null && !hasNoGreenCard({ caseBasis: kind }))) {
         // Nothing on the road says otherwise: it's this number's kind now (an empty job road stays undecided until
         // its category or DOL's side says PERM, caseRoadShown).
@@ -367,6 +375,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("i821ReceiptNumber") || held("i821FilingDate")) return "tps";
   if (held("i821dReceiptNumber") || held("i821dFilingDate")) return "daca";
   if (held("n400ReceiptNumber") || held("n400FilingDate")) return "n400";
+  if (held("o1ReceiptNumber") || held("o1FilingDate")) return "o1";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
 }
 
@@ -398,7 +407,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -408,6 +417,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   tps: { caseBasis: "tps" },
   daca: { caseBasis: "daca" },
   n400: { caseBasis: "n400" },
+  o1: { caseBasis: "o1" },
 };
 
 /**

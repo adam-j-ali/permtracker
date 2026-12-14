@@ -10,7 +10,7 @@ import { shortDate } from "@convex/lib/months";
 import { dayNumber, daysBetween } from "@convex/lib/time";
 import { restingLabel, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
-import { OWN_ROAD_FORM } from "@convex/lib/roadNumbers";
+import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = {
   dacaDecision: "dacaDecision",
   n400Biometrics: "n400Biometrics",
   n400Interview: "n400Interview",
+  o1Decision: "o1Decision",
 };
 
 const day = (iso: string) => shortDate(iso) ?? iso;
@@ -55,9 +56,9 @@ export function MyTimeline({
   title?: string;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
-  // A TPS, DACA or naturalization road has no green card at its end: its own words when it rests
-  // (convex/lib/road/caseRoadView.ts).
-  const ownForm = !timeline && hasNoGreenCard(caseData) ? OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM] : null;
+  // A TPS, DACA, naturalization or O-1 road has no green card at its end: its own words when it rests
+  // (convex/lib/road/caseRoadView.ts), its form as USCIS names it.
+  const ownForm = !timeline && hasNoGreenCard(caseData) ? uscisFormOf(OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM]) : null;
   // The estimate belongs to the green card road; an H-1B has none.
   const window = useRoadWindow(caseData, !timeline);
   const windowRow = window ? (WINDOW_ROW[window.step] ?? null) : null;

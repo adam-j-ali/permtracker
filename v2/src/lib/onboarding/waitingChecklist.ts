@@ -6,7 +6,7 @@
  * links where the app does it today: the road's own page, the box on the home, or Settings.
  */
 import { pickOwnRoad, type OwnRoadCandidate } from "@convex/lib/ownRoad";
-import { OWN_ROAD_FORM } from "@convex/lib/roadNumbers";
+import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
 import { myCaseRoad, stepStarted, type MyRoadStep } from "@/lib/myCase/road";
 import { caseRoadOf, isCaseBasis, isEbCategory } from "@/lib/perm";
 
@@ -70,11 +70,11 @@ export function waitingChecklist({ cases, receipts, alerts }: WaitingChecklistIn
   });
   const mine = myCaseRoad(road);
   const step = (key: MyRoadStep["key"]) => mine.steps.find((s) => s.key === key);
-  if (kind === "tps" || kind === "daca" || kind === "n400") {
-    // A TPS, DACA or naturalization road (convex/lib/tps.ts, daca.ts, naturalization.ts): its own form, which the box and
-    // the receipt alerts take, then the alert itself.
+  if (kind === "tps" || kind === "daca" || kind === "n400" || kind === "o1") {
+    // A TPS, DACA, naturalization or O-1 road (convex/lib/tps.ts, daca.ts, naturalization.ts, o1Road.ts): its own form,
+    // which the box and the receipt alerts take, then the alert itself.
     const filed = mine.steps[0]!;
-    const form = OWN_ROAD_FORM[kind];
+    const form = uscisFormOf(OWN_ROAD_FORM[kind]);
     return [
       {
         id: "add_petition",

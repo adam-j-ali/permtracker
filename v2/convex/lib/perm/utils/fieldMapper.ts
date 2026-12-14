@@ -109,6 +109,18 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   n400MarriageDate?: string | null;
   n400SpouseCitizenDate?: string | null;
   naturalizationPath?: string | null;
+  // An O-1 case's own dates and choices (greenCard.ts O1_TEXT_FIELDS)
+  o1FilingDate?: string | null;
+  o1RfeIssuedDate?: string | null;
+  o1RfeResponseDate?: string | null;
+  o1ApprovalDate?: string | null;
+  o1DenialDate?: string | null;
+  o1VisaIssuedDate?: string | null;
+  o1ValidFromDate?: string | null;
+  o1ValidUntilDate?: string | null;
+  o1ExtensionFilingDate?: string | null;
+  o1Premium?: string | null;
+  o1StatusPath?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
 
@@ -271,6 +283,17 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     n400_marriage_date: fields.n400MarriageDate || null,
     n400_spouse_citizen_date: fields.n400SpouseCitizenDate || null,
     naturalization_path: fields.naturalizationPath || null,
+    o1_filing_date: fields.o1FilingDate || null,
+    o1_rfe_issued_date: fields.o1RfeIssuedDate || null,
+    o1_rfe_response_date: fields.o1RfeResponseDate || null,
+    o1_approval_date: fields.o1ApprovalDate || null,
+    o1_denial_date: fields.o1DenialDate || null,
+    o1_visa_issued_date: fields.o1VisaIssuedDate || null,
+    o1_valid_from_date: fields.o1ValidFromDate || null,
+    o1_valid_until_date: fields.o1ValidUntilDate || null,
+    o1_extension_filing_date: fields.o1ExtensionFilingDate || null,
+    o1_premium: fields.o1Premium || null,
+    o1_status_path: fields.o1StatusPath || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,
 

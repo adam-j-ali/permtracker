@@ -23,7 +23,7 @@ import {
 
 describe("A case's basis: employment or family", () => {
   it("is one of two, and a case saved before the choice existed is employment-based (every case was a PERM)", () => {
-    expect(CASE_BASES).toEqual(["employment", "family", "asylum", "tps", "daca", "n400"]);
+    expect(CASE_BASES).toEqual(["employment", "family", "asylum", "tps", "daca", "n400", "o1"]);
     expect(caseBasisOf({ caseBasis: "tps" })).toBe("tps");
     expect(caseBasisOf({ caseBasis: "daca" })).toBe("daca");
     expect(isCaseBasis("family")).toBe(true);

@@ -1,7 +1,7 @@
 import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS } from '../greenCard';
+import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, YES_NO_TEXT } from '../greenCard';
 import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
 
@@ -62,6 +62,17 @@ export interface GreenCardValidationInput {
   n400_denial_date?: string | null;
   n400_oath_date?: string | null;
   naturalization_path?: string | null;
+  o1_filing_date?: string | null;
+  o1_rfe_issued_date?: string | null;
+  o1_rfe_response_date?: string | null;
+  o1_approval_date?: string | null;
+  o1_denial_date?: string | null;
+  o1_visa_issued_date?: string | null;
+  o1_valid_from_date?: string | null;
+  o1_valid_until_date?: string | null;
+  o1_extension_filing_date?: string | null;
+  o1_premium?: string | null;
+  o1_status_path?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -133,6 +144,13 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-N400-03: The N-400 can't be approved or denied before it was filed
  * - V-N400-04: The oath can't be before the N-400 was approved
  * - V-N400-05: The N-400 is filed under the five-year rule or the three-year rule
+ *
+ * An O-1 case's steps, in O1_ROAD's order (convex/lib/road/steps.ts):
+ * - V-O1-02: A request for evidence, its answer and the decision can't be before the I-129 was filed
+ * - V-O1-03: The answer can't be before the request for evidence
+ * - V-O1-04: A visa can't be stamped before the I-129 was approved
+ * - V-O1-05: The period can't end before it starts, and an extension can't be filed before the approval
+ * - V-O1-06: Premium processing is a yes or a no; the status is taken up at a consulate or by a change of status
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -234,6 +252,22 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-N400-04', 'n400_oath_date', input.n400_oath_date, input.n400_approval_date, 'The oath cannot be before the N-400 was approved');
   if (input.naturalization_path && !(NATURALIZATION_PATHS as readonly string[]).includes(input.naturalization_path)) {
     errors.push(error('V-N400-05', 'naturalization_path', 'The N-400 is filed under the five-year rule or the three-year rule.'));
+  }
+  // An O-1 case's I-129 (convex/lib/road/steps.ts O1_ROAD, convex/lib/o1Road.ts): what USCIS does comes after the
+  // filing, an answer after the request it answers, and the visa and the period after the approval whose notice gives
+  // the period (8 CFR 214.2(o)(6)(i)). A decision, a request for evidence or a stamped visa is never after today (V-DT-02).
+  notBefore('V-O1-02', 'o1_rfe_issued_date', input.o1_rfe_issued_date, input.o1_filing_date, 'USCIS cannot ask for evidence before the I-129 was filed');
+  notBefore('V-O1-02', 'o1_approval_date', input.o1_approval_date, input.o1_filing_date, 'The I-129 cannot be approved before it was filed');
+  notBefore('V-O1-02', 'o1_denial_date', input.o1_denial_date, input.o1_filing_date, 'The I-129 cannot be denied before it was filed');
+  notBefore('V-O1-03', 'o1_rfe_response_date', input.o1_rfe_response_date, input.o1_rfe_issued_date, 'The answer cannot be sent before USCIS asked for evidence');
+  notBefore('V-O1-04', 'o1_visa_issued_date', input.o1_visa_issued_date, input.o1_approval_date, 'A visa cannot be stamped before the I-129 was approved');
+  notBefore('V-O1-05', 'o1_valid_until_date', input.o1_valid_until_date, input.o1_valid_from_date, 'The O-1 period cannot end before it starts');
+  notBefore('V-O1-05', 'o1_extension_filing_date', input.o1_extension_filing_date, input.o1_approval_date, 'An extension cannot be filed before the I-129 was approved');
+  if (input.o1_premium && !(YES_NO_TEXT as readonly string[]).includes(input.o1_premium)) {
+    errors.push(error('V-O1-06', 'o1_premium', 'Premium processing is either asked for or not.'));
+  }
+  if (input.o1_status_path && !(O1_STATUS_PATHS as readonly string[]).includes(input.o1_status_path)) {
+    errors.push(error('V-O1-06', 'o1_status_path', 'An O-1 is taken up with a visa at a consulate or a change of status.'));
   }
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)

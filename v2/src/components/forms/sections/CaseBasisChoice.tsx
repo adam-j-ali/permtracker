@@ -9,7 +9,7 @@
  */
 
 import * as React from "react";
-import { ArrowRightIcon, ArrowsClockwiseIcon, BriefcaseIcon, FlagIcon, ShieldIcon, UmbrellaIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowsClockwiseIcon, BriefcaseIcon, FlagIcon, ShieldIcon, StarIcon, UmbrellaIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
@@ -23,6 +23,7 @@ const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
   tps: ["I-821", "Biometrics", "Work permit", "Decision", "Re-registration"],
   daca: ["I-821D", "Biometrics", "Work permit", "Decision", "Renewal"],
   n400: ["N-400", "Biometrics", "Interview", "Decision", "Oath"],
+  o1: ["I-129", "Decision", "Visa or change of status", "O-1 period"],
 };
 
 const BASIS_NOTE: Record<CaseBasis, string> = {
@@ -32,6 +33,7 @@ const BASIS_NOTE: Record<CaseBasis, string> = {
   tps: "The person applied for Temporary Protected Status on Form I-821, and re-registers each period the Federal Register sets.",
   daca: "The person asked for Deferred Action for Childhood Arrivals on Form I-821D, and renews it before it ends.",
   n400: "The person applied to become a U.S. citizen on Form N-400, and becomes one at the oath ceremony.",
+  o1: "An O-1 petition on Form I-129, for extraordinary ability, then a visa or a change of status and the period it gives.",
 };
 
 const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
@@ -41,10 +43,11 @@ const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
   tps: UmbrellaIcon,
   daca: ArrowsClockwiseIcon,
   n400: FlagIcon,
+  o1: StarIcon,
 };
 
 /** The stage colour each road is drawn in: its first stage's. */
-const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485" } as const;
+const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485" } as const;
 
 /** The kind of a case, in a few words, once it's chosen. */
 const BASIS_CHOSEN: Record<CaseBasis, string> = {
@@ -54,6 +57,7 @@ const BASIS_CHOSEN: Record<CaseBasis, string> = {
   tps: "TPS case.",
   daca: "DACA case.",
   n400: "Naturalization case.",
+  o1: "O-1 case.",
 };
 
 export interface CaseBasisChoiceProps {

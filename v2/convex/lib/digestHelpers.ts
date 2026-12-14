@@ -75,8 +75,9 @@ export interface DigestRoad {
    *  employerWeekLines); left out when the employer had no move. */
   employer?: string[];
   /** A TPS road's country this week (its re-registration window or its end, convex/lib/tps.ts tpsWeekLines), a DACA
-   *  road's renewal window (convex/lib/daca.ts dacaWeekLines) or an N-400 road's first day to file
-   *  (convex/lib/naturalization.ts n400WeekLines), when there's one to act on; left out otherwise. */
+   *  road's renewal window (convex/lib/daca.ts dacaWeekLines), an N-400 road's first day to file
+   *  (convex/lib/naturalization.ts n400WeekLines) or an O-1 road's period end (convex/lib/o1Road.ts o1WeekLines), when
+   *  there's one to act on; left out otherwise. */
   notes?: string[];
 }
 

@@ -15,6 +15,7 @@ import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
 import { addBusinessDays, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from "@convex/lib/perm";
+import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
@@ -25,9 +26,10 @@ import type { SourceKind } from "@/lib/sourceKind";
 /**
  * The steps an estimate dates: the I-485 and its work permit, a TPS road's two pending steps, its I-821 and its work
  * permit (I-765), whose posted times differ by country (`tps` below), a DACA road's two, its I-821D and its work
- * permit (`daca` below), and a naturalization road's N-400, by the case's field office (`n400` below).
+ * permit (`daca` below), a naturalization road's N-400, by the case's field office (`n400` below), and an O-1 road's
+ * I-129 (`o1` below).
  */
-export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400";
+export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -119,6 +121,8 @@ export interface StepFiguresPayload {
    * roads keep it in); null with no office asked, none posted there, or a posting that isn't current.
    */
   n400?: { office: string; time: OfficialTime } | null;
+  /** USCIS's posted time for O petitions on Form I-129 (src/lib/o1Posted.ts O_POSTED); null when it can't be read. */
+  o1?: OfficialTime | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
@@ -168,6 +172,15 @@ export interface EstimateCaseDates {
   n400DenialDate?: string | null;
   n400OathDate?: string | null;
   i485FieldOffice?: string | null;
+  // An O-1 road's I-129 (convex/lib/o1Road.ts): its filing, premium processing, a request for evidence and the decision.
+  o1FilingDate?: string | null;
+  o1Premium?: string | null;
+  o1RfeIssuedDate?: string | null;
+  o1RfeResponseDate?: string | null;
+  o1ApprovalDate?: string | null;
+  o1DenialDate?: string | null;
+  o1ValidUntilDate?: string | null;
+  o1VisaIssuedDate?: string | null;
 }
 
 export interface StepEstimate {
@@ -237,6 +250,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to decision",
     done: "decided",
   },
+  o1: {
+    posted: "O petitions on Form I-129",
+    sample: "online I-129s",
+    reported: "from filing to decision",
+    done: "decided",
+  },
 };
 
 /**
@@ -253,6 +272,10 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
   // And a naturalization road's N-400: the oath can't come without its approval.
   if (step === "n400") return { filed: day(c.n400FilingDate), reportedFrom: null, decided: Boolean(c.n400ApprovalDate || c.n400DenialDate || c.n400OathDate) };
+  // And an O-1 road's I-129: the period on the approval notice, or a stamped visa, can't come without its approval.
+  if (step === "o1") {
+    return { filed: day(c.o1FilingDate), reportedFrom: null, decided: Boolean(c.o1ApprovalDate || c.o1DenialDate || c.o1ValidUntilDate || c.o1VisaIssuedDate) };
+  }
   if (step === "i140") {
     const filed = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
     return { filed, reportedFrom: filed, decided: Boolean(c.i140ApprovalDate || c.i140DenialDate) };
@@ -309,6 +332,7 @@ function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: Est
   }
   if (step === "dacaEad") return figures.daca?.ead ?? null;
   if (step === "n400") return figures.n400 && figures.n400.office === c.i485FieldOffice ? figures.n400.time : null;
+  if (step === "o1") return figures.o1 ?? null;
   return figures.steps[step]?.official ?? null;
 }
 
@@ -354,6 +378,7 @@ export function bestWindow(
     if (rfe) return rfe.answered ? rfeWindow(figures, rfe.answered) : null;
   }
   if (step === "i140") return i140Window(figures, c, filed, today);
+  if (step === "o1") return o1Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;
   const interview = day(c.i485InterviewDate);
   const people = (n: number, where: string) => `The middle half of ${formatInt(n)} people's reported cases${where}`;
@@ -433,6 +458,28 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
   if (!span || !lane) return null;
   return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.step.n)} people's reported ${lane.who}, counted from your filing` };
+}
+
+/**
+ * A pending O-1 petition. A request for evidence with no answer sent stops every clock, so nothing dates it. With
+ * premium processing, its own clock: USCIS acts within O_PREMIUM.businessDays business days (8 CFR 106.4(e)(6)), counted
+ * from the filing, or from the answer to a request for evidence, where a new period starts (106.4(f)(3)); a day already
+ * past says nothing, as on the I-140 (the case doesn't keep the day USCIS received a premium request sent later).
+ * Without it, USCIS's posted time for O petitions, from the filing.
+ */
+function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
+  const asked = day(c.o1RfeIssuedDate);
+  const answered = day(c.o1RfeResponseDate);
+  if (asked && asked >= filed && !(answered && answered >= asked)) return null;
+  if (c.o1Premium === "yes") {
+    const restarted = asked && answered && answered >= asked ? answered : null;
+    const from = restarted ?? filed;
+    const to = addBusinessDays(from, O_PREMIUM.businessDays);
+    if (to < today) return null;
+    return { from, to, basis: "premium", note: `Premium processing: USCIS acts within ${O_PREMIUM.businessDays} business days of ${restarted ? "your answer" : "filing"}, unless it asks for evidence` };
+  }
+  const posted = officialWindow("o1", figures, c);
+  return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
 }
 
 /**

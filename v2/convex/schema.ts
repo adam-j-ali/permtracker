@@ -681,6 +681,22 @@ export default defineSchema({
     naturalizationPath: v.optional(v.string()),
     n400MarriageDate: v.optional(v.string()),
     n400SpouseCitizenDate: v.optional(v.string()),
+    // The person's own O-1 (convex/lib/perm/greenCard.ts O1_TEXT_FIELDS): the I-129's receipt and filing day, premium
+    // processing ("yes" or "no"), a request for evidence and the day it was answered, the decision, how the status is
+    // taken up ("consular" or "change") and the day a visa was stamped, the period on the approval notice, and the day
+    // an extension was filed. Kept only while O1_ROAD is on and the Privacy Policy names them (convex/lib/roadSwitches.ts).
+    o1ReceiptNumber: v.optional(v.string()),
+    o1FilingDate: v.optional(v.string()),
+    o1Premium: v.optional(v.string()),
+    o1RfeIssuedDate: v.optional(v.string()),
+    o1RfeResponseDate: v.optional(v.string()),
+    o1ApprovalDate: v.optional(v.string()),
+    o1DenialDate: v.optional(v.string()),
+    o1StatusPath: v.optional(v.string()),
+    o1VisaIssuedDate: v.optional(v.string()),
+    o1ValidFromDate: v.optional(v.string()),
+    o1ValidUntilDate: v.optional(v.string()),
+    o1ExtensionFilingDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),

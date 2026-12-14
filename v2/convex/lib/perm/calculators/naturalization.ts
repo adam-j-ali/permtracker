@@ -64,7 +64,7 @@ function day(name: string, v: string): Date {
 }
 
 /** The anniversary `years` on, with a February 29 that has none counted on March 1 (the later day). */
-function anniversary(d: Date, years: number): { at: Date; leapDay: boolean } {
+export function anniversary(d: Date, years: number): { at: Date; leapDay: boolean } {
   const at = addYears(d, years);
   const leapDay = d.getMonth() === 1 && d.getDate() === 29 && at.getDate() !== 29;
   return { at: leapDay ? addDays(at, 1) : at, leapDay };

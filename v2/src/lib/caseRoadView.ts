@@ -21,14 +21,16 @@ export function roadStepLines(
   const own = ownEstimatesOf(c);
   if (own) {
     // A TPS or DACA road's pending work permit and its own form, each by USCIS's posted time (for a TPS road, the
-    // case's country's; for DACA, its request's kind); a naturalization road's N-400 under the step it's on.
+    // case's country's; for DACA, its request's kind); a naturalization road's N-400 under the step it's on; an O-1
+    // road's I-129 by premium processing's own clock when it was asked for.
     const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
     const out: Partial<Record<CaseRoadStepId, string>> = {};
     for (const { step, estimate, words, whileNow } of own) {
       if (whileNow && states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
       // USCIS posts one figure for most of these rows: one day, said as one day.
-      if (w) out[step] = `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
+      if (w && w.basis === "premium") out[step] = windowLine(w, day);
+      else if (w) out[step] = `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
     }
     return out;
   }
@@ -70,6 +72,7 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
     { step: "n400Biometrics", estimate: "n400", words: "the decision", whileNow: true },
     { step: "n400Interview", estimate: "n400", words: "the decision", whileNow: true },
   ],
+  o1: [{ step: "o1Decision", estimate: "o1", words: "the decision" }],
 };
 
 const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;

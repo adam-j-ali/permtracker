@@ -7,7 +7,7 @@ import { useMutation } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { FORM_WORDS, ownRoadOfForm, PICKABLE_FORMS, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
+import { FORM_WORDS, ownRoadOfForm, PICKABLE_FORMS, picksFiledAs, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
@@ -46,8 +46,10 @@ export function RoadNumberForm({
   onStarted?: (caseId: Id<"cases">) => void | Promise<void>;
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
-  // The I-821 and the I-821D are offered only while a TPS or DACA road can be kept (TPS_ROAD, DACA_ROAD).
-  const forms = withOpenRoads(PICKABLE_FORMS, useOpenRoads(), ownRoadOfForm);
+  // A road's own form (the I-821, the I-821D, the N-400, an O-1's I-129) is offered only while its road can be kept
+  // (convex/lib/roadSwitches.ts).
+  const open = useOpenRoads();
+  const forms = withOpenRoads(PICKABLE_FORMS, open, ownRoadOfForm);
   const fillFromDol = useFillFromDol();
   const fillReceiptDates = useFillReceiptDates();
   const inputId = useId();
@@ -55,6 +57,9 @@ export function RoadNumberForm({
   const [number, setNumber] = useState(initialNumber);
   const [askForm, setAskForm] = useState(false);
   const [form, setForm] = useState<PickableForm | null>(initialForm);
+  // A receipt our records know by a form more than one road files (an I-129: the H-1B's petition or an O-1's): only
+  // those are offered.
+  const [askFrom, setAskFrom] = useState<readonly PickableForm[] | null>(null);
   // More than one green card case and a step every road has: which one it goes on (convex/myRoad.ts "case").
   const [choices, setChoices] = useState<{ caseId: Id<"cases">; label: string }[] | null>(null);
   const [pickedCase, setPickedCase] = useState<Id<"cases"> | null>(null);
@@ -75,6 +80,13 @@ export function RoadNumberForm({
       const known = !form ? await knownReceipt(value) : null;
       if (known && known.form && !PICKABLE_FORMS.includes(known.form as PickableForm)) {
         setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which we don't follow on your green card or H-1B. Check the number against your notice.` });
+        return;
+      }
+      const variants = !form && known?.form ? withOpenRoads(picksFiledAs(known.form), open, ownRoadOfForm) : [];
+      if (variants.length > 1) {
+        setAskFrom(variants);
+        setAskForm(true);
+        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known!.form}. Which one is it?` });
         return;
       }
       const pick = form ?? (known?.form as PickableForm | undefined) ?? null;
@@ -101,6 +113,7 @@ export function RoadNumberForm({
         analytics.capture("road_number_added", { form: pick ?? (/^[A-Z]-\d/i.test(value) ? "dol" : "receipt"), to_chosen_case: Boolean(pickedCase) });
         setNumber("");
         setAskForm(false);
+        setAskFrom(null);
         setForm(null);
         setChoices(null);
         setPickedCase(null);
@@ -127,6 +140,7 @@ export function RoadNumberForm({
           onChange={(e) => {
             setNumber(e.target.value);
             setAskForm(false);
+            setAskFrom(null);
             setForm(null);
             setChoices(null);
             setPickedCase(null);
@@ -147,7 +161,7 @@ export function RoadNumberForm({
         <fieldset className="mt-3">
           <legend className="text-sm font-semibold text-foreground">Which form is it for?</legend>{" "}
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
-            {forms.map((f) => (
+            {(askFrom ?? forms).map((f) => (
               <label
                 key={f}
                 className={cn(

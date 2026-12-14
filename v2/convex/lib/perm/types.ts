@@ -250,6 +250,17 @@ export interface CaseData {
   n400_marriage_date?: string | null;
   n400_spouse_citizen_date?: string | null;
   naturalization_path?: string | null;
+  o1_filing_date?: string | null;
+  o1_rfe_issued_date?: string | null;
+  o1_rfe_response_date?: string | null;
+  o1_approval_date?: string | null;
+  o1_denial_date?: string | null;
+  o1_visa_issued_date?: string | null;
+  o1_valid_from_date?: string | null;
+  o1_valid_until_date?: string | null;
+  o1_extension_filing_date?: string | null;
+  o1_premium?: string | null;
+  o1_status_path?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

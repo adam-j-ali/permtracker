@@ -5,8 +5,10 @@
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
+import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { caseRoadView, ownRoadStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { DACA_ROAD, N400_ROAD, TPS_ROAD, type DacaStepId, type N400StepId, type TpsStepId } from "@convex/lib/road/steps";
+import { DACA_ROAD, N400_ROAD, O1_ROAD, TPS_ROAD, type DacaStepId, type N400StepId, type O1StepId, type TpsStepId } from "@convex/lib/road/steps";
+import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
 /** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
@@ -16,7 +18,7 @@ export type RoadState = "done" | "now" | "ahead" | "stopped";
 const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
 
 export interface MyRoadStep {
-  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId | N400StepId;
+  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId | N400StepId | O1StepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -70,6 +72,10 @@ export const END: Record<MyRoadStep["key"], string> = {
   n400Interview: "n400InterviewDate",
   n400Decision: "n400ApprovalDate",
   n400Oath: "n400OathDate",
+  o1Filed: "o1FilingDate",
+  o1Decision: "o1ApprovalDate",
+  o1Visa: "o1VisaIssuedDate",
+  o1Period: "o1ExtensionFilingDate",
 };
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
@@ -104,10 +110,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
   // A denial is never asked for: its day shows on its step only once the case holds it.
   const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
-  const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | null | undefined) ?? null;
+  const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (road === "tps" || road === "daca" || road === "n400") return ownCaseRoad(c, OWN_CASE_ROADS[road], one, val, skip);
+  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -299,7 +305,7 @@ interface OwnCaseRoad {
 
 const filedOrBiometrics = (now: MyRoadStep | null, filed: string, biometrics: string) => now?.key === filed || now?.key === biometrics;
 
-const OWN_CASE_ROADS: Record<"tps" | "daca" | "n400", OwnCaseRoad> = {
+const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
   tps: {
     road: TPS_ROAD,
     about: () => [["tpsCountry", "choice", "TPS for"]],
@@ -396,10 +402,41 @@ const OWN_CASE_ROADS: Record<"tps" | "daca" | "n400", OwnCaseRoad> = {
       ];
     },
   },
+  o1: {
+    road: O1_ROAD,
+    about: () => [],
+    fields: {
+      // Premium processing sits with the petition: it's asked for on the I-907, with the I-129 or after it.
+      o1Filed: { numbers: [["o1ReceiptNumber", "number", "I-129 receipt number"], ["o1Premium", "choice", "Premium processing"]], dates: [["o1FilingDate", "Filed"]] },
+      o1Decision: {
+        numbers: [],
+        dates: [["o1RfeIssuedDate", "Evidence requested"], ["o1RfeResponseDate", "Answer sent"], ["o1ApprovalDate", "Approved"], ["o1DenialDate", "Denied"]],
+      },
+      o1Visa: { numbers: [["o1StatusPath", "choice", "How you take it up"]], dates: [["o1VisaIssuedDate", "Visa stamped"]] },
+      // The period as the approval notice prints it (8 CFR 214.2(o)(6)(i)), and the extension that keeps it.
+      o1Period: { numbers: [], dates: [["o1ValidFromDate", "Valid from"], ["o1ValidUntilDate", "Valid until"], ["o1ExtensionFilingDate", "Extension filed"]] },
+    },
+    denied: { step: "o1Decision", field: "o1DenialDate" },
+    // The I-129's receipt and day while it waits, whether premium was asked for, then how the status is taken up and the
+    // period the approval notice gives. A decision is never asked: its day shows once the case holds it.
+    asks: (now, steps, val) => {
+      const waiting = now?.key === "o1Filed" || now?.key === "o1Decision";
+      const approved = steps[1]?.state === "done";
+      return [
+        { field: "o1ReceiptNumber", kind: "number", question: "What's your I-129 receipt number?", help: "Three letters and ten digits, at the top of the I-797C receipt notice, which goes to your employer or agent. We'll email you when USCIS moves it.", step: "I-129 petition", reached: waiting },
+        { field: "o1FilingDate", kind: "date", question: "When was your I-129 filed?", help: "The day on the receipt notice. It dates the estimate after it.", step: "I-129 petition", reached: waiting },
+        { field: "o1Premium", kind: "choice", question: "Was premium processing asked for?", help: `With it, USCIS acts within ${O_PREMIUM.businessDays} business days, unless it asks for evidence.`, step: "I-129 petition", reached: waiting },
+        { field: "o1StatusPath", kind: "choice", question: "How are you taking up your O-1?", help: "With a visa stamped at a U.S. consulate abroad, or a change of status approved in the United States.", step: "Visa or change of status", reached: approved },
+        { field: "o1VisaIssuedDate", kind: "date", question: "When was your visa stamped?", help: "The issue date on the visa in your passport.", step: "Visa or change of status", reached: approved && val("o1StatusPath") === "consular" },
+        { field: "o1ValidUntilDate", kind: "date", question: "When does your O-1 period end?", help: "The last day of the validity period on your I-797 approval notice. You can work through it, and an extension has to be filed by then.", step: "O-1 period", reached: approved },
+        { field: "o1ValidFromDate", kind: "date", question: "When does your O-1 period start?", help: "The first day of the validity period on your approval notice.", step: "O-1 period", reached: approved },
+      ];
+    },
+  },
 };
 
 /**
- * A TPS or DACA case on its own page (OwnCaseRoad): its kind and what it's about, then the road's five steps, each in
+ * A road with no green card at its end on its own page (OwnCaseRoad): its kind and what it's about, then the road's five steps, each in
  * the state the one rule gives it (ownRoadStepStates). What's asked is only what can be known today: the first question
  * the person has reached that's unanswered and not skipped.
  */

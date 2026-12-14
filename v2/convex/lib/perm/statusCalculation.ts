@@ -61,6 +61,11 @@ export interface StatusCalculationInput extends GreenCardFields {
   n400FilingDate?: string | null;
   n400ApprovalDate?: string | null;
 
+  // An O-1 case's I-129 (greenCard.ts O1_TEXT_FIELDS).
+  o1ReceiptNumber?: string | null;
+  o1FilingDate?: string | null;
+  o1ApprovalDate?: string | null;
+
   // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
@@ -318,7 +323,7 @@ function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult 
 }
 
 /**
- * A TPS, DACA or naturalization case has no green card stage. It's kept at the stage of an application USCIS holds, as
+ * A TPS, DACA, naturalization or O-1 case has no green card stage. It's kept at the stage of an application USCIS holds, as
  * an asylum case is, so it stays among the person's live cases; nothing on the waiting side reads it (its road reads its
  * own dates, convex/lib/road/caseRoadView.ts ownRoadStepStates). A denial stops its road there, never closing the case:
  * it can be reopened, and the person keeps seeing it.
@@ -378,6 +383,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (road === 'tps') return calculateOwnRoadStatus(input.i821ApprovalDate, input.i821FilingDate, input.i821ReceiptNumber);
   if (road === 'daca') return calculateOwnRoadStatus(input.i821dApprovalDate, input.i821dFilingDate, input.i821dReceiptNumber);
   if (road === 'n400') return calculateOwnRoadStatus(input.n400ApprovalDate, input.n400FilingDate, input.n400ReceiptNumber);
+  if (road === 'o1') return calculateOwnRoadStatus(input.o1ApprovalDate, input.o1FilingDate, input.o1ReceiptNumber);
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

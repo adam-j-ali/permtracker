@@ -173,15 +173,16 @@ const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
   family: FAMILY_FORM_STAGES,
   // Asylum is the person's own road (the case page), never a form a case manager makes; its green card steps follow.
   asylum: ["greenCard"],
-  // So are TPS, DACA and naturalization (convex/lib/tps.ts, daca.ts, naturalization.ts): their steps are edited on the
-  // person's own case page alone.
+  // So are TPS, DACA, naturalization and the person's own O-1 (convex/lib/tps.ts, daca.ts, naturalization.ts,
+  // o1Road.ts): their steps are edited on the person's own case page alone.
   tps: ["greenCard"],
   daca: ["greenCard"],
   n400: ["greenCard"],
+  o1: ["greenCard"],
 };
 
 /** The section each road opens at. */
-const FIRST_SECTION: Record<CaseRoad, SectionName> = { perm: "pwd", petition: "i140", family: "i130", asylum: "greenCard", tps: "greenCard", daca: "greenCard", n400: "greenCard" };
+const FIRST_SECTION: Record<CaseRoad, SectionName> = { perm: "pwd", petition: "i140", family: "i130", asylum: "greenCard", tps: "greenCard", daca: "greenCard", n400: "greenCard", o1: "greenCard" };
 
 /** The I-130 section's fields, so an error on one opens it. */
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);

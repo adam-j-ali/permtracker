@@ -4,8 +4,9 @@
  * step it's on as its page's header says it (nowStepLabel), what moved on it this week, and its page. A road with no
  * green card at its end is named for itself: "Your TPS", with its country's re-registration window or end when there's
  * one to act on (convex/lib/tps.ts), "Your DACA", with the renewal window USCIS recommends while it's near or open
- * (convex/lib/daca.ts), and "Your citizenship", with the first day to file the N-400 when it's a month off or nearer
- * (convex/lib/naturalization.ts). Pure, so the cron and its test share it.
+ * (convex/lib/daca.ts), "Your citizenship", with the first day to file the N-400 when it's a month off or nearer
+ * (convex/lib/naturalization.ts), and "Your O-1", with the period's end when an extension is due within six months
+ * (convex/lib/o1Road.ts). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
@@ -16,8 +17,17 @@ import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNa
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
 import { n400WeekLines } from "./naturalization";
+import { o1WeekLines } from "./o1Road";
 import { tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
+
+/** What each road with no green card at its end says this week, by its kind: a date to act on, or nothing. */
+const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: string, day: (iso: string) => string) => string[]>> = {
+  tps: tpsWeekLines,
+  daca: dacaWeekLines,
+  n400: n400WeekLines,
+  o1: o1WeekLines,
+};
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */
 const WEEK_DAYS = 7;
@@ -57,8 +67,8 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
-  // A TPS, DACA or naturalization road is named for itself; the green card roads by their kind only when there's more
-  // than one of them.
+  // A TPS, DACA, naturalization or O-1 road is named for itself; the green card roads by their kind only when there's
+  // more than one of them.
   const short = (c: DigestRoadCase) => ownRoadShortName(c.caseBasis);
   const greenCards = own.filter((c) => !short(c)).length;
   const titled = [
@@ -75,13 +85,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const number = (c as { caseNumber?: unknown }).caseNumber;
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
     const notes = [
-      ...(c.caseBasis === "tps"
-        ? tpsWeekLines(c, today, day)
-        : c.caseBasis === "daca"
-          ? dacaWeekLines(c, today, day)
-          : c.caseBasis === "n400"
-            ? n400WeekLines(c, today, day)
-            : []),
+      ...(OWN_ROAD_WEEK_LINES[String(c.caseBasis)]?.(c, today, day) ?? []),
       ...(ask ? [ask] : []),
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),
     ];

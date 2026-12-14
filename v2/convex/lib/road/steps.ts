@@ -100,6 +100,21 @@ export const N400_ROAD = [
 
 export type N400StepId = (typeof N400_ROAD)[number]["id"];
 
+/**
+ * The person's own O-1, a road with no green card at its end: the I-129 petition filed (its receipt, its day, premium
+ * processing or not), USCIS's decision (a request for evidence on the way), the visa stamped at a consulate or the
+ * change of status in the United States, then the period the approval notice gives, kept by an extension filed before it
+ * ends (convex/lib/o1Road.ts). One list, in order, read by the same two places.
+ */
+export const O1_ROAD = [
+  { id: "o1Filed", name: "I-129 petition" },
+  { id: "o1Decision", name: "I-129 decision" },
+  { id: "o1Visa", name: "Visa or change of status" },
+  { id: "o1Period", name: "O-1 period" },
+] as const;
+
+export type O1StepId = (typeof O1_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),

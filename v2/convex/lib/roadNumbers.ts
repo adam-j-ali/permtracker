@@ -1,7 +1,8 @@
 /**
  * Where a number a person adds goes: their green card road (one road per person) or their own H-1B beside it. A DOL
  * number says what it is; a USCIS receipt doesn't say its form, so the person picks it once, unless our records know it.
- * An LCA number and an I-129 receipt go on the person's own H-1B; an H-2 filing is an employer's, looked up, not added.
+ * An LCA number and an I-129 receipt go on the person's own H-1B, and an I-129 picked as an O-1 petition on their O-1
+ * road; an H-2 filing is an employer's, looked up, not added.
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { SITE_URL } from "./links";
@@ -9,20 +10,44 @@ import { petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/gr
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
 // go in the petition's slot beside the I-140's (petitionFormOf names the form). The I-821 is a TPS road's
-// (convex/lib/tps.ts), the I-821D a DACA road's (convex/lib/daca.ts) and the N-400 a naturalization road's
-// (convex/lib/naturalization.ts), each taken only while its switch is on (convex/lib/roadSwitches.ts).
-export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526", "I-821", "I-821D", "N-400"] as const;
+// (convex/lib/tps.ts), the I-821D a DACA road's (convex/lib/daca.ts), the N-400 a naturalization road's
+// (convex/lib/naturalization.ts), and an I-129 picked as an O-1 petition ("I-129 O-1") the person's own O-1 road's
+// (convex/lib/o1Road.ts), each taken only while its switch is on (convex/lib/roadSwitches.ts). A pick of one form for
+// one road names the form first, then the road: USCIS files it under the form alone (uscisFormOf).
+export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526", "I-821", "I-821D", "N-400", "I-129 O-1"] as const;
 export type RoadForm = (typeof ROAD_FORMS)[number];
 
 /**
  * The form each road with no green card at its end is filed on: its receipt makes or lands on that road alone, and
  * never crosses to a green card road's forms (convex/lib/receiptReconcile.ts).
  */
-export const OWN_ROAD_FORM = { tps: "I-821", daca: "I-821D", n400: "N-400" } as const satisfies Record<NoGreenCardBasis, RoadForm>;
+export const OWN_ROAD_FORM = { tps: "I-821", daca: "I-821D", n400: "N-400", o1: "I-129 O-1" } as const satisfies Record<NoGreenCardBasis, RoadForm>;
 
 /** The road with no green card at its end a form is filed for, or null for a green card road's form. */
 export function ownRoadOfForm(form: unknown): NoGreenCardBasis | null {
   const hit = (Object.entries(OWN_ROAD_FORM) as [NoGreenCardBasis, string][]).find(([, f]) => f === form);
+  return hit ? hit[0] : null;
+}
+
+/** The form USCIS files a pick under, as its notices and case status name it: "I-129 O-1" is an I-129. */
+export function uscisFormOf(form: string): string {
+  return form.split(" ")[0] ?? form;
+}
+
+/**
+ * The road with no green card at its end that alone files a form as USCIS names it (the I-821 TPS's, the I-129 the
+ * O-1's among the receipt fields a case keeps), or null for a form a green card road files too (the I-765).
+ */
+export function ownRoadOfUscisForm(form: unknown): NoGreenCardBasis | null {
+  if (typeof form !== "string") return null;
+  if (ROAD_FORMS.some((f) => ownRoadOfForm(f) === null && uscisFormOf(f) === form)) return null;
+  const hit = (Object.entries(OWN_ROAD_FORM) as [NoGreenCardBasis, string][]).find(([, f]) => uscisFormOf(f) === form);
+  return hit ? hit[0] : null;
+}
+
+/** The road with no green card at its end whose own form a receipt field holds, or null for a green card road's field. */
+export function ownRoadOfReceiptField(field: string): NoGreenCardBasis | null {
+  const hit = (Object.entries(OWN_ROAD_FORM) as [NoGreenCardBasis, RoadForm][]).find(([, f]) => RECEIPT_FIELD[f] === field);
   return hit ? hit[0] : null;
 }
 
@@ -41,6 +66,7 @@ export const RECEIPT_FIELD = {
   "I-821": "i821ReceiptNumber",
   "I-821D": "i821dReceiptNumber",
   "N-400": "n400ReceiptNumber",
+  "I-129 O-1": "o1ReceiptNumber",
 } as const satisfies Record<RoadForm, string>;
 export type ReceiptField = (typeof RECEIPT_FIELD)[RoadForm];
 
@@ -50,6 +76,15 @@ export type VisaForm = (typeof VISA_FORMS)[number];
 /** Every form the box's question offers: the road's, then the H-1B's. */
 export const PICKABLE_FORMS = [...ROAD_FORMS, ...VISA_FORMS] as const;
 export type PickableForm = RoadForm | VisaForm;
+
+/**
+ * Every pick USCIS files under one form, in the box's order: the I-129 is the H-1B's petition or an O-1's. A receipt
+ * our records know by its form alone is asked about when more than one of these is open (src/components/dashboard/
+ * RoadNumberForm.tsx), so an O-1 petition never lands on the H-1B.
+ */
+export function picksFiledAs(form: string): PickableForm[] {
+  return PICKABLE_FORMS.filter((f) => uscisFormOf(f) === form);
+}
 
 /** What each form is, in a reader's words. */
 export const FORM_WORDS: Record<PickableForm, string> = {
@@ -64,6 +99,7 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-821": "I-821, Temporary Protected Status",
   "I-821D": "I-821D, DACA",
   "N-400": "N-400, naturalization",
+  "I-129 O-1": "I-129, an O-1 petition",
 };
 
 /** A number a saved case holds: a DOL case number or a USCIS receipt, named as the person's pages name it. */
@@ -87,6 +123,7 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "i821ReceiptNumber", kind: "receipt", form: "I-821" },
   { field: "i821dReceiptNumber", kind: "receipt", form: "I-821D" },
   { field: "n400ReceiptNumber", kind: "receipt", form: "N-400" },
+  { field: "o1ReceiptNumber", kind: "receipt", form: "I-129" },
   { field: "i140ReceiptNumber", kind: "receipt" },
   { field: "i485ReceiptNumber", kind: "receipt", form: "I-485" },
   { field: "eadReceiptNumber", kind: "receipt", form: "I-765" },

@@ -30,6 +30,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "i821dReceiptNumber", form: "I-821D" },
   // A naturalization case's N-400 (convex/lib/naturalization.ts), the same way.
   { field: "n400ReceiptNumber", form: "N-400" },
+  // The person's own O-1 petition (convex/lib/o1Road.ts), filed on Form I-129, the same way.
+  { field: "o1ReceiptNumber", form: "I-129" },
 ] as const;
 
 export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];
