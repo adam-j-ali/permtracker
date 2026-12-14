@@ -5,7 +5,9 @@ import { useId, useMemo, useState } from "react";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { calculateGreenCardFees, FEE_SCHEDULE, GREEN_CARD_ROUTES, STATE_FEES, type FeeInput, type GreenCardRoute } from "@/lib/perm";
+import { addBusinessDays, calculateGreenCardFees, FEE_SCHEDULE, GREEN_CARD_ROUTES, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, STATE_FEES, type FeeInput, type GreenCardRoute } from "@/lib/perm";
+import { longDate } from "@convex/lib/months";
+import { readerToday } from "@/lib/readerToday";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** The three fee rates USCIS charges an I-140's asylum program fee at, each one tap. */
@@ -63,6 +65,13 @@ export function GreenCardFeesCalculator() {
     () => calculateGreenCardFees({ petitioner, online, route, premium, adults, children, workPermits: permits, travelDocuments: travel }),
     [petitioner, online, route, premium, adults, children, permits, travel],
   );
+  // The day USCIS must act if it receives the premium request today (8 CFR 106.4(f)(1), holidays skipped). Worked out
+  // only once premium is picked, so the server's render and the reader's never differ over the day.
+  const premiumBy = useMemo(() => {
+    if (!premium) return null;
+    const today = readerToday();
+    return { regular: addBusinessDays(today, PREMIUM_I140_BUSINESS_DAYS), longer: addBusinessDays(today, PREMIUM_I140_E13_E21_BUSINESS_DAYS) };
+  }, [premium]);
 
   return (
     <div className="object p-5 sm:p-8">
@@ -110,7 +119,16 @@ export function GreenCardFeesCalculator() {
           </label>{" "}
           <label htmlFor={premiumId} className="flex min-h-11 items-center gap-3 text-base">
             <input id={premiumId} type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="size-5 accent-primary" /><KeepWhole>{" Premium processing on the I-140 ("}</KeepWhole>{usd(FEE_SCHEDULE.i907I140)})
-          </label>
+          </label>{" "}
+          {premiumBy ? (
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              <KeepWhole>
+                {`If USCIS gets the request today, it must decide or ask for evidence by ${longDate(premiumBy.regular)}: ` +
+                  `${PREMIUM_I140_BUSINESS_DAYS} business days, holidays skipped. A national interest waiver or a multinational ` +
+                  `manager's I-140 gets ${PREMIUM_I140_E13_E21_BUSINESS_DAYS}, by ${longDate(premiumBy.longer)}.`}
+              </KeepWhole>
+            </p>
+          ) : null}
         </div>{" "}
         <Count id={adultsId} label="Applicants 14 and over" value={adults} onChange={setAdults} note="The principal and any spouse or older child immigrating." />{" "}
         <Count id={childrenId} label="Children under 14" value={children} onChange={setChildren} />{" "}

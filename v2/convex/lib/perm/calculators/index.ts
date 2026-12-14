@@ -209,6 +209,13 @@ export {
   type PetitionerKind,
 } from './greenCardFees';
 export {
+  affidavitMinimum,
+  AFFIDAVIT_GUIDELINES,
+  type AffidavitRegion,
+  type AffidavitInput,
+  type AffidavitMinimum,
+} from './affidavitOfSupport';
+export {
   ageBetween,
   calculateCspa,
   CSPA_AGE_LIMIT_YEARS,

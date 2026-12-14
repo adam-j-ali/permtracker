@@ -4,6 +4,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { GreenCardFeesCalculator } from "@/components/tools/GreenCardFeesCalculator";
+import { AffidavitIncomeCheck } from "@/components/tools/AffidavitIncomeCheck";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { FEE_SCHEDULE, STATE_FEES } from "@/lib/perm";
@@ -81,6 +82,15 @@ export default function GreenCardFeesPage() {
       {/* The calculator is the answer; it opens with a choice, which the first-screen check counts by this mark. */}
       <section data-embed="green-card-fees" className="mt-10" data-answer="">
         <GreenCardFeesCalculator />
+      </section>
+      <section className="mt-12" aria-labelledby="affidavit-h">
+        <h2 id="affidavit-h" className="font-heading text-2xl font-bold">
+          Does the sponsor earn enough?
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground">The income Form I-864, the affidavit of support, has to show.</p>{" "}
+        <div className="mt-4">
+          <AffidavitIncomeCheck />
+        </div>
       </section>
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
