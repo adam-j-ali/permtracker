@@ -13,7 +13,7 @@ import { dacaPostedTimes } from "@/lib/caseStepFigures";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   title: metadataTitle(fitTitle(TITLE, [(n) => n])),
   description: DESCRIPTION,
   alternates: { canonical: PATH },
-  openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  openGraph: { ...openGraphBaseNoImage, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   twitter: { card: "summary_large_image" },
 };
 
