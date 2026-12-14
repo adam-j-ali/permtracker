@@ -540,6 +540,11 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
           </Fold>
         ) : null}
       </div>{" "}
+      {n.kind === "receipt" ? (
+        <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-sm font-semibold">
+          Read its silent updates from your USCIS account
+        </Link>
+      ) : null}{" "}
       <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
         <BellIcon aria-hidden="true" weight={n.alert === "on" ? "fill" : "regular"} className={cn("size-4 shrink-0", n.alert === "on" && "text-primary-text")} />{" "}
         {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No alert on it yet."}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { EASTERN_TIMEZONE } from "@/lib/time";
@@ -180,7 +181,7 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
         ) : null}{" "}
         {modified ? (
           <div>
-            <dt className="font-bold text-muted-foreground">Last updated by USCIS</dt>{" "}
+            <dt className="font-bold text-muted-foreground">Status set by USCIS</dt>{" "}
             <dd className="mt-1 text-base">{modified}</dd>
           </div>
         ) : null}{" "}
@@ -210,6 +211,20 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
           </ol>
         </div>
       ) : null}{" "}
+
+      {/* USCIS's Case Status API dates only the status (its modified date is the day the newest status was set:
+          src/lib/uscis/apiHistory.ts), so an update that leaves the status alone never shows here. The person's own
+          account logs those, and the reader decodes them. */}
+      <div className="border-t-2 border-border p-5 sm:p-6">
+        <h3 className="font-heading text-lg font-bold">What this page can&apos;t show</h3>{" "}
+        <p className="mt-2 max-w-prose text-base leading-relaxed">
+          Your USCIS online account also logs updates that leave the status as it is, each with a short code like FTA0.
+          Paste what your account shows and see each update by date and what its code is known to mean.
+        </p>{" "}
+        <Link href="/uscis-account-reader" className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+          Read your account&apos;s updates
+        </Link>
+      </div>{" "}
 
       <p className="border-t-2 border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">
         USCIS&apos;s own words, from its Case Status API. Nothing on this panel is

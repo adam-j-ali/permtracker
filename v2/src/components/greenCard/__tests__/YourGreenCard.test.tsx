@@ -66,6 +66,15 @@ describe("Your green card", () => {
     expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
   });
 
+  it("offers each USCIS receipt's silent updates from the person's own account, and no DOL case", () => {
+    render(<YourGreenCard data={I485_FIELD_OFFICE} />);
+    const receipts = I485_FIELD_OFFICE.numbers.filter((n) => n.kind === "receipt").length;
+    const links = screen.getAllByRole("link", { name: "Read its silent updates from your USCIS account" });
+    expect(receipts).toBeGreaterThan(0);
+    expect(links).toHaveLength(receipts);
+    for (const l of links) expect(l).toHaveAttribute("href", "/uscis-account-reader");
+  });
+
   it("marks the person's own side of the people-like-you bar, and a decided case on the decided side", () => {
     const side = (standing: "waiting" | "ahead" | "decided" | null) => {
       cleanup();
