@@ -2155,6 +2155,51 @@ input[type="week"] {
   section, figure, table { break-inside: avoid-page; }
 }
 
+/* THE PRIVACY MASK (src/lib/privacyMask.ts). While <html> carries .privacy-mask, everything marked data-private (a
+   client's name, an employer on a case, a case or receipt number, an email address) is blurred, so a shared screen
+   shows the app without them. The blur is a text shadow on transparent text, never `filter`: a filter makes its
+   element the containing block of everything positioned inside it, and a case card's title link covers the card
+   with an absolutely placed layer. 0.75em is the radius at which a name stops being readable (measured at 14 to
+   18px). A field being typed in stays readable while it has focus, and paper gets nothing at all. */
+html.privacy-mask [data-private],
+html.privacy-mask [data-private] * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: 0 0 0.75em var(--foreground) !important;
+}
+html.privacy-mask [data-private]::selection,
+html.privacy-mask [data-private] *::selection {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+/* A client's document on screen (a scan, a PDF): a picture has no text to shadow, and nothing is positioned inside
+   it, so here the blur is a filter. */
+html.privacy-mask :is(img, iframe, video, canvas)[data-private] {
+  filter: blur(16px) !important;
+}
+/* An icon beside a hidden name keeps its shape: it says nothing about the client. */
+html.privacy-mask [data-private] svg,
+html.privacy-mask [data-private] svg * {
+  color: var(--muted-foreground) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html.privacy-mask [data-private]:is(input, textarea, select):focus,
+html.privacy-mask [data-private] :is(input, textarea, select):focus {
+  color: var(--foreground) !important;
+  -webkit-text-fill-color: var(--foreground) !important;
+  text-shadow: none !important;
+}
+/* An empty field's hint ("Name, job or case number") holds nothing of the client's. */
+html.privacy-mask [data-private]::placeholder,
+html.privacy-mask [data-private] ::placeholder {
+  color: var(--muted-foreground) !important;
+  -webkit-text-fill-color: var(--muted-foreground) !important;
+  text-shadow: none !important;
+}
+@media print {
+  html.privacy-mask [data-private] { visibility: hidden !important; }
+}
+
 /* KOREAN BREAKS BETWEEN WORDS, NOT INSIDE THEM. By default a
    browser may break Hangul between any two syllables, so a heading on /ko split
    "기다리는" as "기다 / 리는" at 390px. `keep-all` keeps each word whole and

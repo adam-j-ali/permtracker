@@ -22,6 +22,7 @@ import SignOutOverlay from "@/components/layout/SignOutOverlay";
 import InactivityTimeoutProvider from "@/components/layout/InactivityTimeoutProvider";
 import { ChatWidgetConnected } from "@/components/chat/ChatWidgetConnected";
 import { DataClearance } from "@/components/security/DataClearance";
+import { PrivacyMask } from "@/components/security/PrivacyMask";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
 import { ReplayWindow } from "@/components/analytics/ReplayWindow";
@@ -46,6 +47,10 @@ export default function AuthenticatedLayout({
     <ConvexAuthNextjsServerProvider>
     <ConvexProviders>
     <InactivityTimeoutProvider>
+      {/* The privacy mask for screen sharing (src/lib/privacyMask.ts): the account's saved switch, the shortcut, the
+          plain tab title and the note while it's on. The root layout's boot script masks a reload before it paints. */}
+      <PrivacyMask />
+
       {/* Sentry client: explicit captureError() + stale-deploy reload. No session
           replay, here or in PostHog: the Privacy Policy says it's off
           (session-replay-off.test.ts). */}

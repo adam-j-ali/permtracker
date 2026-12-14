@@ -282,6 +282,26 @@ describe("User Profile", () => {
       // Should also copy name from auth
       expect(profile?.fullName).toBe("Test User");
     });
+
+    it("saves the privacy mask switch, unset until the account turns it on", async () => {
+      // Arrange
+      const t = createTestContext();
+      const authT = await createAuthenticatedContext(t, "Test User");
+      await authT.mutation(api.users.ensureUserProfile, {});
+      await finishScheduledFunctions(t);
+      const before = await authT.query(api.users.currentUserProfile, {});
+
+      // Act
+      await authT.mutation(api.users.updateUserProfile, { privacyModeEnabled: true });
+      const on = await authT.query(api.users.currentUserProfile, {});
+      await authT.mutation(api.users.updateUserProfile, { privacyModeEnabled: false });
+      const off = await authT.query(api.users.currentUserProfile, {});
+
+      // Assert
+      expect(before?.privacyModeEnabled).toBeUndefined();
+      expect(on?.privacyModeEnabled).toBe(true);
+      expect(off?.privacyModeEnabled).toBe(false);
+    });
   });
 });
 

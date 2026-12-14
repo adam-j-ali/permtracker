@@ -516,6 +516,8 @@ export const updateUserProfile = mutation({
       })
     )),
     darkModeEnabled: v.optional(v.boolean()),
+    // The privacy mask for screen sharing (src/lib/privacyMask.ts): client details blurred in every browser signed in.
+    privacyModeEnabled: v.optional(v.boolean()),
     // Deadline Enforcement
     autoDeadlineEnforcementEnabled: v.optional(v.boolean()),
   },

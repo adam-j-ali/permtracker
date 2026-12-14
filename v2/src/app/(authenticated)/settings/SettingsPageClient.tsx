@@ -15,6 +15,7 @@ import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvide
 import { SettingsUnsavedChangesProvider } from "@/components/settings/SettingsUnsavedChangesContext";
 import DeadlineEnforcementToggle from "@/components/settings/DeadlineEnforcementToggle";
 import ProfileSection from "@/components/settings/ProfileSection";
+import PrivacyMaskToggle from "@/components/settings/PrivacyMaskToggle";
 import NotificationPreferencesSection from "@/components/settings/NotificationPreferencesSection";
 import QuietHoursSection from "@/components/settings/QuietHoursSection";
 import CalendarSyncSection from "@/components/settings/CalendarSyncSection";
@@ -116,17 +117,21 @@ export function SettingsPageClient() {
       case "profile":
       default:
         return (
-          <ProfileSection
-            profile={{
-              // Fall back to user.name from auth if profile.fullName not set
-              fullName: profileFullName ?? userName,
-              // Fall back to user.image from auth (Google profile photo)
-              profilePhotoUrl: profilePhotoUrl ?? userImage,
-              timezone: profile?.timezone,
-              jobTitle: profile?.jobTitle,
-            }}
-            userEmail={userEmail}
-          />
+          <div className="space-y-8">
+            <ProfileSection
+              profile={{
+                // Fall back to user.name from auth if profile.fullName not set
+                fullName: profileFullName ?? userName,
+                // Fall back to user.image from auth (Google profile photo)
+                profilePhotoUrl: profilePhotoUrl ?? userImage,
+                timezone: profile?.timezone,
+                jobTitle: profile?.jobTitle,
+              }}
+              userEmail={userEmail}
+            />{" "}
+            {/* The privacy mask for screen sharing: saved on the account, like the profile above. */}
+            <PrivacyMaskToggle />
+          </div>
         );
       case "notifications":
         return (

@@ -26,6 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 // Viewport configuration for proper mobile scaling
 import { SITE_URL } from "@/lib/constants/site";
 import { Preloader, PRELOADER_BOOT, PRELOADER_CSS } from "@/components/home/Preloader";
+import { PRIVACY_MASK_BOOT } from "@/lib/privacyMask";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
 
@@ -184,6 +185,9 @@ export default async function RootLayout({
           */}
           <style dangerouslySetInnerHTML={{ __html: PRELOADER_CSS }} />
           <script dangerouslySetInnerHTML={{ __html: PRELOADER_BOOT }} />
+          {/* The privacy mask for screen sharing, on a signed-in page this browser last masked, before it paints
+              (src/lib/privacyMask.ts). Gated on location.pathname, as the curtain's is. */}
+          <script dangerouslySetInnerHTML={{ __html: PRIVACY_MASK_BOOT }} />
           <link rel="alternate" type="application/rss+xml" title="PERM Tracker RSS Feed" href="/feed.xml" />
           {/* JSON-LD for rich results, through the one component that escapes "<" */}
           <JsonLdScript schema={structuredData} />

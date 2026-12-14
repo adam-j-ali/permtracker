@@ -7,7 +7,9 @@ import { useNavigationLoading } from "@/hooks/useNavigationLoading";
 import { useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { handleOperationError } from "@/lib/errors";
-import { CaretDownIcon, CircleNotchIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
+import { usePrivacyMask } from "@/components/security/PrivacyMask";
+import { PRIVACY_MASK_SHORTCUT } from "@/lib/privacyMask";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
@@ -21,6 +23,7 @@ import { AppSearch } from "@/components/search/AppSearch";
 import { useNotificationToasts } from "@/hooks";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -41,6 +44,7 @@ function UserMenu({ userName }: UserMenuProps) {
   const { isSigningOut, beginSignOut, cancelSignOut } = useAuthContext();
   const { isNavigating: isNavigatingToSettings, navigateTo } = useNavigationLoading();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const privacy = usePrivacyMask();
 
   const isOnSettingsPage = pathname === "/settings";
 
@@ -83,7 +87,7 @@ function UserMenu({ userName }: UserMenuProps) {
       <DropdownMenuTrigger
         className="group flex min-h-11 cursor-pointer items-center gap-2 px-3 text-base text-soft transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="max-w-[100px] truncate">{userName}</span>
+        <span className="max-w-[100px] truncate" data-private>{userName}</span>
         <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
       </DropdownMenuTrigger>
 
@@ -109,6 +113,16 @@ function UserMenu({ userName }: UserMenuProps) {
           )}
           {getSettingsLabel()}
         </DropdownMenuItem>
+
+        {/* The privacy mask for screen sharing (src/lib/privacyMask.ts), one tap from any page. */}
+        <DropdownMenuCheckboxItem
+          checked={privacy.on}
+          onCheckedChange={(checked) => void privacy.turn(checked === true)}
+          aria-keyshortcuts={PRIVACY_MASK_SHORTCUT}
+          className="min-h-11 border-b border-border text-sm hover:bg-muted md:py-3"
+        >
+          Blur client details
+        </DropdownMenuCheckboxItem>
 
         <DropdownMenuItem
           onSelect={handleSignOut}
@@ -137,6 +151,7 @@ export default function Header(): React.ReactElement {
   const { signOut } = useAuthActions();
   const { isSigningOut, beginSignOut, cancelSignOut } = useAuthContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const privacy = usePrivacyMask();
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   // No name on file: the part of the address before the @, never a generic "User".
   const displayName = user?.name || user?.email?.split("@")[0] || "Account";
@@ -292,7 +307,7 @@ export default function Header(): React.ReactElement {
 
             {user && (
               <div className="pt-3">
-                <p className="text-sm text-muted-foreground">{displayName}</p>
+                <p className="text-sm text-muted-foreground" data-private>{displayName}</p>
                 <NavLink
                   href="/settings"
                   className="flex min-h-12 items-center gap-3 text-lg text-soft"
@@ -301,6 +316,17 @@ export default function Header(): React.ReactElement {
                   <Settings className="size-5" aria-hidden="true" />
                   Settings
                 </NavLink>
+                <button
+                  type="button"
+                  aria-pressed={privacy.on}
+                  aria-keyshortcuts={PRIVACY_MASK_SHORTCUT}
+                  onClick={() => void privacy.toggle()}
+                  className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft"
+                >
+                  <EyeSlashIcon className="size-5" aria-hidden="true" />
+                  <span>Blur client details</span>{" "}
+                  {privacy.on ? <span className="ml-auto text-sm font-semibold text-foreground">On</span> : null}
+                </button>
                 <button
                   onClick={handleMobileSignOut}
                   disabled={isSigningOut}
