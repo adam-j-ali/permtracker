@@ -469,15 +469,15 @@ function SuspendByEmailForm() {
       </CardHeader>
       <CardContent className="p-4">
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end [&>*]:min-w-0">
-          <label className="grid gap-1 text-sm font-semibold">
+          <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Email{" "}
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
           </label>{" "}
-          <label className="grid gap-1 text-sm font-semibold">
+          <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Reason{" "}
             <Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
           </label>{" "}
-          <label className="grid gap-1 text-sm font-semibold">
+          <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Days (empty: until lifted){" "}
             <Input type="number" inputMode="numeric" min={1} value={days} onChange={(e) => setDays(e.target.value)} />
           </label>{" "}
