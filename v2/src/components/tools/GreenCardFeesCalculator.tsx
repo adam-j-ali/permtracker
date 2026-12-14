@@ -252,7 +252,15 @@ export function GreenCardFeesCalculator() {
               </li>
             </>
           )}
-        </ul>
+        </ul>{" "}
+        {/* 8 CFR 106.3(a)(3) (eCFR, current to Dec 10 2026): the forms whose fees can be waived, read Dec 14 2026. */}
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <KeepWhole>
+            {"Fee waivers (Form I-912): the I-140 and an employment-based I-485 can't be waived. A work permit's I-765 fee can, " +
+              "for someone who gets a means-tested benefit, whose household earns at most 150% of the poverty guidelines, or " +
+              "who faces extreme financial hardship (8 CFR 106.3(a))."}
+          </KeepWhole>
+        </p>
       </div>
     </div>
   );
