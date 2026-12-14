@@ -106,7 +106,8 @@ export function CasesPageClient() {
   const onboarding = useOnboardingOptional();
   const side = onboarding?.side ?? null;
   const [everyCase, setEveryCase] = useState(false);
-  if (onboarding && side === null) return null;
+  // While the side and the cases load, the list's own skeleton (the route's loading.tsx), never a blank page.
+  if (onboarding && side === null) return <CasesLoadingSkeleton />;
   if (side === "waiting" && !everyCase) return <WaitingCases onShowAll={() => setEveryCase(true)} />;
   if (side === "waiting") {
     return (
@@ -122,7 +123,7 @@ export function CasesPageClient() {
 /** The person's own roads: theirs first, then a spouse's or child's; the list when they keep none. */
 function WaitingCases({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
-  if (cases === undefined) return null;
+  if (cases === undefined) return <CasesLoadingSkeleton />;
   const roads = [...cases]
     .filter((c) => c.isSample !== true && !("duplicateOf" in c && c.duplicateOf))
     .sort((a, b) => Number(!!("householdRole" in a && a.householdRole)) - Number(!!("householdRole" in b && b.householdRole)) || a._creationTime - b._creationTime);

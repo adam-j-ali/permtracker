@@ -47,7 +47,6 @@ export function AppReviewAsk() {
           <h2 id="app-review-ask" className="font-heading text-lg font-bold">
             How&apos;s PERM Tracker for you?
           </h2>{" "}
-          <p className="mt-1 text-sm text-muted-foreground">Pick a number. One tap saves it, and the form it opens has room for a few words.</p>
         </div>{" "}
         <button
           type="button"
