@@ -7,6 +7,24 @@ import bundleAnalyzer from "@next/bundle-analyzer";
 const RETIRED_LANGUAGES = ["es", "zh", "pt-br", "ko", "vi"] as const;
 const RETIRED_LANGUAGE_PAGES = ["/perm-case-status", "/perm-case-alerts", "/email-preferences"] as const;
 
+/**
+ * A number the case lookup reads, as one path segment: a DOL case number (G-100-24001-123456, P-100-..., I-200-...,
+ * H-300-..., JO-A-300-..., C-500-..., or the older A-12345-12345) or a USCIS receipt (IOE0912345678).
+ */
+const RECEIPT_NUMBER = "[A-Za-z]{3}[0-9]{10}";
+const LOOKUP_NUMBER = `[A-Za-z]{1,2}(?:-[A-Za-z])?-[0-9]{3}-[0-9]{5}-[0-9]{6}|[A-Za-z]-[0-9]{5}-[0-9]{5}|${RECEIPT_NUMBER}`;
+
+/** Occupation pages that answered at a "-2" address until a rebuild gave each its own name back. */
+const OCCUPATION_SECOND_SLUGS = [
+  "agricultural-sciences-teachers-postsecondary",
+  "anthropology-and-archeology-teachers-postsecondary",
+  "education-administrators-postsecondary",
+  "geography-teachers-postsecondary",
+  "healthcare-social-workers",
+  "mental-health-and-substance-abuse-social-workers",
+  "physics-teachers-postsecondary",
+] as const;
+
 // Create bundle analyzer wrapper
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -381,6 +399,37 @@ const nextConfig: NextConfig = {
       { source: "/terms.html", destination: "/terms", permanent: true },
       { source: "/privacy.html", destination: "/privacy", permanent: true },
       { source: "/contact.html", destination: "/contact", permanent: true },
+      // Addresses that were never pages here but are asked for every week (the server's log, Dec 2026), each sent to
+      // the page that answers what was asked. A query string comes along.
+      { source: "/about-us", destination: "/about", permanent: true },
+      { source: "/team", destination: "/about", permanent: true },
+      { source: "/our-team", destination: "/about", permanent: true },
+      { source: "/leadership", destination: "/about", permanent: true },
+      { source: "/contact-us", destination: "/contact", permanent: true },
+      { source: "/privacy-policy", destination: "/privacy", permanent: true },
+      { source: "/legal/privacy", destination: "/privacy", permanent: true },
+      { source: "/terms-of-service", destination: "/terms", permanent: true },
+      { source: "/employers", destination: "/perm-employers", permanent: true },
+      { source: "/perm-backlog", destination: "/perm-queue", permanent: true },
+      { source: "/global-visa-wait-times", destination: "/visa-wait-times", permanent: true },
+      { source: "/llm.txt", destination: "/llms.txt", permanent: true },
+      { source: "/images/favicon-196x196.png", destination: "/icon-192.png", permanent: true },
+      // The site's one search box answers at /find?q= (src/app/find/route.ts); /search?q= is the address people type.
+      { source: "/search", destination: "/find", permanent: true },
+      // A case number or receipt written into the address instead of the lookup's box: the lookup, on that number.
+      { source: `/uscis-case-status/:receipt(${RECEIPT_NUMBER})`, destination: "/uscis-case-status?receipt=:receipt", permanent: true },
+      { source: `/case/:number(${LOOKUP_NUMBER})`, destination: "/perm-case-status?case=:number", permanent: true },
+      { source: `/perm-cases/:number(${LOOKUP_NUMBER})`, destination: "/perm-case-status?case=:number", permanent: true },
+      // A form's name glued onto a lookup's address in a message ("permtracker.app/uscis-case-statusI-765"): the lookup.
+      // Named pages only: Next matches these patterns without regard to case, so a rule over every path would cut the
+      // end off a slug that happens to end in letters, a dash and digits.
+      { source: "/:page(uscis-case-status|perm-case-status)((?:I|N|G|AR|DS)-[0-9]{2,4}[A-Z]?)", destination: "/:page", permanent: true },
+      // Search engines still ask for these occupation pages' "-2" addresses, which answer nothing now.
+      ...OCCUPATION_SECOND_SLUGS.map((slug) => ({ source: `/perm-wages/${slug}-2`, destination: `/perm-wages/${slug}`, permanent: true })),
+      // Bing reads a queue month's download name ("perm-2026-11.png", MonthShareBlock) as an address beside the page:
+      // the month's picture. And the salary explorer's social card went with its page into the wages page.
+      { source: "/perm-queue/perm-:month([0-9]{4}-[0-9]{2}).png", destination: "/perm-queue/:month/share.png", permanent: true },
+      { source: "/og/salary-explorer.jpg", destination: "/og/perm-wages.jpg", permanent: true },
       // The site is English only since Oct 31 2026. The five language guides and the three translated data
       // pages are in Google's index and in links people saved, so each goes to the English page it was a
       // version of, never to a 404. A query string comes along (Next passes it through), so a translated
