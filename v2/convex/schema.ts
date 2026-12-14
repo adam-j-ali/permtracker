@@ -606,6 +606,8 @@ export default defineSchema({
     i485ReceiptNumber: v.optional(v.string()),
     i485BiometricsDate: v.optional(v.string()),
     i485InterviewDate: v.optional(v.string()),
+    // The day USCIS moved the I-485 to a field office (the newest move, when it moved more than once).
+    i485TransferDate: v.optional(v.string()),
     i485ApprovalDate: v.optional(v.string()),
     /** The date on USCIS's denial notice. The case stays in the I-485 stage, back to working; an approval wins. */
     i485DenialDate: v.optional(v.string()),

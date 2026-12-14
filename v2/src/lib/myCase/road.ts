@@ -106,7 +106,7 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
 
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
-  "i485ReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
+  "i485ReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
   "eadReceiptNumber", "eadApprovalDate", "apReceiptNumber", "apApprovalDate",
 ] as const;
 
@@ -222,6 +222,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
       dates: [
         one("i485FilingDate", "date", "Filed"),
         one("i485BiometricsDate", "date", "Fingerprints"),
+        one("i485TransferDate", "date", "Moved to a field office"),
         one("i485InterviewDate", "date", "Interview"),
         one("eadApprovalDate", "date", "Work permit approved"),
         one("apApprovalDate", "date", "Travel document approved"),

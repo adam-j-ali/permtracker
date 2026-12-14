@@ -209,6 +209,7 @@ export interface CaseData {
   i485_receipt_date?: string | null;
   i485_biometrics_date?: string | null;
   i485_interview_date?: string | null;
+  i485_transfer_date?: string | null;
   i485_approval_date?: string | null;
   i485_denial_date?: string | null;
   ead_filing_date?: string | null;

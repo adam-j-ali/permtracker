@@ -156,3 +156,12 @@ describe("dates across the green card's steps", () => {
     expect(ids({ case_basis: "employment", asylum_decision_date: "2026-01-10", i485_filing_date: "2025-12-01" })).not.toContain("V-GC-31:i485_filing_date");
   });
 });
+
+describe("the move to a field office", () => {
+  it("can't come before the I-485 was filed", () => {
+    const r = validateGreenCard({ case_basis: "employment", i485_filing_date: "2026-04-27", i485_transfer_date: "2026-03-01" } as never);
+    expect(r.errors.map((e) => e.field)).toContain("i485_transfer_date");
+    const ok = validateGreenCard({ case_basis: "employment", i485_filing_date: "2026-04-27", i485_transfer_date: "2026-09-16" } as never);
+    expect(ok.errors.map((e) => e.field)).not.toContain("i485_transfer_date");
+  });
+});

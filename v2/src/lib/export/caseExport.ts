@@ -206,6 +206,7 @@ export interface ExportedCase {
   i485ReceiptNumber?: string;
   i485BiometricsDate?: string;
   i485InterviewDate?: string;
+  i485TransferDate?: string;
   i485ApprovalDate?: string;
   i485DenialDate?: string;
   eadFilingDate?: string;
@@ -372,6 +373,7 @@ export interface FullCaseData {
   i485ReceiptNumber?: string;
   i485BiometricsDate?: string;
   i485InterviewDate?: string;
+  i485TransferDate?: string;
   i485ApprovalDate?: string;
   i485DenialDate?: string;
   eadFilingDate?: string;
@@ -543,6 +545,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     i485ReceiptNumber: caseData.i485ReceiptNumber,
     i485BiometricsDate: caseData.i485BiometricsDate,
     i485InterviewDate: caseData.i485InterviewDate,
+    i485TransferDate: caseData.i485TransferDate,
     i485ApprovalDate: caseData.i485ApprovalDate,
     i485DenialDate: caseData.i485DenialDate,
     eadFilingDate: caseData.eadFilingDate,

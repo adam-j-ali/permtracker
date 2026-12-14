@@ -262,6 +262,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("i485ReceiptDate", "The date on the receipt notice (optional)")}
             {receiptField("i485ReceiptNumber")}
             {dateField("i485BiometricsDate", "The fingerprint appointment (optional)")}
+            {dateField("i485TransferDate", "When USCIS moved it to a field office, the newest move (optional)")}
             {dateField("i485InterviewDate", "Only when USCIS calls one (optional)")}
             {dateField("i485ApprovalDate", "The date on the approval notice")}
             {dateField("i485DenialDate", "Only if USCIS denied it: the date on the denial notice")}

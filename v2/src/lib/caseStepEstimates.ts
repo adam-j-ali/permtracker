@@ -72,6 +72,8 @@ export interface OfficeStepFigures {
   i485: ReportedStep | null;
   /** "Interview to green card" at this office. */
   interview: ReportedStep | null;
+  /** "Move to a field office to green card" at this office (absent from payloads made before it). */
+  transfer?: ReportedStep | null;
 }
 
 /**
@@ -147,6 +149,7 @@ export interface EstimateCaseDates {
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
   i485InterviewDate?: string | null;
+  i485TransferDate?: string | null;
   i140FilingDate?: string | null;
   i140ReceiptDate?: string | null;
   i140ApprovalDate?: string | null;
@@ -362,7 +365,7 @@ function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: Est
 export const OFFICE_MIN_PEOPLE = 8;
 export const REPORTED_MIN_PEOPLE = 20;
 
-export type WindowBasis = "office-interview" | "office" | "reported" | "premium" | "rfe" | "posted";
+export type WindowBasis = "office-interview" | "office-transfer" | "office" | "reported" | "premium" | "rfe" | "posted";
 
 /** A pending step's likely decision, the source that dated it, and that source in a sentence. */
 export interface BestWindow {
@@ -408,6 +411,12 @@ export function bestWindow(
     const afterInterview = interview ? reportedSpan(office.interview, interview, OFFICE_MIN_PEOPLE) : null;
     if (afterInterview) {
       return { ...afterInterview, basis: "office-interview", note: `${people(office.interview!.n, ` at ${office.name}`)}, counted from your interview` };
+    }
+    // Moved to the office: the people there who reported the same move, counted from the person's own move.
+    const moved = day(c.i485TransferDate);
+    const afterMove = moved ? reportedSpan(office.transfer, moved, OFFICE_MIN_PEOPLE) : null;
+    if (afterMove) {
+      return { ...afterMove, basis: "office-transfer", note: `${people(office.transfer!.n, ` at ${office.name}`)}, counted from your move to ${office.name}` };
     }
     const fromFiling = reportedSpan(office.i485, filed, OFFICE_MIN_PEOPLE);
     if (fromFiling) return { ...fromFiling, basis: "office", note: `${people(office.i485!.n, ` at ${office.name}`)}, counted from your filing` };

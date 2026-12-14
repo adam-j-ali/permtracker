@@ -135,6 +135,17 @@ describe("bestWindow: the best figure with enough people dates a pending I-485",
     expect(w).toMatchObject({ basis: "office-interview", from: "2026-12-08", to: "2027-01-10" });
   });
 
+  it("counts from the move to the field office when the office has enough reports of that move, before the filing", () => {
+    const fig = figures({ i485: step(13, 113, 90, 150), transfer: step(11, 43, 30, 70) } as never);
+    const moved = { ...pending, i485TransferDate: "2026-09-16" };
+    expect(bestWindow("i485", fig, moved)).toMatchObject({ basis: "office-transfer", from: "2026-10-16", to: "2026-11-25" });
+    expect(bestWindow("i485", fig, moved)?.note).toMatch(/counted from your move to Philadelphia/);
+    // An interview, when there is one with enough reports, still comes first; too few movers fall back to the filing.
+    const interviewed = bestWindow("i485", figures({ i485: step(13, 113, 90, 150), interview: step(9, 20, 7, 40), transfer: step(11, 43, 30, 70) } as never), { ...moved, i485InterviewDate: "2026-12-01" });
+    expect(interviewed?.basis).toBe("office-interview");
+    expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150), transfer: step(3, 43, 30, 70) } as never), moved)?.basis).toBe("office");
+  });
+
   it("dates nothing once the I-485 is decided", () => {
     expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150) }), { ...pending, i485ApprovalDate: "2026-11-01" })).toBeNull();
   });

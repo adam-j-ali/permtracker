@@ -211,7 +211,7 @@ export function buildStepFigures(input: {
   // row in `opt`; nobody's reports or our sample date them.
   const none: StepFigureSet = { official: null, measured: null, community: null };
   const office = input.office?.summary
-    ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc") }
+    ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc"), transfer: officeStep(input.office.summary, "office-gc") }
     : null;
   return {
     // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
