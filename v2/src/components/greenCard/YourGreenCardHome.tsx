@@ -118,6 +118,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
     plan,
     line: line.data?.line ?? null,
     consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
+    inquiries,
     today,
   });
   const onTour = onboarding ? () => void onboarding.restartTour() : undefined;

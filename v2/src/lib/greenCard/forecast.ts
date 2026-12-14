@@ -309,6 +309,8 @@ export interface Forecast {
   nowLine: string | null;
   next: HomeNextStep[];
   places: HomePlace[];
+  /** The case is at the bulletin's step and its priority date is current in the newest bulletin. */
+  lineCurrent: boolean;
 }
 
 export function homeForecast(input: ForecastInput): Forecast {
@@ -329,12 +331,16 @@ export function homeForecast(input: ForecastInput): Forecast {
   if (nowId && caseLines[nowId]) nowLine = caseLines[nowId]!;
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
+  let lineCurrent = false;
   if (!nowLine && nowId && dol.step !== nowId) {
     const d = planDated(nowId, run, main, dol);
     const w = asWindow(d);
     const end = STEP_END[nowId];
     if (nowId === "visa") {
-      if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) nowLine = "Your priority date is current in the newest bulletin.";
+      if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) {
+        nowLine = "Your priority date is current in the newest bulletin.";
+        lineCurrent = true;
+      }
       else if (w) nowLine = `Likely current ${w}.`;
     } else if (d.window && d.window.high < today && end && run.kind === "plan") {
       // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
@@ -358,7 +364,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       return { label: s.name, window: asWindow(d), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
-  return { nowLine, next, places: placesFor(input, dol, run, nowId) };
+  return { nowLine, next, places: placesFor(input, dol, run, nowId), lineCurrent };
 }
 
 const LINE_HREF = "/tools/green-card-line";

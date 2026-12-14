@@ -15,6 +15,8 @@ import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
+import { doNowOf, type DoNowCase } from "./doNow";
+import type { StepInquiry } from "@/lib/caseInquiry";
 
 /**
  * "Your green card" from what an account holds: its saved cases (the road comes from the person's own road, mainCaseOf), its
@@ -50,6 +52,8 @@ export interface HomeInput {
   alerts: readonly HomeAlert[];
   /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the windows and each number's usual. */
   stepFigures?: StepFiguresPayload | null;
+  /** Whether each pending USCIS step on the road can be asked about yet (useCaseInquiries), for "To do now". */
+  inquiries?: readonly StepInquiry[];
   /**
    * The case page's estimate corpus (getAppCaseCorpus), for the PERM or wage request's own estimate and its place in
    * DOL's line. Left out, the home says nothing of DOL's line; null, it says the line couldn't be read.
@@ -275,7 +279,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       : [...own.flatMap((c) => caseNumbers(c, ctx)), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, caseOf))],
     peers: peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null),
     next: forecast?.next ?? labelsOnly,
-    doNow: null,
+    doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,
     alerts: [...input.alerts],
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
