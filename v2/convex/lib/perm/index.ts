@@ -320,6 +320,10 @@ export {
   type OptJobDaysResult,
   // After the green card: the N-400's early filing day and the I-751's window
   n400EarliestFiling,
+  n400TripsCheck,
+  N400_PRESENCE_DAYS,
+  type Trip,
+  type TripResult,
   N400_EARLY_FILING_DAYS,
   NATURALIZATION_RESIDENCE_YEARS,
   type NaturalizationPath,

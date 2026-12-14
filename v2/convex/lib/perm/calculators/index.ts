@@ -253,6 +253,16 @@ export {
   type N400EarlyFilingInput,
   type N400EarlyFilingResult,
 } from './naturalization';
+export {
+  n400TripsCheck,
+  N400_PRESENCE_DAYS,
+  PRESUMED_BREAK_AFTER_DAYS,
+  BREAK_AT_DAYS,
+  type Trip,
+  type TripResult,
+  type TripVerdict,
+  type TripsCheck,
+} from './naturalizationTrips';
 export { i751FilingWindow, I751_FILING_WINDOW_DAYS, type I751WindowInput, type I751WindowResult } from './conditionalResidence';
 export {
   rfeResponseDeadline,

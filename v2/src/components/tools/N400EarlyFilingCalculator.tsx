@@ -6,6 +6,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { RuleNotes } from "@/components/tools/RuleNotes";
+import { N400TripsCheck } from "@/components/tools/N400TripsCheck";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
@@ -133,6 +134,8 @@ export function N400EarlyFilingCalculator() {
           March 1, the later day, so the date is never early.
         </Note>
       ) : null}{" "}
+      {/* Trips are held against the filing day above: today once it has passed, else the first day allowed. */}
+      {r ? <N400TripsCheck path={path} filingOn={canFileNow ? today : r.earliest} /> : null}{" "}
       <div className="mt-4">
         <RuleNotes
           items={[
