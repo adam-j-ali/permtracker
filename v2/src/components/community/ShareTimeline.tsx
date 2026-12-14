@@ -12,6 +12,7 @@ import { PERM_CASE, mergeIntoTimeline, validateTimeline, type TimelineInput, typ
 import { SITE_URL } from "@/lib/constants/site";
 
 import { TimelineFormFields } from "./TimelineFormFields";
+import { TimelineStanding } from "./TimelineStanding";
 import {
   adoptKey,
   canShare,
@@ -326,6 +327,7 @@ export function ShareTimeline({
           </form>
         )}
       </details>
+      {saved ? <TimelineStanding form={form as unknown as Record<string, unknown>} /> : null}{" "}
       {saved && picture ? (
         <div className="mt-4">
           {pictureOpen ? (
