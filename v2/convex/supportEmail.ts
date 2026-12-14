@@ -323,7 +323,7 @@ export const replyToEmail = internalAction({
     const recipientName = args.recipientName?.trim() || replyGreetingName(original.fromName, original.fromEmail);
     // Their own message under the reply, so it never arrives out of the blue.
     const quoted = replyQuoteOf(original, original.fromName?.trim() || original.fromEmail);
-    const text = `Hi ${recipientName},\n\n${args.replyBody.trim()}\n\nBest regards,\nThe PERM Tracker team${quoted ? `\n\n${quoteAsText(quoted)}` : ""}\n\n${TEXT_LEGAL_LINE}`;
+    const text = `Hi ${recipientName},\n\n${args.replyBody.trim()}\n\nBest regards,\nThe PERM Tracker team\npermtracker.app${quoted ? `\n\n${quoteAsText(quoted)}` : ""}\n\n${TEXT_LEGAL_LINE}`;
 
     const html = await render(
       AdminEmail({

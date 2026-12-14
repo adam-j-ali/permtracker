@@ -7,7 +7,7 @@
  * optional greeting/sign-off for a professional appearance.
  */
 
-import { Text, Section, Hr } from "react-email";
+import { Text, Section, Hr, Link } from "react-email";
 import * as React from "react";
 import { EmailLayout, EmailHeader, EmailButton } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
@@ -99,6 +99,11 @@ export function AdminEmail({
           </Text>
           <Text className="em-text" style={styles.signOffName}>
             The PERM Tracker team
+          </Text>
+          <Text className="em-text-secondary" style={styles.signOff}>
+            <Link href={SITE_URL} style={{ color: "inherit", textDecoration: "underline" }}>
+              permtracker.app
+            </Link>
           </Text>
         </Section>
       )}
