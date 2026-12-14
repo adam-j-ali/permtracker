@@ -74,15 +74,19 @@ describe("where a case was reported", () => {
     expect(sourceName("visastats")).toBe("VisaStats");
     expect(sourceName("timeline")).toBe("a timeline shared here");
     expect(sourceName("facebook")).toBe("Facebook");
+    // A group's shared sheet saved when the group shares it (scripts/ingest_community_posts.py prepare --sheet-pdf):
+    // named as the group's sheet, never by the group's own name.
+    expect(sourceName("tampa-whatsapp-sheet")).toBe("a Tampa WhatsApp group's shared sheet");
   });
 
   it("gives a table cell the short name", () => {
-    expect(["sfv-filers", "reddit", "timeline", "visastats", "facebook"].map(shortSourceName)).toEqual([
+    expect(["sfv-filers", "reddit", "timeline", "visastats", "facebook", "tampa-whatsapp-sheet"].map(shortSourceName)).toEqual([
       "San Fernando Filers",
       "Reddit",
       "Shared here",
       "VisaStats",
       "Facebook",
+      "Tampa WhatsApp group's sheet",
     ]);
   });
 

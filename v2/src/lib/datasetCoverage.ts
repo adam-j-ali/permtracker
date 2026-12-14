@@ -202,6 +202,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     community("People's own case dates from WhatsApp groups about green cards, read every hour: only the dates, categories and offices are kept, never a name, a phone number or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
   "community-posts-facebook":
     community("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
+  "community-posts-tampa-whatsapp-sheet":
+    community("A Tampa WhatsApp group's shared sheet of its members' own USCIS cases at the Tampa field office, saved when the group shares it: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
   "warn-notices-ak": official("Alaska WARN notices from the Department of Labor's list, since 2019."),
   "warn-notices-az":
     official("Arizona WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
@@ -417,6 +419,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "community-posts-telegram": "Telegram groups' posts",
   "community-posts-facebook": "Facebook groups' posts, typed in by hand",
   "community-posts-whatsapp": "WhatsApp groups' posts",
+  "community-posts-tampa-whatsapp-sheet": "A Tampa WhatsApp group's shared sheet",
   "warn-notices-ak": "Alaska WARN notices",
   "warn-notices-az": "Arizona WARN notices",
   "warn-notices-co": "Colorado WARN notices",

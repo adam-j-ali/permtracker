@@ -44,6 +44,8 @@ const NAMES: Record<string, string> = {
   telegram: "Telegram",
   facebook: "Facebook",
   whatsapp: "WhatsApp",
+  // A group's shared sheet, saved when the group shares it: named as the group's sheet, never by the group's name.
+  "tampa-whatsapp-sheet": "a Tampa WhatsApp group's shared sheet",
   visastats: "VisaStats",
   timeline: "a timeline shared here",
   "consular-report": "a consulate report shared here",
@@ -56,7 +58,11 @@ export function sourceName(key: string): string {
   return sheet ? `the ${sheet.name} sheet` : (NAMES[key] ?? key);
 }
 
-const SHORT: Record<string, string> = { timeline: "Shared here", "consular-report": "Shared here" };
+const SHORT: Record<string, string> = {
+  timeline: "Shared here",
+  "consular-report": "Shared here",
+  "tampa-whatsapp-sheet": "Tampa WhatsApp group's sheet",
+};
 
 /** A table cell's name for a source: the sheet's own name, or the place ("Reddit"). */
 export function shortSourceName(key: string): string {

@@ -132,11 +132,12 @@ describe("dataset coverage", () => {
     // groups' posts typed in by hand (community-posts-facebook, Nov 20 2026); 65 with WhatsApp's exported group chats
     // (community-posts-whatsapp, Nov 21 2026); 70 with USCIS's five more quarterly files the same day (the I-765 by
     // category and by days pending, the net backlog, premium processing and the N-400 by office); 71 with EOIR's
-    // immigration court figures (eoir-courts, Dec 6 2026).
+    // immigration court figures (eoir-courts, Dec 6 2026); 72 with a Tampa WhatsApp group's shared sheet, saved by hand
+    // (community-posts-tampa-whatsapp-sheet, Dec 13 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());
-    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(71);
+    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(72);
     const read = new Set<string>();
     for (const f of ["ingest_warn.py", "warn_states.py"]) {
       const src = readFileSync(join(ROOT, "scripts", f), "utf8");
@@ -157,5 +158,12 @@ describe("dataset coverage", () => {
     // Control: an unknown id still comes back as itself, so the check above
     // is testing the map, not a function that never returns the id.
     expect(datasetLabel("no-such-dataset")).toBe("no-such-dataset");
+  });
+
+  it("describes a group's shared sheet as the group's sheet, and what never leaves it", () => {
+    const id = "community-posts-tampa-whatsapp-sheet";
+    expect(datasetLabel(id)).toBe("A Tampa WhatsApp group's shared sheet");
+    expect(datasetKind(id)).toBe("community");
+    expect(coverageFor(id)).toMatch(/never a name/);
   });
 });
