@@ -165,7 +165,7 @@ const COUNTRY_WORDS: [RegExp, (typeof COUNTRIES)[number]][] = [
 ];
 
 /**
- * A USCIS receipt with its form beside it, in either order: "IOE0912345678 I-485", "EAD IOE0912345678", "IOE... advance
+ * A USCIS receipt with its form beside it, in either order: "EAC3512345678 I-485", "EAD EAC3512345678", "EAC... advance
  * parole". The form is read as USCIS prints it (convex/lib/roadNumbers.ts `formOfWords`). Null when the words aren't
  * one receipt and one form.
  */

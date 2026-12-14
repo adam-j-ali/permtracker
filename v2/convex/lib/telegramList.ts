@@ -126,7 +126,7 @@ const FILLER = new Set(["all", "everything", "alerts", "alert", "show", "me", "m
 /** Words a reply says back, at most this long. */
 const WORDS_SHOWN = 60;
 
-/** Lower-case letters and digits only, so "IOE-09" finds "IOE0912345678" and "EB-2 India" finds "eb2india". */
+/** Lower-case letters and digits only, so "EAC-35" finds "EAC3512345678" and "EB-2 India" finds "eb2india". */
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** What /list's words ask for. Every word is read as one thing; a word that's nothing else is searched for. */

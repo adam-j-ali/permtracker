@@ -13,9 +13,10 @@ const PERM = "G-100-26001-123456";
 const PWD = "P-100-26002-222222";
 const LCA = "I-200-26003-333333";
 const H2 = "H-300-26004-444444";
-const I485 = "IOE0912345678";
-const I140 = "IOE0987654321";
-const I129 = "WAC2590000001";
+// Safe numbers only: online receipts in the IOE00000000 family, a service center's in a year never issued.
+const I485 = "IOE0000000012";
+const I140 = "IOE0000000034";
+const I129 = "WAC3590000001";
 const BLOCK = "IOE09366";
 
 const DAY = 86_400_000;
@@ -76,10 +77,11 @@ describe("what /list's words ask for", () => {
   });
 
   it("finds by any part of a number, a line or a name", () => {
-    expect(pick("IOE09")).toBe("efh");
+    expect(pick("IOE0")).toBe("efh");
+    expect(pick("IOE00")).toBe("ef");
     expect(pick("india")).toBe("i");
     expect(pick("acme")).toBe("k");
-    expect(pick("receipts 0912")).toBe("e");
+    expect(pick("receipts 0012")).toBe("e");
     expect(pick("nothing-like-this")).toBe("");
   });
 
@@ -90,8 +92,8 @@ describe("what /list's words ask for", () => {
     expect(pick("oldest")).toBe("abcdefghijk");
     expect(pick("receipts newest")).toBe("efg");
     // By its number, line or name, A to Z.
-    expect(pick("number")).toBe("kiadcehfbjg");
-    expect(pick("a-z")).toBe("kiadcehfbjg");
+    expect(pick("number")).toBe("kiadcefhbjg");
+    expect(pick("a-z")).toBe("kiadcefhbjg");
   });
 
   it("says whether anything narrows the list, and keeps the words to say back", () => {
@@ -116,7 +118,7 @@ describe("the follow /stop's words name", () => {
 
   it("names every match when the words fit more than one, and none when they fit nothing or narrow nothing", () => {
     expect(ids(pickToStop(null, "receipts", follows))).toBe("efg");
-    expect(ids(pickToStop(null, "IOE09", follows))).toBe("efh");
+    expect(ids(pickToStop(null, "IOE0", follows))).toBe("efh");
     expect(ids(pickToStop(null, "not-followed", follows))).toBe("");
     expect(ids(pickToStop(null, "newest", follows))).toBe("");
     expect(ids(pickToStop({ kind: "case", caseNumber: "G-100-26009-999999" }, "G-100-26009-999999", follows))).toBe("");

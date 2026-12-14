@@ -105,7 +105,7 @@ export function helpReply(account: boolean): string {
     "",
     "Tell me what to follow, and I'll message you when it moves:",
     "/case and a DOL case number: a PERM case (G-100-...), a wage request (P-100-...), an LCA (I-200-...) or an H-2 filing",
-    "/uscis and a USCIS receipt number, three letters and ten digits, with its form if you like: /uscis IOE0912345678 I-485",
+    "/uscis and a USCIS receipt number, three letters and ten digits, with its form if you like: /uscis EAC3512345678 I-485",
     "/block and a receipt block, such as /block IOE09366",
     "/bulletin and a visa bulletin line, such as /bulletin EB-2 India",
     "/queue, DOL's queue and the month you filed, such as /queue PERM 2025-11",
@@ -131,7 +131,7 @@ export const HELP_REPLY = helpReply(false);
  */
 export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   case: "Send /case and the DOL case number, such as a PERM case number starting G-100.",
-  receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits. Add its form if you like: /uscis IOE0912345678 I-485.",
+  receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits. Add its form if you like: /uscis EAC3512345678 I-485.",
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
   bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India.",
   queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11.",
