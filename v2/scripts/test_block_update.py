@@ -180,20 +180,6 @@ def test_the_months_go_last_and_a_failed_send_ends_red():
     assert bu.main([f.name]) == 1 and paths == ["/block-day-moves", "/month-update"]
 
 
-if __name__ == "__main__":
-    test_months_carry_only_the_followed_forms_and_what_the_rule_reads()
-    test_the_followed_forms_are_convex_own_list()
-    test_the_months_go_last_and_a_failed_send_ends_red()
-    test_day_moves_body_names_the_most_moved_blocks_with_their_approvals_and_denials()
-    test_the_day_goes_after_the_blocks_and_a_failed_day_ends_red()
-    test_each_block_with_forms_and_its_counts()
-    test_every_number_only_by_the_site_rule()
-    test_paper_blocks_from_the_stored_counts()
-    test_dry_run_sends_nothing()
-    test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read()
-    print("ok")
-
-
 def test_nothing_is_sent_until_the_live_pages_show_the_day():
     assert bu.day_words("2026-12-04") == "December 4, 2026"
     assert bu.day_words("2026-13-01") is None
@@ -237,3 +223,19 @@ def test_the_page_check_holds_every_send():
         assert "/block-update" in called
     finally:
         bu.pages_show_day = shown
+
+
+if __name__ == "__main__":
+    test_months_carry_only_the_followed_forms_and_what_the_rule_reads()
+    test_the_followed_forms_are_convex_own_list()
+    test_the_months_go_last_and_a_failed_send_ends_red()
+    test_day_moves_body_names_the_most_moved_blocks_with_their_approvals_and_denials()
+    test_the_day_goes_after_the_blocks_and_a_failed_day_ends_red()
+    test_each_block_with_forms_and_its_counts()
+    test_every_number_only_by_the_site_rule()
+    test_paper_blocks_from_the_stored_counts()
+    test_dry_run_sends_nothing()
+    test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read()
+    test_nothing_is_sent_until_the_live_pages_show_the_day()
+    test_the_page_check_holds_every_send()
+    print("ok")
