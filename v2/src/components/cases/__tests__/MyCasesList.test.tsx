@@ -49,7 +49,7 @@ describe("the waiting side's cases", () => {
             employerName: "Northwind Labs",
             i140ApprovalDate: "2026-01-14",
             i485FilingDate: "2026-06-03",
-            i485ReceiptNumber: "MSC2690123456",
+            i485ReceiptNumber: "EAC3512345678",
             eadApprovalDate: "2026-10-02",
             i485InterviewDate: "2027-01-21",
           },
@@ -65,11 +65,11 @@ describe("the waiting side's cases", () => {
     expect(fact("Coming up")).toMatch(/Interview.*Jan 21, 2027, in 39 days/);
     expect(fact("Latest")).toMatch(/Work permit approved.*Oct 2, 2026/);
     expect(fact("Next step")).toMatch(/Green card/);
-    expect(fact("I-485 receipt number")).toMatch(/MSC2690123456/);
+    expect(fact("I-485 receipt number")).toMatch(/EAC3512345678/);
     // The employer reads as a name, never in the numbers' mono face, and both stay under the privacy mask.
     expect(within(card).getByText("Northwind Labs")).toHaveAttribute("data-private");
     expect(within(card).getByText("Northwind Labs").className).not.toMatch(/font-mono/);
-    expect(within(card).getByText("MSC2690123456")).toHaveAttribute("data-private");
+    expect(within(card).getByText("EAC3512345678")).toHaveAttribute("data-private");
     // The road drawn under it marks the person's own step.
     const road = within(card).getByRole("list", { name: "Your case, step by step" });
     expect(within(road).getByText("I-485").closest("li")).toHaveAttribute("aria-current", "step");
