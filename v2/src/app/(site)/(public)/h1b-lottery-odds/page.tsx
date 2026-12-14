@@ -31,7 +31,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatPercent } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { AlertMark } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -303,12 +303,7 @@ export default function H1bLotteryOddsPage() {
         </ul>
       </section>{" "}
 
-      {/* Folded, in the site's caveat colours (round 3, Oct 15 2026). */}
-      <details className="group mt-12 border-2 border-data-warn bg-soft-wait p-6 sm:p-8">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
-          <AlertMark className="mr-3" />{" "}
-          What this can&apos;t tell you
-        </summary>
+      <CaveatFold title="What this can't tell you" className="mt-12">
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
           <li>
             Your own odds. They depend on your wage level and on how many registrations came in at each level, which USCIS
@@ -325,7 +320,7 @@ export default function H1bLotteryOddsPage() {
           </li>{" "}
           <li>Whether a selected registration becomes an approved petition. Selection only lets the employer file.</li>
         </ul>
-      </details>
+      </CaveatFold>
 
       <StepBothSources here="/h1b-lottery-odds" groups={["h1b"]} />{" "}
       <section className="mt-12">

@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { FoldCaret } from "@/components/data/Fold";
 import { EMBED_GROUP_LABEL, EMBED_SITE_DAILY_LIVE, EMBEDS, embedSnippet, type EmbedGroup } from "@/lib/embeds";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -73,9 +74,10 @@ export function EmbedGallery({ origin }: { origin: string }) {
         </Fragment>
       ))}
 
-      <details className="mt-8 max-w-3xl border-t-2 border-border pt-4">
-        <summary className="cursor-pointer list-none font-heading text-lg font-bold marker:content-none">
-          <span className="inline-flex min-h-11 items-center">Sizing the frame, and what it sends</span>
+      <details className="group/fold mt-8 max-w-3xl border-t-2 border-border pt-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex min-h-11 items-center">Sizing the frame, and what it sends</span>{" "}
+          <FoldCaret />
         </summary>
         <div className="mt-3 space-y-3 text-base leading-relaxed text-soft">
           <p>

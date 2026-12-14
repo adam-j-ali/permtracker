@@ -6,7 +6,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { JobChangeCheck } from "@/components/tools/JobChangeCheck";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { AlertMark } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { longDate } from "@convex/lib/months";
 import { JOB_CHANGE_RULES } from "@/lib/perm";
@@ -107,12 +107,7 @@ export default function JobChangeCheckPage() {
         <JobChangeCheck />
       </section>{" "}
 
-      {/* Folded, in the site's caveat colours, like every other "what this can't tell you". */}
-      <details className="group mt-12 border-2 border-data-warn bg-soft-wait p-6 sm:p-8">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
-          <AlertMark className="mr-3" />{" "}
-          What this can&apos;t tell you
-        </summary>
+      <CaveatFold title="What this can't tell you" className="mt-12">
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
           <li>Whether a new job is similar enough. USCIS decides that on the evidence.</li>{" "}
           <li>The reason behind a revocation, or whether it was for cause.</li>{" "}
@@ -123,7 +118,7 @@ export default function JobChangeCheckPage() {
             <KeepWhole>{"Your spouse's or children's status, or an H-1B past six years. The six-year limit tool covers that."}</KeepWhole>
           </li>
         </ul>
-      </details>{" "}
+      </CaveatFold>{" "}
 
       <section className="mt-12" aria-labelledby="sources">
         <h2 id="sources" className="font-heading text-2xl font-bold">

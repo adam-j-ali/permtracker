@@ -5,6 +5,7 @@ import { UsersThreeIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { FoldCaret } from "@/components/data/Fold";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -477,9 +478,10 @@ function LineAnswer({
         </div>
       ) : null}
 
-      <details className="group border-b-2 border-border p-6 sm:p-8">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none">
-          What this leaves out
+      <details className="group group/fold border-b-2 border-border p-6 sm:p-8">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+          <span>What this leaves out</span>{" "}
+          <FoldCaret />
         </summary>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
           <li>PERMs still at the Department of Labor with an earlier priority date. They join ahead of you once certified.</li>{" "}
@@ -501,9 +503,10 @@ function LineAnswer({
         </ul>
       </details>
 
-      <details className="group p-6 sm:p-8">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none">
-          How this is worked out
+      <details className="group group/fold p-6 sm:p-8">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+          <span>How this is worked out</span>{" "}
+          <FoldCaret />
         </summary>
         <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
           <p>

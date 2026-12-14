@@ -5,6 +5,7 @@ import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { FoldCaret } from "@/components/data/Fold";
 import {
   AccountCodes,
   BoardKey,
@@ -502,9 +503,10 @@ export default async function GreenCardTimelinesPage() {
 
       <TimelinePictureLink className="mt-12" note="Saved your dates on this page? Choose Make a picture under Your timeline." />
 
-      <details className="mt-10 max-w-3xl border-t-2 border-border pt-4">
-        <summary className="cursor-pointer list-none font-heading text-lg font-bold marker:content-none">
-          <span className="inline-flex min-h-11 items-center">What these figures can&apos;t tell you</span>
+      <details className="group/fold mt-10 max-w-3xl border-t-2 border-border pt-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex min-h-11 items-center">What these figures can&apos;t tell you</span>{" "}
+          <FoldCaret />
         </summary>
         <div className="mt-3 space-y-3 text-base leading-relaxed text-soft">
           <p>

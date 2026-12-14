@@ -10,7 +10,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { AlertMark } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -80,12 +80,7 @@ export default async function WhichGreenCardPage() {
         <VisaChooser bulletin={bulletin} />
       </section>
 
-      {/* Folded, in the site's caveat colours, like every other "what this can't tell you". */}
-      <details className="group mt-12 border-2 border-data-warn bg-soft-wait p-6 sm:p-8">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
-          <AlertMark className="mr-3" />{" "}
-          What this can&apos;t tell you
-        </summary>
+      <CaveatFold title="What this can't tell you" className="mt-12">
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
           <li>Whether your evidence meets a definition. That&apos;s USCIS&apos;s decision, and an attorney&apos;s job to judge first.</li>{" "}
           <li>Anything about family-sponsored or investment green cards beyond pointing to them.</li>{" "}
@@ -96,7 +91,7 @@ export default async function WhichGreenCardPage() {
           Definitions from 8 CFR 204.5 (eCFR, read Sep 26, 2026) and USCIS&apos;s national interest waiver guidance
           (Policy Manual Volume 6, Part F, Chapter 5, current as of Sep 23, 2026).
         </p>
-      </details>
+      </CaveatFold>
 
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}

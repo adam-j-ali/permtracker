@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRightIcon, ScalesIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { FoldCaret } from "@/components/data/Fold";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { rangeText, roundPeople } from "@/components/tools/GreenCardLine";
@@ -139,9 +140,10 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
               />
             ))}
           </div>
-          <details className="group border-t-2 border-border p-6 sm:p-8">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none">
-              Before thinking about switching lines
+          <details className="group group/fold border-t-2 border-border p-6 sm:p-8">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+              <span>Before thinking about switching lines</span>{" "}
+              <FoldCaret />
             </summary>
             <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
@@ -160,9 +162,10 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
               </p>
             </div>
           </details>{" "}
-          <details className="group border-t-2 border-border p-6 sm:p-8">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none">
-              What this leaves out
+          <details className="group group/fold border-t-2 border-border p-6 sm:p-8">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+              <span>What this leaves out</span>{" "}
+              <FoldCaret />
             </summary>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
               <li>PERMs still at the Department of Labor with earlier priority dates.</li>{" "}

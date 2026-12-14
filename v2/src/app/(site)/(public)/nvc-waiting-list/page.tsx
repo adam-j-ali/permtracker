@@ -25,7 +25,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
 import { MONTH_ABBR } from "@convex/lib/months";
-import { AlertMark } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -217,12 +217,7 @@ export default async function NvcWaitingListPage() {
             <CategoryTable rows={family} caption="Family-sponsored applicants at the National Visa Center, each November" />
           </section>
 
-          {/* Folded, in the site's caveat colours (round 3, Oct 15 2026). */}
-          <details className="group mt-12 border-2 border-data-warn bg-soft-wait p-6 sm:p-8">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
-              <AlertMark className="mr-3" />{" "}
-              How it&apos;s read, and what it can&apos;t tell you
-            </summary>
+          <CaveatFold title="How it's read, and what it can't tell you" className="mt-12">
             <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 Each report prints two Novembers. Every report is checked against itself (each sub-total and total adds
@@ -250,7 +245,7 @@ export default async function NvcWaitingListPage() {
                   ))}
               </p>
             </div>
-          </details>
+          </CaveatFold>
         </>
       )}
 

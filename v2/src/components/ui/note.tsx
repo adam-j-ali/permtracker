@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { TriangleIcon } from "@phosphor-icons/react/ssr";
 
+import { FoldCaret } from "@/components/data/Fold";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
  *   stays the main action's), the mark optional.
  * - `CaveatBox`: the soft yellow box (what a page can't tell you, a
  *   provisional figure), with the mark.
+ * - `CaveatFold`: the same box, folded shut with a caret that says it opens.
  *
  * Plain server markup, no state. Text stays ink on every ground.
  */
@@ -46,6 +48,24 @@ export function NoteBanner({
       {alert ? <AlertMark className="mt-px" /> : null}{" "}
       <div className="min-w-0 flex-1">{children}</div>
     </div>
+  );
+}
+
+/**
+ * The caveat box, folded: its title is the summary, between the mark and a caret that turns when it opens, so a shut
+ * box never reads as a heading with nothing under it. The body stays in the HTML open or shut, for search engines and
+ * the page's own find. Native `<details>`: keyboard and screen readers work with no script.
+ */
+export function CaveatFold({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn("group/fold border-2 border-data-warn bg-soft-wait p-6 sm:p-8", className)}>
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 font-heading text-lg font-bold marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <AlertMark />{" "}
+        <span className="min-w-0 flex-1">{title}</span>{" "}
+        <FoldCaret className="text-foreground" />
+      </summary>{" "}
+      {children}
+    </details>
   );
 }
 

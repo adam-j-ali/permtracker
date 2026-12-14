@@ -43,6 +43,23 @@ export function Fold({
   );
 }
 
+/**
+ * The caret a fold's summary ends with, turning when it opens, so a shut fold never reads as a heading with nothing
+ * under it. Its `<details>` carries `group/fold`.
+ */
+export function FoldCaret({ className }: { className?: string }) {
+  return (
+    <CaretDownIcon
+      weight="bold"
+      aria-hidden="true"
+      className={cn(
+        "size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/fold:rotate-180 motion-reduce:transition-none",
+        className,
+      )}
+    />
+  );
+}
+
 /** A run of folds under one rule, the way a page ends with its detail. */
 export function FoldList({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("mt-12 border-t border-border sm:mt-16", className)}>{children}</div>;
