@@ -39,8 +39,9 @@ describe("the privacy page and the timelines people share", () => {
     expect(section).toContain(`&quot;${label}&quot;`);
   });
 
-  it("says a timeline is looked at before it shows, that a case number is optional, and what the edit code does", () => {
-    expect(section).toMatch(/We look at each timeline before it shows or counts anywhere/);
+  it("says a timeline is checked as it's saved and counts at once, that a case number is optional, and what the edit code does", () => {
+    expect(section).toMatch(/We check each timeline as you save it/);
+    expect(section).toMatch(/Anything else shows and counts at once/);
     expect(section).toMatch(/A PERM case number is optional/);
     expect(section).toMatch(/edit code/);
     expect(section).toMatch(/USCIS office handling your I-485/);

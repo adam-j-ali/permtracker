@@ -75,7 +75,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 13, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 14, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -204,8 +204,70 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
-                  {"The USCIS field office handling your I-485, if you choose it. We use it only to show you the " +
-                    "times USCIS posts for that office and to link that office's page on our site"}
+                  {"For a Temporary Protected Status case, if you enter them: the country it’s for, your I-821’s " +
+                    "receipt number, the days it was filed, its biometrics appointment and its decision, and the day " +
+                    "you re-registered, with your work permit’s receipt and dates as on any case. We use them only to" +
+                    " show your case’s steps, to show the re-registration window the Federal Register sets for your " +
+                    "country, and in your Monday email; an I-821 receipt you add is checked on USCIS’s Case Status " +
+                    "page for its alert, like any receipt you add. We never ask for your A-number, and none of this " +
+                    "shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For a DACA case, if you enter them: your I-821D’s receipt number and the day it was filed, " +
+                    "whether it’s a first request or a renewal, the dates of your biometrics appointment and the " +
+                    "decision, the day your DACA ends, and the day you filed to renew it. We use them only to show " +
+                    "your case’s steps, to show when USCIS recommends filing your renewal, and to email you when " +
+                    "USCIS moves your I-821D. We never ask for your A-number, and none of this shows on any public " +
+                    "page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For a naturalization case, if you enter them: your N-400’s receipt number and the day it was " +
+                    "filed, the dates of your biometrics, interview and decision, the day you took the oath, the " +
+                    "Resident since date on your green card, which rule you’re filing under, and, on the three-year " +
+                    "rule, the day you married and the day your spouse became a citizen. We use them only to show " +
+                    "your case’s steps, to work out the first day you can file, and to email you when USCIS moves " +
+                    "your N-400. We never ask for your A-number, and none of this shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For your own O-1, if you enter them: your I-129 petition’s receipt number and the day it was " +
+                    "filed, whether premium processing was asked for, the days of a request for evidence and your " +
+                    "answer, USCIS’s decision, whether you took up the status at a consulate or by a change of status" +
+                    " and the day your visa was stamped, the first and last day of the period on your approval " +
+                    "notice, and the day an extension was filed. We use them only to show your case’s steps, to " +
+                    "estimate when USCIS decides, to remind you when an extension is due, and to email you when USCIS" +
+                    " moves your receipt. We never ask for your A-number, and none of this shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For your OPT, if you enter them: your I-765 receipt number, its category and the day it was " +
+                    "filed, USCIS’s decision, the day your card came and the first and last day on it, the first day " +
+                    "of your OPT job and the last day of a job that ended, and the days without a job you counted " +
+                    "before. We use them only to show your case’s steps, to estimate when USCIS decides, to count " +
+                    "your days without a job against the limit, to tell you the day your OPT ends, and to email you " +
+                    "when USCIS moves your receipt. We never ask for your SEVIS ID or A-number, and none of this " +
+                    "shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you enter them, the day your passport, your I-94 and your visa stamp end. We use them only to" +
+                    " show them on your road and calendar and to remind you before each one ends, by email and on any" +
+                    " channel you turned on. We never ask for the passport or I-94 number, and none of this shows on " +
+                    "any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"The USCIS field office handling your I-485, if you choose it or our Chrome extension reads it from your own " +
+                    "USCIS account. We use it only to show you the times USCIS posts for that office and the times people " +
+                    "report there, to estimate your I-485's dates, and to link that office's page on our site"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -230,7 +292,15 @@ export default function PrivacyPage() {
                 deleted the case and when and, if you restored it, when you did. We keep that record until you delete
                 your account. Its documents and recruitment log are deleted when you delete the case or replace it, so a restored case comes back without them. It also comes back without the employer&apos;s FEIN, which the copy never holds
               </li>{" "}
-              <li>RFI/RFE information and response dates</li>
+              <li>RFI/RFE information and response dates</li>{" "}
+              <li>
+                <KeepWhole>
+                  {"When the app shows you an estimate for a step of your own case, we keep that estimate (the step," +
+                    " the dates it gave and what it was based on) until the step is decided, then compare it with " +
+                    "what happened, to measure how accurate each kind of estimate is. We publish only the totals, " +
+                    "never your case"}
+                </KeepWhole>
+              </li>
             </ul>{" "}
             <h3 id="counted-cases" className="font-heading text-lg font-bold mt-6 mb-3">
               Cases You Choose to Count in the Public Figures
@@ -338,6 +408,19 @@ export default function PrivacyPage() {
                 turn on its alerts. You or the firm can end the link at any time, and ending it removes the case from
                 your account. The firm sees only that you accepted, never anything else in your account. The invited
                 address is deleted when an invitation ends, and the invitation&apos;s record 30 days after
+              </li>
+            </ul>{" "}
+            <h3 id="cases-you-share" className="font-heading text-lg font-bold mt-6 mb-3">
+              A Case You Share With Someone
+            </h3>{" "}
+            <ul className="list-disc list-inside text-soft space-y-2 ml-4">
+              <li>
+                If you share your own case with someone you choose, your attorney for example, we store the email
+                address you invite with the invitation. Once they accept, they see that case in their own account,
+                read-only: its case and receipt numbers and its dates, never your notes, your documents or anything
+                else in your account, and they can turn on its alerts. You can end the link at any time, and ending it
+                removes the case from their account. The invited address is deleted when an invitation ends, and the
+                invitation&apos;s record 30 days after
               </li>
             </ul>{" "}
 
@@ -457,6 +540,10 @@ export default function PrivacyPage() {
                 the alert, and those are deleted within a day
               </li>{" "}
               <li>
+                If you follow a form and filing month without a receipt, we keep the form, the month and your email,
+                and email you when our sample shows USCIS deciding that month&apos;s cases
+              </li>{" "}
+              <li>
                 A case alert keeps watching for a year after DOL decides the
                 case, in case it’s appealed or reopened, and then stops
               </li>{" "}
@@ -494,6 +581,10 @@ export default function PrivacyPage() {
                 them off at any time in Settings, under Notifications, or with
                 the unsubscribe link in any of them. Turning them off doesn’t
                 stop the reminders, alerts and account emails you’ve set up
+              </li>{" "}
+              <li>
+                Among them, one note a week after you sign up about your own cases, asking how PERM Tracker is working
+                for you. Accounts made before this note began get it once
               </li>{" "}
               <li>
                 Without an account, you get product updates only if you tick the
@@ -598,10 +689,12 @@ export default function PrivacyPage() {
                 the code to can change or remove it too
               </li>{" "}
               <li>
-                We look at each timeline before it shows or counts anywhere,
-                and you’re told it’s waiting. We decline one whose dates can’t
-                be right, a second copy, or a test. A declined timeline stays
-                visible to you, so you can fix it, and to nobody else
+                We check each timeline as you save it: dates that can’t be right
+                are refused, and one with an account code we haven’t seen waits
+                until we’ve read the code. Anything else shows and counts at once,
+                and we still look at each one after, declining a second copy or a
+                test. A declined timeline stays visible to you, so you can fix it,
+                and to nobody else
               </li>{" "}
               <li>
                 We also keep a hash of your IP address with the timeline, to
@@ -670,7 +763,9 @@ export default function PrivacyPage() {
                     "the month NVC said the case was complete, the dates of the appointment letter, the interview, " +
                     "the approval and the visa, and what happened (such as a 221(g) with the reason given, its " +
                     "slip colour and whether you were asked to email documents, a refusal and its ground, or who " +
-                    "cancelled or moved the interview). Each is a date or a choice from a fixed list. There’s no " +
+                    "cancelled or moved the interview), and, if you add them, the day you saw an open appointment slot at " +
+                    "that consulate, and whether you asked for an expedited appointment, the day you asked and the " +
+                    "answer you got. Each is a date or a choice from a fixed list. There’s no " +
                     "free-text box"}
                 </KeepWhole>
               </li>{" "}
@@ -1502,13 +1597,20 @@ export default function PrivacyPage() {
               chat, we keep its Telegram chat ID and what you asked to follow. We also keep the last status or news we
               told you about. Telegram also sends us your name and username, which we don&apos;t keep. Your IP address
               is used only to limit how many links one address can make, and that record is deleted within a day. Send
-              /stop in the chat to stop every alert there. Alerts also stop if you block the bot or if messages to the
+              /stop in the chat to stop every alert there, or /stop and a number to stop just that one. Alerts also stop if you block the bot or if messages to the
               chat keep failing. A case&apos;s alerts stop when DOL decides the case, except a wage request&apos;s, which
               keeps looking for the PERM case that may follow it until the wage determination expires. A
               receipt&apos;s alerts stop a year after USCIS&apos;s final decision. A stopped alert is kept in our
               records, marked stopped and never used again,
               and deleted 90 days after it stopped. A 1 to 5 rating you tap under a decision in Telegram is kept with
-              the kind of alert, the day and the time you tapped, never with your chat ID, name or case. Telegram
+              the kind of alert, the day and the time you tapped, never with your chat ID, name or case. If you link the
+              chat to your PERM Tracker account (Connect Telegram in Settings, then the one-time code in the chat), we
+              keep which account the chat belongs to and when you linked it. The code is kept only as a keyed hash,
+              works once and stops working after 15 minutes. In a linked chat, /mine shows your account&apos;s green
+              card roads, the step each is on, and the case and receipt numbers and visa bulletin line on them. It also
+              shows your H-1B&apos;s numbers and the alerts we email you, but never your email address. /mine follow
+              follows those numbers and lines in the chat. Send /unlink or /stop in the chat, choose Disconnect in
+              Settings, or delete your account, and the link is deleted. Telegram
               delivers the messages and can read them, under its own privacy policy.
             </p>{" "}
 

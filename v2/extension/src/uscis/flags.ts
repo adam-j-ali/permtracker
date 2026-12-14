@@ -23,7 +23,7 @@ export const USCIS_BACKGROUND_READING = true;
  * dropped in the browser as before. It goes on only with its Privacy Policy line, in the same release:
  * extension/__tests__/caseAddresses.test.ts fails a build that has it on while the policy line doesn't describe it.
  */
-export const USCIS_NOTICE_READING = false;
+export const USCIS_NOTICE_READING = true;
 
 /** The person's USCIS online account. The extension asks for access here only when they turn reading on. */
 export const USCIS_ACCOUNT_ORIGIN = "https://my.uscis.gov";

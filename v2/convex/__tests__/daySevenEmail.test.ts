@@ -15,6 +15,8 @@ import { BUDGETS } from "../lib/alertBudgets";
  */
 
 const sent = vi.hoisted(() => ({ mail: [] as { to: string[]; replyTo?: string; subject: string; html: string }[] }));
+const updates = vi.hoisted(() => ({ off: false }));
+vi.mock("../lib/productUpdates", () => ({ productUpdatesOff: async () => updates.off }));
 vi.mock("resend", () => ({
   Resend: class {
     emails = {
@@ -267,6 +269,28 @@ describe("the day-7 email", () => {
     expect(out).toMatchObject({ scheduled: 0, refused: 1 });
     expect(await scheduledSends(t)).toEqual([]);
     expect(await markerOf(t, userId)).toBeNull();
+  });
+
+  it("sends nothing to an address that turned product updates off", async () => {
+    // Arrange
+    const t = createTestContext();
+    await makeAccount(t, "Sam Ortiz", {
+      cases: [{ ownRoad: true, caseStatus: "i140", i140FilingDate: "2026-11-02", i140ReceiptNumber: "IOE0000000035" }],
+    });
+    process.env.AUTH_RESEND_KEY = "re_test";
+    sent.mail.length = 0;
+    updates.off = true;
+    try {
+      // Act
+      await runOn(t, 7);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      // Assert
+      expect(sent.mail).toHaveLength(0);
+    } finally {
+      updates.off = false;
+      delete process.env.AUTH_RESEND_KEY;
+    }
   });
 
   it("sends from the site's address, replies to the support inbox, counts in the day's ledger, and asks its question", async () => {

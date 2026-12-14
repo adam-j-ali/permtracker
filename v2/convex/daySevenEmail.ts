@@ -33,6 +33,7 @@ import { daySevenContent, daySevenSubject, signupDayFor, type DaySevenContent } 
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { savingEmail } from "./lib/emailAllowance";
 import { recordError } from "./lib/errorRecording";
+import { productUpdatesOff } from "./lib/productUpdates";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
@@ -175,6 +176,11 @@ export const send = internalAction({
     const active = await ctx.runQuery(internal.notifications.isUserActiveByEmail, { email: to });
     if (!active) {
       log.info("Skipping the day-7 email: the account is gone or unproved");
+      return null;
+    }
+    // The Privacy Policy files this note among product updates, so an address that turned them off never gets it.
+    if (await productUpdatesOff(to)) {
+      log.info("Skipping the day-7 email: product updates are off for this address");
       return null;
     }
     const baseUrl = process.env.APP_URL || SITE_URL;
