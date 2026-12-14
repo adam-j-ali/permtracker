@@ -100,6 +100,14 @@ describe("the end of every article", () => {
     expect(screen.getByRole("link", { name: /free deadline tracker/ })).toHaveAttribute("href", "/for-attorneys");
     expect(container.querySelector('a[href="/signup"]')).toBeNull();
   });
+
+  it("points to the weekly digest's sign-up, at every step, including past PERM", () => {
+    for (const stage of ["perm", "i485"] as const) {
+      const { unmount } = render(<ContentCTA stage={stage} />);
+      expect(screen.getByRole("link", { name: "Get the weekly digest by email" })).toHaveAttribute("href", "/perm-case-alerts#digest");
+      unmount();
+    }
+  });
 });
 
 describe("entity pages put the next step before their figures", () => {

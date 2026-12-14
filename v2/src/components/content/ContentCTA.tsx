@@ -31,7 +31,16 @@ export default function ContentCTA({ stage = "perm", url = "" }: { stage?: Stage
             </Link>
             .
           </p>
-        )}
+        )}{" "}
+        {/* The weekly digest's one door from the articles: its form sits on the alerts page (#digest), not here, so
+            the step's own box above stays the article's one box. */}
+        <p className="mt-4 text-base text-soft">
+          Every Tuesday: where DOL&apos;s queue stands, what the visa bulletin moved and the rules on their way.{" "}
+          <Link href="/perm-case-alerts#digest" className="link">
+            Get the weekly digest by email
+          </Link>
+          .
+        </p>
       </div>
     </section>
   );
