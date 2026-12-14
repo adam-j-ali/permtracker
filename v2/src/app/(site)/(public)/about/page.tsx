@@ -113,7 +113,7 @@ const HALVES = [
     key: "waiting",
     Icon: HourglassIcon,
     title: "Waiting on a case",
-    line: "Look up a PERM, wage request, LCA, H-2A, H-2B or CW-1 number, pending ones included, or a USCIS receipt, and get an email when it moves. No account needed.",
+    line: "Look up a PERM, wage request, LCA, H-2A, H-2B or CW-1 number, pending ones included, or a USCIS receipt, and get an email when it moves. No account needed. A free account lays out your whole road from a case number or your filing dates: where you are, what's normal for people like you, and what comes next.",
     url: "permtracker.app/perm-case-status",
     shots: CASE_PAGE,
     alt: "A PERM case looked up on permtracker.app: DOL's status in plain English and the estimated decision date",
@@ -127,7 +127,7 @@ const HALVES = [
     key: "practice",
     Icon: BriefcaseIcon,
     title: "Running a practice",
-    line: "A free deadline app for attorneys, paralegals and HR teams: every date under 20 CFR 656 worked out per case, with reminders and calendar sync. It holds a person's own case too, with its USCIS receipts and family-based cases.",
+    line: "A free deadline app for attorneys, paralegals and HR teams: every date under 20 CFR 656 worked out per case, with reminders and calendar sync.",
     url: "permtracker.app/dashboard",
     shots: TOUR_SHOTS.hub,
     alt: "The Deadlines panel in the PERM Tracker app: each case's next date, sorted into overdue, this week, this month and later",
@@ -142,7 +142,8 @@ const HALVES = [
 const SOURCES = [
   { agency: "Department of Labor", what: "Every case's status, pending included, and the quarterly files with the wage" },
   { agency: "USCIS", what: "I-140 and I-485 counts, processing times, and the receipt statuses our daily sample reads" },
-  { agency: "State Department", what: "Every visa bulletin since October 2014, and most back to June 2005" },
+  { agency: "State Department", what: "Every visa bulletin since October 2014, most back to June 2005, and each consulate's interview scheduling" },
+  { agency: "Justice Department (EOIR)", what: "The immigration courts' monthly case file" },
 ] as const;
 
 const PAGES = [
@@ -342,7 +343,7 @@ export default async function AboutPage() {
         <SectionHead
           id="sources"
           title="Where every figure comes from"
-          line="Three federal agencies, read several times a day, with DOL asked on the spot for a case we don’t hold yet. The green card timelines add what people report about their own cases, marked self-reported. Each figure carries its source and its date."
+          line="Four federal agencies, each read as often as it publishes, with DOL asked on the spot for a case we don’t hold yet. The green card timelines add what people report about their own cases, marked self-reported. Each figure carries its source and its date."
         />{" "}
         <div className="mt-10">
           <SourcePages />
