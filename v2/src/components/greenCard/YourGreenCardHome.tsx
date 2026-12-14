@@ -13,6 +13,7 @@ import { missFrom } from "@/components/tools/planner/assumptions";
 import { useConsularScheduling } from "@/hooks/useConsularScheduling";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
+import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
@@ -85,6 +86,10 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   const line = usePublicQuery<PlanAnswer>(ask ? (planQueryHref({ line: ask }) ?? "skip") : "skip");
   const post = main ? consulateAsk(main) : null;
   const { scheduling } = useConsularScheduling(post?.post, !!post);
+  // The case the road is drawn from (buildGreenCardHome's rule): whether each pending USCIS step on it can be asked
+  // about yet, from USCIS's posted cutoff.
+  const roadCase = cases ? mainCaseOf(cases.filter((c) => (c.caseType ?? "green-card") === "green-card")) : null;
+  const inquiries = useCaseInquiries(roadCase as unknown as Record<string, unknown> | null);
   // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
   const onboarding = useOnboardingOptional();
   // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
@@ -113,7 +118,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
     today,
   });
   const onTour = onboarding ? () => void onboarding.restartTour() : undefined;
-  return <Tracked home={home} steps={data?.steps ?? null} onTour={onTour} headingAs={headingAs} mapAbove={mapAbove} />;
+  return <Tracked home={home ? { ...home, inquiries } : null} steps={data?.steps ?? null} onTour={onTour} headingAs={headingAs} mapAbove={mapAbove} />;
 }
 
 /** The home, with its view counted once a mount and its clicks named (`trackClick`). */

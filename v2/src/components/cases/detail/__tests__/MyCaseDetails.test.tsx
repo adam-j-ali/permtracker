@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 
@@ -87,5 +87,49 @@ describe("cleanValue for the new details", () => {
   it("reads an I-589 receipt as a USCIS receipt, never a DOL case number", async () => {
     const { cleanValue } = await import("../MyCaseDetails");
     expect(cleanValue({ field: "i589ReceiptNumber", kind: "number" }, "zla 0000000000")).toEqual({ ok: true, value: "ZLA0000000000" });
+  });
+});
+
+describe("whether a pending USCIS step can be asked about yet, on the step it belongs to", () => {
+  const POSTED = { ok: true, published: "2026-12-09", posted: true, rows: [{ office: "FOD", officeLabel: "All Field Offices", requestDate: "2025-03-05" }] };
+  const I485 = {
+    caseBasis: "employment",
+    ebCategory: "EB-2",
+    countryOfBirth: "IN",
+    greenCardPath: "adjustment",
+    i140ApprovalDate: "2024-01-10",
+    i485FilingDate: "2024-11-01",
+    i485FieldOffice: "HAR",
+  };
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200, headers: new Headers(), json: async () => POSTED });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says the I-485 can be asked about now, on the I-485 step, with the tool opened on its form", async () => {
+    // Act
+    render(<MyCaseDetails caseId={ID} caseData={I485} />);
+    // Assert
+    const step = screen.getByRole("heading", { name: "I-485" }).closest("li")!;
+    const line = await within(step).findByTestId("inquiry-i485");
+    expect(line.textContent).toContain(
+      "You can ask USCIS about your I-485 now: it's past the time USCIS takes to finish 93% of similar cases (all field offices, posted December 9, 2026).",
+    );
+    expect(within(line).getByRole("link", { name: "When and how to ask USCIS" })).toHaveAttribute("href", "/tools/uscis-case-inquiry?form=I-485");
+    expect(within(screen.getByRole("heading", { name: "I-140" }).closest("li")!).queryByTestId(/^inquiry-/)).toBeNull();
+  });
+
+  it("shows nothing and asks nothing once the I-485 is approved", () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ...I485, i485ApprovalDate: "2026-10-01" }} />);
+    expect(screen.queryByTestId(/^inquiry-/)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("says the cutoff couldn't be read when the read fails", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 503, headers: new Headers(), json: async () => ({ ok: false }) });
+    render(<MyCaseDetails caseId={ID} caseData={I485} />);
+    expect((await screen.findByTestId("inquiry-i485")).textContent).toContain("USCIS's cutoff for asking about your I-485 couldn't be read just now.");
   });
 });

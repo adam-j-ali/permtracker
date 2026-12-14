@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { tourPhasesFor } from "@/lib/onboarding/constants";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
-import { I140_REGULAR } from "../samples";
+import type { StepInquiry } from "@/lib/caseInquiry";
+
+import { I140_REGULAR, I485_FIELD_OFFICE } from "../samples";
 import { YourGreenCard } from "../YourGreenCard";
 import * as stories from "../YourGreenCard.stories";
 
@@ -68,6 +70,39 @@ describe("Your green card", () => {
     render(<YourGreenCard data={{ ...I140_REGULAR, alerts: [] }} />);
     const alerts = screen.getByRole("region", { name: "Your alerts" });
     expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings#notifications");
+  });
+});
+
+describe("Your green card: whether a pending USCIS step can be asked about yet", () => {
+  const I485_LATER: StepInquiry = {
+    step: "i485",
+    form: "I-485",
+    kind: "answer",
+    answer: { kind: "later", cutoff: "2025-03-05", from: "2027-12-04", days: 356 },
+    offices: [{ office: "FOD", label: "All Field Offices" }],
+    published: "2026-12-09",
+  };
+  const words = "You can ask USCIS about your I-485 from about December 4, 2027,";
+
+  it("says it in the I-485's own panel under the road", () => {
+    // Act: the person's own step, the I-485, opens on its own.
+    render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, inquiries: [I485_LATER] }} />);
+    // Assert
+    const line = screen.getByTestId("inquiry-i485");
+    expect(line.closest("#road-step-panel")).not.toBeNull();
+    expect(line.textContent).toContain(words);
+  });
+
+  it("says it in the card under the journey map, which draws no road of its own", () => {
+    render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, inquiries: [I485_LATER] }} mapAbove />);
+    const line = screen.getByTestId("inquiry-i485");
+    expect(line.closest("section")).toHaveAttribute("aria-label", "Where you are");
+    expect(line.textContent).toContain(words);
+  });
+
+  it("says nothing with nothing to say", () => {
+    render(<YourGreenCard data={I485_FIELD_OFFICE} />);
+    expect(screen.queryByTestId(/^inquiry-/)).toBeNull();
   });
 });
 

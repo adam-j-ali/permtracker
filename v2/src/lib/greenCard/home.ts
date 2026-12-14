@@ -1,4 +1,5 @@
 import type { RoadViewStep } from "@/lib/caseRoadView";
+import type { StepInquiry } from "@/lib/caseInquiry";
 import type { SourceKind } from "@/lib/sourceKind";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import type { LineAheadRow } from "@/lib/queueAhead";
@@ -102,6 +103,8 @@ export interface GreenCardHomeData {
   nowLine?: string | null;
   /** Their place in the lines ahead of them (src/lib/greenCard/forecast.ts). */
   places?: HomePlace[];
+  /** Whether each pending USCIS step on the road can be asked about yet (src/lib/caseInquiry.ts). */
+  inquiries?: StepInquiry[];
 }
 
 /** "2027-01-13" or "2027-01" to "January 2027"'s parts. */

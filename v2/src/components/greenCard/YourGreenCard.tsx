@@ -18,6 +18,8 @@ import {
 } from "@phosphor-icons/react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
+import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
+import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
@@ -261,7 +263,12 @@ export function Hero({
   ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
   // Under the journey map, which names the next step: the hero's next line only when it carries a date window.
   const nextShown = next && (!mapAbove || /\d/.test(next)) ? next : null;
-  if (mapAbove && !data.nowLine && figures.length === 0 && !nextShown && !(perm && perm.lines.length > 0)) return null;
+  // Whether each pending USCIS step can be asked about yet: in the step's own panel under the road when the road is
+  // drawn here, and in this card when the journey map stands above it.
+  const stepper = withRoad && !mapAbove;
+  const inquiries = data.inquiries ?? [];
+  const heroInquiries = stepper ? [] : inquiries;
+  if (mapAbove && !data.nowLine && figures.length === 0 && !nextShown && !(perm && perm.lines.length > 0) && heroInquiries.length === 0) return null;
   return (
     <section
       aria-label={sample ? "Where the sample case is" : "Where you are"}
@@ -328,9 +335,10 @@ export function Hero({
           <KeepWhole>{perm.lines[0]}</KeepWhole>
         </p>
       ) : null}{" "}
-      {withRoad && !mapAbove ? (
+      <StepInquiryLines inquiries={heroInquiries} className="mt-6" />{" "}
+      {stepper ? (
         <div className="mt-8 border-t-2 border-border pt-6">
-          <RoadStepper road={data.road} sample={sample} next={data.next} />
+          <RoadStepper road={data.road} sample={sample} next={data.next} inquiries={inquiries} />
         </div>
       ) : null}{" "}
       {withRoad && perm && perm.lines.length > 0 ? (
@@ -367,7 +375,17 @@ const STATE_WORD: Record<RoadViewStep["state"], string> = {
  * rest open. Each step is a button that opens its dates and window in the panel under the road; the person's own step
  * is open to start.
  */
-function RoadStepper({ road, sample, next }: { road: RoadViewStep[]; sample: boolean; next: GreenCardHomeData["next"] }) {
+function RoadStepper({
+  road,
+  sample,
+  next,
+  inquiries = [],
+}: {
+  road: RoadViewStep[];
+  sample: boolean;
+  next: GreenCardHomeData["next"];
+  inquiries?: readonly StepInquiry[];
+}) {
   const nowId = road.find((s) => s.state === "now")?.id ?? road[0]?.id ?? null;
   const [open, setOpen] = useState<string | null>(nowId);
   const picked = road.find((s) => s.id === open) ?? null;
@@ -432,13 +450,18 @@ function RoadStepper({ road, sample, next }: { road: RoadViewStep[]; sample: boo
           );
         })}
       </ol>{" "}
-      {picked ? <StepPanel step={picked} word={word(picked.state)} window={windowOf(picked)} /> : null}
+      {picked ? (
+        <StepPanel step={picked} word={word(picked.state)} window={windowOf(picked)} inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === picked.id)} />
+      ) : null}
     </div>
   );
 }
 
-/** One step, opened: what state it's in, each of its dates, and its window when it's ahead. */
-function StepPanel({ step, word, window }: { step: RoadViewStep; word: string; window: string | null }) {
+/**
+ * One step, opened: what state it's in, each of its dates, its window when it's ahead, and whether its USCIS forms can
+ * be asked about yet.
+ */
+function StepPanel({ step, word, window, inquiries }: { step: RoadViewStep; word: string; window: string | null; inquiries: readonly StepInquiry[] }) {
   return (
     <div id="road-step-panel" className="mt-4 bg-tint p-5">
       <p className="flex flex-wrap items-baseline gap-x-3">
@@ -462,7 +485,8 @@ function StepPanel({ step, word, window }: { step: RoadViewStep; word: string; w
         <p className="mt-2 text-base text-muted-foreground">
           {window ? `Likely ${window}.` : step.state === "ahead" ? "Not started yet." : "No dates saved for this step yet."}
         </p>
-      )}
+      )}{" "}
+      <StepInquiryLines inquiries={inquiries} className="mt-4" />
     </div>
   );
 }

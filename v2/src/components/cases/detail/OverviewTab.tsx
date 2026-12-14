@@ -2,7 +2,7 @@
 
 import { URGENCY_FILL } from "@/components/cases/DeadlineCountdown";
 import { getUrgencyLevel } from "@/lib/status/urgency";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
@@ -17,6 +17,9 @@ import { caseRoadView, roadEstimateLines, roadStepLines } from "@/lib/caseRoadVi
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
+import { useCaseInquiries } from "@/hooks/useCaseInquiries";
+import { ROAD_VIEW_STEP } from "@/lib/caseInquiry";
+import { StepInquiryLines } from "./StepInquiryLines";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
@@ -62,10 +65,27 @@ export function OverviewTab({
   const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate));
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
-  const roadExtra = {
+  const lines: Partial<Record<string, string>> = {
     ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
     ...roadStepLines(stepFigures.figures, caseData, dayOf),
   };
+  // Whether each pending USCIS step can be asked about yet, under the step it belongs to, after that step's estimate.
+  // The client's office and the dates from their receipt are marked for the privacy mask.
+  const inquiries = useCaseInquiries(caseData as unknown as Record<string, unknown>);
+  const roadExtra: Partial<Record<string, ReactNode>> = { ...lines };
+  for (const id of new Set(inquiries.map((q) => ROAD_VIEW_STEP[q.step]))) {
+    roadExtra[id] = (
+      <>
+        {lines[id] ? <span className="block">{lines[id]}</span> : null}{" "}
+        <StepInquiryLines
+          inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === id)}
+          whose="this"
+          markPrivate
+          className={lines[id] ? "mt-2" : undefined}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-8">

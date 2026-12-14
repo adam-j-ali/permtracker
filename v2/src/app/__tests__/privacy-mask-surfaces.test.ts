@@ -42,6 +42,7 @@ const SURFACES: Record<string, string> = {
   "components/cases/detail/recruitment/ApplicantLog.tsx": "an applicant's reference",
   "components/cases/detail/RecruitmentResultsCard.tsx": "the recruitment summary, which names the employer",
   "components/cases/detail/Ac21Card.tsx": "the green card case's person and employer",
+  "components/cases/detail/StepInquiryLines.tsx": "a client's office and the dates from their receipt, in when USCIS can be asked",
   "components/receipts/ReceiptParts.tsx": "a receipt number",
   "components/forms/sections/BasicInfoSection.tsx": "the employer, the person and the case numbers being typed",
   "components/forms/sections/caseFieldRenderers.tsx": "receipt and DOL numbers being typed",

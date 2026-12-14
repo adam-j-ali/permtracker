@@ -45,6 +45,9 @@ import { easternDay } from "@convex/lib/time";
 import { asylumClock } from "@/lib/asylumClock";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { MY_ROAD_STEP, type StepInquiry } from "@/lib/caseInquiry";
+import { useCaseInquiries } from "@/hooks/useCaseInquiries";
+import { StepInquiryLines } from "./StepInquiryLines";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -374,6 +377,8 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
+  // Whether each pending USCIS step can be asked about yet, from USCIS's posted cutoff: on the step it belongs to.
+  const inquiries = useCaseInquiries(caseData);
   return (
     <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
       <h2 id="your-details-title" className="sr-only">
@@ -410,6 +415,7 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
               onToggle={toggle}
               onClose={() => setOpen(null)}
               checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
+              inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
             />
           ))}
         </ol>
@@ -627,6 +633,7 @@ function RoadStep({
   onToggle,
   onClose,
   checks,
+  inquiries = [],
 }: {
   caseId: Id<"cases">;
   /** The whole case, for the line step's bulletin card. */
@@ -639,6 +646,8 @@ function RoadStep({
   asked: string | null;
   onToggle: (field: string) => void;
   onClose: () => void;
+  /** Whether this step's USCIS forms can be asked about yet (src/lib/caseInquiry.ts). */
+  inquiries?: readonly StepInquiry[];
 }) {
   const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(false);
@@ -724,7 +733,8 @@ function RoadStep({
             <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />
           ) : null,
         )}{" "}
-        <StepExtra step={step} />
+        <StepExtra step={step} />{" "}
+        <StepInquiryLines inquiries={inquiries} className="mt-3" />
       </div>
     </li>
   );
