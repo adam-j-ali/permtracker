@@ -62,7 +62,10 @@ describe("Ways past six years", () => {
     source.value = GREEN_CARD;
     render(<Ac21Card caseId="h1" today="2026-12-09" />);
     expect(screen.getByRole("heading", { name: "Ways past six years" })).toBeInTheDocument();
-    expect(screen.getByText(/From the green card case for Jane D\. at Acme Robotics/)).toBeInTheDocument();
+    // The person and employer sit apart in the sentence, for the privacy mask to blur.
+    const who = screen.getByText("Jane D. at Acme Robotics");
+    expect(who).toHaveAttribute("data-private");
+    expect(who.closest("p")).toHaveTextContent(/From the green card case for Jane D\. at Acme Robotics\./);
     expect(screen.getByRole("link", { name: "Open the green card case" })).toHaveAttribute("href", "/cases/gc1");
     const oneYear = route("One year at a time");
     expect(within(oneYear).getByText("Open")).toBeInTheDocument();

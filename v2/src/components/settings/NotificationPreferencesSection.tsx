@@ -628,7 +628,9 @@ export default function NotificationPreferencesSection({
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-0.5">
               <p className="text-sm font-medium text-foreground">Test email</p>{" "}
-              <p className="text-sm text-muted-foreground">Send a test email to {userEmail}</p>
+              <p className="text-sm text-muted-foreground">
+                Send a test email to <span data-private>{userEmail}</span>
+              </p>
             </div>
             <TestButton
               onClick={handleSendTestEmail}

@@ -33,9 +33,9 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
       <div className="min-w-0">
         <p className="text-base font-bold">
           {current ? (
-            s.name
+            <span data-private>{s.name}</span>
           ) : (
-            <Link href={`/cases/${s.caseId}`} className="underline underline-offset-2 hover:text-primary">
+            <Link href={`/cases/${s.caseId}`} className="underline underline-offset-2 hover:text-primary" data-private>
               {s.name}
             </Link>
           )}
@@ -46,7 +46,7 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
           <ul className="mt-1 space-y-0.5 text-sm">
             {s.receipts.map((r) => (
               <li key={r.form}>
-                {keepWhole(r.form)}: <span className="font-mono tabular-nums">{r.receipt}</span>
+                {keepWhole(r.form)}: <span className="font-mono tabular-nums" data-private>{r.receipt}</span>
               </li>
             ))}
           </ul>
@@ -143,6 +143,7 @@ export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
                 </Label>
                 <select
                   id={`${id}-case`}
+                  data-private
                   value={pick}
                   onChange={(e) => setPick(e.target.value)}
                   className="mt-2 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base"
@@ -175,7 +176,7 @@ export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
         {!view.isMain ? (
           <p className="text-base text-muted-foreground">
             This case is linked to the main applicant&apos;s case,{" "}
-            <Link href={`/cases/${view.main.caseId}`} className="font-bold underline underline-offset-2">
+            <Link href={`/cases/${view.main.caseId}`} className="font-bold underline underline-offset-2" data-private>
               {view.main.name}
             </Link>
             . Link more family cases from there.

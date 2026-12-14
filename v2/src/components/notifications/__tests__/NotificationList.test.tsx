@@ -99,6 +99,22 @@ describe("NotificationList - Rendering", () => {
     expect(screen.getByText(/acme corp/i)).toBeInTheDocument();
     expect(screen.getByText(/john doe/i)).toBeInTheDocument();
   });
+
+  // The privacy mask (src/lib/privacyMask.ts) blurs what carries data-private.
+  it("marks the message and the case line for the privacy mask, never the title or the time", () => {
+    (useQuery as Mock).mockReturnValue({
+      notifications: [createMockNotification({
+        title: "Case status updated",
+        message: "Maria G. at Acme Corp moved from PWD to Recruitment.",
+        caseInfo: { employerName: "Acme Corp", beneficiaryIdentifier: "Maria G." },
+      })],
+      hasMore: false, nextCursor: null,
+    });
+    renderWithProviders(<NotificationList activeTab="all" />);
+    expect(screen.getByText(/moved from PWD/).closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Acme Corp - Maria G.").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Case status updated").closest("[data-private]")).toBeNull();
+  });
 });
 
 describe("NotificationList - Date Grouping", () => {

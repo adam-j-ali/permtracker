@@ -914,7 +914,7 @@ function DeleteDialog({ open, isDeleting, caseName, onCancel, onConfirm }: { ope
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete case</DialogTitle>
-          <DialogDescription>Delete &quot;{caseName}&quot;? {CASE_DELETE_WARNING}</DialogDescription>
+          <DialogDescription>Delete &quot;<span data-private>{caseName}</span>&quot;? {CASE_DELETE_WARNING}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={isDeleting}>Cancel</Button>

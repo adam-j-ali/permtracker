@@ -317,6 +317,7 @@ export function CaseFilterBar({
               type="search"
               aria-label="Search cases"
               autoComplete="off"
+              data-private
               placeholder="Name, job or case number"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}

@@ -102,3 +102,19 @@ describe("an H-1B or H-2 date on the calendar grid", () => {
   });
 });
 
+describe("the privacy mask on a calendar deadline", () => {
+  it("marks the employer for the mask and leaves what's due readable", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<CalendarEvent {...props} />);
+    // Act: the summary opens on focus
+    await user.tab();
+    // Assert: the pill's employer and the summary's case name are marked; the deadline isn't
+    const pill = screen.getByRole("link", { name: /ETA 9089 filing window closes: Acme Corp/ });
+    expect([...pill.querySelectorAll("[data-private]")].map((el) => el.textContent)).toEqual(["Acme Corp"]);
+    expect(pill.textContent).toContain("ETA 9089 filing window closes");
+    const names = await screen.findAllByText("Acme Corp");
+    expect(names.every((el) => el.closest("[data-private]"))).toBe(true);
+  });
+});
+

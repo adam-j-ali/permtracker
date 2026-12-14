@@ -154,7 +154,8 @@ export function Ac21View({
         Ways past six years
       </h2>{" "}
       <p className="mt-2 text-sm text-soft">
-        {keepWhole(`From the green card case for ${caseInSentence(source, "this person")}.`)}{" "}
+        {/* The case names its person and employer: the privacy mask blurs them. */}
+        From the green card case for <span data-private>{keepWhole(caseInSentence(source, "this person"))}</span>.{" "}
         <Link className="link inline-flex min-h-11 items-center" href={`/cases/${source._id}`}>
           Open the green card case
         </Link>

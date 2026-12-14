@@ -70,7 +70,7 @@ export function CaseSelectionItem({
 
       {/* Case Info */}
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-sm truncate" title={caseTitle(caseData)}>
+        <p className="font-semibold text-sm truncate" title={caseTitle(caseData)} data-private>
           {caseTitle(caseData)}
         </p>{" "}
         <p

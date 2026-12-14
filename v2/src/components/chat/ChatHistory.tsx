@@ -213,7 +213,7 @@ export function ChatHistory({
                         onClose();
                       }}
                     >
-                      <span className="block font-medium text-sm truncate" title={conv.title}>
+                      <span className="block font-medium text-sm truncate" title={conv.title} data-private>
                         {keepWhole(conv.title)}
                       </span>{" "}
                       <span className="block text-sm text-muted-foreground mt-1">

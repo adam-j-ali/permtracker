@@ -30,6 +30,22 @@ describe("DeadlineItem", () => {
     const late = screen.getByText("5 days late");
     expect(late.className).toMatch(/text-destructive/);
   });
+
+  // The privacy mask (src/lib/privacyMask.ts) blurs what carries data-private.
+  it("marks the employer for the privacy mask, and the person when the line names them", () => {
+    // Arrange: no job title, so the line names the person
+    const d = createMockDeadlineItem({ positionTitle: "", beneficiaryName: "Maria Gonzalez" });
+    renderWithProviders(<DeadlineItem deadline={d} />);
+    // Assert
+    expect(screen.getByText(d.employerName).closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Maria Gonzalez").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText(countdownWords(d.daysUntil)).closest("[data-private]")).toBeNull();
+  });
+
+  it("leaves a job title readable under the mask", () => {
+    renderWithProviders(<DeadlineItem deadline={createMockDeadlineItem({ positionTitle: "Data Engineer" })} />);
+    expect(screen.getByText(/Data Engineer/).closest("[data-private]")).toBeNull();
+  });
 });
 
 describe("countdownWords", () => {

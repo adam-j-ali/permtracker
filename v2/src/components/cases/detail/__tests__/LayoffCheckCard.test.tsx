@@ -27,6 +27,8 @@ const notice = {
   site: null,
 };
 const answer = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+/** The sentence that reads `pattern`, the employer inside it drawn apart for the privacy mask. */
+const sentence = (pattern: RegExp) => (_: string, el: Element | null) => el?.tagName === "P" && pattern.test(el.textContent ?? "");
 
 describe("the layoff check", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -35,16 +37,20 @@ describe("the layoff check", () => {
     const fetch = answer({ notices: [notice] });
     vi.stubGlobal("fetch", fetch);
     render(<LayoffCheckCard employer={EMPLOYER} eta9089FilingDate="2026-03-31" />);
-    expect(await screen.findByText(/1 WARN notice from Acme Corp is dated/)).toHaveTextContent("the six months before this case's filing");
+    expect(await screen.findByText(sentence(/1 WARN notice from Acme Corp is dated/))).toHaveTextContent("the six months before this case's filing");
     expect(String(fetch.mock.calls[0]![0])).toBe("/api/warn-notices?slug=acme-corp&from=2025-09-30&to=2026-03-31");
     expect(screen.getByRole("link", { name: /California WARN report/ })).toHaveAttribute("href", "https://edd.ca.gov/warn");
     expect(screen.getByText(/20 CFR 656.17\(k\)/)).toBeInTheDocument();
+    // The privacy mask blurs the employer and the notices that name it, never the rule.
+    expect(screen.getAllByText(/Acme Corp/).every((el) => el.closest("[data-private]"))).toBe(true);
+    expect(screen.getByRole("link", { name: /California WARN report/ }).closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText(/20 CFR 656.17\(k\)/).closest("[data-private]")).toBeNull();
   });
 
   it("says plainly when there are none, and when they couldn't be read", async () => {
     vi.stubGlobal("fetch", answer({ notices: [] }));
     const none = render(<LayoffCheckCard employer={EMPLOYER} />);
-    expect(await screen.findByText(/No WARN notice from Acme Corp is dated/)).toHaveTextContent("the six months before a filing today");
+    expect(await screen.findByText(sentence(/No WARN notice from Acme Corp is dated/))).toHaveTextContent("the six months before a filing today");
     none.unmount();
     vi.stubGlobal("fetch", answer({ error: "x" }, 503));
     render(<LayoffCheckCard employer={EMPLOYER} />);

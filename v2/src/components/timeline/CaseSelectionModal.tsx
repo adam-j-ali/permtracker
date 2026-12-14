@@ -234,6 +234,7 @@ export function CaseSelectionModal({
             className="flex-1"
             aria-label="Search cases"
             data-testid="case-search-input"
+            data-private
           />
 
           {/* Sort */}

@@ -56,7 +56,7 @@ export function CaseEmployerLine({ employer }: { employer: LookupEmployer | null
   const parts = employerLineParts(employer);
   return (
     <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]">
-      <Link href={`/perm-employers/${employer.slug}`} className="link font-semibold">
+      <Link href={`/perm-employers/${employer.slug}`} className="link font-semibold" data-private>
         {`${employer.name} on PERM Tracker`}
       </Link>
       {parts.length ? `. ${parts.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(". ")}.` : "."}

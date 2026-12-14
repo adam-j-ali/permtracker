@@ -253,11 +253,11 @@ export function ReceiptPanel({
           <KeepWhole>{formName(figures?.form ?? item.form)}</KeepWhole>
         </h3>{" "}
         {lookup ? (
-          <Link href={lookup} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4">
+          <Link href={lookup} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4" data-private>
             {item.receipt}
           </Link>
         ) : (
-          <span className="font-mono text-base">{item.receipt}</span>
+          <span className="font-mono text-base" data-private>{item.receipt}</span>
         )}
       </header>
       <div className="space-y-5 p-4">

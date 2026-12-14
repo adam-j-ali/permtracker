@@ -151,7 +151,7 @@ export function EmployerRecordView({ answer, kind }: { answer: CaseEmployerAnswe
         <>
           <Body employer={answer.employer} kind={kind} />{" "}
           <p className="mt-3">
-            <Link className="link inline-flex min-h-11 items-center font-semibold" href={`/perm-employers/${answer.employer.slug}`}>
+            <Link className="link inline-flex min-h-11 items-center font-semibold" href={`/perm-employers/${answer.employer.slug}`} data-private>
               {`${answer.employer.name} on PERM Tracker`}
             </Link>
           </p>

@@ -303,14 +303,15 @@ export function EditCasePageClient() {
       <AppBreadcrumb
         steps={[
           { href: "/cases", label: "Cases" },
-          { href: `/cases/${caseData._id}`, label: caseTitle(caseData) },
+          { href: `/cases/${caseData._id}`, label: caseTitle(caseData), isPrivate: true },
         ]}
         current="Edit"
       />
 
+      {/* The case's names: the privacy mask blurs them. */}
       <PageHeading
-        title={caseTitle(caseData)}
-        meta={caseSubtitle(caseData)}
+        title={<span data-private>{caseTitle(caseData)}</span>}
+        meta={<span data-private>{caseSubtitle(caseData)}</span>}
       />
 
       {/* Case Form */}
@@ -336,8 +337,8 @@ export function EditCasePageClient() {
           <div className="py-4 space-y-3">
             <p className="text-sm text-muted-foreground">
               A case already exists for{" "}
-              <strong>{pendingFormData?.employerName}</strong> /{" "}
-              <strong>{pendingFormData?.beneficiaryIdentifier}</strong>
+              <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
+              <strong data-private>{pendingFormData?.beneficiaryIdentifier}</strong>
               {duplicateCaseInfo?.positionTitle && (
                 <> ({duplicateCaseInfo.positionTitle})</>
               )}

@@ -80,7 +80,10 @@ export function WidgetRow({
       className="group flex min-h-14 items-center justify-between gap-4 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold group-hover:text-primary-text">{title}</span>
+        {/* Every row names a case: the privacy mask blurs it. */}
+        <span className="block truncate font-semibold group-hover:text-primary-text" data-private>
+          {title}
+        </span>
         {detail ? <span className="line-clamp-2 text-sm text-muted-foreground">{detail}</span> : null}
       </span>{" "}
       {aside !== undefined || asideDetail !== undefined ? (

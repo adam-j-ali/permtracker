@@ -327,7 +327,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                             </button>
                           </div>
                         </div>
-                        <div id={bodyId} className="note-body" title={note.content}>{note.content}</div>
+                        <div id={bodyId} className="note-body" title={note.content} data-private>{note.content}</div>
                         {note.dueDate && <div className="note-due">Due: {note.dueDate}</div>}
                       </div>
                     );
@@ -396,6 +396,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                       <CharLimit max={5000}>
                         <textarea
                           ref={editTextareaRef}
+                          data-private
                       placeholder="Edit the note…"
                           aria-label="Note text"
                           value={editingContent}
@@ -438,6 +439,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                   ) : (
                     <div
                       className="preview-body max-h-[400px] overflow-y-auto"
+                      data-private
                       style={{ fontSize: "1rem", lineHeight: 1.7, cursor: onUpdateNotes ? "pointer" : "default" }}
                       title={onUpdateNotes ? "Click to edit" : undefined}
                       onClick={onUpdateNotes ? startEdit : undefined}
@@ -493,6 +495,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
               <div className="note-input-combo">
                 <textarea
                   ref={newTextareaRef}
+                  data-private
                   {...newNoteLimit.fieldProps}
                   className="note-input"
                   placeholder={`Add a case note... (${shortcutKey}+Enter)`}

@@ -214,12 +214,15 @@ function NotificationListItem({
           {keepWhole(notification.title)}
         </button>
 
-        <p className="line-clamp-2 break-words text-sm text-muted-foreground" title={notification.message}>
+        {/* The message and the case line name the case: the privacy mask blurs them. */}
+        <p className="line-clamp-2 break-words text-sm text-muted-foreground" title={notification.message} data-private>
           {notification.message}
         </p>{" "}
 
         <p className="flex justify-between gap-3 text-sm text-muted-foreground">
-          <span className="min-w-0 truncate" title={caseLine ?? undefined}>{caseLine}</span>{" "}
+          <span className="min-w-0 truncate" title={caseLine ?? undefined} data-private>
+            {caseLine}
+          </span>{" "}
           <span className="shrink-0 whitespace-nowrap tabular-nums">{safeFormatDistanceToNow(notification.createdAt)}</span>
         </p>
       </div>

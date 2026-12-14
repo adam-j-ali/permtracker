@@ -279,7 +279,7 @@ export function InChatConfirmationCard({
               // rather than run under the card's overflow-hidden edge.
               <span key={key} className="font-mono text-sm min-w-0 [overflow-wrap:anywhere]">
                 <span className="text-muted-foreground">{key}:</span>{' '}
-                <span className="text-foreground">{formatArgValue(value)}</span>
+                <span className="text-foreground" data-private>{formatArgValue(value)}</span>
               </span>
             ))}
             {Object.keys(args).length > 4 && (

@@ -79,6 +79,7 @@ function DocumentPreview({ doc, onFullscreen }: { doc: DocumentEntry; onFullscre
     return (
       <div style={{ position: "relative" }}>
         <iframe
+          data-private
           src={doc.url}
           title={doc.name}
           style={{
@@ -120,6 +121,7 @@ function DocumentPreview({ doc, onFullscreen }: { doc: DocumentEntry; onFullscre
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          data-private
           src={doc.url}
           alt={doc.name}
           style={{
@@ -225,7 +227,7 @@ function FullscreenViewer({
             <CaretRightIcon className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="doc-fullscreen-name">{doc.name}</div>
+        <div className="doc-fullscreen-name" data-private>{doc.name}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           <a
             href={doc.url}
@@ -253,10 +255,10 @@ function FullscreenViewer({
       </div>
       <div className="doc-fullscreen-body" onClick={(e) => e.stopPropagation()}>
         {doc.mimeType === "application/pdf" ? (
-          <iframe src={doc.url} title={doc.name} style={{ width: "100%", height: "100%", border: "none", background: "#fff" }} />
+          <iframe data-private src={doc.url} title={doc.name} style={{ width: "100%", height: "100%", border: "none", background: "#fff" }} />
         ) : doc.mimeType.startsWith("image/") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={doc.url} alt={doc.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+          <img data-private src={doc.url} alt={doc.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
         ) : (
           <div style={{ textAlign: "center", color: "var(--muted-foreground)", padding: 40 }}>
             {getFileIcon(doc.mimeType)}
@@ -466,7 +468,7 @@ export function DocumentsTab({
                 {pending.map((p) => (
                   <li key={p.key} className="flex flex-wrap items-center gap-2">
                     <FileTextIcon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate font-mono text-sm font-semibold" title={p.file.name}>
+                    <span className="min-w-0 flex-1 truncate font-mono text-sm font-semibold" title={p.file.name} data-private>
                       {p.file.name}
                     </span>{" "}
                     <label className="sr-only" htmlFor={`cat-${p.key}`}>Category for {p.file.name}</label>
@@ -522,7 +524,7 @@ export function DocumentsTab({
                       <div key={doc.id} className={`doc-row relative${doc.id === selectedId ? " selected" : ""}`}>
                         <div className="doc-icon">{typeLabel}</div>
                         <div className="doc-info">
-                          <div className="doc-name" title={doc.name}>
+                          <div className="doc-name" title={doc.name} data-private>
                             <button
                               type="button"
                               onClick={() => setSelectedId(doc.id)}
@@ -663,7 +665,7 @@ export function DocumentsTab({
                   </div>
 
                   {/* Title */}
-                  <div className="preview-title" title={selectedDoc.name}>
+                  <div className="preview-title" title={selectedDoc.name} data-private>
                     {selectedDoc.name}
                   </div>
 

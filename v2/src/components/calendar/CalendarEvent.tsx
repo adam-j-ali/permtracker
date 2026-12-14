@@ -13,6 +13,7 @@ import type { EventProps } from "react-big-calendar";
 import Link from "next/link";
 
 import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
+import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { countdownWords } from "@/components/cases/case-card.utils";
@@ -31,7 +32,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
   return (
     <div className="w-72">
       <div className="border-b border-border px-3 py-2">
-        <p className="truncate font-heading text-sm font-bold" title={caseTitle(event)}>
+        <p className="truncate font-heading text-sm font-bold" title={caseTitle(event)} data-private>
           {caseTitle(event)}
         </p>{" "}
         {event.positionTitle ? (
@@ -68,11 +69,14 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
   /** The stage's colour, drawn on the pill's left edge and in its wash. */
   color: string;
   urgent: boolean;
+  /** What's due ("PWD expires"). */
   title: string;
+  /** The employer the event names, drawn apart so the privacy mask blurs it alone. */
+  employer?: string;
 }
 
 /** A link to the case, so a keyboard reaches it (the grid's own event box takes no focus). */
-const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, style, className, ...rest }, ref) => (
+const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, employer, style, className, ...rest }, ref) => (
   <Link
     ref={ref}
     href={href}
@@ -81,12 +85,21 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
     {...rest}
   >
     {urgent ? <span aria-hidden="true" className="size-2 shrink-0 bg-destructive" /> : null}
-    <span className="event-title">{title}</span>
+    <span className="event-title">
+      {title}
+      {employer ? (
+        <>
+          {": "}
+          <span data-private>{employer}</span>
+        </>
+      ) : null}
+    </span>
   </Link>
 ));
 EventPill.displayName = "EventPill";
 
 export function CalendarEvent({ event }: CalendarEventProps) {
+  const { what, employer } = splitEventTitle(event);
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
@@ -95,7 +108,8 @@ export function CalendarEvent({ event }: CalendarEventProps) {
             href={`/cases/${event.caseId}`}
             color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
             urgent={isUrgent(event)}
-            title={event.title}
+            title={what}
+            employer={employer}
             aria-label={`${event.title}, ${countdownWords(event.daysUntil)}`}
             // The grid's own click handler would also select the event; the link alone opens the case.
             onClick={(e) => e.stopPropagation()}

@@ -478,7 +478,7 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
         <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
           <KeepWhole>{n.form}</KeepWhole>
         </span>{" "}
-        <Link href={n.href} className="link inline-flex min-h-11 items-center font-mono text-base">
+        <Link href={n.href} className="link inline-flex min-h-11 items-center font-mono text-base" data-private>
           {n.number}
         </Link>
       </p>{" "}

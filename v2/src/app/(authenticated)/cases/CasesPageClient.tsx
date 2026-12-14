@@ -1233,11 +1233,11 @@ function CaseManagerCases() {
             <DialogDescription>
               {singleCaseConfirm.type === "delete" ? (
                 <>
-                  Delete &quot;{singleCaseConfirm.caseName}&quot;? {CASE_DELETE_WARNING}
+                  Delete &quot;<span data-private>{singleCaseConfirm.caseName}</span>&quot;? {CASE_DELETE_WARNING}
                 </>
               ) : (
                 <>
-                  Are you sure you want to archive &quot;{singleCaseConfirm.caseName}&quot;?
+                  Are you sure you want to archive &quot;<span data-private>{singleCaseConfirm.caseName}</span>&quot;?
                   Archived cases can be re-opened later.
                 </>
               )}

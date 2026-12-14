@@ -111,6 +111,7 @@ export function AppSearchPalette({
                 setRecentsCleared(false);
               }}
               placeholder="Case number or name"
+              data-private
               className="min-h-[52px] w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
             />
           </div>
@@ -126,7 +127,7 @@ export function AppSearchPalette({
                     <Command.Item key={r.href} value={`recent-${r.href}`} onSelect={() => go(r.href, r.label)} className={ROW}>
                       <span className="flex min-w-0 items-center gap-2">
                         <ClockCounterClockwiseIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
-                        <span className="min-w-0 truncate" translate="no">
+                        <span className="min-w-0 truncate" translate="no" data-private>
                           {r.label}
                         </span>
                       </span>
@@ -153,8 +154,8 @@ export function AppSearchPalette({
                     {result.cases.map((c) => (
                       <Command.Item key={c._id} value={`case-${c._id}`} onSelect={() => go(`/cases/${c._id}`, caseTitle(c))} className={ROW}>
                         <span className="min-w-0">
-                          <span className="block truncate font-medium">{caseTitle(c)}</span>{" "}
-                          <span className="block truncate text-sm text-muted-foreground">
+                          <span className="block truncate font-medium" data-private>{caseTitle(c)}</span>{" "}
+                          <span className="block truncate text-sm text-muted-foreground" data-private>
                             {caseSubtitle(c)}
                           </span>
                         </span>{" "}
@@ -193,7 +194,7 @@ export function AppSearchPalette({
                     onSelect={() => go(`/perm-case-status?case=${encodeURIComponent(caseNumber)}`, caseNumber)}
                     className={ROW}
                   >
-                    DOL&apos;s status for {caseNumber}
+                    DOL&apos;s status for <span data-private>{caseNumber}</span>
                   </Command.Item>
                 ) : (
                   <Command.Item
@@ -201,7 +202,7 @@ export function AppSearchPalette({
                     onSelect={() => go(caseSearchHref({ q }), q)}
                     className={ROW}
                   >
-                    Every public filing for &ldquo;{q}&rdquo;
+                    Every public filing for &ldquo;<span data-private>{q}</span>&rdquo;
                   </Command.Item>
                 )}
               </Command.Group>

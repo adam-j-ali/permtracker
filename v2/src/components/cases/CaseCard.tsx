@@ -136,7 +136,7 @@ export const CaseCard = memo(function CaseCard({
         </div>
 
         <div className="min-w-0 pr-20">
-          <h3 className="truncate font-heading text-lg font-bold leading-tight" title={title}>
+          <h3 className="truncate font-heading text-lg font-bold leading-tight" title={title} data-private>
             {selectionMode ? (
               <button
                 type="button"
@@ -151,7 +151,12 @@ export const CaseCard = memo(function CaseCard({
               </Link>
             )}
           </h3>{" "}
-          <p className="truncate text-sm text-muted-foreground" title={c.socCode ? `${role}, SOC ${c.socCode}` : role}>
+          <p
+            className="truncate text-sm text-muted-foreground"
+            title={c.socCode ? `${role}, SOC ${c.socCode}` : role}
+            // The line names the person when the case has no job title.
+            data-private={role && role === c.beneficiaryIdentifier ? true : undefined}
+          >
             {role}
             {c.socCode ? (
               <>

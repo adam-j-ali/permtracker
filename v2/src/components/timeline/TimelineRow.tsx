@@ -233,6 +233,7 @@ export function TimelineRow({
             "cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50"
           )}
           data-testid={`timeline-case-name-${caseData.id}`}
+          data-private
           title={caseTitle(caseData)}
         >
           {caseTitle(caseData)}

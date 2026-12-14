@@ -176,8 +176,8 @@ export function OverviewTab({
                   <div className="field-grid">
                     <div className="field-cell">
                       <div className="fc-label">PWD Case #</div>
-                      <div className={`fc-val fc-val-text mono ${!caseData.pwdCaseNumber ? "dim" : ""}`} title={caseData.pwdCaseNumber || undefined}>
-                        <PublicNumber value={caseData.pwdCaseNumber} href={dolCasePageHref(caseData.pwdCaseNumber)} />
+                      <div className={`fc-val fc-val-text mono ${!caseData.pwdCaseNumber ? "dim" : ""}`} title={caseData.pwdCaseNumber || undefined} data-private>
+                        <PublicNumber isPrivate value={caseData.pwdCaseNumber} href={dolCasePageHref(caseData.pwdCaseNumber)} />
                       </div>
                     </div>
                     <div className="field-cell">

@@ -57,16 +57,28 @@ export function LayoffCheckCard({ employer, eta9089FilingDate }: { employer: Loo
       </div>
       <div className="detail-card-body space-y-3">
         <p className="text-base">
-          {read.state === "loading"
-            ? `Reading the WARN notices for ${employer.name} from ${span}.`
-            : read.state === "failed"
-              ? "The layoff notices couldn't be read just now. Reload the page to try again."
-              : read.notices.length === 0
-                ? `No WARN notice from ${employer.name} is dated ${span}, the six months before ${w.filed ? "this case's filing" : "a filing today"}.`
-                : `${read.notices.length} WARN ${read.notices.length === 1 ? "notice" : "notices"} from ${employer.name} ${read.notices.length === 1 ? "is" : "are"} dated ${span}, the six months before ${w.filed ? "this case's filing" : "a filing today"}.`}
+          {read.state === "loading" ? (
+            <>
+              Reading the WARN notices for <span data-private>{employer.name}</span> from {span}.
+            </>
+          ) : read.state === "failed" ? (
+            "The layoff notices couldn't be read just now. Reload the page to try again."
+          ) : read.notices.length === 0 ? (
+            <>
+              No WARN notice from <span data-private>{employer.name}</span> is dated {span}, the six months before{" "}
+              {w.filed ? "this case's filing" : "a filing today"}.
+            </>
+          ) : (
+            <>
+              {read.notices.length} WARN {read.notices.length === 1 ? "notice" : "notices"} from{" "}
+              <span data-private>{employer.name}</span> {read.notices.length === 1 ? "is" : "are"} dated {span}, the six
+              months before {w.filed ? "this case's filing" : "a filing today"}.
+            </>
+          )}
         </p>{" "}
         {read.state === "read" && read.notices.length > 0 ? (
-          <ul className="divide-y divide-border/40 border-t border-border/40">
+          // Each notice names the employer and where it is.
+          <ul className="divide-y divide-border/40 border-t border-border/40" data-private>
             <WarnNoticeItems rows={read.notices} />
           </ul>
         ) : null}{" "}

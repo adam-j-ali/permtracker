@@ -587,7 +587,7 @@ export function ImportModal({
                         <ul className="space-y-1 text-sm text-foreground pl-8">
                           {filled.slice(0, 8).map((f) => (
                             <li key={f.row} className="flex flex-wrap gap-x-2">
-                              <span className="font-medium">{f.employerName || `Row ${f.row + 1}`}</span>{" "}
+                              <span className="font-medium" data-private>{f.employerName || `Row ${f.row + 1}`}</span>{" "}
                               <span className="text-muted-foreground">expires {formatDeadlineDate(f.expirationDate)}</span>
                               {f.alreadyPassed && <span className="font-bold text-destructive-text">already passed</span>}
                             </li>
@@ -654,7 +654,7 @@ export function ImportModal({
                                 "bg-muted/30"
                               )}
                             >
-                              <span className="text-muted-foreground font-mono shrink-0 min-w-[80px]">
+                              <span className="text-muted-foreground font-mono shrink-0 min-w-[80px]" data-private>
                                 {warning.employerName
                                   ? `"${warning.employerName.slice(0, 12)}${warning.employerName.length > 12 ? "…" : ""}"`
                                   : warning.row < 0 ? "File" : `Row ${warning.row + 1}`}
@@ -696,7 +696,7 @@ export function ImportModal({
                                   "bg-muted/30 hover:bg-muted/60 transition-colors duration-150"
                                 )}
                               >
-                                <span className="text-muted-foreground font-mono shrink-0 min-w-[80px]">
+                                <span className="text-muted-foreground font-mono shrink-0 min-w-[80px]" data-private>
                                   {warning.employerName
                                     ? `"${warning.employerName.slice(0, 12)}${warning.employerName.length > 12 ? "…" : ""}"`
                                     : warning.row < 0 ? "File" : `Row ${warning.row + 1}`}
@@ -789,6 +789,7 @@ export function ImportModal({
                                   <td
                                     className="px-3 py-3 text-sm truncate max-w-[150px]"
                                     title={caseData?.employerName}
+                                    data-private
                                   >
                                     {caseData?.employerName || (
                                       <span className="text-muted-foreground italic">-</span>
@@ -797,6 +798,7 @@ export function ImportModal({
                                   <td
                                     className="px-3 py-3 text-sm truncate max-w-[150px]"
                                     title={caseData?.beneficiaryIdentifier}
+                                    data-private
                                   >
                                     {caseData?.beneficiaryIdentifier === BENEFICIARY_PLACEHOLDER ? (
                                       <span className="inline-flex items-center gap-1 text-data-warn-ink font-medium">
@@ -884,7 +886,7 @@ export function ImportModal({
                       <div className="flex items-center justify-between">
                         <h4 className="font-semibold text-sm">
                           Editing Row {editingIndex + 1}:{" "}
-                          <span className="font-normal text-muted-foreground">
+                          <span className="font-normal text-muted-foreground" data-private>
                             {editingCase.employerName || "Untitled case"}
                           </span>
                         </h4>
@@ -907,6 +909,7 @@ export function ImportModal({
                           </Label>
                           <Input
                             id="edit-employer"
+                            data-private
                     placeholder="The employer's name…"
                             value={editingCase.employerName || ""}
                             onChange={(e) => handleEditFieldChange("employerName", e.target.value)}
@@ -922,6 +925,7 @@ export function ImportModal({
                           </Label>
                           <Input
                             id="edit-beneficiary"
+                            data-private
                     placeholder="A name or reference…"
                             value={editingCase.beneficiaryIdentifier || ""}
                             onChange={(e) => handleEditFieldChange("beneficiaryIdentifier", e.target.value)}
@@ -1093,12 +1097,13 @@ export function ImportModal({
                         key={dup.index}
                         className="border-b border-border hover:bg-muted/30 transition-colors duration-150"
                       >
-                        <td className="px-3 py-3 text-sm truncate max-w-[150px]" title={dup.employerName}>
+                        <td className="px-3 py-3 text-sm truncate max-w-[150px]" title={dup.employerName} data-private>
                           {dup.employerName}
                         {" "}</td>
                         <td
                           className="px-3 py-3 text-sm truncate max-w-[150px]"
                           title={dup.beneficiaryIdentifier}
+                          data-private
                         >
                           {dup.beneficiaryIdentifier}
                         {" "}</td>
@@ -1211,10 +1216,10 @@ export function ImportModal({
                         )}
                       >
                         <div className="flex items-start gap-2 mb-2">
-                          <span className="font-medium text-sm text-data-warn-ink">
+                          <span className="font-medium text-sm text-data-warn-ink" data-private>
                             {warning.employerName}
                           </span>{" "}
-                          <span className="text-sm text-data-warn-ink">
+                          <span className="text-sm text-data-warn-ink" data-private>
                             / {warning.beneficiaryIdentifier}
                           </span>
                         </div>

@@ -69,10 +69,10 @@ export function MyReceiptRow({
       <div>
         <p className="font-semibold">
           <KeepWhole>{formName(figures?.form ?? item.form)}</KeepWhole>{" "}
-          <span className="font-mono font-normal">{item.receipt}</span>
+          <span className="font-mono font-normal" data-private>{item.receipt}</span>
         </p>{" "}
         <p className="text-sm text-muted-foreground">
-          <Link href={caseHref(item)} className="link inline-flex min-h-11 items-center">
+          <Link href={caseHref(item)} className="link inline-flex min-h-11 items-center" data-private>
             {item.caseLabel}
           </Link>
         </p>{" "}
@@ -135,7 +135,7 @@ function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
       <h3 className="text-sm font-bold">Followed by email{" "}</h3>{" "}
       <PagedList listClassName="divide-y divide-border" items={followed} noun="receipts" label="Receipts followed by email" render={(f) => (
           <li key={f.receipt} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-            <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="font-mono text-base underline underline-offset-4">
+            <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="font-mono text-base underline underline-offset-4" data-private>
               {f.receipt}
             </Link>{" "}
             {f.watch.group ? (

@@ -147,6 +147,7 @@ never black-weight. Prose runs at 68 characters at most (`max-w-prose` or
 | `ChartTips`, `DateRuler` | `components/data/`, `components/tools/` | every chart's hover and tap readout; a deadline drawn as a ruler. A chart wider than a phone passes its scroll box's classes as `scroll`, so the one tab stop is the box that scrolls. |
 | `ScrollBox` | `ui/scroll-box.tsx` | a table or strip that scrolls sideways on a phone: a named region with a tab stop, so a keyboard can reach it. A box holding links already has one and needs nothing. |
 | `PageHeading`, `AppBreadcrumb`, `SettingsCard` | `app/(authenticated)/components/`, `components/settings/` | the signed-in app's title block, trail and settings sections. |
+| `data-private`, `PrivacyMask` | `lib/privacyMask.ts`, `components/security/PrivacyMask.tsx` | the privacy mask for screen sharing: a signed-in part that shows a client's name, an employer on a case, a case or receipt number, an email address, a note or a document marks that element `data-private`, and it blurs while the mask is on (Settings, the account menu, Alt+Shift+P). Mark the smallest element that holds the detail. A native `title` on it is lifted while masked; a tooltip set outside it reads `usePrivacyMaskOn`. |
 
 Month names and date labels come from one module, `convex/lib/months.ts`
 (`MONTH_NAMES`, `MONTH_ABBR`, `longDate`, `shortDate`, `monthYear`), plain string
@@ -297,6 +298,7 @@ occupation card is its kind and name beside a drawn manila case folder with the 
 | `one-month-list.test.ts` | one list of month names |
 | `scroll-targets.test.ts` | every place the assistant can scroll to exists |
 | `no-controls-in-summary.test.ts` | nothing pressable inside a `<summary>` (a fold's toggle): a count that links goes inside the entry |
+| `privacy-mask-surfaces.test.ts` | every signed-in surface that shows a client's details keeps its `data-private` mark, and every part naming a case through `caseTitle()` carries it |
 | `scripts/audit_axe.mjs` | axe-core to WCAG 2.2 AA over rendered pages, both themes, 1440 and 390. It exits 1 on anything serious. Run it against the dev server on production data |
 
 ## Storybook

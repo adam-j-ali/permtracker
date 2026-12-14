@@ -47,3 +47,11 @@ describe("CaseListRow", () => {
     expect(screen.getByText(/^Closed .*2026/)).toBeInTheDocument();
   });
 });
+
+describe("CaseListRow - the privacy mask", () => {
+  it("marks the case's name for the mask, never its progress", () => {
+    renderWithProviders(<CaseListRow caseData={row()} />);
+    expect(screen.getByRole("link", { name: "Acme Corp" }).closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Working on it").closest("[data-private]")).toBeNull();
+  });
+});

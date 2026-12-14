@@ -28,6 +28,7 @@ import { CalendarIcon } from "@phosphor-icons/react/ssr";
 
 import type { CalendarEvent } from "@/lib/calendar/types";
 import { CALENDAR_STAGE_COLORS } from "@/lib/calendar/types";
+import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -179,6 +180,8 @@ export function CalendarMobileList({
               const caseData = caseDataMap?.get(event.caseId as string);
               // Extracted to local variable (React Compiler disabled; kept for SWC safety)
               const name = caseData ? caseTitle(caseData) : "Unknown case";
+              // The employer the title ends with is drawn apart, so the privacy mask blurs it alone.
+              const { what, employer } = splitEventTitle(event);
               const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
                 <li key={event.id} className="relative border-b border-border">
@@ -191,9 +194,17 @@ export function CalendarMobileList({
                     aria-label={`${event.title}, ${name}, ${formatEventDate(event.start)}`}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 font-semibold leading-snug">{keepWhole(event.title)}</span>{" "}
+                      <span className="line-clamp-2 font-semibold leading-snug">
+                        {keepWhole(what)}
+                        {employer ? (
+                          <>
+                            {": "}
+                            <span data-private>{employer}</span>
+                          </>
+                        ) : null}
+                      </span>{" "}
                       <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-                        {name}
+                        <span data-private>{name}</span>
                         {caseData?.positionTitle ? <span className="hidden sm:inline">{` - ${caseData.positionTitle}`}</span> : null}
                       </span>
                     </span>{" "}

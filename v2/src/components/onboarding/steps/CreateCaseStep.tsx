@@ -100,6 +100,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
           </Label>
           <Input
             id="onb-employer"
+            data-private
             value={employerName}
             onChange={(e) => setEmployerName(e.target.value)}
             placeholder="e.g. Acme Corp"
@@ -128,6 +129,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
           </Label>
           <Input
             id="onb-beneficiary"
+            data-private
             value={beneficiaryIdentifier}
             onChange={(e) => setBeneficiaryIdentifier(e.target.value)}
             placeholder="e.g. initials or internal ID"

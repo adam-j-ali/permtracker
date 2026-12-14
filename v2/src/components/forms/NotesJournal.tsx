@@ -362,6 +362,7 @@ export function NotesJournal({
           <CharLimit max={5000}>
             <Textarea
               ref={textareaRef}
+              data-private
               value={newNoteContent}
               onChange={(e) => {
                 setNewNoteContent(e.target.value);
@@ -507,6 +508,7 @@ export function NotesJournal({
                           <CharLimit max={5000}>
                             <Textarea
                               ref={editTextareaRef}
+                              data-private
                       placeholder="Edit the note…"
                               value={editingContent}
                               onChange={(e) => setEditingContent(e.target.value)}
@@ -536,6 +538,7 @@ export function NotesJournal({
                               "line-through text-muted-foreground"
                           )}
                           title="Click to edit"
+                          data-private
                           onClick={() => handleStartEdit(note)}
                         >
                           {note.content}

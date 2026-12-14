@@ -90,6 +90,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
             value={values[field] || ""}
             onChange={(e) => onChange(field, e.target.value || undefined)}
             aria-invalid={!!errors?.[field]}
+            data-private
             placeholder={`e.g., ${EXAMPLE_ONLINE_RECEIPT}`}
           />
         </CharLimit>
@@ -108,6 +109,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
           value={values[field] || ""}
           onChange={(e) => onChange(field, e.target.value.trim() || undefined)}
           aria-invalid={!!errors?.[field]}
+          data-private
           placeholder={`e.g., ${example}`}
         />
       </CharLimit>

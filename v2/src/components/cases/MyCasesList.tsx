@@ -77,7 +77,7 @@ export function MyCasesList({ cases, onShowAll }: { cases: MyCaseCard[]; onShowA
               {number ? (
                 <p className="mt-4 text-sm text-muted-foreground">
                   <KeepWhole>{`${number.label} `}</KeepWhole>
-                  <span className="font-mono font-bold text-foreground">{number.value}</span>
+                  <span className="font-mono font-bold text-foreground" data-private>{number.value}</span>
                 </p>
               ) : null}{" "}
               <Link href={`/cases/${c._id}`} className="link mt-auto inline-flex min-h-11 items-center gap-2 pt-3 font-semibold">

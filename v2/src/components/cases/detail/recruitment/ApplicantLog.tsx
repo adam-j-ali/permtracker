@@ -151,7 +151,7 @@ export function ApplicantLog({
               <tbody>
                 {applicants.map((a) => (
                   <tr key={a._id} className="border-b border-border/50 align-top">
-                    <td className="p-2 font-semibold">{`${a.ref} `}</td>
+                    <td className="p-2 font-semibold" data-private>{`${a.ref} `}</td>
                     <td className="p-2">
                       {`${a.appliedOn ? fmtISOShort(a.appliedOn) : "-"} `}
                       {a.source ? <span className="block text-sm text-muted-foreground">{`${recruitmentStep(a.source)?.label ?? a.source} `}</span> : null}
@@ -169,7 +169,9 @@ export function ApplicantLog({
                     <td className="p-2">
                       {confirming === a._id ? (
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm">{`Remove ${a.ref}?`}</span>{" "}
+                          <span className="text-sm">
+                            Remove <span data-private>{a.ref}</span>?
+                          </span>{" "}
                           <Button type="button" variant="destructive" size="sm" className="min-h-11" onClick={() => void drop(a)}>
                             Remove
                           </Button>{" "}

@@ -202,6 +202,7 @@ function FieldInput({
         placeholder={placeholder}
         autoFocus={autoFocus}
         maxLength={200}
+        data-private
         aria-describedby={describedBy}
       />
     );
@@ -243,6 +244,7 @@ function FieldInput({
         autoCapitalize="characters"
         spellCheck={false}
         maxLength={64}
+        data-private
         aria-describedby={describedBy}
       />
     );
@@ -857,7 +859,11 @@ function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: 
         <KeepWhole>{f.label}</KeepWhole>
       </span>{" "}
       {value ? (
-        <span className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", mono ? "text-sm" : "text-base")}>
+        <span
+          className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", mono ? "text-sm" : "text-base")}
+          // A number or a name (a receipt, an employer) is the person's own: the privacy mask blurs it.
+          data-private={f.kind === "number" || f.kind === "text" || undefined}
+        >
           {value}
         </span>
       ) : null}

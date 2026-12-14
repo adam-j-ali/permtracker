@@ -276,7 +276,7 @@ export function RecentSearchesField({
               const label = (
                 <>
                   <ClockCounterClockwiseIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
-                  <span className="min-w-0 truncate" translate="no">
+                  <span className="min-w-0 truncate" translate="no" data-private>
                     {s.label}
                   </span>
                 </>

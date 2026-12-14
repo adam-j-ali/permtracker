@@ -151,7 +151,10 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
           <ul className="space-y-3" aria-label="Who this case is shared with">
             {rows.map((row) => (
               <li key={row.linkId} className="space-y-2 border-t-2 border-border pt-3">
-                <p className="text-base [overflow-wrap:anywhere]">{linkLine(row, now)}</p>{" "}
+                {/* The line names the client's address: the privacy mask blurs it. */}
+                <p className="text-base [overflow-wrap:anywhere]" data-private={row.email ? true : undefined}>
+                  {linkLine(row, now)}
+                </p>{" "}
                 <div className="flex flex-wrap gap-2">
                   {row.status === "invited" && row.canResend ? (
                     <Button
@@ -211,6 +214,7 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={254}
+                data-private
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -242,7 +246,8 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="[overflow-wrap:anywhere]">
-              {confirming?.status === "accepted" ? `End the link with ${who}?` : `Cancel the invitation to ${who}?`}
+              {confirming?.status === "accepted" ? "End the link with " : "Cancel the invitation to "}
+              <span data-private={confirming?.email ? true : undefined}>{who}</span>?
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirming?.status === "accepted"

@@ -342,6 +342,7 @@ export function I140Section(props: I140SectionProps) {
                 value={values.i140ReceiptNumber || ""}
                 onChange={handleInputChange}
                 aria-invalid={!!errors?.i140ReceiptNumber}
+                data-private
                 placeholder="e.g., WAC3512345678"
               />
             </CharLimit>

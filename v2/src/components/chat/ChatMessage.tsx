@@ -129,7 +129,8 @@ export function ChatMessage({
               : 'bg-card text-card-foreground border-border shadow-hard-sm'
           )}
         >
-          <div className="text-base md:text-sm break-words">
+          {/* A reply names the account's cases (their employers and people): the privacy mask blurs it. */}
+          <div className="text-base md:text-sm break-words" data-private>
             <MessageMarkdown content={displayed} isUser={isUser} />
             {showCaret && (
               <span

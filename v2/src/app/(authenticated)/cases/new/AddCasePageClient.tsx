@@ -249,7 +249,8 @@ function ManagingAddCase() {
         <div className="mb-4 flex items-start gap-3 border-2 border-border bg-tint p-4" role="note">
           <ClipboardTextIcon className="mt-0.5 size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
           <p className="text-sm leading-relaxed">
-            {`Filled from DOL's public record of ${dolRecord.caseNumber}. Check each field, add what DOL's record doesn't hold, and save.`}
+            Filled from DOL&apos;s public record of <span data-private>{dolRecord.caseNumber}</span>. Check each field, add
+            what DOL&apos;s record doesn&apos;t hold, and save.
           </p>
         </div>
       ) : null}
@@ -270,8 +271,8 @@ function ManagingAddCase() {
             <DialogTitle>Duplicate case detected</DialogTitle>
             <DialogDescription>
               A case already exists for{" "}
-              <strong>{pendingFormData?.employerName}</strong> /{" "}
-              <strong>{pendingFormData?.beneficiaryIdentifier}</strong>.
+              <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
+              <strong data-private>{pendingFormData?.beneficiaryIdentifier}</strong>.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -322,8 +323,8 @@ function ManagingAddCase() {
             <DialogTitle>Unable to Check for Duplicates</DialogTitle>
             <DialogDescription>
               We couldn’t verify whether a case already exists for{" "}
-              <strong>{pendingFormData?.employerName}</strong> /{" "}
-              <strong>{pendingFormData?.beneficiaryIdentifier}</strong>.
+              <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
+              <strong data-private>{pendingFormData?.beneficiaryIdentifier}</strong>.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

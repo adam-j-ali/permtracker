@@ -57,20 +57,37 @@ function soonest(items: readonly DeadlineItem[]): DeadlineItem | undefined {
   return items.reduce<DeadlineItem | undefined>((a, b) => (a === undefined || b.daysUntil < a.daysUntil ? b : a), undefined);
 }
 
-/** A deadline's case as the lead sentence names it: the employer, else the person, else "your case". */
-const whose = (d: DeadlineItem) => caseTitle({ employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, "your case");
+/**
+ * A deadline's case as the lead sentence names it: the employer, else the person, else "your case". The privacy mask
+ * blurs it (src/lib/privacyMask.ts).
+ */
+const whose = (d: DeadlineItem): ReactNode => (
+  <span data-private>{caseTitle({ employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, "your case")}</span>
+);
 
 /** The one sentence the dashboard leads with. */
-export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): string {
+export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): ReactNode {
   const late = data.overdue.length;
   const next = soonest([...data.thisWeek, ...data.thisMonth, ...data.later]);
-  const nextLine = next
-    ? `Next: ${next.label} for ${whose(next)}, ${formatDeadlineDate(next.dueDate)} (${countdownWords(next.daysUntil).toLowerCase()}).`
-    : "";
+  const nextLine = next ? (
+    <>
+      Next: {next.label} for {whose(next)}, {formatDeadlineDate(next.dueDate)} ({countdownWords(next.daysUntil).toLowerCase()}).
+    </>
+  ) : null;
   if (late > 0) {
     const first = soonest(data.overdue)!;
-    const lead = `${late} ${late === 1 ? "deadline is" : "deadlines are"} late, the earliest ${first.label} for ${whose(first)}.`;
-    return next ? `${lead} ${nextLine}` : lead;
+    const lead = (
+      <>
+        {late} {late === 1 ? "deadline is" : "deadlines are"} late, the earliest {first.label} for {whose(first)}.
+      </>
+    );
+    return next ? (
+      <>
+        {lead} {nextLine}
+      </>
+    ) : (
+      lead
+    );
   }
   if (next) return nextLine;
   if (openCases !== undefined && openCases > 0) {

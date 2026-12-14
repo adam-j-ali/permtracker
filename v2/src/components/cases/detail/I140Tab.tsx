@@ -138,8 +138,8 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
             </div>
             <div className="field-cell">
               <div className="fc-label">Receipt number</div>
-              <div className={`fc-val fc-val-text mono ${!caseData.i140ReceiptNumber ? "dim" : ""}`} title={caseData.i140ReceiptNumber || undefined}>
-                <PublicNumber value={caseData.i140ReceiptNumber} href={receiptPageHref(caseData.i140ReceiptNumber)} />
+              <div className={`fc-val fc-val-text mono ${!caseData.i140ReceiptNumber ? "dim" : ""}`} title={caseData.i140ReceiptNumber || undefined} data-private>
+                <PublicNumber isPrivate value={caseData.i140ReceiptNumber} href={receiptPageHref(caseData.i140ReceiptNumber)} />
               </div>
             </div>
             <div className="field-cell">

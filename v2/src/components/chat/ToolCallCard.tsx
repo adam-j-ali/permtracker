@@ -131,7 +131,7 @@ export function ToolCallCard({
           <div className="flex flex-wrap gap-x-3 gap-y-1 px-2 pb-2 pl-8">
             {argSummary.map(({ key, value }) => (
               <span key={key} className="font-mono text-sm min-w-0 [overflow-wrap:anywhere]">
-                <span className="text-muted-foreground">{key}:</span> <span className="text-foreground">{value}</span>
+                <span className="text-muted-foreground">{key}:</span> <span className="text-foreground" data-private>{value}</span>
               </span>
             ))}
             {duration ? <span className="font-mono text-sm text-muted-foreground">{duration}</span> : null}
@@ -173,7 +173,7 @@ export function ToolCallCard({
               // rather than run under the card's overflow-hidden edge.
               <span key={key} className="font-mono text-sm min-w-0 [overflow-wrap:anywhere]">
                 <span className="text-muted-foreground">{key}:</span>{' '}
-                <span className="text-foreground">{value}</span>
+                <span className="text-foreground" data-private>{value}</span>
               </span>
             ))}
           </div>

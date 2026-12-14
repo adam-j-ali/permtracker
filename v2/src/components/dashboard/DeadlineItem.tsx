@@ -15,11 +15,21 @@ export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType 
   // A person's own case may carry no employer: the person names it then (convex/lib/caseLabel.ts).
   const named = Boolean(deadline.employerName.trim());
   const role = named ? deadline.positionTitle || deadline.beneficiaryName : deadline.positionTitle;
+  // With no job title, the line names the person: the privacy mask blurs that part.
+  const roleIsPerson = Boolean(role) && role === deadline.beneficiaryName;
   return (
     <WidgetRow
       href={`/cases/${deadline.caseId}`}
       title={caseTitle({ employerName: deadline.employerName, beneficiaryIdentifier: deadline.beneficiaryName })}
-      detail={keepWhole(role ? `${deadline.label}, ${role}` : deadline.label)}
+      detail={
+        roleIsPerson ? (
+          <>
+            {keepWhole(`${deadline.label},`)} <span data-private>{role}</span>
+          </>
+        ) : (
+          keepWhole(role ? `${deadline.label}, ${role}` : deadline.label)
+        )
+      }
       aside={countdownWords(deadline.daysUntil)}
       asideClassName={overdue ? "text-destructive" : undefined}
       asideDetail={formatDeadlineDate(deadline.dueDate)}

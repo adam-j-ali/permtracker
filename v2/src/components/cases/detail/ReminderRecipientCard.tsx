@@ -82,7 +82,8 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
   };
 
   const day = (ms: number | null) => (ms ? longDate(easternDay(ms)) : null);
-  const who = recipient?.email ?? "the second person";
+  // The address is the second person's: the privacy mask blurs it.
+  const who = recipient?.email ? <span data-private>{recipient.email}</span> : "the second person";
   // Stopped: by a reminder's Stop link, or, never confirmed, by "Don't invite me again" in the invitation.
   const stoppedHow =
     recipient?.confirmedAt === null
@@ -122,6 +123,7 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={254}
+                data-private
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -148,13 +150,22 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
         ) : (
           <div className="space-y-3">
             <p className="text-base" role="status">
-              {recipient.status === "waiting"
-                ? recipient.inviteFailed
-                  ? `We couldn't send the invitation to ${who}. Remove it and try again.`
-                  : `We've invited ${who}. Their reminders start once they confirm. If they don't within ${INVITE_DAYS} days, the invitation and their address are deleted.`
-                : recipient.status === "confirmed"
-                  ? `${who} gets this case's deadline reminders. They confirmed on ${day(recipient.confirmedAt)}.`
-                  : stoppedLine}
+              {recipient.status === "waiting" ? (
+                recipient.inviteFailed ? (
+                  <>We couldn&apos;t send the invitation to {who}. Remove it and try again.</>
+                ) : (
+                  <>
+                    We&apos;ve invited {who}. Their reminders start once they confirm. If they don&apos;t within{" "}
+                    {INVITE_DAYS} days, the invitation and their address are deleted.
+                  </>
+                )
+              ) : recipient.status === "confirmed" ? (
+                <>
+                  {who} gets this case&apos;s deadline reminders. They confirmed on {day(recipient.confirmedAt)}.
+                </>
+              ) : (
+                stoppedLine
+              )}
             </p>{" "}
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(true)}>
               Remove
@@ -167,7 +178,7 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {recipient?.status === "stopped" ? "Remove this?" : `Remove ${who}?`}
+              {recipient?.status === "stopped" ? "Remove this?" : <>Remove {who}?</>}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {recipient?.status === "stopped"

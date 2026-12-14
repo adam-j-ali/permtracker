@@ -208,7 +208,7 @@ export default function AutoClosureAlertBanner() {
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-data-warn-ink truncate" title={name}>
+                <span className="font-semibold text-data-warn-ink truncate" title={name} data-private>
                   {name}
                 </span>{" "}
                 {alert.positionTitle ? (

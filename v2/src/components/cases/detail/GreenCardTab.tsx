@@ -120,8 +120,8 @@ function Cells({ rows, caseData }: { rows: readonly Row[]; caseData: CaseDetailD
           return (
             <div key={row.receipt} className="field-cell">
               <div className="fc-label">{GREEN_CARD_FIELD_LABELS[row.receipt]}</div>
-              <div className={`fc-val fc-val-text mono ${!value ? "dim" : ""}`} title={value || undefined}>
-                <PublicNumber value={value} href={receiptPageHref(value)} />
+              <div className={`fc-val fc-val-text mono ${!value ? "dim" : ""}`} title={value || undefined} data-private>
+                <PublicNumber isPrivate value={value} href={receiptPageHref(value)} />
               </div>
             </div>
           );

@@ -14,7 +14,7 @@ export function SettingsCard({
   children,
 }: {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   headerRight?: React.ReactNode;
   /** "danger" for the section that deletes the account */
   tone?: "danger";

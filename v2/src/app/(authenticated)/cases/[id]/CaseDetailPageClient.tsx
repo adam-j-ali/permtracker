@@ -178,7 +178,7 @@ function DeleteConfirmDialog({
         <DialogHeader>
           <DialogTitle>Delete case</DialogTitle>
           <DialogDescription>
-            Delete &quot;{caseName}&quot;? {CASE_DELETE_WARNING}
+            Delete &quot;<span data-private>{caseName}</span>&quot;? {CASE_DELETE_WARNING}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -539,16 +539,16 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       />
 
       <header className="space-y-4">
-        <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={caseTitleText} />
+        <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={caseTitleText} currentIsPrivate />
 
         {/* The name starts at 16rem, so on a phone the buttons wrap below it; at a
             basis of 0 the name squeezed to a letter a line beside them. */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-[1_1_16rem]">
-            <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl">
+            <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
               {caseTitleText}
             </h1>{" "}
-            <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]">
+            <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]" data-private>
               {caseSubtitle(caseData)}
             </p>{" "}
             <CaseEmployerLine employer={employerPage} />
@@ -651,11 +651,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 rel="noopener"
                 title={`${caseData.caseNumber}: check DOL's live status`}
                 className="link max-w-[220px] truncate font-mono text-sm border-2 hover:bg-primary px-3 py-1 border-border"
+                data-private
               >
                 {caseData.caseNumber}
               </a>
             ) : (
-              <span className="max-w-[200px] truncate font-mono text-sm" title={caseData.caseNumber}>
+              <span className="max-w-[200px] truncate font-mono text-sm" title={caseData.caseNumber} data-private>
                 {caseData.caseNumber}
               </span>
             )

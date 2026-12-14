@@ -50,7 +50,11 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
   return (
     <SettingsCard
       title="Alerts and digests"
-      description={`Set up from the site's pages and sent to ${email}.`}
+      description={
+        <>
+          Set up from the site&apos;s pages and sent to <span data-private>{email}</span>.
+        </>
+      }
     >
       {state === undefined ? (
         <Skeleton className="h-16 w-full" />
@@ -68,7 +72,12 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
               <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{MAIL_KINDS[row.kind].one}</p>{" "}
-                  <p className={`text-sm text-muted-foreground ${row.isCaseNumber ? "font-mono" : ""}`}>{row.detail}</p>
+                  <p
+                    className={`text-sm text-muted-foreground ${row.isCaseNumber ? "font-mono" : ""}`}
+                    data-private={row.isCaseNumber || row.kind === "employer" || undefined}
+                  >
+                    {row.detail}
+                  </p>
                   {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}
                 </div>{" "}
                 <Button

@@ -83,9 +83,9 @@ export function CalendarAddressesSection() {
               <li key={c.caseId} className="space-y-3 py-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between [&>*]:min-w-0">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{name}</p>{" "}
+                    <p className="truncate text-sm font-medium text-foreground" data-private>{name}</p>{" "}
                     {c.beneficiaryIdentifier ? (
-                      <p className="truncate text-sm text-muted-foreground">{c.beneficiaryIdentifier}</p>
+                      <p className="truncate text-sm text-muted-foreground" data-private>{c.beneficiaryIdentifier}</p>
                     ) : null}{" "}
                     <p className="text-sm text-muted-foreground">
                       {c.onSince

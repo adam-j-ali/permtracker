@@ -12,6 +12,7 @@ const useQuery = vi.fn();
 vi.mock("convex/react", () => ({ useQuery: (...args: unknown[]) => useQuery(...args) }));
 
 import { AppSearchPalette } from "../AppSearchPalette";
+import { recordSearch } from "@/lib/search/recentSearches";
 
 const CASES = {
   cases: [
@@ -53,6 +54,25 @@ describe("AppSearchPalette", () => {
     render(<AppSearchPalette open onOpenChange={() => {}} />);
     await user.type(screen.getByPlaceholderText(/case number/i), "G-100-26010-550166");
     expect(screen.getByText("None of your cases match.")).toBeInTheDocument();
-    expect(screen.getByText(/DOL's status for G-100-26010-550166/)).toBeInTheDocument();
+    expect(screen.getByText("G-100-26010-550166").closest("[cmdk-item]")).toHaveTextContent("DOL's status for G-100-26010-550166");
+  });
+
+  // The privacy mask (src/lib/privacyMask.ts) blurs what carries data-private.
+  it("marks the box, each case's names, a typed number and the recent searches for the privacy mask", async () => {
+    // Arrange
+    recordSearch({ label: "Juniper Biologics", href: "/cases?search=Juniper%20Biologics" });
+    useQuery.mockReturnValue(CASES);
+    const user = userEvent.setup();
+    render(<AppSearchPalette open onOpenChange={() => {}} />);
+    // Assert: the recent search, before anything is typed
+    expect(screen.getByText("Juniper Biologics").closest("[data-private]")).not.toBeNull();
+    // Act
+    await user.type(screen.getByPlaceholderText(/case number/i), "juniper");
+    // Assert: the box, the case's name and the line naming the person; the progress stays readable
+    expect(screen.getByPlaceholderText(/case number/i)).toHaveAttribute("data-private");
+    expect(screen.getByText("Juniper Biologics").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Senior Statistician, A. Lindqvist").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("juniper").closest("[data-private]")).not.toBeNull();
+    window.localStorage.clear();
   });
 });

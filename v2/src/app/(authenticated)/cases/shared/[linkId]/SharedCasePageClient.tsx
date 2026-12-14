@@ -139,7 +139,7 @@ function AlertsCard({ linkId, alerts, sharedBy }: { linkId: Id<"clientCaseLinks"
             <p className="text-sm text-muted-foreground">
               {alerts.state === "waiting"
                 ? "Check your inbox to confirm your address first. The alert starts once it's confirmed."
-                : `One email to your own address when DOL's status for ${alerts.caseNumber} changes, with a link to stop.`}
+                : <>One email to your own address when DOL&apos;s status for <span data-private>{alerts.caseNumber}</span> changes, with a link to stop.</>}
             </p>
           </>
         )}
@@ -224,9 +224,9 @@ function SharedCase({ shared }: { shared: Shared }) {
   return (
     <div className="space-y-8">
       <header className="space-y-4">
-        <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={title} />
+        <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={title} currentIsPrivate />
         <div className="min-w-0">
-          <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl">
+          <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
             {keepWhole(title)}
           </h1>{" "}
           {c.positionTitle ? (
@@ -246,6 +246,7 @@ function SharedCase({ shared }: { shared: Shared }) {
               rel="noopener"
               title={`${dolNumber}: check DOL's live status`}
               className="link max-w-[220px] truncate border-2 border-border px-3 py-1 font-mono text-sm hover:bg-primary"
+              data-private
             >
               {dolNumber}
             </a>
@@ -284,7 +285,7 @@ function SharedCase({ shared }: { shared: Shared }) {
             {numbers.map((n) => (
               <div key={n.label}>
                 <dt className="text-sm text-muted-foreground">{keepWhole(n.label)}</dt>{" "}
-                <dd className="font-mono text-base [overflow-wrap:anywhere]">{n.value}</dd>
+                <dd className="font-mono text-base [overflow-wrap:anywhere]" data-private>{n.value}</dd>
               </div>
             ))}
           </dl>

@@ -109,7 +109,7 @@ export function CaseNumberSuggestion({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <p className="text-muted-foreground">
             This looks like this case on DOL:{" "}
-            <PublicNumber value={one.caseNumber} href={dolCasePageHref(one.caseNumber)} className="font-mono font-semibold text-foreground" />{" "}
+            <PublicNumber isPrivate value={one.caseNumber} href={dolCasePageHref(one.caseNumber)} className="font-mono font-semibold text-foreground" />{" "}
             ({detail(one)}). Is this it?
           </p>{" "}
           <span className="flex shrink-0 gap-2">
@@ -124,13 +124,14 @@ export function CaseNumberSuggestion({
       ) : (
         <div className="space-y-2">
           <p className="text-muted-foreground">
-            DOL has a few cases {employerName} filed around then. Pick yours to watch its live status:
+            DOL has a few cases <span data-private>{employerName}</span> filed around then. Pick yours to watch its live
+            status:
           </p>{" "}
           <ul className="space-y-1.5">
             {result.candidates.map((c) => (
               <li key={c.caseNumber} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span>
-                  <PublicNumber value={c.caseNumber} href={dolCasePageHref(c.caseNumber)} className="font-mono text-foreground" />{" "}
+                  <PublicNumber isPrivate value={c.caseNumber} href={dolCasePageHref(c.caseNumber)} className="font-mono text-foreground" />{" "}
                   ({detail(c)})
                 </span>{" "}
                 <Button size="sm" variant="outline" disabled={!!busy} onClick={() => link(c.caseNumber)}>

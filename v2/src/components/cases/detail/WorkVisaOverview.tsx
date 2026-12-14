@@ -154,7 +154,8 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, children }: Wo
                       <dt className="text-sm">{keepWhole(WORK_VISA_FIELD_LABELS[field])}</dt>{" "}
                       <dd className="text-right">
                         <Link className="link inline-flex min-h-11 items-center font-mono text-sm" href={buildEditUrl(caseId, field)}>
-                          {value ?? "Add"}
+                          {/* A receipt number is the client's: the privacy mask blurs it. */}
+                          {value && field.endsWith("ReceiptNumber") ? <span data-private>{value}</span> : (value ?? "Add")}
                           {/* The visible words first, so a spoken name holds what the eye reads. */}
                           <span className="sr-only">{value ? `, change ${WORK_VISA_FIELD_LABELS[field]}` : ` ${WORK_VISA_FIELD_LABELS[field]}`}</span>
                         </Link>

@@ -320,6 +320,7 @@ export function ChatInput({
     <div className="flex gap-2">
       <textarea
         ref={textareaRef}
+        data-private
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}

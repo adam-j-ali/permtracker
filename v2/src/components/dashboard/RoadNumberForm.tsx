@@ -116,6 +116,7 @@ export function RoadNumberForm({
         <input
           id={inputId}
           name="number"
+          data-private
           value={number}
           onChange={(e) => {
             setNumber(e.target.value);

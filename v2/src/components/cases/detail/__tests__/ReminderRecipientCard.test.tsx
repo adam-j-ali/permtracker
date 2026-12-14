@@ -43,6 +43,14 @@ vi.mock("@/lib/toast", () => ({ toast: { error: state.toastError, success: state
 
 const { ReminderRecipientCard } = await import("../ReminderRecipientCard");
 const caseId = "c1" as Id<"cases">;
+/**
+ * The innermost element whose whole text reads `text`: the address inside a sentence is its own element, so the
+ * privacy mask can blur it alone.
+ */
+const reads = (text: string | RegExp) => (_: string, el: Element | null) => {
+  const hit = (t: string | null) => (typeof text === "string" ? t === text : text.test(t ?? ""));
+  return !!el && hit(el.textContent) && ![...el.children].some((child) => hit(child.textContent));
+};
 // 3 PM Eastern on Nov 20 2026.
 const AT = Date.parse("2026-11-20T20:00:00Z");
 
@@ -107,22 +115,24 @@ describe("a case's reminders for someone else", () => {
     state.recipient = row({});
     render(<ReminderRecipientCard caseId={caseId} />);
     expect(screen.getByText("Waiting to confirm")).toBeInTheDocument();
-    expect(screen.getByText(/We've invited para@firm\.example\. Their reminders start once they confirm\./)).toBeInTheDocument();
+    expect(screen.getByText(reads(/We've invited para@firm\.example\. Their reminders start once they confirm\./))).toBeInTheDocument();
     expect(screen.getByText(/within 30 days/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Their email address")).toBeNull();
+    // The privacy mask blurs the address alone.
+    expect(screen.getByText("para@firm.example")).toHaveAttribute("data-private");
   });
 
   it("says when an invitation couldn't be sent", () => {
     state.recipient = row({ inviteFailed: true });
     render(<ReminderRecipientCard caseId={caseId} />);
-    expect(screen.getByText("We couldn't send the invitation to para@firm.example. Remove it and try again.")).toBeInTheDocument();
+    expect(screen.getByText(reads("We couldn't send the invitation to para@firm.example. Remove it and try again."))).toBeInTheDocument();
   });
 
   it("shows a confirmed address and the day it confirmed, in Eastern time", () => {
     state.recipient = row({ status: "confirmed", confirmedAt: AT });
     render(<ReminderRecipientCard caseId={caseId} />);
     expect(screen.getByText("On")).toBeInTheDocument();
-    expect(screen.getByText("para@firm.example gets this case's deadline reminders. They confirmed on November 20, 2026.")).toBeInTheDocument();
+    expect(screen.getByText(reads("para@firm.example gets this case's deadline reminders. They confirmed on November 20, 2026."))).toBeInTheDocument();
   });
 
   it("says the person stopped them, with no address left to show, and that it can't be added again", () => {
@@ -153,7 +163,7 @@ describe("a case's reminders for someone else", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(state.remove).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText("Remove para@firm.example?")).toBeInTheDocument();
+    expect(within(dialog).getByText(reads("Remove para@firm.example?"))).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
     expect(state.remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));

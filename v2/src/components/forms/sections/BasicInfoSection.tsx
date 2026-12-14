@@ -212,6 +212,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 value={values.employerName}
                 onChange={handleInputChange}
                 aria-invalid={!!errors?.employerName}
+                data-private
                 placeholder="Enter employer's full legal name"
               />
             </CharLimit>
@@ -232,6 +233,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 value={values.beneficiaryIdentifier}
                 onChange={handleInputChange}
                 aria-invalid={!!errors?.beneficiaryIdentifier}
+                data-private
                 placeholder="Initials or unique ID (optional)"
               />
             </CharLimit>
@@ -258,6 +260,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 value={values.caseNumber || ''}
                 onChange={handleInputChange}
                 aria-invalid={!!errors?.caseNumber}
+                data-private
                 placeholder="G-100-24339-516453"
               />
             </CharLimit>
@@ -278,6 +281,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 value={values.internalCaseNumber || ''}
                 onChange={handleInputChange}
                 aria-invalid={!!errors?.internalCaseNumber}
+                data-private
                 placeholder="Optional"
               />
             </CharLimit>

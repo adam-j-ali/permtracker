@@ -70,7 +70,7 @@ export const CaseListRow = memo(function CaseListRow({
       {/* The stage's colour down the row's edge, as on the folder tabs. */}
       <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", stage?.fill ?? "bg-muted")} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 truncate font-semibold" title={title}>
+        <p className="flex items-center gap-2 truncate font-semibold" title={title} data-private>
           {selectionMode ? (
             <button type="button" onClick={() => onSelect?.(c._id)} className="truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
               {title}

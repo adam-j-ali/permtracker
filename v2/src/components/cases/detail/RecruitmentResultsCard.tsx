@@ -352,13 +352,15 @@ export function RecruitmentResultsCard({
           {isEditing ? (
             <textarea
               ref={textareaRef}
+              data-private
               value={editValue}
               onChange={(e) => setEditValue(e.target.value)}
               className="w-full min-w-0 min-h-[200px] bg-transparent text-sm leading-relaxed resize-none outline-none"
               placeholder="Enter custom recruitment results text..."
             />
           ) : (
-            <pre className="whitespace-pre-wrap text-sm leading-relaxed font-body">
+            // The summary names the employer: the privacy mask blurs it.
+            <pre className="whitespace-pre-wrap text-sm leading-relaxed font-body" data-private>
               {displayText}
             </pre>
           )}

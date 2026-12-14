@@ -29,6 +29,8 @@ import {
 import "react-big-calendar/lib/css/react-big-calendar.css";
 
 import { localizer } from "@/lib/calendar/localizer";
+import { splitEventTitle } from "@/lib/calendar/event-mapper";
+import { usePrivacyMaskOn } from "@/components/security/PrivacyMask";
 import type { CalendarEvent } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
 import type { Id } from "@convex/_generated/dataModel";
@@ -107,6 +109,8 @@ export function CalendarView({
 
   // State for selected event and popover visibility
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  // A native tooltip isn't blurred: while the privacy mask is on, the grid's tooltip names only what's due.
+  const masked = usePrivacyMaskOn();
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   // State for user's explicit view mode preference (null = use responsive default)
@@ -234,7 +238,7 @@ export function CalendarView({
       formats={formats}
       popup
       selectable={false}
-      tooltipAccessor={(event) => `${event.title}\n${countdownWords(event.daysUntil)}`}
+      tooltipAccessor={(event) => `${masked ? splitEventTitle(event).what : event.title}\n${countdownWords(event.daysUntil)}`}
       style={{ minHeight: 700 }}
     />
   );

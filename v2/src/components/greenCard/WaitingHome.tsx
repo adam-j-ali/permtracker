@@ -176,7 +176,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
               <KeepWhole>I-129 receipt</KeepWhole>
             </dt>{" "}
             <dd>
-              <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link font-mono text-sm">
+              <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link font-mono text-sm" data-private>
                 {receipt}
               </Link>
             </dd>

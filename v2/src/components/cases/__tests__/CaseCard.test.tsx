@@ -264,3 +264,23 @@ describe("CaseCard - Dates fold", () => {
     expect(screen.queryByTestId("expanded-content")).not.toBeInTheDocument();
   });
 });
+
+// The privacy mask (src/lib/privacyMask.ts) blurs what carries data-private.
+describe("CaseCard - the privacy mask", () => {
+  it("marks the employer, the person when the line under it names them, and the notes", () => {
+    // Arrange: no job title, so the line under the employer is the person
+    renderWithProviders(
+      <CaseCard case={createMockCaseCardData({ positionTitle: "", isPinned: true, notes: "Call Maria about her passport" })} />,
+    );
+    // Assert
+    expect(screen.getByRole("link", { name: "Acme Corp" }).closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("John Doe").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Call Maria about her passport").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("PWD expires").closest("[data-private]")).toBeNull();
+  });
+
+  it("leaves a job title readable", () => {
+    renderWithProviders(<CaseCard case={createMockCaseCardData({ positionTitle: "QA Engineer" })} />);
+    expect(screen.getByText("QA Engineer").closest("[data-private]")).toBeNull();
+  });
+});

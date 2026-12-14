@@ -78,7 +78,7 @@ export function ETA9089Tab({
               </div>
               <div className="field-cell">
                 <div className="fc-label">Case number</div>
-                <div className={`fc-val fc-val-text mono ${!caseData.eta9089CaseNumber ? "dim" : ""}`} title={caseData.eta9089CaseNumber || undefined}><PublicNumber value={caseData.eta9089CaseNumber} href={dolCasePageHref(caseData.eta9089CaseNumber)} /></div>
+                <div className={`fc-val fc-val-text mono ${!caseData.eta9089CaseNumber ? "dim" : ""}`} title={caseData.eta9089CaseNumber || undefined} data-private><PublicNumber isPrivate value={caseData.eta9089CaseNumber} href={dolCasePageHref(caseData.eta9089CaseNumber)} /></div>
               </div>
               <div className="field-cell">
                 <div className="fc-label">Audit date</div>

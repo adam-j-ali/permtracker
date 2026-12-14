@@ -21,7 +21,7 @@
  * 5. Prune seen set to only keep current notification IDs
  */
 
-import { useEffect, useRef, useCallback } from "react";
+import { createElement, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
@@ -149,7 +149,8 @@ export function useNotificationToasts(): void {
 
       // Show toast with action button
       toast[variant](notification.title, {
-        description: notification.message,
+        // The message names the case: the privacy mask blurs it (src/lib/privacyMask.ts).
+        description: createElement("span", { "data-private": true }, notification.message),
         duration: 5000, // Auto-dismiss after 5 seconds
         dismissible: true,
         action: notification.caseId

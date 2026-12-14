@@ -270,7 +270,7 @@ export function CalendarEventPopover({
                 <span className="text-sm text-muted-foreground w-20 shrink-0">
                   Employer:
                 </span>{" "}
-                <span className="text-sm font-semibold text-foreground truncate" title={caseData.employerName}>
+                <span className="text-sm font-semibold text-foreground truncate" title={caseData.employerName} data-private>
                   {caseData.employerName}
                 </span>
               </div>
@@ -284,7 +284,7 @@ export function CalendarEventPopover({
                 <span className="text-sm text-muted-foreground w-20 shrink-0">
                   Foreign Worker:
                 </span>{" "}
-                <span className="text-sm font-semibold text-foreground truncate" title={caseData.beneficiaryIdentifier}>
+                <span className="text-sm font-semibold text-foreground truncate" title={caseData.beneficiaryIdentifier} data-private>
                   {caseData.beneficiaryIdentifier}
                 </span>
               </div>

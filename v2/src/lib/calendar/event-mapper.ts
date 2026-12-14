@@ -60,6 +60,17 @@ function formatEventTitle(
   return `${label}: ${employerName}`;
 }
 
+/**
+ * An event's title as its two parts: what's due, and the employer the title ends with ("" when it names none). The
+ * calendar draws the employer apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
+ */
+export function splitEventTitle(event: { title: string; employerName?: string | null }): { what: string; employer: string } {
+  const employer = (event.employerName || "").trim();
+  const tail = `: ${employer}`;
+  if (employer && event.title.endsWith(tail)) return { what: event.title.slice(0, -tail.length), employer };
+  return { what: event.title, employer: "" };
+}
+
 // ============================================================================
 // Event ID Generation
 // ============================================================================

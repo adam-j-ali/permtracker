@@ -2,22 +2,26 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 
 /**
  * A case's number or code where the public site has a page for it: a link that opens a new tab, so the case stays on
- * screen. Plain text when there's no page (a typo, an internal reference), and "-" when there's no value.
+ * screen. Plain text when there's no page (a typo, an internal reference), and "-" when there's no value. A case or
+ * receipt number is `isPrivate`, so the privacy mask blurs it (src/lib/privacyMask.ts); a job code isn't.
  */
 export function PublicNumber({
   value,
   href,
   className,
+  isPrivate = false,
 }: {
   value: string | null | undefined;
   href: string | null;
   className?: string;
+  isPrivate?: boolean;
 }) {
   if (!value) return <>-</>;
-  if (!href) return <span className={className}>{value}</span>;
+  const shown = isPrivate ? <span data-private>{value}</span> : value;
+  if (!href) return <span className={className}>{shown}</span>;
   return (
     <NewTabLink href={href} className={className}>
-      {value}
+      {shown}
     </NewTabLink>
   );
 }

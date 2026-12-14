@@ -35,11 +35,11 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
       {onboardingCaseInfo && (onboardingCaseInfo.employerName || onboardingCaseInfo.positionTitle) && (
         <div className="mb-4 inline-flex items-center gap-2 bg-tint px-4 py-2 border-2 shadow-hard-sm border-border">
           <span className="text-sm">
-            <span className="font-heading font-semibold">
+            <span className="font-heading font-semibold" data-private>
               {caseTitle(onboardingCaseInfo)}
             </span>
             {caseSubtitle(onboardingCaseInfo) ? ", " : ""}
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground" data-private>
               {caseSubtitle(onboardingCaseInfo)}
             </span>
           </span>

@@ -113,7 +113,7 @@ export function CaseDates({ dates, notes }: { dates: CaseCardData["dates"]; note
       {notes ? (
         <div>
           <p className="text-sm font-semibold">Notes</p>{" "}
-          <p className="mt-1 line-clamp-3 break-words text-sm text-soft" title={notes}>
+          <p className="mt-1 line-clamp-3 break-words text-sm text-soft" title={notes} data-private>
             {notes}
           </p>
         </div>

@@ -613,7 +613,9 @@ export default function CalendarSyncSection({
           <p className="text-sm font-medium text-foreground">Google Calendar</p>{" "}
           <p className="truncate text-sm text-muted-foreground">
             {isConnected
-              ? connectedEmail || "Your calendar is connected and ready to sync"
+              ? connectedEmail
+                ? <span data-private>{connectedEmail}</span>
+                : "Your calendar is connected and ready to sync"
               : "Connect your Google Calendar to enable syncing"}
           </p>
         </div>

@@ -53,7 +53,11 @@ export function MyWatchesView({
             <li key={key} className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{one}</p>{" "}
-                <p className={`break-words text-sm text-muted-foreground ${row.isCaseNumber ? "font-mono" : ""}`}>
+                <p
+                  className={`break-words text-sm text-muted-foreground ${row.isCaseNumber ? "font-mono" : ""}`}
+                  // A case or receipt number, or an employer followed: the privacy mask blurs it.
+                  data-private={row.isCaseNumber || row.kind === "employer" || undefined}
+                >
                   {row.detail}
                 </p>
                 {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}

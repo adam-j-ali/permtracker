@@ -242,7 +242,7 @@ export default function ProfileSection({
         </FormField>
 
         <FormField label="Email" name="email" hint="Email can’t be changed">
-          <Input id="email" type="email" value={userEmail} disabled />
+          <Input id="email" type="email" value={userEmail} disabled data-private />
           {isGoogleSignIn && <p className="mt-2 text-sm text-muted-foreground">Signed in with Google</p>}
         </FormField>
 
