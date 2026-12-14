@@ -1912,6 +1912,33 @@
     "credit": "Screenshot of permtracker.app, December 8, 2026",
     "alt": "The Still in progress group on the USCIS case statuses page, opened: what the group means, what to do, the first 20 of USCIS's 42 wordings in two columns, and under them a pager reading 1 to 20 of 42 wordings, pages 1 to 3, and a rows-per-page choice with 20 picked."
   },
+  "changelog/your-own-road-and-one-case-search": {
+    "capture": {
+      "url": "/signup",
+      "height": 846,
+      "wait": 5000
+    },
+    "credit": "Screenshot of permtracker.app, December 13, 2026",
+    "alt": "The sign-up page on permtracker.app. On the left, a sample of Your green card: an alert email reading DOL is now deciding April 2026, your filing month, a road of seven steps marked You're here: PERM, likely decided around Jan 12, 2027, the next step the I-140, 61% of April 2026 filings decided and 21,380 cases ahead. On the right, the form asks Which one are you?, with Waiting on my own case and Managing cases, then Sign up with Google and the email fields."
+  },
+  "changelog/the-final-wage-rule-and-employers-on-hold": {
+    "capture": {
+      "url": "/blog/final-h1b-perm-wage-rule",
+      "clip": "from:What changes",
+      "maxHeight": 452,
+      "wait": 3000
+    },
+    "credit": "Screenshot of permtracker.app, December 13, 2026",
+    "alt": "The What changes section of the post on DOL's final wage rule: a table of the four prevailing wage levels from February 9, 2027, Level I moving from the 17th to the 34th percentile, Level II from the 34th to the 52nd, Level III from the 50th to the 70th and Level IV from the 67th to the 88th."
+  },
+  "changelog/is-my-employer-suspended-and-a-privacy-mask": {
+    "capture": {
+      "url": "/perm-employers/under-review",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 13, 2026",
+    "alt": "The top of Employers under review on permtracker.app: a box asking Is your employer suspended from PERM? with an Employer name field reading Start typing an employer, a line on what the page counts, then DOL's newest move of Thursday, December 10, 2026, DOL put 20 PERM cases at The Kroger Company on hold, with buttons to follow the employer, check a case, read what on hold means and what to do if your employer was suspended."
+  },
   "blog/dol-h1b-perm-audit": {
     "photo": {
       "file": "perm-nord-issued-meaning.jpg",
