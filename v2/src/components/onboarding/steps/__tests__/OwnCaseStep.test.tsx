@@ -17,6 +17,7 @@ const calls = vi.hoisted(() => ({
   add: vi.fn(),
   finish: vi.fn(),
   saveRole: vi.fn(),
+  setGoal: vi.fn(async () => ({ ok: true, message: "Saved." })),
   start: vi.fn(async () => ({ caseId: "road1" })),
   profile: { current: undefined as undefined | null | { jobTitle?: string; _creationTime: number } },
 }));
@@ -34,7 +35,8 @@ vi.mock("convex/react", () => ({
     if (name === "onboarding:updateOnboardingStep") return calls.finish;
     if (name === "onboarding:saveOnboardingRole") return calls.saveRole;
     // The fill from DOL's record saves through the case's own update (src/lib/myCase/fillFromDol.ts).
-    if (name === "cases:update" || name === "myRoad:noteDolStatus" || name === "myRoad:setGoal") return async () => ({ ok: true, message: "Saved." });
+    if (name === "myRoad:setGoal") return calls.setGoal;
+    if (name === "cases:update" || name === "myRoad:noteDolStatus") return async () => ({ ok: true, message: "Saved." });
     throw new Error(`unexpected mutation ${name}`);
   },
 }));
@@ -159,5 +161,35 @@ describe("OwnCaseStep with no number to hand", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start from your dates" }));
     await waitFor(() => expect(calls.start).toHaveBeenCalled());
     await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
+  });
+});
+
+describe("OwnCaseStep's goal: picked only once it's saved", () => {
+  const firstGoal = () => screen.getAllByRole("button", { pressed: false })[0]!;
+
+  it("marks the choice once the server saved it", async () => {
+    calls.setGoal.mockResolvedValueOnce({ ok: true, message: "Saved." });
+    render(<OwnCaseStep />);
+    const button = firstGoal();
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("leaves it unpicked and says why when the server declines", async () => {
+    calls.setGoal.mockResolvedValueOnce({ ok: false, message: "Your road already has a step filled in, so its kind can't change." });
+    render(<OwnCaseStep />);
+    const button = firstGoal();
+    fireEvent.click(button);
+    await screen.findByText(/already has a step filled in/);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("leaves it unpicked and says so when the save fails", async () => {
+    calls.setGoal.mockRejectedValueOnce(new Error("offline"));
+    render(<OwnCaseStep />);
+    const button = firstGoal();
+    fireEvent.click(button);
+    await screen.findByText(/Couldn't save that choice/);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
   });
 });

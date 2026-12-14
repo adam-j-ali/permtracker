@@ -30,10 +30,29 @@ export function OwnCaseStep() {
   const finish = useMutation(api.onboarding.updateOnboardingStep);
   const setGoal = useMutation(api.myRoad.setGoal);
   const [goal, setPicked] = useState<Goal | null>(null);
+  const [saving, setSaving] = useState<Goal | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  // The road's kind first, so a self-petition, a family or an asylum case never shows PERM's steps. A choice shows as
+  // picked only once it's saved: a refusal (a road with steps filled in keeps its kind) or a failure says so, and the
+  // choices wait while one saves, so quick taps can't race.
   const pick = async (g: Goal) => {
-    setPicked(g);
-    // The road's kind first, so a self-petition, a family or an asylum case never shows PERM's steps.
-    await setGoal({ goal: g }).catch(() => null);
+    if (saving) return;
+    setSaving(g);
+    setRefusal(null);
+    try {
+      const result = await setGoal({ goal: g });
+      if (result.ok) setPicked(g);
+      else setRefusal(result.message);
+    } catch (error) {
+      handleOperationError(error, {
+        userMessage: "Couldn't save that choice.",
+        context: { operation: "ownCase.setGoal" },
+        silent: true,
+      });
+      setRefusal("Couldn't save that choice. Check your connection and try again.");
+    } finally {
+      setSaving(null);
+    }
   };
   const { carried, key } = useCarriedNumber();
 
@@ -69,6 +88,8 @@ export function OwnCaseStep() {
                 key={c.goal}
                 type="button"
                 aria-pressed={goal === c.goal}
+                aria-busy={saving === c.goal}
+                disabled={saving !== null}
                 onClick={() => void pick(c.goal)}
                 className={cn(
                   "min-h-11 border-2 px-3 py-2 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -78,7 +99,10 @@ export function OwnCaseStep() {
                 <KeepWhole>{c.label}</KeepWhole>
               </button>
             ))}
-          </div>
+          </div>{" "}
+          <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm">
+            {saving ? "Saving..." : refusal ? <span className="text-destructive-text">{refusal}</span> : null}
+          </p>
         </fieldset>
       ) : null}{" "}
       <RoadNumberForm
