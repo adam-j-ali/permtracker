@@ -30,20 +30,35 @@ import { rows } from "./client";
  */
 
 const TTL_MS = 10 * MS_PER_MINUTE;
-const cache = new Map<string, { at: number; cols: Promise<Set<string>> }>();
+const cache = new Map<string, { at: number; names: Promise<Set<string>> }>();
 
-export function tableColumns(table: string): Promise<Set<string>> {
+/** The names one PRAGMA lists for a table, held TTL_MS; a failed read is thrown and not held. */
+function pragmaNames(pragma: "table_info" | "index_list", table: string): Promise<Set<string>> {
   if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error(`not a table name: ${table}`);
-  const hit = cache.get(table);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.cols;
-  const cols = rows<{ name: string }>(`PRAGMA table_info(${table})`)
+  const key = `${pragma}:${table}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.names;
+  const names = rows<{ name: string }>(`PRAGMA ${pragma}(${table})`)
     .then((r) => new Set(r.map((c) => String(c.name))))
     .catch((err: unknown) => {
-      cache.delete(table);
+      cache.delete(key);
       throw err;
     });
-  cache.set(table, { at: Date.now(), cols });
-  return cols;
+  cache.set(key, { at: Date.now(), names });
+  return names;
+}
+
+export function tableColumns(table: string): Promise<Set<string>> {
+  return pragmaNames("table_info", table);
+}
+
+/**
+ * Which indexes a table has, by name, read the same way (`PRAGMA index_list`, which also answers no rows for a table
+ * that doesn't exist): the case search reads a list through an index a later build makes only once it's there
+ * (src/app/api/search/route.ts).
+ */
+export function tableIndexes(table: string): Promise<Set<string>> {
+  return pragmaNames("index_list", table);
 }
 
 /** Tests and a deploy-time probe only. */

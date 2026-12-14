@@ -2,7 +2,8 @@ import { searchFallback } from "@/lib/db/lcaRoute";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "@/lib/search/__tests__/fixture";
+import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "@/lib/search/__tests__/fixture";
+import { RECEIPT_INDEXES } from "@/lib/search/sortIndexes";
 
 /**
  * /api/search over the shared test index: the main database's cases and the LCAs in a database of their own, read
@@ -17,6 +18,10 @@ makeIndex(main, [
   { table: "uscis_search", rows: RECEIPT_ROWS },
 ]);
 makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
+// Each sort's index and the receipts' own, as the builder's --indexes makes them.
+makeSortIndexes(main, "case_search");
+makeSortIndexes(main, "uscis_search");
+makeSortIndexes(lca, "lca_search");
 // The occupation pages an old link may name, by the slug their pages use.
 main.exec("CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT)");
 main.exec("INSERT INTO perm_entities VALUES ('occupation', 'software-developers', '15-1252.00')");
@@ -39,7 +44,7 @@ main.exec(
 const failing = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
-  rows: vi.fn(async (sql: string, args: unknown[]) => {
+  rows: vi.fn(async (sql: string, args: unknown[] = []) => {
     if (failing.current) throw new Error("db down");
     // Each half where the site's own rule sends it while the index has no database of its own.
     return (searchFallback(sql) === "lca" ? lca : main).prepare(sql).all(...(args as never[]));
@@ -48,6 +53,8 @@ vi.mock("@/lib/db/client", () => ({
 
 const { GET } = await import("../route");
 const { resetListPagingForTests, LIST_ROWS } = await import("@/lib/net/deepPaging");
+const { rows } = await import("@/lib/db/client");
+const { forgetTableColumns } = await import("@/lib/db/tableColumns");
 
 afterAll(() => {
   main.close();
@@ -235,5 +242,37 @@ describe("GET /api/search", () => {
     for (const qs of ["programs=perm", "", "programs=perm&view=facets&field=status_group"]) {
       expect((await GET(get(qs))).headers.get("x-robots-tag"), qs).toBeNull();
     }
+  });
+
+  // Dec 14 2026: the receipts' table is made empty by any run of the builder, and filled and indexed by its own runs.
+  it("says the receipts are being added, in every view, and reads nothing of them, until their indexes are built", async () => {
+    for (const name of RECEIPT_INDEXES) main.exec(`DROP INDEX ${name}`);
+    forgetTableColumns();
+    try {
+      const asks = [
+        "programs=uscis",
+        "programs=uscis&form=I-485&sort=moved-desc",
+        "center=EAC",
+        "programs=perm,uscis",
+        "programs=uscis&view=facets&field=form",
+        "programs=uscis&view=series&grain=month",
+      ];
+      for (const qs of asks) {
+        vi.mocked(rows).mockClear();
+        const r = await GET(get(qs));
+        expect(r.status, qs).toBe(503);
+        expect(r.headers.get("cache-control"), qs).toBe("no-store");
+        expect(((await r.json()) as { error: string }).error, qs).toMatch(/^USCIS receipts are being added to search/);
+        const read = vi.mocked(rows).mock.calls.map(([sql]) => String(sql));
+        expect(read.filter((sql) => /uscis_search/.test(sql) && !sql.startsWith("PRAGMA index_list")), qs).toEqual([]);
+      }
+      const dol = await GET(get("programs=perm&groups=approved&filed_from=2026-04"));
+      expect(dol.status).toBe(200);
+      expect((await json(dol)).rows.map((x) => x.caseNumber)).toEqual(["G-100-26120-000010"]);
+    } finally {
+      makeSortIndexes(main, "uscis_search");
+      forgetTableColumns();
+    }
+    expect((await GET(get("programs=uscis"))).status).toBe(200);
   });
 });

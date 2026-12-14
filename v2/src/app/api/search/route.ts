@@ -8,8 +8,10 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, tablesFor, type FacetField, type Lens } from "@/lib/search/plan";
+import { bySortIndex, FACET_FIELDS, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
+import { receiptsBuilt, type IndexNames } from "@/lib/search/sortIndexes";
+import { tableIndexes } from "@/lib/db/tableColumns";
 import { indexUpdatedAt } from "@/lib/search/freshness";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
@@ -52,7 +54,10 @@ import { SITE_URL } from "@/lib/constants/site";
  * A failed read is a 503, never an empty answer: an empty list reads as "no cases".
  *
  * A search that reads the USCIS sample's receipts (Dec 9 2026) answers `X-Robots-Tag: noindex`, as the Privacy Policy
- * says of every page that lists a receipt number we checked.
+ * says of every page that lists a receipt number we checked. Until the receipts' table and its indexes are built
+ * (scripts/build_case_index.py --family uscis, then --indexes), such a search reads nothing and says, in words, that
+ * the receipts are being added; a list in an order whose own index isn't built yet keeps its default order past the
+ * few cases it can sort on the fly (src/lib/search/sortIndexes.ts).
  */
 
 export const revalidate = 0;
@@ -69,6 +74,23 @@ const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
 /** A search that reads the receipts is kept out of search engines; any other answers as before. */
 const robotsFor = (query: Parameters<typeof tablesFor>[0]): Record<string, string> =>
   tablesFor(query).includes("uscis_search") ? { "X-Robots-Tag": "noindex" } : {};
+
+/** The receipts before their table and its indexes are built: said in words, as a list of records is, never "nothing". */
+const receiptsBeingAdded = () =>
+  NextResponse.json(
+    { error: "USCIS receipts are being added to search: they'll be here once they're loaded. DOL's cases search as usual." },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+
+/**
+ * Each table's built index names (PRAGMA index_list, held ten minutes), read only when the search needs an index a
+ * later build makes: the receipts' own, or a sort's own.
+ */
+async function builtFor(query: SearchQuery, tables: readonly IndexTable[]): Promise<IndexNames | undefined> {
+  if (!tables.some((t) => bySortIndex(query, t))) return undefined;
+  const names = await Promise.all(tables.map((t) => tableIndexes(t)));
+  return Object.fromEntries(tables.map((t, i) => [t, names[i]!]));
+}
 
 const OCCUPATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 
@@ -200,10 +222,14 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (view === "facets") return NextResponse.json({ values: [], refused: [...refused, note] }, { headers: CACHE });
     }
     if (view === "compare" && !dolAsked(query)) return bad("A comparison counts DOL's cases: pick a DOL program to compare");
+    // Before any read: a search of the receipts while their indexes aren't built would scan millions of rows.
+    const tables = tablesFor(query);
+    const built = await builtFor(query, tables);
+    if (tables.includes("uscis_search") && !receiptsBuilt(built?.uscis_search)) return receiptsBeingAdded();
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-      const [answer, updatedAt] = await Promise.all([searchCases(query, read), indexUpdatedAt()]);
+      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built), indexUpdatedAt()]);
       // How long each wage request, LCA or seasonal case has held its status, from DOL's live record.
       const cases = answer.rows.map(caseOf);
       const since = await statusSinceOf(cases);
@@ -278,11 +304,9 @@ export async function GET(request: Request): Promise<NextResponse> {
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
-    // Receipts join the search once their table is built (scripts/build_case_index.py --family uscis): until then the
-    // ask is told so, in words, never a failure.
-    if (err instanceof Error && /no such table: uscis_search/.test(err.message)) {
-      return bad("USCIS receipts are being added to search: they'll be here within the day. DOL's cases search as usual.");
-    }
+    // The receipts' counts arrive with their indexes (build_case_index.py --indexes), a moment after the indexes the
+    // check above reads: said the same way.
+    if (err instanceof Error && /no such table: uscis_search(?:_counts|_daily)?\b/.test(err.message)) return receiptsBeingAdded();
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
     return NextResponse.json({ error: "search unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });

@@ -8,6 +8,8 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
+import doc from "../../../../scripts/data/search_sort_indexes.json";
+
 export const COLUMNS = `program TEXT, case_number TEXT, status TEXT, status_group TEXT, is_final INTEGER, filed_on TEXT,
   decided_on TEXT, decided_seen INTEGER, employer TEXT, employer_slug TEXT, job_title TEXT, soc TEXT, soc_group TEXT,
   state TEXT, city TEXT, wage REAL, wage_unit TEXT, wage_yearly REAL, firm TEXT, firm_slug TEXT, visa_class TEXT,
@@ -97,5 +99,13 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     db.exec(`CREATE TABLE ${t}_moves (program TEXT NOT NULL, case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, day TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, PRIMARY KEY (program, case_number, changed_at)) WITHOUT ROWID`);
     const filled = fill.some((f) => f.table === t);
     for (const m of MOVES) if (filled && m.table === t) db.prepare(`INSERT INTO ${t}_moves VALUES (?, ?, ?, ?, ?, ?)`).run(...m.row);
+  }
+}
+
+/** The sort indexes as scripts/build_case_index.py --indexes makes them (scripts/data/search_sort_indexes.json), on `table`. */
+export function makeSortIndexes(db: DatabaseSync, table: "case_search" | "lca_search" | "uscis_search"): void {
+  const shapes = table === "uscis_search" ? doc.receipts : doc.dol;
+  for (const s of shapes) {
+    db.exec(`CREATE INDEX ${table}_${s.name} ON ${table} (${s.columns})${s.where ? ` WHERE ${s.where}` : ""}`);
   }
 }

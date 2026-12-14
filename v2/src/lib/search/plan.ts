@@ -680,7 +680,7 @@ export function planList(
 const WAITING_UNDECIDED = "Cases still waiting aren't decided yet, so they're listed by filing date instead";
 
 /** The order a list is read in: a decision's order for cases still waiting reads as their filing order instead. */
-const listedSort = (q: SearchQuery): Sort => (onlyWaiting(q) && NEEDS_DECISION.includes(q.sort) ? "filed-desc" : q.sort);
+export const listedSort = (q: SearchQuery): Sort => (onlyWaiting(q) && NEEDS_DECISION.includes(q.sort) ? "filed-desc" : q.sort);
 
 /**
  * Whether a list is read by its sort's own column (planSorted, and engine.ts decides by the count whether to walk it):

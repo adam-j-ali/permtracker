@@ -5,7 +5,8 @@ import doc from "../../../../scripts/data/search_sort_indexes.json";
 import { compareRows, searchCases, SORT_FETCH_MAX, SORT_WALK_FROM, type Reader, type SearchRow } from "../engine";
 import { bySortIndex, planList, sortedHere, sortExpression, sortKeyOf, type IndexTable } from "../plan";
 import { EMPTY_QUERY, SORTS, type SearchQuery, type Sort } from "../query";
-import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
+import { sortIndexOf } from "../sortIndexes";
+import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "./fixture";
 
 /**
  * A sort on every column (Dec 9 2026): each one read through an index on its own column, never a page sorted in the
@@ -17,14 +18,6 @@ import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
 let main: DatabaseSync;
 let lca: DatabaseSync;
 
-/** The sort indexes as the builder makes them (scripts/data/search_sort_indexes.json), on `table`. */
-function sortIndexes(db: DatabaseSync, table: IndexTable): void {
-  const shapes = table === "uscis_search" ? doc.receipts : doc.dol;
-  for (const s of shapes) {
-    db.exec(`CREATE INDEX ${table}_${s.name} ON ${table} (${s.columns})${s.where ? ` WHERE ${s.where}` : ""}`);
-  }
-}
-
 beforeAll(() => {
   main = new DatabaseSync(":memory:");
   lca = new DatabaseSync(":memory:");
@@ -33,9 +26,9 @@ beforeAll(() => {
     { table: "uscis_search", rows: RECEIPT_ROWS },
   ]);
   makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
-  sortIndexes(main, "case_search");
-  sortIndexes(main, "uscis_search");
-  sortIndexes(lca, "lca_search");
+  makeSortIndexes(main, "case_search");
+  makeSortIndexes(main, "uscis_search");
+  makeSortIndexes(lca, "lca_search");
 });
 
 afterAll(() => {
@@ -63,6 +56,23 @@ describe("the index each sort walks", () => {
         const first = (cols: string) => cols.replace(/^\((.*)\), case_number.*$/, "$1").replace(/, case_number.*$/, "");
         const has = shapes.some((s) => first(s.columns) === sortExpression(sort) || (table === "uscis_search" && first(s.columns) === sortExpression(sort).replace(" COLLATE NOCASE", "")));
         expect(has, `${table} ${sort}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("the index a walk needs built (sortIndexes.ts)", () => {
+  it("is named for every sort a walk reads, as the builder names it, and none for a receipt's number", () => {
+    for (const sort of SORTS) {
+      for (const table of ["case_search", "lca_search", "uscis_search"] as const) {
+        if (!walked(table, sort)) continue;
+        const index = sortIndexOf(q({ sort }), table);
+        const byNumber = table === "uscis_search" && (sortKeyOf(sort) === "case" || !sortedHere(sort, table));
+        expect(index === null, `${table} ${sort}`).toBe(byNumber);
+        if (index) {
+          const made = (dbOf(table).prepare(`PRAGMA index_list(${table})`).all() as { name: string }[]).map((r) => r.name);
+          expect(made, `${table} ${sort}`).toContain(index);
+        }
       }
     }
   });
@@ -185,6 +195,26 @@ describe("the engine decides by the count", () => {
       const list = seen.find((s) => s.startsWith("SELECT * FROM"))!;
       expect(/UNION ALL/.test(list), String(n)).toBe(walks);
     }
+  });
+
+  it("keeps the default order, and says so, past the matches it can sort on the fly while the sort's own index isn't built", async () => {
+    const asked = q({ programs: ["perm"], sort: "state-asc" });
+    const list = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM"))!;
+    // Many: no walk of a missing index, no sort of every match.
+    const many: string[] = [];
+    const listed = await searchCases(asked, fake(SORT_WALK_FROM + 1, many), { case_search: new Set() });
+    expect(list(many)).toMatch(/ORDER BY filed_on DESC/);
+    expect(many.some((s) => /ORDER BY state/.test(s))).toBe(false);
+    expect(listed.refused[0]).toMatch(/is being added to search, so it's listed newest first for now/);
+    // Few: fetched and sorted, as before the index.
+    const few: string[] = [];
+    const sorted = await searchCases(asked, fake(SORT_WALK_FROM, few), { case_search: new Set() });
+    expect(list(few)).toMatch(/ORDER BY state IS NULL, state ASC/);
+    expect(sorted.refused.join(" ")).not.toMatch(/being added/);
+    // Built: walked.
+    const built: string[] = [];
+    await searchCases(asked, fake(SORT_WALK_FROM + 1, built), { case_search: new Set(["case_search_sort_state"]) });
+    expect(list(built)).toMatch(/UNION ALL/);
   });
 
   it("leaves DOL's filing and decision dates to their own rules", async () => {
