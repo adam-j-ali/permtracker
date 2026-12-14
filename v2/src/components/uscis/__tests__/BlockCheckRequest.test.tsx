@@ -23,7 +23,9 @@ describe("the block check request's words", () => {
 
   it("says a new ask joins the line, and a done block's page updates soon", () => {
     expect(standingWords({ ...base, joining: true, votes: 1 })).toBe("Asked. It joins the line within 10 minutes. 1 person has asked for it.");
-    expect(standingWords({ ...base, doneAt: 1 })).toMatch(/^Every number in this block has been checked\./);
+    // Done is every number handed out, not every number answered: the box never claims every number was checked.
+    expect(standingWords({ ...base, doneAt: 1 })).toMatch(/^We've asked USCIS about every number in this block\./);
+    expect(standingWords({ ...base, doneAt: 1 })).not.toMatch(/has been checked/);
     // The checker sends a walked block's counts and its numbers as the walk ends (Dec 14 2026): minutes, never a morning.
     expect(standingWords({ ...base, doneAt: 1 })).toMatch(/within about 15 minutes\.$/);
     expect(standingWords({ ...base, doneAt: 1 })).not.toMatch(/morning|night/);

@@ -47,8 +47,9 @@ export function standingWords(s: Standing): string {
   // The checker sends a walked block's figures and each number's answer as soon as the walk is over, and the server puts
   // both on this page (ingest_uscis_sample.py blocks and typed): about ten minutes of last answers, then a few to load.
   if (s.doneAt)
-    return "Every number in this block has been checked. Its counts and the list of each number checked show here within " +
-      "about 15 minutes.";
+    // Done means every number was handed out to be read; a read can fail, so the page's own counts say how many answered.
+    return "We've asked USCIS about every number in this block. Its counts and the list of each number it answered show " +
+      "here within about 15 minutes.";
   if (s.status === "walking") {
     const pct = Math.round(s.handed * 100);
     const left = s.running && s.etaMinutes ? ` Done in ${aboutTime(s.etaMinutes)}.` : s.running ? "" : " Checking is paused right now and picks up where it stopped.";
