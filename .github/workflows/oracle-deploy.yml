@@ -271,6 +271,24 @@ jobs:
           tar --zstd -cf "$RUNNER_TEMP/release.tar.zst" -C "$S" .
           echo "release: $(du -h "$RUNNER_TEMP/release.tar.zst" | cut -f1), server at ${S#.next/standalone}"
 
+      # The release goes to the server's idle copy while the page checks run: received, unpacked, started,
+      # health-checked and warmed there (7.1 minutes typical over 20 deploys to Dec 13 2026, the warm-up's four of
+      # them), with traffic left where it is. Only the deploy step below, once the page checks and the full suite
+      # passed, moves traffic to it; a release that won't ship is put back off the idle copy at the end.
+      - name: Stage the release on the idle copy while its pages are checked
+        id: stage
+        if: steps.plan.outputs.ship == 'true'
+        env:
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          setsid -w bash -c 'rc=0
+            ssh -i ~/.ssh/deploy -o BatchMode=yes -o ServerAliveInterval=20 "deploy@$ORACLE_HOST" \
+              "stage ${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}" < "$RUNNER_TEMP/release.tar.zst" || rc=$?
+            echo "$rc" > "$RUNNER_TEMP/stage.exit.part"; mv "$RUNNER_TEMP/stage.exit.part" "$RUNNER_TEMP/stage.exit"' \
+            > "$RUNNER_TEMP/stage.log" 2>&1 < /dev/null &
+          echo $! > "$RUNNER_TEMP/stage.pid"
+          echo "staging ${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER} on the idle copy beside the page checks (process $!)"
+
       # The pages checked before they can go live: the same checks the morning
       # report runs on the live site (scripts/page_checks.py), run here on the
       # exact build this job ships, the pages this push changed added to their
@@ -372,6 +390,15 @@ jobs:
             exit 1
           fi
 
+      - name: Wait for the staged release
+        if: steps.plan.outputs.ship == 'true'
+        run: |
+          pid=$(cat "$RUNNER_TEMP/stage.pid" 2>/dev/null || true)
+          while [ ! -f "$RUNNER_TEMP/stage.exit" ] && [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; do sleep 2; done
+          cat "$RUNNER_TEMP/stage.log" 2>/dev/null || :
+          code=$(cat "$RUNNER_TEMP/stage.exit" 2>/dev/null || echo none)
+          if [ "$code" != 0 ]; then echo "::error::the release didn't stage on the idle copy (exit $code); traffic stays where it is"; exit 1; fi
+
       # The build runs while the test suite does (test.yml, in four parts; about
       # 4 minutes in three until Dec 13 2026); nothing reaches the server until the suite has passed
       # for this exact commit. A failed or cancelled suite stops the deploy
@@ -394,13 +421,16 @@ jobs:
           done
           echo "::error::the test suite had not finished 30 minutes after the build"; exit 1
 
+      # The release is already running and warm on the idle copy (staged above): this moves traffic to it, checks
+      # the site through nginx and switches back if it serves nothing for a minute.
       - name: Deploy to the idle copy, health-check, switch
+        id: release
         if: steps.plan.outputs.ship == 'true'
         env:
           ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
         run: |
           ssh -i ~/.ssh/deploy -o BatchMode=yes -o ServerAliveInterval=20 \
-            "deploy@$ORACLE_HOST" "deploy ${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}" < "$RUNNER_TEMP/release.tar.zst"
+            "deploy@$ORACLE_HOST" "release ${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
 
       # Every chunk's name changes with each deploy (chunkLoadingGlobal), so
       # navigation data Cloudflare stored from the build before names files
@@ -484,6 +514,16 @@ jobs:
           node scripts/gsc_queue.mjs --since "$BEFORE" --indexnow-list > "$RUNNER_TEMP/indexnow-urls.txt"
           echo "$(wc -l < "$RUNNER_TEMP/indexnow-urls.txt" | tr -d ' ') page(s) changed since ${BEFORE::12}"
           node scripts/indexnow.mjs --urls "$RUNNER_TEMP/indexnow-urls.txt"
+
+      - name: Put the idle copy back when this release won't ship
+        if: always() && steps.stage.outcome == 'success' && steps.release.outcome != 'success'
+        env:
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          pid=$(cat "$RUNNER_TEMP/stage.pid" 2>/dev/null || true)
+          while [ ! -f "$RUNNER_TEMP/stage.exit" ] && [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; do sleep 2; done
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o ServerAliveInterval=20 \
+            "deploy@$ORACLE_HOST" "unstage ${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
 
       - name: Close the tunnel
         if: always()
