@@ -30,6 +30,7 @@ import {
 } from "@/lib/pushSubscription";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { InstallPanel } from "@/components/pwa/InstallPanel";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useInstallPrompt } from "@/components/pwa/InstallPrompt";
 
 // ============================================================================
@@ -62,6 +63,22 @@ const DEADLINE_TYPES = [
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
+
+/**
+ * The deadlines someone waiting on their own case has: the I-140's filing window, their own H-1B's end, and the work
+ * permit and travel document. The wage request, recruitment, the ETA 9089 and an RFI are the employer's and the
+ * attorney's work, so the waiting side doesn't see those switches (their stored values stay as they are).
+ */
+const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
+  "emailDeadlineReminderI140",
+  "emailDeadlineReminderWorkVisa",
+  "emailDeadlineReminderEadAp",
+]);
+
+/** The deadline switches a side sees (WAITING_DEADLINE_KEYS for the waiting side, every one for a case manager). */
+export function deadlineSwitchesFor(waiting: boolean): readonly (typeof DEADLINE_TYPES)[number][] {
+  return waiting ? DEADLINE_TYPES.filter((t) => WAITING_DEADLINE_KEYS.has(t.key)) : DEADLINE_TYPES;
+}
 
 // ============================================================================
 // TYPES
@@ -189,6 +206,8 @@ export default function NotificationPreferencesSection({
   profile,
   userEmail,
 }: NotificationPreferencesSectionProps): React.ReactElement {
+  const waitingSide = useOnboardingOptional()?.side === "waiting";
+  const shownDeadlines = deadlineSwitchesFor(waitingSide);
   // Email toggles state
   const [emailEnabled, setEmailEnabled] = useState(profile.emailNotificationsEnabled ?? true);
   const [deadlineReminders, setDeadlineReminders] = useState(profile.emailDeadlineReminders ?? true);
@@ -520,7 +539,7 @@ export default function NotificationPreferencesSection({
               {deadlineRemindersExpanded && (
                 <div className="mt-3 ml-6 space-y-3 border-l border-border pl-4">
                   <p className="text-sm text-muted-foreground">Which deadlines to remind you about:</p>
-                  {DEADLINE_TYPES.map((type) => {
+                  {shownDeadlines.map((type) => {
                     const isDisabled = !emailEnabled || !deadlineReminders;
                     return (
                       <ToggleRow
