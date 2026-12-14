@@ -8,6 +8,7 @@ import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import { caseRoadView, greenCardKindName, nowStepLabel, type RoadCase } from "./road/caseRoadView";
 import { daysBetween, formatWeekdayDay } from "./time";
+import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */
 const WEEK_DAYS = 7;
@@ -34,7 +35,11 @@ export function roadMovesThisWeek(c: RoadCase, today: string): string[] {
  * Every road on the email, in the order the person's pages show them. A road's moves are read only for a case among
  * this week's updates (the ones the case manager's summary lists too), and a closed case is no road.
  */
-export function digestRoadsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoad[] {
+/** A road and the DOL case number its employer is read by (the employer's line in the email); the number never goes
+ *  into the email itself. */
+export type DigestRoadRow = DigestRoad & { caseNumber: string | null };
+
+export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
   const titled = [
@@ -47,14 +52,40 @@ export function digestRoadsOf<T extends DigestRoadCase>(cases: readonly T[], upd
     const who = typeof c.beneficiaryIdentifier === "string" ? c.beneficiaryIdentifier.trim() : "";
     const wasUpdated = updated.has(String(c._id));
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
+    const number = (c as { caseNumber?: unknown }).caseNumber;
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
       title: (uses.get(title) || 0) > 1 && who ? `${title} (${who})` : title,
       step: nowStepLabel(c),
       moves: wasUpdated && moves.length === 0 ? [UPDATED_LINE] : moves,
       href: `/cases/${c._id}`,
+      caseNumber: typeof number === "string" && number.trim() !== "" ? number.trim() : null,
     };
   });
+}
+
+export function digestRoadsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoad[] {
+  return digestRoadRowsOf(cases, updated, today).map(({ caseNumber: _n, ...road }) => road);
+}
+
+/** The most employer moves one road's email lists. */
+const EMPLOYER_LINES_MAX = 3;
+
+/**
+ * What DOL did this week with the cases of the employer on a road (the employer-wide moves the daily sweep records,
+ * src/lib/employerStages.ts employerMoves: a batch decided, cases put on hold or taken off it), one sentence each,
+ * newest first, at most three: "Acme Corp: DOL certified 44 of its cases, Friday, December 11." Nothing when the
+ * employer had no move this week.
+ */
+export function employerWeekLines(moves: readonly EmployerMove[] | undefined, today: string): string[] {
+  return (moves ?? [])
+    .filter((m) => {
+      const ago = daysBetween(m.date, today);
+      return ago >= 0 && ago < WEEK_DAYS;
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.n - a.n)
+    .slice(0, EMPLOYER_LINES_MAX)
+    .map((m) => `${m.name}: ${m.sentence}, ${workedLabel(m.worked, (d) => formatWeekdayDay(d) ?? d)}.`);
 }
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

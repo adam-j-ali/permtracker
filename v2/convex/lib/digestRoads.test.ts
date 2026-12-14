@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { UPDATED_LINE, digestRoadsOf, roadMovesThisWeek } from "./digestRoads";
+import { UPDATED_LINE, digestRoadRowsOf, digestRoadsOf, employerWeekLines, roadMovesThisWeek } from "./digestRoads";
+import type { EmployerMove } from "../../src/lib/employerStages";
 
 /**
  * The weekly email's roads for someone waiting on their own green card: one per road the account keeps, each with the
@@ -94,5 +95,51 @@ describe("digestRoadsOf: one road per green card the account keeps", () => {
   it("gives no step line to a road that stopped at a denial", () => {
     const denied = row("mine", 1, { ownRoad: true, i140FilingDate: "2026-06-01", i140DenialDate: "2026-12-09" });
     expect(roads([denied], ["mine"])[0]).toMatchObject({ step: null, moves: ["I-140 denied on Wednesday, December 9."] });
+  });
+});
+
+describe("employerWeekLines: what DOL did this week with the cases of the employer on a road", () => {
+  const move = (date: string, sentence: string, n: number, worked: string[] = [date]): EmployerMove => ({
+    key: `${date}|${sentence}`,
+    date,
+    worked,
+    slug: "acme-corp",
+    name: "Acme Corp",
+    sentence,
+    tone: "good",
+    n,
+  });
+
+  it("says each of this week's moves with the employer's name and the day DOL worked on it, newest first", () => {
+    const lines = employerWeekLines(
+      [move("2026-12-09", "DOL put 12 of its cases on hold", 12), move("2026-12-11", "DOL certified 44 of its cases", 44)],
+      TODAY,
+    );
+    expect(lines).toEqual([
+      "Acme Corp: DOL certified 44 of its cases, Friday, December 11.",
+      "Acme Corp: DOL put 12 of its cases on hold, Wednesday, December 9.",
+    ]);
+  });
+
+  it("leaves out a move from before the week, and says nothing when the employer had none", () => {
+    expect(employerWeekLines([move("2026-12-07", "DOL certified 5 of its cases", 5)], TODAY)).toEqual([]);
+    expect(employerWeekLines(undefined, TODAY)).toEqual([]);
+  });
+
+  it("gives at most three, the newest", () => {
+    const many = ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"].map((d) => move(d, `DOL certified 3 of its cases`, 3));
+    const lines = employerWeekLines(many, TODAY);
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toMatch(/December 11/);
+  });
+});
+
+describe("digestRoadRowsOf: each road with the DOL case number its employer is read by", () => {
+  it("carries the road's case number beside the road digestRoadsOf gives, in the same order", () => {
+    const mine = { ...approvedThisWeek, caseNumber: "G-100-26059-671463" };
+    const spouse = row("spouse", 9, { householdRole: "spouse", eta9089FilingDate: "2025-01-01" });
+    const rowsOut = digestRoadRowsOf([mine, spouse] as never, new Set<string>(), TODAY);
+    expect(rowsOut.map((r) => r.caseNumber)).toEqual(["G-100-26059-671463", null]);
+    expect(rowsOut.map(({ caseNumber: _n, ...r }) => r)).toEqual(digestRoadsOf([mine, spouse] as never, new Set<string>(), TODAY));
   });
 });

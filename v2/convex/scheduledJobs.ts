@@ -55,7 +55,9 @@ import {
   type RawDeadlineData,
   type RawCaseUpdateData,
 } from "./lib/digestHelpers";
-import { digestRoadsOf } from "./lib/digestRoads";
+import { digestRoadRowsOf, employerWeekLines, type DigestRoadRow } from "./lib/digestRoads";
+import { one, placeholders, rows } from "./lib/publicMirror";
+import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
 import { sideOf } from "./lib/audience";
 import { savingEmail } from "./lib/emailAllowance";
 import { purgeAllUserData } from "./lib/deletion";
@@ -454,6 +456,39 @@ export const deleteNotification = internalMutation({
  * Either side's email carries that week's bulletin digest after the cases when the person
  * also takes it (convex/newsletter.ts foldFor), so they get one email that week, not two.
  */
+/** The employer-wide moves in the daily sweep's employer_stages document, by employer slug; none when it's stale. */
+async function readEmployerMovesBySlug(): Promise<Map<string, EmployerMove[]>> {
+  const row = await one("SELECT json, computed_at FROM perm_docs WHERE key = ?", ["employer_stages"]);
+  const doc = row && typeof row.json === "string" ? parseEmployerStagesDoc(row.json, Number(row.computed_at), Date.now()) : null;
+  const bySlug = new Map<string, EmployerMove[]>();
+  for (const m of doc ? employerMoves(doc) : []) {
+    if (!m.slug) continue;
+    const list = bySlug.get(m.slug);
+    if (list) list.push(m);
+    else bySlug.set(m.slug, [m]);
+  }
+  return bySlug;
+}
+
+/** Each DOL case number's employer slug: DOL's live record first, the disclosure file's for a case it no longer lists. */
+async function employerSlugsOf(caseNumbers: readonly string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(caseNumbers)];
+  const marks = placeholders(unique.length);
+  const out = new Map<string, string>();
+  if (!marks) return out;
+  const found = await rows(
+    `SELECT case_number, employer_slug, 0 AS pick FROM perm_live_recent WHERE case_number IN (${marks}) AND employer_slug IS NOT NULL
+     UNION ALL
+     SELECT case_number, employer_slug, 1 AS pick FROM perm_cases WHERE case_number IN (${marks}) AND employer_slug IS NOT NULL`,
+    [...unique, ...unique],
+  );
+  for (const r of [...found].sort((a, b) => Number(a.pick) - Number(b.pick))) {
+    const n = String(r.case_number);
+    if (!out.has(n) && typeof r.employer_slug === "string" && r.employer_slug) out.set(n, r.employer_slug);
+  }
+  return out;
+}
+
 export const sendWeeklyDigest = internalAction({
   args: {},
   handler: async (ctx): Promise<{ sent: number; skipped: number }> => {
@@ -469,6 +504,13 @@ export const sendWeeklyDigest = internalAction({
 
     // The weekly bulletin digest's issue for this week, built this morning under the same UTC day (convex/crons.ts).
     const weekOf = new Date().toISOString().slice(0, 10);
+
+    // The week's employer-wide moves (the daily sweep's employer_stages document), read once for every waiting
+    // account's roads. A failed read leaves the employer lines out, never the email.
+    const employerMovesBySlug = await readEmployerMovesBySlug().catch((error: unknown) => {
+      log.warn("Weekly digest: employer moves unreadable, sent without them", { error: error instanceof Error ? error.message : String(error) });
+      return new Map<string, EmployerMove[]>();
+    });
 
     for (const { userId, email, userName, profile } of users) {
       let step = "initializing";
@@ -529,12 +571,26 @@ export const sendWeeklyDigest = internalAction({
         let content: DigestContent = digestContent;
         if (sideOf(profile) === "waiting") {
           step = "fetching roads";
-          const roads = await ctx.runQuery(internal.scheduledJobs.getDigestRoadsForUser, {
+          const today = easternDay();
+          const roadRows = await ctx.runQuery(internal.scheduledJobs.getDigestRoadsForUser, {
             userId,
-            today: easternDay(),
+            today,
             updatedCaseIds: rawCaseUpdates.map((u) => u.caseId),
           });
-          if (roads.length > 0) content = { ...digestContent, roads };
+          if (roadRows.length > 0) {
+            // Each road's employer, by its DOL case number (the number itself never goes into the email).
+            step = "reading the roads' employers";
+            const slugs =
+              employerMovesBySlug.size === 0
+                ? new Map<string, string>()
+                : await employerSlugsOf(roadRows.flatMap((r) => (r.caseNumber ? [r.caseNumber] : []))).catch(() => new Map<string, string>());
+            const roads: DigestRoad[] = roadRows.map(({ caseNumber, ...road }) => {
+              const slug = caseNumber ? slugs.get(caseNumber) : undefined;
+              const employer = slug ? employerWeekLines(employerMovesBySlug.get(slug), today) : [];
+              return employer.length > 0 ? { ...road, employer } : road;
+            });
+            content = { ...digestContent, roads };
+          }
         }
 
         // One Monday email per person: someone who also takes the weekly bulletin digest gets this week's issue
@@ -686,12 +742,12 @@ export const getDigestRoadsForUser = internalQuery({
     today: v.string(),
     updatedCaseIds: v.array(v.id("cases")),
   },
-  handler: async (ctx, { userId, today, updatedCaseIds }): Promise<DigestRoad[]> => {
+  handler: async (ctx, { userId, today, updatedCaseIds }): Promise<DigestRoadRow[]> => {
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
       .take(DIGEST_ROAD_CASES_CAP);
-    return digestRoadsOf(cases, new Set<string>(updatedCaseIds), today);
+    return digestRoadRowsOf(cases, new Set<string>(updatedCaseIds), today);
   },
 });
 

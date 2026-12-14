@@ -63,6 +63,17 @@ describe("the weekly email for someone waiting on their own green card", () => {
     expect(h).toContain('href="https://permtracker.app/cases/c2"');
   });
 
+  it("says under a road what DOL did this week with its employer's cases, after the road's own moves", async () => {
+    const line = "Acme Corp: DOL certified 44 of its cases, Friday, December 11.";
+    const t = await text(digest([{ ...mine, employer: [line] }, spouse]));
+    const own = t.indexOf("I-485 filed on Wednesday, December 9.");
+    const at = t.indexOf(line);
+    expect(own).toBeGreaterThanOrEqual(0);
+    expect(at).toBeGreaterThan(own);
+    expect(at).toBeLessThan(t.indexOf("Your spouse's green card"));
+    expect(await text(digest([mine, spouse]))).not.toContain("Acme Corp");
+  });
+
   it("opens the journey from its button", async () => {
     const h = await html(digest([mine]));
     expect(h).toMatch(/href="https:\/\/permtracker\.app\/dashboard"[^>]*>Open your journey</);

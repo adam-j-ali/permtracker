@@ -252,6 +252,11 @@ function JourneyWeek({
               <EmailKeepWhole>{move}</EmailKeepWhole>
             </Text>
           ))}
+          {(road.employer ?? []).map((line, i) => (
+            <Text key={`employer-${i}-${line}`} className="em-text-secondary" style={styles.roadEmployer}>
+              <EmailKeepWhole>{line}</EmailKeepWhole>
+            </Text>
+          ))}
           <Link href={`${baseUrl}${road.href}`} className="em-link" style={styles.roadLink}>
             See every step
           </Link>
@@ -675,6 +680,13 @@ const styles = {
   },
   roadMove: {
     color: "#18181b",
+    fontSize: "15px",
+    lineHeight: "22px",
+    margin: "0 0 6px 0",
+  },
+  // The employer's week under the road's own moves: the same size, in the secondary ink (#52525b, 7.7:1 on white).
+  roadEmployer: {
+    color: "#52525b",
     fontSize: "15px",
     lineHeight: "22px",
     margin: "0 0 6px 0",

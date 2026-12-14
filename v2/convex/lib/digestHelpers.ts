@@ -65,6 +65,9 @@ export interface DigestRoad {
   moves: string[];
   /** The road's own page, "/cases/<id>". */
   href: string;
+  /** What DOL did this week with the cases of the road's employer, one sentence each (digestRoads.ts
+   *  employerWeekLines); left out when the employer had no move. */
+  employer?: string[];
 }
 
 /**
