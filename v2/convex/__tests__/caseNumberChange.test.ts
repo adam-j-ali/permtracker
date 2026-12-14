@@ -18,11 +18,16 @@ async function seed() {
   });
   await finishScheduledFunctions(t);
   await t.run(async (ctx) => {
-    await ctx.db.patch(caseId, { liveStatus: "ANALYST REVIEW", liveStatusSeenAt: 1, liveStatusIsFinal: false });
+    await ctx.db.patch(caseId, { liveStatus: "ANALYST REVIEW", liveStatusSeenAt: 1, liveStatusChangedAt: 1, liveStatusIsFinal: false });
   });
   const live = async () => {
     const c = await t.run(async (ctx) => ctx.db.get(caseId));
-    return { liveStatus: c!.liveStatus, liveStatusSeenAt: c!.liveStatusSeenAt, liveStatusIsFinal: c!.liveStatusIsFinal };
+    return {
+      liveStatus: c!.liveStatus,
+      liveStatusSeenAt: c!.liveStatusSeenAt,
+      liveStatusChangedAt: c!.liveStatusChangedAt,
+      liveStatusIsFinal: c!.liveStatusIsFinal,
+    };
   };
   return { owner, caseId, live };
 }
@@ -31,7 +36,12 @@ describe("changing a saved case's DOL number", () => {
   it("drops the old number's live status", async () => {
     const { owner, caseId, live } = await seed();
     await owner.mutation(api.cases.update, { id: caseId, caseNumber: "G-100-25300-111111" });
-    expect(await live()).toEqual({ liveStatus: undefined, liveStatusSeenAt: undefined, liveStatusIsFinal: undefined });
+    expect(await live()).toEqual({
+      liveStatus: undefined,
+      liveStatusSeenAt: undefined,
+      liveStatusChangedAt: undefined,
+      liveStatusIsFinal: undefined,
+    });
   });
 
   it("drops it when the number is cleared", async () => {

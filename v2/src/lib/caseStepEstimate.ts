@@ -35,6 +35,7 @@ import { estimatePwdDay, type PwdDayEstimate } from "@/lib/perm";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { programOf } from "@/lib/flagCaseNumber";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import { easternDay } from "@convex/lib/time";
 
 export interface CaseStepInput {
   corpus: AppCaseCorpus | null;
@@ -91,6 +92,8 @@ export interface CaseStepCase {
   eta9089DenialDate?: string | null;
   liveStatus?: string | null;
   liveStatusIsFinal?: boolean | null;
+  /** ms: when the sweep saw the case move into its live status (never a first look); the RFI clock's start at RFI. */
+  liveStatusChangedAt?: number | null;
   i140FilingDate?: string | null;
   i140ReceiptNumber?: string | null;
   i140ApprovalDate?: string | null;
@@ -103,8 +106,21 @@ export interface CaseStepCase {
 const PAST_DOL = ["i140FilingDate", "i140ReceiptNumber", "i140ApprovalDate", "i485FilingDate", "i485ReceiptNumber", "nvcReceivedDate"] as const;
 
 /**
+ * The day a case at RFI ISSUED entered it, Eastern: the day the sweep saw it move there (`liveStatusChangedAt`), the
+ * same sighting the public case page reads from perm_case_events (rfiEnteredOn). Null for any other status, or for a
+ * case first watched while already at its RFI (the start isn't known, as on the public page), so the stage reading
+ * stands in rather than a clock started on the wrong day.
+ */
+export function rfiDayOf(c: Pick<CaseStepCase, "liveStatus" | "liveStatusChangedAt">): string | null {
+  const status = c.liveStatus?.trim().toUpperCase().replace(/\s+/g, " ");
+  if (status !== "RFI ISSUED" || typeof c.liveStatusChangedAt !== "number" || !(c.liveStatusChangedAt > 0)) return null;
+  return easternDay(c.liveStatusChangedAt);
+}
+
+/**
  * A saved case as the estimate takes it: the case page's DOL card and the green card home read one case the same way,
- * so they can't name different days. The client has no per-case server read of the RFI day; the stage reading covers it.
+ * so they can't name different days. A case at RFI is dated from its own RFI day (rfiDayOf), as its public page and
+ * the API date it, by the RFI clock.
  */
 export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, today: string): CaseStepInput {
   return {
@@ -120,7 +136,7 @@ export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, t
     eta9089DenialDate: c.eta9089DenialDate,
     liveStatus: c.liveStatus,
     liveStatusIsFinal: c.liveStatusIsFinal,
-    rfiEnteredOn: null,
+    rfiEnteredOn: rfiDayOf(c),
     pastDol: PAST_DOL.some((f) => typeof c[f] === "string" && (c[f] as string).trim() !== ""),
     today,
   };

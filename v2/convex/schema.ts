@@ -400,6 +400,9 @@ export default defineSchema({
     // mismatch between the two is itself a useful signal.
     liveStatus: v.optional(v.string()),
     liveStatusSeenAt: v.optional(v.number()), // ms; when the sweep first saw this status
+    // ms; when the sweep saw the case MOVE into this status (a real change, never the first look at a case already in
+    // it). For a case at RFI ISSUED it's the RFI clock's start, as perm_case_events gives the public page.
+    liveStatusChangedAt: v.optional(v.number()),
     liveStatusIsFinal: v.optional(v.boolean()),
     // The per-case watch toggle. Absent means on: a case with a DOL number
     // watches itself unless this is false or the account's global switch

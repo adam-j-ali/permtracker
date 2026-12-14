@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseStepEstimate, caseStepInputOf } from "@/lib/caseStepEstimate";
+import { caseStepEstimate, caseStepInputOf, rfiDayOf } from "@/lib/caseStepEstimate";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 
 const TODAY = "2026-10-30";
@@ -139,5 +139,51 @@ describe("a case already past DOL", () => {
   it("still estimates a PERM case with nothing after it", () => {
     const input = caseStepInputOf({ caseStatus: "eta9089", eta9089FilingDate: "2026-01-15" }, CORPUS, TODAY);
     expect(caseStepEstimate(input).step).toBe("perm");
+  });
+});
+
+/**
+ * A saved case at RFI is dated by the RFI clock from its own RFI day, as its public page, the API and the scorecard date
+ * it (Dec 14 2026: the app passed no RFI day and showed the stage reading, a second answer for the same case).
+ */
+describe("a saved case at RFI", () => {
+  const clock = {
+    leaveDays: { p25: 31, p50: 31, p75: 31 },
+    afterLeaveDays: { p25: 2, p50: 4, p75: 7, p90: null },
+    slowEndDays: 14,
+    slowEndFrom: "an immigration attorney's estimate" as const,
+    watched: 1021,
+    watchedFrom: "2026-08-27",
+    test: null,
+  };
+  const corpus: AppCaseCorpus = { ...CORPUS, rfiClock: clock };
+  const atRfi = {
+    caseStatus: "eta9089",
+    eta9089FilingDate: "2025-12-10",
+    caseNumber: "G-100-25344-123456",
+    liveStatus: "RFI ISSUED",
+    liveStatusIsFinal: false,
+  };
+  // Oct 20 2026, 9:30 AM Eastern: the sweep saw the move into RFI that morning.
+  const SEEN = Date.parse("2026-10-20T13:30:00Z");
+
+  it("dates it from the day the sweep saw it move into RFI, by the RFI clock", () => {
+    const r = caseStepEstimate(caseStepInputOf({ ...atRfi, liveStatusChangedAt: SEEN }, corpus, TODAY));
+    if (r.step !== "perm" || r.perm.estimate?.kind !== "date") throw new Error("expected a dated PERM estimate");
+    expect(r.perm.estimate.modelId).toBe("rfi-clock");
+    expect(r.perm.estimate.basis).toContain("October 20, 2026");
+  });
+
+  it("names the Eastern day of the move, and nothing for a case first watched while already at RFI", () => {
+    expect(rfiDayOf({ liveStatus: "RFI ISSUED", liveStatusChangedAt: SEEN })).toBe("2026-10-20");
+    // 11:30 PM Eastern on Oct 20 is Oct 21 in UTC: still Oct 20.
+    expect(rfiDayOf({ liveStatus: "RFI ISSUED", liveStatusChangedAt: Date.parse("2026-10-21T03:30:00Z") })).toBe("2026-10-20");
+    expect(rfiDayOf({ liveStatus: "RFI ISSUED", liveStatusChangedAt: null })).toBeNull();
+    expect(rfiDayOf({ liveStatus: "ANALYST REVIEW", liveStatusChangedAt: SEEN })).toBeNull();
+  });
+
+  it("keeps the stage reading when the RFI's start isn't known, as the public page does", () => {
+    const r = caseStepEstimate(caseStepInputOf(atRfi, corpus, TODAY));
+    expect(r.step === "perm" && r.perm.estimate?.kind === "date" ? r.perm.estimate.modelId : null).not.toBe("rfi-clock");
   });
 });

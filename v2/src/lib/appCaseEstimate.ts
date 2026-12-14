@@ -7,11 +7,11 @@
  * public case page does inline, factored so the app and the public page cannot
  * drift: `caseEstimateInputs` + the pure stage transforms + `buildCaseEstimate`.
  *
- * The one deliberate simplification: the RFI-day refinement needs a per-case
- * server read (`rfiEnteredOn`), which the client does not have, so a caller
- * that cannot supply it passes nothing and the estimate falls back to the
- * stage-based reading for an RFI case, exactly as it did before that read
- * existed.
+ * The RFI day (`rfiEnteredOn`) comes from the case's own record of the move
+ * (`rfiDayOf` in caseStepEstimate.ts, from `liveStatusChangedAt`): the same
+ * sighting the public page reads, so an RFI case is dated by the RFI clock on
+ * both. A case first watched while already at its RFI has no known start, and
+ * falls back to the stage-based reading, as the public page does.
  *
  * @module
  */

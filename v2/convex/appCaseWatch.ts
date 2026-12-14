@@ -390,9 +390,11 @@ export const seedLiveStatus = internalMutation({
     // The baseline is invisible to the user, so it does NOT bump `updatedAt`:
     // that field drives "recent activity" and last-updated sorts, and the first
     // sweep would otherwise float every watched case to the top for no event.
+    // A first look isn't a move: no change time, and none kept from a status the case no longer holds.
     await ctx.db.patch(args.caseId, {
       liveStatus: args.status,
       liveStatusSeenAt: Date.now(),
+      liveStatusChangedAt: undefined,
       liveStatusIsFinal: args.isFinal,
     });
     return true;
@@ -442,6 +444,8 @@ export const recordLiveChange = internalMutation({
     await ctx.db.patch(args.caseId, {
       liveStatus: args.status,
       liveStatusSeenAt: now,
+      // A real move: for a case now at RFI ISSUED, the day its RFI clock starts (caseStepInputOf).
+      liveStatusChangedAt: now,
       liveStatusIsFinal: args.isFinal,
       updatedAt: now,
     });

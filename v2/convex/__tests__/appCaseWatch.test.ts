@@ -191,7 +191,22 @@ describe("the sweep records DOL's status without touching the firm's stage", () 
     const doc = await getCase(t, c);
     expect(doc?.liveStatus).toBe("ANALYST REVIEW");
     expect(doc?.liveStatusSeenAt).toBeGreaterThan(0);
+    // A first look isn't a move: no change time, so an RFI seen this way has no known start (caseStepEstimate rfiDayOf).
+    expect(doc?.liveStatusChangedAt).toBeUndefined();
     expect(await notifications(t)).toHaveLength(0);
+  });
+
+  it("a move into RFI keeps the time it was seen, the RFI clock's start", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    const c = await makeCase(t, u, { caseNumber: "G-100-26100-111111", liveStatus: "ANALYST REVIEW" });
+    MIRROR.set("G-100-26100-111111", { status: "RFI ISSUED", isFinal: false });
+
+    await sweep(t);
+    const doc = await getCase(t, c);
+    expect(doc?.liveStatus).toBe("RFI ISSUED");
+    expect(doc?.liveStatusChangedAt).toBeGreaterThan(0);
+    expect(doc?.liveStatusChangedAt).toBe(doc?.liveStatusSeenAt);
   });
 
   it("a real change is written to liveStatus, never to caseStatus or progressStatus", async () => {

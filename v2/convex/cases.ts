@@ -1199,6 +1199,7 @@ export const update = mutation({
     if ("caseNumber" in updates && dolNumberKey(updates.caseNumber) !== dolNumberKey(caseDoc!.caseNumber)) {
       updates.liveStatus = undefined;
       updates.liveStatusSeenAt = undefined;
+      updates.liveStatusChangedAt = undefined;
       updates.liveStatusIsFinal = undefined;
     }
 
