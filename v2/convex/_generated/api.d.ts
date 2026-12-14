@@ -302,6 +302,7 @@ import type * as lib_reminderDigest from "../lib/reminderDigest.js";
 import type * as lib_reminderRecipientStore from "../lib/reminderRecipientStore.js";
 import type * as lib_reminderRecipients from "../lib/reminderRecipients.js";
 import type * as lib_replyName from "../lib/replyName.js";
+import type * as lib_replyQuote from "../lib/replyQuote.js";
 import type * as lib_resendEvents from "../lib/resendEvents.js";
 import type * as lib_resetOutcomes from "../lib/resetOutcomes.js";
 import type * as lib_reviewNoteKey from "../lib/reviewNoteKey.js";
@@ -707,6 +708,7 @@ declare const fullApi: ApiFromModules<{
   "lib/reminderRecipientStore": typeof lib_reminderRecipientStore;
   "lib/reminderRecipients": typeof lib_reminderRecipients;
   "lib/replyName": typeof lib_replyName;
+  "lib/replyQuote": typeof lib_replyQuote;
   "lib/resendEvents": typeof lib_resendEvents;
   "lib/resetOutcomes": typeof lib_resetOutcomes;
   "lib/reviewNoteKey": typeof lib_reviewNoteKey;
