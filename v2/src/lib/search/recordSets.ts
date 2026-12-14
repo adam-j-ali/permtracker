@@ -21,6 +21,7 @@ import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
+import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 
 const YES_NO: Record<string, string> = { "1": "Yes", "0": "No" };
 const STATE_RE = /^[A-Z]{2}$/;
@@ -1500,6 +1501,182 @@ const WILLFUL_LCAS: RecordSet = {
     "From DOL's H-1B LCA disclosure files, FY2015 to FY2019: the LCAs on which an employer said DOL had found it a willful violator, which binds it to extra promises. From FY2020 on an employer's page and the H-1B employer rankings count them.",
 };
 
+const WAGES = "Wages";
+
+/** A six-digit job code ("15-1252"), O*NET's two more digits ("15-1252.00") read as the code. */
+const SOC_EXACT = /^(\d{2}-\d{4})(?:\.\d{2})?$/;
+
+/**
+ * A level of DOL's as a yearly amount, by isAnnual and toYearly's rule (src/lib/db/reference.ts): as published when DOL
+ * labels the row "Annual Wage" or an unlabelled row's figures can only be yearly (any at or over YEARLY_FLOOR, 5,000),
+ * else the hourly figure times 2,080.
+ */
+const yearlyLevel = (col: string) =>
+  `ROUND(CASE WHEN label = 'Annual Wage' OR (COALESCE(label, '') = '' AND MAX(COALESCE(l1, 0), COALESCE(l2, 0), COALESCE(l3, 0), COALESCE(l4, 0)) >= 5000) ` +
+  `THEN ${col} ELSE ${col} * ${HOURS_PER_YEAR} END)`;
+
+/** The wage years DOL's files hold, each July to June ("2026-27"); a newer one reads by its number. */
+const WAGE_YEARS: Record<string, string> = Object.fromEntries(
+  Array.from({ length: 11 }, (_, i) => 2026 - i).map((y) => [String(y), `${y}-${String((y + 1) % 100).padStart(2, "0")}`]),
+);
+
+/**
+ * DOL's prevailing wage levels by job, area and wage year (scripts/ingest_oflc_wages.py writes `oflc_wage_levels`, 8.0
+ * million rows). Read one job and one wage year at a time through the job's own index, opening on software developers
+ * in the newest year; an area's words read the job's every year there. Dec 14 2026 on the live database: a job's every
+ * area, year and collection (about 13,000 rows, each fetched from wherever it sits) took 2.27 s cold.
+ */
+const WAGE_LEVELS: RecordSet = {
+  key: "wage-levels",
+  label: "Prevailing wage levels",
+  one: "area and year",
+  many: "areas and years",
+  shelf: WAGES,
+  table: "oflc_wage_levels",
+  fields: [
+    {
+      key: "soc7",
+      label: "Job code",
+      kind: "text",
+      sql: "soc7",
+      exact: SOC_EXACT,
+      note: "A six-digit job code, like 15-1252 for software developers. The levels are read one job at a time.",
+    },
+    // Each "+" below keeps SQLite on the job's own index: offered the year's key (wage_year, collection, ...) or the
+    // job titles' (wage_year, onet_code), it read a whole year's rows (EXPLAIN on the live database, Dec 14 2026).
+    {
+      key: "title",
+      label: "Job",
+      kind: "text",
+      sql: "(SELECT b.title FROM oflc_occupation_basis AS b WHERE b.soc7 = oflc_wage_levels.soc7 AND +b.wage_year = oflc_wage_levels.wage_year ORDER BY b.onet_code LIMIT 1)",
+    },
+    {
+      key: "area",
+      label: "Area",
+      kind: "text",
+      sql: "(SELECT g.area_name FROM oflc_wage_geography AS g WHERE g.wage_year = oflc_wage_levels.wage_year AND g.area = oflc_wage_levels.area LIMIT 1)",
+      words: true,
+      group: true,
+    },
+    { key: "wage_year", label: "Wage year", kind: "choice", sql: "+wage_year", numeric: true, choices: WAGE_YEARS, pattern: /^\d{4}$/, note: "Each runs July to June." },
+    {
+      key: "collection",
+      label: "Employers",
+      kind: "choice",
+      sql: "+collection",
+      choices: { alc: "All industries", edc: "Colleges, universities and research (ACWIA)" },
+    },
+    { key: "l1", label: "Level I, yearly", kind: "number", sql: yearlyLevel("l1"), unit: "dollars", bands: WAGE_BANDS },
+    { key: "l2", label: "Level II, yearly", kind: "number", sql: yearlyLevel("l2"), unit: "dollars", bands: WAGE_BANDS },
+    { key: "l3", label: "Level III, yearly", kind: "number", sql: yearlyLevel("l3"), unit: "dollars", bands: WAGE_BANDS },
+    { key: "l4", label: "Level IV, yearly", kind: "number", sql: yearlyLevel("l4"), unit: "dollars", bands: WAGE_BANDS },
+    { key: "note", label: "DOL's note", kind: "text", sql: "label", group: true },
+  ],
+  title: "area",
+  rowLink: { path: "/tools/wage-levels" },
+  tie: ["wage_year", "collection", "area"],
+  sort: { key: "l2", dir: "desc" },
+  lead: ["wage_year", "l1", "l2", "l4"],
+  start: { filters: { collection: ["alc"] } },
+  pin: { field: "soc7", open: "15-1252", words: { one: "job", many: "jobs" } },
+  bound: { field: "wage_year", max: 1, unless: ["area"], words: { one: "wage year", many: "wage years" } },
+  source:
+    "From DOL's yearly prevailing wage files (July 2016 on): the four wage levels for each job and area, for all employers and for colleges, universities and research organizations, each as a yearly amount (DOL publishes most hourly; times 2,080). \"High Wage\" means the survey put the wage at or above its top figure, which DOL issues as the wage.",
+};
+
+/** BLS's Occupational Employment and Wage Statistics, the newest May release (scripts/ingest_bls.py writes `bls_oews`). */
+const OEWS: RecordSet = {
+  key: "oews-wages",
+  label: "What jobs pay (BLS)",
+  one: "job and area",
+  many: "jobs and areas",
+  shelf: WAGES,
+  table: "bls_oews",
+  fields: [
+    { key: "title", label: "Job", kind: "text", sql: "title", words: true, group: true },
+    { key: "soc7", label: "Job code", kind: "text", sql: "soc7", words: true },
+    { key: "area", label: "Area", kind: "text", sql: "area_title", words: true, group: true },
+    {
+      key: "area_type",
+      label: "Kind of area",
+      kind: "choice",
+      sql: "area_type",
+      numeric: true,
+      choices: { "1": "The whole country", "2": "A state", "4": "A metro area", "6": "A nonmetro area" },
+    },
+    {
+      key: "o_group",
+      label: "Level of detail",
+      kind: "choice",
+      sql: "o_group",
+      choices: { detailed: "A job", broad: "A broad group of jobs" },
+    },
+    count("tot_emp", "Workers", { sum: false, bands: [0, 1000, 10_000, 100_000, 1_000_000] }),
+    { key: "a_median", label: "Median yearly pay", kind: "number", sql: "a_median", unit: "dollars", bands: WAGE_BANDS },
+    { key: "a_mean", label: "Average yearly pay", kind: "number", sql: "a_mean", unit: "dollars" },
+    { key: "a_p10", label: "Tenth percentile", kind: "number", sql: "a_p10", unit: "dollars" },
+    { key: "a_p25", label: "25th percentile", kind: "number", sql: "a_p25", unit: "dollars" },
+    { key: "a_p75", label: "75th percentile", kind: "number", sql: "a_p75", unit: "dollars" },
+    { key: "a_p90", label: "90th percentile", kind: "number", sql: "a_p90", unit: "dollars" },
+    { key: "h_median", label: "Median hourly pay", kind: "number", sql: "h_median", unit: "money" },
+    { key: "top_coded", label: "At or above BLS's top figure", kind: "text", sql: "top_coded", group: true },
+    { key: "series", label: "Release", kind: "text", sql: "series", group: true },
+  ],
+  title: "title",
+  rowLink: { path: "/lca-wage-sources" },
+  tie: ["area", "soc7"],
+  sort: { key: "tot_emp", dir: "desc" },
+  lead: ["area", "a_median", "tot_emp"],
+  bound: { field: "area_type", max: 1, unless: ["title", "soc7"], open: "1", words: { one: "kind of area", many: "kinds of area" } },
+  source:
+    "From the Bureau of Labor Statistics' Occupational Employment and Wage Statistics, its newest May release: for each job and area, the workers employed and what they're paid, yearly and at the hourly median. A figure BLS didn't publish is blank, and so is a percentile at or above the top figure BLS states for the release, named under its own column. A sum over areas counts the country, its states and its metros alike.",
+};
+
+/** PERM wages by job, state and fiscal year, worked out from DOL's PERM files (scripts/db_migrate_public.py writes `perm_wage_stats`). */
+const PERM_WAGE_STATS: RecordSet = {
+  key: "perm-wage-stats",
+  label: "PERM wages by job and state",
+  one: "wage figure",
+  many: "wage figures",
+  shelf: WAGES,
+  table: "perm_wage_stats",
+  fields: [
+    {
+      key: "kind",
+      label: "Counted for",
+      kind: "choice",
+      sql: "kind",
+      choices: { occupation: "A job, the whole country", occupationState: "A job in a state", state: "A state, every job" },
+    },
+    { key: "title", label: "Job", kind: "text", sql: "soc_title", words: true, group: true },
+    { key: "soc_code", label: "Job code", kind: "text", sql: "soc_code", words: true },
+    { key: "state", label: "State", kind: "choice", sql: "NULLIF(state, '')", choices: STATES, pattern: STATE_RE },
+    {
+      key: "fy",
+      label: "Fiscal year",
+      kind: "choice",
+      sql: "fiscal_year",
+      choices: { all: "Every year held", "2026": "FY2026", "2025": "FY2025", "2024": "FY2024" },
+      pattern: /^\d{4}$/,
+    },
+    count("cases", "Cases with a wage", { sql: "count", sum: false, bands: [1, 10, 100, 1000, 10_000] }),
+    { key: "p10", label: "Tenth percentile", kind: "number", sql: "p10", unit: "dollars" },
+    { key: "p25", label: "25th percentile", kind: "number", sql: "p25", unit: "dollars" },
+    { key: "p50", label: "Median", kind: "number", sql: "p50", unit: "dollars", bands: WAGE_BANDS },
+    { key: "p75", label: "75th percentile", kind: "number", sql: "p75", unit: "dollars" },
+    { key: "p90", label: "90th percentile", kind: "number", sql: "p90", unit: "dollars" },
+    { key: "mean", label: "Average", kind: "number", sql: "mean", unit: "dollars" },
+  ],
+  title: "title",
+  rowLink: { path: "/perm-wages" },
+  tie: ["kind", "key", "fiscal_year"],
+  sort: { key: "cases", dir: "desc" },
+  lead: ["state", "fy", "p50", "cases"],
+  start: { filters: { kind: ["occupation"], fy: ["all"] } },
+  source:
+    "Worked out from DOL's PERM disclosure files, as the PERM wages pages show them: the yearly wage offered, by job, by job and state, and by state, each fiscal year and over every year held. A job or state with few cases shows wide percentiles.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -1534,4 +1711,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   TAA_PETITIONS,
   SAM_EXCLUSIONS,
   WILLFUL_LCAS,
+  WAGE_LEVELS,
+  OEWS,
+  PERM_WAGE_STATS,
 ];

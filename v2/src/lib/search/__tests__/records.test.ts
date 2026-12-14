@@ -522,6 +522,52 @@ describe("employer compliance records", () => {
   });
 });
 
+describe("wages", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("reads DOL's levels one job and one wage year at a time, each level yearly by the wage tools' own rule", async () => {
+    const opened = await page(ask("wage-levels", { filters: { collection: ["alc"] } }), null, 2026);
+    expect(vals(opened, "area", "title", "l1", "l2", "l4")).toEqual([
+      // Hourly figures times 2,080.
+      ["San Francisco-Oakland-Berkeley, CA", "Software Developers", 104_000, 124_800, 166_400],
+      ["Boston-Cambridge-Newton, MA-NH", "Software Developers", 83_200, 104_000, 145_600],
+    ]);
+    expect(opened.refused.join(" ")).toMatch(/read one job at a time, so this shows 15-1252: pick another under Job code/);
+    // Its own index: the job's code alone, the year and the collection kept off the year's key.
+    const plan = planRecords(ask("wage-levels", { filters: { collection: ["alc"] } }), null, 1, 25, 2026);
+    expect(plan.sql).toMatch(/WHERE soc7 = \? AND \+collection = \? AND \+wage_year = \?/);
+    // A code with O*NET's digits reads as the code, matched whole; a part of one is no code.
+    const soc = fieldOf(recordSet("wage-levels")!, "soc7")!;
+    expect([readRecordValue(soc, "25-1011.00"), readRecordValue(soc, "25-10")]).toEqual(["25-1011", null]);
+    // DOL's "Annual Wage" rows and an unlabelled yearly one stay as published; an area's words read every year.
+    const teachers = await page(ask("wage-levels", { filters: { soc7: ["25-1011"], area: ["boston"] } }), null, 2026);
+    expect(vals(teachers, "wage_year", "l1")).toEqual([
+      [2026, 90_000],
+      [2022, 80_000],
+    ]);
+    expect(teachers.refused).toEqual([]);
+  });
+
+  it("finds BLS's pay one kind of area at a time unless a job is named, and PERM's wages by job and state", async () => {
+    const nation = await page(ask("oews-wages"), null, "1");
+    expect(vals(nation, "title", "a_median")).toEqual([
+      ["Registered Nurses", 94_000],
+      ["Software Developers", 133_000],
+    ]);
+    const software = await page(ask("oews-wages", { filters: { title: ["software"] } }), null, "1");
+    expect(vals(software, "area", "a_p90", "top_coded")).toEqual([
+      ["U.S.", 208_000, null],
+      ["California", null, "a_p90"],
+    ]);
+    expect(valueWords(fieldOf(recordSet("oews-wages")!, "h_median")!, 63.94)).toBe("$63.94");
+    const states = await page(ask("perm-wage-stats", { filters: { kind: ["occupationState"] }, sort: { key: "p50", dir: "desc" } }));
+    expect(vals(states, "state", "p50")).toEqual([
+      ["CA", 167_149],
+      ["IA", 99_549],
+    ]);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {
@@ -580,6 +626,7 @@ describe("every list", () => {
     expect(cols).toContain(set.sort.key);
     for (const k of set.lead) expect(fieldOf(set, k), `${key} lead ${k}`).not.toBeNull();
     if (set.bound) expect(fieldOf(set, set.bound.field)).not.toBeNull();
+    if (set.pin) expect(fieldOf(set, set.pin.field)).not.toBeNull();
     // A page filter reads an entity's page, so its set links to that kind's pages; a list of entities has a family,
     // so a withheld one's rows are left out of every read.
     if (set.fields.some((f) => f.kind === "page")) expect(set.link, key).toBeDefined();

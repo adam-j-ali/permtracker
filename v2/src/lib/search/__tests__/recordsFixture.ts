@@ -123,6 +123,53 @@ export function makeRecords(db: DatabaseSync): void {
   makeUscisFigures(db);
   makeConsular(db);
   makeCompliance(db);
+  makeWages(db);
+}
+
+/** Wage tables in the shape their loaders write them (scripts/ingest_oflc_wages.py, ingest_bls.py, db_migrate_public.py). */
+function makeWages(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE oflc_wage_levels (wage_year INTEGER NOT NULL, collection TEXT NOT NULL, area TEXT NOT NULL, soc7 TEXT NOT NULL,
+      geo_lvl INTEGER, l1 REAL, l2 REAL, l3 REAL, l4 REAL, avg REAL, label TEXT, PRIMARY KEY (wage_year, collection, area, soc7));
+    CREATE INDEX oflc_wage_levels_soc ON oflc_wage_levels (soc7, area, collection, wage_year);
+    CREATE TABLE oflc_wage_geography (wage_year INTEGER NOT NULL, state_ab TEXT NOT NULL, county TEXT NOT NULL, area TEXT NOT NULL,
+      area_name TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (wage_year, state_ab, county));
+    CREATE TABLE oflc_occupation_basis (wage_year INTEGER NOT NULL, onet_code TEXT NOT NULL, soc7 TEXT NOT NULL, title TEXT NOT NULL,
+      job_zone TEXT, education TEXT, appendix_a INTEGER, PRIMARY KEY (wage_year, onet_code));
+    INSERT INTO oflc_wage_levels VALUES
+      (2026, 'alc', '41860', '15-1252', 1, 50, 60, 70, 80, 65, NULL),
+      (2026, 'alc', '14460', '15-1252', 1, 40, 50, 60, 70, 55, NULL),
+      (2026, 'edc', '14460', '15-1252', 1, 30, 40, 50, 60, 45, NULL),
+      (2025, 'alc', '14460', '15-1252', 1, 38, 48, 58, 68, 53, NULL),
+      (2026, 'alc', '14460', '25-1011', 1, 90000, 110000, 130000, 150000, 120000, 'Annual Wage'),
+      (2022, 'alc', '14460', '25-1011', 1, 80000, 100000, 120000, 140000, 110000, NULL);
+    INSERT INTO oflc_wage_geography VALUES
+      (2026, 'CA', 'San Francisco', '41860', 'San Francisco-Oakland-Berkeley, CA', 'California'),
+      (2026, 'CA', 'Alameda', '41860', 'San Francisco-Oakland-Berkeley, CA', 'California'),
+      (2026, 'MA', 'Suffolk', '14460', 'Boston-Cambridge-Newton, MA-NH', 'Massachusetts'),
+      (2025, 'MA', 'Suffolk', '14460', 'Boston-Cambridge-Newton, MA-NH', 'Massachusetts'),
+      (2022, 'MA', 'Suffolk', '14460', 'Boston-Cambridge-Newton, MA-NH', 'Massachusetts');
+    INSERT INTO oflc_occupation_basis VALUES
+      (2026, '15-1252.00', '15-1252', 'Software Developers', '4', 'Bachelor', 0),
+      (2026, '25-1011.00', '25-1011', 'Business Teachers, Postsecondary', '5', 'Doctoral', 0);
+
+    CREATE TABLE bls_oews (area TEXT NOT NULL, soc7 TEXT NOT NULL, area_type INTEGER NOT NULL, area_title TEXT NOT NULL, title TEXT NOT NULL,
+      o_group TEXT NOT NULL, tot_emp INTEGER, a_mean INTEGER, a_p10 INTEGER, a_p25 INTEGER, a_median INTEGER, a_p75 INTEGER, a_p90 INTEGER,
+      h_median REAL, top_coded TEXT, annual_only INTEGER NOT NULL, series TEXT NOT NULL, PRIMARY KEY (area, soc7));
+    INSERT INTO bls_oews VALUES
+      ('99', '15-1252', 1, 'U.S.', 'Software Developers', 'detailed', 1700000, 144000, 80000, 105000, 133000, 168000, 208000, 63.94, NULL, 0, 'May 2025'),
+      ('99', '29-1141', 1, 'U.S.', 'Registered Nurses', 'detailed', 3300000, 98000, 66000, 79000, 94000, 113000, 136000, 45.2, NULL, 0, 'May 2025'),
+      ('06', '15-1252', 2, 'California', 'Software Developers', 'detailed', 300000, 180000, 100000, 130000, 170000, 210000, NULL, 81.73, 'a_p90', 0, 'May 2025');
+
+    CREATE TABLE perm_wage_stats (kind TEXT NOT NULL, key TEXT NOT NULL, soc_code TEXT, soc_title TEXT, state TEXT, fiscal_year TEXT,
+      count INTEGER, p5 REAL, p10 REAL, p25 REAL, p50 REAL, p75 REAL, p90 REAL, p95 REAL, mean REAL, histogram TEXT,
+      PRIMARY KEY (kind, key, fiscal_year));
+    INSERT INTO perm_wage_stats VALUES
+      ('occupation', '15-1252.00', '15-1252.00', 'Software Developers', '', 'all', 86010, NULL, 99382, 118165, 139500, 160417, 184662, NULL, 141918, NULL),
+      ('occupation', '15-1252.00', '15-1252.00', 'Software Developers', '', '2026', 9000, NULL, 101000, 120000, 142000, 163000, 188000, NULL, 144000, NULL),
+      ('occupationState', '15-1252.00|CA', '15-1252.00', 'Software Developers', 'CA', 'all', 20000, NULL, 120000, 140000, 167149, 190000, 220000, NULL, 168000, NULL),
+      ('occupationState', '15-1252.00|IA', '15-1252.00', 'Software Developers', 'IA', 'all', 300, NULL, 80000, 90000, 99549, 110000, 125000, NULL, 101000, NULL);
+  `);
 }
 
 /**

@@ -147,6 +147,11 @@ export interface RecordSet {
    * a picked range reads, its newest kept (a whole history read with a word in it walks every row).
    */
   bound?: { field: string; max: number; unless: readonly string[]; open?: string; words?: { one: string; many: string }; span?: number };
+  /**
+   * A field read at exactly one value, opening on `open` when none is picked (a job's code): with a bound on another
+   * field, a huge table's view stays the few rows both its indexes reach. `words` name its values in a sentence.
+   */
+  pin?: { field: string; open: string; words: { one: string; many: string } };
   /** How one page's rows open from its name under the search box (year by year, say). */
   pageView?: { group?: string[]; sort?: RecordSort };
   /**
@@ -664,6 +669,14 @@ export function planRecords(
         `${set.label} are read ${one ? `one ${boundWords.one}` : `${bound.max} ${boundWords.many}`} at a time: the first ${one ? "one picked is" : `${bound.max} picked are`} shown`,
       );
       values = values.slice(0, bound.max);
+    }
+    const pin = set.pin?.field === f.key ? set.pin : null;
+    if (pin && values.length > 1) {
+      refused.push(`${set.label} are read one ${pin.words.one} at a time: the first one picked is shown`);
+      values = values.slice(0, 1);
+    } else if (pin && !values.length) {
+      values = [pin.open];
+      refused.push(`${set.label} are read one ${pin.words.one} at a time, so this shows ${valueWords(f, pin.open)}: pick another under ${f.label}`);
     }
     if (bound?.span && bound.field === f.key && f.kind === "date" && values.length) {
       const within = withinSpan(values[0]!, newest, bound.span);

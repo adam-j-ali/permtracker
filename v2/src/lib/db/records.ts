@@ -73,8 +73,10 @@ async function newestOf(set: RecordSet): Promise<number | string | null> {
   if (!set.bound) return null;
   if (set.bound.open !== undefined) return set.bound.open;
   const f = fieldOf(set, set.bound.field)!;
-  // One MAX alone, which SQLite answers from the index its table leads with; MIN and MAX together walk the table.
-  const got = await readerOf(set)(`SELECT MAX(${f.sql}) AS v FROM ${sourceOf(set)}`, []);
+  // One MAX alone, which SQLite answers from the index its table leads with; MIN and MAX together walk the table. A
+  // "+" that keeps the field's filter off that index (for another's) would keep the MAX off it too, so it's dropped.
+  const col = f.sql.startsWith("+") ? f.sql.slice(1) : f.sql;
+  const got = await readerOf(set)(`SELECT MAX(${col}) AS v FROM ${sourceOf(set)}`, []);
   const raw = got[0]?.v;
   if (raw === null || raw === undefined || raw === "") return null;
   if (f.kind === "date" || (f.kind === "choice" && !f.numeric)) return String(raw);
