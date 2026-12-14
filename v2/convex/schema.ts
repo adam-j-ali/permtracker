@@ -1071,6 +1071,11 @@ export default defineSchema({
     endedBy: v.optional(v.union(v.literal("client"), v.literal("expired"))),
     /** The DOL case number whose alert the client turned on through this link, so ending the link stops it. */
     alertNumber: v.optional(v.string()),
+    /**
+     * The person's own case, shared by them with someone they chose (their attorney, a family member), rather than a
+     * case kept for a client: opens only while OWN_CASE_SHARING_OPEN is on (convex/lib/clientCaseLinks.ts).
+     */
+    ownShare: v.optional(v.literal(true)),
   })
     .index("by_caseId", ["caseId"])
     .index("by_ownerId", ["ownerId"])

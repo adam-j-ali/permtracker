@@ -8,7 +8,9 @@
  * until all pass, except the charge in step 6 (v2/CLAUDE.md, "Charge a budget before the side effect it guards"):
  *
  * 1. the switch, and the address's shape (length first, then the pattern: normaliseRecipientEmail);
- * 2. the case is the caller's, live, and not the sample case;
+ * 2. the case is the caller's, live, and not the sample case; and when it's the person's own (an account on the waiting
+ *    side, or a case marked as their road or their household's: isOwnCaseMarked), OWN_CASE_SHARING_OPEN is on and the
+ *    case is one they may share (ownShareRefusal);
  * 3. the address isn't the account's own, and the account's own address is confirmed;
  * 4. the case holds fewer than LIVE_LINKS_PER_CASE links invited or accepted, none of them to this address;
  * 5. (the action) the key is made and only its hash is passed on;
@@ -22,6 +24,11 @@
  * Then the action sends the one email itself, through sendOrQueue with `noQueue`, so the key never waits in the retry
  * queue: a send that fails marks the row, and the owner's card offers to send it again. Sending again (`resend`) makes a
  * new key, so the first link stops working, and is allowed once (SENDS_PER_INVITATION), under the same cap and pool.
+ *
+ * A PERSON'S OWN CASE. The same invitation, from the person whose case it is to someone they choose (their attorney, a
+ * family member), behind its own switch (OWN_CASE_SHARING_OPEN, lib/clientCaseLinks.ts) until the Privacy Policy
+ * describes it. Its row is marked `ownShare`; every check above and below holds for it unchanged, its email says the
+ * case is the sender's own, and while the switch is off its link opens nothing and a second send is refused.
  *
  * ACCEPTING. The email's link opens /cases/shared/accept with the key after the `#`, which no browser sends to a
  * server. The page is signed-in (sign-up first, for someone without an account; the sign-in pages carry the key back).
@@ -65,6 +72,7 @@ import { admitConfirmation, confirmationWouldWait } from "./confirmationQueue";
 import { disableForEmail } from "./emailPrefs";
 import { inviterFor } from "./reminderRecipients";
 import { CLIENT_INVITES_PER_ACCOUNT, noteRefusal } from "./lib/alertBudgets";
+import { sideOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
@@ -74,6 +82,7 @@ import {
   ENDED_KEEP_MS,
   INVITE_MS,
   LIVE_LINKS_PER_CASE,
+  OWN_SHARING_CLOSED,
   SENDS_PER_INVITATION,
   SHARED_CASES_MAX,
   clientAcceptUrl,
@@ -83,7 +92,11 @@ import {
   hashClientLinkKey,
   inviteText,
   isClientLinkKey,
+  isOwnCaseMarked,
   newClientLinkKey,
+  ownCaseSharingOpen,
+  ownShareRefusal,
+  sharedCaseLine,
   CLIENT_CASE_FIELDS,
 } from "./lib/clientCaseLinks";
 import { ROWS_PER_CASE, accountAlertAddress, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
@@ -93,7 +106,7 @@ import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { longDate } from "./lib/months";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
-import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail, safeCaseLine } from "./lib/reminderRecipients";
+import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 
@@ -192,11 +205,22 @@ const admittedV = v.union(
     caseLine: v.string(),
     expiresAt: v.number(),
     tokenHash: v.string(),
+    /** The person's own case, shared by them: the email says so. */
+    own: v.boolean(),
   }),
   v.object({ ok: v.literal(false), message: v.string() }),
 );
 type Admitted =
-  | { ok: true; linkId: Id<"clientCaseLinks">; email: string; inviter: string; caseLine: string; expiresAt: number; tokenHash: string }
+  | {
+      ok: true;
+      linkId: Id<"clientCaseLinks">;
+      email: string;
+      inviter: string;
+      caseLine: string;
+      expiresAt: number;
+      tokenHash: string;
+      own: boolean;
+    }
   | { ok: false; message: string };
 
 // ============================================================================
@@ -211,6 +235,9 @@ async function rowsOf(ctx: QueryCtx | MutationCtx, caseId: Id<"cases">): Promise
 }
 
 const isLive = (r: Doc<"clientCaseLinks">) => r.status === "invited" || r.status === "accepted";
+
+/** Whether a link may open its case: a person's own case only while OWN_CASE_SHARING_OPEN is on. */
+const opens = (r: Doc<"clientCaseLinks">) => r.ownShare !== true || ownCaseSharingOpen();
 
 /** The row a key names, by its hash; null for anything that isn't a key. */
 async function rowByKey(ctx: QueryCtx | MutationCtx, key: string): Promise<Doc<"clientCaseLinks"> | null> {
@@ -231,7 +258,7 @@ async function myLink(
   if (linkId.length > 64) return null;
   const id = ctx.db.normalizeId("clientCaseLinks", linkId);
   const row = id ? await ctx.db.get("clientCaseLinks", id) : null;
-  if (!row || row.status !== "accepted" || row.clientId !== userId) return null;
+  if (!row || row.status !== "accepted" || row.clientId !== userId || !opens(row)) return null;
   const caseDoc = await linkedCase(ctx, row);
   return caseDoc ? { row, caseDoc } : null;
 }
@@ -263,6 +290,16 @@ function ownerView(r: Doc<"clientCaseLinks">) {
     endedHow,
   };
 }
+
+/**
+ * For the pages: whether a person may share their own case yet (OWN_CASE_SHARING_OPEN, lib/clientCaseLinks.ts). False
+ * until the switch is on, so the card on their own case page hides while it's off.
+ */
+export const ownSharingOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => CLIENT_LINK_OPEN && ownCaseSharingOpen(),
+});
 
 /**
  * The case's links as its own account sees them: the address it typed and where each stands. Never the client's
@@ -319,6 +356,19 @@ export const admitInvite = internalMutation({
     if (!caseDoc || caseDoc.userId !== args.userId || caseDoc.deletedAt !== undefined) return { ok: false, message: NO_CASE };
     if (caseDoc.isSample === true) return { ok: false, message: "The sample case can't be shared." };
 
+    // A person's own case (an account on the waiting side, or a case marked as their road or their household's) goes
+    // out only while its own switch is on, and only when it's one they may share.
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", args.userId))
+      .first();
+    const own = sideOf(profile) === "waiting" || isOwnCaseMarked(caseDoc);
+    if (own) {
+      if (!ownCaseSharingOpen()) return { ok: false, message: OWN_SHARING_CLOSED };
+      const refusal = ownShareRefusal(caseDoc);
+      if (refusal) return { ok: false, message: refusal };
+    }
+
     const user = await ctx.db.get("users", args.userId);
     if (!user || user.deletedAt !== undefined) return { ok: false, message: NO_CASE };
     if (user.email && canonicalAddress(user.email) === canonicalAddress(email)) {
@@ -367,6 +417,7 @@ export const admitInvite = internalMutation({
       lastSentAt: now,
       sentCount: 1,
       expiresAt,
+      ...(own ? { ownShare: true as const } : {}),
     });
     return {
       ok: true,
@@ -374,9 +425,10 @@ export const admitInvite = internalMutation({
       email,
       inviter,
       // A title or employer that isn't plain text (a link, an address, a phone number) never reaches this address.
-      caseLine: safeCaseLine(caseDoc.positionTitle, caseDoc.employerName),
+      caseLine: sharedCaseLine(caseDoc, own),
       expiresAt,
       tokenHash: args.tokenHash,
+      own,
     };
   },
 });
@@ -396,6 +448,7 @@ export const admitResend = internalMutation({
     if (row.sentCount >= SENDS_PER_INVITATION) {
       return { ok: false, message: "This invitation was sent twice already, the most one invitation sends." };
     }
+    if (!opens(row)) return { ok: false, message: OWN_SHARING_CLOSED };
 
     const refused = await chargeSend(ctx, args.userId, row.email);
     if (refused) return refused;
@@ -414,9 +467,10 @@ export const admitResend = internalMutation({
       linkId: row._id,
       email: row.email,
       inviter: row.sharedBy,
-      caseLine: safeCaseLine(caseDoc.positionTitle, caseDoc.employerName),
+      caseLine: sharedCaseLine(caseDoc, row.ownShare === true),
       expiresAt,
       tokenHash: args.tokenHash,
+      own: row.ownShare === true,
     };
   },
 });
@@ -447,7 +501,9 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
     try {
       const { render } = await import("react-email");
       const { ClientCaseInvite } = await import("../src/emails/ClientCaseInvite");
-      html = await render(ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil }));
+      html = await render(
+        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own }),
+      );
     } catch (error) {
       await recordError(ctx, "action", "clientCaseLinks.sendInvitation.render", error);
     }
@@ -458,9 +514,9 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
       {
         from: FROM_EMAIL,
         to: admitted.email,
-        subject: clientInviteSubject(admitted.inviter),
+        subject: clientInviteSubject(admitted.inviter, admitted.own),
         html,
-        text: inviteText(admitted.inviter, admitted.caseLine, link, worksUntil),
+        text: inviteText(admitted.inviter, admitted.caseLine, link, worksUntil, admitted.own),
       },
       { priority: "public", noQueue: true },
     );
@@ -570,7 +626,7 @@ export const invitation = query({
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return { state: "invalid" as const };
     const row = await rowByKey(ctx, key);
-    if (!row) return { state: "invalid" as const };
+    if (!row || !opens(row)) return { state: "invalid" as const };
     const caseDoc = await linkedCase(ctx, row);
     if (!caseDoc) return { state: "invalid" as const };
     if (row.ownerId === userId) return { state: "own" as const, caseId: row.caseId };
@@ -581,7 +637,7 @@ export const invitation = query({
     return {
       state: "open" as const,
       inviter: row.sharedBy,
-      caseLine: safeCaseLine(caseDoc.positionTitle, caseDoc.employerName),
+      caseLine: sharedCaseLine(caseDoc, row.ownShare === true),
       expiresAt: row.expiresAt,
     };
   },
@@ -630,7 +686,7 @@ export const accept = mutation({
     if (!CLIENT_LINK_OPEN) return { ok: false as const, message: NOT_OPEN };
     const userId = await getCurrentUserId(ctx);
     const row = await rowByKey(ctx, key);
-    if (!row) return { ok: false as const, message: NOT_VALID };
+    if (!row || !opens(row)) return { ok: false as const, message: NOT_VALID };
     if (!(await linkedCase(ctx, row))) return { ok: false as const, message: NOT_VALID };
     if (row.ownerId === userId) return { ok: false as const, message: OWN_CASE };
     if (row.status === "accepted") {
@@ -707,7 +763,7 @@ export const sharedWithMe = query({
       .take(SHARED_CASES_MAX);
     const out: Infer<typeof sharedListItemV>[] = [];
     for (const row of rows) {
-      if (row.status !== "accepted") continue;
+      if (row.status !== "accepted" || !opens(row)) continue;
       const c = await linkedCase(ctx, row);
       if (!c) continue;
       out.push({

@@ -6,7 +6,14 @@ import { UserPlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { CLIENT_LINK_OPEN, INVITE_DAYS, LIVE_LINKS_PER_CASE } from "@convex/lib/clientCaseLinks";
+import {
+  CLIENT_LINK_OPEN,
+  INVITE_DAYS,
+  LIVE_LINKS_PER_CASE,
+  SHARED_VIEW_NEVER,
+  SHARED_VIEW_PARTS,
+  ownShareRefusal,
+} from "@convex/lib/clientCaseLinks";
 import { longDate } from "@convex/lib/months";
 import {
   AlertDialog,
@@ -20,7 +27,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
+import { useOwnCaseSharingOpen } from "@/hooks/useOwnCaseSharingOpen";
 import { easternDay } from "@/lib/time";
 import { toast } from "@/lib/toast";
 
@@ -41,15 +50,37 @@ export interface ClientLinkRow {
 
 const day = (ms: number | null) => (ms ? longDate(easternDay(ms)) : null);
 
-/** Where one link stands, in a sentence. `now` decides whether a waiting invitation ran out. */
-export function linkLine(row: ClientLinkRow, now: number): string {
-  const who = row.email ?? "your client";
+/** The card's words: a case manager sharing a client's case, or a person sharing their own (`own`). */
+const WORDS = {
+  client: {
+    heading: "Share with your client",
+    intro:
+      "Invite your client by email to see this case in their own PERM Tracker account. They can read it and turn on its alerts, but they can't change anything. You'll see only that they accepted, and when.",
+    label: "Your client's email address",
+    someone: "your client",
+  },
+  own: {
+    heading: "Share your case",
+    intro:
+      "Invite someone you choose by email, such as your attorney or a family member. They'll see your case read-only in their own account. They can turn on its alerts but can't change anything. You'll see only that they accepted, and when.",
+    label: "Their email address",
+    someone: "the person you invited",
+  },
+} as const;
+
+/**
+ * Where one link stands, in a sentence. `now` decides whether a waiting invitation ran out; `someone` names the person
+ * invited once their address is erased.
+ */
+export function linkLine(row: ClientLinkRow, now: number, someone: string = WORDS.client.someone): string {
+  const Someone = someone.charAt(0).toUpperCase() + someone.slice(1);
+  const who = row.email ?? someone;
   if (row.status === "accepted") {
-    return `${row.email ?? "Your client"} accepted on ${day(row.acceptedAt)}. The case is in their account, read-only.`;
+    return `${row.email ?? Someone} accepted on ${day(row.acceptedAt)}. The case is in their account, read-only.`;
   }
   if (row.status === "ended") {
-    if (row.endedHow === "declined") return `Your client declined the invitation on ${day(row.endedAt)}.`;
-    if (row.endedHow === "left") return `Your client ended the link on ${day(row.endedAt)}, and the case left their account.`;
+    if (row.endedHow === "declined") return `${Someone} declined the invitation on ${day(row.endedAt)}.`;
+    if (row.endedHow === "left") return `${Someone} ended the link on ${day(row.endedAt)}, and the case left their account.`;
     return `The invitation ran out on ${day(row.endedAt)} without an answer.`;
   }
   if (row.inviteFailed) return `We couldn't send the invitation to ${who}.`;
@@ -62,8 +93,13 @@ export function linkLine(row: ClientLinkRow, now: number): string {
  * the client's own account, read-only (convex/clientCaseLinks.ts). The card lists each link with where it stands, and
  * sends an invitation once more, cancels it, or ends a link after a confirm. It shows the address the account typed
  * and that and when the client accepted, and nothing of the client's account.
+ *
+ * `own` is "Share your case" on a person's own case page (MyCaseDetails, behind OWN_CASE_SHARING_OPEN): the same
+ * invitation to someone they choose, and before it, what that person will see and never see (SHARED_VIEW_PARTS, which
+ * names every field the shared view carries).
  */
-export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
+export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; own?: boolean }) {
+  const words = own ? WORDS.own : WORDS.client;
   const id = useId();
   const rows = useQuery(api.clientCaseLinks.forCase, { caseId });
   const invite = useAction(api.clientCaseLinks.invite);
@@ -131,21 +167,31 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
   };
 
   const live = (rows ?? []).filter((r) => r.status !== "ended").length;
-  const who = confirming?.email ?? "your client";
+  const who = confirming?.email ?? words.someone;
 
   return (
     <section className="detail-card" aria-labelledby={`${id}-h`}>
       <div className="detail-card-head">
         <h2 id={`${id}-h`} className="flex items-center gap-1.5">
           <UserPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          Share with your client
+          {words.heading}
         </h2>
       </div>
       <div className="detail-card-body space-y-4">
-        <p className="text-base text-muted-foreground">
-          Invite your client by email to see this case in their own PERM Tracker account. They can read it and turn on
-          its alerts, but they can&apos;t change anything. You&apos;ll see only that they accepted, and when.
-        </p>{" "}
+        <p className="text-base text-muted-foreground">{words.intro}</p>{" "}
+        {own ? (
+          <div className="space-y-2">
+            <h3 id={`${id}-sees`} className="text-base font-bold">
+              What they&apos;ll see
+            </h3>{" "}
+            <ul aria-labelledby={`${id}-sees`} className="list-disc space-y-1 pl-5 text-base">
+              {SHARED_VIEW_PARTS.map((part) => (
+                <li key={part.says}>{keepWhole(part.says)}</li>
+              ))}
+            </ul>{" "}
+            <p className="text-base text-muted-foreground">{keepWhole(SHARED_VIEW_NEVER)}</p>
+          </div>
+        ) : null}{" "}
 
         {rows && rows.length > 0 ? (
           <ul className="space-y-3" aria-label="Who this case is shared with">
@@ -153,7 +199,7 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
               <li key={row.linkId} className="space-y-2 border-t-2 border-border pt-3">
                 {/* The line names the client's address: the privacy mask blurs it. */}
                 <p className="text-base [overflow-wrap:anywhere]" data-private={row.email ? true : undefined}>
-                  {linkLine(row, now)}
+                  {linkLine(row, now, words.someone)}
                 </p>{" "}
                 <div className="flex flex-wrap gap-2">
                   {row.status === "invited" && row.canResend ? (
@@ -205,7 +251,7 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
           <form onSubmit={(e) => void send(e)} noValidate className="space-y-3">
             <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
               <Label htmlFor={`${id}-email`} className="text-base font-bold">
-                Your client&apos;s email address
+                {words.label}
               </Label>{" "}
               <Input
                 id={`${id}-email`}
@@ -273,4 +319,15 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
       </AlertDialog>
     </section>
   );
+}
+
+/**
+ * "Share your case": a person's own case, shared read-only with someone they choose (ClientLinkCard's own variant: the
+ * case manager's invitation and every check it makes). Offered only while OWN_CASE_SHARING_OPEN is on, and only for a
+ * case they may share (ownShareRefusal: never a family member's road, nor a kind kept for their own use).
+ */
+export function ShareYourCaseCard({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }) {
+  const open = useOwnCaseSharingOpen();
+  if (!open || caseData.isSample === true || ownShareRefusal(caseData) !== null) return null;
+  return <ClientLinkCard caseId={caseId} own />;
 }

@@ -112,8 +112,8 @@ export function AcceptInvitationClient() {
   if (invitation.state === "own") {
     return (
       <Notice title="This is your own case" href={`/cases/${invitation.caseId}`} label="Open the case">
-        You sent this invitation, so the case is already in your account. Your client opens the link in the email to
-        accept it.
+        You sent this invitation, so the case is already in your account. The person you invited opens the link in the
+        email to accept it.
       </Notice>
     );
   }

@@ -8,16 +8,21 @@ import { describe, expect, it } from "vitest";
 import type { Doc } from "../_generated/dataModel";
 import schema from "../schema";
 import {
+  A_GREEN_CARD_CASE,
   CLIENT_CASE_FIELDS,
   CLIENT_LINK_KEY_LENGTH,
+  CLIENT_READ_WITHOUT_WORDS,
+  SHARED_VIEW_PARTS,
   clientAcceptUrl,
   clientCaseView,
   clientInviterLabel,
   hashClientLinkKey,
   isClientLinkKey,
   newClientLinkKey,
+  sharedCaseLine,
 } from "./clientCaseLinks";
-import { SOMEONE } from "./reminderRecipients";
+import { PERSONAL_ONLY_BASES } from "./perm/greenCard";
+import { A_PERM_CASE, SOMEONE } from "./reminderRecipients";
 
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
@@ -199,7 +204,7 @@ const KEPT_FROM_CLIENT = [
   "deletedAt",
 ];
 /** Read, with the firm's own words taken out (clientCaseView). */
-const READ_WITHOUT_WORDS = ["rfiEntries", "rfeEntries", "additionalRecruitmentMethods"];
+const READ_WITHOUT_WORDS = CLIENT_READ_WITHOUT_WORDS;
 
 describe("what the client's account reads of a case", () => {
   it("decides every field of the cases table: a new field reaches the client only by being named", () => {
@@ -242,5 +247,27 @@ describe("what the client's account reads of a case", () => {
       additionalRecruitmentMethods: [{ method: "job_fair", date: "2026-04-01", subEntries: [{ date: "2026-04-02" }] }],
     });
     expect(JSON.stringify(view)).not.toContain("PRIVATE");
+  });
+
+  it("never names a kind of case kept for the person's own use, and keeps every other kind", () => {
+    const of = (caseBasis: string) =>
+      clientCaseView({ employerName: "", positionTitle: "", caseStatus: "pwd", progressStatus: "working", isProfessionalOccupation: false, updatedAt: 1, caseBasis, additionalRecruitmentMethods: [] } as unknown as Doc<"cases">);
+    for (const kind of PERSONAL_ONLY_BASES) expect(of(kind), kind).not.toHaveProperty("caseBasis");
+    for (const kind of ["employment", "family"]) expect(of(kind).caseBasis, kind).toBe(kind);
+  });
+});
+
+describe("what the card sharing a person's own case says they'll see", () => {
+  it("names every field the shared view carries in exactly one plain line, and nothing it doesn't carry", () => {
+    const named = SHARED_VIEW_PARTS.flatMap((p) => p.fields);
+    expect(new Set(named).size).toBe(named.length);
+    expect([...named].sort()).toEqual([...CLIENT_CASE_FIELDS, ...CLIENT_READ_WITHOUT_WORDS].sort());
+    for (const part of SHARED_VIEW_PARTS) expect(part.says).toMatch(/^[A-Z].*\.$/);
+  });
+
+  it("names a person's own case it can't name by its job and employer as a green card case", () => {
+    expect(sharedCaseLine({ positionTitle: "", employerName: "" }, true)).toBe(A_GREEN_CARD_CASE);
+    expect(sharedCaseLine({ positionTitle: "", employerName: "" }, false)).toBe(A_PERM_CASE);
+    expect(sharedCaseLine({ positionTitle: "Engineer", employerName: "Acme" }, true)).toBe("Engineer at Acme");
   });
 });

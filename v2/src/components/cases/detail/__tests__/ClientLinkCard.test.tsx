@@ -11,6 +11,8 @@ import type { ClientLinkRow } from "../ClientLinkCard";
 
 const state = vi.hoisted(() => ({
   rows: undefined as ClientLinkRow[] | undefined,
+  /** OWN_CASE_SHARING_OPEN, as clientCaseLinks.ownSharingOpen answers it. */
+  open: false as boolean | undefined,
   invite: vi.fn(),
   resend: vi.fn(),
   end: vi.fn(),
@@ -20,7 +22,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
 
-  useQuery: () => state.rows,
+  useQuery: (ref: string) => (ref === "clientCaseLinks:ownSharingOpen" ? state.open : state.rows),
   useAction: (ref: string) => (ref === "clientCaseLinks:invite" ? state.invite : state.resend),
   useMutation: () => state.end,
 }));
@@ -28,6 +30,7 @@ vi.mock("@convex/_generated/api", () => ({
   api: {
     clientCaseLinks: {
       forCase: "clientCaseLinks:forCase",
+      ownSharingOpen: "clientCaseLinks:ownSharingOpen",
       invite: "clientCaseLinks:invite",
       resend: "clientCaseLinks:resend",
       end: "clientCaseLinks:end",
@@ -36,7 +39,8 @@ vi.mock("@convex/_generated/api", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ toast: { error: state.toastError, success: state.toastSuccess } }));
 
-const { ClientLinkCard, linkLine } = await import("../ClientLinkCard");
+const { ClientLinkCard, ShareYourCaseCard, linkLine } = await import("../ClientLinkCard");
+const { SHARED_VIEW_NEVER, SHARED_VIEW_PARTS } = await import("@convex/lib/clientCaseLinks");
 const caseId = "c1" as Id<"cases">;
 // 3 PM Eastern on Dec 7 2026.
 const AT = Date.parse("2026-12-07T20:00:00Z");
@@ -127,5 +131,49 @@ describe("sharing a case with a client", () => {
     render(<ClientLinkCard caseId={caseId} />);
     expect(screen.queryByLabelText("Your client's email address")).toBeNull();
     expect(screen.getByText(/the most a case holds/)).toBeInTheDocument();
+  });
+});
+
+describe("sharing a person's own case", () => {
+  afterEach(() => {
+    state.rows = undefined;
+    state.open = false;
+    for (const f of [state.invite, state.resend, state.end, state.toastError, state.toastSuccess]) f.mockReset();
+  });
+
+  it("says, before anything is sent, what the person invited will see and never see", () => {
+    state.rows = [];
+    render(<ClientLinkCard caseId={caseId} own />);
+    expect(screen.getByRole("heading", { name: "Share your case" })).toBeInTheDocument();
+    expect(screen.getByText(/They'll see your case read-only in their own account/)).toBeInTheDocument();
+    const seen = within(screen.getByRole("list", { name: "What they'll see" })).getAllByRole("listitem");
+    expect(seen.map((li) => li.textContent)).toEqual(SHARED_VIEW_PARTS.map((p) => p.says));
+    // The line keeps "I-94" whole in a span of its own, so it's read whole off its paragraph.
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === SHARED_VIEW_NEVER)).toBeInTheDocument();
+    expect(screen.getByLabelText("Their email address")).toBeInTheDocument();
+  });
+
+  it("names the person invited, never a client, once their address is gone", () => {
+    const ended = row({ status: "ended", email: null, endedAt: AT, endedHow: "declined" });
+    expect(linkLine(ended, AT, "the person you invited")).toBe("The person you invited declined the invitation on December 7, 2026.");
+  });
+
+  it("hides while OWN_CASE_SHARING_OPEN is off or unread, and for a case that can't be shared", () => {
+    state.rows = [];
+    const road = { caseBasis: "employment" };
+    for (const open of [false, undefined]) {
+      state.open = open;
+      const { container, unmount } = render(<ShareYourCaseCard caseId={caseId} caseData={road} />);
+      expect(container).toBeEmptyDOMElement();
+      unmount();
+    }
+    state.open = true;
+    for (const caseData of [{ householdRole: "spouse" }, { caseBasis: "asylum" }, { isSample: true }]) {
+      const { container, unmount } = render(<ShareYourCaseCard caseId={caseId} caseData={caseData} />);
+      expect(container).toBeEmptyDOMElement();
+      unmount();
+    }
+    render(<ShareYourCaseCard caseId={caseId} caseData={road} />);
+    expect(screen.getByRole("heading", { name: "Share your case" })).toBeInTheDocument();
   });
 });

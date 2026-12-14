@@ -64,4 +64,15 @@ describe("the client's invitation", () => {
     expect(text).toContain("The link works until December 21, 2026.");
     expect(text).not.toMatch(/!|—/);
   });
+
+  it("says a person shared their own case when it's theirs, in both parts and the subject", async () => {
+    const opening = "Jordan Lee shared their own case on PERM Tracker with you, to see in your own account.";
+    const html = wordsOf(await render(ClientCaseInvite({ ...props, own: true })));
+    const text = inviteText(props.inviter, props.caseLine, ACCEPT, props.worksUntil, true);
+    for (const part of [html, text]) {
+      expect(part).toContain(opening);
+      expect(part).not.toContain("keeps this case for you");
+    }
+    expect(clientInviteSubject("Jordan Lee", true)).toBe("Jordan Lee invited you to see their case on PERM Tracker");
+  });
 });

@@ -8,15 +8,63 @@
 import type { Doc } from "../_generated/dataModel";
 import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
-import { sentenceStart, SOMEONE } from "./reminderRecipients";
+import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
 import { MS_PER_DAY } from "./time";
 import { namedRfeForm, type RfeEntryForm } from "./perm/rfeForms";
+import { isCaseBasis, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails } from "./perm/greenCard";
 
 /**
  * On while the Privacy Policy's section 2 describes a case a law firm shares with you (since Dec 7 2026).
  * src/lib/__tests__/policy-covers-switches.test.ts holds it to that text.
  */
 export const CLIENT_LINK_OPEN = true;
+
+// ============================================================================
+// A PERSON SHARING THEIR OWN CASE
+// ============================================================================
+
+/**
+ * A person waiting on their own case shares it, read-only, with someone they choose (their attorney, a family member),
+ * through the same invitation a case manager sends a client. Closed until the Privacy Policy describes it: the switch is
+ * the Convex env var OWN_CASE_SHARING_OPEN, set with `npx convex env set OWN_CASE_SHARING_OPEN on`; anything but "on"
+ * is off. While off, the card on the person's own case page hides (clientCaseLinks.ownSharingOpen), an invitation or a
+ * second send of one is refused in a plain sentence, and a link made while it was on stops opening.
+ */
+export function ownCaseSharingOpen(): boolean {
+  return process.env.OWN_CASE_SHARING_OPEN === "on";
+}
+
+/** What an invitation to share one's own case is told while the switch is off. */
+export const OWN_SHARING_CLOSED = "Sharing your own case isn't available yet.";
+
+/** The marks that say a case is the account holder's own or their household's, never one kept for a client. */
+export function isOwnCaseMarked(c: { ownRoad?: unknown; ownCase?: unknown; ownVisa?: unknown; householdRole?: unknown }): boolean {
+  return c.ownRoad === true || c.ownCase === true || c.ownVisa === true || !!c.householdRole;
+}
+
+/**
+ * Why a person's own case can't be shared, or null. Only their own green card case is: a spouse's or child's road holds
+ * that family member's numbers and dates, and they haven't agreed to show them to anyone; a kind whose Privacy Policy
+ * line keeps it for the person's own use (PERSONAL_ONLY_BASES) and an H-1B or H-2 case reach no one else, so the
+ * person they invited would see an empty case.
+ */
+export function ownShareRefusal(c: { householdRole?: unknown; caseBasis?: unknown; caseType?: unknown }): string | null {
+  if (c.householdRole) return "A family member's case can't be shared, because it holds their details. Only your own case can be.";
+  if (c.caseType !== undefined && c.caseType !== null && c.caseType !== "green-card") return "Only a green card case can be shared.";
+  if (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis)) {
+    return "This kind of case stays in your account alone, so it can't be shared.";
+  }
+  return null;
+}
+
+/** What an invitation calls a person's own case when it can't name it by its job and employer. */
+export const A_GREEN_CARD_CASE = "a green card case";
+
+/** The case as an invitation names it: the job title at the employer (safeCaseLine), else what kind of case it is. */
+export function sharedCaseLine(c: Pick<Doc<"cases">, "positionTitle" | "employerName">, own: boolean): string {
+  const line = safeCaseLine(c.positionTitle, c.employerName);
+  return own && line === A_PERM_CASE ? A_GREEN_CARD_CASE : line;
+}
 
 /** Days an invitation's link works. Past them it ends, its address and key are erased, and the row goes 30 days on. */
 export const INVITE_DAYS = 14;
@@ -121,18 +169,28 @@ export function inviterAtStart(inviter: string): string {
   return inviter.includes("@") ? inviter : sentenceStart(inviter);
 }
 
-/** The invitation's subject: who asked, and nothing of the case a stranger's inbox would show. */
-export function clientInviteSubject(inviter: string): string {
-  return `${inviterAtStart(inviter)} invited you to see a case on PERM Tracker`;
+/**
+ * The invitation's subject: who asked, and nothing of the case a stranger's inbox would show. `own` is a person sharing
+ * their own case, rather than an account sharing a case it keeps for a client.
+ */
+export function clientInviteSubject(inviter: string, own = false): string {
+  return `${inviterAtStart(inviter)} invited you to see ${own ? "their" : "a"} case on PERM Tracker`;
+}
+
+/** Who keeps the case, in the invitation's first sentence: the client's case keeper, or the person whose case it is. */
+export function inviteOpening(who: string, own: boolean): string {
+  return own
+    ? `${who} shared their own case on PERM Tracker with you, to see in your own account.`
+    : `${who} keeps this case for you on PERM Tracker and invited you to see it in your own account.`;
 }
 
 /** The invitation as plain text, for mail apps that show no HTML. */
-export function inviteText(inviter: string, caseLine: string, link: string, worksUntil: string): string {
+export function inviteText(inviter: string, caseLine: string, link: string, worksUntil: string, own = false): string {
   const who = inviterAtStart(inviter);
   return [
     `A case shared with you: ${caseLine}`,
     "",
-    `${who} keeps this case for you on PERM Tracker and invited you to see it in your own account.`,
+    inviteOpening(who, own),
     "",
     `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${who} sees only that you accepted, never anything else in your account. Either of you can end the link at any time.`,
     "",
@@ -301,7 +359,11 @@ function recruitmentMethods(methods: Doc<"cases">["additionalRecruitmentMethods"
   }));
 }
 
-/** The case as a client's account reads it: CLIENT_CASE_FIELDS and the dates of its requests and recruitment steps. */
+/**
+ * The case as a client's account reads it: CLIENT_CASE_FIELDS and the dates of its requests and recruitment steps,
+ * without what its Privacy Policy lines keep for the person's own use (withoutPersonalOnlyDetails: a kind such as
+ * asylum is never named to anyone else).
+ */
 export function clientCaseView(c: Doc<"cases">): ClientCaseView {
   const out: Record<string, unknown> = {};
   for (const field of CLIENT_CASE_FIELDS) {
@@ -312,5 +374,119 @@ export function clientCaseView(c: Doc<"cases">): ClientCaseView {
   out.rfiEntries = requestEntries(c.rfiEntries);
   out.rfeEntries = requestEntries(c.rfeEntries);
   out.additionalRecruitmentMethods = recruitmentMethods(c.additionalRecruitmentMethods);
-  return out as ClientCaseView;
+  return withoutPersonalOnlyDetails(out) as ClientCaseView;
 }
+
+/** What the client's account reads besides CLIENT_CASE_FIELDS: requests and recruitment steps, by their dates. */
+export const CLIENT_READ_WITHOUT_WORDS = ["rfiEntries", "rfeEntries", "additionalRecruitmentMethods"] as const;
+
+type SharedPart = ClientCaseField | (typeof CLIENT_READ_WITHOUT_WORDS)[number];
+
+/**
+ * What the person invited sees, in plain words, for the card that shares a person's own case: every field the client's
+ * account reads is in exactly one part (clientCaseLinks.test.ts), so the card says all of it and nothing it doesn't.
+ */
+export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly SharedPart[] }[] = [
+  { says: "The employer and the job title.", fields: ["employerName", "positionTitle"] },
+  {
+    says: "Where the case stands, DOL's own status for it, and whether it was closed.",
+    fields: [
+      "caseStatus",
+      "progressStatus",
+      "progressStatusOverride",
+      "liveStatus",
+      "liveStatusSeenAt",
+      "liveStatusIsFinal",
+      "closureReason",
+      "closedAt",
+      "updatedAt",
+    ],
+  },
+  {
+    says: "What kind of green card case it is: its category, whether the job counts as professional, premium processing, and whether you adjust status in the US or go through a consulate.",
+    fields: ["caseBasis", "familyCategory", "ebCategory", "i140Category", "i140PremiumProcessing", "greenCardPath", "isProfessionalOccupation"],
+  },
+  {
+    says: "The DOL case numbers and the USCIS receipt numbers.",
+    fields: [
+      "caseNumber",
+      "pwdCaseNumber",
+      "eta9089CaseNumber",
+      "i140ReceiptNumber",
+      "i130ReceiptNumber",
+      "i485ReceiptNumber",
+      "eadReceiptNumber",
+      "apReceiptNumber",
+    ],
+  },
+  {
+    says: "The date of each step, from the wage request and the recruitment to the card, with the kind of each recruitment step.",
+    fields: [
+      "pwdFilingDate",
+      "pwdDeterminationDate",
+      "pwdExpirationDate",
+      "jobOrderStartDate",
+      "jobOrderEndDate",
+      "sundayAdFirstDate",
+      "sundayAdSecondDate",
+      "additionalRecruitmentStartDate",
+      "additionalRecruitmentEndDate",
+      "recruitmentStartDate",
+      "recruitmentEndDate",
+      "filingWindowOpens",
+      "filingWindowCloses",
+      "recruitmentWindowCloses",
+      "noticeOfFilingStartDate",
+      "noticeOfFilingEndDate",
+      "additionalRecruitmentMethods",
+      "eta9089FilingDate",
+      "eta9089AuditDate",
+      "eta9089CertificationDate",
+      "eta9089DenialDate",
+      "eta9089ReconsiderationDate",
+      "eta9089ReconsiderationDeniedDate",
+      "eta9089BalcaRequestDate",
+      "eta9089ExpirationDate",
+      "i140FilingDate",
+      "i140ReceiptDate",
+      "i140ApprovalDate",
+      "i140DenialDate",
+      "i130FilingDate",
+      "i130ReceiptDate",
+      "i130ApprovalDate",
+      "i130DenialDate",
+      "i485FilingDate",
+      "i485ReceiptDate",
+      "i485BiometricsDate",
+      "i485InterviewDate",
+      "i485ApprovalDate",
+      "i485DenialDate",
+      "eadFilingDate",
+      "eadApprovalDate",
+      "eadExpirationDate",
+      "apFilingDate",
+      "apApprovalDate",
+      "apExpirationDate",
+      "nvcReceivedDate",
+      "nvcWelcomeLetterDate",
+      "nvcFeesPaidDate",
+      "ds260SubmittedDate",
+      "nvcDocumentarilyCompleteDate",
+      "consularInterviewLetterDate",
+      "consularInterviewDate",
+      "consularAdminProcessingDate",
+      "visaIssuedDate",
+      "usEntryDate",
+      "cardProducedDate",
+      "cardReceivedDate",
+    ],
+  },
+  {
+    says: "The dates of any request DOL or USCIS sent, and when it was answered, never what it said.",
+    fields: ["rfiEntries", "rfeEntries"],
+  },
+];
+
+/** What the person invited never sees, in plain words: everything else the case and the account hold. */
+export const SHARED_VIEW_NEVER =
+  "They never see your notes, documents or tags, the wage, the job description, the recruitment's details, your country of birth, your consulate, USCIS office or court, the days your passport, I-94 and visa stamp end, the name you gave the case, your family's cases, or anything else in your account.";

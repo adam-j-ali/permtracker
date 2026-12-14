@@ -3,7 +3,8 @@
  * invites; every limit refuses before anything is written or sent; only the key's hash is stored, and the key works
  * once, for 14 days, and never for the owner; the client reads the case through the link and nothing else, and can't
  * change it; the owner sees only that and when the client accepted; either side ends it; and it goes with its case
- * and with either account.
+ * and with either account. A person sharing their own case goes through the same invitation, behind
+ * OWN_CASE_SHARING_OPEN.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,13 +13,17 @@ import type { Id } from "../_generated/dataModel";
 import { createAuthenticatedContext } from "../../test-utils/convex";
 import { finishScheduledNow, settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { BUDGETS, CLIENT_INVITES_PER_ACCOUNT, windowFor } from "../lib/alertBudgets";
+import { OWN_CASE_ROLE } from "../lib/audience";
 import {
   CLIENT_CASE_FIELDS,
+  CLIENT_READ_WITHOUT_WORDS,
   ENDED_KEEP_MS,
   INVITE_MS,
   LIVE_LINKS_PER_CASE,
+  OWN_SHARING_CLOSED,
   hashClientLinkKey,
 } from "../lib/clientCaseLinks";
+import { buildDefaultProfile } from "../lib/userDefaults";
 import { ROWS_PER_CASE } from "../lib/clientCaseLinkStore";
 import { purgeAllUserData } from "../lib/deletion";
 import { CANT_INVITE, EXPIRED, NOT_VALID, OTHER_ADDRESS, OWN_CASE, USED } from "../clientCaseLinks";
@@ -766,5 +771,172 @@ describe("expiry", () => {
     const { t } = await accepted();
     await t.mutation(internal.clientCaseLinks.expireLinks, { now: Date.now() + 10 * INVITE_MS });
     expect((await links(t))[0]).toMatchObject({ status: "accepted" });
+  });
+});
+
+// ============================================================================
+// A PERSON SHARING THEIR OWN CASE
+// ============================================================================
+
+describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => {
+  const sharing = (on: boolean) => vi.stubEnv("OWN_CASE_SHARING_OPEN", on ? "on" : "");
+
+  /** What a person's own road keeps for their own use alone: none of it may reach the person they invite. */
+  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE"];
+
+  /** The setup's owner on the waiting side, sharing their own road, which holds what stays theirs. */
+  async function waiting() {
+    const s = await setup();
+    await s.t.run(async (ctx) => {
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(s.owner.userId), jobTitle: OWN_CASE_ROLE });
+      await ctx.db.patch("cases", s.caseId, {
+        ownRoad: true,
+        roadName: "ROADNAME-PRIVATE",
+        i485FieldOffice: "OFFICE-PRIVATE",
+        nvcCaseNumber: "NVC-PRIVATE",
+        consularPost: "POST-PRIVATE",
+        passportExpirationDate: "2029-06-30",
+        countryOfBirth: "COUNTRY-PRIVATE",
+      });
+    });
+    return s;
+  }
+
+  const charges = (t: T) => t.run((ctx) => ctx.db.query("rateLimits").collect());
+  const mailedToday = (t: T) => t.run(async (ctx) => (await ctx.db.query("emailDays").collect()).reduce((n, d) => n + d.sent, 0));
+
+  it("while off, refuses a waiting owner's invitation in a plain sentence, writing, charging and sending nothing", async () => {
+    sharing(false);
+    const { t, owner, caseId } = await waiting();
+    expect(await owner.query(api.clientCaseLinks.ownSharingOpen, {})).toBe(false);
+    expect(await owner.action(api.clientCaseLinks.invite, { caseId, email: CLIENT_ADDRESS })).toEqual({
+      ok: false,
+      message: OWN_SHARING_CLOSED,
+    });
+    // A case manager's account holding its own road is sharing the person's own case too.
+    const managing = await setup();
+    await managing.t.run((ctx) => ctx.db.patch("cases", managing.caseId, { ownRoad: true }));
+    expect(await managing.owner.action(api.clientCaseLinks.invite, { caseId: managing.caseId, email: CLIENT_ADDRESS })).toEqual({
+      ok: false,
+      message: OWN_SHARING_CLOSED,
+    });
+    for (const x of [t, managing.t]) {
+      expect(await links(x)).toEqual([]);
+      expect(await charges(x)).toEqual([]);
+    }
+    expect(sent).toEqual([]);
+  });
+
+  it("while on, sends exactly one invitation through sendOrQueue, charges the account's day and the pool once, and says it's their own case", async () => {
+    sharing(true);
+    const { t, owner, caseId } = await waiting();
+    expect(await owner.query(api.clientCaseLinks.ownSharingOpen, {})).toBe(true);
+    const key = await inviteKey(owner, caseId);
+
+    const [row] = await links(t);
+    expect(row).toMatchObject({ ownerId: owner.userId, caseId, email: CLIENT_ADDRESS, status: "invited", sentCount: 1, ownShare: true });
+    expect(row!.tokenHash).toBe(await hashClientLinkKey(key));
+    expect(row!.expiresAt - row!.invitedAt).toBe(INVITE_MS);
+    expect(sent).toHaveLength(1);
+    expect(await mailedToday(t)).toBe(1);
+    expect((await charges(t)).map((c) => c.action).sort()).toEqual([BUDGETS.clientInvite.key, "client_invite_account"].sort());
+
+    const mail = sent[0]!;
+    expect(mail.subject).toBe("Jordan Lee invited you to see their case on PERM Tracker");
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain("Jordan Lee shared their own case on PERM Tracker with you, to see in your own account.");
+      expect(part).not.toContain("keeps this case for you");
+    }
+    const whole = JSON.stringify(mail);
+    for (const secret of [...PRIVATE, ...THEIRS, CASE_NUMBER]) expect(whole, secret).not.toContain(secret);
+  });
+
+  it("keeps the flow's answers: a duplicate address and a blocked one answer as they do for a client", async () => {
+    sharing(true);
+    const { owner, caseId } = await waiting();
+    await inviteKey(owner, caseId);
+    expect(await owner.action(api.clientCaseLinks.invite, { caseId, email: CLIENT_ADDRESS.toUpperCase() })).toEqual({
+      ok: false,
+      message: "You've already invited that address to this case.",
+    });
+    expect(await owner.action(api.clientCaseLinks.invite, { caseId, email: "blocked@example.com" })).toEqual({
+      ok: false,
+      message: CANT_INVITE,
+    });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("shares only the person's own green card case: never a family member's road, a kind kept for their own use, or an H-1B", async () => {
+    sharing(true);
+    const { t, owner } = await waiting();
+    const spouse = await t.run((ctx) => ctx.db.insert("cases", caseRow(owner.userId, { householdRole: "spouse" })));
+    const asylum = await t.run((ctx) => ctx.db.insert("cases", caseRow(owner.userId, { caseBasis: "asylum" })));
+    const h1b = await t.run((ctx) => ctx.db.insert("cases", caseRow(owner.userId, { caseType: "h1b", ownVisa: true })));
+    const said: string[] = [];
+    for (const caseId of [spouse, asylum, h1b]) {
+      const r = await owner.action(api.clientCaseLinks.invite, { caseId, email: CLIENT_ADDRESS });
+      if (r.ok) throw new Error("shared");
+      said.push(r.message);
+    }
+    expect(said).toEqual([
+      "A family member's case can't be shared, because it holds their details. Only your own case can be.",
+      "This kind of case stays in your account alone, so it can't be shared.",
+      "Only a green card case can be shared.",
+    ]);
+    expect(await links(t)).toEqual([]);
+    expect(await charges(t)).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+
+  /** A waiting owner's road, shared and accepted. */
+  async function sharedOwn() {
+    sharing(true);
+    const s = await waiting();
+    const key = await inviteKey(s.owner, s.caseId);
+    // Opening the invitation accepts nothing: only the Accept button does.
+    expect(await s.client.query(api.clientCaseLinks.invitation, { key })).toMatchObject({ state: "open" });
+    expect(await s.client.query(api.clientCaseLinks.sharedWithMe, {})).toEqual([]);
+    const r = await s.client.mutation(api.clientCaseLinks.accept, { key });
+    if (!r.ok) throw new Error(r.message);
+    return { ...s, key, linkId: r.linkId };
+  }
+
+  it("the person invited reads only the allowlist: never the notes, documents or wage, nor anything kept for the owner's own use", async () => {
+    const { client, linkId } = await sharedOwn();
+    const view = await client.query(api.clientCaseLinks.sharedCase, { linkId });
+    const c = view!.case as Record<string, unknown>;
+    expect(c).toMatchObject({ caseNumber: CASE_NUMBER, employerName: "ACME Robotics", eta9089FilingDate: "2026-07-01" });
+    const allowed = new Set<string>([...CLIENT_CASE_FIELDS, ...CLIENT_READ_WITHOUT_WORDS]);
+    expect(Object.keys(c).filter((k) => !allowed.has(k))).toEqual([]);
+    const whole = JSON.stringify([view, await client.query(api.clientCaseLinks.sharedWithMe, {})]);
+    for (const secret of [...PRIVATE, ...THEIRS]) expect(whole, secret).not.toContain(secret);
+  });
+
+  it("ending it takes the case out of their account at once and stops the alert they turned on", async () => {
+    const { t, owner, client, clientEmail, linkId } = await sharedOwn();
+    await verify(t, client.userId);
+    expect((await client.mutation(api.clientCaseLinks.setAlerts, { linkId, on: true })).ok).toBe(true);
+    await owner.mutation(api.clientCaseLinks.end, { linkId });
+    expect(await client.query(api.clientCaseLinks.sharedCase, { linkId })).toBeNull();
+    expect(await client.query(api.clientCaseLinks.sharedWithMe, {})).toEqual([]);
+    const alerts = await t.run((ctx) =>
+      ctx.db.query("caseStatusAlerts").withIndex("by_email", (q) => q.eq("email", clientEmail.toLowerCase())).collect(),
+    );
+    expect(alerts[0]!.unsubscribedAt).toBeDefined();
+    await finishScheduledNow(t);
+  });
+
+  it("turned off again, a link made while it was on opens nothing and can't be sent again", async () => {
+    const { t, owner, client, caseId, linkId } = await sharedOwn();
+    const waitingKey = await inviteKey(owner, caseId, "second@clients.example");
+    sharing(false);
+    expect(await client.query(api.clientCaseLinks.sharedCase, { linkId })).toBeNull();
+    expect(await client.query(api.clientCaseLinks.sharedWithMe, {})).toEqual([]);
+    expect(await client.query(api.clientCaseLinks.invitation, { key: waitingKey })).toEqual({ state: "invalid" });
+    const waitingRow = (await links(t)).find((r) => r.status === "invited")!;
+    expect(await owner.action(api.clientCaseLinks.resend, { linkId: waitingRow._id })).toEqual({ ok: false, message: OWN_SHARING_CLOSED });
+    expect(sent).toHaveLength(2);
+    sharing(true);
+    expect(await client.query(api.clientCaseLinks.sharedCase, { linkId })).not.toBeNull();
   });
 });

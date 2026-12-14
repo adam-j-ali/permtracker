@@ -1,5 +1,6 @@
 /**
- * The email inviting a client to see a case an account keeps for them (convex/clientCaseLinks.ts).
+ * The email inviting a client to see a case an account keeps for them, or someone a person chose to see that person's
+ * own case (`own`, behind OWN_CASE_SHARING_OPEN) (convex/clientCaseLinks.ts).
  *
  * It says who asked (the account's display name, else its own confirmed address, else "a PERM Tracker user":
  * clientInviterLabel), which case (the job title at the employer, or "a PERM case" when either isn't plain text:
@@ -10,7 +11,7 @@
 import { Section, Text } from "react-email";
 import { EmailButton, EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
-import { inviterAtStart } from "../../convex/lib/clientCaseLinks";
+import { inviteOpening, inviterAtStart } from "../../convex/lib/clientCaseLinks";
 
 export interface ClientCaseInviteProps {
   /** Who asked, as the email may show it (convex/lib/clientCaseLinks.ts, `clientInviterLabel`). */
@@ -21,9 +22,11 @@ export interface ClientCaseInviteProps {
   acceptUrl: string;
   /** The last day the link works, as a long date ("December 21, 2026"). */
   worksUntil: string;
+  /** The sender's own case, shared by them, rather than one an account keeps for its client. */
+  own?: boolean;
 }
 
-export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil }: ClientCaseInviteProps) {
+export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false }: ClientCaseInviteProps) {
   const who = inviterAtStart(inviter);
   return (
     <EmailLayout
@@ -37,7 +40,7 @@ export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil }: C
       </Section>
 
       <Text className="em-text-body" style={styles.body}>
-        {who} keeps this case for you on PERM Tracker and invited you to see it in your own account.
+        {inviteOpening(who, own)}
       </Text>
 
       <Text className="em-text-body" style={styles.body}>

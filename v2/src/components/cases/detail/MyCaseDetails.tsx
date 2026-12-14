@@ -4,6 +4,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
+import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
@@ -411,7 +412,8 @@ function useSkips(caseId: string): [ReadonlySet<string>, (field: string) => void
 /**
  * A person's own case, as their road, edited where it's read (cases.update, never the case manager's form): one
  * question at the top for the most useful thing missing, the three facts that place them in line, then each step with
- * its numbers and dates, theirs lit. A number added here starts its alert.
+ * its numbers and dates, theirs lit. A number added here starts its alert. Under the road, the case can be shared
+ * read-only with someone the person chooses (ShareYourCaseCard).
  */
 export function MyCaseDetails({
   caseId,
@@ -436,61 +438,64 @@ export function MyCaseDetails({
   const deadlines = roadDeadlines(caseData, today);
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   return (
-    <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
-      <h2 id="your-details-title" className="sr-only">
-        Your case, step by step
-      </h2>{" "}
-      {deadlines.length > 0 ? (
-        <div className="object object-todo p-5 sm:p-6">
-          <h3 className="font-heading text-lg font-bold">To do now</h3>{" "}
-          <ul className="mt-2 space-y-1">
-            {deadlines.map((d) => (
-              <li key={`${d.what}-${d.due}`} className="text-base font-semibold">
-                <KeepWhole>{deadlineLine(d, today)}</KeepWhole>
+    <>
+      <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
+        <h2 id="your-details-title" className="sr-only">
+          Your case, step by step
+        </h2>{" "}
+        {deadlines.length > 0 ? (
+          <div className="object object-todo p-5 sm:p-6">
+            <h3 className="font-heading text-lg font-bold">To do now</h3>{" "}
+            <ul className="mt-2 space-y-1">
+              {deadlines.map((d) => (
+                <li key={`${d.what}-${d.due}`} className="text-base font-semibold">
+                  <KeepWhole>{deadlineLine(d, today)}</KeepWhole>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}{" "}
+        {road.ask ? (
+          road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} steps={road.steps} onSkip={addSkip} />
+        ) : (
+          <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
+        )}{" "}
+        {answer}{" "}
+        <div>
+          <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+            {road.about.map((f) => (
+              <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
+                {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
               </li>
             ))}
           </ul>
+        </div>{" "}
+        <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
+        <div>
+          <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
+          <ol className="mt-4" aria-label="Your case, step by step">
+            {road.steps.map((s, i) => (
+              <RoadStep
+                key={s.key}
+                caseId={caseId}
+                caseData={caseData}
+                step={s}
+                last={i === road.steps.length - 1}
+                open={open}
+                asked={road.ask?.field ?? null}
+                current={i === current}
+                onToggle={toggle}
+                onClose={() => setOpen(null)}
+                checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
+                inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
+              />
+            ))}
+          </ol>
         </div>
-      ) : null}{" "}
-      {road.ask ? (
-        road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} steps={road.steps} onSkip={addSkip} />
-      ) : (
-        <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
-      )}{" "}
-      {answer}{" "}
-      <div>
-        <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
-        <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
-          {road.about.map((f) => (
-            <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
-              {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
-            </li>
-          ))}
-        </ul>
-      </div>{" "}
-      <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
-      <div>
-        <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
-        <ol className="mt-4" aria-label="Your case, step by step">
-          {road.steps.map((s, i) => (
-            <RoadStep
-              key={s.key}
-              caseId={caseId}
-              caseData={caseData}
-              step={s}
-              last={i === road.steps.length - 1}
-              open={open}
-              asked={road.ask?.field ?? null}
-              current={i === current}
-              onToggle={toggle}
-              onClose={() => setOpen(null)}
-              checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
-              inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
-            />
-          ))}
-        </ol>
-      </div>
-    </section>
+      </section>
+      <ShareYourCaseCard caseId={caseId} caseData={caseData} />
+    </>
   );
 }
 
