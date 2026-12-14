@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
+import type { NextStatusesDoc } from "@/lib/uscisNext";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
 
@@ -127,6 +128,9 @@ export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLast
 
 /** How long each step takes, from the receipts the sample watched move ('uscis_sample_steps'); null before the first. */
 export const getSampleSteps = cache(async (): Promise<StepTimesDoc | null> => doc<StepTimesDoc>("uscis_sample_steps"));
+
+/** What usually comes next after each status, by form ('uscis_sample_next', the history load); null before the first. */
+export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => doc<NextStatusesDoc>("uscis_sample_next"));
 
 /** Whether each receipt's history has loaded yet ('uscis_sample_history_load'): until then the moves stand in. */
 const historyLoaded = cache(async (): Promise<boolean> => (await doc<{ rows?: number }>("uscis_sample_history_load")) !== null);

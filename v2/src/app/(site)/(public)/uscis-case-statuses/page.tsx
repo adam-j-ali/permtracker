@@ -4,17 +4,24 @@ import Link from "next/link";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
+import { NextStatusMethod, StatusKindNext } from "@/components/uscis/NextStatuses";
 import { SITE_URL } from "@/lib/constants/site";
+import { getSampleNext } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { softFail } from "@/lib/softRead";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
  * kinds, each with what it means and what to do next, and USCIS's own titles under it. The receipt alert emails and
  * the lookup point here. The groups are the ones our USCIS sample reads statuses by (src/lib/uscis/statusGroups.ts).
+ * Each kind then says what usually comes next after its commonest statuses, form by form, from the moves the sample
+ * saw (src/components/uscis/NextStatuses.tsx), read again each day as the nightly figures change.
  */
+
+export const revalidate = 86400;
 
 const PATH = "/uscis-case-statuses";
 const TITLE = "What each USCIS case status means";
@@ -33,7 +40,8 @@ export const metadata: Metadata = withSocialCard(
 
 const anchor = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export default function UscisCaseStatusesPage() {
+export default async function UscisCaseStatusesPage() {
+  const nextDoc = await getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null));
   const base = SITE_URL;
   const termSet = {
     "@context": "https://schema.org",
@@ -98,6 +106,7 @@ export default function UscisCaseStatusesPage() {
             <p className="mt-2 max-w-2xl text-base text-soft">
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
             </p>{" "}
+            <StatusKindNext doc={nextDoc} kind={g.key} titles={g.titles} />{" "}
             <details className="mt-3">
               <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
                 {`USCIS's ${g.titles.length === 1 ? "wording" : `${g.titles.length} wordings`}`}
@@ -113,7 +122,12 @@ export default function UscisCaseStatusesPage() {
             </details>
           </section>
         ))}
-      </div>
+      </div>{" "}
+      {nextDoc ? (
+        <div id="next-method" className="mt-10 scroll-mt-24 border-t-2 border-border pt-4">
+          <NextStatusMethod doc={nextDoc} />
+        </div>
+      ) : null}
     </div>
   );
 }

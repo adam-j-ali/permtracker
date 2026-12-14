@@ -11,9 +11,10 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
+import { NextStatusCard } from "@/components/uscis/NextStatuses";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
-import { getReceiptLastStatus, getReceiptVisits, getSampleSteps } from "@/lib/db/uscisSample";
+import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
 import { softFail } from "@/lib/softRead";
 import { receiptRoad } from "@/lib/uscisSteps";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
@@ -181,14 +182,16 @@ export default async function UscisCaseStatusPage({
   // The answer first (Nov 29 2026): our sample's last status for this exact number, or the card that says it's queued.
   const showSample = !enabled && watchable !== null && RECEIPT_LAST_STATUS_SHOWN;
   const seen = showSample && watchable ? await getReceiptLastStatus(watchable).catch(softFail("getReceiptLastStatus", null)) : null;
-  // Its road under the card (plan N27 E): every status the sample saw it hold, and how long the next step usually takes.
-  const [visits, stepTimes] =
+  // Its road under the card (plan N27 E): every status the sample saw it hold, and how long the next step usually takes;
+  // then what cases of its form usually showed next after its status.
+  const [visits, stepTimes, nextDoc] =
     seen && watchable
       ? await Promise.all([
           getReceiptVisits(watchable, seen).catch(softFail("getReceiptVisits", null)),
           getSampleSteps().catch(softFail("getSampleSteps", null)),
+          getSampleNext().catch(softFail("getSampleNext", null)),
         ])
-      : [null, null];
+      : [null, null, null];
   const road = visits && visits.visits.length > 1 ? receiptRoad(visits.visits) : null;
   // What "Save it to my road" carries: the receipt, with the form the sample read when it's one of the road's.
   const roadReceipt = watchable ? carriedReceipt(watchable, seen?.form) : null;
@@ -245,6 +248,7 @@ export default async function UscisCaseStatusPage({
 
       {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} /> : null}
       {road && visits ? <ReceiptRoad road={road} form={seen?.form ?? null} source={visits.source} steps={stepTimes} /> : null}
+      {seen ? <NextStatusCard doc={nextDoc} form={seen.form} status={seen.status} /> : null}
       {enabled && receipt ? (
         <div className="mt-8">
           <UscisStatusResult receipt={receipt} />

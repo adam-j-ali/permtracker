@@ -18,6 +18,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   ),
   getReceiptVisits: vi.fn(async () => null),
   getSampleSteps: vi.fn(async () => null),
+  getSampleNext: vi.fn(async () => null),
 }));
 vi.mock("@/lib/uscis/torchClient", () => ({ uscisPublic: () => false }));
 vi.mock("@/components/tools/UscisWatchForm", () => ({
