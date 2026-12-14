@@ -37,7 +37,7 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-485": ["i485-bio", "i485-ead", "i485-ap", "i485-office", "i485-interview", "i485-gc", "office-gc", "interview-gc", "gc-card"],
   "I-765": ["i485-ead"],
   "I-131": ["i485-ap"],
-  "I-129": ["lca-h1b", "h1b"],
+  "I-129": ["lca-h1b", "h1b-premium", "h1b-regular"],
 };
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";

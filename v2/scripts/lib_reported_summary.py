@@ -47,8 +47,20 @@ INFERRED_REGULAR_DAYS = 70
 
 
 STEPS = (
+    # A family-based case's petition (Dec 14 2026), shown only with the family-based figures (`family_only`): the
+    # employment-based summary never lists a step its cases can't hold.
+    _s("i130", "I-130 filed to approved", "i130_receipt", "i130_decided", "i130", family_only=True),
+    _s("i130-nvc", "I-130 approved to NVC documents accepted", "i130_decided", "nvc_complete", "i130", family_only=True),
     _s("lca-h1b", "LCA certified to H-1B filed", "lca_certified", "h1b_filed", "h1b"),
-    _s("h1b", "H-1B filed to decided", "h1b_filed", "h1b_decided", "h1b"),
+    # One kind of case a row (Dec 14 2026): premium processing answers an H-1B within 15 business days and regular takes
+    # months, so one "filed to decided" row was neither. A report that doesn't say and took longer than premium allows,
+    # with no evidence request, can only have run regular.
+    _s("h1b-premium", "H-1B filed to approved, premium", "h1b_filed", "h1b_decided", "h1b", "premium",
+       premium_field="h1b_premium", premium_since=None),
+    _s("h1b-regular", "H-1B filed to approved, regular", "h1b_filed", "h1b_decided", "h1b", "regular",
+       premium_field="h1b_premium", premium_since=None, infer_regular="h1b",
+       note="Counted as regular when the report says so, or doesn't say and took longer than premium allows (15 "
+            "business days) with no evidence request."),
     _s("pwd", "Wage request filed to the wage issued", "pwd_filed", "pwd_issued", "pwd"),
     _s("pwd-to-perm", "Wage issued to PERM filed", "pwd_issued", "perm_filed", "pwd"),
     _s("perm-audit", "PERM filed to an audit", "perm_filed", "perm_audit", "perm"),
@@ -85,7 +97,7 @@ STEPS = (
        "consular_interview", "consular", employment=True),
     _s("consular-visa", "Consulate interview to visa issued", "consular_interview", "visa_issued", "consular"),
 )
-GROUPS = ("h1b", "pwd", "perm", "i140", "i485", "consular")
+GROUPS = ("i130", "h1b", "pwd", "perm", "i140", "i485", "consular")
 # Beside the case, never a step of it: each RFE on either form, and a spouse's H-4 papers, which can come before PERM
 # or after the I-485. A step with `pairs` reads each pair as its own span: one value per RFE, so the count is RFEs.
 SIDE_STEPS = (
@@ -105,7 +117,8 @@ SIDE_STEPS = (
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485")
 POST_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "consular")
 # A step that ends in a decision counts only an approval.
-APPROVAL = {"i485_decided": "i485_decision", "i140_decided": "i140_decision", "perm_decided": "perm_decision"}
+APPROVAL = {"i485_decided": "i485_decision", "i140_decided": "i140_decision", "perm_decided": "perm_decision",
+            "i130_decided": "i130_decision", "h1b_decided": "h1b_decision"}
 
 # The board's stages and labels (convex/lib/communityTimeline.ts WAITING_STAGES), plus the consulate's.
 STAGES = (
@@ -152,11 +165,12 @@ def _approved(c: dict, end: str) -> bool:
     return c.get(field) in (None, "approved")
 
 
-def _premium(c: dict) -> str | None:
+def _premium(c: dict, field: str = "premium", since: str | None = "i140_premium_on") -> str | None:
     """'premium' when the clock ran premium, 'regular' when there was none, None when it can't be told: premium added
-    later starts its own clock, so it counts only when the report gives the day it was asked for."""
-    p = c.get("premium")
-    if p in ("yes", "with filing") or (p == "after filing" and _day(c.get("i140_premium_on"))):
+    later starts its own clock, so it counts only when the report gives the day it was asked for (`since`; a petition
+    with no such day never counts an upgrade)."""
+    p = c.get(field)
+    if p in ("yes", "with filing") or (p == "after filing" and since and _day(c.get(since))):
         return "premium"
     return "regular" if p == "none" else None
 
@@ -189,6 +203,18 @@ def _inferred_regular(c: dict) -> bool:
     return bool(start and end and (end - start).days > INFERRED_REGULAR_DAYS)
 
 
+def _inferred_regular_h1b(c: dict) -> bool:
+    """An H-1B that doesn't say premium but took longer than premium allows (15 business days), with no evidence request:
+    it can only have run regular."""
+    if c.get("h1b_premium") not in (None, "", "not given") or c.get("h1b_rfe_issued"):
+        return False
+    start, end = _day(c.get("h1b_filed")), _day(c.get("h1b_decided"))
+    return bool(start and end and (end - start).days > INFERRED_REGULAR_DAYS)
+
+
+INFER_REGULAR = {True: _inferred_regular, "h1b": _inferred_regular_h1b}
+
+
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     """(the day the step finished, its days) for every case that holds both ends: one value a case, or one a pair for
     a step with `pairs` (each RFE)."""
@@ -198,7 +224,9 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     for c in cases:
         if cats and c.get("category") not in cats:
             continue
-        if prem and _premium(c) != prem and not (prem == "regular" and step.get("infer_regular") and _inferred_regular(c)):
+        infer = INFER_REGULAR.get(step.get("infer_regular"))
+        kind = _premium(c, step.get("premium_field", "premium"), step.get("premium_since", "i140_premium_on"))
+        if prem and kind != prem and not (prem == "regular" and infer and infer(c)):
             continue
         if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
             continue
@@ -275,7 +303,7 @@ def stage(c: dict) -> str:
     """The furthest step a case reports (the board's waitingStage, with the consulate's own stage)."""
     if c.get("visa_issued") or c.get("card") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
         return "done"
-    if c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("post"):
+    if c.get("nvc_case") or c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("post"):
         return "consular"
     if any(c.get(f) for f in ("i485_receipt", "biometrics", "ead", "ap", "transfer", "interview")):
         return "i485"
@@ -438,7 +466,7 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
     own = [c for c in cases if case_basis(c) == basis]
     pick = lambda s: cases if s["group"] == "consular" and not family else own  # noqa: E731
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
-            "steps": [step_figure(pick(s), s, today) for s in STEPS],
+            "steps": [step_figure(pick(s), s, today) for s in STEPS if family or not s.get("family_only")],
             "side": [step_figure(own, s, today) for s in SIDE_STEPS],
             "waiting": waiting(own, today), "i140": i140_figures(own, today)}
 

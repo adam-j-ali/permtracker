@@ -63,6 +63,18 @@ LABELS = (
     ("i140_rfe_issued", r"(?:i[- ]?)?140\s*rfe(?:\s*(?:issued|received))?(?:\s*(?:date|on))?"),
     ("i140_receipt", r"(?:i[- ]?)?140\s*(?:filed|filing|receipt|received|rd|submitted|rcvd)(?:\s*(?:date|on))?"),
     ("i140_decided", r"(?:i[- ]?)?140\s*(?:approv\w*|appr)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
+    # A family-based case's petition (Dec 14 2026: family cases are in scope, and "I-130 approved" read as nothing).
+    ("i130_receipt", r"(?:i[- ]?)?130\s*(?:filed|filing|receipt|received|rd|submitted|rcvd)(?:\s*(?:date|on))?"),
+    ("i130_decided", r"(?:i[- ]?)?130\s*:?\s*(?:approv\w*|appr)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
+    # The H-1B petition (an I-129): its evidence request first, so "RFE response" is never its filing. A transfer, an
+    # extension or an amendment is an H-1B petition too.
+    ("h1b_rfe_answered", r"h-?1b?\s*rfe\s*(?:response|responded|answered|replied)(?:\s*(?:received|submitted|sent))?"
+                         r"(?:\s*(?:date|on))?"),
+    ("h1b_rfe_issued", r"h-?1b?\s*rfe(?:\s*(?:issued|received))?(?:\s*(?:date|on))?"),
+    ("h1b_filed", r"h-?1b?\s*(?:(?:transfer|extension|amendment|cap)\s*)?(?:petition\s*)?"
+                  r"(?:filed|filing|receipt|received|rd|submitted)(?:\s*(?:date|on))?"),
+    ("h1b_decided", r"h-?1b?\s*(?:(?:transfer|extension|amendment|cap)\s*)?(?:petition\s*)?approv\w*"
+                    r"(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
     ("i485_receipt", r"(?:(?:i[- ]?)?485|aos)\s*(?:filed|filing|receipt|received|rd|submitted|rcvd)(?:\s*(?:date|on))?"),
     ("i485_decided", r"(?:(?:i[- ]?)?485|aos|gc|green\s*card)\s*approv\w*(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
     # The work permit (I-765) and travel document (I-131) approved, by form number ("I-765: Approval document appeared on").
@@ -75,6 +87,16 @@ LABELS = (
     ("biometrics", r"bio(?:metrics?|s)?(?!\s*(?:was\s+|were\s+|is\s+|are\s+|has\s+been\s+|have\s+been\s+|been\s+|got\s+)?"
                    r"(?:waiv|reus|re-us))(?:\s*(?:appointment|appt|done|date|scheduled|completed))?(?:\s*on)?"),
     ("transfer", r"transferr?(?:ed|ing)?(?:\s*to\s*[a-z]{2,}(?:\s*fo)?)?(?:\s*(?:date|on))?"),
+    # The National Visa Center and the consulate: the case opened (its welcome letter or number), documentarily
+    # qualified ("DQ"), the interview at the consulate, and the visa issued. Before the I-485's interview labels, so an
+    # embassy interview is never the I-485's.
+    ("nvc_case", r"nvc\s*(?:case\s*(?:created|opened|number(?:\s*received)?)|welcome\s*(?:letter|email)|received|receipt)"
+                 r"(?:\s*(?:date|on))?|welcome\s*(?:letter|email)(?:\s*(?:received|date|on))?"),
+    ("nvc_complete", r"(?:dq(?:'?d)?|documentarily\s*(?:qualified|complete)|nvc\s*(?:dq|complete|completed))"
+                     r"(?:\s*(?:date|on))?"),
+    ("consular_interview", r"(?:consular|embassy|consulate)\s*interview(?:ed)?(?:\s*(?:date|on))?"
+                           r"|interview(?:ed)?\s*at\s*(?:the\s*)?(?:embassy|consulate)(?:\s*(?:date|on))?"),
+    ("visa_issued", r"visa\s*(?:issued|approved|printed|stamped|granted)(?:\s*(?:date|on))?"),
     # The day USCIS scheduled the interview, or sent its notice: never the interview itself unless still ahead
     # ("Interview scheduled 11/02/26" then "Dallas interview 12/07/26"). "Scheduled for" names no day here.
     ("interview_notice", r"interview\s*(?:was\s+|has\s+been\s+|got\s+)?(?:scheduled|sched|notice|letter)(?!\s+for\b)"
@@ -88,7 +110,9 @@ LABELS = (
     # nothing. A background check and a silent (timestamp-only) update are never a decision.
     ("event", r"(?:bg|background|name)\s*checks?(?:\s*(?:updates?|updated|done|completed|cleared|initiated|pending))?"
               r"|silent\s*updates?|soft\s*(?:lob|updates?)|(?:case|status)\s*(?:was\s+|has\s+been\s+)?updated"
-              r"|fta\s*-?\s*[01]s?|h0\d\ds?"),
+              r"|fta\s*-?\s*[01]s?|h0\d\ds?"
+              # A consulate's 221(g) hold has no field: its day is never another step's.
+              r"|221\s*\(?g\)?(?:\s*(?:issued|received|given|slip))?"),
     ("perm_filed", r"perm\s*(?:filed|filing|submitted|submission|applied)(?:\s*(?:date|on))?"),
     ("perm_decided", r"perm\s*(?:approv\w*|certif\w*)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
     ("perm_audit", r"audit(?:ed)?(?:\s*(?:date|received|issued|on))?"),
@@ -155,6 +179,29 @@ def _premium(t: str) -> str | None:
             continue
         return "yes"
     return None
+H1B_NAMED = re.compile(r"\b(?:h[- ]?1b?|i[- ]?129)\b", re.I)
+# Premium processing's own clock for an H-1B: USCIS acts within 15 business days.
+PREMIUM_CLOCK = re.compile(r"\b15\s*(?:business|working)\s*days?\b", re.I)
+
+
+def _h1b_premium(t: str) -> str | None:
+    """The H-1B petition's premium as the post says it: 'after filing' (upgraded), 'none' (regular said in words), 'yes'
+    (premium, or premium's 15-business-day clock), or None when it doesn't say. In a post that also names an I-140, only
+    words with the H-1B named just before them count: the rest may be the I-140's."""
+    i140 = bool(I140_NAMED.search(t))
+
+    def mine(m: re.Match) -> bool:
+        return bool(H1B_NAMED.search(t[max(0, m.start() - 35):m.start()])) if i140 else True
+
+    if any(mine(m) for m in UPGRADED.finditer(t)):
+        return "after filing"
+    if any(mine(m) for m in NOT_PREMIUM.finditer(t)):
+        return "none"
+    if any(mine(m) for m in PREMIUM_CLOCK.finditer(t)) or any(mine(m) for m in PREMIUM.finditer(t)):
+        return "yes"
+    return None
+
+
 EB = re.compile(r"\beb[- ]?([123])(?:[- ]?([abc]))?\b|\b(niw)\b", re.I)
 
 # Another case's petition, named in passing: a clause holding one of these words is about that case, never this one
@@ -173,14 +220,20 @@ EMPLOYMENT_CASE = re.compile(r"\b(?:eb[- ]?[123]\w*|niw|perm|i-?140|employment[-
 # Another form's step: a bare "approved" or "filed" beside one is that form's, never the I-140's or the I-485's.
 OTHER_PETITION_FORM = re.compile(r"\bi[- ]?(?:130|129f?|360|526e?|539|751|765|131|601a?)\b", re.I)
 
-NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit"}
-AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180}
+NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit",
+              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete"}
+AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180, "consular_interview": 180}
 RECENT_DAYS = 120
 ANNOUNCED_WITHIN = 60  # a post giving only a decision day tells news: that day is within two months of the post
 IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_filed", "perm_audit"),
             ("perm_audit", "perm_decided"), ("perm_filed", "perm_decided"), ("perm_decided", "i140_receipt"),
             ("i140_receipt", "i140_decided"), ("i485_receipt", "biometrics"), ("i485_receipt", "i485_decided"),
-            ("i485_receipt", "transfer"), ("i485_receipt", "interview"))
+            ("i485_receipt", "transfer"), ("i485_receipt", "interview"),
+            # The H-1B petition, and the family road to a consulate.
+            ("h1b_filed", "h1b_rfe_issued"), ("h1b_rfe_issued", "h1b_rfe_answered"), ("h1b_rfe_answered", "h1b_decided"),
+            ("h1b_filed", "h1b_decided"), ("i130_receipt", "i130_decided"), ("i130_decided", "nvc_case"),
+            ("nvc_case", "nvc_complete"), ("i130_decided", "nvc_complete"), ("nvc_complete", "consular_interview"),
+            ("consular_interview", "visa_issued"))
 
 
 def _month(word: str) -> int:
@@ -276,7 +329,21 @@ def _with_year(value: str, field: str, posted: dt.date) -> str | None:
 
 
 def _targets(label: str, kind: str) -> list[tuple[str, str | None, str | None]]:
-    """(date field, decision field, decision) for one label in one kind of chat ('perm', 'i485' or 'mixed')."""
+    """(date field, decision field, decision) for one label in one kind of chat ('perm', 'i485', 'mixed', or 'consular':
+    a consulate's own chat, where an interview is the consulate's and a bare step names nothing)."""
+    if kind == "consular":
+        if label == "interview":
+            return [("consular_interview", None, None)]
+        if label == "interview_notice":
+            return [("consular_scheduled", None, None)]
+        if label in BARE:
+            return []
+    if label == "i130_decided":
+        return [("i130_decided", "i130_decision", "approved")]
+    if label == "h1b_decided":
+        return [("h1b_decided", "h1b_decision", "approved")]
+    if label == "visa_issued":
+        return [("visa_issued", "consular_outcome", "issued")]
     if label == "pd":
         return [("perm_filed" if kind == "perm" else "priority_date", None, None)]
     if label == "filed":
@@ -492,7 +559,15 @@ def _is_pd_label(t: str, matches: list, i: int) -> bool:
 
 DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided", "priority_date", "i140_receipt",
              "i140_rfe_issued", "i140_rfe_answered", "i140_decided", "i485_receipt", "biometrics", "ead", "ap", "transfer",
-             "interview", "i485_decided", "card")
+             "interview", "i485_decided", "card",
+             # Since Dec 14 2026: the H-1B petition, the family petition and the consulate.
+             "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
+             "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
+CONSULAR_STEPS = ("nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
+ADJUSTMENT_ONLY = ("i485_receipt", "biometrics", "ead", "ap", "transfer", "i485_decided", "card")
+# A decision that isn't a "<form>_decision": the consulate's own words (lib_reported_cases.CONSULAR_OUTCOMES).
+OUTCOME_FIELDS = ("consular_outcome",)
+LONE_DECISION_DAYS = ("visa_issued",)  # a day that is itself a decision, like a "<form>_decided"
 
 
 def sound(out: dict, posted: dt.date, own: bool) -> bool:
@@ -501,7 +576,7 @@ def sound(out: dict, posted: dt.date, own: bool) -> bool:
     A date, and either a second date or a decision the poster gives as their own; no date before 2000 or after the post
     (an appointment may be ahead); a lone decision day within two months of the post; the steps in order."""
     dates = [f for f in DATE_KEYS if out.get(f)]
-    decisions = [f for f in out if f.endswith("_decision")]
+    decisions = [f for f in out if f.endswith("_decision") or f in OUTCOME_FIELDS]
     if not dates or (len(dates) < 2 and not (decisions and own)):
         return False
     for f in dates:
@@ -513,7 +588,7 @@ def sound(out: dict, posted: dt.date, own: bool) -> bool:
                 return False
         elif v > posted.isoformat()[:7] and f not in AHEAD_OK:
             return False
-    if len(dates) == 1 and dates[0].endswith("_decided") and len(out[dates[0]]) == 10 \
+    if len(dates) == 1 and (dates[0].endswith("_decided") or dates[0] in LONE_DECISION_DAYS) and len(out[dates[0]]) == 10 \
             and (posted - dt.date.fromisoformat(out[dates[0]])).days > ANNOUNCED_WITHIN:
         return False  # "Perm certified: 7/14/23" posted a year later is a filing day, written after the news
     return all(_earlier(out[a], out[b]) for a, b in IN_ORDER if a in out and b in out)
@@ -660,6 +735,12 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     notice = out.pop("interview_notice", None)
     if notice and "interview" not in out and len(notice) == 10 and dt.date.fromisoformat(notice) > posted:
         out["interview"], at["interview"] = notice, at["interview_notice"]
+    # An interview beside the NVC or a visa, with no I-485 step, is the consulate's ("DQ ..., Interview ..., Visa issued").
+    if "interview" in out and any(f in out for f in CONSULAR_STEPS) and not any(f in out for f in ADJUSTMENT_ONLY):
+        day = out.pop("interview")
+        if out.setdefault("consular_interview", day) != day:
+            return None  # two interview days: something was misread
+        at.setdefault("consular_interview", at.pop("interview", 0))
 
     for m in TODAY.finditer(t):
         start = max(t.rfind(". ", 0, m.start()), t.rfind("! ", 0, m.start()), t.rfind("? ", 0, m.start())) + 1
@@ -699,4 +780,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     premium = _premium(t) if any(f.startswith("i140") for f in out) else None
     if premium:
         out["premium"] = premium
+    h1b_premium = _h1b_premium(t) if any(f.startswith("h1b_") for f in out) else None
+    if h1b_premium:
+        out["h1b_premium"] = h1b_premium
     return out

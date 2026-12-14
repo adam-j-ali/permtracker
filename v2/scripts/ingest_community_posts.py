@@ -108,6 +108,9 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
     rec = {"source": source, "key": post_key(source, chat, row["id"]), "as_of": posted.isoformat(), **fields}
     if row.get("sender"):
         rec["person"] = str(row["sender"])
+    if spec.get("post"):
+        # A consulate's own chat (an embassy's WhatsApp group) names its post: the slug the consulate pages use.
+        rec["post"] = spec["post"]
     if spec.get("office"):
         rec["office"] = spec["office"]
     elif ADJUSTMENT_STEPS & fields.keys() and "office" not in fields:

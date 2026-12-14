@@ -34,8 +34,12 @@ from collections import defaultdict
 
 # The dates a case can hold. Every one is "YYYY-MM-DD", or "YYYY-MM" when only the month was given.
 DATE_FIELDS = (
-    # Before PERM: the H-1B and its LCA, then the wage request.
-    "h1b_filed", "h1b_decided", "lca_certified", "pwd_filed", "pwd_issued",
+    # Before PERM: the H-1B and its LCA, then the wage request. An H-1B's evidence request, issued and answered,
+    # restarts premium processing's clock, so it's kept beside the filing and the decision.
+    "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "lca_certified", "pwd_filed", "pwd_issued",
+    # A family-based case's petition (the I-130), filed and decided, and the day the National Visa Center opened its
+    # case (the welcome letter or the case number) when it goes on to a consulate.
+    "i130_receipt", "i130_decided", "nvc_case",
     # PERM.
     "perm_filed", "perm_audit", "perm_decided", "priority_date",
     # The I-140, and the day premium processing was asked for when it came after filing.
@@ -50,12 +54,15 @@ DATE_FIELDS = (
 )
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
-DECISION_FIELDS = ("h1b_decision", "perm_decision", "i140_decision", "i485_decision", "consular_outcome")
+DECISION_FIELDS = ("h1b_decision", "i130_decision", "perm_decision", "i140_decision", "i485_decision", "consular_outcome")
 # Carried along, never compared: what a source adds about the wait (a sheet's "visa available", the status held
 # while waiting, a priority date given in words), and a post's basis when it can't be told ("unclear": it names a
 # family petition and an employment one as its own, so the figures count it in neither group until a source gives its
 # category; lib_post_dates.post_basis).
-OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", "priority_note", "h4_ead_route", "basis")
+OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", "priority_note", "h4_ead_route", "basis",
+                # The H-1B petition's premium processing, in the I-140's words (PREMIUMS): its own field, since a
+                # post's premium is often the other petition's.
+                "h1b_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 
@@ -124,8 +131,9 @@ def check_record(r: dict) -> None:
     for f in DECISION_FIELDS:
         if r.get(f) is not None and r[f] not in outcomes_for(f):
             raise ValueError(f"{f} must be one of {outcomes_for(f)}, got {r[f]!r}")
-    if r.get("premium") is not None and r["premium"] not in PREMIUMS:
-        raise ValueError(f"premium must be one of {PREMIUMS}, got {r['premium']!r}")
+    for f in ("premium", "h1b_premium"):
+        if r.get(f) is not None and r[f] not in PREMIUMS:
+            raise ValueError(f"{f} must be one of {PREMIUMS}, got {r[f]!r}")
     if r.get("i140_rfe") is not None and r["i140_rfe"] not in I140_RFE:
         raise ValueError(f"i140_rfe must be one of {I140_RFE}, got {r['i140_rfe']!r}")
     if r.get("h4_ead_route") is not None and r["h4_ead_route"] not in H4_EAD_ROUTES:
@@ -231,7 +239,7 @@ def adds_to(r: dict, case: dict) -> bool:
             return True
         if f in DECISION_FIELDS and progress(f, v) > progress(f, have):
             return True
-        if f == "premium" and PREMIUM_DETAIL[v] > PREMIUM_DETAIL.get(have, 0):
+        if f in ("premium", "h1b_premium") and PREMIUM_DETAIL[v] > PREMIUM_DETAIL.get(have, 0):
             return True
         if f == "i140_rfe" and I140_RFE_DETAIL[v] > I140_RFE_DETAIL.get(have, 0):
             return True
@@ -273,7 +281,7 @@ def _better(f: str, cur, cur_m: dict | None, v, m: dict) -> bool:
         return True
     if f in DECISION_FIELDS:
         return progress(f, v) > progress(f, cur)
-    if f == "premium":
+    if f in ("premium", "h1b_premium"):
         return PREMIUM_DETAIL[v] > PREMIUM_DETAIL.get(cur, 0)
     if f == "i140_rfe":
         return I140_RFE_DETAIL[v] > I140_RFE_DETAIL.get(cur, 0)

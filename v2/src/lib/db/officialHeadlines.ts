@@ -209,6 +209,8 @@ async function h1b(): Promise<OfficialHeadline | null> {
 }
 
 const READERS: Record<StepGroup, () => Promise<OfficialHeadline | null>> = {
+  // The family petition's step (Dec 14 2026) has no headline on the road band yet.
+  i130: async () => null,
   h1b,
   pwd,
   perm,

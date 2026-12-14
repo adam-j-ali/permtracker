@@ -22,7 +22,7 @@ describe("agencyStepNotes", () => {
         row("137-L", 4, "L-1"),
       ],
     });
-    expect(notes.h1b).toBe(
+    expect(notes["h1b-regular"]).toBe(
       "USCIS says it decides 80% of H-1B petitions within 5 months for a change of status, 11.5 months for an extension " +
         "and 15 months when the visa is issued abroad (posted November 20, 2026).",
     );
@@ -34,7 +34,7 @@ describe("agencyStepNotes", () => {
     );
   });
   it("gives no H-1B line when USCIS's times aren't loaded or name no H-1B row", () => {
-    expect(agencyStepNotes(null).h1b).toBeUndefined();
-    expect(agencyStepNotes({ published: "2026-11-20", newest: [row("137-L", 4, "L-1")] }).h1b).toBeUndefined();
+    expect(agencyStepNotes(null)["h1b-regular"]).toBeUndefined();
+    expect(agencyStepNotes({ published: "2026-11-20", newest: [row("137-L", 4, "L-1")] })["h1b-regular"]).toBeUndefined();
   });
 });

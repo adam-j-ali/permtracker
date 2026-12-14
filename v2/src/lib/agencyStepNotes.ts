@@ -24,6 +24,8 @@ export function agencyStepNotes(posted: { published: string; newest: readonly Po
     "lca-h1b":
       "No agency measures this gap: it's the employer's timing. DOL decides the LCA itself within 7 working days of " +
       "receiving it (20 CFR 655.740).",
+    // USCIS's premium processing page (read Dec 8 2026; src/lib/uscisPremium.ts).
+    "h1b-premium": "With premium processing, USCIS acts on an H-1B petition within 15 business days.",
   };
   if (posted) {
     const parts = H1B_KINDS.flatMap(({ subtype, words }) => {
@@ -31,7 +33,10 @@ export function agencyStepNotes(posted: { published: string; newest: readonly Po
       return r ? [`${r.posted} months ${words}`] : [];
     });
     if (parts.length) {
-      notes.h1b = `USCIS says it decides 80% of H-1B petitions within ${joinWords(parts)} (posted ${day(posted.published)}).`;
+      // USCIS posts its times for petitions filed without premium processing: the regular row's line (Dec 14 2026,
+      // when one "filed to decided" row split into premium and regular).
+      notes["h1b-regular"] =
+        `USCIS says it decides 80% of H-1B petitions within ${joinWords(parts)} (posted ${day(posted.published)}).`;
     }
   }
   return notes;

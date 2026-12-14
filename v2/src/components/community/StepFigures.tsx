@@ -361,6 +361,9 @@ export function WaitingSteps({
 
 /** The journey's stages, each with the step groups it holds, in order. */
 export const STAGE_GROUPS: readonly { groups: readonly StepGroup[]; title: string }[] = [
+  // Only the family-based figures hold it (lib_reported_summary's `family_only`): elsewhere the stage has no steps and
+  // isn't drawn.
+  { groups: ["i130"], title: "The I-130" },
   { groups: ["h1b", "pwd", "perm"], title: "Before and during PERM" },
   { groups: ["i140"], title: "The I-140" },
   { groups: ["i485"], title: "The I-485" },

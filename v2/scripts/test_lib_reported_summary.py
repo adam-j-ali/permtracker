@@ -105,6 +105,27 @@ def main() -> int:
     check(rs.step_figure([i140(None, 99, None)] * 20 + [i140(None, 99, "EB-2 NIW")] * 20, step("i140-regular"), TODAY)["n"] == 0,
           "no category, or an NIW (45 business days of premium), is never inferred")
 
+    # The H-1B, one kind of case a row (Dec 14 2026): premium and regular never share a figure.
+    def h1b(premium, took, **kw):
+        return {"h1b_filed": ago(took + 5), "h1b_decided": ago(5), "h1b_decision": "approved", "as_of": ago(5),
+                **({"h1b_premium": premium} if premium else {}), **kw}
+    mixed = [h1b("yes", 12)] * 6 + [h1b("none", 150)] * 6 + [h1b(None, 120)] * 6 + [h1b(None, 12)] * 6
+    prem, reg = rs.step_figure(mixed, step("h1b-premium"), TODAY), rs.step_figure(mixed, step("h1b-regular"), TODAY)
+    check(prem["n"] == 6 and prem["median"] == 12 and reg["n"] == 12 and reg["median"] in (120, 135, 150),
+          f"premium, regular (said or past premium's clock), and a short unsaid one in neither: {prem['n']} {reg['n']}")
+    check(rs.step_figure([h1b(None, 120, h1b_rfe_issued=ago(60))] * 6, step("h1b-regular"), TODAY)["n"] == 0,
+          "an H-1B evidence request restarts premium's clock: left out")
+    check(rs.step_figure([h1b("yes", 12, h1b_decision="denied")] * 6, step("h1b-premium"), TODAY)["n"] == 0,
+          "a denial is no approval")
+    check(not any(s["id"] == "h1b" for s in rs.STEPS), "no H-1B row mixes the two")
+    # A family petition's steps are shown with the family-based figures alone.
+    fam = [{"i130_receipt": ago(400), "i130_decided": ago(40), "i130_decision": "approved", "category": "Family",
+            "as_of": ago(40)}] * 6
+    ids = lambda basis: [s["id"] for s in rs.summarize(fam, TODAY, basis=basis)["steps"]]  # noqa: E731
+    check("i130" in ids("family") and "i130" not in ids("employment"), "the I-130 is a family-based figure only")
+    check(next(s for s in rs.summarize(fam, TODAY, basis="family")["steps"] if s["id"] == "i130")["median"] == 360,
+          "and its days are the filing to the approval")
+
     # Beside the case (D7): each RFE on either form, issued to answered and answered to the form's approval, and a
     # spouse's H-4 papers, the work permit by the way it went in. One figure list, kept apart from the case's steps.
     check([x["id"] for x in rs.SIDE_STEPS] == ["rfe-answer", "rfe-decision", "h4-i539", "h4-ead-together", "h4-ead-alone"]

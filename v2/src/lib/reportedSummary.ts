@@ -7,7 +7,7 @@
  * past years never outvote this one. Self-reported and unchecked, apart from the timelines the owner reviewed.
  */
 
-export type StepGroup = "h1b" | "pwd" | "perm" | "i140" | "i485" | "consular";
+export type StepGroup = "i130" | "h1b" | "pwd" | "perm" | "i140" | "i485" | "consular";
 
 export interface StepMonth {
   /** "2026-11". */

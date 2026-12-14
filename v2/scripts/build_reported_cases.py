@@ -160,6 +160,9 @@ def timeline_record(row: dict) -> dict:
         "chargeability": _country(row.get("country")),
         "office": row.get("fieldOffice"), "center": CENTERS_BY_NAME.get(row.get("i140Center") or ""),
         "premium": premium,
+        # A family-based case's I-130, filed and approved (the form's own dates since Dec 11 2026).
+        "i130_receipt": row.get("i130FiledOn"), "i130_decided": row.get("i130ApprovedOn"),
+        "i130_decision": "approved" if row.get("i130ApprovedOn") else None,
         "perm_filed": row.get("permFiledOn"), "perm_decided": row.get("permCertifiedOn"),
         "perm_decision": "approved" if row.get("permCertifiedOn") else None,
         "i140_receipt": row.get("i140FiledOn"), "i140_decided": row.get("i140ApprovedOn"),

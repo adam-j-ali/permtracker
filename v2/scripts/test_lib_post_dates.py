@@ -269,8 +269,9 @@ def main() -> int:
     tampa = ("10/01/2025 I-485 submitted\nBiometrics waived (given for a pending EB-2 I-485)\n04/22/2026 Interview at Tampa FO\n"
              "04/23/2026 I-130 approved\n05/09/2026 BG check update\n12/02/2026 Silent update\n12/03/2026 I-485 approved")
     dec3 = dt.date(2026, 12, 3)
-    tampa_read = {"i485_receipt": "2025-10-01", "interview": "2026-04-22", "i485_decided": "2026-12-03",
-                  "i485_decision": "approved"}
+    # The I-130's own approval is read as the I-130's since Dec 14 2026 (family cases in scope), never the I-485's.
+    tampa_read = {"i485_receipt": "2025-10-01", "interview": "2026-04-22", "i130_decided": "2026-04-23",
+                  "i130_decision": "approved", "i485_decided": "2026-12-03", "i485_decision": "approved"}
     for kind in ("mixed", "i485"):
         r = read(tampa, kind, dec3)
         check(r == tampa_read, f"the Tampa timeline, its EB-2 another petition's ({kind}): {r}")
@@ -283,8 +284,9 @@ def main() -> int:
         check(r is not None and "biometrics" not in r, f"a waived or reused biometrics is no appointment ({line!r}): {r}")
     r = read("04/23/2026 I-130 approved\n05/09/2026 BG check update\n12/03/2026 I-485 approved\n10/01/2025 I-485 filed",
              "i485", dec3)
-    check(r == {"i485_decided": "2026-12-03", "i485_decision": "approved", "i485_receipt": "2025-10-01"},
-          f"another form's approval is never the I-485's, even in an I-485 chat: {r}")
+    check(r == {"i130_decided": "2026-04-23", "i130_decision": "approved", "i485_decided": "2026-12-03",
+                "i485_decision": "approved", "i485_receipt": "2025-10-01"},
+          f"another form's approval is never the I-485's, even in an I-485 chat (the I-130's is its own): {r}")
     r = read("I-485 RD 10/01/2025, approved\n05/09/2026 background check done", "i485", dec3)
     check(r is None or "i485_decided" not in r, f"a label on the line above never labels a line's own event: {r}")
     r = read("I-485 RD:\n10/01/2025\nApproval date:\n12/03/2026", "i485", dec3)
@@ -366,6 +368,38 @@ def main() -> int:
     check(pd.post_basis("I-485 approved today, thanks all", "EB-3") == ("EB-3", False),
           "a category from the person's earlier words stays")
     check(pd.post_basis(eb3, "EB-3") == ("EB-3", False), "the EB-3 timeline")
+
+    # Dec 14 2026: family petitions, the consulate and the H-1B are read, each into its own fields.
+    sep10 = dt.date(2026, 9, 10)
+    r = read("I-130 filed 01/15/2025\nI-130 approved 09/02/2026", "mixed", sep10)
+    check(r == {"i130_receipt": "2025-01-15", "i130_decided": "2026-09-02", "i130_decision": "approved"},
+          f"an I-130 filed and approved: {r}")
+    jun20 = dt.date(2026, 6, 20)
+    consular = "DQ 03/10/2026\nInterview 06/15/2026\nVisa issued 06/18/2026"
+    want = {"nvc_complete": "2026-03-10", "consular_interview": "2026-06-15", "visa_issued": "2026-06-18",
+            "consular_outcome": "issued"}
+    r = read(consular, "consular", jun20)
+    check(r == want, f"a consulate chat's interview is the consulate's: {r}")
+    r = read(consular, "mixed", jun20)
+    check(r == want, f"so is one beside the NVC and a visa in any chat, never an I-485 interview: {r}")
+    r = read("I-485 filed 01/10/2026\nInterview 06/15/2026\nVisa issued 06/18/2026", "mixed", jun20)
+    check(r is not None and r.get("interview") == "2026-06-15" and "consular_interview" not in r,
+          f"beside an I-485 the interview stays the I-485's: {r}")
+    r = read("DQ 03/10/2026, interview scheduled at the embassy for 08/20/2026", "consular", jun20)
+    check(not r or "visa_issued" not in r, f"a scheduled interview is no visa: {r}")
+    apr20 = dt.date(2026, 4, 20)
+    r = read("H1B filed 04/01/2026 with premium processing\nH1B approved 04/14/2026", "mixed", apr20)
+    check(r == {"h1b_filed": "2026-04-01", "h1b_decided": "2026-04-14", "h1b_decision": "approved", "h1b_premium": "yes"},
+          f"an H-1B with premium: {r}")
+    aug25 = dt.date(2026, 8, 25)
+    r = read("H-1B filed 04/01/2026 under regular processing\nH-1B approved 08/20/2026", "mixed", aug25)
+    check(r is not None and r.get("h1b_premium") == "none", f"an H-1B said to be regular: {r}")
+    r = read("H1B transfer filed 04/01/2026, approved within 15 business days: H1B approved 04/16/2026", "mixed", apr20)
+    check(r is not None and r.get("h1b_premium") == "yes", f"premium's 15-business-day clock named: {r}")
+    r = read("I-140 filed 02/01/2026 with premium, I-140 approved 02/20/2026. H1B extension filed 01/05/2026, "
+             "H1B approved 04/10/2026", "mixed", apr20)
+    check(r is not None and r.get("premium") == "yes" and "h1b_premium" not in r,
+          f"the I-140's premium is never the H-1B's: {r}")
 
     print(f"{failures} failed")
     return 1 if failures else 0
