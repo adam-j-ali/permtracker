@@ -44,7 +44,8 @@ function createCompleteProfessionalCase(
 
 describe("calculateRecruitmentStatus", () => {
   beforeEach(() => {
-    // Mock current date for consistent testing
+    // Mock current date for consistent testing. Each test's day is set at local noon: a bare "2024-08-28" is UTC
+    // midnight, the evening of the 27th in New York, and the tests passed on the day before the one they named.
     vi.useFakeTimers();
   });
 
@@ -54,7 +55,7 @@ describe("calculateRecruitmentStatus", () => {
 
   describe("incomplete status - missing mandatory steps", () => {
     it("returns incomplete when Notice of Filing is missing", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         // Missing noticeOfFilingStartDate and noticeOfFilingEndDate
@@ -74,7 +75,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete when Notice of Filing start is present but end is missing", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -94,7 +95,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete when Job Order is missing", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -113,7 +114,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete when first Sunday Ad is missing", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -133,7 +134,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete when second Sunday Ad is missing", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -153,7 +154,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete with multiple missing steps listed", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         // Missing all mandatory steps
@@ -173,7 +174,7 @@ describe("calculateRecruitmentStatus", () => {
 
   describe("incomplete status - missing professional occupation methods", () => {
     it("returns incomplete when professional occupation has no additional methods", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         ...createCompleteMandatorySteps(),
@@ -192,7 +193,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete when professional occupation has only 1 additional method", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         ...createCompleteMandatorySteps(),
@@ -211,7 +212,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns incomplete when professional occupation has only 2 additional methods", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         ...createCompleteMandatorySteps(),
@@ -231,7 +232,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("non-professional occupation does not require additional methods", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data = createCompleteMandatorySteps();
 
@@ -249,7 +250,7 @@ describe("calculateRecruitmentStatus", () => {
     it("returns waiting when within 30 days of recruitment end", () => {
       // Recruitment ends March 31, 2024
       // Window opens April 30, 2024 (30 days later)
-      vi.setSystemTime(new Date("2024-04-15")); // 15 days before window opens
+      vi.setSystemTime(new Date("2024-04-15T12:00:00")); // 15 days before window opens
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -272,7 +273,7 @@ describe("calculateRecruitmentStatus", () => {
 
     it("returns waiting on the day after recruitment ends", () => {
       // Recruitment ends March 31, 2024
-      vi.setSystemTime(new Date("2024-04-01")); // 1 day after recruitment ends, 29 days until window
+      vi.setSystemTime(new Date("2024-04-01T12:00:00")); // 1 day after recruitment ends, 29 days until window
 
       const data = createCompleteMandatorySteps();
       data.jobOrderEndDate = "2024-03-31"; // Ensure this is the latest
@@ -286,7 +287,7 @@ describe("calculateRecruitmentStatus", () => {
     it("calculates days until window opens correctly", () => {
       // Recruitment ends March 31, 2024
       // Window opens April 30, 2024
-      vi.setSystemTime(new Date("2024-04-25")); // 5 days before window opens
+      vi.setSystemTime(new Date("2024-04-25T12:00:00")); // 5 days before window opens
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -332,7 +333,7 @@ describe("calculateRecruitmentStatus", () => {
     it("returns ready in the middle of the filing window", () => {
       // First recruitment March 1, 2024; last March 31, 2024
       // Window: April 30 - August 28, 2024 (opens = last+30, closes = first+180)
-      vi.setSystemTime(new Date("2024-07-01")); // Mid-window
+      vi.setSystemTime(new Date("2024-07-01T12:00:00")); // Mid-window
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -353,7 +354,7 @@ describe("calculateRecruitmentStatus", () => {
     it("returns ready on the last day of the filing window", () => {
       // First recruitment March 1, 2024
       // Window closes August 28, 2024 (first + 180 days)
-      vi.setSystemTime(new Date("2024-08-28")); // Last day of window
+      vi.setSystemTime(new Date("2024-08-28T12:00:00")); // Last day of window
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -374,7 +375,7 @@ describe("calculateRecruitmentStatus", () => {
     it("calculates days remaining in window correctly", () => {
       // First recruitment March 1, 2024
       // Window closes August 28, 2024 (first + 180)
-      vi.setSystemTime(new Date("2024-08-18")); // 10 days before window closes
+      vi.setSystemTime(new Date("2024-08-18T12:00:00")); // 10 days before window closes
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -393,7 +394,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns ready for professional occupation with 3 additional methods", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data = createCompleteProfessionalCase();
 
@@ -409,7 +410,7 @@ describe("calculateRecruitmentStatus", () => {
     it("returns expired after 180 days from first recruitment", () => {
       // First recruitment March 1, 2024
       // Window closes August 28, 2024 (first + 180)
-      vi.setSystemTime(new Date("2024-08-29")); // 1 day after window closes
+      vi.setSystemTime(new Date("2024-08-29T12:00:00")); // 1 day after window closes
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -430,7 +431,7 @@ describe("calculateRecruitmentStatus", () => {
 
     it("returns expired well after 180 days", () => {
       // Recruitment ends March 31, 2024
-      vi.setSystemTime(new Date("2025-01-01")); // ~9 months later
+      vi.setSystemTime(new Date("2025-01-01T12:00:00")); // ~9 months later
 
       const data = createCompleteMandatorySteps();
 
@@ -453,7 +454,7 @@ describe("calculateRecruitmentStatus", () => {
     };
 
     it("says filed, not expired, once the window has passed", () => {
-      vi.setSystemTime(new Date("2025-01-01"));
+      vi.setSystemTime(new Date("2025-01-01T12:00:00"));
       const result = calculateRecruitmentStatus({ ...steps, eta9089FilingDate: "2024-05-20" });
 
       expect(result.status).toBe("filed");
@@ -462,7 +463,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("says filed while the window is still open", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
       const result = calculateRecruitmentStatus({ ...steps, eta9089FilingDate: "2024-05-20" });
 
       expect(result.status).toBe("filed");
@@ -471,7 +472,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("names a filing date outside the window rather than hiding it", () => {
-      vi.setSystemTime(new Date("2025-01-01"));
+      vi.setSystemTime(new Date("2025-01-01T12:00:00"));
       const result = calculateRecruitmentStatus({ ...steps, eta9089FilingDate: "2024-09-15" });
 
       expect(result.status).toBe("filed");
@@ -484,7 +485,7 @@ describe("calculateRecruitmentStatus", () => {
       // First recruitment March 1, 2024
       // Normal window would close August 28, 2024 (first + 180)
       // But PWD expires June 30, 2024
-      vi.setSystemTime(new Date("2024-05-15")); // During truncated window
+      vi.setSystemTime(new Date("2024-05-15T12:00:00")); // During truncated window
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -509,7 +510,7 @@ describe("calculateRecruitmentStatus", () => {
       // First recruitment March 1, 2024
       // Normal window would close August 28, 2024 (first + 180)
       // But PWD expires June 30, 2024
-      vi.setSystemTime(new Date("2024-07-01")); // After PWD expiration
+      vi.setSystemTime(new Date("2024-07-01T12:00:00")); // After PWD expiration
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -531,7 +532,7 @@ describe("calculateRecruitmentStatus", () => {
       // First recruitment March 1, 2024
       // Normal window closes August 28, 2024 (first + 180)
       // PWD expires December 31, 2024 (later than 180 days)
-      vi.setSystemTime(new Date("2024-08-15")); // Near end of 180-day window
+      vi.setSystemTime(new Date("2024-08-15T12:00:00")); // Near end of 180-day window
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -553,7 +554,7 @@ describe("calculateRecruitmentStatus", () => {
     it("correctly calculates days remaining when PWD truncates window", () => {
       // First recruitment March 1, 2024; normal close August 28, 2024
       // PWD expires June 15, 2024 (truncates window)
-      vi.setSystemTime(new Date("2024-06-10")); // 5 days before PWD expires
+      vi.setSystemTime(new Date("2024-06-10T12:00:00")); // 5 days before PWD expires
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -575,7 +576,7 @@ describe("calculateRecruitmentStatus", () => {
 
   describe("recruitment end date calculation", () => {
     it("uses latest date among all recruitment activities", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       // Job order end is the latest
       const data: RecruitmentCaseData = {
@@ -596,7 +597,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("uses sundayAdSecondDate when it is the latest", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -614,7 +615,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("includes additionalRecruitmentEndDate in calculation", () => {
-      vi.setSystemTime(new Date("2024-07-01"));
+      vi.setSystemTime(new Date("2024-07-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -638,7 +639,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("excludes latest additional method from recruitment end date (special method)", () => {
-      vi.setSystemTime(new Date("2024-07-01"));
+      vi.setSystemTime(new Date("2024-07-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -668,7 +669,7 @@ describe("calculateRecruitmentStatus", () => {
 
     describe("isProfessionalOccupation behavior", () => {
       it("ignores additional recruitment dates when NOT professional occupation", () => {
-        vi.setSystemTime(new Date("2024-06-01"));
+        vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
         const data: RecruitmentCaseData = {
           noticeOfFilingStartDate: "2024-03-01",
@@ -692,7 +693,7 @@ describe("calculateRecruitmentStatus", () => {
       });
 
       it("includes additional dates when professional occupation", () => {
-        vi.setSystemTime(new Date("2024-07-01"));
+        vi.setSystemTime(new Date("2024-07-01T12:00:00"));
 
         const data: RecruitmentCaseData = {
           noticeOfFilingStartDate: "2024-03-01",
@@ -717,7 +718,7 @@ describe("calculateRecruitmentStatus", () => {
       });
 
       it("filing window differs based on isProfessionalOccupation", () => {
-        vi.setSystemTime(new Date("2024-06-01"));
+        vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
         const baseData = {
           noticeOfFilingStartDate: "2024-03-01",
@@ -740,7 +741,7 @@ describe("calculateRecruitmentStatus", () => {
         });
 
         // For professional, we need to be in the waiting period
-        vi.setSystemTime(new Date("2024-06-14")); // 30 days after May 15 = June 14
+        vi.setSystemTime(new Date("2024-06-14T12:00:00")); // 30 days after May 15 = June 14
         const professional = calculateRecruitmentStatus({
           ...baseData,
           isProfessionalOccupation: true,
@@ -757,7 +758,7 @@ describe("calculateRecruitmentStatus", () => {
 
   describe("mandatory steps details", () => {
     it("calculates business days for Notice of Filing correctly", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-04", // Monday
@@ -775,7 +776,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("calculates job order duration in days", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -793,7 +794,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("reports all mandatory step dates correctly", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         noticeOfFilingStartDate: "2024-03-01",
@@ -818,7 +819,7 @@ describe("calculateRecruitmentStatus", () => {
 
   describe("professional methods details", () => {
     it("reports professional methods correctly", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const methods = [
         { method: "job_fair", date: "2024-03-20", description: "Local job fair" },
@@ -842,7 +843,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("handles more than 3 additional methods", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         ...createCompleteMandatorySteps(),
@@ -865,7 +866,7 @@ describe("calculateRecruitmentStatus", () => {
 
   describe("edge cases", () => {
     it("handles empty case data", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data: RecruitmentCaseData = {
         isProfessionalOccupation: false,
@@ -877,7 +878,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns daysUntilWindowOpens as 0 when in window", () => {
-      vi.setSystemTime(new Date("2024-06-01"));
+      vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 
       const data = createCompleteMandatorySteps("2024-03-01");
       // Window opens around April 1 (30 days after latest date)
@@ -890,7 +891,7 @@ describe("calculateRecruitmentStatus", () => {
     });
 
     it("returns daysRemainingInWindow as 0 when past window", () => {
-      vi.setSystemTime(new Date("2025-01-01")); // Well past window
+      vi.setSystemTime(new Date("2025-01-01T12:00:00")); // Well past window
 
       const data = createCompleteMandatorySteps("2024-03-01");
 
@@ -925,7 +926,7 @@ describe("formatFilingWindowRange", () => {
 describe("business days calculation (via mandatorySteps)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2024-06-01"));
+    vi.setSystemTime(new Date("2024-06-01T12:00:00"));
   });
 
   afterEach(() => {

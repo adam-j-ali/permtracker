@@ -301,7 +301,7 @@ function formatMethodSentence(method: {
     if (fromDate && toDate) {
       try {
         const days = calculateDurationDays(fromDate, toDate);
-        sentence += ` (${days} days)`;
+        sentence += ` (${days} ${days === 1 ? "day" : "days"})`;
       } catch {
         // Skip duration if dates are invalid
       }

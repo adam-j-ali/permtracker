@@ -5,6 +5,8 @@ import { parseISO, differenceInDays } from "date-fns";
 import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
+import { daysBetween } from "@convex/lib/time";
+import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "./case-detail-types";
 
 interface QuickStatsPanelProps {
@@ -36,7 +38,13 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
   // The central list's own count, so this matches the dashboard to the day.
   // (Subtracting now from a midnight date dropped a day after midnight.)
   const pwdDeadline = extractActiveDeadlines(input).find((d) => d.type === "pwd_expiration");
-  const pwdExpiryDays = Math.max(0, pwdDeadline?.daysUntil ?? 0);
+  // Once recruitment began inside the PWD's validity, the central list drops its expiry (it no longer limits the
+  // case), and the panel read "0 days left" on a determination good for months: the day's own count then, unwarned.
+  const pwdExpiryDays = pwdDeadline
+    ? Math.max(0, pwdDeadline.daysUntil)
+    : caseData.pwdExpirationDate
+      ? Math.max(0, daysBetween(readerToday(), caseData.pwdExpirationDate))
+      : 0;
   const etaFiledDays = caseData.eta9089FilingDate
     ? Math.max(0, differenceInDays(now, parseISO(caseData.eta9089FilingDate)))
     : null;
@@ -86,7 +94,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
         ) : (
           <CountUpStat
             target={caseData.pwdExpirationDate ? pwdExpiryDays : null}
-            color={caseData.pwdExpirationDate && pwdExpiryDays <= 30 ? "var(--data-warn-ink)" : "var(--stage-pwd-ink)"}
+            color={caseData.pwdExpirationDate && pwdMatters && pwdExpiryDays <= 30 ? "var(--data-warn-ink)" : "var(--stage-pwd-ink)"}
             label="PWD expires"
             sub={caseData.pwdExpirationDate ? "days left" : "no date yet"}
           />

@@ -7,6 +7,8 @@
  */
 
 import { differenceInDays, parseISO, format } from "date-fns";
+import { daysBetween } from "@convex/lib/time";
+import { readerToday } from "../readerToday";
 import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays } from "../perm";
 
 // ============================================================================
@@ -198,7 +200,10 @@ function buildSimpleStepStatus(date: string | undefined): { complete: boolean; d
 export function calculateRecruitmentStatus(
   data: RecruitmentCaseData
 ): RecruitmentStatus {
-  const today = new Date();
+  // The reader's own day, compared and counted as days. Measured from this moment to a date's midnight, the count fell
+  // a day short of the case page's other counts after midnight (18 beside the Next up box's 19), and the window's last
+  // day read "Filing window closed" from its first minute.
+  const today = readerToday();
 
   // -------------------------------------------------------------------------
   // Step 1: Check mandatory steps
@@ -306,14 +311,11 @@ export function calculateRecruitmentStatus(
     };
   }
 
-  const windowOpens = parseISO(filingWindow.opens);
-  const effectiveWindowCloses = parseISO(filingWindow.closes);
-
   const windowOpensStr = filingWindow.opens;
   const windowClosesStr = filingWindow.closes;
 
-  const daysUntilWindowOpens = differenceInDays(windowOpens, today);
-  const daysRemainingInWindow = differenceInDays(effectiveWindowCloses, today);
+  const daysUntilWindowOpens = daysBetween(today, windowOpensStr);
+  const daysRemainingInWindow = daysBetween(today, windowClosesStr);
 
   // -------------------------------------------------------------------------
   // Step 5: Determine status based on current date
@@ -329,14 +331,14 @@ export function calculateRecruitmentStatus(
       };
     }
 
-    if (today < windowOpens) {
+    if (today < windowOpensStr) {
       return {
         status: "waiting",
-        message: `Must wait until ${format(windowOpens, "MMM d, yyyy")} to file`,
+        message: `Must wait until ${format(parseISO(windowOpensStr), "MMM d, yyyy")} to file`,
       };
     }
 
-    if (today <= effectiveWindowCloses) {
+    if (today <= windowClosesStr) {
       return {
         status: "ready",
         message: `Ready to file. ${Math.max(0, daysRemainingInWindow)} days remaining`,

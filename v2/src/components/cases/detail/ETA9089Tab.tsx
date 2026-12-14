@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
+import { readerToday } from "@/lib/readerToday";
 import { denialReviewDeadline, denialReviewStep, isRecruitmentComplete } from "@/lib/perm";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
@@ -12,6 +14,19 @@ import { PublicNumber } from "./PublicNumber";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { LayoffCheckCard } from "./LayoffCheckCard";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
+
+/**
+ * The status line of an ETA 9089 not filed yet, on the reader's own day: what's left of recruitment, when the window
+ * opens, that it's open and the last day to file, or that it closed. It read "Recruitment must be completed first"
+ * under every unfiled case, finished recruitment and an open window included.
+ */
+export function notFiledLine(opens: string | undefined, closes: string | undefined, today: string = readerToday()): ReactNode {
+  const day = (iso: string) => <strong className="whitespace-nowrap text-foreground">{fmtISODate(iso)}</strong>;
+  if (!opens || !closes) return "Awaiting filing. Recruitment must be completed first.";
+  if (today < opens) return <>Recruitment is done. The filing window opens {day(opens)}.</>;
+  if (today <= closes) return <>The filing window is open. File by {day(closes)}.</>;
+  return <>The filing window closed {day(closes)}.</>;
+}
 
 interface ETA9089TabProps {
   caseData: CaseDetailData;
@@ -140,10 +155,7 @@ export function ETA9089Tab({
                       ? "ETA 9089 denied. BALCA review requested, now awaiting BALCA."
                       : isFiled
                         ? "ETA 9089 filed. Awaiting DOL decision."
-                        : "Awaiting filing. Recruitment must be completed first."}
-                  {filingWindowOpens && !isFiled && (
-                    <> Filing window opens <strong className="text-foreground">{fmtISODate(filingWindowOpens)}</strong>.</>
-                  )}
+                        : notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses)}
                 </span>
               </div>
             )}

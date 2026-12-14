@@ -35,4 +35,29 @@ describe("QuickStatsPanel", () => {
     expect(screen.getByText("PWD expires")).toBeInTheDocument();
     expect(screen.getByText("days since PWD filed")).toBeInTheDocument();
   });
+
+  // Dec 14 2026: once recruitment began inside the PWD's validity, the central deadline list drops the expiry, and
+  // the panel fell back to 0: "0 days left" on a determination good for another 200 days, in the warning colour.
+  it("still counts the PWD's days left once recruitment began inside it, never 0", () => {
+    const caseData = {
+      _id: "case-2",
+      createdAt: addDays(new Date(), -200).getTime(),
+      pwdFilingDate: iso(addDays(new Date(), -300)),
+      pwdDeterminationDate: iso(addDays(new Date(), -180)),
+      pwdExpirationDate: iso(addDays(new Date(), 200)),
+      jobOrderStartDate: iso(addDays(new Date(), -160)),
+      jobOrderEndDate: iso(addDays(new Date(), -130)),
+      sundayAdFirstDate: iso(addDays(new Date(), -155)),
+      sundayAdSecondDate: iso(addDays(new Date(), -148)),
+      noticeOfFilingStartDate: iso(addDays(new Date(), -159)),
+      noticeOfFilingEndDate: iso(addDays(new Date(), -145)),
+      isProfessionalOccupation: false,
+    } as unknown as CaseDetailData;
+
+    const { container } = renderWithProviders(<QuickStatsPanel caseData={caseData} />);
+
+    const first = container.querySelector(".stat-val");
+    expect(Number(first?.textContent)).toBeGreaterThanOrEqual(199);
+    expect(screen.getByText("PWD expires")).toBeInTheDocument();
+  });
 });
