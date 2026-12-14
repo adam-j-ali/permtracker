@@ -31,10 +31,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Spies first: a test that blocks storage must not leave it blocked for the cleanup or the next test (a shuffled
+  // order ran the blocked-storage test before the switch's, Dec 13 2026, seeds 3 and 8).
+  vi.restoreAllMocks();
   setPrivacyMask(false);
   window.localStorage.clear();
   document.body.innerHTML = "";
-  vi.restoreAllMocks();
 });
 
 describe("the shortcut", () => {
@@ -88,10 +90,14 @@ describe("the switch", () => {
   });
 
   it("reads off when the browser blocks storage", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect(readCachedPrivacyMask()).toBe(false);
+    try {
+      expect(readCachedPrivacyMask()).toBe(false);
+    } finally {
+      blocked.mockRestore();
+    }
   });
 });
 
