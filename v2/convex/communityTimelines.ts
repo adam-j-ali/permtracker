@@ -210,6 +210,14 @@ const saveResult = v.object({
 
 /** What a new timeline's author is told: saved, and shown once it's been looked at. */
 export const SAVED_WAITING = "Your timeline is saved. It shows on the site once we've checked it, usually within a day.";
+export const SAVED_LIVE = "Your timeline is saved, and it counts in the figures now. Thank you.";
+
+/**
+ * A new timeline that passes the automatic checks counts at once (validateTimeline refused anything malformed on the
+ * way in; the one free text, a typed account code, still waits for the owner). Off until its Privacy Policy line is
+ * live: TIMELINE_AUTO_COUNT=on.
+ */
+const autoCountOpen = () => process.env.TIMELINE_AUTO_COUNT === "on";
 
 /** A typed case number as stored, `undefined` for none, `null` for one that isn't a PERM number. */
 function readCase(raw: string | undefined): string | undefined | null {
@@ -348,19 +356,25 @@ export const save = internalMutation({
     }
     // An insert carries only the fields that have a value.
     const present = Object.fromEntries(Object.entries(patch).filter(([, x]) => x !== undefined));
+    const counts = autoCountOpen() && typedCodes(fields.accountEvents).length === 0;
     await ctx.db.insert("communityTimelines", {
       ...(present as Partial<Doc<"communityTimelines">>),
       ...(caseNumber !== undefined ? { caseNumber } : {}),
       editKeyHash: a.editKeyHash,
       ipHash: a.ipHash,
       public: fields.public,
-      status: "pending",
+      status: counts ? "approved" : "pending",
+      ...(counts ? { autoApprovedAt: now } : {}),
       createdAt: now,
       updatedAt: now,
     });
     // DOL's PERM dates for the case, read once now; the daily sweep retries
     // a case DOL has not certified yet.
     if (caseNumber !== undefined) await ctx.scheduler.runAfter(0, internal.communityTimelines.verifyCase, { caseNumber });
+    if (counts) {
+      await refresh(ctx, fields.fieldOffice);
+      return { ok: true, status: "approved" as const, message: SAVED_LIVE };
+    }
     await noteWaiting(ctx);
     return { ok: true, status: "pending" as const, message: SAVED_WAITING };
   },

@@ -2367,6 +2367,8 @@ export default defineSchema({
     /** The owner's decision. Only an approved row reaches a page. */
     status: v.optional(v.union(v.literal("pending"), v.literal("approved"), v.literal("declined"))),
     reviewedAt: v.optional(v.number()),
+    /** Counted at once by the automatic checks (TIMELINE_AUTO_COUNT), still open to the owner's look after. */
+    autoApprovedAt: v.optional(v.number()),
     declineReason: v.optional(v.union(v.literal("implausible"), v.literal("duplicate"), v.literal("spam"))),
     /** When its author last changed a timeline the owner had approved; cleared once the owner has looked. */
     editedAt: v.optional(v.number()),
