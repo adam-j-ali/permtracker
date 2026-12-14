@@ -22,6 +22,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "i130ReceiptNumber", form: "I-130" },
   { field: "i140ReceiptNumber", form: "I-140" },
   { field: "i485ReceiptNumber", form: "I-485" },
+  // The I-485's Supplement J, a receipt of its own (./i485jReceipts.ts): watched like the I-485's once it's saved.
+  { field: "i485jReceiptNumber", form: "I-485J" },
   { field: "eadReceiptNumber", form: "I-765" },
   { field: "apReceiptNumber", form: "I-131" },
   // A TPS case's application (convex/lib/tps.ts): watched like the others once it's saved.

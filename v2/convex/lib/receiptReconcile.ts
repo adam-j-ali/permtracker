@@ -10,17 +10,22 @@
  * Pure: the caller reads the case and applies the patch (convex/lib/receiptReconcileStore.ts).
  */
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
+import { I485J_RECEIPT_FIELD, i485jReceiptsOpen } from "./i485jReceipts";
 import { ownRoadOfReceiptField, ownRoadOfUscisForm } from "./roadNumbers";
 
 /** The petitions a job road can rest on, each kept in the I-140's slot. */
 export const PETITION_FORMS: ReadonlySet<string> = new Set(["I-140", "I-360", "I-526", "I-526E"]);
 import { watchableReceipt } from "./uscisWatch";
 
-/** Each receipt field's own dates: the receipt date (when the form has one) and the filing date. */
-export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; filed: string }> = {
+/**
+ * Each receipt field's own dates: the receipt date (when the form has one) and the filing date (when the case keeps
+ * one). An I-485J keeps neither: it can be filed after its I-485, so its day never dates the I-485.
+ */
+export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; filed?: string }> = {
   i130ReceiptNumber: { receipt: "i130ReceiptDate", filed: "i130FilingDate" },
   i140ReceiptNumber: { receipt: "i140ReceiptDate", filed: "i140FilingDate" },
   i485ReceiptNumber: { receipt: "i485ReceiptDate", filed: "i485FilingDate" },
+  i485jReceiptNumber: {},
   eadReceiptNumber: { filed: "eadFilingDate" },
   apReceiptNumber: { filed: "apFilingDate" },
   i821ReceiptNumber: { filed: "i821FilingDate" },
@@ -85,8 +90,13 @@ export function longDay(day: string): string {
 
 type CaseLike = Record<string, unknown> & { receiptChecks?: ReceiptChecks };
 
-/** Hold one receipt's USCIS record against a case. `correct`: the person's own road, where a mismatch is fixed. */
-export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: boolean }): Reconciled {
+/**
+ * Hold one receipt's USCIS record against a case. `correct`: the person's own road, where a mismatch is fixed.
+ * `i485jOpen`: whether a case may keep an I-485J receipt (./i485jReceipts.ts); while it can't, a receipt USCIS files as
+ * an I-485J is flagged where it is, never moved into that field.
+ */
+export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: boolean; i485jOpen?: boolean }): Reconciled {
+  const i485jOpen = opts.i485jOpen ?? i485jReceiptsOpen();
   const receipt = watchableReceipt(fact.receipt);
   const empty: Reconciled = { patch: {}, notices: [] };
   if (!receipt) return empty;
@@ -120,7 +130,9 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
       // road's I-129, an OPT road's I-765 and a green card road's forms (OWN_ROAD_FORM): it's flagged where it is. The field it sits in names
       // its road, and USCIS's form name the road that alone files it.
       const crossRoad = ownRoadOfReceiptField(field) !== ownRoadOfUscisForm(fact.form);
-      const target = crossRoad ? undefined : CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form);
+      const target = crossRoad
+        ? undefined
+        : CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form && (i485jOpen || f.field !== I485J_RECEIPT_FIELD));
       const there = target ? valueOf(target.field) : undefined;
       const free = !!target && (typeof there !== "string" || there.trim() === "" || watchableReceipt(there) === receipt);
       if (opts.correct && target && free) {
