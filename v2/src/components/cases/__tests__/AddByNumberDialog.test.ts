@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { MAX_NUMBERS, numbersIn } from "../AddByNumberDialog";
+import { MAX_NUMBERS, createPaced, numbersIn } from "../AddByNumberDialog";
 
 // A paste of case numbers becomes each PERM and wage request number once, the first 50, and says what it left out:
 // a number read twice would add the same case twice.
@@ -22,5 +22,23 @@ describe("numbersIn", () => {
     const r = numbersIn(many);
     expect(r.numbers).toHaveLength(MAX_NUMBERS);
     expect(r.over).toBe(3);
+  });
+});
+
+// The account's case limit answers past 30 at once: each case waits its turn instead of being refused.
+describe("createPaced", () => {
+  it("waits the time the limit names, then adds the case", async () => {
+    const limited = Object.assign(new Error("limited"), { data: { kind: "RateLimited", retryAfter: 900 } });
+    const make = vi.fn().mockRejectedValueOnce(limited).mockResolvedValueOnce("case-id");
+    const wait = vi.fn(async () => {});
+    await expect(createPaced(make, wait)).resolves.toBe("case-id");
+    expect(wait).toHaveBeenCalledWith(1000);
+  });
+
+  it("passes any other refusal straight back", async () => {
+    const refused = Object.assign(new Error("dates"), { data: { kind: "Invalid" } });
+    const wait = vi.fn(async () => {});
+    await expect(createPaced(vi.fn().mockRejectedValue(refused), wait)).rejects.toBe(refused);
+    expect(wait).not.toHaveBeenCalled();
   });
 });

@@ -49,6 +49,22 @@ const NOTE: Record<Row["state"], string> = {
   added: "Added",
 };
 
+/**
+ * One case created, waiting out the account's case limit when it answers (convex/rateLimitConfig.ts caseCreate: 30 at
+ * once, then one a second), so a paste of 50 adds all 50 instead of refusing the last ones.
+ */
+export async function createPaced<T>(make: () => Promise<T>, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await make();
+    } catch (e) {
+      const data = (e as { data?: { kind?: string; retryAfter?: number } }).data;
+      if (data?.kind !== "RateLimited" || tries >= 5) throw e;
+      await wait(Math.min(10_000, (data.retryAfter ?? 1000) + 100));
+    }
+  }
+}
+
 async function readOne(number: string): Promise<Row> {
   try {
     const r = await fetch(`/api/my-road/record?case=${encodeURIComponent(number)}`);
@@ -106,7 +122,7 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
       if (r.state !== "found") continue;
       const { employerName, positionTitle, ...rest } = r.fields;
       try {
-        await create({ ...rest, employerName: employerName ?? "", positionTitle: positionTitle ?? "" });
+        await createPaced(() => create({ ...rest, employerName: employerName ?? "", positionTitle: positionTitle ?? "" }));
         done[i] = { ...r, state: "added" };
         added += 1;
       } catch {
