@@ -140,7 +140,13 @@ async function loadSubject(
   slug: string,
 ): Promise<{ subject: Subject; canonicalSlug: string } | null> {
   const found = await resolveEntity(KIND, slug);
-  if (!found) return null;
+  if (!found) {
+    // "&" spelled "and" in a firm's name ("berry-appleman-and-leiden-llp") where its page drops it: that page, 308.
+    const bare = slug.replace(/-and-/g, "-");
+    const other = bare !== slug ? await resolveEntity(KIND, bare) : null;
+    if (other) permanentRedirect(`${BASE}/${other.canonicalSlug}`);
+    return null;
+  }
   // A spelling that merged into another page answers 308 to it. This once
   // rendered the merged page with a canonical, because a loading boundary
   // above the segment turned any redirect into a 200; that boundary is gone.

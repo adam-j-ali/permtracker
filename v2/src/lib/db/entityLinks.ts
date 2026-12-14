@@ -99,7 +99,15 @@ export async function withFirmPages<T extends { attorneySlug: string | null }>(r
   if (slugs.length === 0) return rows;
   const pages = await linkableSlugs("attorney", slugs).catch(softFail("withFirmPages", null));
   if (!pages) return rows;
-  return rows.map((r) => (r.attorneySlug && !pages.has(r.attorneySlug) ? { ...r, attorneySlug: null } : r));
+  // "&" spelled "and" ("davis-and-davis-p-c") where the firm's page drops it: link that page instead.
+  const bare = (s: string) => s.replace(/-and-/g, "-");
+  const missing = [...new Set(slugs.filter((s) => !pages.has(s) && bare(s) !== s).map(bare))];
+  const alt = missing.length > 0 ? await linkableSlugs("attorney", missing).catch(softFail("withFirmPages.and", null)) : null;
+  return rows.map((r) => {
+    if (!r.attorneySlug || pages.has(r.attorneySlug)) return r;
+    const b = bare(r.attorneySlug);
+    return { ...r, attorneySlug: alt?.has(b) ? b : null };
+  });
 }
 
 /**
