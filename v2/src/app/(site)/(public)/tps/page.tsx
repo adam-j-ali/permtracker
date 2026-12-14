@@ -16,7 +16,6 @@ import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
-import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { courtOrderGroups, openWindows, tpsRows, type TpsRow } from "@/lib/tpsPage";
@@ -35,15 +34,15 @@ const TITLE = "Temporary Protected Status (TPS) Countries and Dates";
 const DESCRIPTION =
   "Every country with Temporary Protected Status, the day its TPS ends, whether re-registration is open, and the court orders that moved the dates.";
 
-export const metadata: Metadata = withSocialCard(
-  {
-    title: metadataTitle(fitTitle(TITLE, [(n) => n])),
-    description: DESCRIPTION,
-    alternates: { canonical: PATH },
-    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
-  },
-  "uscis-processing-times",
-);
+// The page's own card (opengraph-image.tsx beside this file) fills og:image and twitter:image; segment-level, so the
+// root layout's twitter image doesn't win.
+export const metadata: Metadata = {
+  title: metadataTitle(fitTitle(TITLE, [(n) => n])),
+  description: DESCRIPTION,
+  alternates: { canonical: PATH },
+  openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  twitter: { card: "summary_large_image" },
+};
 
 // A termination's day passing changes a row, and USCIS's posted times load twice a day: an hour bounds the page.
 export const revalidate = 3600;

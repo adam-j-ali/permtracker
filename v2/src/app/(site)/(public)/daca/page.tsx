@@ -15,7 +15,6 @@ import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
-import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
@@ -33,15 +32,15 @@ const TITLE = "DACA Renewal: When to File and How Long It Takes";
 const DESCRIPTION =
   "When to file a DACA renewal (USCIS recommends 120 to 150 days before your DACA ends), a date calculator, USCIS's renewal time and the court status.";
 
-export const metadata: Metadata = withSocialCard(
-  {
-    title: metadataTitle(fitTitle(TITLE, [(n) => n])),
-    description: DESCRIPTION,
-    alternates: { canonical: PATH },
-    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
-  },
-  "uscis-processing-times",
-);
+// The page's own card (opengraph-image.tsx beside this file) fills og:image and twitter:image; segment-level, so the
+// root layout's twitter image doesn't win.
+export const metadata: Metadata = {
+  title: metadataTitle(fitTitle(TITLE, [(n) => n])),
+  description: DESCRIPTION,
+  alternates: { canonical: PATH },
+  openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  twitter: { card: "summary_large_image" },
+};
 
 // USCIS's posted times load twice a day, and the loader expires this page when it loads a posting
 // (/api/revalidate-uscis-times); a day bounds it otherwise.
