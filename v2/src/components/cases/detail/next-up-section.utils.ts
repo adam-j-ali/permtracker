@@ -12,7 +12,7 @@ import {
   hasGreenCardDates,
   isFamilyBased,
   needsLaborCertification,
-  rfeFormOf,
+  namedRfeForm,
   type CaseStatus,
   type GreenCardFields,
   type ProgressStatus,
@@ -325,7 +325,7 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);
     return {
       action: "Respond to RFE",
-      description: `${rfeFormOf(activeRfe)} RFE response due ${formatDaysText(daysUntil)}`,
+      description: `${namedRfeForm(activeRfe) ? `${namedRfeForm(activeRfe)} ` : ""}RFE response due ${formatDaysText(daysUntil)}`,
       icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
       urgency: getUrgencyLevel(daysUntil),
     };

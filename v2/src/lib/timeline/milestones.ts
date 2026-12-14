@@ -26,6 +26,7 @@ import {
   FILING_WINDOW_CLOSE_DAYS,
   isDeadlineActive,
   needsLaborCertification,
+  namedRfeForm,
   rfeFormOf,
   type CaseDataForDeadlines,
 } from "../perm";
@@ -412,10 +413,11 @@ export function extractRfeDeadlines(entries: RfeEntry[]): Milestone[] {
   sortedEntries.forEach((entry, index) => {
     const form = rfeFormOf(entry);
     const onForm = sortedEntries.filter((e) => rfeFormOf(e) === form);
+    const named = namedRfeForm(entry);
     const number = onForm.length > 1 ? ` #${onForm.indexOf(entry) + 1}` : "";
     milestones.push({
       field: `rfeDeadline_${entry.id}`,
-      label: entry.title ? `${entry.title} (${form} RFE)` : `${form} RFE due${number}`,
+      label: named ? (entry.title ? `${entry.title} (${named} RFE)` : `${named} RFE due${number}`) : entry.title || `RFE due${number}`,
       date: entry.responseDueDate,
       stage: "rfe",
       color: STAGE_COLORS.rfe,

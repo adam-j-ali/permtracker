@@ -29,7 +29,7 @@ import {
   type WorkVisaNumberField,
 } from '@convex/lib/perm/workVisa';
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
-import { RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormOf } from '@convex/lib/perm/rfeForms';
+import { namedRfeForm, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormOf } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -764,7 +764,8 @@ export function getFieldLabel(
       responseSubmittedDate: 'Submitted Date',
     };
     const entry = data?.rfeEntries?.[Number(rfeMatch[1])];
-    return `${entry ? `${rfeFormOf(entry)} ` : ''}RFE ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
+    const named = namedRfeForm(entry);
+    return `${named ? `${named} ` : ''}RFE ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
   }
 
   // Fallback: convert camelCase to Title Case
