@@ -70,6 +70,11 @@ export interface RecordField {
   ranges?: Readonly<Record<string, readonly [string, string]>>;
   /** A date holding the first day of a month (a bulletin's, a report's): read, shown and picked as months. */
   grain?: "month";
+  /**
+   * The order an index gives the field, written alone (a name in its slug's order: never empty, so never empty-last
+   * or case-folded), so a big table's list reads a page of rows from the index rather than sorting them all.
+   */
+  order?: string;
 }
 
 export interface RecordSort {
@@ -97,6 +102,11 @@ export interface RecordSet {
   table: string;
   /** Columns its loader adds on its next run: until then a read says the list is being added, never fails. */
   pending?: readonly string[];
+  /**
+   * An index its reads need, made by hand on the server (the notes name it): until it exists the list says it's being
+   * added and reads nothing, because every read would walk the table.
+   */
+  index?: string;
   /** Rows read from a fixed subquery over `table` instead of the table itself, written `(SELECT ...) AS name`. */
   from?: string;
   /** A fixed condition every read keeps (`kind = 'employer'`), written as a literal. */
@@ -671,7 +681,8 @@ export function planRecords(
     const select = [...cols].map(([alias, sql]) => (alias === sql ? sql : `${sql} AS ${alias}`)).join(", ");
     const f = fieldOf(set, sort.key)!;
     const nocase = f.kind === "text" ? " COLLATE NOCASE" : "";
-    const order = [`${f.sql} IS NULL`, `${f.sql}${nocase} ${dir}`, ...set.tie.map((c) => `${c} ASC`)].join(", ");
+    const lead = f.order ? [`${f.order} ${dir}`] : [`${f.sql} IS NULL`, `${f.sql}${nocase} ${dir}`];
+    const order = [...lead, ...set.tie.filter((c) => c !== f.order).map((c) => `${c} ASC`)].join(", ");
     const totals = ["COUNT(*) AS n_groups", "COUNT(*) AS n", ...sums.map((s) => `SUM(${s.sql}) AS sum_${s.key}`)].join(", ");
     return {
       sql: `SELECT ${select} FROM ${sourceOf(set)} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,

@@ -202,9 +202,14 @@ describe("law firms as rows", () => {
 describe("employers outside PERM", () => {
   it("reads employers with no PERM page one letter at a time, through the slug's own range", async () => {
     const a = await page(ask("other-employers"), null, "a");
-    expect(names(a)).toEqual(["Apex Data Inc", "Alpine Farms", "Azure Ski Resort"]);
+    expect(names(a)).toEqual(["Alpine Farms", "Apex Data Inc", "Azure Ski Resort"]);
     expect(a.refused.join(" ")).toMatch(/read one letter at a time, so this shows A: pick another under First letter/);
-    expect(planRecords(ask("other-employers"), null, 1, 25, "a").sql).toMatch(/slug >= \? AND slug < \?/);
+    // A to Z is the slug's own order, which its index gives: nothing else in the order.
+    const sql = planRecords(ask("other-employers"), null, 1, 25, "a").sql;
+    expect(sql).toMatch(/slug >= \? AND slug < \?/);
+    expect(sql).toMatch(/ORDER BY slug ASC LIMIT/);
+    expect(names(await page(ask("other-employers", { sort: { key: "cases", dir: "desc" } }), null, "a"))).toEqual(["Apex Data Inc", "Alpine Farms", "Azure Ski Resort"]);
+    expect(names(await page(ask("other-employers", { sort: { key: "name", dir: "desc" } }), null, "a"))).toEqual(["Azure Ski Resort", "Apex Data Inc", "Alpine Farms"]);
     expect(names(await page(ask("other-employers", { filters: { letter: ["z"] } }), null, "a"))).toEqual(["Zephyr Co"]);
     expect(names(await page(ask("other-employers", { filters: { letter: ["0-9"] } }), null, "a"))).toEqual(["7 Seas Shipping"]);
     const two = await page(ask("other-employers", { filters: { letter: ["b", "z"] } }), null, "a");
@@ -215,30 +220,36 @@ describe("employers outside PERM", () => {
     expect([names(zephyr), zephyr.refused]).toEqual([["Zephyr Co"], []]);
     expect(names(await page(ask("other-employers"), "ski", "a"))).toEqual(["Azure Ski Resort"]);
     const byLca = await page(ask("other-employers", { group: ["lca"] }), null, "a");
-    expect(byLca.rows.map((r) => [r.values.lca, r.values.n, r.values.sum_cases])).toEqual([
-      [0, 2, 52],
-      [100, 1, 300],
+    expect(byLca.rows.map((r) => [r.values.lca, r.values.n])).toEqual([
+      [0, 2],
+      [100, 1],
     ]);
+    // Nothing added up: the count alone walks the slug's index.
+    expect(planRecords(ask("other-employers"), null, 1, 25, "a").countSql).toMatch(/^SELECT COUNT\(\*\) AS n_groups, COUNT\(\*\) AS n FROM employer_other_index WHERE/);
     // A letter is a filter, never a column or a group.
     expect(columnsOf(recordSet("other-employers")!).map((f) => f.key)).not.toContain("letter");
     expect(groupable(fieldOf(recordSet("other-employers")!, "letter")!)).toBe(false);
   });
 
-  it("counts the lottery by employer and year, an employer page through every spelling the map gives it", async () => {
-    const all = await page(ask("h1b-lottery"));
-    expect(all.rows.map((r) => [r.values.employer, r.values.fy, r.values.selected_share])).toEqual([
+  it("counts the lottery by employer and year, one year at a time, an employer page through every spelling the map gives it", async () => {
+    const newest = await page(ask("h1b-lottery"), null, 2024);
+    expect(newest.rows.map((r) => [r.values.employer, r.values.fy, r.values.selected_share])).toEqual([
       ["ACME CORP", 2024, 25],
-      ["ACME CORP", 2023, 33.3],
       ["ACME CORPORATION", 2024, 25],
-      ["APEX DATA INC", 2021, 50],
       ["ZENITH HEALTH", 2024, 50],
     ]);
-    const acme = await page(ask("h1b-lottery", { filters: { page: ["acme-corp"] }, group: ["fy"], sort: { key: "fy", dir: "desc" } }));
+    expect(newest.refused.join(" ")).toMatch(/read one lottery year at a time, so this shows FY2024: pick another under Lottery year/);
+    const older = await page(ask("h1b-lottery", { filters: { fy: ["2021", "2023"] } }), null, 2024);
+    expect(older.rows.map((r) => [r.values.employer, r.values.fy])).toEqual([["APEX DATA INC", 2021]]);
+    expect(older.refused.join(" ")).toMatch(/read one lottery year at a time: the first one picked is shown/);
+    // An employer page reads every year, the bound lifted.
+    const acme = await page(ask("h1b-lottery", { filters: { page: ["acme-corp"] }, group: ["fy"], sort: { key: "fy", dir: "desc" } }), null, 2024);
     expect(acme.rows.map((r) => [r.values.fy, r.values.n, r.values.sum_registrations])).toEqual([
       [2024, 2, 1040],
       [2023, 1, 900],
     ]);
-    expect(names(await page(ask("h1b-lottery", { filters: { selected_share: ["30.."] } })), "employer")).toEqual(["ACME CORP", "APEX DATA INC", "ZENITH HEALTH"]);
+    expect(acme.refused).toEqual([]);
+    expect(names(await page(ask("h1b-lottery", { filters: { selected_share: ["30.."] } }), null, 2024), "employer")).toEqual(["ZENITH HEALTH"]);
     expect(valueWords(fieldOf(recordSet("h1b-lottery")!, "selected_share")!, 33.3)).toBe("33.3%");
   });
 

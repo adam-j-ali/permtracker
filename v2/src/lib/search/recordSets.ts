@@ -328,9 +328,11 @@ const LETTER_RANGES: Record<string, readonly [string, string]> = {
 /**
  * Employers with no PERM page: those whose filings are H-1B LCAs, wage requests, or H-2A, H-2B and CW-1 applications
  * only, one row per employer page (scripts/build_employer_map.py writes `employer_other_index` each night, 440,000
- * rows). Read one letter at a time through the slug's own index, unless a page narrows it (Dec 14 2026 on the live
- * database: a word looked for across every row took 6.6 s; one letter's figures 0.15 to 0.35 s, its rows sorted by
- * filings 1.1 s for A, the biggest letters, until the index named in the notes exists).
+ * rows). Read one letter at a time through the slug's own index, A to Z in that index's order, unless a page narrows it
+ * (Dec 14 2026 on the live database: a word looked for across every row took 6.6 s; letter A's first page A to Z
+ * 0.09 s, but its count with the withheld-name check 2.6 s, its rows sorted by filings 1.1 s and its figures added up
+ * 3.3 s, each reading every row of the letter from wherever it sits in the table). So it reads nothing until the
+ * covering index by slug below exists, and says it's being added.
  */
 const OTHER_EMPLOYERS: RecordSet = {
   key: "other-employers",
@@ -350,21 +352,27 @@ const OTHER_EMPLOYERS: RecordSet = {
       ranges: LETTER_RANGES,
       note: "The list is read one letter at a time. An employer's own page, picked by its name, reads whatever its letter.",
     },
-    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
-    count("cases", "Filings, every program", { bands: [1, 10, 100, 1000, 10_000] }),
-    count("lca", "H-1B LCAs", { bands: [0, 1, 10, 100, 1000] }),
-    count("pwd", "Wage requests", { bands: [0, 1, 10, 100] }),
-    count("h2a", "H-2A filings"),
-    count("h2b", "H-2B filings"),
-    count("cw1", "CW-1 filings"),
-    count("perm", "PERM cases in older files"),
+    // A to Z in the slug's order, which its index gives, so a letter's first page reads 25 rows, not every one.
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true, order: "slug" },
+    // Not added up: a sum reads every row of the letter, scattered through the table (3.3 s for A), where the count
+    // alone walks the slug's index.
+    count("cases", "Filings, every program", { bands: [1, 10, 100, 1000, 10_000], sum: false }),
+    count("lca", "H-1B LCAs", { bands: [0, 1, 10, 100, 1000], sum: false }),
+    count("pwd", "Wage requests", { bands: [0, 1, 10, 100], sum: false }),
+    count("h2a", "H-2A filings", { sum: false }),
+    count("h2b", "H-2B filings", { sum: false }),
+    count("cw1", "CW-1 filings", { sum: false }),
+    count("perm", "PERM cases in older files", { sum: false }),
     { key: "first_filed", label: "First filed", kind: "date", sql: "first_filed" },
     employerPage("slug = ?"),
   ],
+  // Every read of a letter needs each row's name (the withheld-name check, the box's words) and figures: without
+  // this index holding them in slug order, each walks the letter's rows wherever they sit (2.6 s for A's count).
+  index: "employer_other_index_by_slug",
   title: "name",
   link: { kind: "employer", slug: "slug", mapped: true },
   tie: ["slug"],
-  sort: { key: "cases", dir: "desc" },
+  sort: { key: "name", dir: "asc" },
   lead: ["cases", "lca", "pwd"],
   bound: { field: "letter", max: 1, unless: ["page"], open: "a", words: { one: "letter", many: "letters" } },
   unpublishedOnly: true,
@@ -374,8 +382,9 @@ const OTHER_EMPLOYERS: RecordSet = {
 
 /**
  * H-1B lottery registrations per employer name and lottery year, FY2021 to FY2024, from USCIS's records released
- * under FOIA (scripts/ingest_h1b_lottery_foia.py writes `h1b_lottery_employers`, about 200,000 rows). The whole table
- * read with a word in 0.16 s on the live database (Dec 14 2026), so it has no bound.
+ * under FOIA (scripts/ingest_h1b_lottery_foia.py writes `h1b_lottery_employers`, about 200,000 rows). Read one lottery
+ * year at a time, unless an employer page narrows it through its index (Dec 14 2026 on the live database, sorted by
+ * registrations: one year 0.74 s, two 1.04 s; one employer page's years 0.1 s).
  */
 const H1B_LOTTERY: RecordSet = {
   key: "h1b-lottery",
@@ -408,6 +417,7 @@ const H1B_LOTTERY: RecordSet = {
   tie: ["fy", "employer"],
   sort: { key: "registrations", dir: "desc" },
   lead: ["fy", "registrations", "selected", "approved"],
+  bound: { field: "fy", max: 1, unless: ["page"], words: { one: "lottery year", many: "lottery years" } },
   pageView: { group: ["fy"], sort: { key: "fy", dir: "desc" } },
   source:
     "From USCIS's H-1B cap registrations for lottery years FY2021 to FY2024, released under the Freedom of Information Act (sourced from USCIS and obtained by Bloomberg): each employer name's registrations, how many were selected, the petitions filed and USCIS's first decision on them. A frozen snapshot USCIS queried in May 2024. Registrations USCIS withheld carry no employer and aren't in it.",

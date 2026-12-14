@@ -146,6 +146,7 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
   const set = recordSet(ask.set);
   if (!set) throw new Error(`No set is called "${ask.set}"`);
   if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
+  if (set.index && !(await indexExists(set.index))) throw new NotBuiltYet(set);
   try {
     const newest = await newestOf(set);
     return await linked(set, await readRecordPage(ask, text, page, per, readerOf(set), newest, HIDDEN));
@@ -157,10 +158,15 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
   }
 }
 
-/** A list read before its loader wrote a column it reads. */
+/** Whether an index exists: one read of the schema, held like any answer. */
+async function indexExists(name: string): Promise<boolean> {
+  return (await figures.read("SELECT 1 AS ok FROM sqlite_master WHERE type = 'index' AND name = ?", [name])).length > 0;
+}
+
+/** A list read before its loader wrote a column it reads, or before the index its reads need exists. */
 class NotBuiltYet extends Error {
   constructor(readonly set: RecordSet) {
-    super(`${set.table} lacks a column its next load adds`);
+    super(`${set.table} lacks a column or an index its reads need`);
   }
 }
 
@@ -192,7 +198,7 @@ export function resetRecordCachesForTests(): void {
 
 /**
  * The set a missing table belongs to (before its loader's first run), or whose loader hasn't yet added a column it
- * reads: said in words, never "nothing".
+ * reads, or whose index isn't made yet: said in words, never "nothing".
  */
 export function recordsMissing(err: unknown): RecordSet | null {
   if (err instanceof NotBuiltYet) return err.set;

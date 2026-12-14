@@ -174,11 +174,26 @@ describe("GET /api/search, a list of records", () => {
   it("opens employers with no PERM page on the letter A, each row linked to its own page", async () => {
     const body = (await (await GET(get("view=records&programs=other-employers"))).json()) as Body;
     expect(body.rows.map((r) => [r.values.name, r.href])).toEqual([
-      ["Apex Data Inc", "/perm-employers/apex-data-inc"],
       ["Alpine Farms", "/perm-employers/alpine-farms"],
+      ["Apex Data Inc", "/perm-employers/apex-data-inc"],
       ["Azure Ski Resort", "/perm-employers/azure-ski-resort"],
     ]);
     expect(body.refused.some((s) => /this shows A/.test(s))).toBe(true);
+  });
+
+  it("reads nothing of employers with no PERM page until the index their reads need exists, and says they're being added", async () => {
+    db.exec("DROP INDEX employer_other_index_by_slug");
+    try {
+      const { rows } = await import("@/lib/db/client");
+      vi.mocked(rows).mockClear();
+      const r = await GET(get("view=records&programs=other-employers"));
+      expect(r.status).toBe(503);
+      expect(((await r.json()) as { error: string }).error).toMatch(/Employers with H-1B, wage request or seasonal filings only are being added to search/);
+      // The schema alone was read, never the table.
+      expect(vi.mocked(rows).mock.calls.map(([sql]) => sql).filter((sql) => /employer_other_index/.test(sql))).toEqual([]);
+    } finally {
+      db.exec("CREATE INDEX employer_other_index_by_slug ON employer_other_index (slug, name, cases, lca, pwd, h2a, h2b, cw1, perm, first_filed)");
+    }
   });
 
   it("links ICE's listed employers to the lists' page, and leaves a withheld name out of the lottery and ICE's lists alike", async () => {

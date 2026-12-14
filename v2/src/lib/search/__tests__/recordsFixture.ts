@@ -82,6 +82,8 @@ export function makeRecords(db: DatabaseSync): void {
       ('beacon-labs', 'Beacon Labs', 25, 0, 25, 0, 0, 0, 0, '2016-01-15', 4, '2024-01-15'),
       ('zephyr-co', 'Zephyr Co', 3, 0, 0, 0, 0, 0, 3, '2023-07-01', 5, '2024-07-01'),
       ('7-seas-shipping', '7 Seas Shipping', 9, 0, 9, 0, 0, 0, 0, '2018-03-03', 6, '2020-01-01');
+    -- The covering index the list waits for (recordSets.ts OTHER_EMPLOYERS), made by hand on the server.
+    CREATE INDEX employer_other_index_by_slug ON employer_other_index (slug, name, cases, lca, pwd, h2a, h2b, cw1, perm, first_filed);
 
     CREATE TABLE h1b_lottery_employers (fy INTEGER NOT NULL, employer TEXT NOT NULL, employer_slug TEXT,
       registrations INTEGER NOT NULL, selected INTEGER NOT NULL, petitioned INTEGER NOT NULL, approved INTEGER NOT NULL,
