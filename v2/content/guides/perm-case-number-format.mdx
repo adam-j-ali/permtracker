@@ -4,7 +4,7 @@ description: "What a DOL case number is made of, why some start with G and other
 seoTitle: "PERM Case Number Format: G-, A- and P-"
 seoDescription: "What each part of a DOL case number means. Why some PERM numbers start with G and older ones with A, what P and I numbers are, and what the digits encode."
 date: "2026-09-03"
-updated: "2026-09-07"
+updated: "2026-12-14"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/perm-case-number-format.webp"
 imageAlt: "A PERM case number on permtracker.app with its parts read out: the program, the filing day and the serial"
@@ -37,10 +37,13 @@ This is the part that matters most, and it's measurable across every case in DOL
 |---|---|---|
 | `G-` | ETA-9089 | A PERM labor certification |
 | `A-` | ETA-9089 | A PERM filed on the older form |
-| `P-` | ETA-9141 | A prevailing wage determination request |
+| `P-` | ETA-9141 | A prevailing wage determination request (`P-400-` and `P-500-` are for H-2B and CW-1 jobs) |
 | `I-` | ETA-9035 | An H-1B labor condition application (LCA) |
+| `H-300-`, `H-400-` | ETA-9142A, ETA-9142B | An H-2A or H-2B application |
+| `C-500-` | ETA-9142C | A CW-1 application |
+| `JO-A-300-` | ETA-790A | An H-2A job order |
 
-Checked against the full corpus, this is clean: every PERM case carries `G-` or `A-`, every wage request `P-`, and every LCA `I-`. There are no exceptions in 374,000 PERM cases, 68,000 wage requests and 220,000 LCAs.
+Checked against the full corpus, this is clean: every PERM case carries `G-` or `A-`, every wage request `P-`, and every LCA `I-`. There were no exceptions in 374,000 PERM cases, 68,000 wage requests and 220,000 LCAs when this guide was written, on September 3, 2026.
 
 ## G or A is the form generation, and the switch has a date
 
@@ -72,7 +75,7 @@ DOL doesn't publish a key for it, and nothing in the public record maps a value 
 
 The five digits after the middle segment are a date: the first two are the calendar year, the next three the day of that year. So `26125` is day 125 of 2026, which is May 5. This is usually explained as the fiscal year, but a fiscal reading would put it in February.
 
-The serial after it doesn't reset by day or by program. DOL runs one counter across PERM, prevailing wage requests and LCAs alike, so a PERM filed at 2 PM and a wage request filed at 2:01 PM get neighbouring numbers. It's six digits, zero-padded (`070550`, never `70550`), and it wraps: on June 10, 2026 it ran up to `999997` and restarted at `000001`. The counter advances roughly 2,000 to 3,000 a day, of which about a tenth are PERM.
+The serial after it doesn't reset by day or by program. DOL runs one counter across PERM, prevailing wage requests and LCAs alike, so a PERM filed at 2 PM and a wage request filed at 2:01 PM get neighbouring numbers. It's six digits, zero-padded (`070550`, never `70550`), and it wraps: on June 10, 2026 it ran up to `999997` and restarted at `000001`. When this was measured, in September 2026, the counter advanced roughly 2,000 to 3,000 a day, of which about a tenth were PERM.
 
 This is why a filing date can be read straight off the number without looking anything up. It's right about 95% of the time and off by a day for the rest, because the counter rolls at a moment that doesn't line up exactly with the calendar.
 
@@ -80,17 +83,18 @@ This is why a filing date can be read straight off the number without looking an
 
 It's on the receipt DOL sends whoever filed, so your employer or its attorney has it. Asking is the quickest route.
 
-If that isn't working, every one of these is searchable by employer, job title and filing month:
+If that isn't working, [Search every case](/case-search) finds any of them by employer, job title and filing month. It finds pending ones too. Each page below opens it on one program:
 
-- [PERM cases](/perm-cases) for `G-` and `A-` numbers
+- [Decided PERM cases](/perm-cases) for `G-` and `A-` numbers
 - [Wage requests](/pwd-cases) for `P-` numbers
 - [H-1B LCAs](/lca-cases) for `I-` numbers
+- [H-2A, H-2B or CW-1 filings](/seasonal-cases) for `H-` and `C-` numbers
 
 There's a fuller walkthrough in [how to find a PERM case number by employer name](/guides/find-your-dol-case-number#if-you-cant-get-it-from-them).
 
 ## Checking a number once you have it
 
-[Case status](/perm-case-status) takes all three prefixes and works out the program from the letter. If the number isn't already held, it asks DOL directly at that moment, so a recent filing still resolves.
+[Case status](/perm-case-status) takes every prefix above and works out the program from the letter. If the number isn't already held, it asks DOL directly at that moment, so a recent filing still resolves.
 
 ## What this can't tell you
 
