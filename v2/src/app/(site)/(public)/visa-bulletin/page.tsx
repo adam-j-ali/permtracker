@@ -52,8 +52,7 @@ import { emailStamp } from "@/lib/time";
 import {
   sameMonthMoves,
   summariseMoves,
-  type SameMonthMove,
-} from "@/lib/bulletinNext";
+  type SameMonthMove, cutoffFaqs } from "@/lib/bulletinNext";
 import type { CountryKey, Cutoff } from "@/lib/perm";
 import { MoreText } from "@/components/data/MoreText";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -211,7 +210,9 @@ export default async function VisaBulletinPage() {
   ]);
   const spill = latestLimits(limitsDoc);
   const usage = latestUsage(limitsDoc);
-  const faqSchema = getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })));
+  // The cutoffs people ask about most, answered from the newest bulletin, ahead of the page's standing questions.
+  const faqs = board ? [...cutoffFaqs(board), ...FAQS] : [...FAQS];
+  const faqSchema = getFAQPageSchema(faqs.map((f) => ({ question: f.q, answer: f.a })));
 
   if (series.length === 0 || !board) {
     return (
@@ -558,7 +559,7 @@ export default async function VisaBulletinPage() {
 
       <div className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
-        <FaqList items={FAQS} />
+        <FaqList items={faqs} />
       </div>
 
       <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} />{" "}

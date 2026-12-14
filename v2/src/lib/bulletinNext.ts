@@ -191,3 +191,52 @@ export function scenarioMonths(ahead: number, perYear: number): number | null {
   if (!(perYear > 0) || !(ahead >= 0)) return null;
   return ahead / (perYear / 12);
 }
+
+/** The lines answer engines are asked about most, in the order people ask. */
+const ASKED_LINES: readonly { category: string; country: CountryKey; name: string }[] = [
+  { category: "EB2", country: "india", name: "EB-2 India" },
+  { category: "EB3", country: "india", name: "EB-3 India" },
+  { category: "EB2", country: "china", name: "EB-2 China" },
+];
+
+interface AskedCell {
+  category: string;
+  country: CountryKey;
+  latest: Cutoff;
+}
+
+/** A cutoff inside a sentence: a date, or what Current and Unavailable mean. */
+function cutoffInWords(c: Cutoff): string {
+  if (c.kind === "current") return "current, so every priority date qualifies";
+  if (c.kind === "unavailable") return "unavailable, so no visa numbers this month";
+  return cutoffLabel(c);
+}
+
+/**
+ * The newest bulletin's cutoffs for the lines people ask about most, as questions and answers for the page's FAQ and
+ * its FAQPage data: what an answer engine is asked ("Where is the EB-2 India cutoff in the latest visa bulletin?")
+ * answered from the archive, with the bulletin's month. A line the bulletin doesn't print is left out.
+ */
+export function cutoffFaqs(board: {
+  lastMonth: string;
+  finalAction: readonly AskedCell[];
+  datesForFiling: readonly AskedCell[];
+}): { q: string; a: string }[] {
+  const month = bulletinMonthLabel(board.lastMonth);
+  const out: { q: string; a: string }[] = [];
+  for (const line of ASKED_LINES) {
+    const at = (cells: readonly AskedCell[]) => cells.find((c) => c.category === line.category && c.country === line.country);
+    const fa = at(board.finalAction);
+    if (!fa) continue;
+    const dff = at(board.datesForFiling);
+    out.push({
+      q: `What is the ${line.name} cutoff date in the latest visa bulletin?`,
+      a:
+        `In the ${month} visa bulletin, the final action date for ${line.name} is ${cutoffInWords(fa.latest)}` +
+        (dff ? `, and its date for filing is ${cutoffInWords(dff.latest)}` : "") +
+        ". A priority date earlier than the final action date can be approved that month. Which chart USCIS takes for " +
+        "filing an I-485 is on USCIS's own page each month, and this page shows both.",
+    });
+  }
+  return out;
+}

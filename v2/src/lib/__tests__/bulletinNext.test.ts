@@ -6,6 +6,7 @@ import {
   scenarioMonths,
   cutoffGap,
   gapLabel,
+  cutoffFaqs,
 } from "@/lib/bulletinNext";
 
 function month(bulletinMonth: string, fa: Record<string, Record<string, string>>): BulletinMonth {
@@ -130,3 +131,30 @@ describe("cutoffGap and gapLabel", () => {
     expect(gapLabel({ years: 0, rest: 0 })).toBe("less than a month");
   });
 });
+
+describe("cutoffFaqs: the cutoffs people ask about, as plain answers", () => {
+  const cell = (category: string, country: string, latest: object) => ({ category, country, latest }) as never;
+  const board = {
+    lastMonth: "2026-12",
+    finalAction: [cell("EB2", "india", { kind: "date", iso: "2013-01-01" }), cell("EB3", "india", { kind: "current" }), cell("EB2", "china", { kind: "date", iso: "2021-04-08" })],
+    datesForFiling: [cell("EB2", "india", { kind: "date", iso: "2013-08-15" })],
+  };
+
+  it("answers each from the newest bulletin, naming its month and both charts where both are printed", () => {
+    const faqs = cutoffFaqs(board);
+    expect(faqs.map((f) => f.q)).toEqual([
+      "What is the EB-2 India cutoff date in the latest visa bulletin?",
+      "What is the EB-3 India cutoff date in the latest visa bulletin?",
+      "What is the EB-2 China cutoff date in the latest visa bulletin?",
+    ]);
+    expect(faqs[0]!.a).toContain("December 2026");
+    expect(faqs[0]!.a).toContain("Jan 1, 2013");
+    expect(faqs[0]!.a).toContain("Aug 15, 2013");
+    expect(faqs[1]!.a).toContain("current");
+  });
+
+  it("leaves out a line the bulletin doesn't print", () => {
+    expect(cutoffFaqs({ ...board, finalAction: [] })).toEqual([]);
+  });
+});
+
