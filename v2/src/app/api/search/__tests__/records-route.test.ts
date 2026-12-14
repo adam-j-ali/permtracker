@@ -22,6 +22,7 @@ db.exec(`
 db.exec(`
   INSERT INTO perm_entities VALUES ('employer', 'jane-q-example', 'Jane Q Example', NULL, 9, 3, 3, 0, 300, 70000, NULL, NULL, 1);
   INSERT INTO uscis_h1b_employers VALUES (2026, 'JANE Q EXAMPLE', 'jane-q-example', '81', 'DOVER', 'DE', '19901', '0000', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  INSERT INTO firm_programs VALUES ('other-law', 'lca', 4, 4, '2025-01-02', '2025-02-03', '[{"slug":"jane-q-example","name":"Jane Q Example","n":4}]');
 `);
 process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||";
 const missing = { current: false };
@@ -115,8 +116,27 @@ describe("GET /api/search, a list of records", () => {
       // Answered before any read: the database never sees the name.
       expect(vi.mocked(rows), qs).not.toHaveBeenCalled();
     }
-    // Words that aren't the name still read: the read layer drops the row (client.ts, withheld: "drop").
+    // Words that match no withheld entity still read.
     expect(((await (await GET(get("view=records&programs=perm-employers&q=acme"))).json()) as Body).groups).toBe(2);
+  });
+
+  it("finds nothing, counts included, by part of a withheld name or its words in another order", async () => {
+    type Counted = Body & { total: { n: number; sums: Record<string, number> } };
+    const asks = [
+      "view=records&programs=perm-employers&perm-employers.name=jane",
+      "view=records&programs=perm-employers&q=example jane",
+      "view=records&programs=perm-employers&q=q exam&perm-employers.by=total",
+      "view=records&programs=h1b-approvals&h1b-approvals.employer=q example&h1b-approvals.by=state",
+      "view=records&programs=h1b-approvals&q=jane",
+    ];
+    for (const qs of asks) {
+      const body = (await (await GET(get(qs))).json()) as Counted;
+      expect([body.groups, body.rows.length, body.total.n], qs).toEqual([0, 0, 0]);
+    }
+    const file = await GET(get("view=records&format=csv&programs=perm-employers&perm-employers.name=jane"));
+    expect((await file.text()).trim().split("\n")).toHaveLength(1);
+    // The same words over rows that hold no withheld entity still read: another year.
+    expect(((await (await GET(get("view=records&programs=h1b-approvals&h1b-approvals.fy=2025&q=acme"))).json()) as Counted).total.n).toBe(1);
   });
 
   it("says in words, never as nothing, when a list's table isn't built yet", async () => {

@@ -92,6 +92,9 @@ describe("the wiring", () => {
     expect(records).toMatch(/if \(withheldAsked\(set, ask, text\)\) return noMatch\(set, ask, page, per\);/);
     expect(records).toMatch(/return asked\.some\(\(v\) => !!v && isWithheldQuery\(kind, v\)\);/);
     expect(records).toMatch(/heldReader\(\{[^}]*withheld: "drop" \}\)/);
+    // Words that match a withheld entity without naming it whole: decided over the rows they match, counts included.
+    expect(records).toMatch(/if \(await withheldMatched\(set, ask, text, newest\)\) return noMatch\(set, ask, page, per\);/);
+    expect(records).toMatch(/const WITHHELD: readonly WithheldEntry\[\] = parseWithheldEnv\(process\.env\);/);
     expect(read("src/lib/db/heldRows.ts")).toMatch(/rows\(sql, args, withheld \? \{ deadlineMs, withheld \} : \{ deadlineMs \}\)/);
     const claims = read("convex/firmClaims.ts");
     expect(claims.match(/maskerForEnv\(process\.env\)\.withheldBySlug\("firm", (args\.)?slug\)/g)?.length).toBe(2);

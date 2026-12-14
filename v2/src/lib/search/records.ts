@@ -15,10 +15,11 @@
  */
 
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
+import { shortDate } from "@convex/lib/months";
 import { RECORD_SETS } from "./recordSets";
 
-export type FieldKind = "text" | "number" | "choice" | "page";
-/** How a number reads: a count, whole dollars, days, a fiscal year or a rank. */
+export type FieldKind = "text" | "number" | "date" | "choice" | "page";
+/** How a number reads: a count, whole dollars, days or a rank. */
 export type Unit = "count" | "dollars" | "days" | "rank";
 
 export interface RecordField {
@@ -50,6 +51,10 @@ export interface RecordField {
   match?: string;
   /** Said under the filter. */
   note?: string;
+  /** False: found by, never shown (a list of names stored as one text, which reads as code). */
+  column?: boolean;
+  /** A text field naming entities of another kind than the set's own (a firm's employers): the withheld gate's kind. */
+  names?: "employer" | "attorney";
 }
 
 export interface RecordSort {
@@ -143,7 +148,7 @@ export function fieldOf(set: RecordSet, key: string): RecordField | null {
 }
 
 /** Fields a row shows as columns: every field but a page's slug. */
-export const columnsOf = (set: RecordSet): RecordField[] => set.fields.filter((f) => f.kind !== "page");
+export const columnsOf = (set: RecordSet): RecordField[] => set.fields.filter((f) => f.kind !== "page" && f.column !== false);
 
 /** Fields a counts view can group by: the choices, the numbers with bands, and the names marked for it. */
 export const groupable = (f: RecordField): boolean =>
@@ -174,6 +179,19 @@ function rangeOf(v: string): [string, string] {
   return at < 0 ? [v.trim(), v.trim()] : [v.slice(0, at).trim(), v.slice(at + 2).trim()];
 }
 
+/** A day ("2024-06-30"), or a month's or a year's first or last day; null for anything else. */
+function dayOf(v: string, end: boolean): string | null {
+  // eslint-disable-next-line security/detect-unsafe-regex -- anchored and bounded: fixed digit counts, two optional parts
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(v);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), m[2] ? Number(m[2]) : end ? 12 : 1, m[3] ? Number(m[3]) : null];
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12) return null;
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const day = d ?? (end ? last : 1);
+  if (day < 1 || day > last) return null;
+  return `${m[1]}-${String(mo).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 /** One value of a field as the address writes it, or null when it can't be one. */
 export function readRecordValue(f: RecordField, raw: string): string | null {
   const v = raw.trim();
@@ -188,6 +206,14 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
       if ((lo && !NUMBER_RE.test(lo)) || (hi && !NUMBER_RE.test(hi)) || (!lo && !hi)) return null;
       if (lo && hi && Number(lo) > Number(hi)) return null;
       return lo === hi ? lo : `${lo}..${hi}`;
+    }
+    case "date": {
+      // A day, a month or a year at either end: "2024" from Jan 1 through Dec 31, "2024-06" the whole month.
+      const [lo, hi] = rangeOf(v);
+      const from = lo ? dayOf(lo, false) : "";
+      const to = hi ? dayOf(hi, true) : "";
+      if (from === null || to === null || (!from && !to) || (from && to && from > to)) return null;
+      return `${from}..${to}`;
     }
     case "choice": {
       const listed = f.choices && Object.keys(f.choices).find((c) => c.toLowerCase() === v.toLowerCase());
@@ -204,6 +230,7 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
 const HINT: Record<FieldKind, string> = {
   text: "a few letters or words",
   number: "a number or a range (like 10..500)",
+  date: "a day, a month or a year, or a range of them (like 2024-01..2024-06)",
   choice: "one of its values",
   page: "a page's name in its address",
 };
@@ -221,10 +248,11 @@ function valuesFor(params: URLSearchParams, set: RecordSet, f: RecordField, refu
       else if (!out.includes(v)) out.push(v);
     }
   }
-  // A number is one range: a second would be read as either, which no one means.
-  const max = f.kind === "number" ? 1 : VALUES_MAX;
+  // A number or a date is one range: a second would be read as either, which no one means.
+  const ranged = f.kind === "number" || f.kind === "date";
+  const max = ranged ? 1 : VALUES_MAX;
   if (out.length > max) {
-    refused.push(f.kind === "number" ? `Only the first range of "${key}" is used` : `Only the first ${max} values of "${key}" are used`);
+    refused.push(ranged ? `Only the first range of "${key}" is used` : `Only the first ${max} values of "${key}" are used`);
     return out.slice(0, max);
   }
   return out;
@@ -233,8 +261,7 @@ function valuesFor(params: URLSearchParams, set: RecordSet, f: RecordField, refu
 /** A sort a set's view takes: a column in a list of rows; in a counts view a group, "n" or a field it adds up. */
 export function sortFits(set: RecordSet, group: readonly string[], key: string): boolean {
   if (group.length) return key === "n" || group.includes(key) || !!fieldOf(set, key)?.sum;
-  const f = fieldOf(set, key);
-  return !!f && f.kind !== "page";
+  return columnsOf(set).some((f) => f.key === key);
 }
 
 /**
@@ -345,6 +372,7 @@ export function valueWords(f: RecordField, v: unknown, grouped = false): string 
     return f.kind === "text" ? "No name given" : "None recorded";
   }
   if (f.kind === "number") return grouped && f.bands?.length ? bandWords(f, Number(v)) : numberWords(f, Number(v));
+  if (f.kind === "date") return shortDate(String(v)) ?? String(v);
   if (f.kind === "choice") {
     const s = String(v);
     if (f.firstYear) return `FY${s}`;
@@ -364,6 +392,13 @@ export function filterWords(set: RecordSet, f: RecordField, v: string): string {
       const b = hi ? numberWords(f, Number(hi)) : null;
       if (a && b) return a === b ? `${f.label}: ${a}` : `${f.label}: ${a} to ${b}`;
       return a ? `${f.label}: ${a} or more` : `${f.label}: up to ${b}`;
+    }
+    case "date": {
+      const [lo, hi] = rangeOf(v);
+      const a = lo ? shortDate(lo) : null;
+      const b = hi ? shortDate(hi) : null;
+      if (a && b) return a === b ? `${f.label}: ${a}` : `${f.label}: ${a} to ${b}`;
+      return a ? `${f.label}: from ${a}` : `${f.label}: through ${b}`;
     }
     case "choice":
       return f.firstYear ? `FY${v}` : `${f.label}: ${f.choices?.[v] ?? v}`;
@@ -387,6 +422,9 @@ export interface RecordPlan {
   refused: string[];
   /** Nothing can match: no read is needed. */
   empty: boolean;
+  /** The conditions every read of the view keeps, and their arguments, for a check over the same rows. */
+  conditions: string[];
+  conditionArgs: Arg[];
 }
 
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ");
@@ -413,17 +451,19 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[]): stri
       const parts = values.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(f.sql, ws, args)})`);
       return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
     }
-    case "number": {
-      const v = values[0]!;
-      const [lo, hi] = rangeOf(v);
+    case "number":
+    case "date": {
+      // A number's ends bound as numbers, a date's as ISO days (they compare as text in day order).
+      const [lo, hi] = rangeOf(values[0]!);
+      const as = (s: string) => (f.kind === "number" ? Number(s) : s);
       const parts: string[] = [];
       if (lo) {
         parts.push(`${f.sql} >= ?`);
-        args.push(Number(lo));
+        args.push(as(lo));
       }
       if (hi) {
         parts.push(`${f.sql} <= ?`);
-        args.push(Number(hi));
+        args.push(as(hi));
       }
       return parts.join(" AND ");
     }
@@ -509,6 +549,8 @@ export function planRecords(ask: RecordAsk, text: string | null, page: number, p
       countArgs: [...args],
       refused,
       empty,
+      conditions: [...parts],
+      conditionArgs: [...args],
     };
   }
 
@@ -534,6 +576,8 @@ export function planRecords(ask: RecordAsk, text: string | null, page: number, p
     countArgs: [...args],
     refused,
     empty,
+    conditions: [...parts],
+    conditionArgs: [...args],
   };
 }
 

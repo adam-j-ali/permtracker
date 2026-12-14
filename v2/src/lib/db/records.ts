@@ -1,8 +1,20 @@
 import "server-only";
 
 import { entityHref } from "@/lib/entityPayload";
-import { isWithheldQuery } from "@/lib/privacy/withheld";
-import { fieldOf, readRecordPage, recordSet, RECORD_SET_KEYS, sortOf, type RecordAnswer, type RecordAsk, type RecordSet } from "@/lib/search/records";
+import { isWithheldQuery, parseWithheldEnv, type WithheldEntry } from "@/lib/privacy/withheld";
+import {
+  fieldOf,
+  planRecords,
+  readRecordPage,
+  recordSet,
+  RECORD_SET_KEYS,
+  sortOf,
+  type RecordAnswer,
+  type RecordAsk,
+  type RecordSet,
+} from "@/lib/search/records";
+
+import { LIKE_ESCAPE, likeContains } from "./like";
 
 import { heldReader } from "./heldRows";
 import { linkTargets } from "./entityLinks";
@@ -32,6 +44,10 @@ const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs
  * then answers "no match", never the next-closest rows, as the name suggestions and the case search do.
  */
 export function withheldAsked(set: RecordSet, ask: RecordAsk, text: string | null): boolean {
+  // A field naming the other kind (a firm's employers) is asked of that kind's list.
+  for (const f of set.fields) {
+    if (f.kind === "text" && f.names && (ask.filters[f.key] ?? []).some((v) => isWithheldQuery(f.names!, v))) return true;
+  }
   const kind = set.family === "firm" ? "attorney" : "employer";
   const asked = [
     text,
@@ -88,7 +104,53 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
   if (!set) throw new Error(`No set is called "${ask.set}"`);
   if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
   const newest = await newestOf(set);
+  if (await withheldMatched(set, ask, text, newest)) return noMatch(set, ask, page, per);
   return linked(set, await readRecordPage(ask, text, page, per, answers.read, newest));
+}
+
+/** Every withheld entry, read from the same settings as the read layer's masker. */
+const WITHHELD: readonly WithheldEntry[] = parseWithheldEnv(process.env);
+/** A name as the masker compares it: case and spacing don't count. */
+const squash = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+const holes = (n: number) => Array.from({ length: n }, () => "?").join(", ");
+
+/**
+ * Words asked of a list (the box's, or a text filter's letters) can match a withheld entity without naming it whole
+ * ("smith law" in a withheld "Smith Law Group"), which the name gate can't see. The read layer drops its row, but the
+ * totals and the counts by group would still hold it, and say it's there. So a view with words is first asked, over
+ * exactly the rows it matches, whether any is a withheld entity's own (by any slug or spelling the masker knows) or
+ * names one in a field of the other kind (a firm's employers): then it answers "no match", counts and file included.
+ */
+export async function withheldMatched(set: RecordSet, ask: RecordAsk, text: string | null, newest: number | null): Promise<boolean> {
+  const worded = !!text?.trim() || set.fields.some((f) => f.kind === "text" && (ask.filters[f.key]?.length ?? 0) > 0);
+  if (!worded || !WITHHELD.length) return false;
+  const kindOf = (k: "employer" | "attorney") => (k === "attorney" ? "firm" : "employer");
+  const own = WITHHELD.filter((e) => e.kind === kindOf(set.family === "firm" ? "attorney" : "employer"));
+  const parts: string[] = [];
+  const args: (string | number)[] = [];
+  if (own.length) {
+    const slugs = [...new Set(own.flatMap((e) => e.slugs))];
+    const names = [...new Set(own.flatMap((e) => e.names.map(squash)))];
+    parts.push(`${set.link.slug} IN (${holes(slugs.length)})`, `LOWER(TRIM(${fieldOf(set, set.title)!.sql})) IN (${holes(names.length)})`);
+    args.push(...slugs, ...names);
+  }
+  for (const f of set.fields) {
+    if (f.kind !== "text" || !f.names || !(ask.filters[f.key]?.length)) continue;
+    for (const name of new Set(WITHHELD.filter((e) => e.kind === kindOf(f.names!)).flatMap((e) => e.names))) {
+      parts.push(`${f.sql} LIKE ? ${LIKE_ESCAPE}`);
+      args.push(likeContains(name));
+    }
+  }
+  if (!parts.length) return false;
+  const plan = planRecords(ask, text, 1, 1, newest);
+  if (plan.empty) return false;
+  const where = [...plan.conditions, `(${parts.join(" OR ")})`].join(" AND ");
+  // A count alone, so the answer carries no name for the read layer to drop.
+  const got = await answers.read(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${set.table} WHERE ${where} LIMIT 1) AS hit`, [
+    ...plan.conditionArgs,
+    ...args,
+  ]);
+  return Number(got[0]?.n ?? 0) > 0;
 }
 
 /** Forget every held answer (tests). */

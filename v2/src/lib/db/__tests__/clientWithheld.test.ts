@@ -178,6 +178,17 @@ describe("rows() and a withheld employer's enforcement records", () => {
     ]);
   });
 
+  // The master search's lists ask, by the withheld names themselves, whether a view's words matched one
+  // (src/lib/db/records.ts withheldMatched): the answer is a count alone, which the drop must keep.
+  it("keeps a count asked by a withheld name, which names no one, through a dropping read", async () => {
+    const { rows } = await import("../client");
+    execute.mockResolvedValueOnce(answer(["n"], [[1]]));
+    const sql =
+      "SELECT COUNT(*) AS n FROM (SELECT 1 FROM perm_entities WHERE kind = 'employer' AND name LIKE ? AND " +
+      "(slug IN (?) OR LOWER(TRIM(name)) IN (?)) LIMIT 1) AS hit";
+    expect(await rows(sql, ["%jane%", "jane-q-example", "jane q example"], { withheld: "drop" })).toEqual([{ n: 1 }]);
+  });
+
   it("leaves another employer's record as it is", async () => {
     process.env.WITHHELD_EMPLOYERS = `${EMPLOYERS};${COMPANY}`;
     const { rows } = await import("../client");

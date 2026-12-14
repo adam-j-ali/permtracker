@@ -46,6 +46,23 @@ export function makeRecords(db: DatabaseSync): void {
       (2024, 'ACME CORP', 'acme-corp', '54', 'SEATTLE', 'WA', '98109', '1234', 6, 0, 10, 0, 0, 0, 0, 0, 2, 0, 0, 0),
       (2022, 'ZENITH HEALTH', 'zenith-health', '62', 'BOSTON', 'MA', '02110', '9999', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
+    CREATE TABLE firm_ranks (program TEXT NOT NULL, fy INTEGER NOT NULL, state TEXT NOT NULL, slug TEXT NOT NULL,
+      linked INTEGER NOT NULL, name TEXT NOT NULL, rank INTEGER NOT NULL, prev_rank INTEGER, filings INTEGER NOT NULL,
+      certified INTEGER NOT NULL, denied INTEGER NOT NULL, withdrawn INTEGER NOT NULL, positions INTEGER NOT NULL,
+      employers INTEGER NOT NULL, median_days REAL, PRIMARY KEY (program, fy, state, slug));
+    INSERT INTO firm_ranks VALUES
+      ('perm', 2026, 'US', 'acme-law', 1, 'Acme Law LLP', 1, 2, 900, 850, 10, 40, 900, 120, 380),
+      ('lca', 2026, 'US', 'acme-law', 1, 'Acme Law LLP', 3, NULL, 5000, 4900, 0, 100, 7000, 300, NULL),
+      ('perm', 2025, 'US', 'acme-law', 1, 'Acme Law LLP', 2, NULL, 800, 760, 9, 31, 800, 110, 400),
+      ('perm', 2026, 'CA', 'acme-law', 1, 'Acme Law LLP', 1, 1, 300, 290, 2, 8, 300, 40, 370);
+
+    CREATE TABLE firm_programs (page_slug TEXT NOT NULL, program TEXT NOT NULL, filings INTEGER NOT NULL, certified INTEGER,
+      first_decided TEXT, last_decided TEXT, employers TEXT NOT NULL, PRIMARY KEY (page_slug, program));
+    INSERT INTO firm_programs VALUES
+      ('acme-law', 'lca', 5000, 4900, '2020-10-02', '2026-11-30', '[{"slug":"acme-corp","name":"Acme Corp","n":4000}]'),
+      ('acme-law', 'pwd', 700, NULL, '2021-01-15', '2026-12-01', '[{"slug":"zenith-health","name":"Zenith Health","n":50}]'),
+      ('acme-law', 'seasonal', 12, 10, '2023-03-01', '2024-06-30', '[{"slug":"solo-cafe","name":"Solo Cafe","n":12}]');
+
     CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT NOT NULL, page_kind TEXT NOT NULL, key TEXT NOT NULL);
     INSERT INTO employer_page_map VALUES
       ('acme-corp', 'acme-corp', 'employer', 'acme'),
