@@ -17,13 +17,13 @@ describe("the Terms on our data", () => {
     expect(page).toContain("Sending a browser's identity from a script counts, and so do spreading requests over many addresses or accounts and using another person's API key");
   });
 
-  it("forbid training an AI model on the compiled dataset, and welcome assistants that answer a person and link to the page", () => {
-    expect(page).toContain("to train or tune an artificial intelligence model.");
+  it("forbid training an AI model on the compiled dataset, apart from the open data files, and welcome assistants that answer a person and link to the page", () => {
+    expect(page).toContain("to train or tune an artificial intelligence model, apart from the files on Open data.");
     expect(page).toContain("Search engines and assistants that read a page to answer a person's question, and link to it, are welcome");
   });
 
   it("are dated for the change, or a later one", () => {
-    // Nov 30 2026 added the data limits; Dec 13 2026 the session replay window.
-    expect(page).toContain("Last Updated: December 13, 2026");
+    // Nov 30 2026 added the data limits; Dec 13 2026 the session replay window; Dec 14 2026 training on the open data files.
+    expect(page).toContain("Last Updated: December 14, 2026");
   });
 });
