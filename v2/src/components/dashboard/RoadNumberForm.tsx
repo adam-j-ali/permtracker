@@ -13,6 +13,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { cn } from "@/lib/utils";
+import { useTpsRoadOpen, withTpsWhenOpen } from "@/hooks/useTpsRoadOpen";
 
 const INPUT =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 font-mono text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -45,6 +46,8 @@ export function RoadNumberForm({
   onStarted?: (caseId: Id<"cases">) => void | Promise<void>;
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
+  // The I-821 is offered only while a TPS road can be kept (TPS_ROAD).
+  const forms = withTpsWhenOpen(PICKABLE_FORMS, useTpsRoadOpen(), (f) => f === "I-821");
   const fillFromDol = useFillFromDol();
   const fillReceiptDates = useFillReceiptDates();
   const inputId = useId();
@@ -144,7 +147,7 @@ export function RoadNumberForm({
         <fieldset className="mt-3">
           <legend className="text-sm font-semibold text-foreground">Which form is it for?</legend>{" "}
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
-            {PICKABLE_FORMS.map((f) => (
+            {forms.map((f) => (
               <label
                 key={f}
                 className={cn(

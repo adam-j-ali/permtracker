@@ -5,12 +5,14 @@
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
+import { tpsStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { TPS_ROAD, type TpsStepId } from "@convex/lib/road/steps";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
 export type RoadState = "done" | "now" | "ahead";
 
 export interface MyRoadStep {
-  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card";
+  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -49,6 +51,11 @@ export const END: Record<MyRoadStep["key"], string> = {
   adjustment: "i485ApprovalDate",
   consulate: "visaIssuedDate",
   card: "cardReceivedDate",
+  tpsFiled: "i821FilingDate",
+  tpsBiometrics: "i821BiometricsDate",
+  tpsWorkPermit: "eadApprovalDate",
+  tpsDecision: "i821ApprovalDate",
+  tpsReregistration: "tpsReregistrationDate",
 };
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
@@ -81,9 +88,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     return typeof v === "string" && v.trim() !== "" ? v : null;
   };
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
-  const basis = (c.caseBasis as "employment" | "family" | "asylum" | null | undefined) ?? null;
+  const basis = (c.caseBasis as "employment" | "family" | "asylum" | "tps" | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
+  if (road === "tps") return tpsCaseRoad(c, one, val, skip);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -238,6 +246,69 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     }),
   ];
   return { about, steps: placed, ask, filled: known.filter((f) => f.value).length, total: known.length };
+}
+
+/** Each TPS step's numbers and dates on the case page, in TPS_ROAD's order (its names). */
+const TPS_FIELDS: Record<TpsStepId, { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][] }> = {
+  tpsFiled: { numbers: [["i821ReceiptNumber", "number", "I-821 receipt number"]], dates: [["i821FilingDate", "Filed"]] },
+  tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
+  tpsWorkPermit: {
+    numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
+    dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+  },
+  tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
+  tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
+};
+
+/**
+ * A TPS case on its own page: the country (it sets the re-registration window), then the road's five steps, each in
+ * the state the one rule gives it (tpsStepStates; a denial reads as decided here, its date saying which). What's asked
+ * is only what can be known today: the country, the I-821's receipt and filing day, the biometrics appointment.
+ */
+function tpsCaseRoad(
+  c: CaseLike,
+  one: (field: string, kind: MyCaseFieldKind, name?: string) => MyCaseField,
+  val: (f: string) => string | null,
+  skip: ReadonlySet<string>,
+): MyRoad {
+  const states = tpsStepStates(c as RoadCase);
+  const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), one("tpsCountry", "choice", "TPS for")];
+  const steps: MyRoadStep[] = TPS_ROAD.map(({ id, name }) => {
+    const state = states[id];
+    return {
+      key: id,
+      title: name,
+      state: state === "stopped" ? "done" : state,
+      numbers: TPS_FIELDS[id].numbers.map(([field, kind, label]) => one(field, kind, label)),
+      dates: TPS_FIELDS[id].dates.map(([field, label]) => one(field, "date", label)),
+    };
+  });
+  const now = steps.find((s) => s.state === "now") ?? null;
+  let ask: MyRoadAsk | null = null;
+  if (!val("tpsCountry") && !skip.has("tpsCountry")) {
+    ask = { field: "tpsCountry", kind: "choice", question: "Which country is your TPS for?", help: "It sets your re-registration window, from the Federal Register.", step: null };
+  } else if (now?.key === "tpsFiled" || now?.key === "tpsBiometrics") {
+    const filed = steps[0]!;
+    const receipt = filed.numbers[0]!;
+    const day = filed.dates[0]!;
+    if (!receipt.value && !skip.has(receipt.field)) {
+      ask = { field: receipt.field, kind: "number", question: "What's your I-821 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: filed.title };
+    } else if (!day.value && !skip.has(day.field)) {
+      ask = { field: day.field, kind: "date", question: "When was your I-821 filed?", help: "The day on your receipt notice. It dates every estimate after it.", step: filed.title };
+    } else if (now.key === "tpsBiometrics" && !skip.has("i821BiometricsDate")) {
+      ask = { field: "i821BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: now.title };
+    }
+  }
+  // Counted: the country, each finished step's closing day, and the step they're on, its number and filing day.
+  const known = [
+    about[1]!,
+    ...steps.flatMap((s) => {
+      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key] || (s.key === "tpsDecision" && d.field === "i821DenialDate" && d.value));
+      if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];
+      return [];
+    }),
+  ];
+  return { about, steps, ask, filled: known.filter((f) => f.value).length, total: known.length };
 }
 
 function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean }): MyRoadAsk | null {

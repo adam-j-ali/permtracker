@@ -6,6 +6,7 @@
  */
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
+import { designationEvents } from "@convex/lib/tps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
 
@@ -56,6 +57,7 @@ const SPAN: Partial<Record<MyRoadStep["key"], [string, string]>> = {
   petition: ["i140FilingDate", "i140ApprovalDate"],
   adjustment: ["i485FilingDate", "i485ApprovalDate"],
   consulate: ["nvcReceivedDate", "visaIssuedDate"],
+  tpsWorkPermit: ["eadFilingDate", "eadApprovalDate"],
 };
 
 const month = (iso: string) => iso.slice(0, 7);
@@ -87,6 +89,11 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
   });
 }
 
+/** A TPS road's last step: its country's designation dates from the Federal Register (convex/lib/tps.ts). */
+function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
+  return key === "tpsReregistration" && c.caseBasis === "tps" ? designationEvents(c) : [];
+}
+
 export function myTimeline(c: Record<string, unknown>, today: string): MyTimeline {
   const road = myCaseRoad(c);
   // The petition of a family case keeps its dates in the I-130 fields.
@@ -100,6 +107,7 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
     const marks = [
       ...s.dates.filter((d) => d.value && (!span || (d.field !== span[0] && d.field !== span[1]))).map((d) => ({ label: d.label, date: d.value as string })),
       ...accountMarks(c, s.key),
+      ...designationMarks(c, s.key),
     ].sort((a, b) => a.date.localeCompare(b.date));
     return { key: s.key, title: s.title, state: s.state, bar, marks };
   });
@@ -107,6 +115,7 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
     .flatMap((s) => [
       ...s.dates.filter((d) => d.value).map((d) => ({ label: d.label, step: s.title, date: d.value as string, ahead: (d.value as string) > today })),
       ...accountMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: false, fromAccount: true })),
+      ...designationMarks(c, s.key).map((m) => ({ label: m.label, step: s.title, date: m.date, ahead: m.date > today, phrase: m.label })),
     ])
     .sort((a, b) => a.date.localeCompare(b.date));
 

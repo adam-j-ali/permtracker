@@ -118,6 +118,14 @@ const KEPT_FROM_CLIENT = [
   "asylumOffice",
   "asylumInterviewDate",
   "asylumDecisionDate",
+  // A TPS case (convex/lib/tps.ts): its Privacy Policy line names the person's own use alone.
+  "tpsCountry",
+  "i821ReceiptNumber",
+  "i821FilingDate",
+  "i821BiometricsDate",
+  "i821ApprovalDate",
+  "i821DenialDate",
+  "tpsReregistrationDate",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.

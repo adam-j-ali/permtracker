@@ -69,6 +69,20 @@ export function waitingChecklist({ cases, receipts, alerts }: WaitingChecklistIn
   });
   const mine = myCaseRoad(road);
   const step = (key: MyRoadStep["key"]) => mine.steps.find((s) => s.key === key);
+  if (kind === "tps") {
+    // A TPS road (convex/lib/tps.ts): its I-821, which the box and the receipt alerts take, then the alert itself.
+    const filed = step("tpsFiled")!;
+    return [
+      {
+        id: "add_petition",
+        label: "Add your I-821",
+        description: "Its receipt if you have one, or the day it was filed",
+        href,
+        done: stepStarted(filed) || filed.state === "done" || receipts > 0,
+      },
+      alertsStep("An email when USCIS moves your I-821", alerts > 0),
+    ];
+  }
   // The step a USCIS form is filed for: the I-589 on an asylum road, the petition on every other (the I-140, I-360 or
   // I-526 for a job, the I-130 for family), named as the road page names it.
   const petition = step(kind === "asylum" ? "asylum" : "petition")!;

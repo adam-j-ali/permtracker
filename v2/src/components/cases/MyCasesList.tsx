@@ -1,6 +1,6 @@
 "use client";
 
-import { caseRoadView, greenCardKindName, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardKindName, restingLabel, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
@@ -58,7 +58,7 @@ export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases
           const family = !!c.householdRole;
           return (
             <li key={c._id} className={family ? undefined : "md:col-span-2"}>
-              <RoadCard c={c} today={today} compact={family} kind={!family && ownRoads > 1 ? greenCardKindName(c.caseBasis) : null} />
+              <RoadCard c={c} today={today} compact={family} kind={!family && (ownRoads > 1 || c.caseBasis === "tps") ? greenCardKindName(c.caseBasis) : null} />
             </li>
           );
         })}
@@ -85,7 +85,8 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
   // The name the person gave the case, else the one the app gives it (roadNameOf, the one rule).
   const whose = roadNameOf(c, generated);
   const ownName = whose !== generated;
-  const where = g.here ? g.here.name : g.finished ? "Green card received" : "Case closed";
+  // A step under way names where the road is; a road at rest says how it rests (TPS denied, re-registered, the card).
+  const where = g.here?.state === "now" ? g.here.name : restingLabel(c as never, steps) ?? (g.here ? g.here.name : "Case closed");
   const progress = g.here ? `Step ${g.here.index + 1} of ${g.total}` : `${g.done} of ${g.total} steps done`;
   const numbers = roadNumbers(c);
   const employer = typeof c.employerName === "string" && c.employerName.trim() !== "" ? c.employerName : null;

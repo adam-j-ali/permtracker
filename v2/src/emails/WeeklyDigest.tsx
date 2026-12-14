@@ -257,6 +257,12 @@ function JourneyWeek({
               <EmailKeepWhole>{line}</EmailKeepWhole>
             </Text>
           ))}
+          {/* A TPS road's country this week (its re-registration window or its end), in the move's own ink. */}
+          {(road.notes ?? []).map((line, i) => (
+            <Text key={`note-${i}-${line}`} className="em-text" style={styles.roadMove}>
+              <EmailKeepWhole>{line}</EmailKeepWhole>
+            </Text>
+          ))}
           <Link href={`${baseUrl}${road.href}`} className="em-link" style={styles.roadLink}>
             See every step
           </Link>

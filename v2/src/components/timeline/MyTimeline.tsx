@@ -8,13 +8,19 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { shortDate } from "@convex/lib/months";
 import { dayNumber, daysBetween } from "@convex/lib/time";
-import { roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
+import { restingLabel, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { cn } from "@/lib/utils";
 
 /** The road's estimate names the I-485 step "i485"; the timeline's row for it is "adjustment". */
-const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = { pwd: "pwd", perm: "perm", i485: "adjustment" };
+const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = {
+  pwd: "pwd",
+  perm: "perm",
+  i485: "adjustment",
+  tpsWorkPermit: "tpsWorkPermit",
+  tpsDecision: "tpsDecision",
+};
 
 const day = (iso: string) => shortDate(iso) ?? iso;
 
@@ -43,6 +49,8 @@ export function MyTimeline({
   title?: string;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
+  // A TPS road has no green card at its end: its own words when it rests (convex/lib/road/caseRoadView.ts).
+  const tps = !timeline && caseData.caseBasis === "tps";
   // The estimate belongs to the green card road; an H-1B has none.
   const window = useRoadWindow(caseData, !timeline);
   const windowRow = window ? (WINDOW_ROW[window.step] ?? null) : null;
@@ -74,8 +82,10 @@ export function MyTimeline({
         <div className="bg-tint p-5">
           <p className="text-base">
             <KeepWhole>
-              {"No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
-                "shows here on its step."}
+              {tps
+                ? "No dates yet. Add the day your I-821 was filed on your case page, and each date shows here on its step."
+                : "No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
+                  "shows here on its step."}
             </KeepWhole>
           </p>{" "}
           {caseId ? (
@@ -86,7 +96,7 @@ export function MyTimeline({
         </div>
       ) : (
         <>
-          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : "Green card received"} />{" "}
+          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : tps ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} />{" "}
           <section aria-label={`${title}, step by step`}>
             <Scale path={path} today={today} />
             <ol className="mt-2">

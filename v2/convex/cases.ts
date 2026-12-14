@@ -28,8 +28,10 @@ import {
   basisChangeRefused,
   ASYLUM_TEXT_FIELDS,
   CASE_DETAIL_TEXT_FIELDS,
+  TPS_TEXT_FIELDS,
   type AsylumTextField,
   type CaseDetailTextField,
+  type TpsTextField,
   i140CategoryFor,
   type CaseBasis,
   type EbCategory,
@@ -39,6 +41,7 @@ import {
   type I140Category,
 } from "./lib/perm/greenCard";
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
+import { tpsDetailsRefused, tpsRoadOpen } from "./lib/tps";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
@@ -349,9 +352,9 @@ const greenCardClearables = Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) =>
   typeof clearableText
 >;
 
-/** An asylum case's fields and the two later-step details (lib/perm/greenCard.ts), each clearable on update. */
-const caseDetailClearables = Object.fromEntries([...ASYLUM_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS].map((f) => [f, clearableText])) as Record<
-  AsylumTextField | CaseDetailTextField,
+/** An asylum case's fields, a TPS case's, and the two later-step details (lib/perm/greenCard.ts), each clearable on update. */
+const caseDetailClearables = Object.fromEntries([...ASYLUM_TEXT_FIELDS, ...TPS_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS].map((f) => [f, clearableText])) as Record<
+  AsylumTextField | TpsTextField | CaseDetailTextField,
   typeof clearableText
 >;
 
@@ -545,6 +548,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // So do an immigration court and its hearings (HEARING_DATES_OPEN), which keep only a listed court and real days.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
+  // A TPS case waits for its Privacy Policy line (TPS_ROAD, lib/tps.ts).
+  const tpsRefusal = tpsDetailsRefused(args, tpsRoadOpen(process.env.TPS_ROAD));
+  if (tpsRefusal) validationErrors.push(`[V-TPS-01] tps: ${tpsRefusal}`);
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
@@ -924,6 +930,11 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) greenCardText[f] = value;
   }
+  // A TPS case's own fields, merged the same way, so its days are checked in order on every save (V-TPS).
+  for (const f of TPS_TEXT_FIELDS) {
+    const value = resolve(args[f], caseDoc[f]);
+    if (value) (greenCardText as Record<string, string>)[f] = value;
+  }
   const greenCard = {
     ...greenCardText,
     // Chosen once: the stored basis stands (an update that tries to change it is refused before this).
@@ -987,6 +998,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // So do an immigration court and its hearings (HEARING_DATES_OPEN); a clear is taken.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
+  // A TPS case waits for its Privacy Policy line (TPS_ROAD, lib/tps.ts); a clear is taken.
+  const tpsRefusal = tpsDetailsRefused(args, tpsRoadOpen(process.env.TPS_ROAD));
+  if (tpsRefusal) validationErrors.push(`[V-TPS-01] tps: ${tpsRefusal}`);
   if (!isMetadataOnlyUpdate) {
     // Today, Eastern: a decision can't be dated after it (V-DT-02).
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData), { today: easternDay() });

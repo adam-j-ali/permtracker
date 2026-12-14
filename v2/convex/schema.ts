@@ -643,6 +643,16 @@ export default defineSchema({
     asylumOffice: v.optional(v.string()),
     asylumInterviewDate: v.optional(v.string()),
     asylumDecisionDate: v.optional(v.string()),
+    // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
+    // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
+    // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.
+    tpsCountry: v.optional(v.string()),
+    i821ReceiptNumber: v.optional(v.string()),
+    i821FilingDate: v.optional(v.string()),
+    i821BiometricsDate: v.optional(v.string()),
+    i821ApprovalDate: v.optional(v.string()),
+    i821DenialDate: v.optional(v.string()),
+    tpsReregistrationDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),

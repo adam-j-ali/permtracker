@@ -20,7 +20,11 @@ import { windowText } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
-export type EstimateStep = "i485" | "ead";
+/**
+ * The steps an estimate dates: the I-485 and its work permit, and a TPS road's two pending steps, its I-821 and its
+ * work permit (I-765), whose posted times differ by country (`tps` below).
+ */
+export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -65,8 +69,21 @@ export interface OfficeStepFigures {
   interview: ReportedStep | null;
 }
 
+/**
+ * USCIS's posted times for a TPS road, by country (its two-letter code): the I-821, a first application where USCIS
+ * posts one and its re-registration otherwise; and the work permit (I-765) where USCIS posts TPS's own category for the
+ * country, with "other" for USCIS's "All other applications for employment authorization", where every other TPS work
+ * permit falls. Every country's comes, so no case's country leaves the page.
+ */
+export interface TpsStepFigures {
+  i821: Record<string, OfficialTime>;
+  ead: Record<string, OfficialTime>;
+}
+
 export interface StepFiguresPayload {
   steps: Record<EstimateStep, StepFigureSet>;
+  /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
+  tps?: TpsStepFigures | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
@@ -89,6 +106,11 @@ export interface EstimateCaseDates {
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
   i485InterviewDate?: string | null;
+  // A TPS road's I-821 and its country (convex/lib/tps.ts); its work permit uses the ead fields above.
+  i821FilingDate?: string | null;
+  i821ApprovalDate?: string | null;
+  i821DenialDate?: string | null;
+  tpsCountry?: string | null;
 }
 
 export interface StepEstimate {
@@ -122,6 +144,18 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from the I-485's filing to the work permit",
     done: "in hand",
   },
+  i821: {
+    posted: "TPS applications (I-821) from the country",
+    sample: "online I-821s",
+    reported: "from filing to decision",
+    done: "decided",
+  },
+  tpsEad: {
+    posted: "a work permit based on TPS",
+    sample: "online work permit applications (I-765, every category)",
+    reported: "from filing to the work permit",
+    done: "in hand",
+  },
 };
 
 /**
@@ -130,6 +164,9 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
  * the case's own reading.
  */
 function caseClock(step: EstimateStep, c: EstimateCaseDates) {
+  // A TPS road's steps count from their own filing; nobody's reports date them.
+  if (step === "i821") return { filed: day(c.i821FilingDate), reportedFrom: null, decided: Boolean(c.i821ApprovalDate || c.i821DenialDate) };
+  if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
   const i485Filed = day(c.i485FilingDate) ?? day(c.i485ReceiptDate);
   if (step === "i485") {
     const decided = Boolean(c.i485ApprovalDate || c.i485DenialDate || c.cardProducedDate || c.cardReceivedDate);
@@ -151,10 +188,21 @@ const UNAVAILABLE = (kind: SourceKind, what: string): StepEstimate => ({
  * road's line under the step (src/lib/caseRoadView.ts).
  */
 export function officialWindow(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): { from: string; to: string } | null {
-  const o = figures.steps[step]?.official;
+  const o = officialTimeFor(step, figures, c);
   const { filed, decided } = caseClock(step, c);
   if (!o || !filed || decided) return null;
   return { from: plusDays(filed, o.min * DAYS_PER_MONTH), to: plusDays(filed, o.max * DAYS_PER_MONTH) };
+}
+
+/**
+ * USCIS's posted time for a step: the step's own, or for a TPS road's step the one posted for the case's country (the
+ * work permit's TPS category for the country, else USCIS's "All other applications").
+ */
+function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
+  const country = typeof c.tpsCountry === "string" ? c.tpsCountry : "";
+  if (step === "i821") return figures.tps?.i821[country] ?? null;
+  if (step === "tpsEad") return figures.tps?.ead[country] ?? figures.tps?.ead.other ?? null;
+  return figures.steps[step]?.official ?? null;
 }
 
 /** The fewest people a field office's figure needs before it dates a case, and the fewest for the national figure. */
@@ -211,7 +259,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
   const { filed, reportedFrom, decided } = caseClock(step, c);
   const out: StepEstimate[] = [];
 
-  const o = set.official;
+  const o = officialTimeFor(step, figures, c);
   if (!o) {
     out.push(UNAVAILABLE("official", "USCIS's posted time"));
   } else {

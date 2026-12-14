@@ -5,6 +5,8 @@ import { getFunctionName } from "convex/server";
 const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
+  // Whether TPS is offered (myRoad.tpsRoadIsOpen): not yet answered, so it isn't.
+  useQuery: () => undefined,
 
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);

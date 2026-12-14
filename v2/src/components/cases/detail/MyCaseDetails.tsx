@@ -2,6 +2,8 @@
 
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
+import { useTpsRoadOpen, withTpsWhenOpen } from "@/hooks/useTpsRoadOpen";
+import { TpsDesignationNote, TpsStepEstimate } from "./TpsDesignationNote";
 import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
@@ -122,7 +124,7 @@ function useSaveField(caseId: Id<"cases">) {
     }
     try {
       if (f.kind === "basis") {
-        const r = await setBasis({ basis: (saved ?? "employment") as "employment" | "family" | "asylum", caseId });
+        const r = await setBasis({ basis: (saved ?? "employment") as "employment" | "family" | "asylum" | "tps", caseId });
         return { error: r.ok ? null : r.message, alerted: false };
       }
       await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
@@ -194,6 +196,7 @@ function FieldInput({
   placeholder?: string;
   autoFocus?: boolean;
 }) {
+  const tpsOpen = useTpsRoadOpen();
   const cls = cn(CONTROL, large && "h-14 text-lg");
   if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(cls, "min-w-0")} aria-describedby={describedBy} autoFocus={autoFocus} />;
   if (f.kind === "text")
@@ -223,7 +226,7 @@ function FieldInput({
     );
   if (f.kind === "post") return <PostSelect id={id} value={value} onChange={onChange} className={cls} describedBy={describedBy} autoFocus={autoFocus} />;
   if (f.kind === "choice" || f.kind === "yesno" || f.kind === "basis") {
-    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? BASIS_CHOICES : MY_CASE_CHOICES[f.field ?? ""] ?? [];
+    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? withTpsWhenOpen(BASIS_CHOICES, tpsOpen, (b) => b.value === "tps") : MY_CASE_CHOICES[f.field ?? ""] ?? [];
     return (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
         <option value="">Choose one</option>
@@ -531,6 +534,7 @@ function AskCard({
 /** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
 function GoalAsk({ onSkip }: { onSkip: () => void }) {
   const setGoal = useMutation(api.myRoad.setGoal);
+  const goals = withTpsWhenOpen(GOAL_CHOICES, useTpsRoadOpen(), (c) => c.goal === "tps");
   const router = useRouter();
   const headingId = useId();
   const [busy, setBusy] = useState<Goal | null>(null);
@@ -544,7 +548,7 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
         <KeepWhole>{"It sets your road's steps. Not every case has a wage request or PERM."}</KeepWhole>
       </p>{" "}
       <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-        {GOAL_CHOICES.map((choice) => (
+        {goals.map((choice) => (
           <li key={choice.goal}>
             <button
               type="button"
@@ -588,7 +592,13 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
     nowStep && nowStep.key !== "card"
       ? nowStep.key === "asylum"
         ? "We'll remind you before your interview."
-        : `We'll email you when your ${nowStep.title} moves.`
+        : nowStep.key === "tpsReregistration" || nowStep.key === "tpsFiled"
+          ? null
+          : nowStep.key === "tpsBiometrics" || nowStep.key === "tpsDecision"
+            ? "We'll email you when USCIS moves your I-821."
+            : nowStep.key === "tpsWorkPermit"
+              ? "We'll email you when USCIS moves your work permit."
+              : `We'll email you when your ${nowStep.title} moves.`
       : null;
   if (!next) return null;
   return (
@@ -734,7 +744,7 @@ function RoadStep({
             <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />
           ) : null,
         )}{" "}
-        <StepExtra step={step} />{" "}
+        <StepExtra step={step} caseData={caseData} />{" "}
         <StepInquiryLines inquiries={inquiries} className="mt-3" />
       </div>
     </li>
@@ -813,7 +823,7 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
  * What a step's own facts add: the asylum work permit clock from the I-589's filing day (src/lib/asylumClock.ts, the
  * same rule as /tools/asylum-clock) while it's undecided, and the field office's page once one is picked.
  */
-function StepExtra({ step }: { step: MyRoadStep }) {
+function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
   if (step.key === "asylum") {
     const filed = valueOf("i589FilingDate");
@@ -832,6 +842,12 @@ function StepExtra({ step }: { step: MyRoadStep }) {
         </Link>
       </p>
     );
+  }
+  // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.
+  if (step.key === "tpsReregistration" && caseData) return <TpsDesignationNote caseData={caseData} className="mt-3" />;
+  // Its pending work permit and decision: USCIS's posted time for the country, from the step's own filing.
+  if ((step.key === "tpsWorkPermit" || step.key === "tpsDecision") && step.state === "now" && caseData) {
+    return <TpsStepEstimate caseData={caseData} step={step.key} className="mt-3" />;
   }
   if (step.key === "adjustment") {
     const code = valueOf("i485FieldOffice");

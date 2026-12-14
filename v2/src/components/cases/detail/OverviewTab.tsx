@@ -13,7 +13,7 @@ import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
-import { caseRoadView, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { caseRoadView, roadEstimateLines, roadStepLines, tpsStepPending } from "@/lib/caseRoadView";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
@@ -62,7 +62,7 @@ export function OverviewTab({
   // The estimate under the step the case is on, from the same read as the DOL decision card below.
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   // And under a pending I-485, USCIS's posted window from its filing (the same figures as the green card tab's card).
-  const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate), caseData.i485FieldOffice ?? null);
+  const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate) || tpsStepPending(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null);
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
   const lines: Partial<Record<string, string>> = {

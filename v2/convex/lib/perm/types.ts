@@ -227,6 +227,12 @@ export interface CaseData {
   i589_filing_date?: string | null;
   asylum_interview_date?: string | null;
   asylum_decision_date?: string | null;
+  i821_filing_date?: string | null;
+  i821_biometrics_date?: string | null;
+  i821_approval_date?: string | null;
+  i821_denial_date?: string | null;
+  tps_reregistration_date?: string | null;
+  tps_country?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

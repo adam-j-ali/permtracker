@@ -1,13 +1,15 @@
 /**
  * The weekly email's roads for someone waiting on their own green card (convex/scheduledJobs.ts sendWeeklyDigest): one
- * per green card road the account keeps, the person's own first and then their household's (convex/lib/ownRoad.ts),
- * each with the step it's on as its page's header says it (nowStepLabel), what moved on it this week, and its page.
- * Pure, so the cron and its test share it.
+ * per road the account keeps, the person's own first and then their household's (convex/lib/ownRoad.ts), each with the
+ * step it's on as its page's header says it (nowStepLabel), what moved on it this week, and its page. A Temporary
+ * Protected Status road is its own, "Your TPS", with its country's re-registration window or end when there's one to
+ * act on (convex/lib/tps.ts). Pure, so the cron and its test share it.
  */
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import { caseRoadView, greenCardKindName, nowStepLabel, roadNameOf, type RoadCase } from "./road/caseRoadView";
 import { daysBetween, formatWeekdayDay } from "./time";
+import { tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */
@@ -42,9 +44,12 @@ export type DigestRoadRow = DigestRoad & { caseNumber: string | null };
 export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
+  // A TPS road is named for itself; the green card roads by their kind only when there's more than one of them.
+  const tps = (c: DigestRoadCase) => c.caseBasis === "tps";
+  const greenCards = own.filter((c) => !tps(c)).length;
   const titled = [
-    ...own.map((c) => ({ c, title: own.length > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),
-    ...familyRoads(live).map((c) => ({ c, title: c.householdRole === "spouse" ? "Your spouse's green card" : "Your child's green card" })),
+    ...own.map((c) => ({ c, title: tps(c) ? "Your TPS" : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),
+    ...familyRoads(live).map((c) => ({ c, title: `${c.householdRole === "spouse" ? "Your spouse's" : "Your child's"} ${tps(c) ? "TPS" : "green card"}` })),
   ];
   const uses = new Map<string, number>();
   for (const { title } of titled) uses.set(title, (uses.get(title) || 0) + 1);
@@ -53,6 +58,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], 
     const wasUpdated = updated.has(String(c._id));
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
     const number = (c as { caseNumber?: unknown }).caseNumber;
+    const notes = tps(c) ? tpsWeekLines(c, today, (d) => formatWeekdayDay(d) ?? d) : [];
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
       // The name the person gave the case wins; two roads with one generated name are told apart by the case's own.
@@ -60,6 +66,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], 
       step: nowStepLabel(c),
       moves: wasUpdated && moves.length === 0 ? [UPDATED_LINE] : moves,
       href: `/cases/${c._id}`,
+      ...(notes.length > 0 ? { notes } : {}),
       caseNumber: typeof number === "string" && number.trim() !== "" ? number.trim() : null,
     };
   });

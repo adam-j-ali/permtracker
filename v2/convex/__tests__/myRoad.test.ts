@@ -103,3 +103,38 @@ describe("picking what your road rests on", () => {
     await finishScheduledFunctions(t);
   });
 });
+
+describe("a TPS road, behind TPS_ROAD until its Privacy Policy line is live", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps nothing of a TPS case while the switch is off", async () => {
+    vi.stubEnv("TPS_ROAD", "");
+    const t = createTestContext();
+    const u = await makeUser(t, "tps-off@example.com");
+    expect(await as(t, u).query(api.myRoad.tpsRoadIsOpen, {})).toBe(false);
+    expect(await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-821" })).toMatchObject({ ok: false });
+    expect(await as(t, u).mutation(api.myRoad.setGoal, { goal: "tps" })).toMatchObject({ ok: false });
+    expect(await roadOf(t, u)).toHaveLength(0);
+    await finishScheduledFunctions(t);
+  });
+
+  it("puts an I-821 receipt on a TPS road, and a green card step's receipt on a case of its own", async () => {
+    vi.stubEnv("TPS_ROAD", "on");
+    const t = createTestContext();
+    const u = await makeUser(t, "tps-on@example.com");
+    expect((await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-821" })).ok).toBe(true);
+    let cases = await roadOf(t, u);
+    expect(cases).toHaveLength(1);
+    expect(cases[0]).toMatchObject({ caseBasis: "tps", i821ReceiptNumber: "IOE0000000000", ownRoad: true });
+
+    // The TPS work permit is the road's own; an I-485 is a green card's, never hidden on the TPS road.
+    await as(t, u).mutation(api.myRoad.add, { number: "WAC3512345678", form: "I-765" });
+    await as(t, u).mutation(api.myRoad.add, { number: "SRC3512312345", form: "I-485" });
+    cases = await roadOf(t, u);
+    const tps = cases.find((c) => c.caseBasis === "tps")!;
+    expect(tps.eadReceiptNumber).toBe("WAC3512345678");
+    expect(tps.i485ReceiptNumber).toBeUndefined();
+    expect(cases.find((c) => c.caseBasis !== "tps")).toMatchObject({ ownCase: true, i485ReceiptNumber: "SRC3512312345" });
+    await finishScheduledFunctions(t);
+  });
+});

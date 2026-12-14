@@ -1,6 +1,7 @@
 "use client";
 
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
+import { useTpsRoadOpen, withTpsWhenOpen } from "@/hooks/useTpsRoadOpen";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -32,6 +33,7 @@ export function OwnCaseStep() {
   const [goal, setPicked] = useState<Goal | null>(null);
   const [saving, setSaving] = useState<Goal | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const goals = withTpsWhenOpen(GOAL_CHOICES, useTpsRoadOpen(), (c) => c.goal === "tps");
   // The road's kind first, so a self-petition, a family or an asylum case never shows PERM's steps. A choice shows as
   // picked only once it's saved: a refusal (a road with steps filled in keeps its kind) or a failure says so, and the
   // choices wait while one saves, so quick taps can't race.
@@ -83,7 +85,7 @@ export function OwnCaseStep() {
         <fieldset className="mb-6 w-full max-w-md">
           <legend className="sr-only">What are you working toward?</legend>{" "}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
-            {GOAL_CHOICES.map((c) => (
+            {goals.map((c) => (
               <button
                 key={c.goal}
                 type="button"

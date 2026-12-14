@@ -24,6 +24,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "i485ReceiptNumber", form: "I-485" },
   { field: "eadReceiptNumber", form: "I-765" },
   { field: "apReceiptNumber", form: "I-131" },
+  // A TPS case's application (convex/lib/tps.ts): watched like the others once it's saved.
+  { field: "i821ReceiptNumber", form: "I-821" },
 ] as const;
 
 export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];

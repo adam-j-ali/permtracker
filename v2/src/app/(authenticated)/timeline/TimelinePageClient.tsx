@@ -95,6 +95,8 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   // The road by its mark (never the H-1B, never a family member's or a duplicate); the person's own H-1B beside it.
   const own = roadCaseOf(rows);
   const visa = visaCaseOf(rows);
+  // A TPS case of the person's own beside a green card road (myRoad.add): its own timeline under the road's.
+  const tps = rows.find((c) => c !== own && c.caseBasis === "tps" && c.ownCase === true && c.isSample !== true && !c.householdRole && !c.duplicateOf) ?? null;
   if (!own && !visa) return <CaseManagerTimeline />;
   const today = readerToday();
   let sixYears: string | null = null;
@@ -108,6 +110,7 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   return (
     <div className="space-y-12">
       {own ? <MyTimeline caseData={withAccountNotices(own, accountNotices)} today={today} onShowAll={onShowAll} /> : null}{" "}
+      {own && tps ? <MyTimeline caseData={tps} today={today} heading="h2" title="Your TPS" /> : null}{" "}
       {visa ? (
         <MyTimeline caseData={visa} today={today} timeline={visaTimeline(visa, today, sixYears)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
       ) : null}

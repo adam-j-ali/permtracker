@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const add = vi.fn();
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
+  // Whether TPS is offered (myRoad.tpsRoadIsOpen): not yet answered, so it isn't.
+  useQuery: () => undefined,
  useMutation: () => add }));
 
 const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));

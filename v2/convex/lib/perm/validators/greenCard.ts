@@ -42,6 +42,12 @@ export interface GreenCardValidationInput {
   i589_filing_date?: string | null;
   asylum_interview_date?: string | null;
   asylum_decision_date?: string | null;
+  i821_filing_date?: string | null;
+  i821_biometrics_date?: string | null;
+  i821_approval_date?: string | null;
+  i821_denial_date?: string | null;
+  tps_reregistration_date?: string | null;
+  tps_country?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -97,6 +103,10 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * The two cards' ends, as printed on them (V-GC-19 is the save's own refusal of the consulate's details, cases.ts):
  * - V-GC-20: The work permit card can't expire before the day it was approved
  * - V-GC-21: The travel document can't expire before the day it was approved
+ *
+ * A TPS case's steps, in TPS_ROAD's order (convex/lib/road/steps.ts):
+ * - V-TPS-02: The biometrics appointment can't be before the I-821 was filed
+ * - V-TPS-03: TPS can't be approved or denied before the I-821 was filed
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -173,6 +183,11 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-GC-24', 'asylum_interview_date', input.asylum_interview_date, input.i589_filing_date, 'The asylum interview cannot be before the I-589 was filed');
   notBefore('V-GC-25', 'asylum_decision_date', input.asylum_decision_date, latest(input.i589_filing_date, input.asylum_interview_date), 'The asylum decision cannot be before the I-589 was filed or before its interview');
   notBefore('V-GC-26', 'card_received_date', input.card_received_date, input.i485_approval_date, 'The green card cannot arrive before the I-485 was approved');
+  // A TPS case's I-821 (convex/lib/road/steps.ts TPS_ROAD): its biometrics and its decision come after its filing.
+  // Nothing else is ordered: the decision a person tracks may be a re-registration's, filed after an earlier approval.
+  notBefore('V-TPS-02', 'i821_biometrics_date', input.i821_biometrics_date, input.i821_filing_date, 'The biometrics appointment cannot be before the I-821 was filed');
+  notBefore('V-TPS-03', 'i821_approval_date', input.i821_approval_date, input.i821_filing_date, 'TPS cannot be approved before the I-821 was filed');
+  notBefore('V-TPS-03', 'i821_denial_date', input.i821_denial_date, input.i821_filing_date, 'TPS cannot be denied before the I-821 was filed');
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)
   if (input.case_basis === 'family') {
@@ -187,6 +202,7 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   const countries = [
     ['country_of_birth', input.country_of_birth],
     ['chargeability_country', input.chargeability_country],
+    ['tps_country', input.tps_country],
   ] as const;
   for (const [field, value] of countries) {
     if (value && !isCountryCode(value)) {

@@ -86,7 +86,9 @@ const FAMILY_STAGES: readonly CaseStatus[] = ["i130", "i485", "consular", "compl
 const PETITION_STAGES: readonly CaseStatus[] = ["i140", "i485", "consular", "complete", "closed"];
 /** An asylum case's stage is the I-485 it walks to (its own steps are the I-589's, on the case page). */
 const ASYLUM_STAGES: readonly CaseStatus[] = ["i485", "complete", "closed"];
-const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = { perm: EMPLOYMENT_STAGES, petition: PETITION_STAGES, family: FAMILY_STAGES, asylum: ASYLUM_STAGES };
+/** A TPS case is kept at the stage of an application USCIS holds (statusCalculation.ts calculateTpsStatus). */
+const TPS_STAGES: readonly CaseStatus[] = ["i485", "closed"];
+const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = { perm: EMPLOYMENT_STAGES, petition: PETITION_STAGES, family: FAMILY_STAGES, asylum: ASYLUM_STAGES, tps: TPS_STAGES };
 
 function caseStatusOptions(road: CaseRoad) {
   return STAGES_BY_ROAD[road].map((value) => ({

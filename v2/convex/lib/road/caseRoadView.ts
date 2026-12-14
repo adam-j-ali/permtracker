@@ -8,9 +8,10 @@
 import { caseRoadShown, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import type { CaseStatus } from "../perm/statusTypes";
-import { ROAD } from "./steps";
+import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
+import { ROAD, TPS_ROAD, type TpsStepId } from "./steps";
 
-export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "asylum" | "i140" | "visa" | "i485" | "consular" | "card";
+export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "asylum" | "i140" | "visa" | "i485" | "consular" | "card" | TpsStepId;
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
 export interface RoadEvent {
@@ -30,7 +31,7 @@ export interface RoadViewStep {
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
 export interface RoadCase {
   caseStatus: CaseStatus;
-  caseBasis?: "employment" | "family" | "asylum" | null;
+  caseBasis?: "employment" | "family" | "asylum" | "tps" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   [field: string]: unknown;
@@ -47,6 +48,7 @@ const NAMES: Record<CaseRoadStepId, string> = {
   i130: "I-130",
   asylum: "Asylum (I-589)",
   card: "Green card",
+  ...(Object.fromEntries(TPS_ROAD.map((s) => [s.id, s.name])) as Record<TpsStepId, string>),
 };
 
 /** Each step's dates, in the order they happen, by the case field that holds each. */
@@ -93,6 +95,11 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["usEntryDate", "Entered the US"],
   ],
   card: [["cardProducedDate", "Card made"], ["cardReceivedDate", "Card received"]],
+  tpsFiled: [["i821FilingDate", "I-821 filed"]],
+  tpsBiometrics: [["i821BiometricsDate", "Biometrics"]],
+  tpsWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"]],
+  tpsDecision: [["i821ApprovalDate", "TPS approved"], ["i821DenialDate", "TPS denied"]],
+  tpsReregistration: [["tpsReregistrationDate", "Re-registered"]],
 };
 
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
@@ -145,6 +152,8 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   family: ["i130", ...from("visa"), "card"],
   // An asylee adjusts in the US a year after the grant, with no visa bulletin wait and no consulate.
   asylum: ["asylum", "i485", "card"],
+  // Temporary Protected Status has no green card at its end: it's kept by re-registering each period.
+  tps: TPS_ROAD.map((s) => s.id),
 };
 
 /** The step a case's computed stage is on. */
@@ -209,7 +218,87 @@ function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | 
   }
 }
 
+/**
+ * A TPS road's steps, each read from its own facts, in TPS_ROAD's order. A step is done once its closing fact is in
+ * (the I-821 filed, or anything after it; the biometrics, or a decision or an approved work permit, which can't come
+ * without them; the work permit approved; TPS approved; re-registered for the period in force, convex/lib/tps.ts), and
+ * open while it's under way (the biometrics after the filing, the work permit filed, the decision after the
+ * biometrics, re-registering after the approval). Every open step is where the person is; with none open, the first
+ * step not done after the last one done. A denial that stands stops the road at the decision. A work permit never
+ * filed stays ahead of an approved TPS, never done. One rule for the cards, the home, the email and the case page
+ * (src/lib/myCase/road.ts).
+ */
+export function tpsStepStates(c: RoadCase): Record<TpsStepId, RoadStepState> {
+  const d = (field: string) => dateOf(c, field);
+  const has = (field: string) => typeof c[field] === "string" && (c[field] as string).trim() !== "";
+  const approved = d("i821ApprovalDate");
+  const denied = d("i821DenialDate");
+  // A denial after an approval withdraws TPS; an approval after a denial (a reopened case) grants it.
+  const deniedStands = !!denied && (!approved || denied > approved);
+  const decided = !!approved || !!denied;
+  const eadFiled = !!d("eadFilingDate") || has("eadReceiptNumber");
+  const eadApproved = !!d("eadApprovalDate");
+  const closed: Record<TpsStepId, boolean> = {
+    tpsFiled: has("i821ReceiptNumber") || !!d("i821FilingDate") || !!d("i821BiometricsDate") || decided || eadFiled || eadApproved,
+    tpsBiometrics: !!d("i821BiometricsDate") || decided || eadApproved,
+    tpsWorkPermit: eadApproved,
+    tpsDecision: !!approved && !deniedStands,
+    tpsReregistration: reregisteredForCurrentPeriod(c),
+  };
+  const open: Record<TpsStepId, boolean> = {
+    tpsFiled: false,
+    tpsBiometrics: closed.tpsFiled && !closed.tpsBiometrics,
+    tpsWorkPermit: eadFiled && !eadApproved,
+    tpsDecision: closed.tpsBiometrics && !decided,
+    tpsReregistration: closed.tpsDecision && !closed.tpsReregistration,
+  };
+  const ids = TPS_ROAD.map((s) => s.id);
+  const decision = ids.indexOf("tpsDecision");
+  const lastClosed = ids.reduce((last, id, i) => (closed[id] ? i : last), -1);
+  const anyOpen = ids.some((id) => open[id]);
+  const firstAfter = ids.findIndex((id, i) => i > lastClosed && !closed[id]);
+  return Object.fromEntries(
+    ids.map((id, i): [TpsStepId, RoadStepState] => {
+      if (deniedStands && i === decision) return [id, "stopped"];
+      if (deniedStands && i > decision) return [id, "ahead"];
+      if (closed[id]) return [id, "done"];
+      if (!deniedStands && (open[id] || (!anyOpen && i === firstAfter))) return [id, "now"];
+      return [id, "ahead"];
+    }),
+  ) as Record<TpsStepId, RoadStepState>;
+}
+
+/**
+ * A TPS road (TPS_ROAD): each step's own dates, and beside them, never moving a step, the day the work permit's card
+ * ends and the country's designation dates (the re-registration window, the period's end) from the Federal Register.
+ */
+function tpsRoadView(c: RoadCase): RoadViewStep[] {
+  const states = tpsStepStates(c);
+  const expires = dateOf(c, "eadExpirationDate");
+  const beside: Partial<Record<TpsStepId, RoadEvent[]>> = {
+    tpsWorkPermit: expires ? [{ label: "Work permit card expires", date: expires }] : [],
+    tpsReregistration: designationEvents(c),
+  };
+  return TPS_ROAD.map(({ id, name }) => {
+    const own = EVENTS[id].flatMap(([field, label]) => {
+      const date = dateOf(c, field);
+      return date ? [{ label, date }] : [];
+    });
+    own.sort((a, b) => a.date.localeCompare(b.date));
+    const state = states[id];
+    return {
+      id,
+      name,
+      state,
+      events: [...own, ...(beside[id] ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
+      started: own[0]?.date ?? null,
+      ended: state === "done" || state === "stopped" ? own[own.length - 1]?.date ?? null : null,
+    };
+  });
+}
+
 export function caseRoadView(c: RoadCase): RoadViewStep[] {
+  if (c.caseBasis === "tps") return tpsRoadView(c);
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
   const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
   // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.
@@ -269,8 +358,7 @@ export function nowStepLabel(c: RoadCase): string | null {
   const steps = caseRoadView(c);
   const now = steps.find((s) => s.state === "now");
   if (now) return `Now: ${now.name}`;
-  if (steps.length > 0 && steps.every((s) => s.state === "done")) return "Green card received";
-  return null;
+  return restingLabel(c, steps);
 }
 
 /** The most characters a case's own name keeps. */
@@ -293,11 +381,28 @@ export function cleanRoadName(v: string): string | undefined {
 }
 
 /**
- * What a green card road rests on, as the journey map's lane and the weekly email name it when a person keeps more
- * than one: a job, family or asylum. An unset basis is a job, as every case was before family cases.
+ * Where a road rests when no step is under way, in a few words: a green card road with every step done has its card;
+ * a TPS road was denied, re-registered for the period in force, or approved. Null when there's nothing to say.
+ */
+export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseRoadView(c)): string | null {
+  if (c.caseBasis === "tps") {
+    const at = (id: CaseRoadStepId) => steps.find((s) => s.id === id)?.state;
+    if (at("tpsDecision") === "stopped") return "TPS denied";
+    if (at("tpsReregistration") === "done") return "Re-registered for this period";
+    if (at("tpsDecision") === "done") return "TPS approved";
+    return null;
+  }
+  return steps.length > 0 && steps.every((s) => s.state === "done") ? "Green card received" : null;
+}
+
+/**
+ * What a road rests on, as the journey map's lane and the weekly email name it when a person keeps more than one: a
+ * job, family or asylum, or Temporary Protected Status, which has no green card at its end. An unset basis is a job,
+ * as every case was before family cases.
  */
 export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "family") return "Green card through family";
   if (caseBasis === "asylum") return "Green card after asylum";
+  if (caseBasis === "tps") return "Temporary Protected Status";
   return "Green card through a job";
 }

@@ -159,7 +159,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               </span>
             ) : null}{" "}
             <Link href={lane.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-              <KeepWhole>{`Every date of your ${/^[A-Z]-?\d/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>{" "}
+              <KeepWhole>{`Every date of your ${/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
             </Link>
           </div>

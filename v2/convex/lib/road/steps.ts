@@ -53,6 +53,22 @@ export const BESIDE_THE_ROAD = {
   app: null,
 } as const satisfies { id: string; reported: { group: StepGroup; name: string }; planner: readonly PlanStage[]; app: null };
 
+/**
+ * Temporary Protected Status, a road with no green card at its end: the I-821 filed (its receipt and day), the
+ * biometrics appointment, the work permit (Form I-765, its approval and the day its card ends), USCIS's decision on the
+ * I-821, then re-registering for each period the Federal Register sets for the country (convex/lib/tps.ts). One list,
+ * in order: a saved case's road (./caseRoadView.ts) and the person's own case page (src/lib/myCase/road.ts) read it.
+ */
+export const TPS_ROAD = [
+  { id: "tpsFiled", name: "I-821" },
+  { id: "tpsBiometrics", name: "Biometrics" },
+  { id: "tpsWorkPermit", name: "Work permit (I-765)" },
+  { id: "tpsDecision", name: "I-821 decision" },
+  { id: "tpsReregistration", name: "Re-registration" },
+] as const;
+
+export type TpsStepId = (typeof TPS_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),

@@ -23,7 +23,7 @@ import type { CountryKey } from "./calculators/priorityDate";
  * What the green card rests on: an employer's PERM and I-140, or a relative's I-130 (8 CFR 204.1). Chosen once, when
  * the case is made. Family cases never count in an employment-based figure.
  */
-export const CASE_BASES = ["employment", "family", "asylum"] as const;
+export const CASE_BASES = ["employment", "family", "asylum", "tps"] as const;
 export type CaseBasis = (typeof CASE_BASES)[number];
 
 /**
@@ -39,6 +39,7 @@ export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
   employment: "Employment-based: PERM and the I-140",
   family: "Family-based: a relative's I-130",
   asylum: "Asylum: the I-589, then the green card a year after it's granted",
+  tps: "Temporary Protected Status: the I-821, then re-registering each period",
 };
 
 export function isCaseBasis(value: unknown): value is CaseBasis {
@@ -47,7 +48,7 @@ export function isCaseBasis(value: unknown): value is CaseBasis {
 
 /** The case's basis. A case saved before the choice existed is employment-based: every case then was a PERM. */
 export function caseBasisOf(c: { caseBasis?: CaseBasis | null }): CaseBasis {
-  return c.caseBasis === "family" || c.caseBasis === "asylum" ? c.caseBasis : "employment";
+  return c.caseBasis === "family" || c.caseBasis === "asylum" || c.caseBasis === "tps" ? c.caseBasis : "employment";
 }
 
 /**
@@ -57,6 +58,15 @@ export function caseBasisOf(c: { caseBasis?: CaseBasis | null }): CaseBasis {
  */
 export function isAsylum(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "asylum";
+}
+
+/**
+ * A Temporary Protected Status case (the I-821, its work permit and re-registration): no green card road at all. Its
+ * country, receipts and dates are kept only as its Privacy Policy line says, and only while TPS_ROAD is on
+ * (convex/lib/tps.ts). Never in a public figure, the client view or the assistant.
+ */
+export function isTps(c: { caseBasis?: CaseBasis | null }): boolean {
+  return caseBasisOf(c) === "tps";
 }
 
 export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
@@ -70,7 +80,7 @@ export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
  */
 export function basisChangeRefused(stored: { caseBasis?: CaseBasis | null }, sent: CaseBasis | null | undefined): string | null {
   if (sent === undefined || sent === null || caseBasisOf({ caseBasis: sent }) === caseBasisOf(stored)) return null;
-  return "A case's basis (employment, family or asylum) is chosen when the case is made and can't be changed. Add a new case instead.";
+  return "A case's basis (employment, family, asylum or TPS) is chosen when the case is made and can't be changed. Add a new case instead.";
 }
 
 // ============================================================================
@@ -93,6 +103,17 @@ export const ASYLUM_TEXT_FIELDS = [...ASYLUM_DATE_FIELDS, "i589ReceiptNumber", "
 export type AsylumTextField = (typeof ASYLUM_TEXT_FIELDS)[number];
 
 /**
+ * A TPS case's days, in the road's order: the I-821 filed, its biometrics, its decision (approved or denied), and the
+ * day the person filed to re-register for the period in force. The work permit's days are the I-765's own fields
+ * (eadFilingDate, eadApprovalDate, eadExpirationDate), as on every road.
+ */
+export const TPS_DATE_FIELDS = ["i821FilingDate", "i821BiometricsDate", "i821ApprovalDate", "i821DenialDate", "tpsReregistrationDate"] as const;
+
+/** Everything a TPS case keeps of its own, each clearable on update: its days, the I-821's receipt and the country. */
+export const TPS_TEXT_FIELDS = [...TPS_DATE_FIELDS, "i821ReceiptNumber", "tpsCountry"] as const;
+export type TpsTextField = (typeof TPS_TEXT_FIELDS)[number];
+
+/**
  * The USCIS field office handling the I-485 (its code in src/lib/uscisOffices.json), used only to show that office's
  * times and page; and the National Visa Center's case number, shown on the case and never looked up. Neither counts
  * in a public figure.
@@ -103,12 +124,13 @@ export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 
 /**
  * A case without what its Privacy Policy lines keep for the person's own case page and reminders alone: an asylum
- * case's details (and that it's an asylum case), the field office, the NVC case number. What the assistant reads.
+ * case's details (and that it's an asylum case), a TPS case's (and that it's a TPS case), the field office, the NVC
+ * case number. What the assistant reads.
  */
 export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   const out = { ...c } as Record<string, unknown>;
-  for (const f of [...ASYLUM_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS]) delete out[f];
-  if (out.caseBasis === "asylum") delete out.caseBasis;
+  for (const f of [...ASYLUM_TEXT_FIELDS, ...TPS_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS]) delete out[f];
+  if (out.caseBasis === "asylum" || out.caseBasis === "tps") delete out.caseBasis;
   return out as T;
 }
 
@@ -483,7 +505,7 @@ const NO_LABOR_CERTIFICATION: ReadonlySet<EbCategory> = new Set(NO_LABOR_CERTIFI
  * labor certification keeps its PERM dates: they're hidden, and nothing reads them while hidden.
  */
 export function needsLaborCertification(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): boolean {
-  if (isFamilyBased(c) || isAsylum(c)) return false;
+  if (isFamilyBased(c) || isAsylum(c) || isTps(c)) return false;
   return !c.ebCategory || !NO_LABOR_CERTIFICATION.has(c.ebCategory);
 }
 
@@ -497,18 +519,20 @@ export function needsLaborCertification(c: Pick<GreenCardFields, "caseBasis" | "
 export const SELF_PETITION_CATEGORIES = ["EB-1A", "EB-2-NIW"] as const satisfies readonly EbCategory[];
 
 export function isSelfPetition(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): boolean {
-  return !isFamilyBased(c) && !!c.ebCategory && (SELF_PETITION_CATEGORIES as readonly EbCategory[]).includes(c.ebCategory);
+  return !isFamilyBased(c) && !isTps(c) && !!c.ebCategory && (SELF_PETITION_CATEGORIES as readonly EbCategory[]).includes(c.ebCategory);
 }
 
 /**
  * What comes before the case's petition: a PERM ("perm"), nothing, the I-140 being the first step ("petition"), or a
- * relative's I-130 ("family"). Every place that shows, counts or calculates a case's steps reads this one answer.
+ * relative's I-130 ("family"); an asylum case's I-589 ("asylum"); or no green card at all, Temporary Protected Status
+ * ("tps"). Every place that shows, counts or calculates a case's steps reads this one answer.
  */
-export type CaseRoad = "perm" | "petition" | "family" | "asylum";
+export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps";
 
 export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): CaseRoad {
   if (isFamilyBased(c)) return "family";
   if (isAsylum(c)) return "asylum";
+  if (isTps(c)) return "tps";
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 
@@ -590,7 +614,7 @@ const LEGACY_BULLETIN_ROW: Record<I140Category, BulletinCategory> = {
 export function bulletinCategoryOf(
   c: Pick<GreenCardFields, "ebCategory" | "i140Category" | "caseBasis">,
 ): BulletinCategory | null {
-  if (isFamilyBased(c)) return null;
+  if (isFamilyBased(c) || isTps(c)) return null;
   if (c.ebCategory) return BULLETIN_ROW[c.ebCategory];
   if (c.i140Category) return LEGACY_BULLETIN_ROW[c.i140Category];
   return null;

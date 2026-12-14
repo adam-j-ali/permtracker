@@ -7,21 +7,70 @@
  * nothing for a step, is null for that step, never an empty figure.
  */
 
-import type { EstimateStep, ReportedStep, StepFigureSet, StepFiguresPayload } from "@/lib/caseStepEstimates";
+import type { EstimateStep, OfficialTime, ReportedStep, StepFigureSet, StepFiguresPayload, TpsStepFigures } from "@/lib/caseStepEstimates";
+import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 
+/** The green card steps, whose figures come from all three sources; a TPS road's are USCIS's posted times alone. */
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad">;
+
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
-const SAMPLE_FORM: Record<EstimateStep, string> = { i485: "I-485", ead: "I-765" };
+const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765" };
 
 /** The reported step each one reads (scripts/lib_reported_summary.py STEPS). */
-const REPORTED_STEP: Record<EstimateStep, string> = { i485: "i485-gc", ead: "i485-ead" };
+const REPORTED_STEP: Record<GreenCardStep, string> = { i485: "i485-gc", ead: "i485-ead" };
 
 /** How many receipt months to send: enough for a case filed two years ago to find its own. */
 const MONTHS_SENT = 24;
 
-function official(step: EstimateStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
+/**
+ * A TPS road's posted times, every country's (TpsStepFigures), from USCIS's newest posting while it's current. Each row
+ * is found by what USCIS calls it, the country by its name as the Federal Register prints it (convex/lib/tps.ts): the
+ * I-821's "El Salvador Initial" and "El Salvador Re-registration" (a first application's time when both are posted),
+ * the work permit's "Based on TPS for El Salvador [(c)(19), (a)(12)]", and "All other applications for employment
+ * authorization" at the same office as "other". USCIS's page prints each row's lower figure, the `posted` one.
+ */
+export function tpsPostedTimes(posted: UscisPosted | null, today: string): TpsStepFigures | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const codeOf = (name: string) => DESIGNATIONS.find((d) => d.name.toLowerCase() === name.trim().toLowerCase())?.country ?? null;
+  const time = (months: number, where: string): OfficialTime => ({ min: months, max: months, postedOn: posted.published, where });
+  const i821: TpsStepFigures["i821"] = {};
+  const firsts = new Set<string>();
+  const ead: TpsStepFigures["ead"] = {};
+  let tpsOffice: string | null = null;
+  for (const r of posted.newest) {
+    if (r.posted === null) continue;
+    const where = r.officeLabel ?? r.office;
+    const label = (r.label ?? "").trim();
+    if (r.form === "I-821") {
+      const m = /^(.+?)\s+(Initial|Re-registration)$/i.exec(label);
+      const code = m ? codeOf(m[1]!) : null;
+      if (!code) continue;
+      const first = /^initial$/i.test(m![2]!);
+      // A first application's time wins: it's the road's I-821 for most people.
+      if (first || !firsts.has(code)) i821[code] = time(r.posted, where);
+      if (first) firsts.add(code);
+    }
+    if (r.form === "I-765") {
+      const m = /^Based on TPS for (.+?)\s*\[/i.exec(label);
+      const code = m ? codeOf(m[1]!) : null;
+      if (code) {
+        ead[code] = time(r.posted, where);
+        tpsOffice = r.office;
+      }
+    }
+  }
+  // USCIS's catch-all category, at the office it posts TPS work permits under.
+  const other = posted.newest.find(
+    (r) => r.form === "I-765" && r.posted !== null && /^all other applications for employment authorization$/i.test((r.label ?? "").trim()) && (tpsOffice === null || r.office === tpsOffice),
+  );
+  if (other && other.posted !== null) ead.other = time(other.posted, other.officeLabel ?? other.office);
+  return Object.keys(i821).length > 0 || Object.keys(ead).length > 0 ? { i821, ead } : null;
+}
+
+function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
   if (!posted || !isCurrent(posted, today)) return null;
   if (step === "ead") {
     const ead = waitPapers(posted)?.ead;
@@ -32,7 +81,7 @@ function official(step: EstimateStep, posted: UscisPosted | null, today: string)
   return { min: employment.min, max: employment.max, postedOn: posted.published, where: "field offices" };
 }
 
-function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
+function measured(step: GreenCardStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
   if (!sample) return null;
   // The month the sample is dated in is still filling: its share reads low, so it's left out, as on the form pages.
   const filling = sample.as_of.slice(0, 7);
@@ -43,7 +92,7 @@ function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigur
   return months.length ? { asOf: sample.as_of, months } : null;
 }
 
-function community(step: EstimateStep, summary: ReportedSummary | null): StepFigureSet["community"] {
+function community(step: GreenCardStep, summary: ReportedSummary | null): StepFigureSet["community"] {
   const s = summary?.steps.find((x) => x.id === REPORTED_STEP[step]);
   return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
 }
@@ -63,13 +112,20 @@ export function buildStepFigures(input: {
   /** The case's field office and its own reported figures, when the page asked for one. */
   office?: { code: string; name: string; summary: PlaceSummary | null } | null;
 }): StepFiguresPayload {
-  const set = (step: EstimateStep): StepFigureSet => ({
+  const set = (step: GreenCardStep): StepFigureSet => ({
     official: official(step, input.posted, input.today),
     measured: measured(step, input.sample),
     community: community(step, input.summary),
   });
+  // A TPS road's steps carry their posted times by country, in `tps`; nobody's reports or our sample date them.
+  const none: StepFigureSet = { official: null, measured: null, community: null };
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc") }
     : null;
-  return { steps: { i485: set("i485"), ead: set("ead") }, unreadable: input.unreadable ?? [], ...(office ? { office } : {}) };
+  return {
+    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none },
+    tps: tpsPostedTimes(input.posted, input.today),
+    unreadable: input.unreadable ?? [],
+    ...(office ? { office } : {}),
+  };
 }

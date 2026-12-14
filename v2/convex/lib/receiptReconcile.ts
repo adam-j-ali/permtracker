@@ -21,6 +21,7 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   i485ReceiptNumber: { receipt: "i485ReceiptDate", filed: "i485FilingDate" },
   eadReceiptNumber: { filed: "eadFilingDate" },
   apReceiptNumber: { filed: "apFilingDate" },
+  i821ReceiptNumber: { filed: "i821FilingDate" },
 };
 
 /** What USCIS's record says about one receipt. */
@@ -109,7 +110,9 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
     // The petition's slot holds whichever petition the road rests on: an I-140, an I-360 or an I-526 (I-526E).
     const petitionSlot = field === "i140ReceiptNumber" && !!fact.form && PETITION_FORMS.has(fact.form);
     if (fact.form && fact.form !== form && !prior?.keepForm && !petitionSlot) {
-      const target = CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form);
+      // A receipt never crosses between a TPS road's I-821 and a green card road's forms: it's flagged where it is.
+      const crossRoad = (form === "I-821") !== (fact.form === "I-821");
+      const target = crossRoad ? undefined : CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form);
       const there = target ? valueOf(target.field) : undefined;
       const free = !!target && (typeof there !== "string" || there.trim() === "" || watchableReceipt(there) === receipt);
       if (opts.correct && target && free) {

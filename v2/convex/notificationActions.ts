@@ -401,6 +401,7 @@ const digestRoadValidator = v.object({
   moves: v.array(v.string()),
   href: v.string(),
   employer: v.optional(v.array(v.string())),
+  notes: v.optional(v.array(v.string())),
 });
 
 /**

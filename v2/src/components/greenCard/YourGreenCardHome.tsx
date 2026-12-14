@@ -66,7 +66,8 @@ function trackClick(e: MouseEvent<HTMLElement>) {
 export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { headingAs?: "h1" | "h2"; mapAbove?: boolean } = {}) {
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
-  const cases = useQuery(api.cases.list, {});
+  // Green card roads only: a TPS road (no green card at its end) is drawn on the journey map and its own page.
+  const cases = useQuery(api.cases.list, {})?.filter((c) => c.caseBasis !== "tps");
   const list = useQuery(api.caseReceipts.mine);
   const prefs = useQuery(api.emailPrefs.mine);
   // The notices the person's own USCIS account lists, on each case's road beside its own dates.

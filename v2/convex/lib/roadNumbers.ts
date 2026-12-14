@@ -8,8 +8,9 @@ import { SITE_URL } from "./links";
 import { petitionFormOf } from "./perm/greenCard";
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
-// go in the petition's slot beside the I-140's (petitionFormOf names the form).
-export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526"] as const;
+// go in the petition's slot beside the I-140's (petitionFormOf names the form). The I-821 is a TPS road's
+// (convex/lib/tps.ts), taken only while TPS_ROAD is on.
+export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526", "I-821"] as const;
 export type RoadForm = (typeof ROAD_FORMS)[number];
 
 /** The saved case's field each form's receipt fills. */
@@ -21,6 +22,7 @@ export const RECEIPT_FIELD = {
   "I-130": "i130ReceiptNumber",
   "I-360": "i140ReceiptNumber",
   "I-526": "i140ReceiptNumber",
+  "I-821": "i821ReceiptNumber",
 } as const satisfies Record<RoadForm, string>;
 export type ReceiptField = (typeof RECEIPT_FIELD)[RoadForm];
 
@@ -41,6 +43,7 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-130": "I-130, the family petition",
   "I-360": "I-360, the special immigrant petition",
   "I-526": "I-526, the investor petition",
+  "I-821": "I-821, Temporary Protected Status",
 };
 
 /** A number a saved case holds: a DOL case number or a USCIS receipt, named as the person's pages name it. */
@@ -61,6 +64,7 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "caseNumber", kind: "case", label: "PERM case" },
   { field: "i130ReceiptNumber", kind: "receipt", form: "I-130" },
   { field: "i589ReceiptNumber", kind: "receipt", form: "I-589" },
+  { field: "i821ReceiptNumber", kind: "receipt", form: "I-821" },
   { field: "i140ReceiptNumber", kind: "receipt" },
   { field: "i485ReceiptNumber", kind: "receipt", form: "I-485" },
   { field: "eadReceiptNumber", kind: "receipt", form: "I-765" },
@@ -97,6 +101,7 @@ const FORM_NAMES: Record<string, string> = {
   "H-1B": "I-129",
   H1B: "I-129",
   ASYLUM: "I-589",
+  TPS: "I-821",
   "SUPPLEMENT J": "I-485J",
 };
 
