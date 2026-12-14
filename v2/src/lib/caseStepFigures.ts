@@ -30,10 +30,10 @@ import { O_POSTED } from "@/lib/o1Posted";
 type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
-const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765" };
+const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765", ap: "I-131" };
 
 /** The reported step each one reads (scripts/lib_reported_summary.py STEPS). */
-const REPORTED_STEP: Record<GreenCardStep, string> = { i485: "i485-gc", ead: "i485-ead" };
+const REPORTED_STEP: Record<GreenCardStep, string> = { i485: "i485-gc", ead: "i485-ead", ap: "i485-ap" };
 
 /** How many receipt months to send: enough for a case filed two years ago to find its own. */
 const MONTHS_SENT = 24;
@@ -149,6 +149,10 @@ function official(step: GreenCardStep, posted: UscisPosted | null, today: string
     const ead = waitPapers(posted)?.ead;
     return ead ? { min: ead.months, max: ead.months, postedOn: posted.published, where: ead.office } : null;
   }
+  if (step === "ap") {
+    const ap = waitPapers(posted)?.ap;
+    return ap ? { min: ap.months, max: ap.months, postedOn: posted.published, where: ap.office } : null;
+  }
   const employment = postedByCategory(posted, "I-485").find((c) => /employment-based/i.test(c.label));
   if (!employment || employment.min === null || employment.max === null) return null;
   return { min: employment.min, max: employment.max, postedOn: posted.published, where: "field offices" };
@@ -215,7 +219,7 @@ export function buildStepFigures(input: {
     : null;
   return {
     // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
-    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none, o1: none, opt: none },
+    steps: { i485: set("i485"), ead: set("ead"), ap: set("ap"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none, o1: none, opt: none },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     tps: tpsPostedTimes(input.posted, input.today),

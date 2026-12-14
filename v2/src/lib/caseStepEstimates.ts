@@ -29,7 +29,7 @@ import type { SourceKind } from "@/lib/sourceKind";
  * permit (`daca` below), a naturalization road's N-400, by the case's field office (`n400` below), an O-1 road's I-129
  * (`o1` below), and an OPT road's I-765 (`opt` below).
  */
-export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt";
+export type EstimateStep = "i485" | "ead" | "ap" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -146,6 +146,8 @@ export interface EstimateCaseDates {
   i485DenialDate?: string | null;
   eadFilingDate?: string | null;
   eadApprovalDate?: string | null;
+  apFilingDate?: string | null;
+  apApprovalDate?: string | null;
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
   i485InterviewDate?: string | null;
@@ -226,6 +228,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     posted: "a work permit based on a pending I-485 (category (c)(9))",
     sample: "online work permit applications (I-765, every category)",
     reported: "from the I-485's filing to the work permit",
+    done: "in hand",
+  },
+  ap: {
+    posted: "a travel document (advance parole) on Form I-131",
+    sample: "online I-131s, every kind",
+    reported: "from the I-485's filing to the travel document",
     done: "in hand",
   },
   i821: {
@@ -309,6 +317,8 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
     const decided = Boolean(c.i485ApprovalDate || c.i485DenialDate || c.cardProducedDate || c.cardReceivedDate);
     return { filed: i485Filed, reportedFrom: i485Filed, decided };
   }
+  // The travel document counts from its own filing; people report it from the I-485's, as they do the work permit.
+  if (step === "ap") return { filed: day(c.apFilingDate), reportedFrom: i485Filed, decided: Boolean(c.apApprovalDate) };
   return { filed: day(c.eadFilingDate), reportedFrom: i485Filed, decided: Boolean(c.eadApprovalDate) };
 }
 

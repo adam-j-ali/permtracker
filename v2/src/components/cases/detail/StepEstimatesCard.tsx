@@ -20,6 +20,7 @@ import { useStepFigures } from "@/hooks/useStepFigures";
 const STEPS: readonly { step: EstimateStep; title: string }[] = [
   { step: "i485", title: "The I-485" },
   { step: "ead", title: "The work permit (I-765)" },
+  { step: "ap", title: "The travel document (I-131)" },
 ];
 
 export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & { i485FieldOffice?: string | null } }) {
@@ -43,7 +44,8 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & 
         ) : !figures ? (
           <p className="text-sm text-soft">Reading the figures&hellip;</p>
         ) : (
-          STEPS.map(({ step, title }) => (
+          // The travel document only on a case that applied for one; any step the figures don't carry is left out.
+          STEPS.filter(({ step }) => (step !== "ap" || Boolean(caseData.apFilingDate || (caseData as Record<string, unknown>).apReceiptNumber)) && Boolean(figures.steps[step])).map(({ step, title }) => (
             <div key={step} className="space-y-2">
               <h3 className="text-sm font-semibold">
                 <KeepWhole>{title}</KeepWhole>
