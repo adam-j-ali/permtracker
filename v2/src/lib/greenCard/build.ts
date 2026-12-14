@@ -4,7 +4,7 @@ import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { easternDay } from "@/lib/time";
-import { daysBetween } from "@convex/lib/perm";
+import { daysBetween, estimatePwdDay } from "@convex/lib/perm";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
@@ -258,6 +258,31 @@ function employerWeek(c: HomeCaseInput, moves: readonly EmployerMove[] | null, t
 }
 
 /**
+ * A pending wage request among the others DOL still has: the requests filed before it (estimatePwdDay's count, from our
+ * daily read of DOL's queue by filing day). DOL works them in the order they came in, so this is the person's place.
+ */
+function pwdPeers(c: HomeCaseInput, corpus: AppCaseCorpus | null, today: string): HomePeers | null {
+  const filed = (c as { pwdFilingDate?: unknown }).pwdFilingDate;
+  const decided = (c as { pwdDeterminationDate?: unknown }).pwdDeterminationDate;
+  const data = corpus?.pwdDay;
+  if (typeof filed !== "string" || decided || !data) return null;
+  const e = estimatePwdDay({ filingDate: filed, today, queue: data.queue, measuredRange: data.measuredRange });
+  if (e.kind !== "estimate") return null;
+  const inProcess = data.queue.byDay.reduce((a, [, n]) => a + n, 0);
+  return {
+    line:
+      e.requestsAhead > 0
+        ? `${formatInt(e.requestsAhead)} wage requests filed before yours are still waiting at DOL, which works them in the order they came in.`
+        : "Yours is among the oldest wage requests DOL still has, which it works in the order they came in.",
+    share: null,
+    standing: "waiting",
+    rows: [{ kind: "measured", text: `Our daily read of DOL's wage request queue: ${formatInt(inProcess)} requests in process.` }],
+    source: "Our daily read of DOL's wage request queue",
+    href: "/tools/pwd-calculator",
+  };
+}
+
+/**
  * With no receipt month or PERM month to place the case in, the step it's on among the people who reported the same
  * step (scripts/lib_reported_summary.py): the I-140 in its own lane, the I-485 at its field office when the office has
  * enough people, else everyone's. The days so far against the days half and three in four took; a reported step counts
@@ -332,6 +357,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       : [...own.flatMap((c) => caseNumbers(c, ctx)), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, caseOf))],
     peers:
       peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null) ??
+      (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
       (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null),
     next: forecast?.next ?? labelsOnly,
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
