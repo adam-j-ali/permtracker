@@ -76,7 +76,7 @@ export function CaseNameEditor({ caseId, name }: { caseId: Id<"cases">; name: st
         aria-describedby={noteId}
         autoFocus
         data-private
-        className="mt-1 min-h-11 w-full border-2 border-foreground bg-background px-3 text-base"
+        className="mt-1 min-h-11 w-full min-w-0 border-2 border-foreground bg-background px-3 text-base"
       />{" "}
       <p id={noteId} role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
         {note ?? ""}
