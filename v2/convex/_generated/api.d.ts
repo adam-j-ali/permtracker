@@ -180,6 +180,7 @@ import type * as lib_expiringToken from "../lib/expiringToken.js";
 import type * as lib_extensionIds from "../lib/extensionIds.js";
 import type * as lib_extensionLink from "../lib/extensionLink.js";
 import type * as lib_extensionSession from "../lib/extensionSession.js";
+import type * as lib_fillGuard from "../lib/fillGuard.js";
 import type * as lib_firmClaimPages from "../lib/firmClaimPages.js";
 import type * as lib_format from "../lib/format.js";
 import type * as lib_formatDate from "../lib/formatDate.js";
@@ -280,6 +281,7 @@ import type * as lib_perm_validators_recruitment from "../lib/perm/validators/re
 import type * as lib_perm_validators_rfe from "../lib/perm/validators/rfe.js";
 import type * as lib_perm_validators_rfi from "../lib/perm/validators/rfi.js";
 import type * as lib_perm_validators_validateCase from "../lib/perm/validators/validateCase.js";
+import type * as lib_perm_validators_workVisa from "../lib/perm/validators/workVisa.js";
 import type * as lib_perm_workVisa from "../lib/perm/workVisa.js";
 import type * as lib_permLine from "../lib/permLine.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
@@ -598,6 +600,7 @@ declare const fullApi: ApiFromModules<{
   "lib/extensionIds": typeof lib_extensionIds;
   "lib/extensionLink": typeof lib_extensionLink;
   "lib/extensionSession": typeof lib_extensionSession;
+  "lib/fillGuard": typeof lib_fillGuard;
   "lib/firmClaimPages": typeof lib_firmClaimPages;
   "lib/format": typeof lib_format;
   "lib/formatDate": typeof lib_formatDate;
@@ -698,6 +701,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/validators/rfe": typeof lib_perm_validators_rfe;
   "lib/perm/validators/rfi": typeof lib_perm_validators_rfi;
   "lib/perm/validators/validateCase": typeof lib_perm_validators_validateCase;
+  "lib/perm/validators/workVisa": typeof lib_perm_validators_workVisa;
   "lib/perm/workVisa": typeof lib_perm_workVisa;
   "lib/permLine": typeof lib_permLine;
   "lib/phonePush": typeof lib_phonePush;
