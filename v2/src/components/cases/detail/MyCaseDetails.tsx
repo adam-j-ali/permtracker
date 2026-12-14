@@ -11,6 +11,7 @@ import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/l
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
+import { I751WindowNote } from "./I751Note";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
 import { I140PremiumNote } from "./I140PremiumNote";
@@ -727,8 +728,8 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
 }
 
 /**
- * What comes next on a TPS, DACA, naturalization, O-1 or OPT road's step, by its key: the receipt alerts watch its own
- * form and the work permit; nothing is emailed for its filing (no receipt yet), its renewal (the case page and the
+ * What comes next on a TPS, DACA, naturalization, O-1, OPT or I-751 road's step, by its key: the receipt alerts watch its
+ * own form and the work permit; nothing is emailed for its filing (no receipt yet), its renewal (the case page and the
  * Monday email say the window), the oath (its notice comes from USCIS), the visa (the consulate's), the O-1 period (the
  * case page and the Monday email say when an extension is due), or the OPT card, job and period (the case page, the
  * home and the Monday email count its days).
@@ -758,6 +759,10 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   optCard: null,
   optJob: null,
   optPeriod: null,
+  i751Filed: null,
+  i751Biometrics: "We'll email you when USCIS moves your I-751.",
+  i751Interview: "We'll email you when USCIS moves your I-751.",
+  i751Decision: "We'll email you when USCIS moves your I-751.",
 };
 
 function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
@@ -1263,6 +1268,8 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "dacaDecision" && caseData && caseData.dacaRequestType === "initial") return <DacaInitialNote caseData={caseData} className="mt-3" />;
   // A naturalization road's first step until it's filed: the first day to file, by the public calculator's rule.
   if (step.key === "n400Filed" && step.state === "now" && caseData) return <N400EligibilityNote caseData={caseData} className="mt-3" />;
+  // An I-751 road's first step until it's filed: the 90 days to file, by the public calculator's rule.
+  if (step.key === "i751Filed" && step.state === "now" && caseData) return <I751WindowNote caseData={caseData} className="mt-3" />;
   // An O-1 road's decision while a request for evidence waits for its answer: every clock waits with it.
   if (step.key === "o1Decision" && step.state === "now" && caseData && o1RfeWaiting(caseData)) return <O1RfeNote caseData={caseData} className="mt-3" />;
   // An O-1 road's period: where it stands, when an extension is due, and the road on to a green card (EB-1A).

@@ -29,6 +29,7 @@ import {
   type PersonalDocDeadlineType,
   type PersonalDocInputField,
 } from "./perm/deadlines/personalDocDeadlines";
+import { I751_DEADLINE_LABELS, I751_DEADLINE_TYPES, type I751DeadlineType, type I751InputField } from "./perm/deadlines/i751Deadlines";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -83,6 +84,9 @@ export type CalendarEventType =
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts), each its own event type
   // by the central name
   | PersonalDocDeadlineType
+  // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts), each its own
+  // event type by the central name
+  | I751DeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts), each its own event type by the central name
   | WorkVisaDeadlineType;
 
@@ -111,6 +115,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   court_hearing: "Immigration court hearing",
   ...RENEWAL_DEADLINE_LABELS,
   ...PERSONAL_DOC_DEADLINE_LABELS,
+  ...I751_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -133,6 +138,11 @@ function personalDocRecord<V>(value: (type: PersonalDocDeadlineType) => V): Reco
   return Object.fromEntries(PERSONAL_DOC_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<PersonalDocDeadlineType, V>;
 }
 
+/** One value for each of an I-751 case's two date types. */
+function i751Record<V>(value: (type: I751DeadlineType) => V): Record<I751DeadlineType, V> {
+  return Object.fromEntries(I751_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<I751DeadlineType, V>;
+}
+
 /** The per-type calendar sync switches on userProfiles. */
 export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncPwd",
@@ -149,8 +159,9 @@ export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncHearings",
   // An H-1B or H-2 case's dates, one switch for all of them (optional on the profile: unset is on, as the deadlines)
   "calendarSyncWorkVisa",
-  // A pending I-485's work permit renewal and the two cards' expiries, and the person's own passport, I-94 and visa
-  // stamp: one switch for all of them (optional on the profile: unset is on, as the deadlines)
+  // A pending I-485's work permit renewal and the two cards' expiries, the person's own passport, I-94 and visa stamp,
+  // and an I-751 case's 90 days and conditional card: one switch for all of them (optional on the profile: unset is on,
+  // as the deadlines)
   "calendarSyncEadAp",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
@@ -184,6 +195,8 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   ...workVisaRecord(() => "calendarSyncWorkVisa" as const),
   ...renewalRecord(() => "calendarSyncEadAp" as const),
   ...personalDocRecord(() => "calendarSyncEadAp" as const),
+  // An I-751 case's two days: a card's end too, so the same switch.
+  ...i751Record(() => "calendarSyncEadAp" as const),
 };
 
 /**
@@ -219,6 +232,8 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   ...renewalRecord((type) => type),
   // A passport, I-94 or visa stamp date: a slot of its own, named as its type.
   ...personalDocRecord((type) => type),
+  // An I-751 case's two days: a slot each, named as its type.
+  ...i751Record((type) => type),
 };
 
 /**
@@ -266,6 +281,8 @@ export const CALENDAR_EVENT_SLOTS = [
   ...RENEWAL_DEADLINE_TYPES,
   // The person's own passport, I-94 and visa stamp, one slot each (EVENT_TYPE_TO_SLOT)
   ...PERSONAL_DOC_DEADLINE_TYPES,
+  // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
+  ...I751_DEADLINE_TYPES,
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
 
@@ -412,7 +429,9 @@ export interface CaseDataForCalendar
     // The I-485's filing and decision and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
     Partial<Record<RenewalInputField, string>>,
     // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts)
-    Partial<Record<PersonalDocInputField, string>> {
+    Partial<Record<PersonalDocInputField, string>>,
+    // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
+    Partial<Record<I751InputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's events are its own dates, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;

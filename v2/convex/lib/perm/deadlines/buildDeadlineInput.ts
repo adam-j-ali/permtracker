@@ -22,6 +22,7 @@ import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
 import { workVisaFieldsOf } from "../workVisa";
 import { renewalFieldsOf } from "./renewalDeadlines";
 import { personalDocFieldsOf } from "./personalDocDeadlines";
+import { i751FieldsOf } from "./i751Deadlines";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
 export type LooseDeadlineCaseData = {
@@ -112,5 +113,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...renewalFieldsOf(c),
     // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts).
     ...personalDocFieldsOf(c),
+    // An I-751 case's receipt, filing day and conditional card's end (i751Deadlines.ts).
+    ...i751FieldsOf(c),
   };
 }

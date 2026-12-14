@@ -33,6 +33,7 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   n400ReceiptNumber: { filed: "n400FilingDate" },
   o1ReceiptNumber: { filed: "o1FilingDate" },
   optReceiptNumber: { filed: "optFilingDate" },
+  i751ReceiptNumber: { filed: "i751FilingDate" },
 };
 
 /** What USCIS's record says about one receipt. */

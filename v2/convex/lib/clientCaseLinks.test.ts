@@ -179,6 +179,14 @@ const KEPT_FROM_CLIENT = [
   "optEmploymentStartDate",
   "optEmploymentEndDate",
   "optUnemploymentDaysBefore",
+  // An I-751 case (convex/lib/i751Road.ts): its Privacy Policy line names the person's own use alone.
+  "i751ReceiptNumber",
+  "i751FilingDate",
+  "i751BiometricsDate",
+  "i751InterviewDate",
+  "i751ApprovalDate",
+  "i751DenialDate",
+  "conditionalCardEndDate",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.

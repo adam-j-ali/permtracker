@@ -40,12 +40,13 @@ export const BASIS_CHOICES = [
   { value: "employment", label: "Employment-based" },
   { value: "family", label: "Through family" },
   { value: "asylum", label: "Asylum" },
-  // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD, N400_ROAD, O1_ROAD, OPT_ROAD).
+  // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD, N400_ROAD, O1_ROAD, OPT_ROAD, I751_ROAD).
   { value: "tps", label: "Temporary Protected Status" },
   { value: "daca", label: "DACA" },
   { value: "n400", label: "Naturalization" },
   { value: "o1", label: "O-1" },
   { value: "opt", label: "OPT" },
+  { value: "i751", label: "Removing conditions (I-751)" },
 ] as const;
 
 /** A choice field's saved value as it reads. */

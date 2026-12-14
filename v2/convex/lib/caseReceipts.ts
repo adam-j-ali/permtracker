@@ -37,6 +37,8 @@ export const CASE_RECEIPT_FIELDS = [
   // An OPT case's I-765 (convex/lib/optRoad.ts), after the work permit's, so a green card road's I-765 is always found
   // first by its form.
   { field: "optReceiptNumber", form: "I-765" },
+  // An I-751 case's petition to remove the conditions (convex/lib/i751Road.ts), watched like the others once it's saved.
+  { field: "i751ReceiptNumber", form: "I-751" },
 ] as const;
 
 export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];

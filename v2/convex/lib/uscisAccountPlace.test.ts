@@ -10,7 +10,7 @@ describe("placeRead", () => {
   const read = (form: string) => cleanRead({ receipt: R, form, receivedOn: "2026-03-01", updates: [] })!;
   // The person's own road (marked by the server, convex/myRoad.ts), at the I-485 unless a test says otherwise.
   const own = (id: string, more: Record<string, unknown> = {}) => ({ _id: id, caseStatus: "i485", ownRoad: true, ...more });
-  const ALL_OPEN = { tps: true, daca: true, n400: true, o1: true, opt: true };
+  const ALL_OPEN = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: true };
 
   it("finds the case that already holds the receipt in any receipt field, whatever its spacing", () => {
     expect(placeRead(read("I-485"), [own("a"), { _id: "b", caseStatus: "i485", eadReceiptNumber: "ioe-000-000-0000" }])).toEqual({ kind: "held", caseId: "b" });

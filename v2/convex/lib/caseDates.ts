@@ -15,6 +15,15 @@ import type { CaseDataForCalendar } from "./calendarTypes";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
+import { i751FieldsOf, type I751InputField } from "./perm/deadlines/i751Deadlines";
+
+/** An I-751 case's receipt, filing day and conditional card's end, as the calendar rows carry them (i751Deadlines.ts). */
+export type CaseI751Dates = Pick<Doc<"cases">, I751InputField>;
+
+/** Those an I-751 case holds; nothing for any other case. */
+export function caseI751Dates(caseDoc: Doc<"cases">): CaseI751Dates {
+  return caseDoc.caseBasis === "i751" ? i751FieldsOf(caseDoc) : {};
+}
 
 /** An H-1B or H-2 case's kind and its own fields, as the calendar rows carry them; nothing for a green card case. */
 export type CaseWorkVisaFields = WorkVisaStored;
@@ -149,6 +158,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...caseGreenCardDates(caseDoc),
     // The person's own passport, I-94 and visa stamp, while their switch is on (lib/personalDocDates.ts)
     ...casePersonalDocDates(caseDoc),
+    // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
+    ...caseI751Dates(caseDoc),
     // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
     ...workVisaFieldsOf(caseDoc),
     // RFI/RFE entries - default to empty arrays
@@ -192,6 +203,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     // visa, which ends them (perm/deadlines/personalDocDeadlines.ts)
     ...casePersonalDocDates(caseDoc),
     usEntryDate: caseDoc.usEntryDate,
+    // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
+    ...caseI751Dates(caseDoc),
     // The green card's appointments, and the decisions that end them (and end the dates above)
     i485BiometricsDate: caseDoc.i485BiometricsDate,
     i485InterviewDate: caseDoc.i485InterviewDate,

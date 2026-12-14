@@ -27,9 +27,9 @@ import { O_POSTED } from "@/lib/o1Posted";
 
 /**
  * The green card steps, whose figures come from all three sources (a family road's I-130 too, its posted time by the
- * case's category in `petitions`); a TPS, DACA, naturalization, O-1 or OPT road's are USCIS's posted times alone.
+ * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT or I-751 road's are USCIS's posted times alone.
  */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<EstimateStep, string> = {
@@ -47,6 +47,7 @@ const SAMPLE_FORM: Record<EstimateStep, string> = {
   n400: "N-400",
   o1: "I-129",
   opt: "I-765",
+  i751: "I-751",
 };
 
 /** The reported step each one reads (scripts/lib_reported_summary.py STEPS); the I-130's is in the family summary only. */
@@ -158,6 +159,23 @@ export function optPostedTime(posted: UscisPosted | null, today: string): Offici
   if (!posted || !isCurrent(posted, today)) return null;
   const row = posted.newest.find((r) => r.form === "I-765" && /\[\(c\)\(3\)\]/.test(r.label ?? ""));
   return row && row.posted !== null ? { min: row.posted, max: row.posted, postedOn: posted.published, where: row.officeLabel ?? row.office } : null;
+}
+
+/** The I-751's row in USCIS's posted times: one subtype, posted for every field office together. */
+export const I751_POSTED = { form: "I-751", subtype: "148A" } as const;
+
+/**
+ * USCIS's posted time for the I-751, from its newest posting while it's current: the row USCIS calls "Removal of lawful
+ * permanent resident conditions (spouses of U.S. citizens and lawful permanent residents)", subtype 148A, posted under
+ * All Field Offices (35 months in the December 9 2026 posting). Null with no row, or a row with a note and no time.
+ */
+export function i751PostedTime(posted: UscisPosted | null, today: string): OfficialTime | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const row = posted.newest.find((r) => r.form === I751_POSTED.form && r.subtype === I751_POSTED.subtype);
+  if (!row || row.posted === null) return null;
+  // "All Field Offices" reads "its field offices" in a sentence, as the petitions' rows do.
+  const where = /^all field offices$/i.test(row.officeLabel ?? "") ? "field offices" : row.officeLabel ?? row.office;
+  return { min: row.posted, max: row.posted, postedOn: posted.published, where };
 }
 
 /** The petition forms whose posted times `petitions` carries, every category of each. */
@@ -285,8 +303,9 @@ export function buildStepFigures(input: {
     community: community(step, input.summary),
   });
   // A TPS road's steps carry their posted times by country, in `tps`, a DACA road's in `daca`, a naturalization road's
-  // N-400 its field office's in `n400`, an O-1 road's I-129 USCIS's O row in `o1`, and an OPT road's I-765 the (c)(3)
-  // row in `opt`; nobody's reports date them, and our sample gives each form its share by receipt month.
+  // N-400 its field office's in `n400`, an O-1 road's I-129 USCIS's O row in `o1`, an OPT road's I-765 the (c)(3) row
+  // in `opt`, and an I-751 road's petition its row in `i751`; nobody's reports date them, and our sample gives each form
+  // its share by receipt month.
   // Their figure sets hold only our sample's share by receipt month, read like the green card steps'.
   const sampled = (step: EstimateStep): StepFigureSet => ({ official: null, measured: measured(step, input.sample), community: null });
   const office = input.office?.summary
@@ -307,6 +326,7 @@ export function buildStepFigures(input: {
       n400: sampled("n400"),
       o1: sampled("o1"),
       opt: sampled("opt"),
+      i751: sampled("i751"),
     },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
@@ -317,6 +337,7 @@ export function buildStepFigures(input: {
     n400: n400PostedTime(input.posted, input.today, input.office ?? null),
     o1: o1PostedTime(input.posted, input.today),
     opt: optPostedTime(input.posted, input.today),
+    i751: i751PostedTime(input.posted, input.today),
     petitions: petitionPostedTimes(input.posted, input.today),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
     ...(input.formQuarter ? { dacaQuarter: dacaQuarterOf(input.formQuarter) } : {}),

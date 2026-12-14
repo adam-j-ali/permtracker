@@ -269,6 +269,15 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For an I-751 case (removing the conditions on a green card), if you enter them: its receipt " +
+                    "number and the day it was filed, the dates of your biometrics, interview and decision, and the " +
+                    "day your conditional green card ends. We use them only to show your case’s steps, to remind you " +
+                    "when the 90 days before that day open for filing, and to email you when USCIS moves your " +
+                    "receipt. We never ask for your A-number, and none of this shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you enter them, the day your passport, your I-94 and your visa stamp end. We use them only to" +
                     " show them on your road and calendar and to remind you before each one ends, by email and on any" +
                     " channel you turned on. We never ask for the passport or I-94 number, and none of this shows on " +

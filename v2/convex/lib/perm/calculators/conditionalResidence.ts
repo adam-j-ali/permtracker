@@ -46,16 +46,20 @@ function day(name: string, v: string): Date {
   return d;
 }
 
+/** The 90 days for a card's date, whatever day it is: their first and last day (a person's own road dates them too). */
+export function i751WindowDays(cardExpires: string): Pick<I751WindowResult, "opens" | "lastDay" | "expires"> {
+  const expires = day("cardExpires", cardExpires);
+  return { opens: iso(addDays(expires, -I751_FILING_WINDOW_DAYS)), lastDay: iso(addDays(expires, -1)), expires: cardExpires };
+}
+
 export function i751FilingWindow(input: I751WindowInput): I751WindowResult {
-  const expires = day("cardExpires", input.cardExpires);
+  const days = i751WindowDays(input.cardExpires);
   const today = day("today", input.today);
-  const opens = addDays(expires, -I751_FILING_WINDOW_DAYS);
-  const lastDay = addDays(expires, -1);
+  const opens = parseISO(days.opens);
+  const lastDay = parseISO(days.lastDay);
   const stage = today < opens ? "early" : today > lastDay ? "late" : "open";
   return {
-    opens: iso(opens),
-    lastDay: iso(lastDay),
-    expires: input.cardExpires,
+    ...days,
     stage,
     daysToOpen: stage === "early" ? differenceInCalendarDays(opens, today) : null,
     daysLeft: stage === "open" ? differenceInCalendarDays(lastDay, today) + 1 : null,

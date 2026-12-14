@@ -15,6 +15,7 @@ import type { CaseType, WorkVisaTextField } from "../workVisa";
 import { WORK_VISA_DEADLINE_LABELS, type WorkVisaDeadlineType } from "./workVisaDeadlines";
 import { RENEWAL_DEADLINE_LABELS, type RenewalDeadlineType, type RenewalInputField } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_LABELS, type PersonalDocDeadlineType, type PersonalDocInputField } from "./personalDocDeadlines";
+import { I751_DEADLINE_LABELS, type I751DeadlineType, type I751InputField } from "./i751Deadlines";
 
 // ============================================================================
 // DEADLINE TYPE ENUM
@@ -23,11 +24,12 @@ import { PERSONAL_DOC_DEADLINE_LABELS, type PersonalDocDeadlineType, type Person
 /**
  * Every deadline the central list carries: a green card case's (the PERM process, the I-140, an RFI or RFE, and a
  * pending I-485's work permit and travel document, renewalDeadlines.ts, and the person's own passport, I-94 and visa
- * stamp, personalDocDeadlines.ts) and an H-1B or H-2 case's (workVisaDeadlines.ts).
+ * stamp, personalDocDeadlines.ts), an I-751 case's (its 90 days to file and the conditional card's end,
+ * i751Deadlines.ts) and an H-1B or H-2 case's (workVisaDeadlines.ts).
  *
  * Uses snake_case naming convention per Convex/database conventions.
  */
-export type DeadlineType = PermDeadlineType | RenewalDeadlineType | PersonalDocDeadlineType | WorkVisaDeadlineType;
+export type DeadlineType = PermDeadlineType | RenewalDeadlineType | PersonalDocDeadlineType | I751DeadlineType | WorkVisaDeadlineType;
 
 /** A green card case's deadlines: the PERM process, the I-140, and an open RFI or RFE. */
 export type PermDeadlineType =
@@ -90,6 +92,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   premium_action_due: "USCIS acts on the premium I-140 by",
   ...RENEWAL_DEADLINE_LABELS,
   ...PERSONAL_DOC_DEADLINE_LABELS,
+  ...I751_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -118,13 +121,14 @@ export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod };
  * This is the minimal interface required to determine which deadlines are active. Beside the fields below it holds an
  * H-1B or H-2 case's own fields (workVisa.ts) and, for a green card case, the I-485's filing and decision and the days
  * the work permit card and the travel document expire (renewalDeadlines.ts), and the days the person's own passport,
- * I-94 and visa stamp end with the two days that make them a resident (personalDocDeadlines.ts), each present only
- * when the case has it.
+ * I-94 and visa stamp end with the two days that make them a resident (personalDocDeadlines.ts), and an I-751 case's
+ * receipt, filing day and conditional card's end (i751Deadlines.ts), each present only when the case has it.
  */
 export interface CaseDataForDeadlines
   extends Partial<Record<WorkVisaTextField, string>>,
     Partial<Record<RenewalInputField, string>>,
-    Partial<Record<PersonalDocInputField, string>> {
+    Partial<Record<PersonalDocInputField, string>>,
+    Partial<Record<I751InputField, string>> {
   // Identification
   _id?: Id<"cases">;
   caseNumber?: string;
@@ -265,6 +269,8 @@ export const SUPERSESSION_REASONS = {
   I485_DENIED: "The I-485 has been denied",
   GREEN_CARD_RECEIVED: "The green card has arrived",
   PERMANENT_RESIDENT: "The person is a permanent resident",
+  NOT_I751_CASE: "Only an I-751 case has this date",
+  I751_FILED: "The I-751 has been filed",
   NO_LABOR_CERTIFICATION: "This case's category needs no labor certification",
   ETA9089_FILED: "ETA 9089 has been filed",
   I140_FILED: "I-140 has been filed",

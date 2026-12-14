@@ -141,6 +141,13 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   optEmploymentEndDate?: string | null;
   optCategory?: string | null;
   optUnemploymentDaysBefore?: string | null;
+  // An I-751 case's own dates and the day its conditional card ends (greenCard.ts I751_TEXT_FIELDS)
+  i751FilingDate?: string | null;
+  i751BiometricsDate?: string | null;
+  i751InterviewDate?: string | null;
+  i751ApprovalDate?: string | null;
+  i751DenialDate?: string | null;
+  conditionalCardEndDate?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
 
@@ -347,6 +354,12 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     opt_employment_end_date: fields.optEmploymentEndDate || null,
     opt_category: fields.optCategory || null,
     opt_unemployment_days_before: fields.optUnemploymentDaysBefore || null,
+    i751_filing_date: fields.i751FilingDate || null,
+    i751_biometrics_date: fields.i751BiometricsDate || null,
+    i751_interview_date: fields.i751InterviewDate || null,
+    i751_approval_date: fields.i751ApprovalDate || null,
+    i751_denial_date: fields.i751DenialDate || null,
+    conditional_card_end_date: fields.conditionalCardEndDate || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,
 

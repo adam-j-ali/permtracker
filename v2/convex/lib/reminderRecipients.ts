@@ -16,6 +16,7 @@ import { keyedHash, type TokenPurpose } from "./unsubscribeToken";
 import { MS_PER_DAY } from "./time";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 import { isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
+import { isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
 
 /** The longest address SMTP allows. */
 export const RECIPIENT_EMAIL_MAX = 254;
@@ -281,6 +282,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (r.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) continue;
     // And the days the person's own passport, I-94 and visa stamp end (personalDocDates.ts): theirs alone.
     if (isPersonalDocDeadlineType(r.deadlineType)) continue;
+    // And an I-751 case's two days (perm/deadlines/i751Deadlines.ts): its Privacy Policy line names the person alone.
+    if (isI751DeadlineType(r.deadlineType)) continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({

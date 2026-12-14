@@ -14,6 +14,7 @@
 
 import { differenceInDays, parseISO } from "date-fns";
 import {
+  I751_DEADLINE_NOTES,
   PERSONAL_DOC_DEADLINE_NOTES,
   RENEWAL_DEADLINE_NOTES,
   buildDeadlineInput,
@@ -234,14 +235,18 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   passport_expiration: { type: "passportExpires", stage: "i485" },
   i94_expiration: { type: "i94Expires", stage: "i485" },
   visa_stamp_expiration: { type: "visaStampExpires", stage: "i485" },
+  // An I-751 case's 90 days to file and its conditional card's end: the green card's colour, the card it keeps.
+  i751_window_opens: { type: "i751WindowOpens", stage: "i485" },
+  conditional_card_ends: { type: "conditionalCardEnds", stage: "i485" },
 };
 
 /**
  * Why a calendar event's day falls where it does, or what it means, for the kinds whose central type carries a word
- * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end): the popover shows it under the event.
+ * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end, an I-751 case's two days): the popover
+ * shows it under the event.
  */
 export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
-  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES }).map(([central, note]) => [
+  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES }).map(([central, note]) => [
     CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
     note,
   ]),

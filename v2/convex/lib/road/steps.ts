@@ -130,6 +130,21 @@ export const OPT_ROAD = [
 
 export type OptStepId = (typeof OPT_ROAD)[number]["id"];
 
+/**
+ * Removing the conditions on a two-year green card (Form I-751), the family road's next step after a marriage-based
+ * card: the I-751 filed (its receipt and day) in the 90 days before the card ends, the biometrics appointment, the
+ * interview (USCIS waives many, 8 CFR 216.4(b)(1)), then USCIS's decision (convex/lib/i751Road.ts). One list, in
+ * order, read by the same two places.
+ */
+export const I751_ROAD = [
+  { id: "i751Filed", name: "I-751" },
+  { id: "i751Biometrics", name: "Biometrics" },
+  { id: "i751Interview", name: "Interview" },
+  { id: "i751Decision", name: "I-751 decision" },
+] as const;
+
+export type I751StepId = (typeof I751_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),

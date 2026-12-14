@@ -19,6 +19,7 @@ import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
 import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, PERSONAL_DOC_DEADLINE_TYPES, isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
+import { I751_DEADLINE_NOTES, I751_DEADLINE_TYPES, isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { isValidISODate } from "./dateTypes";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
@@ -158,13 +159,15 @@ export function formatEventDescription(input: CalendarEventInput): string {
   const lines: string[] = [];
 
   // Event type label as header, and a word of why when the type has one (a work permit renewal's day, what an I-94's
-  // or a visa stamp's end means for the stay)
+  // or a visa stamp's end means for the stay, what an I-751 case's two days mean)
   lines.push(eventLabel(input));
   const note = isRenewalDeadlineType(input.eventType)
     ? RENEWAL_DEADLINE_NOTES[input.eventType]
     : isPersonalDocDeadlineType(input.eventType)
       ? PERSONAL_DOC_DEADLINE_NOTES[input.eventType]
-      : undefined;
+      : isI751DeadlineType(input.eventType)
+        ? I751_DEADLINE_NOTES[input.eventType]
+        : undefined;
   if (note) lines.push(note);
   lines.push("");
 
@@ -289,6 +292,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   ...WORK_VISA_DEADLINE_TYPES,
   ...RENEWAL_DEADLINE_TYPES,
   ...PERSONAL_DOC_DEADLINE_TYPES,
+  ...I751_DEADLINE_TYPES,
 ];
 
 /**

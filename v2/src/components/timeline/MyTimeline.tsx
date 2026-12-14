@@ -28,6 +28,8 @@ const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = {
   n400Interview: "n400Interview",
   o1Decision: "o1Decision",
   optDecision: "optDecision",
+  i751Biometrics: "i751Biometrics",
+  i751Interview: "i751Interview",
 };
 
 const day = (iso: string) => shortDate(iso) ?? iso;

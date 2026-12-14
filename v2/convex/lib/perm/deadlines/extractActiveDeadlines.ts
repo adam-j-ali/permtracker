@@ -39,6 +39,7 @@ import {
   renewalDeadlineDate,
 } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personalDocDeadlines";
+import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
 import { caseTypeOf } from "../workVisa";
 import { RFE_ENTRY_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
@@ -139,6 +140,14 @@ export function extractActiveDeadlines(
   // The person's own passport, I-94 and visa stamp (personalDocDeadlines.ts): a passed day stays, a real miss.
   for (const type of PERSONAL_DOC_DEADLINE_TYPES) {
     const deadline = extractSingleDeadline(type, personalDocDeadlineDate(type, caseData), caseData, resolveToday(type));
+    if (deadline) deadlines.push(deadline);
+  }
+
+  // An I-751 case's 90 days to file and its conditional card's end (i751Deadlines.ts), until it's filed. The opening,
+  // once passed, is simply open; a passed card's end stays, a real miss.
+  for (const type of I751_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, i751DeadlineDate(type, caseData), caseData, resolveToday(type));
+    if (deadline && I751_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
     if (deadline) deadlines.push(deadline);
   }
 
@@ -309,27 +318,33 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES].filter(
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].filter(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }
 
 /**
- * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an LCA's, a petition's, an
- * H-2 window's): a date to act from, never one a person can miss.
+ * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an I-751's, an LCA's, a
+ * petition's, an H-2 window's): a date to act from, never one a person can miss.
  */
 export function isFilingOpening(type: DeadlineType): boolean {
   return (
     type === "filing_window_opens" ||
     (isRenewalDeadlineType(type) && RENEWAL_OPENINGS.has(type)) ||
+    (isI751DeadlineType(type) && I751_OPENINGS.has(type)) ||
     (isWorkVisaDeadlineType(type) && WORK_VISA_OPENINGS.has(type))
   );
+}
+
+/** An opening the person files on themselves, which the reminders name before it comes: a work permit renewal's, an I-751's. */
+function isRemindedOpening(type: DeadlineType): boolean {
+  return (isRenewalDeadlineType(type) && REMINDED_OPENINGS.has(type)) || (isI751DeadlineType(type) && I751_OPENINGS.has(type));
 }
 
 /**
  * The deadlines a reminder or digest may name: the central list, without a
  * filing's opening (a date to act from, not one a user can miss), except the
- * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal).
+ * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal; I751_OPENINGS: the I-751).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show. One exception:
  * USCIS's premium day (premium_action_due) is USCIS's to meet, never the
@@ -344,7 +359,7 @@ export function extractReminderDeadlines(
   return extractActiveDeadlines(buildDeadlineInput(caseData), undefined, userTimezone).filter(
     (d): d is ExtractedDeadline & { type: EmailedDeadlineType } =>
       !(NOT_EMAILED as ReadonlySet<DeadlineType>).has(d.type) &&
-      (!isFilingOpening(d.type) || (isRenewalDeadlineType(d.type) && REMINDED_OPENINGS.has(d.type)))
+      (!isFilingOpening(d.type) || isRemindedOpening(d.type))
   );
 }
 
@@ -407,6 +422,9 @@ export function shouldRemindForDeadline(
     case "i94_expiration":
     case "visa_stamp_expiration":
       return !!personalDocDeadlineDate(deadlineType, caseData);
+    case "i751_window_opens":
+    case "conditional_card_ends":
+      return !!i751DeadlineDate(deadlineType, caseData);
     default:
       return false;
   }

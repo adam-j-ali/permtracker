@@ -10,17 +10,20 @@ import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/us
 import type { CaseStatus } from "../perm/statusTypes";
 import { namedRfeForm } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
+import { i751WindowEvents } from "../i751Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
 import {
   DACA_ROAD,
+  I751_ROAD,
   N400_ROAD,
   O1_ROAD,
   OPT_ROAD,
   ROAD,
   TPS_ROAD,
   type DacaStepId,
+  type I751StepId,
   type N400StepId,
   type O1StepId,
   type OptStepId,
@@ -42,7 +45,8 @@ export type CaseRoadStepId =
   | DacaStepId
   | N400StepId
   | O1StepId
-  | OptStepId;
+  | OptStepId
+  | I751StepId;
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
 export interface RoadEvent {
@@ -62,7 +66,7 @@ export interface RoadViewStep {
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
 export interface RoadCase {
   caseStatus: CaseStatus;
-  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | null;
+  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   [field: string]: unknown;
@@ -84,6 +88,7 @@ const NAMES: Record<CaseRoadStepId, string> = {
   ...(Object.fromEntries(N400_ROAD.map((s) => [s.id, s.name])) as Record<N400StepId, string>),
   ...(Object.fromEntries(O1_ROAD.map((s) => [s.id, s.name])) as Record<O1StepId, string>),
   ...(Object.fromEntries(OPT_ROAD.map((s) => [s.id, s.name])) as Record<OptStepId, string>),
+  ...(Object.fromEntries(I751_ROAD.map((s) => [s.id, s.name])) as Record<I751StepId, string>),
 };
 
 /** Each step's dates, in the order they happen, by the case field that holds each. */
@@ -155,6 +160,10 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   optCard: [["optCardReceivedDate", "Card received"]],
   optJob: [["optEmploymentStartDate", "First day of work"]],
   optPeriod: [["optStartDate", "OPT starts"], ["optEmploymentEndDate", "Last job ended"], ["optEndDate", "OPT ends"]],
+  i751Filed: [["i751FilingDate", "I-751 filed"]],
+  i751Biometrics: [["i751BiometricsDate", "Biometrics"]],
+  i751Interview: [["i751InterviewDate", "Interview"]],
+  i751Decision: [["i751ApprovalDate", "I-751 approved"], ["i751DenialDate", "I-751 denied"]],
 };
 
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
@@ -221,6 +230,8 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   o1: O1_ROAD.map((s) => s.id),
   // Nor has OPT: it runs between the days on its card, its unemployment days counted beside it.
   opt: OPT_ROAD.map((s) => s.id),
+  // The I-751 comes after a conditional card, and ends at USCIS's decision.
+  i751: I751_ROAD.map((s) => s.id),
 };
 
 /** The step a case's computed stage is on. */
@@ -497,11 +508,45 @@ export function optStepStates(c: RoadCase): Record<OptStepId, RoadStepState> {
   return factStepStates(OPT_ROAD.map((s) => s.id), closed, open, deniedStands ? "optDecision" : null);
 }
 
-/** The step states of a road read from its own facts (TPS, DACA, naturalization, O-1 or OPT), by step; null for a green card road. */
+/**
+ * An I-751 road's steps (I751_ROAD), each read from its own facts (convex/lib/i751Road.ts). The I-751 is filed once its
+ * receipt or any later fact is in; the biometrics are done once their day, the interview's or a decision is in. The
+ * interview stays where the person is until USCIS decides: a saved interview day may still be ahead, and USCIS waives
+ * many (8 CFR 216.4(b)(1)), so a decision closes it either way. The decision is done on an approval; a denial that
+ * stands (no later approval) stops the road there.
+ */
+export function i751StepStates(c: RoadCase): Record<I751StepId, RoadStepState> {
+  const d = (field: string) => dateOf(c, field);
+  const has = (field: string) => typeof c[field] === "string" && (c[field] as string).trim() !== "";
+  const approved = d("i751ApprovalDate");
+  const denied = d("i751DenialDate");
+  // A denial after an approval withdraws it; an approval after a denial (a reopened case) grants it.
+  const deniedStands = !!denied && (!approved || denied > approved);
+  const decided = !!approved || !!denied;
+  const approvedStands = !!approved && !deniedStands;
+  const filed = has("i751ReceiptNumber") || !!d("i751FilingDate") || !!d("i751BiometricsDate") || !!d("i751InterviewDate") || decided;
+  const biometrics = !!d("i751BiometricsDate") || !!d("i751InterviewDate") || decided;
+  const closed: Record<I751StepId, boolean> = {
+    i751Filed: filed,
+    i751Biometrics: biometrics,
+    i751Interview: decided,
+    i751Decision: approvedStands,
+  };
+  const open: Record<I751StepId, boolean> = {
+    i751Filed: false,
+    i751Biometrics: filed && !biometrics,
+    i751Interview: biometrics && !decided,
+    i751Decision: false,
+  };
+  return factStepStates(I751_ROAD.map((s) => s.id), closed, open, deniedStands ? "i751Decision" : null);
+}
+
+/** The step states of a road read from its own facts (TPS, DACA, naturalization, O-1, OPT or I-751), by step; null for a green card road. */
 export function ownRoadStepStates(c: RoadCase): Partial<Record<CaseRoadStepId, RoadStepState>> | null {
   if (c.caseBasis === "n400") return n400StepStates(c);
   if (c.caseBasis === "o1") return o1StepStates(c);
   if (c.caseBasis === "opt") return optStepStates(c);
+  if (c.caseBasis === "i751") return i751StepStates(c);
   const r = renewedRoadOf(c);
   return r ? (renewedStepStates(c, r) as Partial<Record<CaseRoadStepId, RoadStepState>>) : null;
 }
@@ -557,6 +602,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   // An O-1 road: beside its decision, a request for evidence and the answer.
   if (c.caseBasis === "o1") return factRoadView(c, O1_ROAD, o1StepStates(c), { o1Decision: o1RfeEvents(c) });
   if (c.caseBasis === "opt") return factRoadView(c, OPT_ROAD, optStepStates(c), {});
+  // An I-751 road: beside its first step, the day the 90 days to file open and the day the card ends, until it's filed.
+  if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c) });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
   const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
   // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.
@@ -641,8 +688,8 @@ export function cleanRoadName(v: string): string | undefined {
 /**
  * Where a road rests when no step is under way, in a few words: a green card road with every step done has its card;
  * a TPS or DACA road was denied, renewed for the period in force, or approved; a naturalization road was denied,
- * approved, or ended at the oath; an O-1 road was denied, or its extension filed in time; an OPT road was denied. Null
- * when there's nothing to say.
+ * approved, or ended at the oath; an O-1 road was denied, or its extension filed in time; an OPT road was denied; an
+ * I-751 road was denied, or its conditions removed. Null when there's nothing to say.
  */
 export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseRoadView(c)): string | null {
   const renewed = renewedRoadOf(c);
@@ -667,13 +714,18 @@ export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseR
     return null;
   }
   if (c.caseBasis === "opt") return steps.find((s) => s.id === "optDecision")?.state === "stopped" ? "OPT denied" : null;
+  if (c.caseBasis === "i751") {
+    const at = steps.find((s) => s.id === "i751Decision")?.state;
+    return at === "stopped" ? "I-751 denied" : at === "done" ? "Conditions removed" : null;
+  }
   return steps.length > 0 && steps.every((s) => s.state === "done") ? "Green card received" : null;
 }
 
 /**
  * What a road rests on, as the journey map's lane and the weekly email name it when a person keeps more than one: a
  * job, family or asylum, or Temporary Protected Status, DACA or the person's own O-1 or OPT, which have no green card at
- * their end, or naturalization, which comes after it. An unset basis is a job, as every case was before family cases.
+ * their end, or naturalization and the I-751, which come after it. An unset basis is a job, as every case was before
+ * family cases.
  */
 export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "family") return "Green card through family";
@@ -683,6 +735,7 @@ export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "n400") return "Naturalization";
   if (caseBasis === "o1") return "O-1 for extraordinary ability";
   if (caseBasis === "opt") return "Optional Practical Training";
+  if (caseBasis === "i751") return "Removing the conditions on a green card";
   return "Green card through a job";
 }
 
@@ -697,5 +750,6 @@ export function ownRoadShortName(caseBasis: unknown): string | null {
   if (caseBasis === "n400") return "citizenship";
   if (caseBasis === "o1") return "O-1";
   if (caseBasis === "opt") return "OPT";
+  if (caseBasis === "i751") return "I-751";
   return null;
 }

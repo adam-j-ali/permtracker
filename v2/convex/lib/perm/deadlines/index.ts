@@ -104,6 +104,20 @@ export {
   type PersonalDocInputField,
 } from "./personalDocDeadlines";
 
+// An I-751 case's 90 days to file and its conditional card's end, which the central list carries for that kind
+export {
+  I751_DEADLINE_TYPES,
+  I751_DEADLINE_LABELS,
+  I751_DEADLINE_NOTES,
+  I751_INPUT_FIELDS,
+  isI751DeadlineType,
+  i751DeadlineDate,
+  i751FieldsOf,
+  type I751DeadlineCase,
+  type I751DeadlineType,
+  type I751InputField,
+} from "./i751Deadlines";
+
 // An H-1B or H-2 case's dates ahead (Phase 3), which the central list carries for those kinds
 export {
   WORK_VISA_DEADLINE_TYPES,

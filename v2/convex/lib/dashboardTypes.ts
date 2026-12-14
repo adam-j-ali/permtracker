@@ -10,6 +10,7 @@ import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/renewalDeadlines";
 import type { PersonalDocDeadlineType, PersonalDocInputField } from "./perm/deadlines/personalDocDeadlines";
+import type { I751DeadlineType, I751InputField } from "./perm/deadlines/i751Deadlines";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -59,6 +60,8 @@ export type DeadlineType =
   | RenewalDeadlineType
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
   | PersonalDocDeadlineType
+  // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
+  | I751DeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -76,7 +79,9 @@ export interface CaseDataForDeadlines
     // The I-485's filing and decision and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
     Partial<Record<RenewalInputField, string>>,
     // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts)
-    Partial<Record<PersonalDocInputField, string>> {
+    Partial<Record<PersonalDocInputField, string>>,
+    // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
+    Partial<Record<I751InputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;

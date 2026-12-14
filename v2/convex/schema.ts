@@ -740,6 +740,17 @@ export default defineSchema({
     optEmploymentStartDate: v.optional(v.string()),
     optEmploymentEndDate: v.optional(v.string()),
     optUnemploymentDaysBefore: v.optional(v.string()),
+    // An I-751 case, removing the conditions on a two-year green card (convex/lib/perm/greenCard.ts I751_TEXT_FIELDS):
+    // the I-751's receipt and filing day, its biometrics, the interview (USCIS waives many), the decision, and the day
+    // the conditional card ends, which the 90 days to file count back from (convex/lib/i751Road.ts). Kept only while
+    // I751_ROAD is on and the Privacy Policy names them (convex/lib/roadSwitches.ts). No field holds an A-number.
+    i751ReceiptNumber: v.optional(v.string()),
+    i751FilingDate: v.optional(v.string()),
+    i751BiometricsDate: v.optional(v.string()),
+    i751InterviewDate: v.optional(v.string()),
+    i751ApprovalDate: v.optional(v.string()),
+    i751DenialDate: v.optional(v.string()),
+    conditionalCardEndDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),
@@ -870,6 +881,9 @@ export default defineSchema({
         passport_expiration: v.optional(v.string()),
         i94_expiration: v.optional(v.string()),
         visa_stamp_expiration: v.optional(v.string()),
+        // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
+        i751_window_opens: v.optional(v.string()),
+        conditional_card_ends: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),

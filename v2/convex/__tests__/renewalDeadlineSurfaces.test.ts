@@ -15,6 +15,7 @@ import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { calendarPreferencesOf, slotsForEvents } from "../lib/calendarTypes";
 import { RENEWAL_DEADLINE_TYPES } from "../lib/perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_TYPES } from "../lib/perm/deadlines/personalDocDeadlines";
+import { I751_DEADLINE_TYPES } from "../lib/perm/deadlines/i751Deadlines";
 import { clientCaseView } from "../lib/clientCaseLinks";
 import { shouldSendEmail } from "../lib/notificationHelpers";
 import { daysBetween } from "../lib/time";
@@ -170,8 +171,9 @@ describe("a pending I-485's work permit and travel document, saved through the a
     const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
     const deletes = jobs.filter((j) => j.name.includes("bulkDeleteEventsByType"));
     expect(deletes).toHaveLength(1);
+    // The same switch holds the person's own documents and an I-751 case's two days.
     expect([...(deletes[0]!.args[0] as { eventSchemaFields: string[] }).eventSchemaFields].sort()).toEqual(
-      [...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES].sort(),
+      [...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].sort(),
     );
   });
 

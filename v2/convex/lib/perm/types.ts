@@ -284,6 +284,12 @@ export interface CaseData {
   opt_employment_end_date?: string | null;
   opt_category?: string | null;
   opt_unemployment_days_before?: string | null;
+  i751_filing_date?: string | null;
+  i751_biometrics_date?: string | null;
+  i751_interview_date?: string | null;
+  i751_approval_date?: string | null;
+  i751_denial_date?: string | null;
+  conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

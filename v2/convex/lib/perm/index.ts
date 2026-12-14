@@ -345,6 +345,7 @@ export {
   type N400EarlyFilingInput,
   type N400EarlyFilingResult,
   i751FilingWindow,
+  i751WindowDays,
   I751_FILING_WINDOW_DAYS,
   type I751WindowInput,
   type I751WindowResult,
@@ -556,6 +557,16 @@ export {
   personalDocDeadlineDate,
   type PersonalDocDeadlineType,
 } from './deadlines/personalDocDeadlines';
+
+// An I-751 case's 90 days to file and its conditional card's end: the central list's kinds, behind I751_ROAD
+export {
+  I751_DEADLINE_TYPES,
+  I751_DEADLINE_LABELS,
+  I751_DEADLINE_NOTES,
+  isI751DeadlineType,
+  i751DeadlineDate,
+  type I751DeadlineType,
+} from './deadlines/i751Deadlines';
 
 // ============================================================================
 // VALIDATORS

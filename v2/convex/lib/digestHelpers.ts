@@ -78,8 +78,8 @@ export interface DigestRoad {
    *  (convex/lib/digestRoads.ts roadDecisionLine). Then a TPS road's country this week (its re-registration window or
    *  its end, convex/lib/tps.ts tpsWeekLines), a DACA road's renewal window (convex/lib/daca.ts dacaWeekLines), an
    *  N-400 road's first day to file (convex/lib/naturalization.ts n400WeekLines), an O-1 road's period end
-   *  (convex/lib/o1Road.ts o1WeekLines) or an OPT road's unemployment days and end (convex/lib/optRoad.ts optWeekLines),
-   *  the ask-now note and the week's notices, when there's one to say; left out otherwise. */
+   *  (convex/lib/o1Road.ts o1WeekLines), an OPT road's unemployment days and end (convex/lib/optRoad.ts optWeekLines)
+   *  or an I-751 road's 90 days to file (convex/lib/i751Road.ts i751WeekLines), the ask-now note and the week's notices, when there's one to say; left out otherwise. */
   notes?: string[];
 }
 

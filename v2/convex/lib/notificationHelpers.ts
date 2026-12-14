@@ -24,6 +24,7 @@ import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
+import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
@@ -79,6 +80,8 @@ export type DeadlineNotificationType =
   | RenewalDeadlineType
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
   | PersonalDocDeadlineType
+  // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
+  | I751DeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -203,6 +206,9 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   passport_expiration: "emailDeadlineReminderEadAp",
   i94_expiration: "emailDeadlineReminderEadAp",
   visa_stamp_expiration: "emailDeadlineReminderEadAp",
+  // An I-751 case's 90 days to file and its conditional card's end: a card's days too, so the same switch.
+  i751_window_opens: "emailDeadlineReminderEadAp",
+  conditional_card_ends: "emailDeadlineReminderEadAp",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -627,14 +633,20 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   passport_expiration: { noun: "Passport", verb: "expires" },
   i94_expiration: { noun: "I-94", verb: "expires" },
   visa_stamp_expiration: { noun: "Visa stamp", verb: "expires" },
+  // An I-751 case's 90 days to file and its conditional card's end (I751_DEADLINE_LABELS)
+  i751_window_opens: { noun: "I-751 filing window", verb: "opens" },
+  conditional_card_ends: { noun: "Conditional green card", verb: "ends" },
 };
 
 /**
  * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
- * I-94 (the stay itself) and the visa stamp (not the stay). perm/deadlines/personalDocDeadlines.ts has the sources.
+ * I-94 (the stay itself), the visa stamp (not the stay), and an I-751 case's two days (what to file by when).
+ * perm/deadlines/personalDocDeadlines.ts and i751Deadlines.ts have the sources.
  */
 export function deadlineReminderNote(deadlineType: string | undefined): string | undefined {
-  return deadlineType && isPersonalDocDeadlineType(deadlineType) ? PERSONAL_DOC_DEADLINE_NOTES[deadlineType] : undefined;
+  if (!deadlineType) return undefined;
+  if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
+  return isI751DeadlineType(deadlineType) ? I751_DEADLINE_NOTES[deadlineType] : undefined;
 }
 
 /** Each verb in a title ("due", "expires"), a sentence ("is due") and the past. */

@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeftIcon,
   BriefcaseIcon,
+  CalendarCheckIcon,
   CaretDownIcon,
   CaretRightIcon,
   CertificateIcon,
@@ -57,6 +58,7 @@ const GOAL_ICON: Record<Goal, ComponentType<{ className?: string; weight?: "bold
   n400: FlagIcon,
   o1: StarIcon,
   opt: GraduationCapIcon,
+  i751: CalendarCheckIcon,
   h1b: IdentificationCardIcon,
 };
 
@@ -221,10 +223,11 @@ const SHORT_NAME: Partial<Record<Goal, string>> = {
   n400: "citizenship",
   o1: "O-1",
   opt: "OPT",
+  i751: "I-751",
   h1b: "H-1B",
 };
 
-/** "Asylum, TPS, DACA, citizenship, O-1, OPT or H-1B": the roads the fold holds, in its own order. */
+/** "Asylum, TPS, DACA, citizenship, O-1, OPT, I-751 or H-1B": the roads the fold holds, in its own order. */
 export function otherRoadsLine(goals: readonly Goal[]): string {
   const names = goals.map((g) => SHORT_NAME[g] ?? g);
   if (names.length === 0) return "";

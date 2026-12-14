@@ -299,7 +299,7 @@ export {
   type TripVerdict,
   type TripsCheck,
 } from './naturalizationTrips';
-export { i751FilingWindow, I751_FILING_WINDOW_DAYS, type I751WindowInput, type I751WindowResult } from './conditionalResidence';
+export { i751FilingWindow, i751WindowDays, I751_FILING_WINDOW_DAYS, type I751WindowInput, type I751WindowResult } from './conditionalResidence';
 export {
   rfeResponseDeadline,
   RFE_MAX_RESPONSE_DAYS,

@@ -2,6 +2,7 @@ import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
 import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, OPT_CATEGORIES, YES_NO_TEXT } from '../greenCard';
+import { i751WindowDays } from '../calculators/conditionalResidence';
 import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
 
@@ -86,6 +87,12 @@ export interface GreenCardValidationInput {
   opt_employment_end_date?: string | null;
   opt_category?: string | null;
   opt_unemployment_days_before?: string | null;
+  i751_filing_date?: string | null;
+  i751_biometrics_date?: string | null;
+  i751_interview_date?: string | null;
+  i751_approval_date?: string | null;
+  i751_denial_date?: string | null;
+  conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -173,6 +180,11 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-OPT-05: The card can't end before it starts, nor a job before it starts
  * - V-OPT-06: The category is (c)(3)(B) or (c)(3)(C)
  * - V-OPT-07: The days counted earlier are a whole number no larger than 150
+ *
+ * An I-751 case's steps, in I751_ROAD's order (convex/lib/road/steps.ts):
+ * - V-I751-02: The biometrics appointment and the interview can't be before the I-751 was filed
+ * - V-I751-03: The I-751 can't be approved or denied before it was filed
+ * - V-I751-04: The I-751 can't be filed before the 90 days before the conditional card ends (8 CFR 216.4(a)(1))
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -314,6 +326,29 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   } else if (input.opt_unemployment_days_before && Number(input.opt_unemployment_days_before.trim()) > 150) {
     errors.push(error('V-OPT-07', 'opt_unemployment_days_before', 'No OPT allows more than 150 days without a job.'));
   }
+  // An I-751 case (convex/lib/road/steps.ts I751_ROAD, convex/lib/i751Road.ts): its appointments and decision come after
+  // its filing, and the filing comes in the 90 days before the conditional card ends or after them, never before: the
+  // petition is filed "Within the 90-day period immediately preceding the second anniversary" (8 CFR 216.4(a)(1)), and
+  // a late one is taken with a written reason (216.4(a)(6)), so a filing after the card's date stands. A decision is
+  // never after today (V-DT-02).
+  notBefore('V-I751-02', 'i751_biometrics_date', input.i751_biometrics_date, input.i751_filing_date, 'The biometrics appointment cannot be before the I-751 was filed');
+  notBefore('V-I751-02', 'i751_interview_date', input.i751_interview_date, input.i751_filing_date, 'The interview cannot be before the I-751 was filed');
+  notBefore('V-I751-03', 'i751_approval_date', input.i751_approval_date, input.i751_filing_date, 'The I-751 cannot be approved before it was filed');
+  notBefore('V-I751-03', 'i751_denial_date', input.i751_denial_date, input.i751_filing_date, 'The I-751 cannot be denied before it was filed');
+  // A card's date that isn't a real day dates nothing here (V-DT-01 names it).
+  let windowOpens: string | null = null;
+  try {
+    windowOpens = input.conditional_card_end_date ? i751WindowDays(input.conditional_card_end_date).opens : null;
+  } catch {
+    windowOpens = null;
+  }
+  notBefore(
+    'V-I751-04',
+    'i751_filing_date',
+    input.i751_filing_date,
+    windowOpens,
+    'The I-751 cannot be filed earlier than 90 days before the conditional green card ends. Check both dates against your card and receipt notice',
+  );
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)
   if (input.case_basis === 'family') {

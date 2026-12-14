@@ -6,8 +6,9 @@
  * one to act on (convex/lib/tps.ts), "Your DACA", with the renewal window USCIS recommends while it's near or open
  * (convex/lib/daca.ts), "Your citizenship", with the first day to file the N-400 when it's a month off or nearer
  * (convex/lib/naturalization.ts), "Your O-1", with the period's end when an extension is due within six months
- * (convex/lib/o1Road.ts), and "Your OPT", with the unemployment days used and left and the day it ends while it runs
- * (convex/lib/optRoad.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
+ * (convex/lib/o1Road.ts), "Your OPT", with the unemployment days used and left and the day it ends while it runs
+ * (convex/lib/optRoad.ts), and "Your I-751", with the 90 days to file it when they're a month off, near or open
+ * (convex/lib/i751Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
@@ -22,6 +23,7 @@ import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNa
 import { shortDate } from "./months";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
+import { i751WeekLines } from "./i751Road";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { optWeekLines } from "./optRoad";
@@ -35,6 +37,7 @@ const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: str
   n400: n400WeekLines,
   o1: o1WeekLines,
   opt: optWeekLines,
+  i751: i751WeekLines,
 };
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */

@@ -88,6 +88,9 @@ export const DEADLINE_TIMEZONE_RULES = {
   passport_expiration: "local",
   i94_expiration: "local",
   visa_stamp_expiration: "local",
+  // An I-751 case's 90 days to file and the conditional card's end (i751Deadlines.ts): the I-751 goes to USCIS
+  i751_window_opens: "local",
+  conditional_card_ends: "local",
 } as const satisfies Record<DeadlineType, TimezoneRule>;
 
 /**

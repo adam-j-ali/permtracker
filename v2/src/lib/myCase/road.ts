@@ -9,11 +9,13 @@ import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/l
 import { caseRoadView, ownRoadStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
+  I751_ROAD,
   N400_ROAD,
   O1_ROAD,
   OPT_ROAD,
   TPS_ROAD,
   type DacaStepId,
+  type I751StepId,
   type N400StepId,
   type O1StepId,
   type OptStepId,
@@ -29,7 +31,21 @@ export type RoadState = "done" | "now" | "ahead" | "stopped";
 const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
 
 export interface MyRoadStep {
-  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId | N400StepId | O1StepId | OptStepId;
+  key:
+    | "asylum"
+    | "pwd"
+    | "perm"
+    | "petition"
+    | "line"
+    | "adjustment"
+    | "consulate"
+    | "card"
+    | TpsStepId
+    | DacaStepId
+    | N400StepId
+    | O1StepId
+    | OptStepId
+    | I751StepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -92,6 +108,10 @@ export const END: Record<MyRoadStep["key"], string> = {
   optCard: "optCardReceivedDate",
   optJob: "optEmploymentStartDate",
   optPeriod: "optEndDate",
+  i751Filed: "i751FilingDate",
+  i751Biometrics: "i751BiometricsDate",
+  i751Interview: "i751InterviewDate",
+  i751Decision: "i751ApprovalDate",
 };
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
@@ -498,6 +518,31 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         { field: "optEndDate", kind: "date", question: "When does your OPT end?", help: "The last day on your card.", step: "OPT period", reached: card || now?.key === "optCard" },
         { field: "optEmploymentStartDate", kind: "date", question: "When did you start work on OPT?", help: "The first day at your first OPT job. Days before it count as days without a job.", step: "First job", reached: card },
         { field: "optUnemploymentDaysBefore", kind: "days", question: "How many days without a job did you use on post-completion OPT?", help: "They count toward the 150 of your STEM extension. Your school's designated school official can see the number in SEVIS.", step: "OPT period", reached: card && val("optCategory") === "c3c" },
+      ];
+    },
+  },
+  i751: {
+    road: I751_ROAD,
+    // The day the conditional card ends: the 90 days to file count back from it (convex/lib/i751Road.ts).
+    about: () => [["conditionalCardEndDate", "date", "Conditional card ends"]],
+    fields: {
+      i751Filed: { numbers: [["i751ReceiptNumber", "number", "I-751 receipt number"]], dates: [["i751FilingDate", "Filed"]] },
+      i751Biometrics: { numbers: [], dates: [["i751BiometricsDate", "Appointment"]] },
+      i751Interview: { numbers: [], dates: [["i751InterviewDate", "Interview"]] },
+      i751Decision: { numbers: [], dates: [["i751ApprovalDate", "Approved"], ["i751DenialDate", "Denied"]] },
+    },
+    denied: { step: "i751Decision", field: "i751DenialDate" },
+    // Before filing, the day the card ends (it sets the 90 days); then the I-751's receipt and day, the biometrics, and
+    // an interview's day if USCIS sets one. A decision is never asked: its day shows once the case holds it.
+    asks: (now, steps) => {
+      const notFiled = steps[0]?.state !== "done";
+      const early = filedOrBiometrics(now, "i751Filed", "i751Biometrics");
+      return [
+        { field: "conditionalCardEndDate", kind: "date", question: "When does your conditional green card end?", help: "The date under Card expires on your two-year green card. Your 90 days to file your I-751 count back from it.", step: null, reached: notFiled },
+        { field: "i751ReceiptNumber", kind: "number", question: "What's your I-751 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-751", reached: early },
+        { field: "i751FilingDate", kind: "date", question: "When was your I-751 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "I-751", reached: early },
+        { field: "i751BiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: now?.key === "i751Biometrics" },
+        { field: "i751InterviewDate", kind: "date", question: "When is your interview?", help: "USCIS waives the interview for many I-751s. If you get an interview notice, its day goes here; if not, skip this.", step: "Interview", reached: now?.key === "i751Interview" },
       ];
     },
   },

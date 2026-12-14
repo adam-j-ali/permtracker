@@ -7,6 +7,7 @@
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
 import { dacaWindowEvents } from "@convex/lib/daca";
+import { i751WindowEvents } from "@convex/lib/i751Road";
 import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
@@ -95,13 +96,16 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
 
 /**
  * The dates beside a step of a road with no green card at its end that no field holds: a TPS road's designation and a
- * DACA road's renewal window on their last step, a naturalization road's first day to file on its first.
+ * DACA road's renewal window on their last step, a naturalization road's first day to file on its first, and an I-751
+ * road's 90 days to file on its first.
  */
 function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
   if (key === "tpsReregistration" && c.caseBasis === "tps") return designationEvents(c);
   // A DACA road's last step: the renewal window USCIS recommends (convex/lib/daca.ts); its end date is the step's own.
   if (key === "dacaRenewal" && c.caseBasis === "daca") return dacaWindowEvents(c);
   if (key === "n400Filed" && c.caseBasis === "n400") return n400EligibilityEvents(c);
+  // An I-751 road's first step: the 90 days to file and the day the conditional card ends (convex/lib/i751Road.ts).
+  if (key === "i751Filed" && c.caseBasis === "i751") return i751WindowEvents(c);
   return [];
 }
 
