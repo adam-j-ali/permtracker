@@ -1,4 +1,5 @@
 import type { Side } from "@/lib/audience";
+import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import type { ChecklistItem, UserRole, TourPhaseConfig } from "./types";
 
 /** Roles offered during onboarding */
@@ -175,7 +176,8 @@ export const TOUR_PHASES: TourPhaseConfig[] = [
 export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
   {
     phase: "dashboard",
-    label: "Your green card",
+    // The page's one name, as its heading and the menu say it.
+    label: WAITING_HOME_NAME,
     page: "/dashboard",
     steps: [
       {

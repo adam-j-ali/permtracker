@@ -128,10 +128,11 @@ export function OnboardingTour({
         stagePadding: isMobile ? 4 : 10,
         stageRadius: 0,
         popoverClass: "neo-popover",
-        progressText: `Step {{current}}/{{total}} \u2022 ${phaseConfig.label}`,
-        nextBtnText: "Next \u2192",
-        prevBtnText: "\u2190 Back",
-        doneBtnText: isLastPhase ? "Finish tour \u2713" : "Continue \u2192",
+        // Words only: an arrow or a tick typed as a character is drawn by whatever font the device has.
+        progressText: `Step {{current}} of {{total}} \u00b7 ${phaseConfig.label}`,
+        nextBtnText: "Next",
+        prevBtnText: "Back",
+        doneBtnText: isLastPhase ? "Finish tour" : "Continue",
         onNextClick: () => {
           // If this is the last step and user clicked Done/Continue, mark as completed
           if (!driverObj.hasNextStep()) {

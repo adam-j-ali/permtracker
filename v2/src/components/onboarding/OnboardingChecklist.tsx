@@ -26,12 +26,17 @@ export function OnboardingChecklist() {
   return side === "waiting" ? <WaitingChecklist /> : <ManagingChecklist />;
 }
 
-/** The frame both lists share: the heading, the dismiss, the progress bar, then the steps. */
-function ChecklistFrame({ done, total, children }: { done: number; total: number; children: ReactNode }) {
+/**
+ * The frame both lists share: the heading, the dismiss, the progress bar, then the steps. The account made is the
+ * first step, already ticked, as setup's bar counts it: the list never starts at nothing.
+ */
+function ChecklistFrame({ done: stepsDone, total: steps, children }: { done: number; total: number; children: ReactNode }) {
   const { dismissChecklist } = useOnboarding();
   // The dismiss under way: the button says so and can't be pressed twice. A failure is reported by the
   // provider's dismissChecklist, which catches it.
   const [dismissing, setDismissing] = useState(false);
+  const done = stepsDone + 1;
+  const total = steps + 1;
   const progressPercent = Math.round((done / total) * 100);
 
   return (
@@ -80,7 +85,12 @@ function ChecklistFrame({ done, total, children }: { done: number; total: number
         </div>
       </div>
 
-      <div className="px-4 pb-4 space-y-1">{children}</div>
+      <div className="px-4 pb-4 space-y-1">
+        <div className={ROW}>
+          <StepFace label="Make your account" description="" complete clickable={false} />
+        </div>
+        {children}
+      </div>
     </section>
   );
 }

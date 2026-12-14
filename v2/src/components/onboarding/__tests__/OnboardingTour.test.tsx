@@ -87,7 +87,7 @@ describe("OnboardingTour", () => {
     expect(config.steps.map((s) => s.element)).toEqual(["[data-tour='gc-road']", "[data-tour='gc-numbers']", "[data-tour='gc-alerts']"]);
     expect(config.steps[0]!.popover?.title).toBe("Your road");
     expect(config.doneBtnText).toMatch(/^Finish tour/);
-    expect(config.progressText).toMatch(/Your green card$/);
+    expect(config.progressText).toMatch(/Your journey$/);
   });
 
   // Found on the dev server (Dec 9 2026): React's development double run cleared the first run's poll, and the second

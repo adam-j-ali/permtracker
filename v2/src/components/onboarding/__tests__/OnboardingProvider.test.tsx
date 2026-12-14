@@ -69,7 +69,7 @@ describe("OnboardingProvider's tour, by side", () => {
       </OnboardingProvider>,
     );
     expect(screen.getByTestId("side")).toHaveTextContent("waiting");
-    expect(screen.getByTestId("phases")).toHaveTextContent("Your green card");
+    expect(screen.getByTestId("phases")).toHaveTextContent("Your journey");
     expect(screen.getByTestId("phase")).toHaveTextContent("dashboard");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "advance" }));

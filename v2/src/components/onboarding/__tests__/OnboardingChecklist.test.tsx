@@ -64,7 +64,7 @@ describe("OnboardingChecklist", () => {
     const list = shownList();
     expect(list.getByRole("link", { name: /Add your case/ })).toHaveAttribute("href", "/dashboard#add-receipt");
     expect(list.getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings#notifications");
-    expect(list.getByText("0/2 complete")).toBeInTheDocument();
+    expect(list.getByText("1/3 complete")).toBeInTheDocument();
     expect(shownWords()).not.toMatch(/\bPERM\b|wage request|deadline calendar|Create your first case/i);
   });
 
@@ -74,7 +74,7 @@ describe("OnboardingChecklist", () => {
     const list = shownList();
     expect(list.getByRole("link", { name: /Add your PERM case/ })).toHaveAttribute("href", "/cases/r");
     expect(list.getByRole("link", { name: /Add your I-140/ })).toHaveAttribute("href", "/cases/r");
-    expect(list.getByText("1/4 complete")).toBeInTheDocument();
+    expect(list.getByText("2/5 complete")).toBeInTheDocument();
   });
 
   it.each(["self-petition", "family", "asylum"] as const)("asks nothing about a PERM case or a wage request on a %s road", (name) => {
@@ -110,7 +110,7 @@ describe("OnboardingChecklist", () => {
     state.answers.set("cases:list", [SAMPLE, { ...ROADS.employment, caseNumber: "G-100-26059-671463" }]);
     state.answers.set("emailPrefs:mine", { ...NO_ALERTS, uscisAlerts: [{ receipt: "IOE0000000001", confirmed: true, active: true }] });
     render(<OnboardingChecklist />);
-    expect(screen.getByText("4/4 complete")).toBeInTheDocument();
+    expect(screen.getByText("5/5 complete")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Add your I-140/ })).not.toBeInTheDocument();
   });
 
@@ -119,7 +119,7 @@ describe("OnboardingChecklist", () => {
   it("still draws when the receipts answer comes from a backend a release behind, without its followed list", () => {
     state.answers.set("caseReceipts:mine", { verified: true, canWatch: true, email: null, receipts: [] });
     render(<OnboardingChecklist />);
-    expect(screen.getByText("0/2 complete")).toBeInTheDocument();
+    expect(screen.getByText("1/3 complete")).toBeInTheDocument();
   });
 
   it("counts the sample alone as no case of the person's own", () => {
@@ -131,6 +131,13 @@ describe("OnboardingChecklist", () => {
     state.side = "managing";
     render(<OnboardingChecklist />);
     for (const item of CHECKLIST_ITEMS) expect(screen.getByText(item.label)).toBeInTheDocument();
+  });
+
+  it("starts with the account made, ticked, so the list never starts at nothing", () => {
+    state.side = "managing";
+    render(<OnboardingChecklist />);
+    expect(screen.getByText("Make your account")).toBeInTheDocument();
+    expect(screen.getByText(`1/${CHECKLIST_ITEMS.length + 1} complete`)).toBeInTheDocument();
   });
 
   it("shows nothing until it knows the side", () => {
