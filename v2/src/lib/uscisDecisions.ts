@@ -8,7 +8,7 @@
  * A receipt number is shown as its block and four stars ("IOE091234****"): its block page has the rest. The full
  * numbers are listed only on the block pages, which are kept out of search engines.
  */
-import { MONTH_NAMES, weekdayName } from "@convex/lib/months";
+import { MONTH_NAMES, shiftMonth, weekdayName } from "@convex/lib/months";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { dayFromNumber, dayNumber, daysBetween } from "@convex/lib/time";
@@ -104,6 +104,17 @@ export function readDecisionsAsk(q: Readonly<Record<string, string | string[] | 
   return { day, group, form, center, month, sort, desc, page: Number.isFinite(p) && p > 0 ? p : 1, per };
 }
 
+/**
+ * The day an address asks for when it's a real day the page no longer lists (past the days kept): the page shows the
+ * newest day instead and says so, never another day without a word.
+ */
+export function goneDay(q: Readonly<Record<string, string | string[] | undefined>>, days: readonly string[]): string | null {
+  const d = one(q.day);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || days.includes(d)) return null;
+  const real = new Date(`${d}T12:00:00Z`);
+  return !Number.isNaN(real.getTime()) && real.toISOString().slice(0, 10) === d ? d : null;
+}
+
 const spanOf = (spans: Spans, block: string | null): [string, string] | null => {
   const s = block ? spans[block] : undefined;
   const from = s?._received_from;
@@ -123,11 +134,11 @@ function keeps(r: DecisionRow, ask: DecisionsAsk, spans: Spans, skip?: Filter): 
   return true;
 }
 
-const tally = (rows: readonly DecisionRow[], key: (r: DecisionRow) => string | null): Record<string, number> => {
+const tally = (rows: readonly DecisionRow[], key: (r: DecisionRow) => string | null | readonly string[]): Record<string, number> => {
   const out: Record<string, number> = {};
   for (const r of rows) {
     const k = key(r);
-    if (k) out[k] = (out[k] ?? 0) + 1;
+    for (const one of typeof k === "string" ? [k] : (k ?? [])) out[one] = (out[one] ?? 0) + 1;
   }
   return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 };
@@ -173,7 +184,14 @@ export function pickDecisions(rows: readonly DecisionRow[], ask: DecisionsAsk, s
     return { shown: maskReceipt(r.receipt), block, grp: r.grp, status: r.status, form: r.form, receivedFrom: span?.[0] ?? null, receivedTo: span?.[1] ?? null };
   });
   const without = (skip: Filter) => rows.filter((r) => keeps(r, ask, spans, skip));
-  const monthsOf = (r: DecisionRow) => spanOf(spans, receiptBlock(r.receipt))?.[0].slice(0, 7) ?? null;
+  // Every month the block's received days touch, as the month filter (inMonth) lists the case under each.
+  const monthsOf = (r: DecisionRow): string[] => {
+    const span = spanOf(spans, receiptBlock(r.receipt));
+    if (!span) return [];
+    const out: string[] = [];
+    for (let m = span[0].slice(0, 7); m <= span[1].slice(0, 7) && out.length < 13; m = shiftMonth(m, 1)) out.push(m);
+    return out;
+  };
   return {
     total: picked.length,
     page,
@@ -194,7 +212,6 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
   const next = { ...ask, ...change };
   if (!("page" in change)) next.page = 1;
   const p = new URLSearchParams();
-  if (next.day && next.day !== days[0]) p.set("day", next.day);
   if (next.group !== "approved") p.set("group", next.group);
   if (next.form) p.set("form", next.form);
   if (next.center) p.set("center", next.center);
@@ -203,7 +220,11 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
   if (next.desc !== descFirst(next.sort)) p.set("dir", next.desc ? "desc" : "asc");
   if (next.per !== DECISIONS_PER[0]) p.set("per", String(next.per));
   if (next.page > 1) p.set("page", String(next.page));
-  const s = p.toString();
+  // The plain page is the newest day. A link that picks a day, or carries any other choice, names its day, the newest
+  // too, so one shared or kept shows the day it was made on rather than whichever day is newest when it's opened.
+  const rest = p.toString();
+  const day = next.day && (next.day !== days[0] || rest || "day" in change) ? `day=${next.day}` : "";
+  const s = [day, rest].filter(Boolean).join("&");
   return s ? `${DECISIONS_PATH}?${s}` : DECISIONS_PATH;
 }
 

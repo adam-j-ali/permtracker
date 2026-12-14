@@ -4,6 +4,7 @@ import {
   DECISIONS_PER,
   decisionsFormFields,
   decisionsHref,
+  goneDay,
   monthsNewestFirst,
   isDecisionMove,
   maskReceipt,
@@ -108,16 +109,18 @@ describe("pickDecisions", () => {
 });
 
 describe("decisionsHref", () => {
-  it("writes only what differs from the defaults, so the plain page has one address", () => {
+  it("writes only what differs from the defaults, and names the day once anything is picked", () => {
     const base = readDecisionsAsk({}, DAYS);
     expect(decisionsHref(base, {}, DAYS)).toBe("/uscis-decisions");
-    expect(decisionsHref(base, { form: "I-131", page: 2 }, DAYS)).toBe("/uscis-decisions?form=I-131&page=2");
+    // A link with a choice in it carries its day, even the newest, so it shows the same day when opened later.
+    expect(decisionsHref(base, { form: "I-131", page: 2 }, DAYS)).toBe("/uscis-decisions?day=2026-12-05&form=I-131&page=2");
     expect(decisionsHref(base, { day: "2026-12-04" }, DAYS)).toBe("/uscis-decisions?day=2026-12-04");
+    expect(decisionsHref(readDecisionsAsk({ day: "2026-12-04" }, DAYS), { day: "2026-12-05" }, DAYS)).toBe("/uscis-decisions?day=2026-12-05");
     // A new filter starts at page 1.
-    expect(decisionsHref({ ...base, page: 3 }, { center: "IOE" }, DAYS)).toBe("/uscis-decisions?center=IOE");
+    expect(decisionsHref({ ...base, page: 3 }, { center: "IOE" }, DAYS)).toBe("/uscis-decisions?day=2026-12-05&center=IOE");
     // An order names its direction only when it isn't the column's own first one.
-    expect(decisionsHref(base, { sort: "received", desc: true }, DAYS)).toBe("/uscis-decisions?sort=received");
-    expect(decisionsHref(base, { sort: "received", desc: false }, DAYS)).toBe("/uscis-decisions?sort=received&dir=asc");
+    expect(decisionsHref(base, { sort: "received", desc: true }, DAYS)).toBe("/uscis-decisions?day=2026-12-05&sort=received");
+    expect(decisionsHref(base, { sort: "received", desc: false }, DAYS)).toBe("/uscis-decisions?day=2026-12-05&sort=received&dir=asc");
     expect(readDecisionsAsk({ sort: "received" }, DAYS)).toMatchObject({ sort: "received", desc: true });
   });
 });
@@ -196,5 +199,24 @@ describe("the days between the listed ones that had no decision", () => {
     expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04", "2026-12-02", "2026-11-30", "2026-11-27", "2026-11-25"], TODAY))).toBe(
       "No decision in the sample was dated the weekend of December 5 and 6, December 3, December 1, the weekend of November 28 and 29 or November 26 (Thanksgiving Day).",
     );
+  });
+});
+
+describe("a day the page no longer lists", () => {
+  it("is named, so the page can say it shows the newest day instead", () => {
+    expect(goneDay({ day: "2026-11-20" }, DAYS)).toBe("2026-11-20");
+    expect(goneDay({ day: "2026-12-04" }, DAYS)).toBeNull();
+    expect(goneDay({ day: "junk" }, DAYS)).toBeNull();
+    expect(goneDay({ day: "2026-02-31" }, DAYS)).toBeNull();
+    expect(goneDay({}, DAYS)).toBeNull();
+  });
+});
+
+describe("the receipt month choices", () => {
+  it("count a block received across two months in both, as picking either lists it", () => {
+    const all = pickDecisions(ROWS, readDecisionsAsk({}, DAYS), SPANS).counts.month;
+    for (const month of ["2026-10", "2026-11"]) {
+      expect(all[month]).toBe(pickDecisions(ROWS, readDecisionsAsk({ month }, DAYS), SPANS).total);
+    }
   });
 });

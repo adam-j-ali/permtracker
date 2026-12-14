@@ -32,6 +32,7 @@ import {
   DECISIONS_PER,
   decisionsFormFields,
   decisionsHref,
+  goneDay,
   monthsNewestFirst,
   pickDecisions,
   quietDays,
@@ -104,6 +105,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const q = await searchParams;
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
+  const gone = goneDay(q, days);
   const [rows, spans] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getBlockReceivedSpans().catch(softFail("uscisDecisions.spans", {})),
@@ -158,6 +160,11 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               ))}
             </ul>
           </nav>{" "}
+          {gone ? (
+            <p role="status" className="mt-4 max-w-2xl border-2 border-border bg-soft-wait p-3 text-base">
+              {`${dayWords(gone)} is older than the days listed here, so this shows ${dayName(ask.day)}.`}
+            </p>
+          ) : null}{" "}
           {/* The day's totals are the page's answer: how many USCIS approved, denied or asked about that day. */}
           <section aria-labelledby="day-totals" className="mt-6" data-answer="">
             <h2 id="day-totals" className="sr-only">
