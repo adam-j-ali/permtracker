@@ -42,9 +42,9 @@
       "runs": "watch",
       "channel": "phone",
       "level": "high",
-      "remindHours": 6,
+      "remindHours": 24,
       "what": "The server's own report says its disk is 90% full or more.",
-      "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
+      "repeat": "Once when it starts and once when it clears. The email comes again once a day while it lasts."
     },
     {
       "id": "watch.blip",
@@ -87,10 +87,10 @@
       "runs": "alarm",
       "channel": "phone",
       "level": "high",
-      "remindHours": 6,
+      "remindHours": 24,
       "section": "server",
       "what": "The disk is low at two checks in a row: under 25 GB free, or full within a day at the last two hours' rate. The page-cache cap is started at the first.",
-      "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
+      "repeat": "Once when it starts and once when it clears. The email comes again once a day while it lasts."
     },
     {
       "id": "alarm.disk-critical",
