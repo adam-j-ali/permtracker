@@ -147,6 +147,32 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
 };
 
 /** The step a case's computed stage is on. */
+/** The date that closes a step: once it's in, the person has moved past it. */
+const CLOSES: Partial<Record<CaseRoadStepId, string>> = {
+  pwd: "pwdDeterminationDate",
+  perm: "eta9089CertificationDate",
+  i130: "i130ApprovalDate",
+  asylum: "asylumDecisionDate",
+  i140: "i140ApprovalDate",
+  i485: "i485ApprovalDate",
+  consular: "visaIssuedDate",
+  card: "cardReceivedDate",
+};
+
+/** A step's own receipt or case number, when the case holds one: the step was filed even with no date typed yet. */
+const NUMBER_OF: Partial<Record<CaseRoadStepId, string>> = {
+  i130: "i130ReceiptNumber",
+  asylum: "i589ReceiptNumber",
+  i140: "i140ReceiptNumber",
+  i485: "i485ReceiptNumber",
+};
+
+function heldNumber(c: RoadCase, id: CaseRoadStepId): boolean {
+  const field = NUMBER_OF[id];
+  const v = field ? c[field] : null;
+  return typeof v === "string" && v.trim() !== "";
+}
+
 function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | "done" | "closed" {
   switch (c.caseStatus) {
     case "pwd":
@@ -182,7 +208,13 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const at = road === "asylum" && status === "i485" && !dateOf(c, "i485FilingDate") ? "asylum" : status;
   const stoppedAt = steps.find((id) => denialStands(c, id)) ?? null;
   // A stage the road has no step for (an empty case's first stage is the wage request) puts the person at its first step.
-  const nowIndex = at === "done" ? steps.length : at === "closed" ? -1 : Math.max(0, steps.indexOf(at));
+  const stored = at === "done" ? steps.length : at === "closed" ? -1 : Math.max(0, steps.indexOf(at));
+  // Never behind what the case holds: the furthest step with a date or a receipt of its own, or the step after it once
+  // its closing date is in. The stored stage stays "pwd" on a road started from a later number (Dec 10 2026: an I-140
+  // receipt's road read "Now: Wage request").
+  const held = steps.reduce((far, id, i) => (EVENTS[id].some(([field]) => dateOf(c, field)) || heldNumber(c, id) ? i : far), -1);
+  const heldAt = held < 0 ? -1 : CLOSES[steps[held]!] && dateOf(c, CLOSES[steps[held]!]!) ? held + 1 : held;
+  const nowIndex = stored < 0 || stoppedAt ? stored : Math.min(steps.length, Math.max(stored, heldAt));
   // On a closed case, the last step with a date of its own: every step before it was passed, the visa bulletin's wait
   // (which has no date) included. Dec 13 2026: a case closed with its card showed the bulletin step still "ahead".
   const lastDated = nowIndex < 0 ? steps.reduce((last, id, i) => (EVENTS[id].some(([field]) => dateOf(c, field)) || noticeEvents(c, id).length > 0 ? i : last), -1) : -1;
@@ -202,7 +234,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     else state = i < nowIndex ? "done" : i === nowIndex ? "now" : "ahead";
     return {
       id,
-      name: id === "i485" && !c.greenCardPath ? "I-485 or consulate" : named(id, NAMES[id]),
+      // With no path picked, the last step is either, unless the case already holds its I-485.
+      name: id === "i485" && !c.greenCardPath && !events.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
       state,
       events,
       started: events[0]?.date ?? null,

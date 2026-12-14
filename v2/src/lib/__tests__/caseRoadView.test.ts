@@ -195,3 +195,19 @@ describe("a closed case's road", () => {
     expect(early.find((s) => s.id === "visa")?.state).toBe("ahead");
   });
 });
+
+describe("the road is never behind what the case holds", () => {
+  it("puts a road started from an I-140 receipt at its I-140, whatever the stored stage says", () => {
+    expect(nowStepLabel({ caseStatus: "pwd", ebCategory: "EB-2", i140ReceiptNumber: "IOE0000000004", i140FilingDate: "2026-03-02" })).toBe("Now: I-140");
+    expect(nowStepLabel({ caseStatus: "pwd", ebCategory: "EB-2", i140ReceiptNumber: "IOE0000000004" })).toBe("Now: I-140");
+  });
+
+  it("moves past a step once its closing date is in, and names the I-485 the case holds", () => {
+    expect(nowStepLabel({ caseStatus: "pwd", ebCategory: "EB-3", i140ApprovalDate: "2026-05-02" })).not.toMatch(/I-140|Wage/);
+    expect(nowStepLabel({ caseStatus: "pwd", i485ReceiptNumber: "IOE0000000005", i485FilingDate: "2026-01-05" })).toBe("Now: I-485");
+  });
+
+  it("leaves an empty road at its first step", () => {
+    expect(nowStepLabel({ caseStatus: "pwd" })).toBe("Now: Wage request");
+  });
+});
