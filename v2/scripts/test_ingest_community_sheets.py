@@ -175,6 +175,51 @@ def main() -> int:
     check(rec["consular_interview"] == "2025-07-10" and rec["interview"] is None and rec["post"] == "ciudad-juarez"
           and rec["visa_issued"] == "2025-07-24" and rec["consular_outcome"] == "issued",
           "a consulate interview is the consular one in the merge, and a ready visa is an issued one")
+    check(rec["basis"] is None and brc.sheet_record({"source": "waits", "row_no": 1, "office": "",
+                                                     "post": "nairobi", "category": None})["basis"] == "unclear",
+          "a consulate row that names no category counts in neither the employment nor the family figures")
+
+    # Dates as people type them into a sheet that asks for day, month word and year, beside the US order the sheet's own
+    # date cells print. A wrong reading here would move a person's step by months without a trace.
+    for typed, want in (("27-Jun-2024", "2024-06-27"), ("06-MAY-24", "2024-05-06"), ("17-July-2024", "2024-07-17"),
+                        ("20/Feb/2025", "2025-02-20"), ("09-Octuber-2024", "2024-10-09"), ("5/16/2023", "2023-05-16"),
+                        ("01/21/2025", "2025-01-21"), ("31-Feb-2024", None), ("Waiting", None), ("#REF!", None),
+                        ("", None)):
+        check(cs.parse_date(typed) == want, f"{typed!r} reads {want}: got {cs.parse_date(typed)}")
+
+    # A consulate sheet with no header row: each field by its column letter. Made-up rows in the real layout (A the day
+    # added, B nationality, C consulate, D interview location, E priority date, F sent to NVC, G months, H DQ, I the
+    # interview letter, J the interview, K and L months, M notes, N and O handles).
+    letters = {"key": "waits", "name": "waits", "min_rows": 1,
+               "letters": {"submitted": "A", "post": ["D", "C"], "priority_date": "E", "nvc_complete": "H",
+                           "consular_scheduled": "I", "interview_date": "J"}}
+    waits = tab(",,,,,,,,,,,,Notes,,",
+                "27-Jun-2024,Kenya,Nairobi,Nairobi,5/16/2023,,0.00,17-Aug-2023,08-Nov-2023,27-Dec-2023,,,PRIVATE NOTE,@handle,",
+                "1-Apr-2024,Colombia,Colombia,Bogota,3/1/2023,,0.00,1-Jun-2024,Waiting,Waiting,,,,,",
+                "1-Apr-2024,Mexico,Mexico CDJ,,3/1/2023,,0.00,1-Jun-2024,,,,,,,",
+                "1-Apr-2024,India,Mumbai,Mumbai,9/1/2024,,0.00,1-Jun-2024,,,,,,,",
+                "1-Apr-2024,India,Mumbai,Mumbai,3/1/2023,,0.00,1-Jun-2024,1-May-2024,,,,,,",
+                "1-Apr-2024,India,Mumbai,Mumbai,3/1/2023,,0.00,1-Jun-2024,1-Jul-2024,1-Jun-2024,,,,,",
+                "1-Apr-2024,India,Mumbai,Mumbai,3/1/2023,,0.00,1-Jun-2024,1-Sep-2026,1-Jan-2027,,,,,",
+                ",,,,,,0.00,,,,,,,,",
+                ",,,,9/19/2019,Sent to NVC,Months to Approval,Documentarily Qualified (DQ),Interview Letter,"
+                "Date of Interview,DQ Wait time,,,,")
+    kept, counts = cs.parse_tabs([("WaitTimes", waits)], letters, "2026-12-14")
+    check(len(kept) == 2, f"two of the eight rows kept: {len(kept)}")
+    w1, w2 = kept[0], kept[1 if len(kept) > 1 else 0]
+    check(w1["post"] == "nairobi" and w1["priority_date"] == "2023-05-16" and w1["nvc_complete"] == "2023-08-17"
+          and w1["consular_scheduled"] == "2023-11-08" and w1["interview_date"] == "2023-12-27"
+          and w1["valid_as_of"] == "2024-06-27", "each field from its letter, the day added as the row's as-of day")
+    check(w2["post"] == "bogota" and w2["interview_date"] is None,
+          "the interview location first, the consulate when it's blank; 'Waiting' is no date")
+    check("PRIVATE NOTE" not in repr(kept) and "@handle" not in repr(kept) and "Kenya" not in repr(kept),
+          "the notes, the handles and the nationality never come in")
+    check(counts["refused"] == {"no consulate the site lists": 1, "the priority date after DQ": 1,
+                                "DQ after the interview letter": 1, "the interview letter after the interview": 1,
+                                "a day after today": 1},
+          f"a row whose steps run backwards, or that holds a day after today, is refused and counted: {counts['refused']}")
+    check(counts["read"] == 8 and counts["empty"] == 1,
+          f"a row of formulas alone isn't read, and the stray heading row has no step: {counts}")
 
     # Tab names as Google writes them on the sheet's page: JavaScript escapes, then HTML entities.
     page = ('items.push({name: "June \\x2725", pageUrl: "x", gid: "11"}); '

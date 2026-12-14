@@ -82,6 +82,9 @@ def sheet_record(row: dict) -> dict:
         "visa_available": VISA_AVAILABLE.get((row.get("visa_availability") or "").strip().lower()),
         "nonimmigrant_status": (row.get("visa_status") or "").strip() or None,
         "priority_note": None if row.get("priority_date") else (row.get("priority_note") or None),
+        # A consulate interviews family and employment cases alike: a consulate row that names no category counts in
+        # neither group's own figures until another source gives it one (lib_reported_summary.case_basis).
+        "basis": "unclear" if row.get("post") and not row.get("category") else None,
     }
 
 

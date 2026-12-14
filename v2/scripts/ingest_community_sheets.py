@@ -33,11 +33,12 @@ from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "community_sheets.json")
-# Each sheet's parse settings (its tabs, header names, required fields, row floor and defaults) are private: the file
-# --parse or COMMUNITY_SHEETS_PARSE names ({"sheets": {key: {...}}}), on the server beside the job's other settings.
+# Each sheet's parse settings (its tabs, header names, required fields, row floor and defaults, or each column by its
+# letter for a sheet with no header row) are private: the file --parse or COMMUNITY_SHEETS_PARSE names
+# ({"sheets": {key: {...}}}), on the server beside the job's other settings.
 # The public list above holds what the site shows: each sheet's name, office, link and where it was shared.
 PARSE_ENV = "COMMUNITY_SHEETS_PARSE"
-PARSE_FIELDS = ("gid", "tabs", "headers", "required", "min_rows", "category", "post")
+PARSE_FIELDS = ("gid", "tabs", "headers", "required", "min_rows", "category", "post", "letters")
 TABLE = "community_case_reports"
 SCRIPT = "ingest_community_sheets.py"
 # A stored copy is replaced only by a sheet holding at least this share of it: vandalism or a bad export never wins.
@@ -154,6 +155,46 @@ def find_header(rows: list[list[str]], sheet: dict, tab: str) -> tuple[int, dict
                   f"{[c for c in first if c.strip()][:20]}")
 
 
+def by_letters(rows: list[list[str]], letters: dict) -> tuple[list[list[str]], dict[str, int]]:
+    """A sheet with no header row: each field's column by its letter ("H"), or letters tried in order (["D", "C"]: the
+    first that holds anything). Only the named columns are copied out of each row, so no other column is ever read."""
+    picks = []
+    for field, spec in letters.items():
+        named = [spec] if isinstance(spec, str) else list(spec)
+        if not named or not all(isinstance(x, str) and re.fullmatch(r"[A-Za-z]{1,2}", x) for x in named):
+            raise Refused(f"{field}: {spec!r} isn't a column letter")
+        picks.append([sum((ord(ch) - 64) * 26 ** k for k, ch in enumerate(reversed(x.upper()))) - 1 for x in named])
+    out = [[next((r[i] for i in idx if i < len(r) and r[i].strip()), "") for idx in picks] for r in rows]
+    return out, {f: n for n, f in enumerate(letters)}
+
+
+# A sheet read by letters has no header to say what each column holds, so each row has to show it: its steps in the
+# order they happen, none after today, and a consulate the site lists (with none, the merge would read its interview
+# as a field office's). A row that doesn't is refused and counted by why.
+CONSULAR_ORDER = (("priority_date", "the priority date"), ("nvc_complete", "DQ"),
+                  ("consular_scheduled", "the interview letter"), ("interview_date", "the interview"),
+                  ("visa_issued", "the visa"))
+
+
+def _after(a: str, b: str) -> bool:
+    """Day a falls after day b; a month-only day ("2024-05") compares by its month."""
+    n = min(len(a), len(b))
+    return a[:n] > b[:n]
+
+
+def refusal(row: dict, today: str) -> str | None:
+    """Why a lettered sheet's row can't be kept, or None."""
+    days = [(name, row[f]) for f, name in CONSULAR_ORDER if row.get(f)]
+    if any(_after(d, today) for d in [d for _, d in days] + [row.get("valid_as_of") or ""] if d):
+        return "a day after today"
+    for (a_name, a), (b_name, b) in zip(days, days[1:]):
+        if _after(a, b):
+            return f"{a_name} after {b_name}"
+    if not row.get("post"):
+        return "no consulate the site lists"
+    return None
+
+
 def parse_date(v: str) -> str | None:
     """A whole date as a sheet writes it (11/15/2026, 11/15/26, 11-15-2026, 2026-11-15, Nov 15, 2026), or None."""
     v = (v or "").strip()
@@ -169,6 +210,15 @@ def parse_date(v: str) -> str | None:
     if m:
         try:
             return dt.date(int(m[1]), int(m[2]), int(m[3])).isoformat()
+        except ValueError:
+            return None
+    # Day, month word, year (27-Jun-2024, 06-MAY-24, 17-July-2024, 20/Feb/2025): the month by its first three letters,
+    # so a misspelt one ("Octuber") still names its month.
+    m = re.fullmatch(r"(\d{1,2})[-/ .]([a-z]{3,})\.?[-/ .,]+(\d{2}|\d{4})", v, re.I)
+    if m and m[2][:3].lower() in MONTHS:
+        y = int(m[3])
+        try:
+            return dt.date(y + 2000 if y < 100 else y, MONTHS.index(m[2][:3].lower()) + 1, int(m[1])).isoformat()
         except ValueError:
             return None
     if re.search(r"[a-z]", v, re.I) and re.search(r"\b20\d{2}\b", v):
@@ -265,7 +315,12 @@ def yes_with_day(v: str, after: str | None, before: str) -> str | None:
 def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: dict,
               tab_office: str | None = None) -> list[dict]:
     """One tab's cases, unnumbered. A tab that is one office's (LA, LA County) gives that office to a row naming none."""
-    head, cols = find_header(rows, sheet, tab)
+    lettered = bool(sheet.get("letters"))
+    if lettered:
+        rows, cols = by_letters(rows, sheet["letters"])
+        head = -1  # no header row: every row is read as a case's
+    else:
+        head, cols = find_header(rows, sheet, tab)
     cell = lambda r, f: (r[cols[f]].strip() if f in cols and cols[f] < len(r) else "")  # noqa: E731
     out: list[dict] = []
     # A step after the priority date: a row with only a priority date isn't a case yet (the I-485 not yet filed).
@@ -327,7 +382,7 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
             chargeability = "china"
         if chargeability is None and row_word in ("row", "yes"):
             chargeability = "row"
-        out.append({
+        rec = {
             "source": sheet["key"], "office": office or "",
             "category": category,
             "visa_availability": cell(r, "visa_availability") or None,
@@ -354,14 +409,19 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
             "nvc_complete": cell_date(cell(r, "nvc_complete")),
             "consular_scheduled": cell_date(cell(r, "consular_scheduled")),
             "visa_issued": cell_date(cell(r, "visa_issued")),
-        })
+        }
+        why = refusal(rec, today) if lettered else None
+        if why:
+            counts["refused"][why] = counts["refused"].get(why, 0) + 1
+            continue
+        out.append(rec)
     return out
 
 
 def parse_tabs(tabs: list[tuple], sheet: dict, today: str) -> tuple[list[dict], dict]:
     """Every chosen tab's cases, numbered across the tabs in their order, and a count of what was read. Each tab is
     (name, export) or (name, export, the tab's own office)."""
-    counts = {"read": 0, "empty": 0, "priority_words": 0, "bad_dates": 0, "tabs": len(tabs)}
+    counts = {"read": 0, "empty": 0, "priority_words": 0, "bad_dates": 0, "tabs": len(tabs), "refused": {}}
     out: list[dict] = []
     for tab in tabs:
         name, data = tab[0], tab[1]
@@ -521,7 +581,9 @@ def main() -> int:
                     + (f", {counts['bad_dates']} dates that don't read" if counts["bad_dates"] else "")
                     + (f", {counts['unknown_offices']} offices that don't read" if counts.get("unknown_offices") else "")
                     + (f", {counts['unknown_categories']} categories that don't read"
-                       if counts.get("unknown_categories") else ""))
+                       if counts.get("unknown_categories") else "")
+                    + (", refused: " + ", ".join(f"{n} {why}" for why, n in sorted(counts["refused"].items()))
+                       if counts["refused"] else ""))
             print(line, flush=True)
             if db is not None:
                 write(db, sheet, rows, force=a.force)
