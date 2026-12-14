@@ -22,6 +22,7 @@ import { denialReviewStep } from './calculators/denialReview';
 import { caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
 import { daysBetweenOrNull } from '../time';
+import { rfeEntriesOn } from './rfeForms';
 import { format, parseISO, addDays } from 'date-fns';
 
 // ============================================================================
@@ -39,9 +40,9 @@ export interface StatusCalculationInput extends GreenCardFields {
   householdRole?: unknown;
   // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consulate dates, the card.
 
-  // RFI/RFE entries (for active status detection)
+  // RFI/RFE entries (for active status detection); an RFE names its form, none being the I-140's (rfeForms.ts)
   rfiEntries?: Array<{ receivedDate?: string; responseSubmittedDate?: string }>;
-  rfeEntries?: Array<{ receivedDate?: string; responseSubmittedDate?: string }>;
+  rfeEntries?: Array<{ form?: string; receivedDate?: string; responseSubmittedDate?: string }>;
 
   // An asylum case's I-589 (greenCard.ts ASYLUM_TEXT_FIELDS).
   i589FilingDate?: string;
@@ -131,6 +132,17 @@ function hasActiveEntry(
   entries: Array<{ receivedDate?: string; responseSubmittedDate?: string }> | undefined
 ): boolean {
   return entries?.some((e) => e.receivedDate && !e.responseSubmittedDate) ?? false;
+}
+
+/** An open request for evidence on the petition: an entry naming no form, or the I-140 (rfeForms.ts). */
+function openPetitionRfe(input: StatusCalculationInput): boolean {
+  return hasActiveEntry(rfeEntriesOn(input.rfeEntries, 'I-140'));
+}
+
+/** An open request for evidence on the I-485: the case is at the I-485, answering it, on any road that files one. */
+const ANSWERING_I485_RFE: AutoStatusResult = { caseStatus: 'i485', progressStatus: 'rfi_rfe' };
+function openI485Rfe(input: StatusCalculationInput): boolean {
+  return hasActiveEntry(rfeEntriesOn(input.rfeEntries, 'I-485'));
 }
 
 /**
@@ -271,7 +283,8 @@ function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null 
  * A family-based case: a relative's I-130 starts it, and none of a PERM's dates are read (8 CFR 204.1).
  *
  * 0. The card received: complete
- * 1. An open RFE: at the I-130 while it's pending; once it's approved and a green card step has begun, at that step
+ * 1. An open RFE: on the I-485, at the I-485; else at the I-130 while it's pending, and once it's approved and a green
+ *    card step has begun, at that step
  * 2. I-130 denied (an approval on the case wins, as with the I-140): closed, filed being the last step reached
  * 3. The I-485 or the consulate, as for an employment case, the I-130's approval starting a chosen path
  * 4. The I-130: approved, then filed (or its receipt came), then working
@@ -279,7 +292,8 @@ function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null 
 function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult {
   if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
   const greenCard = greenCardStage(input);
-  if (hasActiveEntry(input.rfeEntries)) {
+  if (openI485Rfe(input)) return ANSWERING_I485_RFE;
+  if (openPetitionRfe(input)) {
     if (input.i130ApprovalDate && greenCard) {
       return { caseStatus: greenCard.caseStatus, progressStatus: 'rfi_rfe' };
     }
@@ -300,14 +314,15 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
  * PERM it kept. A request for evidence on the I-140 is read; DOL's RFI, a PERM step, is not.
  *
  * 0. The card received: complete
- * 1. An open RFE: at the I-140
+ * 1. An open RFE: at the I-140, or at the I-485 when it's on the I-485
  * 2. I-140 denied (an approval on the case wins): closed, filed being the last step reached
  * 3. The I-485 or the consulate, the I-140's approval starting a chosen path
  * 4. The I-140: approved, then filed, then working
  */
 function calculatePetitionStatus(input: StatusCalculationInput): AutoStatusResult {
   if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
-  if (hasActiveEntry(input.rfeEntries)) return { caseStatus: 'i140', progressStatus: 'rfi_rfe' };
+  if (openPetitionRfe(input)) return { caseStatus: 'i140', progressStatus: 'rfi_rfe' };
+  if (openI485Rfe(input)) return ANSWERING_I485_RFE;
   if (input.i140DenialDate && !input.i140ApprovalDate) return { caseStatus: 'closed', progressStatus: 'filed' };
   const greenCard = greenCardStage(input);
   if (greenCard) return greenCard;
@@ -318,10 +333,12 @@ function calculatePetitionStatus(input: StatusCalculationInput): AutoStatusResul
 
 /**
  * An asylum case's stage is the I-485 it walks to: working until the I-589 is filed, filed after, and the I-485's own
- * stages once that's filed (greenCardStage). Its I-589 steps show on the person's case page, never as a stage.
+ * stages once that's filed (greenCardStage), an open request for evidence on it among them. Its I-589 steps show on the
+ * person's case page, never as a stage.
  */
 function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult {
   if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
+  if (openI485Rfe(input)) return ANSWERING_I485_RFE;
   const greenCard = greenCardStage(input);
   if (greenCard) return greenCard;
   return { caseStatus: 'i485', progressStatus: input.i589FilingDate ? 'filed' : 'working' };
@@ -360,7 +377,7 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
  *
  * Priority order:
  * 0. The green card received: complete
- * 1. Active RFI/RFE (overrides stage-based status)
+ * 1. Active RFI/RFE (overrides stage-based status): the I-140's, then the I-485's, then DOL's RFI
  * 2. I-140 denied (closes the case, whatever was filed beside it)
  * 3. I-485 or consulate stage (card produced > approved > denied, back to working > interview > filed > working)
  * 4. I-140 stage (approved > filed)
@@ -401,9 +418,10 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   // -------------------------------------------------------------------------
   // 1. RFI/RFE override
   // -------------------------------------------------------------------------
-  if (hasActiveEntry(input.rfeEntries)) {
+  if (openPetitionRfe(input)) {
     return { caseStatus: 'i140', progressStatus: 'rfi_rfe' };
   }
+  if (openI485Rfe(input)) return ANSWERING_I485_RFE;
   if (hasActiveEntry(input.rfiEntries)) {
     return { caseStatus: 'eta9089', progressStatus: 'rfi_rfe' };
   }

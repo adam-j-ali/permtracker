@@ -18,7 +18,7 @@
 
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, firstStageOf, isEbCategory } from "@/lib/perm";
-import { calculateI140FilingDeadline } from "@/lib/perm";
+import { calculateI140FilingDeadline, namedRfeForm } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
 import { csvDate, csvToCases, looksLikeCsv } from "./csvImport";
 import { localDay, readerToday } from "@/lib/readerToday";
@@ -462,6 +462,7 @@ interface V2RFEEntry {
   responseSubmittedDate?: string;
   reason?: string; // Legacy compatibility
   createdAt: number;
+  form?: string; // An RFE's form (convex/lib/perm/rfeForms.ts)
 }
 
 /**
@@ -1131,6 +1132,28 @@ function normalizeAndValidateCase(
   if (!normalized.tags) normalized.tags = [];
   if (!normalized.documents) normalized.documents = [];
   if (!normalized.notes) normalized.notes = [];
+
+  // Step 9b: an RFE keeps its form only when it's one a case knows (convex/lib/perm/rfeForms.ts): any other is dropped,
+  // so the entry is the I-140's and the server takes the file.
+  if (Array.isArray(normalized.rfeEntries)) {
+    let dropped = 0;
+    normalized.rfeEntries = (normalized.rfeEntries as unknown[]).map((entry) => {
+      if (!entry || typeof entry !== "object" || !("form" in entry)) return entry;
+      const { form, ...rest } = entry as { form?: unknown } & Record<string, unknown>;
+      const known = typeof form === "string" ? namedRfeForm({ form }) : null;
+      if (known) return { ...rest, form: known };
+      if (form !== undefined && form !== null && form !== "") dropped += 1;
+      return rest;
+    });
+    if (dropped > 0) {
+      warnings.push({
+        row: rowIndex,
+        field: "rfeEntries",
+        message: `${dropped === 1 ? "An RFE named a form" : `${dropped} RFEs named a form`} other than the I-140 or the I-485, so ${dropped === 1 ? "it's" : "they're"} kept as the I-140's`,
+        employerName: typeof employerName === "string" ? employerName : undefined,
+      });
+    }
+  }
 
   // Step 10: Clean up any remaining fields that shouldn't be imported
   const fieldsToRemove = [

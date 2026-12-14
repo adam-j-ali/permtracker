@@ -137,6 +137,8 @@ const requestEntryV = v.object({
   responseDueDate: v.string(),
   responseSubmittedDate: v.optional(v.string()),
   createdAt: v.number(),
+  // The form an RFE is on (the table's own validator); an RFI names none.
+  form: caseTable.fields.rfeEntries.element.fields.form,
 });
 const recruitmentMethodV = v.object({
   method: v.string(),

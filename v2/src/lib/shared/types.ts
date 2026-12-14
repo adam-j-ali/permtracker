@@ -12,6 +12,9 @@
  * - src/components/forms/sections/RecruitmentSection.tsx
  */
 
+// Relative, as convex/ reads this file too and has no @convex alias.
+import type { RfeEntryForm } from "../../../convex/lib/perm/rfeForms";
+
 // ============================================================================
 // RFI Entry Types
 // ============================================================================
@@ -89,7 +92,7 @@ export function createRfiEntry(params: {
 /**
  * RFE (Request for Evidence) entry structure.
  *
- * RFEs are issued by USCIS during I-140 petition review.
+ * RFEs are issued by USCIS during I-140 petition review, or on a pending I-485.
  * Response due date is user-editable (varies by case).
  */
 export interface RfeEntry {
@@ -109,6 +112,8 @@ export interface RfeEntry {
   responseSubmittedDate?: string;
   /** Timestamp when entry was created */
   createdAt: number;
+  /** The form the request is on (convex/lib/perm/rfeForms.ts); none is the I-140's */
+  form?: RfeEntryForm;
 }
 
 /**

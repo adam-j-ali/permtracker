@@ -21,6 +21,18 @@ export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status
   work_visa?: WorkVisaDates | null;
 };
 
+/** The I-485's active request for evidence, judged against the I-485's filing, never the I-140's (rfeForms.ts). */
+function validateI485RFE(caseData: ValidationCaseData): ValidationResult {
+  return validateRFE({
+    form: 'I-485',
+    i140_filing_date: caseData.i140_filing_date,
+    i485_filing_date: caseData.i485_filing_date || null,
+    rfe_received_date: caseData.i485_rfe_received_date || null,
+    rfe_due_date: caseData.i485_rfe_due_date || null,
+    rfe_submitted_date: caseData.i485_rfe_submitted_date || null,
+  });
+}
+
 /**
  * Master validation function that runs all PERM validators.
  *
@@ -31,7 +43,7 @@ export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status
  * - ETA 9089 denial, reconsideration and BALCA review (V-DEN-01 to V-DEN-04)
  * - I-140 (V-I140-01 to V-I140-03)
  * - RFI (V-RFI-01 to V-RFI-05)
- * - RFE (V-RFE-01 to V-RFE-05)
+ * - RFE (V-RFE-01 to V-RFE-05): the I-140's request, and the I-485's against the I-485's filing
  * - Past the I-140: the I-485 or consulate, the card, the countries (V-GC-01 to V-GC-08)
  * - A family-based case's I-130, and the line between the two kinds of case (V-FAM-01 to V-FAM-05)
  *
@@ -56,6 +68,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
         rfe_due_date: caseData.rfe_due_date,
         rfe_submitted_date: caseData.rfe_submitted_date,
       }),
+      validateI485RFE(caseData),
       validateGreenCard(caseData),
       validateFamily(caseData),
       validateWorkVisa(caseData.work_visa, options.today),
@@ -113,6 +126,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
       rfe_due_date: caseData.rfe_due_date,
       rfe_submitted_date: caseData.rfe_submitted_date,
     }),
+    validateI485RFE(caseData),
     validateGreenCard(caseData),
     validateFamily(caseData),
     dates,

@@ -5,7 +5,7 @@
  * a request for information or an audit is an exception: scored apart, never counted against the normal estimate.
  * Only totals are ever published, never a case.
  */
-import { daysBetween } from "./perm";
+import { daysBetween, namedRfeForm } from "./perm";
 
 /** The steps an estimate dates, and the case fields that decide each one (the first set wins). */
 export const DECIDED_BY: Readonly<Record<string, readonly string[]>> = {
@@ -48,6 +48,16 @@ function metAfter(entries: unknown, from: string, to: string): boolean {
   });
 }
 
+/** The RFEs a step can meet: one naming its form only on that form's step, one naming none on either (rfeForms.ts). */
+function rfesFor(entries: unknown, step: "i140" | "i485"): unknown[] {
+  if (!Array.isArray(entries)) return [];
+  const form = step === "i485" ? "I-485" : "I-140";
+  return entries.filter((e) => {
+    const named = namedRfeForm(e as { form?: string | null });
+    return named === null || named === form;
+  });
+}
+
 /** A shown estimate against the case as it stands: its score once the step is decided, else null. */
 export function scoreEstimate(shown: EstimateShown, c: Record<string, unknown>): EstimateScore | null {
   const fields = DECIDED_BY[shown.step];
@@ -61,6 +71,6 @@ export function scoreEstimate(shown: EstimateShown, c: Record<string, unknown>):
   const exception =
     audit ||
     (shown.step === "perm" && metAfter(c.rfiEntries, shown.week, decidedOn)) ||
-    ((shown.step === "i140" || shown.step === "i485") && metAfter(c.rfeEntries, shown.week, decidedOn));
+    ((shown.step === "i140" || shown.step === "i485") && metAfter(rfesFor(c.rfeEntries, shown.step), shown.week, decidedOn));
   return { outcome, missDays, exception, decidedOn };
 }

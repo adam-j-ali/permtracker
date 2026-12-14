@@ -11,7 +11,7 @@ import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { ReportedI140ForCase } from "./ReportedI140ForCase";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
-import { casePriorityDate, needsLaborCertification, petitionFormOf } from "@/lib/perm";
+import { casePriorityDate, needsLaborCertification, petitionFormOf, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
@@ -21,7 +21,8 @@ interface I140TabProps {
 export function I140Tab({ caseData }: I140TabProps) {
   // The petition's own form: the I-360 for an EB-4, the I-526 for an EB-5, else the I-140 (petitionFormOf).
   const form = petitionFormOf(caseData);
-  const rfeEntries = caseData.rfeEntries || [];
+  // The petition's own requests: an I-485's, which the person records on their road, isn't shown as the petition's.
+  const rfeEntries = rfeEntriesOn(caseData.rfeEntries, "I-140");
 
   const isFiled = !!caseData.i140FilingDate;
   const isApproved = !!caseData.i140ApprovalDate;

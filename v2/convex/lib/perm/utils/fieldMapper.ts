@@ -14,6 +14,7 @@ import type { GreenCardFields } from '../greenCard';
 import type { CaseStatus, ProgressStatus } from '../statusTypes';
 import { getFirstRecruitmentStepForPwd } from '../dates/pwdValidity';
 import { WORK_VISA_DATE_FIELDS } from '../workVisa';
+import { rfeEntriesOn } from '../rfeForms';
 
 /**
  * RFI/RFE entry structure from the database
@@ -27,6 +28,8 @@ interface RfiRfeEntry {
   responseDueDate: string;
   responseSubmittedDate?: string;
   createdAt: number;
+  /** An RFE's form (rfeForms.ts); none is the I-140's. */
+  form?: string;
 }
 
 /**
@@ -195,9 +198,10 @@ export function workVisaDatesOf(fields: object): Record<string, string | null | 
 }
 
 export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work_visa: Record<string, string | null | undefined> } {
-  // Extract active RFI/RFE entries
+  // Extract active RFI/RFE entries: the I-140's RFE (an entry naming no form or the I-140) and the I-485's, each its own
   const activeRfi = getActiveEntry(fields.rfiEntries);
-  const activeRfe = getActiveEntry(fields.rfeEntries);
+  const activeRfe = getActiveEntry(rfeEntriesOn(fields.rfeEntries, 'I-140'));
+  const activeI485Rfe = getActiveEntry(rfeEntriesOn(fields.rfeEntries, 'I-485'));
 
   return {
     // PWD dates (|| null so empty strings are treated as "no value")
@@ -245,6 +249,11 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     rfe_received_date: activeRfe?.receivedDate || null,
     rfe_due_date: activeRfe?.responseDueDate || null,
     rfe_submitted_date: activeRfe?.responseSubmittedDate || null,
+
+    // The I-485's RFE dates (from its first active entry), judged against the I-485's filing
+    i485_rfe_received_date: activeI485Rfe?.receivedDate || null,
+    i485_rfe_due_date: activeI485Rfe?.responseDueDate || null,
+    i485_rfe_submitted_date: activeI485Rfe?.responseSubmittedDate || null,
 
     // The basis and a family case's I-130
     case_basis: fields.caseBasis || null,

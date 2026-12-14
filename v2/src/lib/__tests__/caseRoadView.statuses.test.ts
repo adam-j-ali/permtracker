@@ -35,4 +35,14 @@ describe("the road shows every outcome a step can reach", () => {
     const later = { ...rfe, i140ApprovalDate: "2026-07-01", i485FilingDate: "2026-08-01", rfeEntries: [{ id: "r2", receivedDate: "2026-11-01", responseDueDate: "2027-01-25", createdAt: 1 }] };
     expect(caseRoadView({ caseStatus: "i485", ...later } as never).find((s) => s.id === "i485")!.events.map((e) => e.label)).toContain("RFE received");
   });
+
+  it("puts an RFE that names its form on that form's step, whatever its date", () => {
+    // Filed together: an I-140 RFE after the I-485's filing stays on the I-140; an I-485 one is the I-485's.
+    const together = { caseStatus: "i485", eta9089CertificationDate: "2026-01-10", i140FilingDate: "2026-02-01", i485FilingDate: "2026-02-01" };
+    const entry = (form: string) => ({ id: form, form, receivedDate: "2026-04-01", responseDueDate: "2026-06-25", createdAt: 1 });
+    const road = (form: string) => caseRoadView({ ...together, rfeEntries: [entry(form)] } as never);
+    const events = (form: string, id: string) => road(form).find((s) => s.id === id)!.events.map((e) => e.label);
+    expect([events("I-140", "i140"), events("I-140", "i485")]).toEqual([["I-140 filed", "RFE received"], ["I-485 filed"]]);
+    expect([events("I-485", "i140"), events("I-485", "i485")]).toEqual([["I-140 filed"], ["I-485 filed", "RFE received"]]);
+  });
 });

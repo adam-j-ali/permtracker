@@ -51,6 +51,7 @@ import { contactEventTypeValidator } from "./marketingWebhook";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./lib/perm/statusTypes";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./lib/perm/workVisa";
+import { RFE_ENTRY_FORMS } from "./lib/perm/rfeForms";
 import { courtHearingValidator } from "./lib/courtHearings";
 import { reviewViaValidator } from "./lib/reviewSources";
 
@@ -74,6 +75,8 @@ const workVisaTextFields = Object.fromEntries(WORK_VISA_TEXT_FIELDS.map((f) => [
   ReturnType<typeof v.optional<ReturnType<typeof v.string>>>
 >;
 const caseBasisValidator = v.union(...CASE_BASES.map((s) => v.literal(s)));
+/** The form a request for evidence is on (lib/perm/rfeForms.ts). */
+const rfeFormValidator = v.union(...RFE_ENTRY_FORMS.map((f) => v.literal(f)));
 const familyCategoryValidator = v.union(...FAMILY_CATEGORIES.map((s) => v.literal(s)));
 
 export default defineSchema({
@@ -495,8 +498,8 @@ export default defineSchema({
     )),
 
     /**
-     * RFE entries (Request for Evidence from USCIS for I-140).
-     * Due date is user-editable (varies by case complexity).
+     * RFE entries (Request for Evidence from USCIS), each on its form: the I-140's, or the I-485's (lib/perm/rfeForms.ts).
+     * An entry naming no form is the I-140's. The due date is the one printed on the notice, typed, never computed.
      *
      * @optional Backwards compatibility - existing documents may not have this field.
      * New cases always initialize with empty array [].
@@ -511,6 +514,7 @@ export default defineSchema({
         responseDueDate: v.string(), // USER EDITABLE
         responseSubmittedDate: v.optional(v.string()),
         createdAt: v.number(),
+        form: v.optional(rfeFormValidator),
       })
     )),
 

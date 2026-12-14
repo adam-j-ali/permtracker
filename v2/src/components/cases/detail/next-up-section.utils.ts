@@ -77,6 +77,8 @@ export interface NextUpCaseData extends GreenCardFields {
     responseDueDate: string;
     responseSubmittedDate?: string;
     createdAt?: number;
+    // The I-140's or the I-485's (convex/lib/perm/rfeForms.ts); none is the I-140's
+    form?: "I-140" | "I-485";
   }> | null;
   // Professional occupation
   isProfessionalOccupation?: boolean;

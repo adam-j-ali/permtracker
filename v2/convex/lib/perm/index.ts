@@ -478,6 +478,8 @@ export * from './calculators/h1b';
 export * from './calculators/h2';
 export * from './workVisa';
 export * from './ac21';
+// The form a request for evidence is on: the I-140's, or the I-485's
+export * from './rfeForms';
 export {
   WORK_VISA_DEADLINE_TYPES,
   WORK_VISA_DEADLINE_LABELS,

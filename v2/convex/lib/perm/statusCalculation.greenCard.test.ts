@@ -153,3 +153,30 @@ describe("calculateAutoStatus past the I-140", () => {
     ).toEqual({ caseStatus: "closed", progressStatus: "approved" });
   });
 });
+
+describe("calculateAutoStatus: an open request for evidence sits on its own form's step", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const filedI485 = { ...approvedI140, i485FilingDate: "2025-01-02" };
+  const onI485 = [{ form: "I-485", receivedDate: "2025-06-01" }];
+  const answering = { caseStatus: "i485", progressStatus: "rfi_rfe" };
+
+  it("puts an open I-485 request at the I-485, answering it, on every road that files one", () => {
+    expect(calculateAutoStatus({ ...filedI485, rfeEntries: onI485 })).toEqual(answering);
+    // A self-petition, a family case whose I-130 is still pending (filed together), and an asylee's adjustment.
+    expect(calculateAutoStatus({ ebCategory: "EB-1A", i140FilingDate: "2024-06-01", i485FilingDate: "2024-06-01", rfeEntries: onI485 })).toEqual(answering);
+    expect(calculateAutoStatus({ caseBasis: "family", familyCategory: "IR", i130FilingDate: "2024-03-01", i485FilingDate: "2024-03-01", rfeEntries: onI485 })).toEqual(answering);
+    expect(calculateAutoStatus({ caseBasis: "asylum", i589FilingDate: "2022-01-10", i485FilingDate: "2025-01-02", rfeEntries: onI485 })).toEqual(answering);
+  });
+
+  it("keeps a request naming no form at the I-140, and goes back to the I-485's own stage once the I-485's is answered", () => {
+    expect(calculateAutoStatus({ ...filedI485, rfeEntries: [{ receivedDate: "2025-06-01" }] })).toEqual({ caseStatus: "i140", progressStatus: "rfi_rfe" });
+    expect(calculateAutoStatus({ ...filedI485, rfeEntries: [{ ...onI485[0]!, responseSubmittedDate: "2025-07-01" }] })).toEqual({ caseStatus: "i485", progressStatus: "filed" });
+  });
+});

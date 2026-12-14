@@ -354,4 +354,66 @@ describe('RFE Validator', () => {
       expect(result.warnings[0].ruleId).toBe('V-RFE-04');
     });
   });
+
+  describe('V-RFE-01 by the form the request is on', () => {
+    it("judges an I-485 request against the I-485's filing day, never the I-140's", () => {
+      // The I-140 was filed after the I-485 (filed together, the I-140's receipt later): only the I-485's day counts.
+      const result = validateRFE({
+        form: 'I-485',
+        i140_filing_date: '2026-06-01',
+        i485_filing_date: '2026-03-01',
+        rfe_received_date: '2026-05-01',
+        rfe_due_date: '2026-07-26',
+        rfe_submitted_date: null,
+      });
+      expect(result.errors).toEqual([]);
+    });
+
+    it('refuses an I-485 request that came on or before the I-485 was filed, naming the I-485', () => {
+      for (const received of ['2026-02-01', '2026-03-01']) {
+        const result = validateRFE({
+          form: 'I-485',
+          i140_filing_date: null,
+          i485_filing_date: '2026-03-01',
+          rfe_received_date: received,
+          rfe_due_date: '2026-07-26',
+          rfe_submitted_date: null,
+        });
+        expect(result.errors.map((e) => [e.ruleId, e.field, e.message])).toEqual([
+          ['V-RFE-01', 'i485_rfe_received_date', 'RFE received date must be after I-485 filing date'],
+        ]);
+      }
+    });
+
+    it("names an I-485 request's own fields in every rule, so its errors never land on the I-140's entry", () => {
+      const result = validateRFE({
+        form: 'I-485',
+        i140_filing_date: null,
+        i485_filing_date: null,
+        rfe_received_date: '2026-05-01',
+        rfe_due_date: '2026-04-01',
+        rfe_submitted_date: '2026-04-15',
+      });
+      expect(result.errors.map((e) => [e.ruleId, e.field])).toEqual([
+        ['V-RFE-02', 'i485_rfe_due_date'],
+        ['V-RFE-03', 'i485_rfe_submitted_date'],
+      ]);
+    });
+
+    it("judges a request naming no form, or the I-140, against the I-140's filing day as before", () => {
+      for (const form of [undefined, null, 'I-140'] as const) {
+        const result = validateRFE({
+          form,
+          i140_filing_date: '2026-03-20',
+          i485_filing_date: '2026-01-01',
+          rfe_received_date: '2026-03-01',
+          rfe_due_date: null,
+          rfe_submitted_date: null,
+        });
+        expect(result.errors.map((e) => [e.ruleId, e.field, e.message])).toEqual([
+          ['V-RFE-01', 'rfe_received_date', 'RFE received date must be after I-140 filing date'],
+        ]);
+      }
+    });
+  });
 });

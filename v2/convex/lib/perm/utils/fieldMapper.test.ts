@@ -61,4 +61,33 @@ describe('mapToValidatorFormat', () => {
     expect(result.rfi_received_date).toBeNull();
     expect(result.rfe_due_date).toBeNull();
   });
+
+  describe('requests for evidence, each to its own form', () => {
+    const entry = (receivedDate: string, extra: Record<string, unknown> = {}) => ({
+      id: receivedDate,
+      receivedDate,
+      responseDueDate: '2026-12-01',
+      createdAt: 1,
+      ...extra,
+    });
+
+    it("keeps the I-140's single active entry in rfe_* and gives the I-485's its own i485_rfe_*", () => {
+      const result = mapToValidatorFormat({
+        i485FilingDate: '2026-03-01',
+        rfeEntries: [
+          entry('2026-09-01', { form: 'I-485' }),
+          entry('2026-08-01'),
+          entry('2026-10-01', { form: 'I-140', responseSubmittedDate: '2026-10-20' }),
+        ],
+      });
+      expect([result.rfe_received_date, result.rfe_submitted_date]).toEqual(['2026-08-01', null]);
+      expect([result.i485_rfe_received_date, result.i485_rfe_due_date, result.i485_rfe_submitted_date]).toEqual(['2026-09-01', '2026-12-01', null]);
+    });
+
+    it('reads no I-485 request when every entry is the I-140s', () => {
+      const result = mapToValidatorFormat({ rfeEntries: [entry('2026-08-01')] });
+      expect(result.rfe_received_date).toBe('2026-08-01');
+      expect(result.i485_rfe_received_date).toBeNull();
+    });
+  });
 });

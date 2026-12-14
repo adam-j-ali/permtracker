@@ -61,4 +61,19 @@ describe("RFI and RFE answers on the day they arrived, or late", () => {
       authT.mutation(api.cases.update, { id, rfeEntries: [{ ...RFE, responseSubmittedDate: "2026-04-20" }] }),
     ).rejects.toThrow(/on or after received date/);
   });
+
+  it("judges an RFE on the I-485 against the I-485's filing, keeps its form, and puts the case at the I-485", async () => {
+    const t = createTestContext();
+    const authT = await createAuthenticatedContext(t, "I-485 Person");
+    const id = await certifiedCase(authT);
+    await authT.mutation(api.cases.update, { id, i140ApprovalDate: "2026-04-20", greenCardPath: "adjustment", i485FilingDate: "2026-06-01" });
+    const onI485 = { ...RFE, form: "I-485" as const };
+    // May 1 is after the I-140's filing but before the I-485's.
+    await expect(authT.mutation(api.cases.update, { id, rfeEntries: [onI485] })).rejects.toThrow(/after I-485 filing date/);
+    await authT.mutation(api.cases.update, { id, rfeEntries: [{ ...onI485, receivedDate: "2026-07-01", responseDueDate: "2026-09-25" }] });
+    await finishScheduledFunctions(t);
+    const saved = await t.run((ctx) => ctx.db.get(id));
+    expect(saved?.rfeEntries?.[0]?.form).toBe("I-485");
+    expect([saved?.caseStatus, saved?.progressStatus]).toEqual(["i485", "rfi_rfe"]);
+  });
 });

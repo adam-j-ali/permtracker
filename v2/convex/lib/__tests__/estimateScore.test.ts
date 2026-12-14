@@ -26,6 +26,12 @@ describe("scoreEstimate", () => {
     expect(scoreEstimate(shown, { i485ApprovalDate: "2027-04-01", rfeEntries: earlier })).toMatchObject({ exception: false });
   });
 
+  it("counts an RFE that names its form only against that form's step", () => {
+    const onI140 = [{ form: "I-140", receivedDate: "2027-01-05" }];
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2027-04-01", rfeEntries: onI140 })).toMatchObject({ exception: false });
+    expect(scoreEstimate(shown, { i485ApprovalDate: "2027-04-01", rfeEntries: [{ ...onI140[0], form: "I-485" }] })).toMatchObject({ exception: true });
+  });
+
   it("treats a PERM audit or an RFI as an exception", () => {
     const perm = { step: "perm", from: "2027-01-01", to: "2027-02-01", week: "2026-12-14" };
     expect(scoreEstimate(perm, { eta9089CertificationDate: "2027-06-01", liveStatus: "Audit" })).toMatchObject({ exception: true });

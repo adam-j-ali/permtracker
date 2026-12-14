@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateCase, type ValidationCaseData } from './validateCase';
 import type { ValidationResult } from '../types';
+import { mapToValidatorFormat } from '../utils/fieldMapper';
 
 describe('validateCase - Master Validator', () => {
   it('should return valid result when all dates are null', () => {
@@ -303,5 +304,27 @@ describe('validateCase - Master Validator', () => {
     expect(result.valid).toBe(true);
     expect(result.errors).toHaveLength(0);
     // Might have some warnings (e.g., expiration dates)
+  });
+});
+
+describe("validateCase: each request for evidence judged against its own form's filing", () => {
+  const rfe = (receivedDate: string, form?: 'I-485') => ({ id: receivedDate, receivedDate, responseDueDate: '2026-12-01', createdAt: 1, ...(form ? { form } : {}) });
+  const rfeErrors = (r: ValidationResult) => r.errors.filter((e) => e.ruleId.startsWith('V-RFE')).map((e) => [e.ruleId, e.field]);
+
+  it("refuses an I-485 request from before the I-485's filing, beside a sound I-140 one, on a PERM case and a self-petition", () => {
+    for (const ebCategory of ['EB-2', 'EB-1A'] as const) {
+      const c = mapToValidatorFormat({
+        ebCategory,
+        i140FilingDate: '2026-01-10',
+        i485FilingDate: '2026-06-01',
+        rfeEntries: [rfe('2026-03-01'), rfe('2026-05-01', 'I-485')],
+      });
+      expect(rfeErrors(validateCase(c))).toEqual([['V-RFE-01', 'i485_rfe_received_date']]);
+    }
+  });
+
+  it("takes an I-485 request after the I-485's filing even when the I-140 was filed after it", () => {
+    const c = mapToValidatorFormat({ i140FilingDate: '2026-09-01', i485FilingDate: '2026-03-01', rfeEntries: [rfe('2026-05-01', 'I-485')] });
+    expect(rfeErrors(validateCase(c))).toEqual([]);
   });
 });

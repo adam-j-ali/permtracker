@@ -21,6 +21,7 @@
 
 import type { Id } from "@convex/_generated/dataModel";
 import type { CaseBasis, EbCategory, FamilyCategory, GreenCardPath } from "@convex/lib/perm/greenCard";
+import type { RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { captureError } from "@/lib/sentry";
 
 // ============================================================================
@@ -67,6 +68,8 @@ export interface ExportedRfiRfeEntry {
   responseDueDate: string;
   responseSubmittedDate?: string;
   createdAt: number;
+  /** An RFE's form, the I-140's or the I-485's (convex/lib/perm/rfeForms.ts); none is the I-140's. */
+  form?: RfeEntryForm;
 }
 
 /**
@@ -340,6 +343,7 @@ export interface FullCaseData {
     responseDueDate: string;
     responseSubmittedDate?: string;
     createdAt: number;
+    form?: RfeEntryForm;
   }>;
   i140FilingDate?: string;
   i140ReceiptDate?: string;

@@ -184,10 +184,15 @@ export interface CaseData {
   rfi_due_date: string | null;
   rfi_submitted_date: string | null;
 
-  // RFE dates (single active)
+  // RFE dates (single active): the I-140's request, an entry naming no form or the I-140 (rfeForms.ts)
   rfe_received_date: string | null;
   rfe_due_date: string | null;
   rfe_submitted_date: string | null;
+
+  // The I-485's active request for evidence, judged against the I-485's filing; optional so older builders compile
+  i485_rfe_received_date?: string | null;
+  i485_rfe_due_date?: string | null;
+  i485_rfe_submitted_date?: string | null;
 
   // The basis and a family case's I-130 (greenCard.ts); optional so older builders keep compiling. A case with no
   // basis is employment-based.

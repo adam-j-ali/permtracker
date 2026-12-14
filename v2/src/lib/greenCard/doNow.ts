@@ -7,7 +7,7 @@
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
  */
-import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline } from "@convex/lib/perm";
+import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, rfeFormOf } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
@@ -17,7 +17,9 @@ export interface DoNow {
   href: string;
 }
 
-type Entry = { responseDueDate?: string | null; responseSubmittedDate?: string | null };
+// An RFE names its form (rfeForms.ts): the line names the I-485 for one on it; the petition's stays plain, its form being
+// the I-140, an I-360 or an I-526 (petitionFormOf).
+type Entry = { form?: string | null; responseDueDate?: string | null; responseSubmittedDate?: string | null };
 
 /** The parts of the person's own case the action reads. */
 export interface DoNowCase {
@@ -51,14 +53,14 @@ function inDays(due: string, today: string): string {
 /** Every deadline still ahead on the road (today included), soonest first. */
 export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDeadline[] {
   const deadlines: RoadDeadline[] = [];
-  const open = (entries: readonly Entry[] | null | undefined, what: string) => {
+  const open = (entries: readonly Entry[] | null | undefined, what: (e: Entry) => string) => {
     for (const e of entries ?? []) {
       const due = iso(e.responseDueDate);
-      if (due && !e.responseSubmittedDate && due >= today) deadlines.push({ due, what });
+      if (due && !e.responseSubmittedDate && due >= today) deadlines.push({ due, what: what(e) });
     }
   };
-  open(c.rfiEntries, "Answer DOL's request for information");
-  open(c.rfeEntries, "Answer USCIS's request for evidence");
+  open(c.rfiEntries, () => "Answer DOL's request for information");
+  open(c.rfeEntries, (e) => (rfeFormOf(e) === "I-485" ? "Answer USCIS's request for evidence on your I-485" : "Answer USCIS's request for evidence"));
   const certified = iso(c.eta9089CertificationDate);
   if (certified && !iso(c.i140FilingDate)) {
     const due = calculateI140FilingDeadline(certified);

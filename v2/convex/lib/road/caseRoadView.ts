@@ -8,6 +8,7 @@
 import { caseRoadShown, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import type { CaseStatus } from "../perm/statusTypes";
+import { namedRfeForm } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
@@ -172,10 +173,13 @@ function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
   return true;
 }
 
-type Entry = { receivedDate?: string; responseSubmittedDate?: string };
+type Entry = { form?: string; receivedDate?: string; responseSubmittedDate?: string };
 const entries = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]) : []);
 
-/** DOL's RFIs on PERM, and USCIS's RFEs on the USCIS step each falls in by its date. */
+/**
+ * DOL's RFIs on PERM, and USCIS's RFEs on the step of the form each names (rfeForms.ts); one naming none sits on the
+ * USCIS step it falls in by its date.
+ */
 function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: string }[] {
   const out: { label: string; date: string }[] = [];
   const push = (e: Entry, word: string) => {
@@ -186,7 +190,8 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
   if (id === "i140" || id === "i130" || id === "i485") {
     const i485 = dateOf(c, "i485FilingDate");
     for (const e of entries(c.rfeEntries)) {
-      const onI485 = !!i485 && !!e.receivedDate && e.receivedDate >= i485;
+      const named = namedRfeForm(e);
+      const onI485 = named ? named === "I-485" : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
       if ((id === "i485") === onI485) push(e, "RFE");
     }
   }

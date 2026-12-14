@@ -10,6 +10,7 @@ import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { sentenceStart, SOMEONE } from "./reminderRecipients";
 import { MS_PER_DAY } from "./time";
+import { namedRfeForm, type RfeEntryForm } from "./perm/rfeForms";
 
 /**
  * On while the Privacy Policy's section 2 describes a case a law firm shares with you (since Dec 7 2026).
@@ -247,13 +248,17 @@ export const CLIENT_CASE_FIELDS = [
 
 export type ClientCaseField = (typeof CLIENT_CASE_FIELDS)[number];
 
-/** A request DOL or USCIS sent, as the client reads it: its dates, never the firm's title, description or notes. */
+/**
+ * A request DOL or USCIS sent, as the client reads it: its dates and, for an RFE, the form it's on, never the firm's
+ * title, description or notes.
+ */
 export interface ClientRequestEntry {
   id: string;
   receivedDate: string;
   responseDueDate: string;
   responseSubmittedDate?: string;
   createdAt: number;
+  form?: RfeEntryForm;
 }
 
 /** A recruitment step's dates, as the client reads them: never the firm's description of it. */
@@ -272,14 +277,18 @@ export type ClientCaseView = Partial<Pick<Doc<"cases">, ClientCaseField>> &
     additionalRecruitmentMethods: ClientRecruitmentMethod[];
   };
 
-function requestEntries(entries: Doc<"cases">["rfiEntries"]): ClientRequestEntry[] {
-  return (entries ?? []).map((e) => ({
-    id: e.id,
-    receivedDate: e.receivedDate,
-    responseDueDate: e.responseDueDate,
-    ...(e.responseSubmittedDate !== undefined ? { responseSubmittedDate: e.responseSubmittedDate } : {}),
-    createdAt: e.createdAt,
-  }));
+function requestEntries(entries: Doc<"cases">["rfiEntries"] | Doc<"cases">["rfeEntries"]): ClientRequestEntry[] {
+  return (entries ?? []).map((e) => {
+    const form = namedRfeForm(e as { form?: string });
+    return {
+      id: e.id,
+      receivedDate: e.receivedDate,
+      responseDueDate: e.responseDueDate,
+      ...(e.responseSubmittedDate !== undefined ? { responseSubmittedDate: e.responseSubmittedDate } : {}),
+      createdAt: e.createdAt,
+      ...(form ? { form } : {}),
+    };
+  });
 }
 
 function recruitmentMethods(methods: Doc<"cases">["additionalRecruitmentMethods"]): ClientRecruitmentMethod[] {

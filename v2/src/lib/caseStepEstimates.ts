@@ -14,7 +14,7 @@
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
-import { addBusinessDays, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from "@convex/lib/perm";
+import { addBusinessDays, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, rfeFormOf, type RfeEntryForm } from "@convex/lib/perm";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -441,9 +441,9 @@ function blendSpan(narrow: ReportedStep | null | undefined, wide: ReportedStep |
 }
 
 /** The step's form's newest request for evidence received on or after the filing: its answer's day, if answered. */
-function rfeSince(c: EstimateCaseDates, form: "I-140" | "I-485", filed: string, today: string): { answered: string | null } | null {
+function rfeSince(c: EstimateCaseDates, form: RfeEntryForm, filed: string, today: string): { answered: string | null } | null {
   const after = (c.rfeEntries ?? []).filter((e) => {
-    if ((e?.form || "I-140") !== form) return false;
+    if (rfeFormOf(e) !== form) return false;
     const got = day(e?.receivedDate);
     return got !== null && got >= filed && got <= today;
   });

@@ -88,6 +88,8 @@ function convertToCaseFormData(caseData: NextUpCaseData): CaseFormData {
         responseDueDate: e.responseDueDate as ISODateString,
         responseSubmittedDate: e.responseSubmittedDate as ISODateString | undefined,
         createdAt: Date.now(),
+        // Its form, so the stage worked out here puts an I-485 request on the I-485 (rfeForms.ts)
+        form: e.form,
       }))
     : [];
   const additionalMethods = caseData.additionalRecruitmentMethods

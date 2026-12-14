@@ -2436,6 +2436,8 @@ const importedRequestEntry = v.object({
   responseSubmittedDate: v.optional(v.string()),
   createdAt: v.optional(v.number()),
 });
+/** An RFE entry as an import file carries it: an RFI's fields and the form the request is on (the table's own). */
+const importedRfeEntry = importedRequestEntry.extend({ form: caseTable.fields.rfeEntries.element.fields.form });
 
 /**
  * Import multiple cases at once
@@ -2577,7 +2579,7 @@ export const importCases = mutation({
           )
         ),
         rfiEntries: v.optional(v.array(importedRequestEntry)),
-        rfeEntries: v.optional(v.array(importedRequestEntry)),
+        rfeEntries: v.optional(v.array(importedRfeEntry)),
         // Notes array
         notes: v.optional(
           v.array(
@@ -2851,6 +2853,8 @@ export const importCases = mutation({
           responseDueDate: e.responseDueDate,
           responseSubmittedDate: e.responseSubmittedDate,
           createdAt: e.createdAt ?? now,
+          // The form the request is on; an entry naming none is the I-140's (lib/perm/rfeForms.ts)
+          ...(e.form ? { form: e.form } : {}),
         })),
         calendarSyncEnabled: caseData.calendarSyncEnabled ?? true,
         showOnTimeline: timelineSwitchForNewCase(caseData.showOnTimeline),

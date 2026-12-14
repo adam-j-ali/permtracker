@@ -29,6 +29,7 @@ import {
   type WorkVisaNumberField,
 } from '@convex/lib/perm/workVisa';
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
+import { RFE_ENTRY_FORMS, rfeEntriesOn } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -175,6 +176,8 @@ const rfeEntrySchema = z.object({
   responseDueDate: isoDateSchema, // USER EDITABLE
   responseSubmittedDate: optionalIsoDateSchema,
   createdAt: z.number(),
+  // The form the request is on (rfeForms.ts); an entry naming none, as the I-140 section adds, is the I-140's
+  form: z.enum(RFE_ENTRY_FORMS).optional(),
 });
 
 /**
@@ -899,7 +902,9 @@ function getActiveEntry<T extends { responseSubmittedDate?: string }>(entries: T
  */
 function formDataToValidationData(data: CaseFormData) {
   const activeRfi = getActiveEntry(data.rfiEntries);
-  const activeRfe = getActiveEntry(data.rfeEntries);
+  // The I-140 section's one active request, and the I-485's, each judged against its own form's filing (rfeForms.ts)
+  const activeRfe = getActiveEntry(rfeEntriesOn(data.rfeEntries, 'I-140'));
+  const activeI485Rfe = getActiveEntry(rfeEntriesOn(data.rfeEntries, 'I-485'));
 
   return {
     // An H-1B or H-2 case's dates, checked by the form's own field names (validators/workVisa.ts).
@@ -928,6 +933,9 @@ function formDataToValidationData(data: CaseFormData) {
     rfe_received_date: activeRfe?.receivedDate || null,
     rfe_due_date: activeRfe?.responseDueDate || null,
     rfe_submitted_date: activeRfe?.responseSubmittedDate || null,
+    i485_rfe_received_date: activeI485Rfe?.receivedDate || null,
+    i485_rfe_due_date: activeI485Rfe?.responseDueDate || null,
+    i485_rfe_submitted_date: activeI485Rfe?.responseSubmittedDate || null,
     is_professional_occupation: data.isProfessionalOccupation,
     // The basis and a family case's I-130
     case_basis: data.caseBasis || null,
