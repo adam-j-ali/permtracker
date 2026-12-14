@@ -150,7 +150,7 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],
   [/^\/uscis-processing-times\/i-824$/, "consular"],
-  // TPS and DACA sit in the Other visas menu group, which reads as DOL's filings; their form pages, as the I-140's.
+  // TPS and DACA's form pages are USCIS processing-time pages, read as the protection stage like the pages themselves.
   [/^\/(tps|daca|uscis-processing-times\/i-821d?)$/, "protected"],
   [/^\/uscis-processing-times\/(i-360|i-526)$/, "i140"],
   [/^\/uscis-processing-times(\/i-290b)?$/, "uscis"],
@@ -176,6 +176,8 @@ const BY_GROUP: Record<DataGroup | "Calculators", Stage> = {
   Breakdowns: "employers",
   Wages: "wages",
   "Other visas": "dol",
+  // The courts, asylum, TPS and DACA: the protection roads' own stage.
+  "Asylum, TPS and DACA": "protected",
   "Students and OPT": "students",
   Calculators: "road",
 };

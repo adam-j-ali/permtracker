@@ -38,6 +38,7 @@ describe("the road", () => {
       "Breakdowns",
       "Wages",
       "Other visas",
+      "Asylum, TPS and DACA",
       "Students and OPT",
     ]);
   });

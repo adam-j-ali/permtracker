@@ -97,10 +97,16 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
     caption: "Captured October 31, 2026. Sample dates: OPT ending June 10, 2026, an H-1B start of October 1, filed April 1.",
   },
   "Other visas": {
-    lead: "A green card case runs alongside the H-1B clock. These count its six years, and an asylum applicant's days to a work permit.",
+    lead: "A green card case runs alongside the H-1B clock. This counts its six years and the days a pending case adds.",
     picture: CALCULATOR_SHOTS.h1b,
     url: "permtracker.app/tools/h1b-six-year-limit",
     caption: "Captured October 21, 2026. Sample dates: status from October 1, 2021, and a PERM filed March 2, 2026.",
+  },
+  "Asylum, TPS and DACA": {
+    lead: "An asylum applicant's days to a work permit: the day the I-765 can go in and the day USCIS can issue the card.",
+    picture: CALCULATOR_SHOTS.asylum,
+    url: "permtracker.app/tools/asylum-clock",
+    caption: "Captured December 14, 2026. Sample date: an asylum application filed September 15, 2026.",
   },
 };
 

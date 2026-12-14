@@ -7,6 +7,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import {
   AirplaneTiltIcon,
+  GavelIcon,
   GlobeHemisphereWestIcon,
   StampIcon,
   GraduationCapIcon,
@@ -123,6 +124,7 @@ export const GROUP_ICONS: Record<DataGroup, Icon> = {
   Breakdowns: ChartPieSliceIcon,
   Wages: CurrencyDollarIcon,
   "Other visas": AirplaneTiltIcon,
+  "Asylum, TPS and DACA": GavelIcon,
   "Students and OPT": GraduationCapIcon,
 };
 

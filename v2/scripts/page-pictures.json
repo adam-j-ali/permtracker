@@ -97,6 +97,21 @@
     },
     "alt": "The H-1B six-year limit for status that began October 1, 2021: six years end September 30, 2027, 344 days left, and a PERM filed March 2, 2026 meets the 365-day rule."
   },
+  "calculators/asylum": {
+    "capture": {
+      "url": "/tools/asylum-clock",
+      "clip": "fromm:Asylum work permit clock",
+      "maxHeight": 1150,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2026-09-15"
+        }
+      ]
+    },
+    "alt": "The asylum work permit clock: an asylum application's filing day in, the day its 150-day clock lets the person apply for a work permit out, with the days the clock has run.",
+    "captured": "2026-12-14"
+  },
   "calculators/capgap": {
     "capture": {
       "url": "/tools/cap-gap-calculator",
@@ -133,6 +148,10 @@
       ]
     },
     "alt": "The N-400 early filing calculator for a green card holder resident since March 15, 2022: five years complete on March 15, 2027, so the first day to apply for citizenship is Tuesday, December 15, 2026, 20 days away.",
+    "captured": "2026-11-25"
+  },
+  "calculators/i485": {
+    "alt": "The I-485s pending ahead of an India EB-2 priority date of January 2013, as the place-in-line page showed them: at least 418 and at most 877 employment-based adjustment applications pending ahead of it, from USCIS's inventory of October 5, 2026.",
     "captured": "2026-11-25"
   },
   "data/cases": {
@@ -259,6 +278,16 @@
     },
     "alt": "The H-1B LCA page: a search by employer or case number, and the figures for where DOL stands, what it decided today, what's waiting and how long it takes.",
     "captured": "2026-12-02"
+  },
+  "data/protection": {
+    "capture": {
+      "url": "/immigration-courts",
+      "clip": "fromm:Immigration court backlog",
+      "maxHeight": 1150,
+      "wait": 4000
+    },
+    "alt": "The immigration court backlog page: the cases waiting at each court, how many each court decided, and asylum in the courts, from the court system's own case data.",
+    "captured": "2026-12-14"
   },
   "employers/email": {
     "alt": "An example of the email, for a sample company, Halcyon Robotics. DOL certified 2 of its cases, each listed by its case number with its job title and filing month. DOL sent a request for information on 1 of its cases. Its 14 pending cases today: 2 at RFI or other review, 12 waiting for an analyst.",

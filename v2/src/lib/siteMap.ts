@@ -33,6 +33,7 @@ export type DataGroup =
   | "Breakdowns"
   | "Wages"
   | "Other visas"
+  | "Asylum, TPS and DACA"
   | "Students and OPT";
 
 /** The keys the data pages are known by (entity pages name their index by one). */
@@ -300,12 +301,13 @@ export const SECTIONS: DataNavSection[] = [
   // Addressed as visa classes are on this site (h1b-employers, h1b-lottery-odds): the class without its hyphen.
   s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
-  s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
-  s("immigration-judges", "Other visas", "Immigration judges", "/immigration-judges"),
-  // Temporary Protected Status and DACA (Dec 14 2026), beside the asylum pages until they have a group of their own.
-  s("tps", "Other visas", "TPS countries and dates", "/tps"),
-  s("daca", "Other visas", "DACA renewal", "/daca"),
-  t("asylum-clock", "Other visas", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
+  // Protection and the courts in a group of their own (Dec 14 2026): immigration court, asylum, Temporary Protected
+  // Status and DACA, the roads that don't start with an employer or a relative.
+  s("immigration-courts", "Asylum, TPS and DACA", "Immigration court backlog", "/immigration-courts"),
+  s("immigration-judges", "Asylum, TPS and DACA", "Immigration judges", "/immigration-judges"),
+  t("asylum-clock", "Asylum, TPS and DACA", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
+  s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),
+  s("daca", "Asylum, TPS and DACA", "DACA renewal", "/daca"),
 
   s("opt-employers", "Students and OPT", "OPT and CPT employers", "/opt-employers"),
   t("cap-gap", "Students and OPT", "Cap-gap and OPT days", "/tools/cap-gap-calculator", "How far a pending H-1B carries status and OPT."),
@@ -323,6 +325,7 @@ export const GROUPS: DataGroup[] = [
   "Breakdowns",
   "Wages",
   "Other visas",
+  "Asylum, TPS and DACA",
   "Students and OPT",
 ];
 

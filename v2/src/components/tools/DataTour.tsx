@@ -78,9 +78,14 @@ const BANDS: Record<DataGroup, { lead: string; shot: DataShot; url: string }> = 
     url: "permtracker.app/perm-wages",
   },
   "Other visas": {
-    lead: "H-1B LCAs and the lottery, the seasonal H-2A, H-2B and CW-1 programs, the O-1, the immigration courts, TPS and DACA.",
+    lead: "H-1B LCAs and the lottery, the six-year limit, the seasonal H-2A, H-2B and CW-1 programs, and the O-1.",
     shot: "visas",
     url: "permtracker.app/lca-cases",
+  },
+  "Asylum, TPS and DACA": {
+    lead: "Every immigration court's backlog and its judges, the asylum work permit clock, TPS countries and their dates, and DACA renewals.",
+    shot: "protection",
+    url: "permtracker.app/immigration-courts",
   },
   "Students and OPT": {
     lead: "The employers that hired F-1 students on OPT, from ICE's own lists, and how far a pending H-1B carries a student's OPT.",
