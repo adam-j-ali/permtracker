@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { EmptyState } from "@/components/data/EmptyState";
 import { plainText } from "@/components/data/MoreText";
+import { formatShareOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -97,7 +98,8 @@ export function BarRows({
     <ChartTips label={label} className={className}>
     <ol id={id} className="space-y-3">
       {rows.map((r) => {
-        const width = r.value === null || top <= 0 ? 0 : Math.max(1, (r.value / top) * 100);
+        // A zero draws no bar: the 1% floor is for a small count that would vanish, and on a zero it read as one.
+        const width = r.value === null || r.value <= 0 || top <= 0 ? 0 : Math.max(1, (r.value / top) * 100);
         return (
           <Fragment key={r.key}>{" "}
           {inline ? (
@@ -189,7 +191,7 @@ export function StackedBar({
         {segments.map((s, i) => (
           <div
             key={s.key}
-            data-tip={`${s.label}\n${s.value.toLocaleString("en-US")}${sum > 0 ? `\n${Math.round((s.value / sum) * 100)}% of ${sum.toLocaleString("en-US")} in all` : ""}`}
+            data-tip={`${s.label}\n${s.value.toLocaleString("en-US")}${sum > 0 ? `\n${formatShareOf(s.value, sum)} of ${sum.toLocaleString("en-US")} in all` : ""}`}
             className={cn("h-full", tones[i % tones.length])}
             style={{ width: sum > 0 ? `${(s.value / sum) * 100}%` : "0%" }}
           />
@@ -203,8 +205,9 @@ export function StackedBar({
             <span className={cn("inline-block h-3 w-3 shrink-0", tones[i % tones.length])} aria-hidden="true" />{" "}
             <span className="text-soft">{keepWhole(s.label)}</span>{" "}
             <span className="font-mono font-bold tabular-nums">{s.value.toLocaleString("en-US")}</span>{" "}
-            {sum > 0 ? (
-              <span className="text-muted-foreground">({Math.round((s.value / sum) * 100)}%)</span>
+            {/* The site's one share rule: 25 of 6,087 is "0.4%", never a "0%" the count doesn't have. A zero's count says it. */}
+            {sum > 0 && s.value > 0 ? (
+              <span className="text-muted-foreground">({formatShareOf(s.value, sum)})</span>
             ) : null}
           </li>
           </Fragment>

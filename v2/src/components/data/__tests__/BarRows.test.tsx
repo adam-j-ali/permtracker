@@ -76,6 +76,24 @@ describe("StackedBar tooltips", () => {
     const tips = [...container.querySelectorAll("[data-tip]")].map((el) => el.getAttribute("data-tip"));
     expect(tips).toEqual(["India\n150\n75% of 200 in all", "China\n50\n25% of 200 in all"]);
   });
+
+  it("prints a small share as it is, never a 0% its count doesn't have, and draws a zero as no bar", () => {
+    // Arrange: a judge's FY2026 outcomes, 25 relief grants of 6,087 decisions
+    const segments = [
+      { key: "removed", label: "Ordered removed", value: 6062 },
+      { key: "relief", label: "Relief granted", value: 25 },
+      { key: "protection", label: "Protection granted", value: 0 },
+    ];
+    // Act
+    const { container } = render(<StackedBar label="Outcomes" segments={segments} />);
+    const bars = render(<BarRows rows={[{ key: "a", label: "FY2018", value: 0, text: "0" }, { key: "b", label: "FY2026", value: 6087, text: "6,087" }]} />);
+    // Assert
+    const legend = container.querySelector("ul")?.textContent ?? "";
+    expect(legend).toContain("Relief granted 25 (0.4%)");
+    expect(legend).not.toMatch(/\(0%\)/);
+    const widths = [...bars.container.querySelectorAll("li [style]")].map((el) => (el as HTMLElement).style.width);
+    expect(widths).toEqual(["0%", "100%"]);
+  });
 });
 
 describe("QuarterlyEmpty", () => {

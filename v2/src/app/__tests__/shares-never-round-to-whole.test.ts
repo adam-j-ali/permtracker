@@ -21,6 +21,8 @@ const CONVERTED = [
   "src/components/entities/UnpublishedEmployer.tsx",
   "src/components/entities/CapExemptNote.tsx",
   "src/components/h1b/H1bEmployerRanks.tsx",
+  // The stacked bar's legend printed a judge's 25 relief grants of 6,087 as "(0%)" (Dec 14 2026).
+  "src/components/data/BarRows.tsx",
 ];
 
 const BY_HAND = /toFixed\(0\)\}?\)?%|Math\.round\([^;{}]*?\*\s*100\)\}?%|formatShare\(\s*[\w.]+\s*\/\s*[\w.]+\s*\)/g;

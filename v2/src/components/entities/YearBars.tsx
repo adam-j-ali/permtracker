@@ -98,7 +98,9 @@ export function YearBars({
                     {`${formatInt(t)} `}
                   </span>
                 ) : null}
-                <span className="flex w-full flex-col-reverse" style={{ height: `calc(${(t / max) * 100}% - ${labelled ? "1.75rem" : "0px"})` }}>
+                {/* A share of the room left under the figures, so bars keep their proportions: taking the room off each
+                    bar instead drew 360 beside 1,733 a ninth as tall, not a fifth, and anything under a sixth as nothing. */}
+                <span className="flex w-full flex-col-reverse" style={{ height: `calc((100% - ${labelled ? "1.75rem" : "0px"}) * ${t / max})` }}>
                   {(["certified", "denied", "withdrawn"] as const).map((k) =>
                     y[k] > 0 ? (
                       <span

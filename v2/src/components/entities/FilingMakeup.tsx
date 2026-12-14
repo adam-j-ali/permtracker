@@ -650,7 +650,7 @@ function LeadColumns({ byBand, recorded }: { byBand: Map<string | null, number>;
               </span>{" "}
               <span
                 className={cn("block w-full", n > 0 ? "bg-primary" : "")}
-                style={{ height: `calc(${(n / top) * 100}% - 1.75rem)`, minHeight: n > 0 ? "2px" : 0 }}
+                style={{ height: `calc((100% - 1.75rem) * ${n / top})`, minHeight: n > 0 ? "2px" : 0 }}
               />
             </span>
           );
