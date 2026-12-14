@@ -17,6 +17,13 @@ db.exec(`
   CREATE TABLE perm_live_recent (employer_slug TEXT);
   CREATE TABLE employer_other_index (slug TEXT PRIMARY KEY, name TEXT);
 `);
+// A made-up employer withheld at its owner's request (never a real name), with a row in two lists. The settings are
+// read when the privacy module loads, so they're set before the route is imported.
+db.exec(`
+  INSERT INTO perm_entities VALUES ('employer', 'jane-q-example', 'Jane Q Example', NULL, 9, 3, 3, 0, 300, 70000, NULL, NULL, 1);
+  INSERT INTO uscis_h1b_employers VALUES (2026, 'JANE Q EXAMPLE', 'jane-q-example', '81', 'DOVER', 'DE', '19901', '0000', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+`);
+process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||";
 const missing = { current: false };
 
 vi.mock("@/lib/db/client", () => {
@@ -31,7 +38,10 @@ const { GET } = await import("../route");
 const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
 const { resetRecordCachesForTests } = await import("@/lib/db/records");
 
-afterAll(() => db.close());
+afterAll(() => {
+  db.close();
+  delete process.env.WITHHELD_EMPLOYERS;
+});
 
 const get = (qs: string) => new Request(`https://permtracker.app/api/search?${qs}`, { headers: { "x-real-ip": "203.0.113.9" } });
 type Body = { rows: { values: Record<string, unknown>; href?: string }[]; groups: number; refused: string[]; query: string };
@@ -85,6 +95,28 @@ describe("GET /api/search, a list of records", () => {
     expect([body.rows, body.total]).toEqual([[], 0]);
     expect(body.refused.some((s) => s.includes("view=records"))).toBe(true);
     expect((await GET(get("view=records&programs=perm"))).status).toBe(400);
+  });
+
+  it("finds nothing by a withheld employer's name, in the box, a name field or as a page, and reads nothing for it", async () => {
+    const asks = [
+      "view=records&programs=perm-employers&perm-employers.name=Jane Q Example",
+      "view=records&programs=perm-employers&q=jane q example",
+      "view=records&programs=h1b-approvals&q=JANE Q EXAMPLE",
+      "view=records&programs=h1b-approvals&h1b-approvals.page=jane-q-example",
+      "view=records&format=csv&programs=perm-employers&perm-employers.name=jane q example",
+    ];
+    const { rows } = await import("@/lib/db/client");
+    for (const qs of asks) {
+      vi.mocked(rows).mockClear();
+      const r = await GET(get(qs));
+      expect(r.status, qs).toBe(200);
+      if (qs.includes("format=csv")) expect((await r.text()).trim().split("\n"), qs).toHaveLength(1);
+      else expect(((await r.json()) as Body).groups, qs).toBe(0);
+      // Answered before any read: the database never sees the name.
+      expect(vi.mocked(rows), qs).not.toHaveBeenCalled();
+    }
+    // Words that aren't the name still read: the read layer drops the row (client.ts, withheld: "drop").
+    expect(((await (await GET(get("view=records&programs=perm-employers&q=acme"))).json()) as Body).groups).toBe(2);
   });
 
   it("says in words, never as nothing, when a list's table isn't built yet", async () => {

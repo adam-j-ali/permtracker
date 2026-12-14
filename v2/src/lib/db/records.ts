@@ -1,7 +1,8 @@
 import "server-only";
 
 import { entityHref } from "@/lib/entityPayload";
-import { fieldOf, readRecordPage, recordSet, RECORD_SET_KEYS, type RecordAnswer, type RecordAsk, type RecordSet } from "@/lib/search/records";
+import { isWithheldQuery } from "@/lib/privacy/withheld";
+import { fieldOf, readRecordPage, recordSet, RECORD_SET_KEYS, sortOf, type RecordAnswer, type RecordAsk, type RecordSet } from "@/lib/search/records";
 
 import { heldReader } from "./heldRows";
 import { linkTargets } from "./entityLinks";
@@ -22,7 +23,22 @@ const ANSWERS_HELD = 300;
 /** A read the page can't live without, but a slow one mustn't hold a read slot for the full 20 s. */
 const READ_DEADLINE_MS = 12_000;
 
-const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS });
+// A list of employers or law firms is a list of entities: a withheld one's row is left out, never shown masked
+// (as the A to Z pages and the name suggestions do). Totals and counts by group carry no name and stay whole.
+const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS, withheld: "drop" });
+
+/**
+ * The search asks by a withheld entity's real name or slug: the box's words, a name field's letters, or a page. It
+ * then answers "no match", never the next-closest rows, as the name suggestions and the case search do.
+ */
+export function withheldAsked(set: RecordSet, ask: RecordAsk, text: string | null): boolean {
+  const kind = set.family === "firm" ? "attorney" : "employer";
+  const asked = [
+    text,
+    ...set.fields.filter((f) => (f.kind === "text" && f.words) || f.kind === "page").flatMap((f) => ask.filters[f.key] ?? []),
+  ];
+  return asked.some((v) => !!v && isWithheldQuery(kind, v));
+}
 
 /** The bound field's newest value (a set read a few years at a time opens on its newest), or null. */
 async function newestOf(set: RecordSet): Promise<number | null> {
@@ -61,10 +77,16 @@ async function linked(set: RecordSet, answer: RecordAnswer): Promise<RecordAnswe
   };
 }
 
+/** An answer with nothing in it, read from nothing. */
+function noMatch(set: RecordSet, ask: RecordAsk, page: number, per: number): RecordAnswer {
+  return { set: set.key, group: [...ask.group], sort: sortOf(set, ask), page, per, refused: [], rows: [], groups: 0, total: { n: 0, sums: {} } };
+}
+
 /** One page of a search's set, with its count, totals and each row's page. */
 export async function readRecords(ask: RecordAsk, text: string | null, page: number, per: number): Promise<RecordAnswer> {
   const set = recordSet(ask.set);
   if (!set) throw new Error(`No set is called "${ask.set}"`);
+  if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
   const newest = await newestOf(set);
   return linked(set, await readRecordPage(ask, text, page, per, answers.read, newest));
 }

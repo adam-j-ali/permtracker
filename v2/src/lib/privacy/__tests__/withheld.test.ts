@@ -86,6 +86,13 @@ describe("the wiring", () => {
     expect(read("src/lib/db/nameSuggest.ts").match(/if \(isWithheldQuery\(kind, q\)\) return \[\];/g)?.length).toBe(2);
     expect(read("src/lib/caseSearchRequest.ts")).toMatch(/if \(firmText && !firm\) return \{ kind: "noMatch"/);
     expect(read("src/app/api/decided-cases/route.ts")).toMatch(/isWithheldQuery\("attorney", narrow\.attorney\)/);
+    // The master search's lists of employers and law firms: a withheld name asked answers nothing, and a withheld
+    // entity's row is never listed (the read drops it).
+    const records = read("src/lib/db/records.ts");
+    expect(records).toMatch(/if \(withheldAsked\(set, ask, text\)\) return noMatch\(set, ask, page, per\);/);
+    expect(records).toMatch(/return asked\.some\(\(v\) => !!v && isWithheldQuery\(kind, v\)\);/);
+    expect(records).toMatch(/heldReader\(\{[^}]*withheld: "drop" \}\)/);
+    expect(read("src/lib/db/heldRows.ts")).toMatch(/rows\(sql, args, withheld \? \{ deadlineMs, withheld \} : \{ deadlineMs \}\)/);
     const claims = read("convex/firmClaims.ts");
     expect(claims.match(/maskerForEnv\(process\.env\)\.withheldBySlug\("firm", (args\.)?slug\)/g)?.length).toBe(2);
   });
