@@ -564,6 +564,37 @@ DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decide
              "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
              "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
 CONSULAR_STEPS = ("nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
+# The steps read since Dec 14 2026: they never vote on whether a post is written date first.
+NEW_STEP_FIELDS = frozenset({"i130_receipt", "i130_decided", "h1b_filed", "h1b_decided", "h1b_rfe_issued",
+                             "h1b_rfe_answered", *CONSULAR_STEPS})
+NEW_DECISIONS = frozenset({"i130_decision", "h1b_decision", "consular_outcome", "h1b_premium"})
+# An I-130 and an I-485 named together on one line, other forms of the package between them ("I-485 and I-130 filed
+# concurrently", "130 & 485 submitted", "i765, i485, i130 submitted"): the line's date is both forms' step.
+_PACKAGE = r"(?:[\s,&/+]+(?:and\s+)?(?:i[- ]?)?(?:131|765|864|693)\b)*[\s,&/+]+(?:and\s+)?(?:i[- ]?)?"
+BOTH_PETITIONS = re.compile(rf"\b(?:i[- ]?)?(?:130{_PACKAGE}485|485{_PACKAGE}130)\b", re.I)
+TWINS = {"i130_receipt": ("i485_receipt", None, None), "i485_receipt": ("i130_receipt", None, None),
+         "i130_decided": ("i485_decided", "i485_decision", "approved"),
+         "i485_decided": ("i130_decided", "i130_decision", "approved")}
+
+
+def _with_twins(targets: list, t: str, m: re.Match, pd_label: bool, prev_end: int = 0, next_start: int | None = None) -> list:
+    """A date's steps with the other petition's same step when its own stretch of the line (from the date before it to
+    the date after it) names the I-130 and the I-485 together, and, for a family petition's receipt under a PD label,
+    the priority date it is."""
+    start = max(t.rfind("\n", 0, m.start()) + 1, prev_end)
+    end = t.find("\n", m.end())
+    end = len(t) if end == -1 else end
+    if next_start is not None:
+        end = min(end, next_start)
+    out = list(targets)
+    if BOTH_PETITIONS.search(t[start:end]):
+        for field, _d, decision in targets:
+            twin = TWINS.get(field)
+            if twin and decision in (None, "approved") and all(f != twin[0] for f, _x, _y in out):
+                out.append(twin)
+    if pd_label and any(f == "i130_receipt" for f, _x, _y in targets) and all(f != "priority_date" for f, _x, _y in out):
+        out.append(("priority_date", None, None))
+    return out
 ADJUSTMENT_ONLY = ("i485_receipt", "biometrics", "ead", "ap", "transfer", "i485_decided", "card")
 # A decision that isn't a "<form>_decision": the consulate's own words (lib_reported_cases.CONSULAR_OUTCOMES).
 OUTCOME_FIELDS = ("consular_outcome",)
@@ -696,8 +727,11 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
 
     before = [_label_before(t, matches, i, kind) for i in range(len(matches))]
     after = [_label_after(t, matches, i, kind) for i in range(len(matches))]
-    date_first = sum(a is not None for a in after) >= 2 and sum(a is not None for a in after) > sum(
-        b is not None for b in before)
+    # Whether the post is written date first is voted by the steps read before Dec 14 2026 only, so naming an I-130,
+    # an H-1B or the consulate never changes how the rest of a post is read (a vote they swung put an interview day on
+    # biometrics and took a completed biometrics away).
+    voted = lambda ts: ts is not None and not all(f in NEW_STEP_FIELDS for f, _d, _v in ts)  # noqa: E731
+    date_first = sum(voted(a) for a in after) >= 2 and sum(voted(a) for a in after) > sum(voted(b) for b in before)
     for i, m in enumerate(matches):
         if date_first:
             targets = after[i]
@@ -709,6 +743,8 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
             targets = after[i] if after[i] and _starts_line(t, m) else before[i]
         if not targets:
             continue
+        targets = _with_twins(targets, t, m, _is_pd_label(t, matches, i), matches[i - 1].end() if i else 0,
+                              matches[i + 1].start() if i + 1 < len(matches) else None)
         read = _from_match(m, post_order)
         if read is None:
             continue
@@ -773,6 +809,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     if not sound(out, posted, own):
         out = _year_slip(out, at, posted)
         if out is None or not sound(out, posted, own):
+            return None
+    # The steps read before Dec 14 2026 count only when they hold up on their own, as they had to then: a post read only
+    # thanks to an I-130's, an H-1B's or the consulate's dates keeps just those (a free-form post's half-read I-485
+    # steps would otherwise stand in for the model's whole reading).
+    old_part = {k: v for k, v in out.items() if k not in NEW_STEP_FIELDS and k not in NEW_DECISIONS}
+    if old_part and len(old_part) < len(out) and not sound(old_part, posted, own):
+        out = {k: v for k, v in out.items() if k not in old_part}
+        if not sound(out, posted, own):
             return None
     category = _category(t)
     if category:

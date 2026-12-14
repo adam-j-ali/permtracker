@@ -323,8 +323,11 @@ def main() -> int:
                   "Interview scheduled 10/29/2026\nInterviewed 12/08/2025 at Providence FO\n"
                   "I-130 and I-485 approved 12/09/2025")
     r = read(providence, "mixed", dec10)
-    check(r == {"i485_receipt": "2026-09-11", "biometrics": "2026-10-08", "ead": "2026-10-09", "interview": "2026-12-08",
-                "i485_decided": "2026-12-09", "i485_decision": "approved"}, f"the Providence timeline, its year slip: {r}")
+    # The I-130 filed and approved with the I-485 ("I-130/I-485/I-765 filed", "I-130 and I-485 approved"): its own
+    # dates since Dec 14 2026.
+    check(r == {"i485_receipt": "2026-09-11", "i130_receipt": "2026-09-11", "biometrics": "2026-10-08", "ead": "2026-10-09",
+                "interview": "2026-12-08", "i485_decided": "2026-12-09", "i485_decision": "approved",
+                "i130_decided": "2026-12-09", "i130_decision": "approved"}, f"the Providence timeline, its year slip: {r}")
     check(read("I-485 filed 09/11/2026, I-485 approved 12/09/2025", "mixed", dec10) is None,
           "one date against one: which is the slip can't be told")
     check(read(providence, "mixed", dt.date(2026, 12, 7)) is None, "a slip put right can't land after the post")
@@ -396,6 +399,18 @@ def main() -> int:
     check(r is not None and r.get("h1b_premium") == "none", f"an H-1B said to be regular: {r}")
     r = read("H1B transfer filed 04/01/2026, approved within 15 business days: H1B approved 04/16/2026", "mixed", apr20)
     check(r is not None and r.get("h1b_premium") == "yes", f"premium's 15-business-day clock named: {r}")
+    sep1 = dt.date(2026, 9, 1)
+    r = read("02/13/2026: I-485 and I-130 filed concurrently\n03/07/2026: biometrics\n08/04/2026: Interview at the FO",
+             "mixed", sep1)
+    check(r is not None and r.get("i485_receipt") == r.get("i130_receipt") == "2026-02-13",
+          f"a package filed together: both forms' receipt: {r}")
+    r = read("Concurrent I-130, I-131, I-485 - Oct 25th, 2024 Interview after bio - Feb 11th 2026 I-130 Approved - "
+             "Feb 12th 2026", "mixed", dt.date(2026, 5, 12))
+    check(r is None or ("i485_decided" not in r and "biometrics" not in r),
+          f"an I-130's approval never makes a half-read post a parser record, nor the I-485's approval: {r}")
+    r = read("I-130 filed: March 21, 2026 I-485/765 filed concurrently: April 23, 2026 Biometrics scheduled: May 16, "
+             "completed June 03, 2026 Seattle FO", "mixed", dt.date(2026, 8, 1))
+    check(r is None, f"so the model reads it whole, as before: {r}")
     r = read("I-140 filed 02/01/2026 with premium, I-140 approved 02/20/2026. H1B extension filed 01/05/2026, "
              "H1B approved 04/10/2026", "mixed", apr20)
     check(r is not None and r.get("premium") == "yes" and "h1b_premium" not in r,
