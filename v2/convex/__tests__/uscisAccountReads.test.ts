@@ -267,3 +267,38 @@ describe("a case's notices and the office holding it", () => {
     expect(await as(off.t, off.a).query(api.uscisAccountReads.noticesMine, {})).toEqual([]);
   });
 });
+
+describe("turning reading off and deleting what it saved", () => {
+  it("revokes the active yes however many times reading was turned on and off before", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const hash = await signIn(t, a);
+    // 60 earlier yeses, each already turned off, then today's yes: the newest is the one that counts.
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 60; i++) {
+        await ctx.db.insert("uscisReadingConsents", { userId: a, version: USCIS_READING_CONSENT_VERSION, consentedAt: i, offAt: i + 1 });
+      }
+    });
+    expect((await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION })).ok).toBe(true);
+    expect((await t.mutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash: hash, deleteSaved: false })).ok).toBe(true);
+    // Off means off: a save from the same browser is refused.
+    expect((await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [read(R1, "Case Was Received")] })).ok).toBe(false);
+    const open = await t.run((ctx) => ctx.db.query("uscisReadingConsents").collect());
+    expect(open.filter((c) => c.offAt === undefined)).toEqual([]);
+  });
+
+  it("deletes every row it saved, not only the first page", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 130; i++) {
+        await ctx.db.insert("uscisAccountReads", { userId: a, receipt: `IOE${String(i).padStart(10, "0")}`, updates: [], firstReadAt: i, readAt: i });
+      }
+    });
+    const r = await as(t, a).mutation(api.uscisAccountReads.turnOffMine, { deleteSaved: true });
+    expect(r.message).toContain("130 receipts");
+    expect(await t.run((ctx) => ctx.db.query("uscisAccountReads").collect())).toEqual([]);
+  });
+});

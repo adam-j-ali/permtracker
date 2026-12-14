@@ -212,7 +212,9 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
 
 /** Take back what reading saved: its rows, and each saved-case field it filled that still holds what it put there. */
 async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<number> {
-  const rows = await readsOf(ctx, userId);
+  // Every row, never a page of them: a delete that stops at a cap leaves saved receipts behind while saying it's done.
+  const rows: Doc<"uscisAccountReads">[] = [];
+  for await (const r of ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId))) rows.push(r);
   for (const r of rows) {
     if (r.caseId && r.filled && r.filled.length > 0) {
       const c = await ctx.db.get(r.caseId);
@@ -234,12 +236,12 @@ async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<numbe
 }
 
 async function turnOff(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
-  const rows = await ctx.db
-    .query("uscisReadingConsents")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .take(50);
+  // Every yes still on, however long the history: the newest is the one that counts (activeConsent), and a page read
+  // from the oldest end never reached it after enough turns on and off.
   const now = Date.now();
-  for (const r of rows) if (r.offAt === undefined) await ctx.db.patch(r._id, { offAt: now });
+  for await (const r of ctx.db.query("uscisReadingConsents").withIndex("by_user", (q) => q.eq("userId", userId)).order("desc")) {
+    if (r.offAt === undefined) await ctx.db.patch(r._id, { offAt: now });
+  }
 }
 
 // ============================================================================
