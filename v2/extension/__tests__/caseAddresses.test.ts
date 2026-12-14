@@ -57,8 +57,25 @@ function world(state: Partial<ReadingState>, uscis: (path: string) => Response =
     deps,
     asked: () => calls("https://my.uscis.gov").map((c) => String(c[0]).slice("https://my.uscis.gov".length)),
     inits: () => calls("https://my.uscis.gov").map((c) => c[1]),
-    posts: () => calls("https://permtracker.app").map((c) => JSON.parse(String(c[1]?.body)) as { do: string; items: { url: string; body: unknown }[] }),
+    posts: () => calls("https://permtracker.app").map((c) => JSON.parse(String(c[1]?.body)) as { do: string; items: { body: unknown }[] }),
+    /** Which address each answer sent came from, told by its body alone: no address leaves the browser. */
+    sent: () =>
+      calls("https://permtracker.app").flatMap((c) =>
+        (JSON.parse(String(c[1]?.body)) as { items: Record<string, unknown>[] }).items.map((i) => {
+          expect(Object.keys(i)).toEqual(["body"]);
+          return addressOf(i.body);
+        }),
+      ),
   };
+}
+
+/** The address an answer came from, read from what it holds: a case, a case's documents, or its receipt details. */
+function addressOf(body: unknown): string {
+  const b = body as { receiptNumber?: string; documents?: unknown; data?: { receiptNumber?: string; receipt_details?: { receipt_number?: string } } };
+  if (b.documents && b.receiptNumber) return DOCS(b.receiptNumber);
+  if (b.data?.receipt_details?.receipt_number) return INFO(b.data.receipt_details.receipt_number);
+  if (b.data?.receiptNumber === R1) return ONE;
+  return "unknown";
 }
 
 function answer(path: string): Response {
@@ -109,8 +126,8 @@ describe("reading them with the page's own refresh", () => {
     expect(w.asked()).toEqual([ONE, DOCS(R1), INFO(R1), DOCS(R2), INFO(R2)]);
     for (const init of w.inits()) expect(init).toMatchObject({ method: "GET", credentials: "include", redirect: "manual", cache: "no-store" });
     const items = w.posts().flatMap((p) => p.items);
-    expect(items.map((i) => i.url)).toEqual([ONE, DOCS(R1), INFO(R1), DOCS(R2), INFO(R2)]);
-    expect(JSON.stringify(items)).not.toMatch(/JANE|EXAMPLE|\.pdf/);
+    expect(w.sent()).toEqual([ONE, DOCS(R1), INFO(R1), DOCS(R2), INFO(R2)]);
+    expect(JSON.stringify(items)).not.toMatch(/JANE|EXAMPLE|\.pdf|case-service|secure-messaging/);
     expect(w.asked().some((p) => p.includes("IOE0000000099"))).toBe(false);
     expect(w.store.state()).toMatchObject({ lastReadAt: T0, urls: [ONE] });
   });
@@ -127,14 +144,14 @@ describe("reading them with the page's own refresh", () => {
       await refresh(w.deps, "visit", true);
       expect(w.asked()).toEqual([ONE, DOCS(R1)]);
       expect(w.store.state()).toMatchObject({ lastReadAt: T0, backoff: 0, nextTryAt: null });
-      expect(w.posts().flatMap((p) => p.items).map((i) => i.url)).toEqual([ONE]);
+      expect(w.sent()).toEqual([ONE]);
     }
   });
 
   it("skips an address with nothing for that case and reads the rest", async () => {
     const w = world(ready, (p) => (p === DOCS(R1) ? new Response(null, { status: 204 }) : answer(p)));
     await refresh(w.deps, "visit", true);
-    expect(w.posts().flatMap((p) => p.items).map((i) => i.url)).toEqual([ONE, INFO(R1), DOCS(R2), INFO(R2)]);
+    expect(w.sent()).toEqual([ONE, INFO(R1), DOCS(R2), INFO(R2)]);
   });
 });
 

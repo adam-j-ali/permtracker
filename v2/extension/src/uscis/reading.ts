@@ -144,6 +144,15 @@ export async function saveState(store: Store, s: ReadingState): Promise<void> {
   await store.set({ [STATE_KEY]: s });
 }
 
+/**
+ * Signing out of PERM Tracker in this browser: everything reading kept here goes (the addresses it read, what it last
+ * sent, its consent for reading with the tab closed, even the nudge's setting), so the next account to sign in starts
+ * from nothing. The Chrome side is undone with it (control.ts `forgetOnSignOut`).
+ */
+export async function forgetReading(store: Store): Promise<void> {
+  await saveState(store, { ...OFF });
+}
+
 export interface Deps {
   store: Store;
   fetch: Fetch;
@@ -161,13 +170,17 @@ export function rememberUrl(urls: readonly string[], url: string): string[] {
  * Hand what the page received to the person's PERM Tracker account, through the one save path: the site reads it
  * (which case, which update, a timestamp that moved with no new update) and answers with its timing. The site takes
  * MAX_ITEMS answers a save, so more go in turns; the first refusal stops the rest and is the answer.
+ *
+ * Each answer goes as its scrubbed body alone (capture.ts). The address it came from, and that address's query, stay
+ * here: the refresh needs them, the site doesn't.
  */
 export async function save(deps: Deps, items: readonly CaptureItem[]): Promise<{ ok: boolean; message: string; status: number; policy: Policy | null }> {
   const token = await deps.token();
   if (!token) return { ok: false, message: "Sign in to PERM Tracker in the extension to save what it reads.", status: 401, policy: null };
   let last: { ok: boolean; message: string; status: number; policy: Policy | null } = { ok: true, message: "", status: 200, policy: null };
   for (let i = 0; i === 0 || i < items.length; i += MAX_ITEMS) {
-    const r = await sendJsonData(deps.fetch, "/api/extension/uscis", "POST", { do: "capture", items: items.slice(i, i + MAX_ITEMS) }, { version: deps.version, token });
+    const bodies = items.slice(i, i + MAX_ITEMS).map((item) => ({ body: item.body }));
+    const r = await sendJsonData(deps.fetch, "/api/extension/uscis", "POST", { do: "capture", items: bodies }, { version: deps.version, token });
     last = { ok: r.ok, message: r.message, status: r.status, policy: r.data && "policy" in r.data ? policyFrom(r.data.policy) : last.policy };
     if (!r.ok) break;
   }

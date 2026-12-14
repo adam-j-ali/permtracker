@@ -23,7 +23,7 @@ import {
   needsSignIn,
   type KeepOps,
 } from "./keepReading";
-import { OFF, loadState, nudgeDue, saveState, type ReadingState, type Store } from "./reading";
+import { OFF, forgetReading, loadState, nudgeDue, saveState, type ReadingState, type Store } from "./reading";
 
 export const SCRIPT_IDS = ["pt-uscis-main", "pt-uscis-relay"];
 export const ALARM = "pt-uscis";
@@ -68,6 +68,16 @@ export async function turnOff(deps: ControlDeps, token: string | null, deleteSav
   await saveState(deps.store, { ...OFF, nudgeOn: s.nudgeOn });
   await clearBadge();
   return r ?? { ok: true, message: "Turned off in this browser." };
+}
+
+/**
+ * Signed out of PERM Tracker in this browser (the popup's Sign out, or the site saying this browser's sign-in is gone):
+ * reading stops here as Turn off stops it, nothing sent, and forgets everything it kept, so another account signing in
+ * on this browser never receives what this one's USCIS account showed.
+ */
+export async function forgetOnSignOut(deps: ControlDeps): Promise<void> {
+  await turnOff(deps, null, false);
+  await forgetReading(deps.store);
 }
 
 /** The alarm, the notification and the badge for reading while the tab is closed. */

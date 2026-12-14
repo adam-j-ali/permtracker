@@ -33,7 +33,7 @@ describe("what may leave the browser", () => {
       updatedAt: "2026-12-08T15:12:00.000Z",
       updatedAtTimestamp: 1796742720000,
       submissionDate: "2026-03-01",
-      events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z", eventDescription: "Case received" }],
+      events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" }],
     });
   });
 
@@ -122,6 +122,30 @@ describe("what the review asked for", () => {
       statusTitle: "Case Was Approved",
     });
     expect(scrubAccount({ status: "EXAMPLE, JANE" })).toBeUndefined();
+  });
+
+  it("keeps a status only in USCIS's own words, so a name inside a sentence never leaves the browser", () => {
+    expect(
+      scrubAccount({
+        receiptNumber: "IOE0000000000",
+        status: "Card Was Mailed To Jane Example",
+        currentStatus: "Case Was Received For Jane Example",
+        statusTitle: "Case Was Approved",
+      }),
+    ).toEqual({ receiptNumber: "IOE0000000000", statusTitle: "Case Was Approved" });
+    expect(scrubAccount({ status: "CASE_RECEIVED" })).toEqual({ status: "CASE_RECEIVED" });
+  });
+
+  it("keeps an office's name only when it's a USCIS office, and no other prose: an event's description, a type outside a notice", () => {
+    expect(
+      scrubAccount({
+        receiptNumber: "IOE0000000000",
+        jurisdictionDescription: "JANE EXAMPLE",
+        eventDescription: "Case received from Jane Example",
+        actionType: "Appointment Scheduled For Jane Example",
+      }),
+    ).toEqual({ receiptNumber: "IOE0000000000" });
+    expect(scrubAccount({ jurisdictionDescription: "NATIONAL BENEFITS CENTER", actionType: "FTA0" })).toEqual({ jurisdictionDescription: "NATIONAL BENEFITS CENTER", actionType: "FTA0" });
   });
 
   it("drops a label that's really a value, so the layout log can't print one", () => {

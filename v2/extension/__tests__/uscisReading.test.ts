@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { scrubAccount } from "../../src/lib/uscis/scrub";
 import { capturable, caseBody, cleanItems } from "../src/uscis/capture";
 import {
   BACKOFF_MAX,
@@ -13,6 +14,7 @@ import {
   STALE_AFTER,
   STATE_KEY,
   answerKind,
+  forgetReading,
   markVisit,
   mayRefresh,
   nextBackoff,
@@ -143,8 +145,22 @@ describe("saving what the person's page received", () => {
     const [url, init] = d.fetch.mock.calls[0]!;
     expect(url).toBe("https://permtracker.app/api/extension/uscis");
     expect(String(init?.body)).not.toMatch(/Jane|A123456789|1990-01-01/);
-    expect(JSON.parse(String(init?.body))).toEqual({ do: "capture", items: [{ url: "/account/api/cases", body: caseBody(ACCOUNT) }] });
+    expect(JSON.parse(String(init?.body))).toEqual({ do: "capture", items: [{ body: caseBody(ACCOUNT) }] });
+    // The address it read, kept here for the next refresh, never leaves the browser.
     expect(store.state()).toMatchObject({ urls: ["/account/api/cases"], lastReadAt: T0, lastVisitAt: T0 });
+  });
+
+  it("hands on only the allowlist's keys and values: each answer's body, already scrubbed, and no address or query", async () => {
+    const store = memory({ on: true });
+    const d = deps(store, async () => saved());
+    await onCapture(d, "/account/case-service/api/cases?receipt=IOE0000000000&name=Jane", caseBody(ACCOUNT));
+    const sent = JSON.parse(String(d.fetch.mock.calls[0]![1]?.body)) as { do: string; items: Record<string, unknown>[] };
+    expect(Object.keys(sent).sort()).toEqual(["do", "items"]);
+    for (const item of sent.items) {
+      expect(Object.keys(item)).toEqual(["body"]);
+      expect(scrubAccount(item.body)).toEqual(item.body);
+    }
+    expect(JSON.stringify(sent)).not.toMatch(/case-service|name=|Jane/);
   });
 
   it("keeps the site's timing from its answer, held to the limits", async () => {
@@ -212,6 +228,25 @@ describe("the refresh", () => {
     const store = memory({ ...ready, backoff: BACKOFF_MAX, nextTryAt: T0 + BACKOFF_MAX });
     await markVisit(deps(store, async () => saved()));
     expect(store.state()).toMatchObject({ backoff: 0, nextTryAt: null, lastVisitAt: T0 });
+  });
+});
+
+describe("signing out of PERM Tracker in this browser", () => {
+  it("forgets everything reading kept here, so the next account to sign in starts from nothing", async () => {
+    const store = memory({
+      on: true,
+      urls: ["/account/api/cases"],
+      lastReadAt: T0,
+      lastMessage: "Saved 1 receipt to your account.",
+      background: true,
+      backgroundConsentAt: T0,
+      backgroundConsentVersion: "2026-11-29",
+      session: "signed-in",
+      sent: { "/account/api/cases": "abc" },
+      nudgeOn: false,
+    });
+    await forgetReading(store);
+    expect(store.state()).toEqual(OFF);
   });
 });
 

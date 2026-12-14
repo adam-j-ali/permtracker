@@ -37,6 +37,22 @@ export function officeHref(code: string): string | null {
   return o ? `/i485-by-field-office/${o.slug}` : null;
 }
 
+/** Each office by its name, for the names only one office carries ("Portland" is two). */
+const OFFICE_BY_NAME = new Map(
+  USCIS_OFFICES.filter((o, _, all) => all.filter((x) => x.name === o.name).length === 1).map((o) => [o.name.toUpperCase(), o.code]),
+);
+
+/**
+ * A USCIS office's code from a code or an office's exact name ("NEBRASKA SERVICE CENTER", "HARTFORD FIELD OFFICE");
+ * null for anything this list doesn't hold, such as the directorates USCIS also writes there ("FOD", "SCD").
+ */
+export function officeCode(raw: unknown): string | null {
+  const s = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  if (!s) return null;
+  if (officeByCode(s)) return s;
+  return OFFICE_BY_NAME.get(s) ?? OFFICE_BY_NAME.get(s.replace(/ FIELD OFFICE$/, "")) ?? null;
+}
+
 /** "Hartford, Connecticut" for a field office; the center's own name otherwise. */
 export const officePlace = (o: UscisOffice): string => (o.state ? `${o.name}, ${o.state}` : o.name);
 

@@ -5,7 +5,7 @@ import { api } from "@convex/_generated/api";
 import { apiError } from "@/lib/api/route";
 import { accountFor, extensionSession, sessionCors } from "@/lib/extension/server";
 import { READING_POLICY } from "@/lib/extension/readingPolicy";
-import { parseUscisRequest, readsFromCapture } from "@/lib/extension/uscisRequest";
+import { capReads, leftOverLine, parseUscisRequest, readsFromCapture } from "@/lib/extension/uscisRequest";
 import { caseBody, keyPaths } from "@/lib/uscis/scrub";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 /**
  * POST /api/extension/uscis: a signed-in browser's reading of the person's own USCIS account. The body is one of
  * `{ "do": "consent", version }`, `{ "do": "capture", items }` (what the person's own page received, scrubbed in their
- * browser), the older `{ "do": "save", reads }`, or `{ "do": "off", deleteSaved }` (src/lib/extension/uscisRequest.ts).
+ * browser, each answer's body alone: the address it came from stays there), the older `{ "do": "save", reads }`, or
+ * `{ "do": "off", deleteSaved }` (src/lib/extension/uscisRequest.ts).
  * A capture is scrubbed again and read here, so a change in USCIS's layout is fixed on the site with no new extension;
  * each request goes to its Convex function in convex/uscisAccountReads.ts, the one save path, which refuses everything
  * while Convex's USCIS_ACCOUNT_READING isn't "on" and checks every field once more. A save's answer carries the
@@ -47,7 +48,8 @@ export async function POST(request: Request): Promise<Response> {
     } else if (req.do === "off") {
       result = await fetchMutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash, deleteSaved: req.deleteSaved });
     } else {
-      const reads = req.do === "save" ? req.reads : readsFromCapture(req.items);
+      // More receipts than one save carries: the ones USCIS touched most recently go, and the answer says how many didn't.
+      const { reads, left } = req.do === "save" ? { reads: req.reads, left: 0 } : capReads(readsFromCapture(req.items));
       if (req.do === "capture") {
         // USCIS's layout, learned from labels alone: which fields an account's answers carry, never what they hold.
         const labels = new Set(req.items.flatMap((i) => keyPaths(caseBody(i.body))));
@@ -55,6 +57,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       // A page with no case on it is nothing to save, never a refusal: a refusal (422) turns reading off.
       result = reads.length === 0 ? { ok: true, message: "No cases on that page." } : await fetchMutation(api.uscisAccountReads.saveFromExtension, { tokenHash, reads });
+      if (result.ok && left > 0) result = { ...result, message: `${result.message}${leftOverLine(left)}` };
     }
     return NextResponse.json(
       { data: req.do === "consent" || req.do === "off" || req.do === "session" ? result : { ...result, policy: READING_POLICY } },

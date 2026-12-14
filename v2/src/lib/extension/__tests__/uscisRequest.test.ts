@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { USCIS_BODY_MAX, noticesIn, officeCode, parseUscisRequest, readsFromCapture } from "../uscisRequest";
+import { USCIS_BODY_MAX, capReads, leftOverLine, noticesIn, officeCode, parseUscisRequest, readsFromCapture } from "../uscisRequest";
 
 const read = { receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: "2026-03-01", updates: [{ on: "2026-03-04", code: "IAF" }] };
 
@@ -37,20 +37,50 @@ describe("a capture from the extension", () => {
     cases: [{ receiptNumber: "IOE0000000000", formType: "I-485", status: "Case Was Received", updatedAt: "2026-12-08T15:12:00.000Z", events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" }] }],
   };
 
-  it("reads up to eight answers, each with the address it came from", () => {
-    const parsed = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "/account/case-service/api/cases", body: page }] }));
-    expect(parsed).toMatchObject({ ok: true, value: { do: "capture", items: [{ url: "/account/case-service/api/cases" }] } });
-    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: Array.from({ length: 9 }, () => ({ url: "/a", body: page })) })).ok).toBe(false);
+  it("reads up to eight answers, each its body alone: the address it came from stays in the browser", () => {
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: page }] }))).toEqual({ ok: true, value: { do: "capture", items: [{ body: page }] } });
+    // An older extension still sends the address with its query: it's read past, never kept.
+    const older = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "/account/case-service/api/cases?receipt=IOE0000000000", body: page }] }));
+    expect(older).toEqual({ ok: true, value: { do: "capture", items: [{ body: page }] } });
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: Array.from({ length: 9 }, () => ({ body: page })) })).ok).toBe(false);
     expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "https://evil.example/", body: page }] })).ok).toBe(false);
     expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [] })).ok).toBe(false);
   });
 
   it("scrubs each answer again and reads its cases, with no identifier", () => {
-    const parsed = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "/a", body: page }] }));
+    const parsed = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: page }] }));
     if (!parsed.ok || parsed.value.do !== "capture") throw new Error("not a capture");
     const reads = readsFromCapture(parsed.value.items);
     expect(reads).toEqual([{ receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: null, updates: [{ on: "2026-03-04", code: "IAF" }], stamp: null }]);
     expect(JSON.stringify(reads)).not.toMatch(/Jane|A123456789/);
+  });
+
+  it("merges one receipt's answers by USCIS's timestamp: the newer status wins, and every update is kept", () => {
+    const R = "IOE0000000000";
+    const list = { data: [{ receiptNumber: R, formType: "I-485", status: "Case Was Received", updatedAtTimestamp: "2026-12-01T15:00:00.000Z", events: [{ eventCode: "IAF", eventDateTime: "2026-03-04" }] }] };
+    const detail = { data: { receiptNumber: R, formType: "I-485", status: "Interview Was Scheduled", updatedAtTimestamp: "2026-12-08T20:12:00.000Z", events: [{ eventCode: "FTA0", eventDateTime: "2026-12-08" }] } };
+    for (const order of [[list, detail], [detail, list]]) {
+      const reads = readsFromCapture(order.map((body) => ({ body })));
+      expect(reads).toHaveLength(1);
+      expect(reads[0]).toMatchObject({ status: "Interview Was Scheduled", stamp: "2026-12-08T20:12:00.000Z" });
+      expect(reads[0]!.updates.map((u) => u.code)).toEqual(["IAF", "FTA0"]);
+    }
+  });
+
+  it("says how many receipts one save couldn't carry, rather than dropping them unsaid, and keeps the newest", () => {
+    // Receipts from the IOE00000000xx family only.
+    const receipt = (i: number) => `IOE${String(i).padStart(10, "0")}`;
+    const many = {
+      data: Array.from({ length: 23 }, (_, i) => ({ receiptNumber: receipt(i), formType: "I-485", updatedAtTimestamp: `2026-12-${String(i + 1).padStart(2, "0")}T15:00:00.000Z` })),
+    };
+    const { reads, left } = capReads(readsFromCapture([{ body: many }]));
+    expect(reads).toHaveLength(20);
+    expect(left).toBe(3);
+    expect(reads.map((r) => r.receipt)).toContain(receipt(22));
+    expect(reads.map((r) => r.receipt)).not.toContain(receipt(0));
+    expect(leftOverLine(3)).toMatch(/3/);
+    expect(leftOverLine(0)).toBe("");
+    expect(capReads(readsFromCapture([{ body: page }])).left).toBe(0);
   });
 });
 
@@ -67,7 +97,7 @@ describe("USCIS's published layout, read on the site", () => {
         events: [{ receiptNumber: "IOE0000000000", eventCode: "FTA0", createdAt: "2026-11-17", eventDateTime: "2026-04-16", eventTimestamp: "2026-04-16T12:00:00.000Z", updatedAtTimestamp: "2026-12-09T01:00:00.000Z" }],
       },
     };
-    const reads = readsFromCapture([{ url: "/account/case-service/api/cases/IOE0000000000", body }]);
+    const reads = readsFromCapture([{ body }]);
     expect(reads).toHaveLength(1);
     expect(reads[0]).toMatchObject({ receipt: "IOE0000000000", form: "I-765", receivedOn: "2026-03-01" });
     expect(reads[0]!.updates.map((u) => u.code)).toContain("FTA0");

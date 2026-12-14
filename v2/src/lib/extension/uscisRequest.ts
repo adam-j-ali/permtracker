@@ -7,14 +7,15 @@
 import type { AccountNotice } from "@/lib/uscis/accountNotices";
 import { easternDay, readAccountValue } from "@/lib/uscis/accountReader";
 import { caseBody } from "@/lib/uscis/scrub";
-import { USCIS_OFFICES, officeByCode } from "@/lib/uscisOffices";
-import { isNoticeTitle } from "@convex/lib/uscisAccountReads";
+import { officeCode } from "@/lib/uscisOffices";
+import { MAX_READS, USCIS_FORM, isNoticeTitle } from "@convex/lib/uscisAccountReads";
+
+export { officeCode };
 
 /** A USCIS account's answers, scrubbed in the browser, run to tens of kilobytes; this is room and to spare. */
 export const USCIS_BODY_MAX = 400_000;
 /** The most answers one capture carries (the extension's MAX_ITEMS). */
 const MAX_ITEMS = 8;
-const MAX_READS = 20;
 const MAX_UPDATES = 400;
 /** The most notices one receipt carries in a save (Convex keeps its own, smaller, cap). */
 const MAX_NOTICES = 100;
@@ -33,9 +34,12 @@ export interface ReadBody {
   office?: string | null;
 }
 
-/** One answer the person's USCIS page received, as the extension handed it on (already scrubbed there). */
+/**
+ * One answer the person's USCIS page received, as the extension handed it on (already scrubbed there): its body alone.
+ * The address it came from, and that address's query, stay in the browser; one an older extension still sends is read
+ * past and never kept.
+ */
 export interface CaptureItem {
-  url: string;
   body: unknown;
 }
 
@@ -105,8 +109,9 @@ export function parseUscisRequest(text: string): Parsed {
     for (const x of b.items) {
       if (!x || typeof x !== "object" || Array.isArray(x)) return bad;
       const o = x as Record<string, unknown>;
-      if (typeof o.url !== "string" || o.url.length > 2_000 || !o.url.startsWith("/") || o.url.startsWith("//")) return bad;
-      items.push({ url: o.url, body: o.body });
+      // An older extension's address must still be one on the account's own site; it goes no further than this check.
+      if (o.url !== undefined && (typeof o.url !== "string" || o.url.length > 2_000 || !o.url.startsWith("/") || o.url.startsWith("//"))) return bad;
+      items.push({ body: o.body });
     }
     return { ok: true, value: { do: "capture", items } };
   }
@@ -136,8 +141,6 @@ export function caseStamp(body: unknown, receipt: string): string | null {
 }
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
-const FORM = /^I-\d{3}[A-Z]?$/;
-const FORM_AT_START = /^(I-\d{3}[A-Z]?)\b/;
 /** The lists a case's notices sit in (src/lib/uscis/scrub.ts keeps a notice's words only inside them). */
 const NOTICE_LISTS = new Set(["notices", "documents"]);
 
@@ -177,7 +180,9 @@ function noticeOf(o: Record<string, unknown>): AccountNotice | null {
   const on = raw ? easternDay(raw) : null;
   if (!title || !on || !isNoticeTitle(title)) return null;
   const own = (str(o.formType) ?? str(o.form))?.toUpperCase() ?? null;
-  const form = own && FORM.test(own) ? own : FORM_AT_START.exec(title)?.[1] ?? null;
+  // Its own form, else the form its title starts with ("I-765 C09 Standalone Approval").
+  const first = title.split(" ", 1)[0]!.toUpperCase();
+  const form = own && USCIS_FORM.test(own) ? own : USCIS_FORM.test(first) ? first : null;
   return { on, title, form };
 }
 
@@ -190,23 +195,6 @@ export function noticesIn(body: unknown): { receipt: string; notice: AccountNoti
     if (n) out.set(`${receipt}|${n.on}|${n.title}`, { receipt, notice: n });
   });
   return [...out.values()];
-}
-
-/** Each office by its name, for the names only one office carries ("Portland" is two). */
-const OFFICE_BY_NAME = new Map(
-  USCIS_OFFICES.filter((o, _, all) => all.filter((x) => x.name === o.name).length === 1).map((o) => [o.name.toUpperCase(), o.code]),
-);
-
-/**
- * A USCIS office's code from a code or an office's exact name ("NEBRASKA SERVICE CENTER", "HARTFORD FIELD OFFICE");
- * null for anything the office list (src/lib/uscisOffices.json) doesn't hold, such as the directorates USCIS also
- * writes there ("FOD", "SCD").
- */
-export function officeCode(raw: unknown): string | null {
-  const s = str(raw)?.toUpperCase();
-  if (!s) return null;
-  if (officeByCode(s)) return s;
-  return OFFICE_BY_NAME.get(s) ?? OFFICE_BY_NAME.get(s.replace(/ FIELD OFFICE$/, "")) ?? null;
 }
 
 /**
@@ -230,8 +218,9 @@ export function officesIn(body: unknown): { receipt: string; office: string; fro
  * slipped a detail past the browser still never reaches a save, then read with the paste reader's one parser. Reading
  * lives here, not in the extension, so a change in USCIS's layout is fixed on the site the same day.
  *
- * Then each case's notices and the office holding it (`noticesIn`, `officesIn`) join its receipt's read, whichever
- * answer carried them: the office a receipt detail names before the one a case status names.
+ * One receipt read in several answers (a list row and its detail) is one read, merged by USCIS's own timestamp
+ * (`mergeRead`). Then each case's notices and the office holding it (`noticesIn`, `officesIn`) join its receipt's
+ * read, whichever answer carried them: the office a receipt detail names before the one a case status names.
  */
 export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
   const byReceipt = new Map<string, ReadBody>();
@@ -239,15 +228,17 @@ export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
   for (const body of bodies) {
     if (body === null) continue;
     for (const c of readAccountValue(body, { fullReceipts: true }).cases) {
-      if (!c.receiptNumber || byReceipt.has(c.receiptNumber)) continue;
-      byReceipt.set(c.receiptNumber, {
+      if (!c.receiptNumber) continue;
+      const read: ReadBody = {
         receipt: c.receiptNumber,
         form: c.formLabel,
         status: c.status ?? null,
         receivedOn: c.receivedOn,
         updates: c.updates.slice(0, MAX_UPDATES).map((u) => ({ on: u.on, code: u.code })),
         stamp: caseStamp(body, c.receiptNumber),
-      });
+      };
+      const seen = byReceipt.get(c.receiptNumber);
+      byReceipt.set(c.receiptNumber, seen ? mergeRead(seen, read) : read);
     }
   }
   const officeFrom = new Map<string, "receipt" | "status">();
@@ -267,5 +258,44 @@ export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
       officeFrom.set(receipt, from);
     }
   }
-  return [...byReceipt.values()].slice(0, MAX_READS);
+  return [...byReceipt.values()];
+}
+
+/** A read's USCIS timestamp in ms; -1 when it has none, older than any real one. */
+const stampMs = (r: ReadBody): number => {
+  const t = r.stamp ? Date.parse(r.stamp) : Number.NaN;
+  return Number.isFinite(t) ? t : -1;
+};
+
+/**
+ * Two reads of one receipt as one. The answer USCIS stamped later says what the case is now (its form, status and
+ * received day, each where it says one; an answer with no timestamp counts as the older); every update either carries
+ * is kept, each day and code once, oldest first.
+ */
+export function mergeRead(a: ReadBody, b: ReadBody): ReadBody {
+  const [newer, older] = stampMs(b) > stampMs(a) ? [b, a] : [a, b];
+  const updates = new Map([...a.updates, ...b.updates].map((u) => [`${u.on}|${u.code ?? ""}`, u]));
+  return {
+    receipt: a.receipt,
+    form: newer.form ?? older.form,
+    status: newer.status ?? older.status,
+    receivedOn: newer.receivedOn ?? older.receivedOn,
+    updates: [...updates.values()].sort((x, y) => x.on.localeCompare(y.on) || (x.code ?? "").localeCompare(y.code ?? "")).slice(-MAX_UPDATES),
+    stamp: newer.stamp ?? older.stamp ?? null,
+  };
+}
+
+/**
+ * One save's reads (Convex takes MAX_READS at most), the cases USCIS touched most recently first, and how many were left
+ * out, so the answer can say so instead of dropping them unsaid.
+ */
+export function capReads(reads: readonly ReadBody[]): { reads: ReadBody[]; left: number } {
+  const newestFirst = [...reads].sort((x, y) => stampMs(y) - stampMs(x));
+  return { reads: newestFirst.slice(0, MAX_READS), left: Math.max(0, reads.length - MAX_READS) };
+}
+
+/** What a save adds when its capture held more receipts than one save carries; empty when it held none over. */
+export function leftOverLine(left: number): string {
+  if (left <= 0) return "";
+  return ` One save carries ${MAX_READS} receipts at most, so the ${MAX_READS} USCIS updated most recently were saved and ${left === 1 ? "1 more wasn't" : `${left} more weren't`}.`;
 }

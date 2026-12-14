@@ -181,7 +181,9 @@ describe("each check", () => {
 
   it("asks one address each time to keep the session, every address once an hour, and sends only what changed", async () => {
     let answer: unknown = ACCOUNT;
-    const w = world(READY, () => json(answer));
+    // Each address answers in its own wrapper, so what was sent says which address it came from: no address is sent.
+    const w = world(READY, (url) => json(url.endsWith(LIST) ? { list: answer } : { one: answer }));
+    const sentFrom = () => w.posts("capture").map((b: { items: { body: Record<string, unknown> }[] }) => b.items.map((i) => ("list" in i.body ? LIST : ONE)));
     await tick(w.deps, w.ops, true);
     expect(w.asked()).toEqual([LIST, ONE]);
     expect(w.posts("capture")).toHaveLength(1);
@@ -196,18 +198,18 @@ describe("each check", () => {
     answer = MOVED;
     w.at(T0 + 2 * KEEP_EVERY_MINUTES * MIN);
     await tick(w.deps, w.ops, true);
-    expect(w.posts("capture").map((b) => b.items.map((i: { url: string }) => i.url))).toEqual([[LIST]]);
+    expect(sentFrom()).toEqual([[LIST]]);
 
     w.reset();
     w.at(T0 + HOUR);
     await tick(w.deps, w.ops, true);
     expect(w.asked()).toEqual([LIST, ONE]);
-    expect(w.posts("capture").map((b) => b.items.map((i: { url: string }) => i.url))).toEqual([[ONE]]);
+    expect(sentFrom()).toEqual([[ONE]]);
 
     w.reset();
     w.at(T0 + HOUR + SEND_UNCHANGED_EVERY);
     await tick(w.deps, w.ops, true);
-    expect(w.posts("capture").map((b) => b.items.map((i: { url: string }) => i.url))).toEqual([[LIST, ONE]]);
+    expect(sentFrom()).toEqual([[LIST, ONE]]);
     expect(w.ops.notifySignedOut).not.toHaveBeenCalled();
   });
 

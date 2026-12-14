@@ -6,10 +6,12 @@
  * Kept:
  * - a receipt number (three letters and ten digits), a form number ("I-485"), a date or a timestamp;
  * - a short code ("IAF", "FTA0", "CASE_RECEIVED") under a label that names one (a code, a type, a status, an event);
- * - plain words only under USCIS's own status and office labels (`WORDS_LABELS`), with no "@", no comma (a name prints
- *   "LAST, FIRST") and no run of four or more digits; and, inside a case's list of notices or documents only, a
- *   notice's type in the same plain words when it names a kind of notice ("Appointment Scheduled") and a document's
- *   source as one of USCIS's two values ("USCIS Generated");
+ * - words only where they're one of USCIS's own enumerated values: under a status label, one of USCIS's case statuses
+ *   (src/lib/uscis/statusGroups.ts `uscisStatusTitle`), never a sentence that could carry a name; under an office's
+ *   description, an office the office list holds (src/lib/uscisOffices.ts `officeCode`); and, inside a case's list of
+ *   notices or documents only, a notice's type in plain words (no "@", no comma, no run of four digits) when it names a
+ *   kind of notice ("Appointment Scheduled"), and a document's source as one of USCIS's two values ("USCIS Generated").
+ *   No other prose passes, an event's description included;
  * - true and false; a number only under a label that names a time (an epoch timestamp), or when it's small (a count).
  * Never kept: anything under a label naming a person or their details (`isPersonKey`), whatever its value.
  *
@@ -17,7 +19,9 @@
  * again before reading what arrived (src/app/api/extension/uscis/route.ts), so a page that slipped one past the first
  * still never reaches a save. Pure, so both are tested without a browser.
  */
+import { officeCode } from "../uscisOffices";
 import { isPersonKey } from "./accountReader";
+import { uscisStatusTitle } from "./statusGroups";
 
 export const SCRUB_MAX_DEPTH = 12;
 export const SCRUB_MAX_ARRAY = 200;
@@ -56,17 +60,21 @@ const CODE = /^[A-Z][A-Z0-9_]{1,23}$/;
 /** The exact labels whose short codes are kept: USCIS's event, action and form codes and its office codes. */
 const CODE_LABELS = new Set(["eventcode", "actioncode", "currentactioncode", "statuscode", "formtype", "form", "jurisdiction", "location", "elischanneltype", "actiontype", "status"]);
 /**
- * The only labels whose plain words are kept: USCIS's own status and office wording. Narrative fields (a title, a
- * message, a reason) never pass, since one could hold a name.
+ * The labels whose words are kept only as one of USCIS's case statuses ("Case Was Received"): a status in any other
+ * words, which could hold a name, never passes. Narrative fields (a title, a message, a reason, a status's long text)
+ * never pass at all.
  */
-const WORDS_LABELS = new Set(["status", "statustitle", "currentstatus", "casestatus", "actiontype", "eventdescription", "jurisdictiondescription"]);
+const STATUS_LABELS = new Set(["status", "statustitle", "currentstatus", "casestatus"]);
+/** The label whose words are kept only as an office the office list holds ("NATIONAL BENEFITS CENTER"). */
+const OFFICE_LABELS = new Set(["jurisdictiondescription"]);
 /**
  * The lists that hold a case's notices: its `notices` and its `documents` (the letters USCIS generated beside the
- * person's own uploads). Inside one, and nowhere else, a notice's type and its source keep their plain words, so a
- * "type" anywhere else stays a code at most. A document's file name and its content id are never kept.
+ * person's own uploads). Inside one, and nowhere else, a notice's type (`actionType`, a document's `type`) and its
+ * source keep their words, so either label anywhere else stays a code at most. A document's file name and its content
+ * id are never kept.
  */
 const NOTICE_LISTS = new Set(["notices", "documents"]);
-const NOTICE_WORDS_LABELS = new Set(["type", "sourcetype"]);
+const NOTICE_WORDS_LABELS = new Set(["type", "actiontype", "sourcetype"]);
 /**
  * A notice's type names what the notice is ("Appointment Scheduled", "Account Acceptance Notice", "I-765 C09
  * Standalone Approval"), so it must hold one of these whole words: a name under the label never passes, and neither
@@ -87,7 +95,8 @@ function keepString(key: string, v: string, inNotices: boolean): string | undefi
   if (RECEIPT.test(s) || FORM.test(s) || DAY.test(s) || isoTime(s) || US_DAY.test(s) || US_DASH_DAY.test(s) || US_DASH_TIME.test(s) || HTTP_DATE.test(s)) return s;
   const label = key.toLowerCase();
   if (CODE.test(s) && CODE_LABELS.has(label)) return s;
-  if (WORDS_LABELS.has(label) && !UNSAFE_WORDS.test(s) && s.length <= 120) return s;
+  if (STATUS_LABELS.has(label)) return uscisStatusTitle(s) !== null ? s : undefined;
+  if (OFFICE_LABELS.has(label)) return officeCode(s) !== null ? s : undefined;
   if (!inNotices || !NOTICE_WORDS_LABELS.has(label)) return undefined;
   if (label === "sourcetype") return SOURCE_TYPES.has(s.toLowerCase()) ? s : undefined;
   return !UNSAFE_WORDS.test(s) && s.length <= 120 && NOTICE_TYPE_WORD.test(s) ? s : undefined;

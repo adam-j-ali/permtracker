@@ -23,7 +23,7 @@ import { routeQuery } from "./route";
 import { blocksEl } from "./blocks";
 import type { Answer } from "./lookups";
 import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
-import { keepConsent, keepSwitch, turnOff, turnOn } from "./uscis/control";
+import { forgetOnSignOut, keepConsent, keepSwitch, turnOff, turnOn } from "./uscis/control";
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
 import { uscisCardEl, type UscisReading } from "./uscis/view";
@@ -156,8 +156,12 @@ async function signIn(): Promise<void> {
 }
 
 async function signedOut(message?: string): Promise<void> {
+  // A sign-in that was here and is gone (Sign out, or the site refusing this browser's token): reading forgets what it
+  // kept, so the next account to sign in starts from nothing. Drawing the signed-out card before a sign-in forgets nothing.
+  const wasSignedIn = token !== null;
   token = null;
   await chrome.storage.local.remove(TOKEN_KEY).catch(() => undefined);
+  if (wasSignedIn && USCIS_READING_ENABLED) await forgetOnSignOut({ store: chrome.storage.local, fetch: deps.fetch, version: EXTENSION_VERSION }).catch(() => undefined);
   $("who").textContent = "";
   show($("account-out"), signedOutEl(doc, () => void signIn(), message));
 }
