@@ -405,22 +405,30 @@ export function MasterSearch({
               }
             />
           ) : null}{" "}
-          {/* Words that name an employer: its page, its DOL cases (one press narrows to that employer, which is what
-              its email alert follows) and its rows in each list of records. */}
+          {/* Words that name an employer or a law firm: its page, its DOL cases (one press narrows to it, which is what
+              an employer's email alert follows) and its rows in each list of records. */}
           {live && !recordList && words.length >= 2 ? (
             <RecordNameMatches
               words={words}
-              casesOn={dol && query.employers.length === 0}
-              onCases={(slug) => show({ ...query, text: null, employers: addTo(query.employers, slug), page: 1 })}
+              casesOn={dol && query.employers.length === 0 && query.firms.length === 0}
+              onCases={(kind, slug) =>
+                show({
+                  ...query,
+                  text: null,
+                  page: 1,
+                  ...(kind === "employer" ? { employers: addTo(query.employers, slug) } : { firms: addTo(query.firms, slug) }),
+                })
+              }
               onRows={(setKey, slug, name) => {
                 setPageNames((n) => (n[slug] === name ? n : { ...n, [slug]: name }));
-                // The rows alone, unless DOL programs are picked: then that employer's cases stay beside them.
+                // The rows alone, unless DOL programs are picked: then that employer's or firm's cases stay beside them.
+                const firm = recordSet(setKey)?.family === "firm";
                 show({
                   ...query,
                   text: null,
                   page: 1,
                   records: pageRecords(setKey, slug),
-                  ...(query.programs.length ? { employers: addTo(query.employers, slug) } : {}),
+                  ...(query.programs.length ? (firm ? { firms: addTo(query.firms, slug) } : { employers: addTo(query.employers, slug) }) : {}),
                 });
               }}
             />

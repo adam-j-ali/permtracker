@@ -155,6 +155,18 @@ describe("GET /api/search, a list of records", () => {
     expect(lines.join("\n")).not.toMatch(/jane/i);
   });
 
+  it("matches a firm's employers one by one, never a withheld one under any spelling or by its slug", async () => {
+    const programs = async (words: string) =>
+      ((await (await GET(get(`view=records&programs=firm-programs&firm-programs.employers=${words}`))).json()) as Body).rows.map(
+        (r) => r.values.page_slug,
+      );
+    expect(await programs("jane")).toEqual([]);
+    expect(await programs("example inc")).toEqual([]);
+    // A firm that filed for the withheld employer and another is found by the other.
+    expect(await programs("acme")).toEqual(["acme-law", "mixed-law"]);
+    expect(await programs("zenith")).toEqual(["acme-law"]);
+  });
+
   it("says in words, never as nothing, when a list's table isn't built yet", async () => {
     missing.current = true;
     const r = await GET(get("view=records&programs=h1b-approvals"));

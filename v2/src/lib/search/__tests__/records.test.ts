@@ -8,6 +8,7 @@ import {
   planRecords,
   readRecordAsk,
   readRecordPage,
+  readRecordValue,
   recordSet,
   type RecordAsk,
   type RecordReader,
@@ -146,6 +147,47 @@ describe("USCIS's H-1B employer data, a few years at a time", () => {
     expect((await page(ask("h1b-approvals", { filters: { naics_sector: ["62"] } }), null, 2026)).groups).toBe(1);
     expect((await page(ask("h1b-approvals", { filters: { city: ["seat"] } }), null, 2026)).groups).toBe(2);
     expect((await page(ask("h1b-approvals"), "corp", 2026)).groups).toBe(3);
+  });
+});
+
+describe("law firms as rows", () => {
+  it("lists the PERM law firms apart from the employers, by state", async () => {
+    const got = await page(ask("perm-firms", { filters: { state: ["CA"] } }));
+    expect(got.rows.map((r) => [r.values.name, r.values.state, r.values.total])).toEqual([["Acme Law LLP", "CA", 500]]);
+    expect((await page(ask("perm-firms", { group: ["state"] }))).rows.map((r) => [r.values.state, r.values.n])).toEqual([["CA", 1]]);
+  });
+
+  it("ranks by program, year and place", async () => {
+    const got = await page(ask("firm-ranks", { filters: { state: ["US"], program: ["perm"] } }));
+    expect(got.rows.map((r) => [r.values.fy, r.values.filings, r.values.prev_rank])).toEqual([
+      [2026, 900, 2],
+      [2025, 800, null],
+    ]);
+  });
+
+  it("names each firm from its page, and finds by a date's range and the employers it filed for", async () => {
+    const all = await page(ask("firm-programs", { sort: { key: "last_decided", dir: "desc" } }));
+    expect(all.rows.map((r) => [r.values.name, r.values.program, r.values.certified])).toEqual([
+      ["Acme Law LLP", "pwd", null],
+      ["Acme Law LLP", "lca", 4900],
+      ["Acme Law LLP", "seasonal", 10],
+    ]);
+    // The employers' list is found by, never shown.
+    expect(all.rows[0]!.values).not.toHaveProperty("employers");
+    const programs = async (filters: RecordAsk["filters"]) => (await page(ask("firm-programs", { filters }))).rows.map((r) => r.values.program);
+    expect(await programs({ last_decided: ["2026-01-01..2026-12-31"] })).toEqual(["lca", "pwd"]);
+    expect(await programs({ first_decided: ["..2020-12-31"] })).toEqual(["lca"]);
+    expect(await programs({ employers: ["zenith"] })).toEqual(["pwd"]);
+    expect(await programs({ name: ["acme law"], program: ["seasonal"] })).toEqual(["seasonal"]);
+  });
+
+  it("reads a day, a month or a year as a date's range, and refuses a day that isn't one", () => {
+    const f = fieldOf(recordSet("firm-programs")!, "last_decided")!;
+    expect(readRecordValue(f, "2024")).toBe("2024-01-01..2024-12-31");
+    expect(readRecordValue(f, "2024-02")).toBe("2024-02-01..2024-02-29");
+    expect(readRecordValue(f, "2024-03-05..")).toBe("2024-03-05..");
+    expect(readRecordValue(f, "2024-02-30")).toBeNull();
+    expect(readRecordValue(f, "2025..2024")).toBeNull();
   });
 });
 

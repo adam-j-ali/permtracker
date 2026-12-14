@@ -5,7 +5,8 @@
  * statement.
  *
  * Employers (Dec 14 2026): the PERM employers (perm_entities), the H-1B employer rankings (h1b_employer_ranks) and
- * USCIS's H-1B Employer Data Hub as it publishes it (uscis_h1b_employers).
+ * USCIS's H-1B Employer Data Hub as it publishes it (uscis_h1b_employers). Law firms: the PERM law firms
+ * (perm_entities), the law firm rankings (firm_ranks) and each firm's work outside PERM (firm_programs).
  */
 
 import type { RecordField, RecordSet } from "./records";
@@ -169,4 +170,138 @@ const H1B_APPROVALS: RecordSet = {
     "From USCIS's H-1B Employer Data Hub: the workers USCIS approved and denied on its first decision, for each petitioner, address and fiscal year, by the kind of petition. Appeals, revocations and petitions still pending aren't in it. The state is the petitioner's address.",
 };
 
-export const RECORD_SETS: readonly RecordSet[] = [PERM_EMPLOYERS, H1B_RANKS, H1B_APPROVALS];
+/** A law firm page, by its slug in the address. */
+const firmPage = (match: string): RecordField => ({ key: "page", label: "Law firm page", kind: "page", sql: "", match });
+
+/**
+ * Law firms with PERM filings: one row per law firm page, from DOL's PERM disclosure files (perm_entities, kind
+ * 'attorney', written by scripts/db_migrate_public.py like the employers).
+ */
+const PERM_FIRMS: RecordSet = {
+  key: "perm-firms",
+  label: "Law firms with PERM filings",
+  one: "law firm",
+  many: "law firms",
+  family: "firm",
+  table: "perm_entities",
+  base: "kind = 'attorney'",
+  fields: [
+    { key: "name", label: "Law firm", kind: "text", sql: "name", words: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    count("total", "PERM filings", { bands: COUNT_BANDS }),
+    count("certified", "Certified"),
+    count("denied", "Denied"),
+    count("recent_12m", "Filed in the last 12 months", { bands: [0, 1, 10, 100] }),
+    { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    { key: "median_annual_wage", label: "Median yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
+    { key: "rank", label: "Rank by filings", kind: "number", sql: "rank", unit: "rank" },
+    firmPage("slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "attorney", slug: "slug" },
+  tie: ["slug"],
+  sort: { key: "total", dir: "desc" },
+  lead: ["state", "total", "certified"],
+  publishedOnly: true,
+  source:
+    "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows.",
+};
+
+/**
+ * The law firm rankings: each program, fiscal year and place's 100 firms with the most filings (scripts/build_firm_ranks.py
+ * writes `firm_ranks`).
+ */
+const FIRM_RANKS: RecordSet = {
+  key: "firm-ranks",
+  label: "Law firm rankings",
+  one: "ranked law firm",
+  many: "ranked law firms",
+  family: "firm",
+  table: "firm_ranks",
+  fields: [
+    { key: "name", label: "Law firm", kind: "text", sql: "name", words: true, group: true },
+    { key: "program", label: "Program", kind: "choice", sql: "program", choices: { perm: "PERM", lca: "H-1B LCAs" } },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2015 },
+    {
+      key: "state",
+      label: "Place",
+      kind: "choice",
+      sql: "state",
+      choices: { US: "Whole country", ...STATES },
+      pattern: STATE_RE,
+      note: "Each place holds its own top 100, by where the job is.",
+    },
+    { key: "rank", label: "Rank", kind: "number", sql: "rank", unit: "rank" },
+    { key: "prev_rank", label: "Rank the year before", kind: "number", sql: "prev_rank", unit: "rank" },
+    count("filings", "Filings", { bands: [1, 10, 100, 1000, 10_000] }),
+    count("certified", "Certified"),
+    count("denied", "Denied"),
+    count("withdrawn", "Withdrawn"),
+    count("positions", "Positions"),
+    count("employers", "Employers filed for", { sum: false }),
+    { key: "median_days", label: "Median days to certification", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    firmPage("slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "attorney", slug: "slug", linked: "linked" },
+  tie: ["program", "fy", "state", "slug"],
+  sort: { key: "filings", dir: "desc" },
+  lead: ["program", "fy", "filings", "certified"],
+  start: { filters: { state: ["US"] } },
+  pageView: { sort: { key: "fy", dir: "desc" } },
+  // No index leads with `slug` (Dec 14 2026: one firm's rows took about 0.9 s on the live database).
+  lookup: false,
+  source:
+    "From DOL's PERM disclosure files (FY2015 on: the cases DOL decided each year) and its H-1B LCA files (FY2019 on: certified H-1B LCAs and the positions they cover): each program, fiscal year and place holds the 100 law firms with the most filings. The whole country is its own place, so a sum over every place counts a firm more than once. DOL names the law firm, never the attorney.",
+};
+
+/** The firm's name, from its page: `firm_programs` keys each row by the page alone. */
+const FIRM_NAME = "(SELECT name FROM perm_entities WHERE kind = 'attorney' AND slug = firm_programs.page_slug)";
+
+/**
+ * Each law firm's work outside PERM, one row per firm page and program, worked out each night
+ * (scripts/build_firm_programs.py writes `firm_programs`).
+ */
+const FIRM_PROGRAMS: RecordSet = {
+  key: "firm-programs",
+  label: "Law firms in H-1B, wage request and seasonal filings",
+  one: "firm and program",
+  many: "firms and programs",
+  family: "firm",
+  table: "firm_programs",
+  fields: [
+    { key: "name", label: "Law firm", kind: "text", sql: FIRM_NAME, words: true },
+    {
+      key: "program",
+      label: "Program",
+      kind: "choice",
+      sql: "program",
+      choices: { lca: "H-1B LCAs", pwd: "Wage requests", seasonal: "H-2A, H-2B and CW-1" },
+    },
+    count("filings", "Filings", { bands: [1, 10, 100, 1000, 10_000] }),
+    count("certified", "Certified"),
+    { key: "first_decided", label: "First decided", kind: "date", sql: "first_decided" },
+    { key: "last_decided", label: "Last decided", kind: "date", sql: "last_decided" },
+    {
+      key: "employers",
+      label: "Filed for an employer named",
+      kind: "text",
+      sql: "employers",
+      names: "employer",
+      list: { name: "$.name", slug: "$.slug" },
+      column: false,
+      note: "Looks in the eight employers the firm filed for most in that program.",
+    },
+    firmPage("page_slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "attorney", slug: "page_slug" },
+  tie: ["page_slug", "program"],
+  sort: { key: "filings", dir: "desc" },
+  lead: ["program", "filings", "certified", "last_decided"],
+  publishedOnly: true,
+  source:
+    "From DOL's H-1B LCA, prevailing wage request and H-2A, H-2B and CW-1 disclosure files, worked out each night: one row for each law firm page and program, the filings that name the firm under any of its spellings. Certified is blank for wage requests, whose outcome is a wage.",
+};
+
+export const RECORD_SETS: readonly RecordSet[] = [PERM_EMPLOYERS, H1B_RANKS, H1B_APPROVALS, PERM_FIRMS, FIRM_RANKS, FIRM_PROGRAMS];

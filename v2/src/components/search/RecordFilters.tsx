@@ -47,12 +47,13 @@ export function RecordFilters({
   const page = set.fields.find((f) => f.kind === "page");
   const texts = set.fields.filter((f) => f.kind === "text");
   const choices = set.fields.filter((f) => f.kind === "choice");
+  const dates = set.fields.filter((f) => f.kind === "date");
   const numbers = set.fields.filter((f) => f.kind === "number");
   const figuresOn = numbers.some((f) => values(f).length > 0);
 
   return (
     <div id={id} className="scroll-mt-4 space-y-6">
-      <p className="text-sm text-soft">{keepWhole(`Filters for ${set.label}`)}</p>{" "}
+      <p className="text-sm text-soft">{keepWhole(`Filters for ${/^[A-Z][a-z]/.test(set.label) ? set.label.charAt(0).toLowerCase() + set.label.slice(1) : set.label}`)}</p>{" "}
       {page ? (
         <Fold title={page.label} active={values(page).length > 0} onOpen={() => {}}>
           <PickNames
@@ -70,6 +71,9 @@ export function RecordFilters({
       ))}{" "}
       {choices.map((f) => (
         <ChoiceFilter key={f.key} id={`${pre}-${f.key}`} set={set} field={f} values={values(f)} onChange={(v) => put(f.key, v)} />
+      ))}{" "}
+      {dates.map((f) => (
+        <DateFilter key={f.key} id={`${pre}-${f.key}`} field={f} value={values(f)[0] ?? null} onChange={(v) => put(f.key, v ? [v] : [])} />
       ))}{" "}
       {numbers.length ? (
         <Fold title="Figures" active={figuresOn} onOpen={() => {}}>
@@ -178,6 +182,27 @@ function ChoiceFilter({
     </Fold>
   ) : (
     <Group legend={field.label}>{body}</Group>
+  );
+}
+
+/** A date's range: from, through, either or both, each a day picked in the browser's own date box. */
+function DateFilter({ id, field, value, onChange }: { id: string; field: RecordField; value: string | null; onChange: (v: string | null) => void }) {
+  const [from, to] = value ? value.split("..") : ["", ""];
+  const set = (a: string, b: string) => onChange(a || b ? `${a}..${b}` : null);
+  return (
+    <fieldset>
+      <legend className="font-heading text-base font-bold">{field.label}</legend>{" "}
+      <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
+        <label htmlFor={`${id}-from`} className="text-sm">
+          From{" "}
+          <input id={`${id}-from`} type="date" value={from ?? ""} onChange={(e) => set(e.target.value, to ?? "")} className={cn(FIELD, "mt-1 block min-w-0")} />
+        </label>{" "}
+        <label htmlFor={`${id}-to`} className="text-sm">
+          Through{" "}
+          <input id={`${id}-to`} type="date" value={to ?? ""} onChange={(e) => set(from ?? "", e.target.value)} className={cn(FIELD, "mt-1 block min-w-0")} />
+        </label>
+      </div>
+    </fieldset>
   );
 }
 

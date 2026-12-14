@@ -44,7 +44,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function firstDir(set: RecordSet, key: string): "asc" | "desc" {
   if (key === "n") return "desc";
   const f = fieldOf(set, key);
-  return f?.kind === "number" || f?.firstYear ? "desc" : "asc";
+  return f?.kind === "number" || f?.kind === "date" || f?.firstYear ? "desc" : "asc";
 }
 
 function nextSort(set: RecordSet, key: string, sort: RecordSort): RecordSort {
@@ -70,6 +70,7 @@ function sortWords(set: RecordSet, key: string, dir: "asc" | "desc", group: read
   const label = group.length && !group.includes(key) ? `${f.label} (total)` : f.label;
   if (f.kind === "text") return `${label}, ${dir === "asc" ? "A to Z" : "Z to A"}`;
   if (f.firstYear) return dir === "desc" ? "Newest year first" : "Oldest year first";
+  if (f.kind === "date") return `${label}, ${dir === "desc" ? "newest" : "oldest"} first`;
   if (f.kind === "choice") return `${label}, ${dir === "asc" ? "A to Z" : "Z to A"}`;
   if (f.unit === "rank") return `${label}, ${dir === "asc" ? "top first" : "bottom first"}`;
   return `${label}, ${dir === "desc" ? "highest" : "lowest"} first`;
