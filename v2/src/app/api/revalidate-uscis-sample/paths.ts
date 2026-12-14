@@ -22,6 +22,7 @@ export const USCIS_SAMPLE_PAGES = [
   "/uscis-case-statuses",
   // The premium clock tool prints how often USCIS meets the clock (the history load's uscis_sample_premium).
   "/tools/i140-calculator",
+  "/embed/i140-queue",
   // Every program at a glance: the receipts tile prints the newest month the sample saw half decided.
   "/perm-by-the-numbers",
   // The USCIS and visas hub's road shows USCIS's newest day from the sample.

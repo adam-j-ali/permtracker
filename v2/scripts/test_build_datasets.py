@@ -70,8 +70,9 @@ def group(count: int, share: float) -> dict:
 def form(approved: int, waiting: int, rfe: int = 0, drawn: int = 0) -> dict:
     total = approved + waiting + rfe
     groups = {k: group(0, 0.0) for k in bd.USCIS_GROUPS}
-    groups.update(approved=group(approved, approved / total), waiting=group(waiting, waiting / total),
-                  rfe=group(rfe, rfe / total))
+    # Fixture data: each group's share of the month's counted cases.
+    for name, n in (("approved", approved), ("waiting", waiting), ("rfe", rfe)):
+        groups[name] = group(n, n / total)
     return {"counted": total, "walked_cases": total - drawn, "drawn_cases": drawn, "rest_unknown": False,
             "rest_share": None, "groups": groups}
 
@@ -206,7 +207,7 @@ for folder in folders:
           f"{spec.slug}: every checksum is true")
 
 planted = sources()
-planted["uscis_months"]["by_month"]["2026-10"]["IOE0912345678"] = form(1, 1)
+planted["uscis_months"]["by_month"]["2026-10"]["IOE0000000012"] = form(1, 1)
 refused(lambda: bd.build_all(planted, out, "2026-12-14"), "a receipt number in the sample's record")
 planted = sources()
 planted["bulletins"][0]["finalAction"] = {"write to someone@example.com": {"china": "01JAN20"}}

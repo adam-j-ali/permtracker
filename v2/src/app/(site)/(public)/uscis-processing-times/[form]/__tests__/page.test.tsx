@@ -22,6 +22,7 @@ const getUscisPosted = vi.fn();
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
+vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
