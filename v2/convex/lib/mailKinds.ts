@@ -1,6 +1,7 @@
 import { monthLabel } from "./newsletterCompose";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
+import { formMonthWords } from "./monthAlerts";
 import { LINE_COUNTRY_SHORT, lineName } from "./bulletinLineNames";
 import type { CountryKey } from "./perm/calculators/priorityDate";
 
@@ -25,7 +26,7 @@ import type { CountryKey } from "./perm/calculators/priorityDate";
  */
 
 /** Kinds anyone can subscribe to, no account needed. Ids are in emailed links. */
-export const SUBSCRIBER_KINDS = ["case", "uscis", "block", "queue", "bulletin", "employer", "newsletter", "news"] as const;
+export const SUBSCRIBER_KINDS = ["case", "uscis", "block", "month", "queue", "bulletin", "employer", "newsletter", "news"] as const;
 
 /** Kinds that come with a PERM Tracker account, controlled in Settings. */
 export const ACCOUNT_KINDS = ["reminders", "updates", "digest"] as const;
@@ -83,6 +84,13 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
     what: "When every number in a USCIS receipt block you follow is checked, when its share approved passes a quarter, a half and three quarters, and a summary each Monday.",
     when: "When it moves, and Mondays",
     start: { label: "Any receipt block's page", href: "/uscis-receipt-blocks" },
+  },
+  month: {
+    name: "Filing month alerts",
+    one: "Filing month you follow",
+    what: "One email when our sample shows USCIS has reached the month you filed a form online: at least half that month's cases decided. For anyone without a receipt number yet.",
+    when: "Once",
+    start: { label: "Which receipt month USCIS has reached", href: "/uscis-receipt-blocks#reached-title" },
   },
   queue: {
     name: "Queue alerts",
@@ -202,6 +210,8 @@ export interface SubscriptionState {
   employerAlerts: { id: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
+  /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */
+  monthAlerts?: { id: string; form: string; month: string; active: boolean }[];
   news: boolean;
   newsletter: boolean;
   /** Null when no account exists for the address. */
@@ -256,6 +266,10 @@ export function subscriptionRows(state: SubscriptionState): {
         id: a.id,
         detail: a.block === DAILY_MOVES ? "The daily list of blocks that moved" : `${a.block}, ${a.form ? `${a.form} cases` : "every form"}`,
       })),
+    // A filing month is followed by someone at USCIS with no receipt number yet, so it sits with the blocks.
+    ...(state.monthAlerts ?? [])
+      .filter((a) => a.active)
+      .map((a) => ({ kind: "month" as const, id: a.id, detail: formMonthWords(a.form, a.month) })),
     ...state.queueAlerts
       .filter((a) => a.active)
       .map((a) => ({

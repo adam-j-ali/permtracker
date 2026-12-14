@@ -158,7 +158,7 @@ def run(conf_text: str) -> None:
     # are only reached by nginx itself (the refresh mirror).
     relay = locs.get("^~ /ingest/", "")
     # The emailed links, and a saved case's private calendar address (/cal/<token>.ics, convex/calendarFeeds.ts).
-    mail_sel = r"~ ^/(prefs(/.*)?|unsubscribe|(queue|case|bulletin|employer|uscis|block)-alert/.*|firm-claim/.*|digest/.*|cal/[A-Za-z0-9]+\.ics)$"
+    mail_sel = r"~ ^/(prefs(/.*)?|unsubscribe|(queue|case|bulletin|employer|uscis|block|month)-alert/.*|firm-claim/.*|digest/.*|cal/[A-Za-z0-9]+\.ics)$"
     mail = locs.get(mail_sel, "")
     forms = locs.get("^~ /c/", "")
     proxied = {sel: b for sel, b in locs.items() if "proxy_pass" in b and not sel.startswith("@")

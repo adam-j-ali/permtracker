@@ -81,6 +81,10 @@ import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
+import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { api } from "@convex/_generated/api";
+import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
+import { queryStatic } from "@/lib/convexStatic";
 import { sampleMix } from "@/lib/uscisMonthShare";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -230,7 +234,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen] = await Promise.all([
     getUscisFormRows(page.form),
     getHistoricalMedians().catch(softFail("uscis-processing-times/[form]/page.getHistoricalMedians", null)),
     // Throws on a failed read, like the rows: the page keeps its last good render for the week.
@@ -247,8 +251,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ANSWER_STEP[page.form]
       ? getOfficialHeadlines([ANSWER_STEP[page.form]!]).catch(softFail("uscis-processing-times/[form]/page.headline", {} as Awaited<ReturnType<typeof getOfficialHeadlines>>))
       : Promise.resolve({} as Awaited<ReturnType<typeof getOfficialHeadlines>>),
+    // Whether a filing month can be followed by email yet (FILING_MONTH_ALERTS_OPEN): closed when it can't be read, as
+    // the sign-up refuses while the switch is off.
+    isMonthForm(page.form)
+      ? queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("uscis-processing-times/[form]/page.monthAlertsOpen", false))
+      : Promise.resolve(false),
   ]);
   const answerStep = ANSWER_STEP[page.form];
+  // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
+  const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
   const sampleSection =
@@ -266,7 +277,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         />{" "}
         <FinePrint summary="Where this comes from" className="mt-3">
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
-        </FinePrint>
+        </FinePrint>{" "}
+        {followMonths.length > 0 ? (
+          <MonthFollowForm
+            forms={[{ form: page.form, name: page.form, months: followMonths }]}
+            source="uscis-form-page"
+            className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
+          />
+        ) : null}
       </PageSection>
     ) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);

@@ -37,6 +37,9 @@ export const ALERT_TOPICS = {
   // (convex/employerPushAlerts.ts).
   queue: { email: "queue", push: "queuePushAlerts", telegram: "queue" },
   employer: { email: "employer", push: "employerPushAlerts", telegram: "employer" },
+  // USCIS reaching a form's filing month, for someone with no receipt number (convex/monthAlerts.ts). Email only: its
+  // one email answers it, and a browser or a chat follow would need a table and a kind of its own first.
+  month: { email: "month", push: null, telegram: null },
   // A PERM that may follow a watched wage request (convex/lib/pipelineMatch.ts) rides on the wage request's own follow
   // on every channel: the email's case alert, the browser's case notification and the chat's case follow, so it has no
   // table or kind of its own (RIDES_ON_CASE).

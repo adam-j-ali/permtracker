@@ -2997,6 +2997,49 @@ export default defineSchema({
     .index("by_block", ["block"])
     .index("by_confirmed_created", ["confirmedAt", "createdAt"]),
 
+  /**
+   * Someone following one USCIS form's filing month by email, with no receipt number (convex/monthAlerts.ts, Dec 14
+   * 2026): one email when the sample shows USCIS has reached the month, and the follow is answered. One row per
+   * address and form; double opt-in like a block follow, `pendingMonth` staged by the unauthenticated POST and made
+   * live only by a confirm click.
+   */
+  monthAlerts: defineTable({
+    email: v.string(),
+    /** The form, "I-765". */
+    form: v.string(),
+    /** The filing month followed, "2026-10". */
+    month: v.string(),
+    confirmedAt: v.optional(v.number()),
+    /** Staged by an unauthenticated POST; made live only by a confirm click. */
+    pendingMonth: v.optional(v.string()),
+    lastConfirmationSentAt: v.optional(v.number()),
+    confirmationOwed: v.optional(v.boolean()),
+    /** A send's claim (monthAlerts.claimMonthSend), written before the send and cleared when it's recorded or fails. */
+    sendingAt: v.optional(v.number()),
+    /** When its one email went, or the confirming click found the month already reached: the follow is answered. */
+    answeredAt: v.optional(v.number()),
+    /** The month USCIS had reached when it was answered. */
+    answeredMonth: v.optional(v.string()),
+    unsubscribedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    source: v.optional(v.string()),
+  })
+    .index("by_email", ["email"])
+    .index("by_email_form", ["email", "form"])
+    .index("by_form_open_month", ["form", "answeredAt", "unsubscribedAt", "month"])
+    .index("by_confirmed_created", ["confirmedAt", "createdAt"]),
+
+  /** Each followable form's place after the newest sample load (POST /month-update, monthAlerts.ts): one row a form. */
+  monthReached: defineTable({
+    form: v.string(),
+    /** The month USCIS has reached (convex/lib/sampleMonths.ts formReached), absent when no month is half decided. */
+    reached: v.optional(v.string()),
+    /** The newest month the sample holds the form's online cases in. */
+    newest: v.optional(v.string()),
+    asOf: v.string(),
+    updatedAt: v.number(),
+  }).index("by_form", ["form"]),
+
   /** Each block's newest counts from the server's sample load, and the Monday's for the week's summary (blockAlerts.ts). */
   /**
    * The newest whole days' moves across the receipt blocks (B3, Dec 1 2026), from the server after each sample load
@@ -3449,6 +3492,8 @@ export default defineSchema({
       v.literal("uscis"),
       /** A USCIS receipt block follow (convex/blockAlerts.ts). */
       v.literal("block"),
+      /** A USCIS form's filing month follow (convex/monthAlerts.ts). */
+      v.literal("month"),
     ),
     pool: v.string(),
     email: v.string(),

@@ -101,6 +101,16 @@ export const BUDGETS = {
    */
   daySeven: { key: "day_seven_global", limit: 60, label: "Day-7 emails" },
   /**
+   * Confirmations for following a USCIS form's filing month (convex/monthAlerts.ts), a form anyone can post to with
+   * any address: the bound the address cooldown and the connection's hourly share can't give.
+   */
+  monthConfirm: { key: "month_subscribe_global", limit: 30, label: "Filing month confirmations" },
+  /**
+   * The one email each filing month follow gets when USCIS reaches its month (convex/monthAlerts.ts). A month reached
+   * answers every follow of it at once, so a spent pool leaves the rest owed, and the next sample load sends them.
+   */
+  monthAlert: { key: "month_alert_global", limit: 60, label: "Filing month alerts" },
+  /**
    * Sign-in and password-reset codes (convex/authMail.ts). Not list mail: these
    * are the emails whose absence locks someone out, so the pool sits above the
    * busiest measured day instead of inside the list ledger's remainder. See the
@@ -129,6 +139,8 @@ export const LIST_MAIL_POOLS = [
   "uscisConfirm",
   "uscisAlert",
   "daySeven",
+  "monthConfirm",
+  "monthAlert",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];
 
 /**

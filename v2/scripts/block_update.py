@@ -3,6 +3,10 @@
 hear when it moves (convex/blockAlerts.ts, POST /block-update). permtracker-uscis runs it after the load, the page
 refresh and the edge purge. Counts only: no receipt number leaves the server.
 
+The receipt months of the forms a filing month can be followed for go too (POST /month-update): each month's figures
+as the pages read them, so Convex finds the month USCIS has reached by the pages' own rule
+(convex/lib/sampleMonths.ts) and tells the people who follow it (convex/monthAlerts.ts). Shares and counts only.
+
     python3 scripts/block_update.py <sample-figures.json>          # send
     python3 scripts/block_update.py <sample-figures.json> --dry    # print the body, send nothing
 
@@ -28,6 +32,11 @@ EVERY = 0.9995  # the site's own rule (blockCoverage in src/lib/uscisSample.ts)
 PER_SEND = 400
 # The most-moved blocks the daily email names (B3, Dec 1 2026; POST /block-day-moves, at most 20).
 DAY_TOP = 10
+# The forms a filing month can be followed for: MONTH_FORMS in convex/lib/monthAlerts.ts (test_block_update.py holds
+# the two the same).
+MONTH_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-129")
+MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+MONTH_GROUPS = ("approved", "denied", "withdrawn", "closed", "revoked", "rfe", "waiting")
 
 
 def block_body(figures: dict, mix: dict | None = None) -> dict:
@@ -75,6 +84,32 @@ def block_body(figures: dict, mix: dict | None = None) -> dict:
             blocks.append({"block": block, "every": False, "checked": 0, "byForm": by_form})
     blocks.sort(key=lambda b: b["block"])
     return {"asOf": str(figures.get("as_of") or "")[:10], "blocks": blocks}
+
+
+def month_body(figures: dict) -> dict | None:
+    """The months update: for each receipt month, the share of it walked, whether it was read whole, and each followed
+    form's figure (cases counted, cases drawn, each group's share, range and count): what the reached rule reads.
+    None when the figures carry no months."""
+    months = {}
+    for month, entry in sorted((figures.get("by_month") or {}).items()):
+        if not MONTH.match(str(month)) or not isinstance(entry, dict):
+            continue
+        out = {k: entry[k] for k in ("_walked_share", "_whole") if isinstance(entry.get(k), (int, float))}
+        for form in MONTH_FORMS:
+            row = entry.get(form)
+            if not isinstance(row, dict) or not int(row.get("counted") or 0):
+                continue
+            groups = row.get("groups") or {}
+            out[form] = {
+                "counted": int(row.get("counted") or 0),
+                "drawn_cases": int(row.get("drawn_cases") or 0),
+                "groups": {g: {k: (groups.get(g) or {}).get(k) or 0 for k in ("share", "low", "high", "count")}
+                           for g in MONTH_GROUPS if isinstance(groups.get(g), dict)},
+            }
+        months[month] = out
+    if not months:
+        return None
+    return {"asOf": str(figures.get("as_of") or "")[:10], "by_month": months}
 
 
 def read_mix() -> dict:
@@ -163,7 +198,18 @@ def main(argv: list[str]) -> int:
     except Exception as exc:  # noqa: BLE001 - the blocks went; the run ends red, naming why
         day_ok = False
         print(f"the day's moves weren't sent: {exc}"[:300])
-    return 0 if ok and not mix_failed and day_ok else 1
+    # The months for filing month follows: after the blocks and the day, and a failure here still ends the run red.
+    months_ok = True
+    try:
+        months = month_body(figures)
+        if months is not None:
+            got = send(months, "/month-update")
+            months_ok = bool(got.get("ok"))
+            print(f"months: {len(months['by_month'])} sent, {int(got.get('scheduled', 0) or 0)} forms with follows to tell")
+    except Exception as exc:  # noqa: BLE001 - the blocks went; the run ends red, naming why
+        months_ok = False
+        print(f"the months weren't sent: {exc}"[:300])
+    return 0 if ok and not mix_failed and day_ok and months_ok else 1
 
 
 if __name__ == "__main__":

@@ -81,6 +81,8 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   siteReviewTally: { kind: "bounded", rule: "one row, the count by stars" },
   employerAlerts: { kind: "subscription", rule: "deleted when stopped or unconfirmed after 30 days" },
   blockAlerts: { kind: "subscription", rule: "deleted when unconfirmed after 30 days; turned off by its link, /prefs or account deletion" },
+  monthAlerts: { kind: "subscription", rule: "deleted when unconfirmed after 30 days; ends with its one email; turned off by /prefs or account deletion" },
+  monthReached: { kind: "bounded", rule: "one row per followable USCIS form, overwritten by each sample load" },
   blockDayMoves: { kind: "bounded", rule: "one row a day of the blocks that moved, the newest 14 kept by recordDayMoves" },
   blockSnapshots: { kind: "bounded", rule: "one row per USCIS receipt block, overwritten by each sample load" },
   blockRequests: { kind: "bounded", rule: "one row per USCIS receipt block, its votes; nothing about who asked" },

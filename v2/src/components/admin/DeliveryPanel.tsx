@@ -51,6 +51,7 @@ const KIND_LABEL = {
   match: "Possible PERM",
   uscis: "USCIS receipt",
   block: "Receipt block",
+  month: "Filing month",
 } as const;
 
 const STATUS_CLASS: Record<string, string> = {
@@ -208,7 +209,8 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
         </div>{" "}
         <p className="mt-3 text-sm">
           {(Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[])
-            .map((k) => `${KIND_LABEL[k]} ${formatInt(w.byKind[k])}`)
+            // A kind the backend doesn't count yet (the site can go live before Convex does) reads as none.
+            .map((k) => `${KIND_LABEL[k]} ${formatInt(w.byKind[k] || 0)}`)
             .join(", ")}
         </p>
       </section>{" "}

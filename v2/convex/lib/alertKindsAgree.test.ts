@@ -52,10 +52,11 @@ describe("the alert kinds agree", () => {
       bulletinAlerts: [{ id: "b", category: "EB2", country: "india", active: true }],
       employerAlerts: [{ id: "e", employerName: "Acme", active: true }],
       blockAlerts: [{ id: "k", block: "IOE00000", active: true }],
+      monthAlerts: [{ id: "m", form: "I-765", month: "2026-10", active: true }],
       news: false,
       newsletter: false,
       weeklyDigest: null,
     }).alerts.map((r) => r.kind);
-    expect(rows).toEqual(["case", "uscis", "block", "queue", "bulletin", "employer"]);
+    expect(rows).toEqual(["case", "uscis", "block", "month", "queue", "bulletin", "employer"]);
   });
 });

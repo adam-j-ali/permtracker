@@ -127,7 +127,63 @@ def test_the_day_goes_after_the_blocks_and_a_failed_day_ends_red():
     assert bu.main([f.name]) == 1 and paths == ["/block-update"]
 
 
+MONTHS = {
+    "as_of": "2026-12-13",
+    "by_block": {},
+    "by_month": {
+        "2026-10": {"_walked_share": 0.25, "_whole": 0,
+                    "I-765": {"counted": 400, "drawn_cases": 300, "walked_cases": 100,
+                              "groups": {"approved": {"share": 0.5, "low": 0.45, "high": 0.55, "count": 200, "estimated": 9},
+                                         "waiting": {"share": 0.5, "low": 0.45, "high": 0.55, "count": 200}}},
+                    "N-400": {"counted": 50, "groups": {}},
+                    "I-485": {"counted": 0, "groups": {}}},
+        "bad": {"I-765": {"counted": 1}},
+    },
+}
+
+
+def test_months_carry_only_the_followed_forms_and_what_the_rule_reads():
+    body = bu.month_body(MONTHS)
+    assert body["asOf"] == "2026-12-13" and list(body["by_month"]) == ["2026-10"]
+    month = body["by_month"]["2026-10"]
+    assert set(month) == {"_walked_share", "_whole", "I-765"}
+    assert month["I-765"] == {"counted": 400, "drawn_cases": 300, "groups": {
+        "approved": {"share": 0.5, "low": 0.45, "high": 0.55, "count": 200},
+        "waiting": {"share": 0.5, "low": 0.45, "high": 0.55, "count": 200}}}
+    assert bu.month_body({"as_of": "2026-12-13", "by_block": {}}) is None
+
+
+def test_the_followed_forms_are_convex_own_list():
+    import re
+    ts = (Path(__file__).resolve().parent.parent / "convex/lib/monthAlerts.ts").read_text()
+    m = re.search(r"export const MONTH_FORMS = \[([^\]]*)\] as const;", ts)
+    assert m and tuple(re.findall(r'"([^"]+)"', m.group(1))) == bu.MONTH_FORMS
+
+
+def test_the_months_go_last_and_a_failed_send_ends_red():
+    import json
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(MONTHS, f)
+    paths = []
+    bu.send = lambda body, path="/block-update": paths.append(path) or {"ok": True}
+    bu.read_mix = lambda: {}
+    bu.read_day_moves = lambda: DAY
+    assert bu.main([f.name]) == 0 and paths == ["/block-day-moves", "/month-update"]
+
+    def refused(body, path="/block-update"):
+        paths.append(path)
+        return {"ok": path != "/month-update"}
+
+    paths.clear()
+    bu.send = refused
+    assert bu.main([f.name]) == 1 and paths == ["/block-day-moves", "/month-update"]
+
+
 if __name__ == "__main__":
+    test_months_carry_only_the_followed_forms_and_what_the_rule_reads()
+    test_the_followed_forms_are_convex_own_list()
+    test_the_months_go_last_and_a_failed_send_ends_red()
     test_day_moves_body_names_the_most_moved_blocks_with_their_approvals_and_denials()
     test_the_day_goes_after_the_blocks_and_a_failed_day_ends_red()
     test_each_block_with_forms_and_its_counts()

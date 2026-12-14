@@ -7,6 +7,7 @@ import {
   BellRingingIcon,
   BuildingsIcon,
   CalendarCheckIcon,
+  CalendarDotsIcon,
   GridFourIcon,
   EnvelopeSimpleIcon,
   FileMagnifyingGlassIcon,
@@ -68,6 +69,7 @@ const KIND_ICONS: Record<MailKindId, Icon> = {
   bulletin: CalendarCheckIcon,
   employer: BuildingsIcon,
   block: GridFourIcon,
+  month: CalendarDotsIcon,
   newsletter: NewspaperIcon,
   news: MegaphoneIcon,
   reminders: BellRingingIcon,
@@ -76,6 +78,14 @@ const KIND_ICONS: Record<MailKindId, Icon> = {
 };
 
 const RULE_ICONS: readonly Icon[] = [SealCheckIcon, EnvelopeSimpleIcon, PowerIcon];
+
+/**
+ * The kinds this page offers. A filing month follow (convex/monthAlerts.ts) isn't open until its Privacy Policy line
+ * ships with FILING_MONTH_ALERTS_OPEN on, and its form stays hidden till then, so the page doesn't offer it yet; the
+ * emailed preferences page and Settings still list any follow an address holds.
+ */
+const NOT_OPEN_YET: ReadonlySet<MailKindId> = new Set<MailKindId>(["month"]);
+const LISTED_KINDS = SUBSCRIBER_KINDS.filter((k) => !NOT_OPEN_YET.has(k));
 
 function KindTile({ id }: { id: MailKindId }) {
   const kind = MAIL_KINDS[id];
@@ -164,7 +174,7 @@ export default function EmailPreferencesPage() {
         <h2 id="kinds-heading" className="font-heading text-2xl font-bold sm:text-3xl">
           What you can get
         </h2>{" "}
-        <KindGroup title="No account needed" ids={SUBSCRIBER_KINDS} />{" "}
+        <KindGroup title="No account needed" ids={LISTED_KINDS} />{" "}
         <KindGroup title="With an account" ids={ACCOUNT_KINDS} />
         <p className="mt-6 text-base text-soft">
           Signed in? Everything sent to your address, alerts included, is in{" "}

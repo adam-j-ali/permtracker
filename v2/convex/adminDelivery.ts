@@ -65,6 +65,9 @@ async function signedUp(
       // A block's ref is `block:<follow id>:<the news keys>`: the follow is the row.
       const id = ctx.db.normalizeId("blockAlerts", raw);
       row = id ? await ctx.db.get(id) : null;
+    } else if (kind === "month") {
+      const id = ctx.db.normalizeId("monthAlerts", raw);
+      row = id ? await ctx.db.get(id) : null;
     } else if (kind === "uscis") {
       // One email per address names every receipt that moved; its ref is the first watch's.
       const id = ctx.db.normalizeId("uscisWatches", raw);
@@ -128,6 +131,7 @@ export const getDelivery = query({
           match: v.number(),
           uscis: v.number(),
           block: v.number(),
+          month: v.number(),
         }),
       }),
     }),
@@ -223,7 +227,7 @@ export const getDelivery = query({
       .withIndex("by_created", (q) => q.gte("createdAt", now - 7 * MS_PER_DAY))
       .order("desc")
       .take(OUTBOX_WEEK_READ);
-    const byKind: Record<AlertKind, number> = { case: 0, queue: 0, bulletin: 0, employer: 0, match: 0, uscis: 0, block: 0 };
+    const byKind: Record<AlertKind, number> = { case: 0, queue: 0, bulletin: 0, employer: 0, match: 0, uscis: 0, block: 0, month: 0 };
     let items = 0;
     let direct = 0;
     let failed = 0;

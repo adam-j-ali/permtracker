@@ -33,6 +33,8 @@ import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
 import { confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, WALK_BLOCK_RE, blockFollowName, isFollowable, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
+import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMonthForm, parseMonthUpdate } from "./lib/monthAlerts";
+import { ISO_MONTH_RE } from "./lib/months";
 import { MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
 
@@ -1960,6 +1962,131 @@ http.route({
 });
 
 // ============================================================================
+// Following a USCIS form's filing month (convex/monthAlerts.ts)
+//
+// The block follow's posture: the form sends an address, a form and a month; the form must be one the sample's
+// months follow and the month a month, so nothing the caller types reaches an inbox. Behind FILING_MONTH_ALERTS_OPEN:
+// while it's off the sign-up and the confirm link refuse in a plain sentence before anything is read. GET pages only
+// render; every change is a POST. /month-update is the server's, after each sample load, behind the checker's secret.
+// ============================================================================
+
+http.route({
+  path: "/month-alert/subscribe",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/month-alert/subscribe",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+    if (!filingMonthAlertsOpen()) return json({ ok: false, message: FILING_MONTH_ALERTS_CLOSED }, 403);
+    const raw = await req.text();
+    if (raw.length > 2000) return json({ ok: false, message: "Malformed request." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json({ ok: false, message: "Malformed request." }, 400);
+    }
+    if (typeof body !== "object" || body === null) return json({ ok: false, message: "Malformed request." }, 400);
+    const { email, form, month, source } = body as Record<string, unknown>;
+    if (typeof email !== "string" || typeof form !== "string" || typeof month !== "string") {
+      return json({ ok: false, message: "An email address, a form and the month you filed are all required." }, 400);
+    }
+    // Lengths cut before any pattern reads them.
+    const cleanForm = form.slice(0, 10).toUpperCase();
+    const cleanMonth = month.slice(0, 7);
+    if (!isMonthForm(cleanForm) || !ISO_MONTH_RE.test(cleanMonth)) {
+      return json({ ok: false, message: "Pick a form and the month you filed it." }, 400);
+    }
+    const result = await ctx.runMutation(internal.monthAlerts.subscribe, {
+      email: email.slice(0, 320),
+      form: cleanForm,
+      month: cleanMonth,
+      source: typeof source === "string" ? source.slice(0, 64) : undefined,
+      ip: callerIp(req),
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+/** The months a confirm link names, in words: "I-765s filed online in October 2026". */
+const monthFollowList = (follows: readonly { form: string; month: string }[]) =>
+  escapeHtml(follows.map((f) => formMonthWords(f.form, f.month)).join(", "));
+
+http.route({
+  path: "/month-alert/confirm",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    if (!filingMonthAlertsOpen()) return messagePage("Not open yet", escapeHtml(FILING_MONTH_ALERTS_CLOSED));
+    const staged = await ctx.runQuery(internal.monthAlerts.pendingForToken, { token });
+    const which = staged.length > 0 ? monthFollowList(staged) : "the month you filed";
+    return messagePage(
+      "Get an email when USCIS reaches your month?",
+      `We'll send one email when our sample shows USCIS has reached ${which}: at least half that month's online cases decided.`,
+      { post: `/month-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
+    );
+  }),
+});
+
+http.route({
+  path: "/month-alert/confirm",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    if (!filingMonthAlertsOpen()) return messagePage("Not open yet", escapeHtml(FILING_MONTH_ALERTS_CLOSED));
+    const result = await ctx.runMutation(internal.monthAlerts.confirmByToken, { token });
+    if (!result) return badLinkPage("This confirmation link is no longer valid.");
+    const waiting = result.follows.filter((f) => f.reached === null);
+    const done = result.follows.filter((f) => f.reached !== null);
+    const lines = [
+      ...(waiting.length > 0
+        ? [result.already ? `Nothing more to do: we'll email you when USCIS reaches ${monthFollowList(waiting)}.` : `We'll email you once, when USCIS reaches ${monthFollowList(waiting)}.`]
+        : []),
+      ...(done.length > 0 ? [`USCIS has already reached ${monthFollowList(done)}, so there's nothing to wait for.`] : []),
+    ];
+    return messagePage(
+      result.already ? "You're already following" : "You're following",
+      `${lines.join(" ")} Every month is on permtracker.app/uscis-receipt-blocks.`,
+      undefined,
+      confirmOffers("month"),
+    );
+  }),
+});
+
+/** Each followable form's months after a sample load, from the server (convex/monthAlerts.ts recordReached). */
+http.route({
+  path: "/month-update",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const gate = await uscisCheckerGate(req);
+    if (gate) return gate;
+    const raw = await req.text();
+    if (raw.length > 1_000_000) return serverJson({ ok: false, message: "Too large." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Malformed request." }, 400);
+    }
+    // The reached rule runs here, on the body, before the mutation: it's the pages' own (convex/lib/sampleMonths.ts).
+    const parsed = parseMonthUpdate(body);
+    if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
+    const got = await ctx.runMutation(internal.monthAlerts.recordReached, parsed);
+    return serverJson({ ok: true, ...got }, 200);
+  }),
+});
+
+// ============================================================================
 // "Ask us to check this block" (convex/blockRequests.ts)
 //
 // The block page POSTs a block (nothing else) to vote for it, and GETs where it stands (only reads). The checker pulls
@@ -2433,14 +2560,15 @@ const KIND_WORDS: Record<OneClickKind, string> = {
   bulletin: `this ${MAIL_KINDS.bulletin.one.toLowerCase()}`,
   employer: "alerts for this employer",
   block: "alerts for this receipt block",
-  alerts: "every alert this address gets (case, USCIS receipt, receipt block, queue, bulletin and employer)",
+  month: "the email for this filing month",
+  alerts: "every alert this address gets (case, USCIS receipt, receipt block, filing month, queue, bulletin and employer)",
   newsletter: `the ${MAIL_KINDS.newsletter.name.toLowerCase()}`,
   news: MAIL_KINDS.news.name.toLowerCase(),
   digest: `your ${MAIL_KINDS.digest.name.toLowerCase()}`,
 };
 
 /** The kinds whose link names one alert by its id. The others turn off a whole list for the address. */
-const ONE_ROW_KINDS: ReadonlySet<string> = new Set(["case", "uscis", "block", "queue", "bulletin", "employer"]);
+const ONE_ROW_KINDS: ReadonlySet<string> = new Set(["case", "uscis", "block", "month", "queue", "bulletin", "employer"]);
 
 function oneClickParams(req: Request): { token: string; kind: OneClickKind; id?: string } | null {
   const url = new URL(req.url);

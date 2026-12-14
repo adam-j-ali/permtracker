@@ -18,6 +18,8 @@ export const alertKindValidator = v.union(
   v.literal("uscis"),
   // News about a followed USCIS receipt block (convex/blockAlerts.ts).
   v.literal("block"),
+  // USCIS reaching a followed form's filing month (convex/monthAlerts.ts).
+  v.literal("month"),
 );
 
 export type AlertKind = Infer<typeof alertKindValidator>;

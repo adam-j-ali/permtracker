@@ -37,6 +37,8 @@ describe("the daily email budget table", () => {
       ["USCIS receipt confirmations", BUDGETS.uscisConfirm.limit],
       ["USCIS receipt alerts", BUDGETS.uscisAlert.limit],
       ["day-7 emails", BUDGETS.daySeven.limit],
+      ["filing month confirmations", BUDGETS.monthConfirm.limit],
+      ["filing month alerts", BUDGETS.monthAlert.limit],
       ["sign-in and reset codes", BUDGETS.authMail.limit],
     ] as const) {
       expect(ledger).toMatch(new RegExp(`${line}\\s+${n}/day`));

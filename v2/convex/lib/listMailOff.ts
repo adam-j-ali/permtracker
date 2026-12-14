@@ -85,6 +85,19 @@ export async function turnOffAlerts(ctx: MutationCtx, email: string, now: number
       changed += 1;
     }
   }
+  for (const row of await ctx.db
+    .query("monthAlerts")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .collect()) {
+    if (row.unsubscribedAt === undefined || row.pendingMonth !== undefined) {
+      await ctx.db.patch(row._id, {
+        unsubscribedAt: row.unsubscribedAt ?? now,
+        pendingMonth: undefined,
+        confirmationOwed: undefined,
+      });
+      changed += 1;
+    }
+  }
   changed += await deleteWatchesFor(ctx, email);
   await dropQueued(ctx, email, "all");
   return changed;
@@ -125,6 +138,7 @@ const CONFIRMATION_KINDS = [
   "caseList",
   "uscis",
   "block",
+  "month",
 ] as const satisfies readonly ConfirmationKind[];
 // A kind added to the table and not here fails the typecheck, so a waiting confirmation can't be missed.
 type MissingKind = Exclude<ConfirmationKind, (typeof CONFIRMATION_KINDS)[number]>;

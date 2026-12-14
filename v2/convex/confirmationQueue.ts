@@ -377,6 +377,7 @@ async function replay(
   else if (kind === "caseList") await ctx.runMutation(internal.caseAlerts.subscribeList, call as never);
   else if (kind === "employer") await ctx.runMutation(internal.employerAlerts.subscribe, call as never);
   else if (kind === "block") await ctx.runMutation(internal.blockAlerts.subscribe, call as never);
+  else if (kind === "month") await ctx.runMutation(internal.monthAlerts.subscribe, call as never);
   else if (kind === "queue") await ctx.runMutation(internal.queueAlerts.subscribe, call as never);
   else if (kind === "bulletin") await ctx.runMutation(internal.bulletinAlerts.subscribe, call as never);
   else if (kind === "prefs") await ctx.runMutation(internal.emailPrefs.requestLink, call as never);

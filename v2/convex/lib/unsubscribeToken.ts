@@ -80,6 +80,8 @@ function safeEqual(a: string, b: string): boolean {
 export type TokenPurpose =
   | "block-confirm"
   | "block-unsubscribe"
+  /** A USCIS form's filing month follow (convex/monthAlerts.ts): confirm it, nothing else. Its stop is the prefs link's. */
+  | "month-confirm"
   | "queue-confirm"
   | "queue-unsubscribe"
   | "case-confirm"

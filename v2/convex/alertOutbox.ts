@@ -97,6 +97,12 @@ async function liveAtMostTwo(ctx: QueryCtx, email: string): Promise<number> {
       if (++n >= 2) return n;
     }
   }
+  // A filing month still waiting for USCIS is one too; an answered one is over.
+  for await (const r of ctx.db.query("monthAlerts").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.pendingMonth === undefined && r.answeredAt === undefined) {
+      if (++n >= 2) return n;
+    }
+  }
   return n;
 }
 

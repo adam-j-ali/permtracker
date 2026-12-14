@@ -51,6 +51,10 @@ import { formatAsOf, formatMonthDay, formatWeekdayDay } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { api } from "@convex/_generated/api";
+import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
+import { queryStatic } from "@/lib/convexStatic";
 import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkList";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { checkedLabel, easternDay } from "@/lib/time";
@@ -121,6 +125,9 @@ export default async function UscisReceiptBlocksPage() {
     .sort((a, b) => a.slice(0, 3).localeCompare(b.slice(0, 3)) || b.localeCompare(a))
     .map((block) => ({ block, total: paperTotals[block] ?? 0, office: RECEIPT_PREFIXES[block.slice(0, 3)]?.name ?? block.slice(0, 3) }));
   const monthsDoc = await getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-receipt-blocks.getSampleMonths", null));
+  // Whether a filing month can be followed by email yet (FILING_MONTH_ALERTS_OPEN): closed when it can't be read, as
+  // the sign-up refuses while the switch is off.
+  const monthAlertsOpen = await queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("uscis-receipt-blocks.monthAlertsOpen", false));
   const movesDoc = await getSampleDayMoves().catch(softFail<Awaited<ReturnType<typeof getSampleDayMoves>>>("getSampleDayMoves", null));
   const movedOn = movesDoc && movesDoc.total > 0 ? formatWeekdayDay(movesDoc.day) : null;
   const moved = movedOn && movesDoc ? dayMoves(movesDoc.blocks) : null;
@@ -150,6 +157,10 @@ export default async function UscisReceiptBlocksPage() {
     const v = views.find((x) => x.form === form);
     return v?.reached ? [{ form, name: v.name, ...v.reached, blocks: doc ? blocksInMonth(doc, v.reached.reached.month) : null }] : [];
   });
+  // The same forms for someone with no receipt number: the months each can be followed for, by the same rule.
+  const monthFollows = monthAlertsOpen && monthsDoc
+    ? reachedForms.flatMap((r) => (isMonthForm(r.form) ? [{ form: r.form, name: r.name, months: followableMonths(monthsDoc, r.form) }] : []))
+    : [];
   // How long half a month's cases took: the reached month's age at the sample's day, form by form.
   const waits = monthsDoc
     ? views.flatMap((v) => (v.reached ? [{ v, reached: v.reached.reached, wait: monthWait(v.reached.reached.month, monthsDoc.as_of), page: pageOf(v.form) }] : []))
@@ -235,7 +246,10 @@ export default async function UscisReceiptBlocksPage() {
                   {reachedForms.map((r) => (
                     <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} />
                   ))}
-                </div>
+                </div>{" "}
+                {monthFollows.some((f) => f.months.length > 0) ? (
+                  <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 border-2 border-border bg-card p-5" />
+                ) : null}
               </section>
             ) : null}
 

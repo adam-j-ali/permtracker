@@ -46,7 +46,8 @@ describe("alert topics", () => {
   });
 
   it("say which topics each channel doesn't carry yet", () => {
-    expect(topicsWithout("telegram")).toEqual([]);
-    expect(topicsWithout("push")).toEqual([]);
+    // A filing month follow is email only (convex/monthAlerts.ts): its one email answers it.
+    expect(topicsWithout("telegram")).toEqual(["month"]);
+    expect(topicsWithout("push")).toEqual(["month"]);
   });
 });
