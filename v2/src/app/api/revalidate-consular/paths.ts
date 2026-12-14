@@ -9,6 +9,8 @@
  * last month's table.
  */
 export const CONSULAR_PAGES = [
+  // Every program at a glance: the consulates tile prints how many are caught up.
+  "/perm-by-the-numbers",
   "/consular-posts",
   // The pages whose "both sources" block shows the consulates' headline (StepBothSources, group "consular"): how many
   // consulates are scheduling employment cases on time.

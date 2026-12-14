@@ -15,6 +15,8 @@
 import { BADGE_KINDS } from "@/lib/badge";
 
 export const USCIS_QUARTERLY_PAGES = [
+  // Every program at a glance: each USCIS form's tile prints its quarter's median.
+  "/perm-by-the-numbers",
   "/",
   // The record ledger counts the offices in USCIS's I-485 quarter (getRecordLedger, Dec 2 2026).
   "/about",

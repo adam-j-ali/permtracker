@@ -6,6 +6,8 @@
  * `route.test.ts` re-derives the list from the app tree.
  */
 export const USCIS_TIMES_PAGES = [
+  // Every program at a glance: the NIW and O-1 tiles print the posted times.
+  "/perm-by-the-numbers",
   "/green-card-timelines",
   // The field office index opens on the employment-based I-485 time posted for every field office.
   "/i485-by-field-office",

@@ -95,6 +95,8 @@ describe("the path list", () => {
         "a consulate's page is refreshed by name when its own figures move (POST_PAGES); its every-consulate fallback for a thin post rides the page's own daily window, a day's lag on a six-month median (Nov 25 2026)",
       // The form page draws the summary for each form people report (FORM_STEPS in that page): the five are listed.
       "/uscis-processing-times/[form]": "its five forms' pages are listed by address (LIST_PAGES)",
+      "/perm-by-the-numbers":
+        "its one figure from the merged list (how many timelines people reported) rides the page's own 6-hour window: an hourly rebuild of the heaviest data page for a count that moves by a few a day costs more than it gives",
       "/uscis-processing-times/[form]/[month]":
         "a month's page prints its form's figures, whose reported side rolls once a day: the family is expired with the posted times twice a day (revalidate-uscis-times)",
     };
