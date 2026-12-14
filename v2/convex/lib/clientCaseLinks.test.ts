@@ -120,6 +120,8 @@ const KEPT_FROM_CLIENT = [
   "asylumDecisionDate",
   "i485FieldOffice",
   "nvcCaseNumber",
+  // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.
+  "roadName",
   "priorityLevel",
   "isFavorite",
   "isPinned",
