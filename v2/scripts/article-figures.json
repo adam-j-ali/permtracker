@@ -109,10 +109,10 @@
   "capture": {
    "url": "/case-search"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The case search: counts of PERM applications, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings above one box for an employer or a case number",
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "Search every case: one box for a case number, employer, law firm or job title, with ready-made searches under it",
   "trim": {
-   "bottom": 33
+   "bottom": 388
   }
  },
  "guides/track-a-prevailing-wage-request/pending-request": {
@@ -196,11 +196,8 @@
   "capture": {
    "url": "/sponsor-finder"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "The sponsor finder: filters for state, industry, recent PERM filings and approval rate above a table of matching sponsors",
-  "trim": {
-   "bottom": 45
-  }
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The sponsor finder: filters for the job, state, industry, recent PERM filings, approval rate, wage and typical decision, with a note on what the records can't say"
  },
  "guides/tracking-a-case-without-an-account/open-data": {
   "capture": {
@@ -420,8 +417,11 @@
   "capture": {
    "url": "/perm-decision-activity"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "PERM decisions day by day: 690 on Wednesday, October 14, 2026, the last 30 days as bars and a typical week"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "PERM decisions over time: a day picker for the cases DOL moved, and the recent days our daily check recorded a change, each with how many cases moved",
+  "trim": {
+   "bottom": 385
+  }
  },
  "blog/why-perm-cases-are-denied/rfi-stage": {
   "capture": {
@@ -506,10 +506,10 @@
   "capture": {
    "url": "/i140-awaiting-visa"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Approved, and waiting for a visa number: 856,662 approved petitions waiting in every category, 356,360 of them India-born in EB-2",
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "Approved I-140s awaiting a visa number: USCIS's count as of June 2026, 856,662 approved petitions waiting in every category and 356,360 of them India-born in EB-2",
   "trim": {
-   "bottom": 19
+   "bottom": 261
   }
  },
  "blog/how-perm-wage-data-is-published/thin-job": {
@@ -539,7 +539,7 @@
     }
    ]
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
   "alt": "The deadline calculator with a determination on August 3, 2026 and recruitment from August 23 to September 20: wage validity, recruitment, quiet period and filing window drawn to scale"
  },
  "guides/how-the-perm-queue-works/dol-page": {
