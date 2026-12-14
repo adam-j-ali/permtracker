@@ -361,7 +361,8 @@ export function ChatPanel({
           onScroll={onScroll}
           tabIndex={0}
           aria-label="Conversation"
-          className="h-full overflow-y-auto overscroll-contain p-4 focus:outline-none"
+          // A tab stop (arrow keys scroll the conversation), so the keyboard sees where it is: an inset ring.
+          className="h-full overflow-y-auto overscroll-contain p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {/* Always mounted, so the size watcher follows a first conversation too. */}
           <div ref={contentRef} className="min-h-full flex flex-col">

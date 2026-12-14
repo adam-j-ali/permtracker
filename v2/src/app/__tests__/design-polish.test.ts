@@ -58,6 +58,69 @@ describe("a zero in mono never reads as the letter O", () => {
   });
 });
 
+/** Every JSX opening tag in a file, from `<Name` to its closing `>`, read past the `>` of an arrow in a prop. */
+function openingTags(src: string): { at: number; tag: string; text: string }[] {
+  const out: { at: number; tag: string; text: string }[] = [];
+  for (const m of src.matchAll(/<([A-Za-z][\w.]*)(?=[\s>])/g)) {
+    let depth = 0;
+    let k = m.index! + m[0].length;
+    for (; k < src.length; k++) {
+      const c = src[k];
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    out.push({ at: m.index!, tag: m[1]!, text: src.slice(m.index!, k + 1) });
+  }
+  return out;
+}
+
+describe("a control that drops the browser's outline shows focus another way", () => {
+  // A replacement the keyboard can see: a ring, an outline, an edge, a fill, an underline, or (a skip link) the
+  // element appearing at all. A stretched target rings its ::after (stretched-targets-show-focus.test.ts).
+  const SHOWN =
+    /(?:focus|focus-visible):(?:(?:after|before):)?(?:ring-|outline-(?!none)|border-|shadow-|bg-|underline|stroke-|not-sr-only)/;
+  // Elements the keyboard never lands on by Tab, or that show focus by other means, each with its reason.
+  const ALLOWED = new Set([
+    // Layers that receive focus only to hand it to their first control.
+    "components/ui/popover.tsx: PopoverPrimitive.Content",
+    "components/ui/dialog.tsx: DialogPrimitive.Content",
+    "components/ui/lightbox.tsx: DialogPrimitive.Content",
+    "components/chat/ChatHistory.tsx: DialogPrimitive.Content",
+    // cmdk keeps focus in the palette's one field and marks the highlighted option with aria-selected.
+    "components/ui/command.tsx: CommandPrimitive.Input",
+    "components/ui/command.tsx: CommandPrimitive.Item",
+    "components/search/SearchPalette.tsx: Command.Input",
+    "components/search/AppSearchPalette.tsx: Command.Input",
+    // A state on the map shows its own solid outline while it has focus (the previewed outline drawn last).
+    "components/entities/EntityStateMap.tsx: path",
+    // The admin's inline editor draws a 2px green edge the whole time it's open, and opens focused.
+    "components/admin/InlineEdit.tsx: input",
+    "components/admin/InlineEdit.tsx: select",
+  ]);
+
+  it("names a visible replacement on the element or a focus-within wrapper", () => {
+    const hits: string[] = [];
+    for (const { rel, src } of FILES) {
+      for (const { at, tag, text } of openingTags(src)) {
+        if (!/(?<=["'`\s])(?:[\w-]+:)*outline-(?:none|0)(?=["'`\s])/.test(text)) continue;
+        if (SHOWN.test(text) || /tabIndex=\{-1\}/.test(text)) continue;
+        // A field inside a box that rings while anything in it has focus.
+        if (/focus-within:(?:ring-|outline-(?!none)|border-)/.test(src.slice(Math.max(0, at - 1500), at))) continue;
+        const key = `${rel}: ${tag}`;
+        if (!ALLOWED.has(key)) hits.push(key);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("finds the outline removals it checks", () => {
+    // Guards the scan: a pattern that stopped matching would pass every file.
+    const removals = FILES.flatMap(({ src }) => openingTags(src).filter((t) => /outline-none/.test(t.text)));
+    expect(removals.length).toBeGreaterThan(50);
+  });
+});
+
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
   // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
   const PENDING = new Set(["app/(authenticated)/layout.tsx"]);
