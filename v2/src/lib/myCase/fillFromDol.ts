@@ -70,7 +70,6 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
     ]
       .filter(Boolean)
       .join(" ")
-      .replace(/: filed/, ": filed")
       .replace(/(\d{4}) (now|certified|denied|withdrawn|determination)/i, "$1, $2")
       .concat(".");
   };
