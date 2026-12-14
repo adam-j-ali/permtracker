@@ -47,7 +47,12 @@ export default function RecentActivityWidget(): ReactNode {
         action={activities.length > 0 ? <WidgetLink href="/cases?sort=updated">All cases</WidgetLink> : undefined}
       />
       {activities.length === 0 ? (
-        <WidgetEmptyState message="No changes yet" description="Changes to your cases show here, newest first." />
+        // An invitation, never "no changes yet": the list fills as cases are added and changed.
+        <WidgetEmptyState
+          message="Changes to your cases show here"
+          description="Add a case, and each change to it lands here, newest first."
+          cta={{ href: "/cases/new", label: "Add a case" }}
+        />
       ) : (
         <div className="divide-y divide-border px-5">
           {activities.map((activity) => (

@@ -144,14 +144,23 @@ describe("NotificationList - Empty States", () => {
   it.each([
     ["all", /^no notifications$/i, /deadline reminders and case updates appear here/i],
     ["unread", /no unread notifications/i, /read every notification/i],
-    ["deadlines", /no deadline notifications/i, /no deadline reminders/i],
-    ["status", /no status updates/i, /no case status changes/i],
-    ["rfe_rfi", /no rfe\/rfi alerts/i, /no rfe or rfi alerts/i],
+    ["deadlines", /no deadline notifications/i, /a reminder lands here before each deadline/i],
+    ["status", /no status updates/i, /a change in a case.s status lands here/i],
+    ["rfe_rfi", /no rfe\/rfi alerts/i, /an rfe or rfi on any of your cases lands here/i],
   ] as const)("shows correct %s empty message", (tab, titlePattern, descPattern) => {
     (useQuery as Mock).mockReturnValue({ notifications: [], hasMore: false, nextCursor: null });
     renderWithProviders(<NotificationList activeTab={tab} />);
     expect(screen.getByText(titlePattern)).toBeInTheDocument();
     expect(screen.getByText(descPattern)).toBeInTheDocument();
+  });
+
+  // Nothing to say, say nothing: the title answers the tab; the line under it never says "nothing" a second time.
+  it.each(["all", "unread", "deadlines", "status", "rfe_rfi"] as const)("never says %s is empty twice", (tab) => {
+    (useQuery as Mock).mockReturnValue({ notifications: [], hasMore: false, nextCursor: null });
+    const { container } = renderWithProviders(<NotificationList activeTab={tab} />);
+    const lines = [...container.querySelectorAll("p")].map((p) => p.textContent ?? "");
+    expect(lines.filter((l) => /^no /i.test(l))).toHaveLength(1);
+    expect(lines.join(" ")).not.toMatch(/to report|at the moment/i);
   });
 });
 

@@ -275,7 +275,8 @@ function NotificationListSkeleton() {
   );
 }
 
-// Empty state
+// Empty state: the title answers the tab the person opened; the line under it says what lands there, never "nothing
+// to report" a second time.
 export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
   const messages: Record<NotificationTabType, { title: string; description: string }> = {
     all: {
@@ -288,15 +289,15 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
     },
     deadlines: {
       title: "No deadline notifications",
-      description: "No deadline reminders at the moment.",
+      description: "A reminder lands here before each deadline.",
     },
     status: {
       title: "No status updates",
-      description: "No case status changes to report.",
+      description: "A change in a case’s status lands here.",
     },
     rfe_rfi: {
       title: "No RFE/RFI alerts",
-      description: "No RFE or RFI alerts at the moment.",
+      description: "An RFE or RFI on any of your cases lands here.",
     },
   };
 

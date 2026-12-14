@@ -13,9 +13,11 @@ describe("UrgencyGroup", () => {
     expect(heading).toHaveTextContent("2");
   });
 
-  it("says nothing is due when empty", () => {
-    renderWithProviders(<UrgencyGroup title="Overdue" urgency="overdue" items={[]} />);
-    expect(screen.getByText("Nothing due")).toBeInTheDocument();
+  it("shows an empty group as its zero alone, with no line saying nothing is due", () => {
+    const { container } = renderWithProviders(<UrgencyGroup title="Overdue" urgency="overdue" items={[]} />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("0");
+    expect(screen.queryByText(/nothing due|nothing is due/i)).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/nothing/i);
   });
 
   it("shows the first five, then the rest on request", () => {

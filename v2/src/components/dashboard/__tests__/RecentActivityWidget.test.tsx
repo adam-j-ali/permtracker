@@ -55,11 +55,13 @@ describe("RecentActivityWidget", () => {
   });
 
   describe("empty state", () => {
-    it("says there are no changes yet and offers no link", () => {
+    it("invites the first case instead of saying there are no changes, and offers no case-list link", () => {
       mockUseQuery.mockReturnValue(createEmptyActivityList());
-      renderWithProviders(<RecentActivityWidget />);
+      const { container } = renderWithProviders(<RecentActivityWidget />);
 
-      expect(screen.getByText("No changes yet")).toBeInTheDocument();
+      expect(screen.getByText("Changes to your cases show here")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Add a case" })).toHaveAttribute("href", "/cases/new");
+      expect(container.textContent).not.toMatch(/no changes|nothing/i);
       expect(screen.queryByRole("link", { name: "All cases" })).not.toBeInTheDocument();
     });
   });
