@@ -52,8 +52,8 @@ export interface ScoreLine {
   scopeLabel: string;
   /** For coverage: the share of the agency's count ours covers (0.56 is 56%). */
   covers: number | null;
-  /** For coverage: the form's scored months together are within 5% of the agency's count, so the sample reads
-   * nearly every one, and a single month above or below is cases near a month's edge counted in the next one. */
+  /** For coverage: the form's newest 12 scored months together are within 5% of the agency's count, so the sample
+   * reads nearly every one, and a single month above or below the agency's count isn't a check. */
   nearlyAll: boolean;
   /** What the line's note adds to its card's: all of it, unless the card says the part every line shares. */
   noteRest: string;
@@ -168,15 +168,24 @@ export function waitLines(rows: FigureWaitRow[]): WaitLine[] {
 /** How near the whole a coverage figure's months together come: within this of 1 reads as nearly all. */
 export const NEARLY_ALL = 0.05;
 
-/** Each coverage figure's months together, ours over the agency's: the reading a single month is judged against. */
+/** How many of a coverage figure's newest months count together. Only the newest: the sample barely holds the I-751
+ * before it reached the online numbers (Nov 2022 to May 2023), and those months took its share from 100% to 91%. */
+export const TOGETHER_MONTHS = 12;
+
+/** Each coverage figure's newest months together, ours over the agency's: the reading a single month is judged against. */
 function coverageTotals(rows: FigureScoreRow[]): Map<string, number> {
-  const sums = new Map<string, [number, number]>();
+  const months = new Map<string, FigureScoreRow[]>();
   for (const r of rows) {
     if (r.kind !== "coverage") continue;
-    const s = sums.get(r.figure) ?? [0, 0];
-    sums.set(r.figure, [s[0] + Number(r.ours), s[1] + Number(r.theirs)]);
+    months.set(r.figure, [...(months.get(r.figure) ?? []), r]);
   }
-  return new Map([...sums].filter(([, [, w]]) => w > 0).map(([f, [o, w]]) => [f, o / w]));
+  const totals = new Map<string, number>();
+  for (const [figure, got] of months) {
+    const recent = [...got].sort((a, b) => b.as_of.localeCompare(a.as_of)).slice(0, TOGETHER_MONTHS);
+    const whole = recent.reduce((s, r) => s + Number(r.theirs), 0);
+    if (whole > 0) totals.set(figure, recent.reduce((s, r) => s + Number(r.ours), 0) / whole);
+  }
+  return totals;
 }
 
 function statusOf(r: FigureScoreRow, totals: Map<string, number>): { status: ScoreStatus; covers: number | null; nearlyAll: boolean } {
@@ -186,7 +195,8 @@ function statusOf(r: FigureScoreRow, totals: Map<string, number>): { status: Sco
     const whole = totals.get(r.figure);
     const nearlyAll = whole !== undefined && Math.abs(whole - 1) <= NEARLY_ALL;
     const covers = theirs > 0 ? ours / theirs : null;
-    // A part can't be above the whole, unless the sample reads nearly every one and a month's edge moved cases.
+    // A part can't be above the whole, unless the sample reads nearly every one: then a single month's count can sit a
+    // little either side of the agency's.
     if (theirs > 0 && ours > theirs && !nearlyAll) return { status: "check", covers, nearlyAll };
     return { status: "coverage", covers, nearlyAll };
   }

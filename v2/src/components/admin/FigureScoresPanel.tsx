@@ -86,7 +86,7 @@ function Row({ line }: { line: ScoreLine }) {
         {line.status === "check"
           ? "Ours counts only part of the agency's figure, so it can't be above it: the sample's count for this form needs a look."
           : line.status === "coverage" && line.nearlyAll
-            ? `The sample reads nearly every one, so its months together match the ${line.agency} count; a month can read above or below it when cases near the month's edge are counted in the next.`
+            ? `The sample reads nearly every one: its newest 12 months together match the ${line.agency} count, and a single month can read above or below it.`
             : line.status === "coverage"
             ? `Ours is ${Math.round((line.covers ?? 0) * 100)}% of the ${line.agency} count.`
             : line.status === "context"

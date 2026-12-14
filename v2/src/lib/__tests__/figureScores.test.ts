@@ -111,6 +111,19 @@ describe("each line reads as what it is (Dec 9 2026)", () => {
     expect(lines.map((l) => [l.status, l.nearlyAll])).toEqual([["coverage", true], ["coverage", true]]);
   });
 
+  it("judges a form by its newest 12 months together: months before the sample held it don't make October a check", () => {
+    // Dec 14 2026: Nov 2022 to Feb 2023 at almost none of USCIS's took the I-751 from 100% to 91% over every month.
+    const old = [["2022-11-30", 25, 10045], ["2022-12-31", 0, 10281], ["2023-01-31", 0, 12038], ["2023-02-28", 169, 11351]] as const;
+    const recent = Array.from({ length: 11 }, (_, i) => month("I-751", `2025-${String(i + 1).padStart(2, "0")}-28`, 12500, 12500));
+    const lines = scoreLines([
+      ...old.map(([d, o, w]) => month("I-751", d, o, w)),
+      ...recent,
+      month("I-751", "2026-10-31", 12230, 11657),
+    ]);
+    const october = lines.find((l) => l.asOf === "2026-10-31")!;
+    expect([october.status, october.nearlyAll]).toEqual(["coverage", true]);
+  });
+
   it("calls a month above the whole a check when the form's months together cover clearly less, or clearly more", () => {
     const part = scoreLines([month("I-130", "2026-10-31", 30000, 29000), month("I-130", "2026-09-30", 20000, 47000)]);
     expect(part.find((l) => l.asOf === "2026-10-31")!.status).toBe("check");
