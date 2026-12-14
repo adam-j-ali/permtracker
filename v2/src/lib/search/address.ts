@@ -472,4 +472,8 @@ export const EXAMPLES: readonly Example[] = [
   example("Wage requests filed each month", { programs: ["pwd"] }, { mode: "period", grain: "month", lens: "filed" }),
   example("Immigration court decisions, judge by judge", { court: { ...EMPTY_COURT, on: true, group: ["judge"] } }),
   example("H-1B approvals by employer, USCIS's own count", { records: startRecords("h1b-approvals") }),
+  // Both charts: the page check reads three query parameters at most.
+  example("EB-2 India in every visa bulletin", {
+    records: { ...startRecords("bulletin-cutoffs"), filters: { category: ["EB2"], country: ["india"] } },
+  }),
 ];

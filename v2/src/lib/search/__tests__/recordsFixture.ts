@@ -3,7 +3,8 @@
  * h1b_employer_ranks: scripts/build_h1b_ranks.py; uscis_h1b_employers: scripts/ingest_uscis_h1b_hub.py;
  * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
- * scripts/ingest_sevp_top_employers.py), from a few rows worked out by hand below.
+ * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py), from a few rows worked out by
+ * hand below.
  */
 
 import type { DatabaseSync } from "node:sqlite";
@@ -111,5 +112,13 @@ export function makeRecords(db: DatabaseSync): void {
       (2024, 'opt', 2, 'Acme', 900, 600, 400, NULL, 'a.pdf'),
       (2024, 'cpt', 1, 'Amazon', 3000, NULL, NULL, 3000, 'b.pdf'),
       (2019, 'opt', 1, 'Amazon', 7000, 4000, 3500, NULL, 'c.pdf');
+
+    CREATE TABLE visa_bulletins (bulletin_month TEXT PRIMARY KEY, source_url TEXT, archived_at TEXT, final_action TEXT,
+      dates_for_filing TEXT, computed_at INTEGER NOT NULL, family_final_action TEXT, family_dates_for_filing TEXT);
+    INSERT INTO visa_bulletins VALUES
+      ('2026-11', NULL, NULL, '{"EB2": {"india": "01OCT13", "worldwide": "C"}, "EB3": {"india": "U"}}',
+        '{"EB2": {"india": "15JAN15"}}', 0, '{"F1": {"mexico": "22SEP08"}}', NULL),
+      ('2026-12', NULL, NULL, '{"EB2": {"india": "01NOV13", "worldwide": "C"}, "EB3": {"india": "01JAN14"}}',
+        '{"EB2": {"india": "15JAN15"}}', 0, '{"F1": {"mexico": "2OCT91"}}', '{}');
   `);
 }

@@ -197,6 +197,16 @@ describe("GET /api/search, a list of records", () => {
     expect(vi.mocked(rows)).not.toHaveBeenCalled();
   });
 
+  it("links each bulletin cutoff to its month's page, a family chart's to the family page", async () => {
+    const eb = (await (await GET(get("view=records&programs=bulletin-cutoffs&bulletin-cutoffs.chart=final&bulletin-cutoffs.family=employment"))).json()) as Body;
+    expect(eb.rows.map((r) => r.href)).toEqual([...Array(3).fill("/visa-bulletin/2026-12"), ...Array(3).fill("/visa-bulletin/2026-11")]);
+    const family = (await (await GET(get("view=records&programs=bulletin-cutoffs&bulletin-cutoffs.family=family"))).json()) as Body;
+    expect(family.rows.map((r) => r.href)).toEqual(["/visa-bulletin/family", "/visa-bulletin/family"]);
+    // Counted, a row is no single cutoff and links nowhere.
+    const counted = (await (await GET(get("view=records&programs=bulletin-cutoffs&bulletin-cutoffs.by=category"))).json()) as Body;
+    expect(counted.rows.every((r) => r.href === undefined)).toBe(true);
+  });
+
   it("says in words, never as nothing, when a list's table isn't built yet", async () => {
     missing.current = true;
     const r = await GET(get("view=records&programs=h1b-approvals"));

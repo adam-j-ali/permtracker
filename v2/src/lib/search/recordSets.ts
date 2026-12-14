@@ -10,6 +10,7 @@
  */
 
 import type { RecordField, RecordSet } from "./records";
+import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { KIND_WORDS } from "@/lib/capExempt";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
@@ -492,6 +493,118 @@ const OPT_EMPLOYERS: RecordSet = {
     "From ICE's yearly SEVIS by the Numbers release: the 200 employers with the most F-1 students on Optional Practical Training (with its STEM extension) and on Curricular Practical Training, under ICE's own names, for the years ICE published. A student at one employer in both OPT and the STEM extension counts once in each, so the two can add up to more than the combined count. A sum over years counts a student once for each year.",
 };
 
+const BULLETIN = "The visa bulletin";
+
+/** Each chart a bulletin row holds as JSON (scripts/ingest_visa_bulletin.py): `{category: {country: cutoff}}`. */
+const BULLETIN_CHARTS = [
+  ["final_action", "final", "employment"],
+  ["dates_for_filing", "filing", "employment"],
+  ["family_final_action", "final", "family"],
+  ["family_dates_for_filing", "filing", "family"],
+] as const;
+
+const MONTH_NUMBERS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC"
+  .split(" ")
+  .map((m, i) => `WHEN '${m}' THEN '${String(i + 1).padStart(2, "0")}'`)
+  .join(" ");
+
+/**
+ * A printed cutoff ("01AUG23") as its day, as parseCutoff reads it (convex/lib/perm/calculators/priorityDate.ts): two
+ * digits of day, three letters of month, two of year, a year under 50 in the 2000s; anything else ("C", "U", a
+ * misprint) no day.
+ */
+const CUTOFF_DAY =
+  "CASE WHEN cutoff GLOB '[0-9][0-9][A-Z][A-Z][A-Z][0-9][0-9]' THEN " +
+  "(CASE WHEN CAST(substr(cutoff, 6, 2) AS INTEGER) < 50 THEN '20' ELSE '19' END) || substr(cutoff, 6, 2) || '-' || " +
+  `(CASE substr(cutoff, 3, 3) ${MONTH_NUMBERS} END) || '-' || substr(cutoff, 1, 2) END`;
+
+/**
+ * Every cutoff of every bulletin, one row each (about 20,700): the four charts unrolled from their JSON, each with its
+ * day, and its move since the bulletin before for the same chart, category and country (Dec 14 2026: read whole in
+ * the time below on the live database).
+ */
+const CUTOFFS_FROM =
+  "(SELECT c.*, julianday(c.month) - julianday(c.cutoff_day) AS behind, " +
+  "julianday(c.cutoff_day) - julianday(LAG(c.cutoff_day) OVER (PARTITION BY c.chart, c.family, c.category, c.country ORDER BY c.month)) AS moved " +
+  `FROM (SELECT u.*, ${CUTOFF_DAY} AS cutoff_day FROM (` +
+  BULLETIN_CHARTS.map(
+    ([col, chart, family]) =>
+      `SELECT b.bulletin_month || '-01' AS month, '${chart}' AS chart, '${family}' AS family, k.key AS category, n.key AS country, ` +
+      `n.value AS cutoff FROM visa_bulletins AS b, json_each(b.${col}) AS k, json_each(k.value) AS n`,
+  ).join(" UNION ALL ") +
+  ") AS u) AS c) AS cutoffs";
+
+/**
+ * The visa bulletin's cutoffs: every chart, category and country of every bulletin the State Department published
+ * since June 2005 (scripts/ingest_visa_bulletin.py writes `visa_bulletins`, one row per month with each chart as JSON).
+ * A row links to its month's page, a family chart's to the family page.
+ */
+const BULLETIN_CUTOFFS: RecordSet = {
+  key: "bulletin-cutoffs",
+  label: "Visa bulletin cutoffs",
+  one: "cutoff",
+  many: "cutoffs",
+  shelf: BULLETIN,
+  table: "visa_bulletins",
+  from: CUTOFFS_FROM,
+  fields: [
+    { key: "month", label: "Bulletin", kind: "date", sql: "month", grain: "month" },
+    {
+      key: "fy",
+      label: "Fiscal year",
+      kind: "choice",
+      sql: "(CAST(substr(month, 1, 4) AS INTEGER) + (CAST(substr(month, 6, 2) AS INTEGER) >= 10))",
+      numeric: true,
+      firstYear: 2005,
+      note: "A fiscal year's first bulletin is October's.",
+    },
+    { key: "family", label: "Kind", kind: "choice", sql: "family", choices: { employment: "Employment-based", family: "Family-sponsored" } },
+    { key: "chart", label: "Chart", kind: "choice", sql: "chart", choices: { final: "Final action dates", filing: "Dates for filing" } },
+    {
+      key: "category",
+      label: "Category",
+      kind: "choice",
+      sql: "category",
+      choices: { ...LINE_CATEGORY_SHORT, F1: "F1", F2A: "F2A", F2B: "F2B", F3: "F3", F4: "F4" },
+      pattern: /^[A-Z0-9]{2,6}$/,
+    },
+    { key: "country", label: "Country", kind: "choice", sql: "country", choices: { ...LINE_COUNTRY_SHORT } },
+    {
+      key: "status",
+      label: "Status",
+      kind: "choice",
+      sql: "(CASE cutoff WHEN 'C' THEN 'current' WHEN 'U' THEN 'unavailable' ELSE 'date' END)",
+      choices: { date: "A cutoff date", current: "Current", unavailable: "Unavailable" },
+    },
+    { key: "cutoff_day", label: "Cutoff date", kind: "date", sql: "cutoff_day" },
+    {
+      key: "behind",
+      label: "Days behind the bulletin",
+      kind: "number",
+      sql: "behind",
+      unit: "days",
+      bands: [0, 365, 730, 1825, 3650],
+      note: "From the cutoff date to the bulletin's month.",
+    },
+    {
+      key: "moved",
+      label: "Days moved since the bulletin before",
+      kind: "number",
+      sql: "moved",
+      unit: "days",
+      note: "Against the bulletin before for the same chart, category and country; below zero went back.",
+    },
+  ],
+  title: "category",
+  rowLink: { to: "bulletin-month", cols: ["month", "family"] },
+  tie: ["month", "family", "chart", "category", "country"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "country", "chart", "cutoff_day"],
+  start: { filters: { family: ["employment"], chart: ["final"] } },
+  source:
+    "From the State Department's monthly visa bulletins, every one since June 2005 (the family-sponsored charts since April 2011): each chart's cutoff for each category and country. Final action dates decide when a green card can be issued; dates for filing, printed since October 2015, when an application can go in, in the months USCIS says to use them. A cutoff is current when every date qualifies and unavailable when none does.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -503,4 +616,5 @@ export const RECORD_SETS: readonly RecordSet[] = [
   PERM_FIRMS,
   FIRM_RANKS,
   FIRM_PROGRAMS,
+  BULLETIN_CUTOFFS,
 ];

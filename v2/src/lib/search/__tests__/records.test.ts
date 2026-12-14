@@ -273,6 +273,55 @@ describe("employers outside PERM", () => {
   });
 });
 
+describe("the visa bulletin's cutoffs", () => {
+  const cut = (got: Awaited<ReturnType<typeof page>>) =>
+    got.rows.map((r) => [r.values.month, r.values.category, r.values.country, r.values.status, r.values.cutoff_day, r.values.moved]);
+
+  it("opens on the employment charts' final action dates, newest bulletin first, each with its move", async () => {
+    const got = await page({ ...ask("bulletin-cutoffs"), filters: { family: ["employment"], chart: ["final"] } });
+    expect(cut(got)).toEqual([
+      ["2026-12-01", "EB2", "india", "date", "2013-11-01", 31],
+      ["2026-12-01", "EB2", "worldwide", "current", null, null],
+      // The bulletin before was unavailable: no day to move from.
+      ["2026-12-01", "EB3", "india", "date", "2014-01-01", null],
+      ["2026-11-01", "EB2", "india", "date", "2013-10-01", null],
+      ["2026-11-01", "EB2", "worldwide", "current", null, null],
+      ["2026-11-01", "EB3", "india", "unavailable", null, null],
+    ]);
+    // From the cutoff to the bulletin's month: 13 years and a month, three leap days in them.
+    expect(got.rows[0]!.values.behind).toBe(4778);
+    const month = fieldOf(recordSet("bulletin-cutoffs")!, "month")!;
+    expect(valueWords(month, "2026-12-01")).toBe("December 2026");
+    expect(readRecordValue(month, "2026-12")).toBe("2026-12-01..2026-12-31");
+  });
+
+  it("finds by any chart, category, country, day, move or fiscal year, and counts by any of them", async () => {
+    const india = await page(ask("bulletin-cutoffs", { filters: { country: ["india"], cutoff_day: ["..2013-12-31"] } }));
+    expect(cut(india).map((r) => [r[0], r[4]])).toEqual([
+      ["2026-12-01", "2013-11-01"],
+      ["2026-11-01", "2013-10-01"],
+    ]);
+    expect((await page(ask("bulletin-cutoffs", { filters: { moved: ["1.."] } }))).groups).toBe(1);
+    // Dates for filing: the same date both months, so it moved none.
+    const filing = await page(ask("bulletin-cutoffs", { filters: { chart: ["filing"], month: ["2026-12-01..2026-12-31"] } }));
+    expect(cut(filing)).toEqual([["2026-12-01", "EB2", "india", "date", "2015-01-15", 0]]);
+    // A misprinted family cutoff ("2OCT91") has no day, as the site's own reader gives it none.
+    const family = await page(ask("bulletin-cutoffs", { filters: { family: ["family"] } }));
+    expect(cut(family).map((r) => [r[0], r[4]])).toEqual([
+      ["2026-12-01", null],
+      ["2026-11-01", "2008-09-22"],
+    ]);
+    // October's bulletin opens a fiscal year: November and December 2026 are FY2027.
+    expect((await page(ask("bulletin-cutoffs", { filters: { fy: ["2027"] } }))).groups).toBe(10);
+    const byStatus = await page(ask("bulletin-cutoffs", { group: ["status"] }));
+    expect(byStatus.rows.map((r) => [r.values.status, r.values.n])).toEqual([
+      ["date", 7],
+      ["current", 2],
+      ["unavailable", 1],
+    ]);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {
