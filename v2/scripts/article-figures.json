@@ -315,8 +315,8 @@
    "url": "/perm-queue",
    "clip": "hp:Prevailing wage requests still pending"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Prevailing wage requests still pending by the month DOL received them, as of September 30, 2026"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "Prevailing wage requests still pending by the month DOL received them, as of November 30, 2026: 7 from June 2026, 100 from July, 5,090 from August, 14,365 from September, 13,123 from October and 11,199 from November"
  },
  "guides/track-a-prevailing-wage-request/wage-queue-day": {
   "capture": {
@@ -339,33 +339,34 @@
    "url": "/perm-queue",
    "clip": "h:How the queue has moved"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Every DOL reading of its analyst review position since August 20, 2026, drawn as steps from September to December 2025"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "All 23 DOL readings of its analyst review position, August 1, 2025 to October 21, 2026, drawn as steps climbing from April 2024 filings to January 2026"
  },
  "blog/why-perm-cases-are-denied/every-queue": {
   "capture": {
    "url": "/perm-queue",
-   "clip": "h:Every queue DOL publishes",
-   "maxHeight": 335
+   "clip": "h:Every DOL update",
+   "maxHeight": 550
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Every PERM queue DOL publishes, with the month each is working: analyst review, audit review and reconsideration"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "DOL's updates to its PERM processing times from August 31 to October 31, 2026: analyst review moved from November 2025 to January 2026 while audit review held at December 2025, and the October 31 update printed neither month, only an average of 300 days"
  },
  "guides/look-up-a-law-firm/pace": {
   "capture": {
    "url": "/perm-queue",
-   "clip": "h:How fast it advances"
+   "clip": "h:How fast it advances",
+   "maxHeight": 1180
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "How fast the PERM queue advances: 1.80 filing months cleared per calendar month, drawn from October 2023 to June 2026"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "How fast the PERM queue advances: 2.20 filing months cleared per calendar month over the six determination months to September 2026, on a scale from 0.33 to 2.50, drawn as steps from October 2023 to September 2026"
  },
  "guides/where-your-filing-month-sits/monthly": {
   "capture": {
    "url": "/perm-queue",
    "clip": "h:How much DOL decides in a month"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "How many PERM decisions DOL issued each month since October 2023, from its quarterly files"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "How many PERM decisions DOL issued each month from October 2023 to September 2026, from its quarterly files: 432,465 across 36 months, a median month of 12,719, and 21 in October 2025"
  },
  "blog/what-to-do-while-you-wait/month-top": {
   "capture": {
