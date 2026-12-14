@@ -300,7 +300,7 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
       : step.id === "i485"
         ? office
           ? { step: office.i485!, who: `I-485s at ${office.name}` }
-          : { step: figures.steps.i485.community, who: "employment-based I-485s" }
+          : { step: figures.steps.i485.community, who: c.caseBasis === "family" ? "family-based I-485s" : "employment-based I-485s" }
         : null;
   const r = pick?.step;
   if (!pick || !r || r.median === null || r.n < (office && step.id === "i485" ? OFFICE_MIN_PEOPLE : REPORTED_MIN_PEOPLE)) return null;

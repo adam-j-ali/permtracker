@@ -69,6 +69,7 @@ export async function GET(request: Request) {
     sample,
     summary,
     today: easternDay(),
+    basis: reported,
     unreadable,
     office: known ? { code: known.code, name: known.name, summary: officeSummary } : null,
     n400Quarter: here && known ? { office: known.code, name: known.name, now: counts(here.now), before: here.before ? counts(here.before) : null } : null,

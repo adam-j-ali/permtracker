@@ -203,7 +203,7 @@ export function dacaQuarterOf(q: FormQuarterRows | null): StepFiguresPayload["da
   return q && row && row.medianMonths !== null ? { fy: q.fy, quarter: q.quarter, medianMonths: row.medianMonths } : null;
 }
 
-function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
+function official(step: GreenCardStep, posted: UscisPosted | null, today: string, family = false): StepFigureSet["official"] {
   // The I-130's time differs by category, so it comes by the case's own one (`petitions`), never one for all.
   if (step === "i130" || !posted || !isCurrent(posted, today)) return null;
   if (step === "ead") {
@@ -214,9 +214,10 @@ function official(step: GreenCardStep, posted: UscisPosted | null, today: string
     const ap = waitPapers(posted)?.ap;
     return ap ? { min: ap.months, max: ap.months, postedOn: posted.published, where: ap.office } : null;
   }
-  const employment = postedByCategory(posted, "I-485").find((c) => /employment-based/i.test(c.label));
-  if (!employment || employment.min === null || employment.max === null) return null;
-  return { min: employment.min, max: employment.max, postedOn: posted.published, where: "field offices" };
+  // A family case's I-485 by USCIS's family-based row, every other case's by the employment-based one.
+  const row = postedByCategory(posted, "I-485").find((c) => (family ? /family-based/i : /employment-based/i).test(c.label));
+  if (!row || row.min === null || row.max === null) return null;
+  return { min: row.min, max: row.max, postedOn: posted.published, where: "field offices" };
 }
 
 function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
@@ -268,6 +269,8 @@ export function buildStepFigures(input: {
   sample: SampleMonthsDoc | null;
   summary: ReportedSummary | null;
   today: string;
+  /** The reports the figures came from: a family case's I-485 then reads USCIS's family-based posted time. */
+  basis?: "family" | "employment" | null;
   unreadable?: StepFiguresPayload["unreadable"];
   /** The case's field office and its own reported figures, when the page asked for one. */
   office?: { code: string; name: string; summary: PlaceSummary | null } | null;
@@ -277,7 +280,7 @@ export function buildStepFigures(input: {
   formQuarter?: FormQuarterRows | null;
 }): StepFiguresPayload {
   const set = (step: GreenCardStep): StepFigureSet => ({
-    official: official(step, input.posted, input.today),
+    official: official(step, input.posted, input.today, input.basis === "family"),
     measured: measured(step, input.sample),
     community: community(step, input.summary),
   });

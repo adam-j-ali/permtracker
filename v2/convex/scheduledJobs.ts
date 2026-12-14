@@ -579,6 +579,7 @@ function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }
       sample: s.value,
       summary: r.value as ReportedSummary | null,
       today,
+      basis: reported,
       unreadable,
       office: office ? { ...office, summary: o.value as PlaceSummary | null } : null,
     });
