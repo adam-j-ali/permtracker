@@ -567,6 +567,12 @@ def test_page_and_dates() -> None:
             ' (October 2026)</li><a href="https://fileshare.eoir.justice.gov/advisals/Detained.mp4">x</a>')
     check("the file's address, from the page, with its spaces escaped", eoir.zip_url(page), URL)
     refuses("a page with no case data file", lambda: eoir.zip_url("<a href='/x.zip'>x</a>"), "EOIR Case Data")
+    two = page + ('<li><a href="https://fileshare.eoir.justice.gov/EOIR%20Case%20Data%202026-1201.zip">EOIR Case Data '
+                  '</a>(November 2026)</li>')
+    check("of two months' files, the page's newest month", eoir.zip_url(two),
+          "https://fileshare.eoir.justice.gov/EOIR%20Case%20Data%202026-1201.zip")
+    refuses("two files under one month", lambda: eoir.zip_url(two.replace("November", "October")), "not one")
+    refuses("a second file with no month", lambda: eoir.zip_url(two.replace("(November 2026)", "")), "a month")
     check("the folder's date", eoir.folder_date("EOIR Case Data 2026-1101"), "2026-11-01")
     refuses("a folder with no date", lambda: eoir.folder_date("EOIR Case Data"), "date")
     check("the newest full fiscal year", [eoir.newest_fy(d) for d in ("2026-11-01", "2026-10-01", "2026-09-30")],

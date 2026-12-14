@@ -9,7 +9,8 @@ how they ended, how often people had a representative, and asylum applications d
 judge, no person and no case is named or counted alone (see WHAT IS NEVER KEPT).
 
 DISCOVERED, NEVER BUILT. The zip's address is read from the FOIA Library page (https://www.justice.gov/eoir/foia-library-0,
-"EOIR Case Data"), and the data's date from the folder inside it ("EOIR Case Data 2026-1101" is Nov 1 2026).
+"EOIR Case Data"), and the data's date from the folder inside it ("EOIR Case Data 2026-1101" is Nov 1 2026). When the
+page lists more than one month's file, the one it labels with the newest month ("(November 2026)") is read.
 fileshare.eoir.justice.gov's robots.txt lets every user agent read it and turns away named AI crawlers; this reads it
 as the other loaders do (lib_gov_data.headers_for), after asking robots.txt.
 
@@ -340,9 +341,31 @@ class RangeFile(io.RawIOBase):
         raise AssertionError("unreachable")
 
 
+def newest_month(html: str, urls: set[str]) -> set[str]:
+    """Of several case data zips, the ones the page labels with the newest month ("(November 2026)" after the link).
+
+    A link the page gives no month is refused, never guessed: the file names alone don't say which is newer (the
+    October 2026 file was "EOIR Case Data.zip", November's "EOIR Case Data 2026-1201.zip")."""
+    months: dict[str, dt.date] = {}
+    for href, label in re.findall(r'href="([^"]+)"[^>]*>[^<]*</a>\s*\((\w+ \d{4})\)', html.replace("&amp;", "&")):
+        url = href if href.startswith("http") else f"{HOST}{href}"
+        if url in urls:
+            try:
+                months[url] = dt.datetime.strptime(label, "%B %Y").date()
+            except ValueError:
+                continue
+    if len(months) != len(urls):
+        raise Refusal(f"the FOIA Library page links {len(urls)} EOIR Case Data zips without a month for each: "
+                      f"{sorted(urls - set(months))[:3]}")
+    newest = max(months.values())
+    return {url for url, month in months.items() if month == newest}
+
+
 def zip_url(html: str) -> str:
     """The case data zip's address on the FOIA Library page, its path escaped (the page writes the spaces raw)."""
     found = set(discover_links(html, r".*case(\s|%20|_|-)*data.*\.zip$", HOST).values())
+    if len(found) > 1:
+        found = newest_month(html, found)
     if len(found) != 1:
         raise Refusal(f"the FOIA Library page links {len(found)} EOIR Case Data zips, not one: {sorted(found)[:3]}")
     parts = urllib.parse.urlsplit(found.pop())
