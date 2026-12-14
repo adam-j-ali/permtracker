@@ -1444,16 +1444,21 @@ export default async function EmployerPage({
                 </>
               ),
             },
-            {
-              head: `A median over ${formatInt(reliability.decided)} decided cases`,
-              body: (
-                <>
-                  {thinMedian
-                    ? "That’s a middle of a handful, and it moves entirely with which months those few cases were filed in."
-                    : "The queue is national and first in, first out, so this figure follows when the cases were filed as much as it follows the sponsor."}
-                </>
-              ),
-            },
+            // Nothing decided: no median to speak of, so no note about it.
+            ...(reliability.decided > 0
+              ? [
+                  {
+                    head: `A median over ${formatInt(reliability.decided)} decided cases`,
+                    body: (
+                      <>
+                        {thinMedian
+                          ? "That’s a middle of a handful, and it moves entirely with which months those few cases were filed in."
+                          : "The queue is national and first in, first out, so this figure follows when the cases were filed as much as it follows the sponsor."}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
             {
               head: "Two sources, and they don’t add up",
               body: (

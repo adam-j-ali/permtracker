@@ -58,6 +58,11 @@ describe("medianDaysCard", () => {
     expect(medianDaysCard(482, standing(16, 466)).trend).toEqual({ text: "Near the field's 466", dir: "level", tone: "neutral" });
   });
 
+  it("shows no median when nothing was certified or denied, whatever the withdrawals' days", () => {
+    const none: EntityStanding = { reliability: rateReliability(0, 0, 3.2), inCohort: false, daysDelta: null, fieldDays: 466, thinMedian: true };
+    expect(medianDaysCard(10, none)).toMatchObject({ v: "—", sub: "No decisions yet" });
+  });
+
   it("calls a much longer wait bad and a much shorter one good", () => {
     expect(medianDaysCard(600, standing(134, 466)).trend).toMatchObject({ text: "134 slower than the field's 466", tone: "bad" });
     expect(medianDaysCard(300, standing(-166, 466)).trend).toMatchObject({ text: "166 faster than the field's 466", tone: "good" });

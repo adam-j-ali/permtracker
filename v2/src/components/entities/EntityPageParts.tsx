@@ -193,6 +193,8 @@ export function approvalCard(
 /** Median days to decision, against the field's when the sample can carry it. */
 export function medianDaysCard(medianDays: number | null, standing: EntityStanding): StatCard {
   const { reliability, daysDelta, thinMedian, fieldDays } = standing;
+  // With nothing certified or denied there's no decision to take a middle of (a median then comes from withdrawals).
+  if (reliability.decided === 0) return { k: "Median days", v: "—", sub: "No decisions yet", icon: "days" };
   const card: StatCard = {
     k: "Median days",
     v: medianDays == null ? "—" : formatInt(Math.round(medianDays)),

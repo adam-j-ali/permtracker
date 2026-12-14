@@ -722,24 +722,29 @@ export default async function AttorneyPage({
                 </>
               ),
             },
-            {
-              head: `A median over ${formatInt(reliability.decided)} decided cases`,
-              body: (
-                <>
-                  {thinMedian
-                    ? "That’s a middle of a handful, and it moves entirely with which months those few cases were filed in."
-                    : "DOL works one national queue, oldest first, whoever filed the case, so this says when the firm's cases were filed at least as much as anything about the firm."}{" "}
-                  Where the queue stands today is on the{" "}
-                  <Link
-                    href="/perm-queue#wait"
-                    className="link"
-                  >
-                    processing times page
-                  </Link>
-                  .
-                </>
-              ),
-            },
+            // Nothing decided: no median to speak of, so no note about it.
+            ...(reliability.decided > 0
+              ? [
+                  {
+                    head: `A median over ${formatInt(reliability.decided)} decided cases`,
+                    body: (
+                      <>
+                        {thinMedian
+                          ? "That’s a middle of a handful, and it moves entirely with which months those few cases were filed in."
+                          : "DOL works one national queue, oldest first, whoever filed the case, so this says when the firm's cases were filed at least as much as anything about the firm."}{" "}
+                        Where the queue stands today is on the{" "}
+                        <Link
+                          href="/perm-queue#wait"
+                          className="link"
+                        >
+                          processing times page
+                        </Link>
+                        .
+                      </>
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
         <DisclosureNote sourceFiles={stats?.sourceFiles ?? []} uniqueCases={stats?.uniqueCases ?? null} className="mt-8" />{" "}
