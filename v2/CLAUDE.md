@@ -288,21 +288,12 @@ SWC minifier bug details: [CONCERNS.md TD-01](../.planning/codebase/CONCERNS.md)
 
 ## Before pushing: `pnpm check`, and CI's full suite before anything goes live
 
-**Since Oct 8 2026 (owner's call) the local gate is `pnpm check`**, and the full suite runs on GitHub on
-every push: the site deploy waits for it (`oracle-deploy.yml`), and Convex is deployed only once it's
-green. The history below is why the full suite, not a subset, is what has to pass before production.
+The local gate is `pnpm check`; the full suite runs on GitHub on every push, the site deploy waits for it
+(`oracle-deploy.yml`), and Convex deploys only once it's green. A push builds at once; `gh workflow run
+oracle-deploy.yml -f when=now` ships it (the server's 2 AM run ships main if nothing did). When a Convex change needs
+the new site first, deploy Convex after the site.
 
-**And since Oct 18 2026 (owner's call) the site goes live once a night.** A push outside 1 to 5 AM Eastern
-builds and stops; the server's 2 AM run ships main if the site changed (`scripts/deploy_plan.py`), and
-`gh workflow run oracle-deploy.yml -f when=now` ships at once. A Convex deploy doesn't empty the page cache,
-so it still goes once the suite is green, as long as the live site works against the new functions; when a
-Convex change needs the new site first, deploy it after the night run.
-
-### Why not `pnpm test:fast`
-
-`test:fast` runs **2 of the 5** vitest projects (`unit`, `unit-isolated`). It
-does NOT run `components` — which owns `src/app/**/*.test.{ts,tsx}`,
-`src/components/**`, `src/emails/**` — or `convex`, or `ssr`.
+`test:fast` runs **2 of the 5** vitest projects, so it never stands in for the suite:
 
 | project | covers |
 |---|---|
@@ -312,16 +303,7 @@ does NOT run `components` — which owns `src/app/**/*.test.{ts,tsx}`,
 | `convex` | `convex/*.test.ts`, `convex/__tests__/**`, `convex/lib/__tests__/**` |
 | `ssr` | `src/**/*.ssr.test.{ts,tsx}`: node environment, no setup file, real motion (server renders, loading.tsx prerenders) |
 
-Making `sitemap()` async broke `src/app/__tests__/sitemap.test.ts`
-(`sitemap().map` on a Promise). `test:fast` + `--project convex` were both green
-locally and CI went red on the first push, because the broken file was in the
-one project neither command runs. **The full suite, now on CI, is the gate before production.**
-Same failure shape as the typecheckers below: a check that did not cover its
-subject reads exactly like a pass.
-
-**And `await x().map()` parses as `await (x().map())`.** Awaiting a newly-async
-function needs `(await x()).map()`. A blanket regex inserting `await` in front
-of every call site produces this silently on every chained one.
+Why, and `await x().map()` parsing as `await (x().map())`: [testing](docs/notes/testing.md), "Dec 14 2026".
 
 ---
 
