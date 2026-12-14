@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CitedBy } from "@/components/press/CitedBy";
 import { EmployerStagesTable } from "@/components/employers/EmployerStagesTable";
+import { HoldCheck } from "@/components/employers/HoldCheck";
 import { ChartTips } from "@/components/data/ChartTips";
 import { StatusRibbon, ribbonLegend, ribbonParts } from "@/components/employers/StatusRibbon";
 import { stageMeta, stageSlug, hasStagePage } from "@/components/rfi/stageMeta";
@@ -40,6 +41,7 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
 
 /**
  * Employers by their PERM cases outside DOL's normal queue.
@@ -69,11 +71,17 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  * Aug 27 2026 Eastern). The sweep writes `holdSince` per employer and the
  * `holdMoves` feed into the same doc; a doc without them renders the counts
  * and hides the dated parts.
+ *
+ * THE FIRST SCREEN ANSWERS ONE EMPLOYER. The question people bring is "is my
+ * company suspended?", so a name box comes first (`HoldCheck`): a picked
+ * employer answers in one line from the same doc, PERM only, because DOL's
+ * wage-request and LCA records carry no hold status. The rule people point to
+ * and its 180-day mark sit in their own section, with no reason for any hold.
  */
 
 const TITLE = "PERM Employers With Cases On Hold or Audited";
 const DESCRIPTION =
-  "Every employer with PERM cases outside DOL's normal queue: on hold, at RFI or NORD, or under appeal. Counts, shares and dates from DOL's live record.";
+  "Is your employer suspended from PERM? Type its name for DOL's record of its held cases. Every employer with PERM cases on hold, at RFI or under appeal.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -99,7 +107,7 @@ function topHolder(rows: readonly EmployerStageRow[], status: string): EmployerS
 const FAQS = [
   {
     q: "Which employers were suspended from PERM?",
-    a: "DOL hasn't published a list or a notice. Its own case system shows which pending cases it holds, and this page counts them by employer, so an employer whose cases DOL holds is listed here with how many and since when.",
+    a: "DOL hasn't published a list. Its own case system shows which pending cases it holds, and this page counts them by employer, so an employer whose cases DOL holds is listed here with how many and since when. The name box at the top answers for one employer.",
   },
   {
     q: "What does on hold mean for my case?",
@@ -130,6 +138,38 @@ function breakdown(r: EmployerStageRow): string {
 }
 
 const MOVES_SHOWN = 12;
+
+/**
+ * The holds of October 8, 2026, the rule people point to and its 180-day mark. Static, so it shows with or without
+ * the census. No reason for any hold: what the rule says about why stays in the guide, never beside a count.
+ */
+function OctoberSuspensions() {
+  return (
+    <section className="mt-10 max-w-3xl" aria-labelledby="october-suspensions">
+      <h2 id="october-suspensions" className="font-heading text-xl font-bold">
+        {`The ${longDate(OCTOBER_HOLDS_DAY)} suspensions and the 180-day mark`}
+      </h2>{" "}
+      <p className="mt-2 text-base leading-relaxed text-soft">
+        {`On ${longDate(OCTOBER_HOLDS_DAY)}, DOL put the pending PERM cases of several large employers on hold, 598 at Microsoft and 169 at Capgemini among them. News reports and law firms call it a suspension. DOL hasn't named the rule it used.`}
+      </p>{" "}
+      <p className="mt-3 text-base leading-relaxed text-soft">
+        Law firms point to{" "}
+        <a href={SUSPENSION_RULE_URL} className="link" rel="noopener" target="_blank">
+          20 CFR 656.31(b)
+        </a>
+        . Its paragraph (b)(2) says a suspension &ldquo;may last initially for up to 180 days&rdquo;. By the 180th
+        day, DOL&apos;s National Certifying Officer may resume processing some or all of the applications, or extend
+        the suspension.{" "}
+        {`Counted from ${longDate(OCTOBER_HOLDS_DAY)}, the 180th day is ${suspensionCheckpoint(OCTOBER_HOLDS_DAY)}. The regulation promises no end date.`}
+      </p>{" "}
+      <p className="mt-3 text-base">
+        <Link href="/guides/employer-suspended-from-perm" className="link inline-flex min-h-11 items-center">
+          What a suspension means for a case, stage by stage
+        </Link>
+      </p>
+    </section>
+  );
+}
 
 export default async function EmployersUnderReviewPage() {
   const doc = await getEmployerStages();
@@ -200,6 +240,14 @@ export default async function EmployersUnderReviewPage() {
       <h1 className={PAGE_TITLE}>
         Employers under review: PERM cases on hold, at RFI or under appeal
       </h1>{" "}
+      {doc ? (
+        <section aria-labelledby="hold-check" className="mt-6 border-2 border-border bg-card p-5 shadow-hard sm:p-6" data-answer>
+          <h2 id="hold-check" className="font-heading text-xl font-bold sm:text-2xl">
+            Is your employer suspended from PERM?
+          </h2>{" "}
+          <HoldCheck employers={doc.employers} alsoHeld={doc.alsoHeld} asOf={doc.asOf} logFrom={doc.logFrom} />
+        </section>
+      ) : null}{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
         Most pending PERM cases wait in DOL&apos;s normal queue. This page counts the rest by employer: cases on
         hold, questioned (an RFI or a deficiency notice), in supervised recruitment, or under the employer&apos;s
@@ -207,15 +255,18 @@ export default async function EmployersUnderReviewPage() {
       </p>{" "}
 
       {!doc ? (
-        <p className="mt-10 bg-tint p-5 text-base border-2 border-border">
-          The employer census hasn&apos;t been written yet, or it&apos;s more than
-          eight days old. The daily sweep of DOL&apos;s case system rebuilds it.
-          Until then the{" "}
-          <Link href="/perm-rfi-audit" className="link">
-            stage pages
-          </Link>{" "}
-          carry the same cases one stage at a time.
-        </p>
+        <>
+          <p className="mt-10 bg-tint p-5 text-base border-2 border-border">
+            The employer census hasn&apos;t been written yet, or it&apos;s more than
+            eight days old. The daily sweep of DOL&apos;s case system rebuilds it.
+            Until then the{" "}
+            <Link href="/perm-rfi-audit" className="link">
+              stage pages
+            </Link>{" "}
+            carry the same cases one stage at a time.
+          </p>{" "}
+          <OctoberSuspensions />
+        </>
       ) : (
         <>
           {newest ? (
@@ -295,6 +346,8 @@ export default async function EmployersUnderReviewPage() {
               </ChartTips>
             </section>
           ) : null}{" "}
+
+          <OctoberSuspensions />{" "}
 
           {doc.logFrom && days.length > 0 ? (
             <section className="mt-10" aria-labelledby="when-moved">

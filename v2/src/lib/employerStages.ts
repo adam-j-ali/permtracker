@@ -89,6 +89,12 @@ export interface EmployerStagesDoc {
   holdMoves: HoldMove[];
   /** Empty on a doc written before the field existed. */
   decisionMoves: DecisionMove[];
+  /**
+   * Every other employer with a case on hold: under the census's floor of pending cases, or past its cap. Null on a
+   * doc written before the list existed (Dec 13 2026) or with a malformed list, and then no employer missing from
+   * `employers` may be called "not on hold": a small employer with its cases held isn't in the census.
+   */
+  alsoHeld: EmployerStageRow[] | null;
 }
 
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -212,6 +218,7 @@ export function parseEmployerStagesDoc(json: string, computedAt: number, now: nu
     logFrom: isIso(d.logFrom) ? d.logFrom : null,
     holdMoves: moves,
     decisionMoves: decisions,
+    alsoHeld: Array.isArray(d.alsoHeld) && d.alsoHeld.every(isRow) ? (d.alsoHeld as EmployerStageRow[]) : null,
   };
 }
 
@@ -272,6 +279,73 @@ export function breakdownParts(row: EmployerStageRow): string[] {
     at("RFI ISSUED") > 0 ? `${formatInt(at("RFI ISSUED"))} at RFI` : "",
     appeals > 0 ? `${formatInt(appeals)} under appeal` : "",
   ].filter(Boolean);
+}
+
+/** What the census knows, for one employer's answer. */
+export interface HoldLookup {
+  employers: readonly EmployerStageRow[];
+  /** `EmployerStagesDoc.alsoHeld`: null when the doc can't say who else has a case on hold. */
+  alsoHeld: readonly EmployerStageRow[] | null;
+  logFrom: string | null;
+}
+
+/**
+ * "held": how many of its pending cases DOL holds, and since when. "clear": none on hold, and where its pending cases
+ * are when the census lists it. "unlisted": the doc predates `alsoHeld`, so an employer it doesn't list may still have
+ * a case on hold, and the line says what the count covers instead of "not on hold".
+ */
+export interface HoldAnswer {
+  kind: "held" | "clear" | "unlisted";
+  text: string;
+}
+
+const spelling = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** The row for a picked employer: by its slug, or by its spelling for a row the census keys by name alone. */
+function rowFor(rows: readonly EmployerStageRow[], pick: { slug: string | null; name: string }): EmployerStageRow | null {
+  if (pick.slug) {
+    const bySlug = rows.find((r) => r.slug === pick.slug);
+    if (bySlug) return bySlug;
+  }
+  const name = spelling(pick.name);
+  return rows.find((r) => r.slug === null && spelling(r.name) === name) ?? null;
+}
+
+const pendingCases = (n: number) => `${formatInt(n)} pending PERM case${n === 1 ? "" : "s"}`;
+
+/**
+ * One employer's answer to "is its PERM on hold?", in one line that starts with the name as it was picked:
+ * "The Kroger Co.: 20 of 20 pending PERM cases on hold since December 10, 2026." The day comes from
+ * `holdSincePhrase`, so the line dates a hold exactly as the rest of the page does. No reason, ever: DOL gives none.
+ */
+export function holdAnswer(pick: { slug: string | null; name: string }, lookup: HoldLookup): HoldAnswer {
+  const name = pick.name;
+  const row = rowFor(lookup.employers, pick) || (lookup.alsoHeld ? rowFor(lookup.alsoHeld, pick) : null);
+  if (!row) {
+    return lookup.alsoHeld
+      ? { kind: "clear", text: `${name}: not on hold. DOL's record shows none of its PERM cases on hold.` }
+      : {
+          kind: "unlisted",
+          text: `${name} isn't among the ${formatInt(lookup.employers.length)} employers this count lists, the ones with the most PERM cases outside DOL's normal queue.`,
+        };
+  }
+  const held = row.byStatus[HOLD_STATUS] ?? 0;
+  if (held > 0) {
+    const count = `${formatInt(held)} of ${pendingCases(row.pending)}`;
+    const since = holdSincePhrase(row, lookup.logFrom);
+    if (since && since.startsWith("on hold since")) return { kind: "held", text: `${name}: ${count} ${since}.` };
+    return { kind: "held", text: `${name}: ${count} on hold${since ? ` (${since})` : ""}.` };
+  }
+  const queue = row.byStatus[QUEUE_STATUS] ?? 0;
+  if (queue === row.pending) {
+    return { kind: "clear", text: `${name}: not on hold. Its ${pendingCases(row.pending)} ${row.pending === 1 ? "is" : "are"} in DOL's normal queue.` };
+  }
+  const parts = breakdownParts(row);
+  const named = (row.byStatus["RFI ISSUED"] ?? 0) + APPEAL_STATUSES.reduce((a, s) => a + (row.byStatus[s] ?? 0), 0);
+  const other = row.review - named;
+  if (other > 0) parts.push(`${formatInt(other)} at another stage`);
+  const inQueue = `${queue === 0 ? "None" : formatInt(queue)} of its ${pendingCases(row.pending)} ${queue === 1 ? "is" : "are"} in DOL's normal queue`;
+  return { kind: "clear", text: `${name}: not on hold. ${inQueue}; ${parts.join(", ")}.` };
 }
 
 const STATUS_WORDS: Record<string, string> = {

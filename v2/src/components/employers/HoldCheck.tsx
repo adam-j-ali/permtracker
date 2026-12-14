@@ -1,0 +1,84 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+import { EmployerPicker, type PickedEmployer } from "@/components/entities/EmployerPicker";
+import { buttonVariants } from "@/components/ui/button";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { useClearanceFor } from "@/hooks/useClearanceFor";
+import { holdAnswer, longDate, type EmployerStageRow } from "@/lib/employerStages";
+import { entityHref } from "@/lib/entityPayload";
+import { cn } from "@/lib/utils";
+
+/**
+ * "Is my company suspended?", answered for one employer on the under-review page's first screen.
+ *
+ * The name box is the site's employer picker. The answer comes from the census the page already holds (the same
+ * rows its table gets, so the page carries them once) and the list of every other employer with a case on hold:
+ * `holdAnswer` writes the line, so it dates a hold exactly as the rest of the page does.
+ *
+ * PERM ONLY. DOL's records for wage requests and LCAs carry no hold status, so this answers for no program but PERM,
+ * and says nothing about the others.
+ *
+ * A failed name search is the picker's own message ("couldn't be searched just now"), never an answer.
+ */
+
+const FOLLOW = buttonVariants({ size: "lg" });
+const QUIET = buttonVariants({ variant: "outline", size: "lg" });
+
+export function HoldCheck({
+  employers,
+  alsoHeld,
+  asOf,
+  logFrom,
+}: {
+  employers: EmployerStageRow[];
+  alsoHeld: EmployerStageRow[] | null;
+  asOf: string;
+  logFrom: string | null;
+}) {
+  // The picker asks the employer search, which sits behind Cloudflare's browser check.
+  useClearanceFor("/api/perm-entities/employer");
+  const [picked, setPicked] = useState<PickedEmployer | null>(null);
+  const answer = picked ? holdAnswer(picked, { employers, alsoHeld, logFrom }) : null;
+
+  return (
+    <div className="mt-4">
+      <div className="max-w-xl">
+        <EmployerPicker label="Employer name" withLive recentField="employer" onChoose={setPicked} />
+      </div>{" "}
+      <div role="status" data-hold-answer="" className={answer ? cn("mt-5 border-l-4 pl-4", answer.kind === "held" ? "border-data-warn" : "border-border") : undefined}>
+        {answer ? (
+          <>
+            <p className="font-heading text-xl font-bold leading-snug [overflow-wrap:anywhere] sm:text-2xl">
+              {picked && answer.text.startsWith(picked.name) ? (
+                <>
+                  <span translate="no">{keepWhole(picked.name)}</span>
+                  {keepWhole(answer.text.slice(picked.name.length))}
+                </>
+              ) : (
+                keepWhole(answer.text)
+              )}
+            </p>{" "}
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {`DOL's case record, as of ${longDate(asOf)}.${answer.kind === "held" ? " DOL gives no reason with a hold." : ""}`}
+            </p>
+          </>
+        ) : null}
+      </div>{" "}
+      {answer && picked ? (
+        <div className="mt-4 flex flex-wrap gap-3 [&>a]:max-w-full [&>a]:whitespace-normal [&>a]:text-center">
+          <Link href={`${entityHref("employer", picked.slug)}#follow`} className={FOLLOW}>
+            {`Follow ${picked.name}`}
+          </Link>{" "}
+          {answer.kind === "held" ? (
+            <Link href="/guides/employer-suspended-from-perm" className={QUIET}>
+              What a hold means at each stage
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

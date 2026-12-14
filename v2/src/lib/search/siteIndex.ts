@@ -102,7 +102,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/consular-posts": "consulate consulates embassy embassies post nvc scheduling interview immigrant visa issued h-1b h1b l-1 l1 k-1 k1 fiance fiancee work visas",
   "/uscis-processing-times": "uscis processing time times median wait form i-140 i-485 i-765 i-131 ead advance parole daca deferred action i-821d",
   "/tools/h1b-lottery-odds-calculator": "h-1b h1b lottery registration cap selection odds chance wage level weighted",
-  "/perm-employers/under-review": "perm on hold held rfi audit appeals census suspended suspension suspensions employers list",
+  "/perm-employers/under-review": "perm on hold held rfi audit appeals census suspended suspension suspensions employers list company check 180 days 656.31",
   "/perm-employers/compare": "compare sponsors side by side",
   "/layoffs": "warn layoff notices",
   "/debarments": "debarred barred banned sponsors",

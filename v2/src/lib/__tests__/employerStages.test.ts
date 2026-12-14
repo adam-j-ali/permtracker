@@ -5,6 +5,7 @@ import {
   decisionSentence,
   employerMoves,
   heldRanking,
+  holdAnswer,
   movesByDay,
   holdSentence,
   holdSincePhrase,
@@ -220,5 +221,128 @@ describe("the news lead: moves grouped by day, and who is on hold now", () => {
   it("ranks employers by cases on hold, five or more, biggest first", () => {
     const r = heldRanking([big, mid, tiny, clean, row("Adobe", 226, { "APPLICATION ON HOLD": 226 }, "adobe")]);
     expect(r.map((x) => x.name)).toEqual(["Cognizant", "Adobe"]);
+  });
+});
+
+describe("the held employers the census leaves out (docs written since Dec 13 2026)", () => {
+  const small: EmployerStageRow = {
+    ...row("Small Held LLC", 3, { "APPLICATION ON HOLD": 2, "ANALYST REVIEW": 1 }, "small-held"),
+    holdSince: "2026-10-08",
+    holdSinceCases: 2,
+    holdUndated: 0,
+    holdBeforeLog: 0,
+  };
+
+  it("reads the list, and says when a doc predates it", () => {
+    expect(parseEmployerStagesDoc(doc({ alsoHeld: [small] }), 0, 1)?.alsoHeld).toEqual([small]);
+    expect(parseEmployerStagesDoc(doc({ alsoHeld: [] }), 0, 1)?.alsoHeld).toEqual([]);
+    expect(parseEmployerStagesDoc(doc(), 0, 1)?.alsoHeld).toBeNull();
+  });
+
+  it("drops a malformed list without dropping the counts: nothing may then be called not on hold", () => {
+    const d = parseEmployerStagesDoc(doc({ alsoHeld: [{ name: "x" }] }), 0, 1);
+    expect(d?.employers).toHaveLength(4);
+    expect(d?.alsoHeld).toBeNull();
+  });
+});
+
+describe("holdAnswer: one employer, in one line", () => {
+  const kroger: EmployerStageRow = {
+    ...row("THE KROGER CO.", 20, { "APPLICATION ON HOLD": 20 }, "the-kroger-co"),
+    holdSince: "2026-12-10",
+    holdSinceCases: 20,
+    holdUndated: 0,
+    holdBeforeLog: 0,
+  };
+  const adobe: EmployerStageRow = {
+    ...row("Adobe Inc.", 218, { "APPLICATION ON HOLD": 216, "ANALYST REVIEW": 2 }, "adobe-inc"),
+    holdSince: "2026-09-24",
+    holdSinceCases: 215,
+    holdUndated: 1,
+    holdBeforeLog: 0,
+  };
+  const cognizant: EmployerStageRow = { ...big, holdSince: null, holdSinceCases: 0, holdUndated: 1831, holdBeforeLog: 1831 };
+  const appeals = row("Appeals Co", 30, { "ANALYST REVIEW": 24, "RFI ISSUED": 3, "BALCA APPEALS": 2, "NORD ISSUED": 1 }, "appeals-co");
+  const small: EmployerStageRow = {
+    ...row("Small Held LLC", 3, { "APPLICATION ON HOLD": 2, "ANALYST REVIEW": 1 }, "small-held"),
+    holdSince: "2026-10-08",
+    holdSinceCases: 2,
+    holdUndated: 0,
+    holdBeforeLog: 0,
+  };
+  const lookup = {
+    employers: [cognizant, adobe, kroger, appeals, mid, clean, tiny],
+    alsoHeld: [small],
+    logFrom: "2026-08-27",
+  };
+
+  it("gives the held count, the pending count and the day the hold began", () => {
+    // Act
+    const a = holdAnswer({ slug: "the-kroger-co", name: "The Kroger Co." }, lookup);
+    // Assert
+    expect(a).toEqual({ kind: "held", text: "The Kroger Co.: 20 of 20 pending PERM cases on hold since December 10, 2026." });
+  });
+
+  it("says a hold began before the record when it did, and splits a hold the record dates two ways", () => {
+    expect(holdAnswer({ slug: "cognizant", name: "Cognizant" }, lookup).text).toBe(
+      "Cognizant: 1,831 of 1,832 pending PERM cases on hold since before August 27, 2026, when this site's record begins.",
+    );
+    expect(holdAnswer({ slug: "adobe-inc", name: "Adobe Inc." }, lookup).text).toBe(
+      "Adobe Inc.: 216 of 218 pending PERM cases on hold (215 on hold since September 24, 2026; 1 already on hold when first recorded).",
+    );
+  });
+
+  it("finds a small held employer the census leaves out", () => {
+    expect(holdAnswer({ slug: "small-held", name: "Small Held LLC" }, lookup)).toEqual({
+      kind: "held",
+      text: "Small Held LLC: 2 of 3 pending PERM cases on hold since October 8, 2026.",
+    });
+  });
+
+  it("finds a row the census keys by name alone, by its spelling", () => {
+    const a = holdAnswer({ slug: "two-cases-llc", name: "two  cases llc" }, lookup);
+    expect(a).toEqual({ kind: "held", text: "two  cases llc: 2 of 2 pending PERM cases on hold." });
+  });
+
+  it("says not on hold, with where its cases are, for a listed employer with none held", () => {
+    expect(holdAnswer({ slug: "clean-co", name: "Clean Co" }, lookup)).toEqual({
+      kind: "clear",
+      text: "Clean Co: not on hold. Its 900 pending PERM cases are in DOL's normal queue.",
+    });
+    expect(holdAnswer({ slug: "acme", name: "Acme" }, lookup).text).toBe(
+      "Acme: not on hold. 380 of its 400 pending PERM cases are in DOL's normal queue; 20 at RFI.",
+    );
+    expect(holdAnswer({ slug: "appeals-co", name: "Appeals Co" }, lookup).text).toBe(
+      "Appeals Co: not on hold. 24 of its 30 pending PERM cases are in DOL's normal queue; 3 at RFI, 2 under appeal, 1 at another stage.",
+    );
+  });
+
+  it("says not on hold for an employer on neither list, when the doc lists every held employer", () => {
+    expect(holdAnswer({ slug: "nobody-inc", name: "Nobody Inc" }, lookup)).toEqual({
+      kind: "clear",
+      text: "Nobody Inc: not on hold. DOL's record shows none of its PERM cases on hold.",
+    });
+  });
+
+  it("never says not on hold from a doc that predates the list of every held employer", () => {
+    // Act
+    const a = holdAnswer({ slug: "nobody-inc", name: "Nobody Inc" }, { ...lookup, alsoHeld: null });
+    // Assert
+    expect(a).toEqual({
+      kind: "unlisted",
+      text: "Nobody Inc isn't among the 7 employers this count lists, the ones with the most PERM cases outside DOL's normal queue.",
+    });
+  });
+
+  it("puts no possessive on the name DOL prints", () => {
+    for (const pick of [
+      { slug: "the-kroger-co", name: "The Kroger Co." },
+      { slug: "clean-co", name: "Clean Co" },
+      { slug: "nobody-inc", name: "Nobody Inc" },
+    ]) {
+      const text = holdAnswer(pick, lookup).text;
+      expect(text.startsWith(`${pick.name}: `) || text.startsWith(`${pick.name} isn't`)).toBe(true);
+      expect(text).not.toMatch(new RegExp(`${pick.name.replace(/\./g, "\\.")}['\u2019]s`));
+    }
   });
 });

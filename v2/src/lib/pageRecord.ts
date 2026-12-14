@@ -163,7 +163,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-employers-under-review",
     llms: "data",
     about:
-      "Every employer with PERM cases outside DOL's normal queue (on hold, at RFI or NORD, or under the employer's own appeal), by count and share, with the date each hold began and the days DOL moved an employer's cases in bulk.",
+      "Whether an employer is suspended from PERM: type its name to see how many of its pending cases DOL holds and since when. Then every employer with PERM cases outside DOL's normal queue (on hold, at RFI or NORD, or under the employer's own appeal), by count and share, the days DOL moved an employer's cases in bulk, and the 180-day mark 20 CFR 656.31(b)(2) sets for the October 8, 2026 suspensions.",
   },
   {
     path: "/perm-rfi-audit",
