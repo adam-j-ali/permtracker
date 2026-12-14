@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import { H1bEmployersPage, h1bMetadata } from "@/components/h1b/H1bEmployersPage";
 import { rankedStates, stateFromSlug, stateSlug } from "@/lib/h1bRanks";
-import { withSocialCard } from "@/lib/socialCard";
 import { getH1bSummary } from "@/lib/db/h1bRanks";
 import { softFail } from "@/lib/softRead";
 
@@ -31,7 +30,9 @@ async function resolve(slug: string): Promise<string> {
 
 export async function generateMetadata({ params }: { params: Promise<{ state: string }> }): Promise<Metadata> {
   const { state } = await params;
-  return withSocialCard(await h1bMetadata(await resolve(state)), "h1b-employers");
+  // The state's own card (opengraph-image.tsx beside this file) fills og:image and twitter:image, so a shared ranking
+  // names its state; segment-level, so the root layout's twitter image doesn't win.
+  return { ...(await h1bMetadata(await resolve(state))), twitter: { card: "summary_large_image" } };
 }
 
 export default async function Page({ params }: { params: Promise<{ state: string }> }) {

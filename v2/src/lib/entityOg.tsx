@@ -18,7 +18,9 @@ import { svgMarkup } from "@/lib/svgMarkup";
 export const ENTITY_OG_SIZE = CARD;
 
 /** What the page is, in the words the site's menus use, and the icon the site gives it. */
-const KIND: Record<EntityKind, { label: string; Icon: typeof BuildingsIcon }> = {
+type CardIcon = typeof BuildingsIcon;
+
+const KIND: Record<EntityKind, { label: string; Icon: CardIcon }> = {
   employer: { label: "Employer", Icon: BuildingsIcon },
   attorney: { label: "Law firm", Icon: ScalesIcon },
   occupation: { label: "Occupation", Icon: BriefcaseIcon },
@@ -42,8 +44,7 @@ function nameSize(name: string): number {
 }
 
 /** The kind's Phosphor icon as an SVG data URL: Satori draws an img, never a React icon component. */
-function iconSrc(kind: EntityKind, size: number): string {
-  const { Icon } = KIND[kind];
+function iconSrc(Icon: CardIcon, size: number): string {
   const svg = svgMarkup(<Icon size={size} weight="duotone" color={CARD_COLOR.ink} />);
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
@@ -76,7 +77,7 @@ function Sheet({ left, top, width, lines }: { left: number; top: number; width: 
 }
 
 /** The folder: its back with the tab, two papers in it, and its front with the kind's icon. */
-function Folder({ kind }: { kind: EntityKind }) {
+function Folder({ Icon }: { Icon: CardIcon }) {
   const W = 452;
   const H = 384;
   const FRONT = 178;
@@ -105,7 +106,7 @@ function Folder({ kind }: { kind: EntityKind }) {
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws a plain img; next/image has no meaning here */}
-        <img src={iconSrc(kind, 168)} alt="" width={168} height={168} />
+        <img src={iconSrc(Icon, 168)} alt="" width={168} height={168} />
       </div>
     </div>
   );
@@ -113,6 +114,11 @@ function Folder({ kind }: { kind: EntityKind }) {
 
 /** The card's layout, apart from rendering, so a test can read every word it holds. */
 export function entityCardElement(kind: EntityKind, rawName: string) {
+  return labelledCardElement(KIND[kind].label, KIND[kind].Icon, rawName);
+}
+
+/** The same card for a page that isn't one entity (a state's H-1B employers): a line saying what it is, and a name. */
+export function labelledCardElement(label: string, Icon: CardIcon, rawName: string) {
   const name = cardName(rawName);
   const size = nameSize(name);
   const column = 1200 - CARD_MARGIN - 12 - 452 - 48 - CARD_MARGIN;
@@ -140,10 +146,10 @@ export function entityCardElement(kind: EntityKind, rawName: string) {
           justifyContent: "center",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, fontWeight: 700, color: CARD_COLOR.softInk }}>{KIND[kind].label}</div>
+        <div style={{ display: "flex", fontSize: 28, fontWeight: 700, color: CARD_COLOR.softInk }}>{label}</div>
         <Words text={name} size={size} maxWidth={column} style={{ marginTop: 14, lineHeight: 1.04 }} />
       </div>
-      <Folder kind={kind} />
+      <Folder Icon={Icon} />
       <CardFooter />
     </div>
   );
@@ -152,4 +158,9 @@ export function entityCardElement(kind: EntityKind, rawName: string) {
 /** The card for one employer, law firm or occupation page: its kind and its name, and no figure. */
 export async function generateEntityOG(kind: EntityKind, name: string): Promise<Response> {
   return asJpeg(new ImageResponse(entityCardElement(kind, name), { ...CARD, fonts: await loadCardFonts() }));
+}
+
+/** The labelled card as an image: what the page is and its name, and no figure. */
+export async function generateLabelledOG(label: string, Icon: CardIcon, name: string): Promise<Response> {
+  return asJpeg(new ImageResponse(labelledCardElement(label, Icon, name), { ...CARD, fonts: await loadCardFonts() }));
 }
