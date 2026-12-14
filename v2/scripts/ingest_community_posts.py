@@ -21,6 +21,13 @@ Each row keeps only those fields, salted like the rest; the group's name, the no
 them are dropped. An office is written as its code or its name, and a name no office answers to refuses the file, as
 does a repeated post.
 
+A support group's shared timeline sheet, saved as a PDF when the group shares it, comes in the same way under its own
+source (--sheet-pdf, read by scripts/lib_forms_sheet.py: one person's forms one per row, a record per person, numbered
+in the sheet's order). Only each form's dates, the case's category and the office leave the PDF.
+
+    python3 scripts/ingest_community_posts.py prepare --sheet-pdf sheet.pdf --source tampa-whatsapp-sheet \
+        --office Tampa --as-of 2026-12-10 --out records.json [--forms forms.json]
+
 `load` replaces that source's rows, refusing a file that lost more than half of them, and
 scripts/build_reported_cases.py merges them with every other source at its next run.
 """
@@ -278,6 +285,20 @@ def stage_counts(records: list[dict]) -> dict[str, int]:
     return {name: sum(1 for r in records if any(r.get(f) for f in fields)) for name, fields in STAGES}
 
 
+def sheet_args(source: str, office: str, as_of: str) -> tuple[str, str, str]:
+    """A saved sheet's source name, office code and day, or ValueError. A source another reader or our own forms own is
+    refused: loading would replace that source's rows, and the sheet's people could never join their own posts there,
+    since two rows of one source are two people (lib_reported_cases rule 2)."""
+    if not rc.SOURCE_RE.match(source or "") or source in rc.SOURCE_RANK or source in POST_SOURCES + HAND_SOURCES:
+        raise ValueError(f"--source {source!r}: a sheet needs its own source name (lowercase words and hyphens), "
+                         f"never one of {sorted(rc.SOURCE_RANK)}")
+    code = _hand_office(office or "", "--office")
+    if not (isinstance(as_of, str) and DAY.match(as_of)):
+        raise ValueError(f"--as-of must be YYYY-MM-DD, got {as_of!r}")
+    dt.date.fromisoformat(as_of)
+    return source, code, as_of
+
+
 def read_salt() -> str:
     salt = os.environ.get("COMMUNITY_SALT", "").strip()
     if not salt and SALT_FILE.exists():
@@ -320,6 +341,8 @@ FRESHNESS = {
     "reddit": ("https://www.reddit.com", "daily", 2),
     "facebook": ("https://www.facebook.com/groups", "by hand", None),
     "whatsapp": ("https://www.whatsapp.com", "by hand", None),
+    # A Tampa WhatsApp group's shared sheet, saved when the group shares it (prepare --sheet-pdf).
+    "tampa-whatsapp-sheet": ("https://www.whatsapp.com", "by hand", None),
 }
 
 
@@ -341,11 +364,43 @@ def main() -> int:
     src.add_argument("--reddit", help="the Reddit reader's rows (JSON with a 'rows' list)")
     src.add_argument("--hand-read", help="a private file of posts typed in by hand (Facebook groups): "
                      "{'meta': {'source': ...}, 'rows': [...]}")
+    src.add_argument("--sheet-pdf", help="a group's shared timeline sheet saved as a PDF, one person's forms one per "
+                     "row (scripts/lib_forms_sheet.py); needs --source, --office and --as-of")
+    p.add_argument("--source", help="--sheet-pdf: the sheet's own source name")
+    p.add_argument("--office", help="--sheet-pdf: the field office its cases are at, by code or name")
+    p.add_argument("--as-of", help="--sheet-pdf: the day the sheet was saved, YYYY-MM-DD")
+    p.add_argument("--forms", help="--sheet-pdf: also write each person's forms and dates here (private)")
     p.add_argument("--out", required=True)
     l_ = sub.add_parser("load")
     l_.add_argument("records")
     l_.add_argument("--force", action="store_true")
     a = ap.parse_args()
+    if a.cmd == "prepare" and a.sheet_pdf:
+        import lib_forms_sheet
+        from collections import Counter
+        try:
+            source, office, as_of = sheet_args(a.source, a.office, a.as_of)
+            records, reports, counts = lib_forms_sheet.read_sheet(a.sheet_pdf, source=source, office=office, as_of=as_of)
+            for r in records:
+                rc.check_record(r)
+        except ValueError as e:
+            # The message names a column, an argument or a value the merge can't read, never a cell's words.
+            print(f"::error::{a.sheet_pdf} refused: {e}", flush=True)
+            return 1
+        for path, body in ((a.out, records), (a.forms, reports)):
+            if path:
+                Path(path).write_text(json.dumps(body, indent=1))
+                os.chmod(path, 0o600)
+        left = Counter(r["left_out"] for r in reports if r["left_out"])
+        kinds = Counter(r.get("category") or r.get("basis") for r in reports if not r["left_out"])
+        dropped = Counter(d["why"] for r in reports for d in r["dropped"])
+        unread = sum(len(r["unread"]) for r in reports)
+        stages = ", ".join(f"{name} {n:,}" for name, n in stage_counts(records).items())
+        print(f"{counts['rows']:,} rows on {counts['table_pages']} of {counts['pages']} pages; {counts['people']:,} people, "
+              f"{counts['records']:,} records in {a.out}; left out: {dict(left) or 'none'}; by basis: {dict(kinds)}; "
+              f"records with each form's steps: {stages}; dates left out: {dict(dropped) or 'none'}; "
+              f"cells with a date no rule reads: {unread}")
+        return 0
     if a.cmd == "prepare" and a.hand_read:
         try:
             rows, counts = prepare_hand_read(json.load(open(a.hand_read, encoding="utf-8")), read_salt())

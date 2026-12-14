@@ -230,6 +230,32 @@ def main() -> int:
     check(wa.get("max_age_days", 0) is None and wa.get("source") == "https://www.whatsapp.com" and "whatsapp" in icp.POST_SOURCES,
           f"WhatsApp's exported chats are a posts source, stamped with no maximum age: {wa}")
 
+    # A group's shared sheet saved as a PDF (prepare --sheet-pdf, scripts/lib_forms_sheet.py) loads like the posts,
+    # under its own source: by hand, so its freshness row has no maximum age either.
+    stamped.clear()
+    icp.stamp_sources(None, [{"source": "tampa-whatsapp-sheet", "key": "1"}], stamp=stamp)
+    sheet = stamped.get("community-posts-tampa-whatsapp-sheet", {})
+    check(sheet.get("max_age_days", 0) is None and sheet.get("cadence") == "by hand" and "1 reports" in sheet.get("note", ""),
+          f"a saved sheet is stamped by hand, with no maximum age: {sheet}")
+    check(rc.rank("tampa-whatsapp-sheet") == rc.SHEET_RANK, "a saved sheet ranks as a community sheet in the merge")
+    check(icp.sheet_args("tampa-whatsapp-sheet", "Tampa", "2026-12-10") == ("tampa-whatsapp-sheet", "TAM", "2026-12-10"),
+          "the sheet's office by name is its code")
+
+    def sheet_refused(what: str, *args) -> None:
+        try:
+            icp.sheet_args(*args)
+            check(False, f"refuses {what}")
+        except ValueError as e:
+            check(True, f"refuses {what} ({str(e)[:70]})")
+
+    # A reader's own source would replace that reader's rows on load, and its people could never join their own posts
+    # (two rows of one source are two people), so a sheet never takes one.
+    for taken in ("whatsapp", "telegram", "facebook", "reddit", "timeline", "visastats"):
+        sheet_refused(f"the source {taken!r}, which another source owns", taken, "TAM", "2026-12-10")
+    sheet_refused("a source name the merge can't read", "Tampa Sheet", "TAM", "2026-12-10")
+    sheet_refused("an office no office answers to", "tampa-whatsapp-sheet", "Springfeld", "2026-12-10")
+    sheet_refused("a day it can't read", "tampa-whatsapp-sheet", "TAM", "12/10/2026")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
