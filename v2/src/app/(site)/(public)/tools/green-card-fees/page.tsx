@@ -10,6 +10,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { FEE_SCHEDULE, STATE_FEES } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
  * USCIS government fees for the employment-based green card.
@@ -87,7 +88,7 @@ export default function GreenCardFeesPage() {
         <h2 id="affidavit-h" className="font-heading text-2xl font-bold">
           Does the sponsor earn enough?
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base text-muted-foreground">The income Form I-864, the affidavit of support, has to show.</p>{" "}
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground"><KeepWhole>{"The income Form I-864, the affidavit of support, has to show."}</KeepWhole></p>{" "}
         <div className="mt-4">
           <AffidavitIncomeCheck />
         </div>

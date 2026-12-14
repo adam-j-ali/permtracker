@@ -50,7 +50,7 @@ export function AffidavitIncomeCheck() {
         </label>
       </div>{" "}
       <div className="mt-6 bg-tint p-4 border-2 border-border" aria-live="polite">
-        <p className="text-sm font-bold">Yearly income the sponsor&apos;s I-864 must show</p>{" "}
+        <p className="text-sm font-bold"><KeepWhole>{"Yearly income the sponsor's I-864 must show"}</KeepWhole></p>{" "}
         <p className="mt-1 font-heading text-4xl font-bold tabular-nums">{usd(need.minimum)}</p>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
           <KeepWhole>{`${need.percent}% of the poverty guideline for a household of ${size} ${WHERE[region]}. Assets can make up a shortfall, and a joint sponsor can sign a second I-864.`}</KeepWhole>
@@ -59,7 +59,7 @@ export function AffidavitIncomeCheck() {
       <p className="mt-3 text-sm text-muted-foreground">
         <KeepWhole>{"An employment case needs an I-864 only when a relative who's a citizen or permanent resident filed the I-140 or owns 5% or more of the employer; a family case needs one in nearly every case. From USCIS's "}</KeepWhole>
         <a target="_blank" href={AFFIDAVIT_GUIDELINES.source.href} className="link" rel="noopener noreferrer">
-          Form I-864P
+          <KeepWhole>{"Form I-864P"}</KeepWhole>
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
         <KeepWhole>{", in effect since March 1, 2026, matching HHS's "}</KeepWhole>
