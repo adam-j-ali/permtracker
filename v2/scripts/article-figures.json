@@ -33,21 +33,26 @@
  "blog/what-an-employers-perm-record-shows/firms": {
   "capture": {
    "url": "/perm-employers/microsoft-corporation",
-   "clip": "h:What they file, and where"
+   "clip": "h:What they file",
+   "maxHeight": 1000
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Microsoft Corporation's page: the jobs it files for, the industry it declared, where the jobs are, and the law firms that filed its cases",
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "What they file, on the page for Microsoft Corporation: the median wage offered, the jobs it files for beside the law firms that filed its cases",
   "trim": {
-   "bottom": 54
+   "bottom": 327
   }
  },
  "blog/what-law-firm-volume-tells-you/practice": {
   "capture": {
    "url": "/perm-attorneys/fragomen-del-rey-bernsen-loewy-llp",
-   "clip": "h:The practice"
+   "clip": "h:The practice",
+   "maxHeight": 1400
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Fragomen's page: the employers it files for, led by Apple, Intel and Tata Consultancy Services, with the jobs and the states its cases are in"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The practice, on the page for Fragomen: a search of its filings, then the employers it files for, led by Apple, Intel and NVIDIA, beside the jobs its cases are for",
+  "trim": {
+   "bottom": 378
+  }
  },
  "guides/read-the-denial-and-audit-rates/by-occupation": {
   "capture": {
@@ -85,10 +90,11 @@
  "guides/look-up-a-sponsor/before-perm": {
   "capture": {
    "url": "/perm-employers/microsoft-corporation",
-   "clip": "h:Its newest wage requests and LCAs"
+   "clip": "fold:Its newest filings in each program",
+   "maxHeight": 1000
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Microsoft's newest wage requests and H-1B LCAs, each with its case number, job, date and status"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "The newest wage requests and H-1B LCAs at Microsoft, opened from the fold Its newest filings in each program. Each row gives the case number, job, filing date and status."
  },
  "guides/look-up-an-lca-by-number/pending-lca": {
   "capture": {
@@ -164,18 +170,19 @@
  "blog/what-an-employers-perm-record-shows/compare": {
   "capture": {
    "url": "/perm-employers/microsoft-corporation",
-   "clip": "h:How it compares with other sponsors"
+   "clip": "h:How it ranks"
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "How Microsoft compares with other sponsors on six separate measures, from its PERM approval rate to its USCIS H-1B approvals"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "How Microsoft ranks against other sponsors on seven separate measures, from its PERM approval rate to its PERM cases for every 100 new H-1B workers, each with a bar for where it stands"
  },
  "blog/what-law-firm-volume-tells-you/firm-other-work": {
   "capture": {
    "url": "/perm-attorneys/fragomen-del-rey-bernsen-loewy-llp",
-   "clip": "h:Beyond PERM"
+   "clip": "h:Its other work for clients",
+   "maxHeight": 1000
   },
-  "credit": "Screenshot of permtracker.app, October 15, 2026",
-  "alt": "Fragomen's work beyond PERM: H-1B LCAs, prevailing wage requests and H-2A, H-2B and CW-1 applications, with the employers it filed the most for"
+  "credit": "Screenshot of permtracker.app, December 14, 2026",
+  "alt": "Work by Fragomen beyond PERM: H-1B LCAs, prevailing wage requests and H-2A, H-2B and CW-1 applications, with the employers it filed the most for in each"
  },
  "blog/what-an-employers-perm-record-shows/live-filings": {
   "capture": {
