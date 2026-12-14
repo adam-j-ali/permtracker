@@ -70,9 +70,10 @@ describe("a person's own case, edited as their road", () => {
     await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, eta9089FilingDate: null }));
   });
 
-  it("says the person is caught up when everything knowable today is in", () => {
+  it("says only what comes next once everything knowable today is in", () => {
     render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
-    expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+    expect(screen.getByText(/We'll email you when your .+ moves\./)).toBeInTheDocument();
+    expect(screen.queryByText(/all caught up|Everything you can know/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
   });
 });

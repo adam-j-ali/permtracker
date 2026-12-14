@@ -575,23 +575,21 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
 }
 
 function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
+  // Nothing to say, say nothing: once every question is answered, the card says only what comes next (the email when
+  // the step moves), and with nothing coming it isn't shown.
+  const next =
+    nowStep && nowStep.key !== "card"
+      ? nowStep.key === "asylum"
+        ? "We'll remind you before your interview."
+        : `We'll email you when your ${nowStep.title} moves.`
+      : null;
+  if (!next) return null;
   return (
     <div className="grid grid-cols-[2.25rem_1fr] items-start gap-x-4 [&>*]:min-w-0 gap-y-3 bg-tint p-5 sm:grid-cols-[2.25rem_1fr_auto] sm:items-center sm:p-6">
       <CheckCircleIcon className="size-9 shrink-0 text-primary-text" weight="fill" aria-hidden="true" />{" "}
-      <div className="min-w-0">
-        <p className="font-heading text-xl font-bold">You&apos;re all caught up</p>{" "}
-        <p className="text-base text-muted-foreground">
-          {nowStep && nowStep.key !== "card" ? (
-            <KeepWhole>
-              {nowStep.key === "asylum"
-                ? "Everything you can know today is in. We'll remind you before your interview."
-                : `Everything you can know today is in. We'll email you when your ${nowStep.title} moves.`}
-            </KeepWhole>
-          ) : (
-            "Everything you can know today is in."
-          )}
-        </p>
-      </div>{" "}
+      <p className="min-w-0 font-heading text-xl font-bold">
+        <KeepWhole>{next}</KeepWhole>
+      </p>{" "}
       <div className="col-start-2 sm:col-start-3">
         <Progress filled={filled} total={total} />
       </div>
