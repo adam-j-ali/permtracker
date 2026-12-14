@@ -61,10 +61,12 @@ function leadLine(f: PremiumFormFigures | null, doc: PremiumClocksDoc, form: Pre
   const ten = f.checks.find((c) => c.days === 10);
   const s5 = five ? clockShare(five.acted, five.watched, doc.floor) : null;
   const s10 = ten ? clockShare(ten.acted, ten.watched, doc.floor) : null;
+  // The period beside a share counted short of it, so 2% in 5 days on a 30-day clock reads as early, not as missed.
+  const of = `, on a clock of ${PERIOD_WORDS[form]}`;
   if (s5 && s10) {
-    return `Of the premium ${form} clocks our sample watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days and ${s10.share} within 10.`;
+    return `Of the premium ${form} clocks our sample watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days and ${s10.share} within 10${of}.`;
   }
-  if (s5) return `Of the premium ${form} clocks our sample watched begin, USCIS had acted on ${s5.share} within 5 business days.`;
+  if (s5) return `Of the premium ${form} clocks our sample watched begin, USCIS had approved, denied or asked for evidence on ${s5.share} within 5 business days${of}.`;
   return null;
 }
 

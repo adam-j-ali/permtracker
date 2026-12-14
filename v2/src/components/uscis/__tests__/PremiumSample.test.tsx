@@ -29,7 +29,7 @@ const para = (re: RegExp) => screen.getByText((_, el) => el?.tagName === "P" && 
 describe("PremiumSample", () => {
   it("leads an I-129 page with its watched clocks, each share from 30 or more", async () => {
     render(await PremiumSample({ form: "I-129" }));
-    expect(para(/approved, denied or asked for evidence on 41% within 5 business days and 84% within 10/)).toBeInTheDocument();
+    expect(para(/approved, denied or asked for evidence on 41% within 5 business days and 84% within 10, on a clock of 15 business days\./)).toBeInTheDocument();
     expect(para(/1,153 premium I-129 fees a year/)).toBeInTheDocument();
   });
 
