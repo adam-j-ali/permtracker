@@ -355,8 +355,9 @@ export default function TermsPage() {
               dataset, is not permitted under these Terms.
             </p>{" "}
             <p className="text-soft leading-relaxed mt-4">
-              <strong>Two files are open for non-commercial use.</strong> The visa bulletin archive and
-              the history of DOL&rsquo;s processing-times readings, offered on{" "}
+              <strong>Five files are open for non-commercial use.</strong> The visa bulletin archive,
+              the history of DOL&rsquo;s processing-times readings, PERM decisions by month, the history of
+              wage requests waiting at DOL, and USCIS online filings decided by form and month, offered on{" "}
               <Link href="/open-data" className="link">
                 Open data
               </Link>

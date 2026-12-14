@@ -33,10 +33,10 @@ describe("the figures to quote on /open-data", () => {
     expect(CITABLE_FIGURES.find((f) => f.dataset === "reported-cases")!.what).toContain("Self-reported");
   });
 
-  it("offers no download: every link is a page, and the Terms still open only two files", () => {
+  it("offers no download: every link is a page, and the Terms open only the five files", () => {
     for (const f of CITABLE_FIGURES) expect(f.href).not.toMatch(/\.(csv|json)$/);
     const terms = readFileSync("src/app/(site)/(public)/terms/page.tsx", "utf8").replace(/\s+/g, " ");
-    expect(terms).toContain("Two files are open for non-commercial use.");
+    expect(terms).toContain("Five files are open for non-commercial use.");
   });
 });
 

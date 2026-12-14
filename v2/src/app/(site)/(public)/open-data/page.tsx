@@ -29,6 +29,7 @@ import { getDatasetSchema } from "@/lib/structuredData";
 import {
   CITABLE_FIGURES,
   OPEN_DATA_CREDIT,
+  OPEN_DATA_DOIS,
   OPEN_DATA_EXTRA,
   OPEN_DATA_LICENSE,
   OPEN_DATA_NC_FROM,
@@ -173,8 +174,8 @@ export default async function OpenDataPage() {
       <header className="pt-10 sm:pt-12">
         <h1 className={PAGE_TITLE}>Open data</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          Two histories the agencies don&rsquo;t keep in one place, as files to reuse with credit, plus figures from USCIS
-          and people&rsquo;s reports to quote.
+          Two histories the agencies don&rsquo;t keep in one place, as files to reuse with credit, five dated copies with a
+          DOI to cite, and figures from USCIS and people&rsquo;s reports to quote.
         </p>
       </header>
 
@@ -215,6 +216,32 @@ export default async function OpenDataPage() {
         />
       </div>{" "}
 
+      <section id="doi" aria-labelledby="doi-title" className="mt-12 scroll-mt-24">
+        <h2 id="doi-title" className="font-heading text-2xl font-bold">
+          Cite a fixed copy
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          Five snapshots from December 14, 2026, each kept on Zenodo with a DOI, so a paper or an article can cite the exact
+          copy it used. Same licence as the files above.
+        </p>{" "}
+        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+          {OPEN_DATA_DOIS.map((d) => (
+            <li key={d.doi} className="flex flex-col border-2 border-border bg-card p-5">
+              <h3 className="font-heading text-lg font-bold">{keepWhole(d.title)}</h3>{" "}
+              <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.what)}</p>{" "}
+              <a
+                href={`https://doi.org/${d.doi}`}
+                className="link mt-auto inline-flex min-h-11 items-center pt-2 font-mono font-bold"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {`doi:${d.doi}`}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>{" "}
+
       <section id="figures" aria-labelledby="figures-title" className="mt-12 scroll-mt-24">
         <h2 id="figures-title" className="font-heading text-2xl font-bold">
           USCIS figures and people&rsquo;s reports
@@ -250,7 +277,7 @@ export default async function OpenDataPage() {
           <a href={OPEN_DATA_LICENSE.url} className="link" rel="license">
             {keepWhole(OPEN_DATA_LICENSE.short)}
           </a>
-          . {OPEN_DATA_EXTRA.allowed} {OPEN_DATA_EXTRA.ask} Credit the two files like this:
+          . {OPEN_DATA_EXTRA.allowed} {OPEN_DATA_EXTRA.ask} Credit them like this:
         </p>{" "}
         <p className="mt-4 bg-tint px-4 py-3 tabular-nums text-sm break-words border-2 border-border">
           Source: {OPEN_DATA_CREDIT}, from U.S. Department of State and Department of Labor records. {keepWhole(OPEN_DATA_LICENSE.short)}.
@@ -274,7 +301,7 @@ export default async function OpenDataPage() {
             </p>{" "}
             <p>
               Copies downloaded before {longDate(OPEN_DATA_NC_FROM)} keep the CC BY 4.0 licence they were offered under.
-              It covers these two files only. The rest of the site&rsquo;s compiled data stays under{" "}
+              It covers these files and the snapshots above only. The rest of the site&rsquo;s compiled data stays under{" "}
               <a href="/terms#acceptable-use" className="link">
                 the Terms
               </a>

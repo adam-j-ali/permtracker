@@ -51,7 +51,7 @@ export function openDataCreditHtml(siteUrl: string): string {
  * Figures to quote that aren't files (Batch 8): USCIS's own figures the site loads, our sample of USCIS's case pages,
  * and the timelines people report, each a set of totals on its own page, dated by the registry the ingests keep
  * (`getFreshness`, the same dates the pages' source lines print). Aggregates only: no receipt number, name or single
- * case is in any of them. The Terms open only the two files above for reuse as data, so these are quoted with credit
+ * case is in any of them. The Terms open only the files with a DOI below for reuse as data, so these are quoted with credit
  * and a link, like every figure on the site, and offered as no download.
  */
 export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; what: string }> = [
@@ -94,6 +94,38 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
     dataset: "reported-cases",
     href: "/green-card-timelines",
     what: "How long each green card step took for the cases people reported themselves, as medians and counts, each person once. Self-reported and unchecked.",
+  },
+];
+
+/**
+ * The open files as dated snapshots with a DOI (Zenodo, December 14, 2026), each under the licence above. The first two
+ * are the files on this page; the other three are the further histories the Terms name. Ids are Zenodo's record numbers.
+ */
+export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: string }> = [
+  {
+    title: "Visa bulletin cutoffs",
+    doi: "10.5281/zenodo.25214492",
+    what: "Every cell of every visa bulletin we hold, employment and family, both charts.",
+  },
+  {
+    title: "DOL processing times",
+    doi: "10.5281/zenodo.25214477",
+    what: "Every reading of DOL's processing-times page for PERM and prevailing wage requests.",
+  },
+  {
+    title: "PERM decisions by month",
+    doi: "10.5281/zenodo.25214479",
+    what: "How many PERM applications DOL certified, denied and withdrew each month.",
+  },
+  {
+    title: "Wage requests waiting",
+    doi: "10.5281/zenodo.25214483",
+    what: "The PERM prevailing wage requests still waiting at DOL, by the month DOL received them, reading by reading.",
+  },
+  {
+    title: "USCIS online filings decided",
+    doi: "10.5281/zenodo.25214486",
+    what: "For each USCIS form filed online, how many cases from each receipt month are decided, approved or still open, from our sample of USCIS's Case Status page.",
   },
 ];
 
