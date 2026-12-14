@@ -61,6 +61,15 @@ import { MY_ROAD_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
+import {
+  I485_RFE_QUESTIONS,
+  i485RfeOf,
+  i485RfeProblems,
+  removingI485Rfe,
+  savingI485Rfe,
+  type I485RfeDraft,
+  type I485RfeQuestion,
+} from "@/lib/myCase/i485Rfe";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -834,7 +843,12 @@ function RoadStep({
             </Link>
           </div>
         ) : null}{" "}
-        {shown || expanded ? <div id={panelId}>{tiles}</div> : null}{" "}
+        {shown || expanded ? (
+          <div id={panelId}>
+            {tiles}{" "}
+            {step.key === "adjustment" && caseData ? <I485Rfe caseId={caseId} caseData={caseData} /> : null}
+          </div>
+        ) : null}{" "}
         {step.numbers.map((n) =>
           RECEIPT_FIELDS.has(n.field) && n.value && checks[n.field as CaseReceiptField]?.receipt === n.value ? (
             <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />
@@ -844,6 +858,215 @@ function RoadStep({
         <StepInquiryLines inquiries={inquiries} className="mt-3" />
       </div>
     </li>
+  );
+}
+
+/** The questions a request for evidence on the I-485 asks, one at a time, in the order of src/lib/myCase/i485Rfe.ts. */
+const RFE_ASKS: Record<I485RfeQuestion, { tile: string; question: string; help: string; optional?: true }> = {
+  receivedDate: { tile: "Came", question: "What day did the request come?", help: "The date on the notice from USCIS." },
+  responseDueDate: { tile: "Answer due", question: "When is your answer due?", help: "Type the due date printed on the notice." },
+  responseSubmittedDate: {
+    tile: "Answered",
+    question: "What day did you send your answer?",
+    help: "Leave it empty if you haven't answered yet.",
+    optional: true,
+  },
+};
+
+const RFE_TILE = (q: I485RfeQuestion) => `i485Rfe-${q}`;
+const RFE_ADD = "i485Rfe-add";
+
+/**
+ * A request for evidence on the I-485 (src/lib/myCase/i485Rfe.ts), saved through the case's own update as an entry
+ * naming the I-485. Once the I-485 is filed and undecided, "USCIS asked for more evidence" adds one, a question at a
+ * time: the day it came, the due date printed on the notice, and the day answered, which is optional. Once it's there,
+ * each day is a tile that opens its own question, and the request can be removed.
+ */
+function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }) {
+  const update = useMutation(api.cases.update);
+  const entry = i485RfeOf(caseData.rfeEntries);
+  const filed = typeof caseData.i485FilingDate === "string" && caseData.i485FilingDate ? caseData.i485FilingDate : null;
+  const pending = !!(filed || caseData.i485ReceiptNumber) && !caseData.i485ApprovalDate && !caseData.i485DenialDate;
+  const inputId = useId();
+  const helpId = useId();
+  const noteId = useId();
+  const headId = useId();
+  // Nothing open; "new", the three questions in turn; or one question of the saved request.
+  const [open, setOpen] = useState<"new" | I485RfeQuestion | null>(null);
+  const [at, setAt] = useState(0);
+  const [draft, setDraft] = useState<I485RfeDraft>({ receivedDate: "", responseDueDate: "", responseSubmittedDate: null });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  if (!entry && !pending) return null;
+
+  const question: I485RfeQuestion = open === "new" ? I485_RFE_QUESTIONS[at]! : open ?? "receivedDate";
+  const ask = RFE_ASKS[question];
+  const finish = (focus: string) => {
+    setOpen(null);
+    setNote(null);
+    refocus(focus);
+  };
+  const begin = (which: "new" | I485RfeQuestion) => {
+    setDraft(
+      which === "new" || !entry
+        ? { receivedDate: "", responseDueDate: "", responseSubmittedDate: null }
+        : { receivedDate: entry.receivedDate, responseDueDate: entry.responseDueDate, responseSubmittedDate: entry.responseSubmittedDate ?? null },
+    );
+    setAt(0);
+    setNote(null);
+    setRemoving(false);
+    setOpen(which);
+  };
+  const write = async (rfeEntries: ReturnType<typeof removingI485Rfe>, focus: string, done: string) => {
+    setBusy(true);
+    try {
+      await update({ id: caseId, rfeEntries });
+      toast.success(done);
+      finish(focus);
+      return true;
+    } catch (e) {
+      setNote(plainError(e, "That couldn't be saved just now. Try again in a minute."));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submit = async () => {
+    const problems = i485RfeProblems(draft, filed, easternDay());
+    // Asking in turn: a question moves on once nothing is wrong with it or the ones before it.
+    const upTo = open === "new" ? at : I485_RFE_QUESTIONS.length - 1;
+    const problem = problems.find((p) => I485_RFE_QUESTIONS.indexOf(p.question) <= upTo);
+    if (problem) {
+      if (open === "new") setAt(I485_RFE_QUESTIONS.indexOf(problem.question));
+      setNote(problem.message);
+      return;
+    }
+    if (open === "new" && at < I485_RFE_QUESTIONS.length - 1) {
+      setAt(at + 1);
+      setNote(null);
+      return;
+    }
+    const id = open === "new" ? null : (entry?.id ?? null);
+    await write(savingI485Rfe(caseData.rfeEntries, id, draft), tileId(RFE_TILE(question)), "Saved.");
+  };
+  const value = draft[question] ?? "";
+
+  // With nothing recorded, the step offers the one way in, and no heading over an empty section.
+  if (!entry && !open) {
+    return (
+      <button
+        type="button"
+        id={tileId(RFE_ADD)}
+        onClick={() => begin("new")}
+        className="mt-4 flex min-h-11 w-full items-center gap-2 border-2 border-dashed border-input px-3 py-2 text-left text-base font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" /> USCIS asked for more evidence
+      </button>
+    );
+  }
+
+  return (
+    <div role="group" aria-labelledby={headId} className="mt-4">
+      <h5 id={headId} className="font-heading text-lg font-bold">
+        Request for evidence
+      </h5>{" "}
+      {open ? (
+        <form
+          className="mt-2 border-2 border-foreground bg-card p-4"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") finish(entry ? tileId(RFE_TILE(question)) : tileId(RFE_ADD));
+          }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1} of ${I485_RFE_QUESTIONS.length}`}</p> : null}{" "}
+          <label htmlFor={inputId} className="mt-1 block text-lg font-semibold">
+            {ask.question}
+            {ask.optional ? <span className="font-normal text-muted-foreground"> (optional)</span> : null}
+          </label>{" "}
+          <p id={helpId} className="mt-1 text-base text-muted-foreground">
+            {ask.help}
+          </p>{" "}
+          <div className="mt-2 sm:w-72">
+            <input
+              key={question}
+              id={inputId}
+              type="date"
+              value={value}
+              onChange={(e) => setDraft((d) => ({ ...d, [question]: question === "responseSubmittedDate" ? e.target.value || null : e.target.value }))}
+              className={cn(CONTROL, "min-w-0")}
+              aria-describedby={`${helpId} ${noteId}`}
+              aria-required={!ask.optional}
+              autoFocus
+            />
+          </div>{" "}
+          <p id={noteId} role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
+            {note ? <KeepWhole>{note}</KeepWhole> : ""}
+          </p>{" "}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button type="submit" size="sm" loading={busy} className="min-h-11">
+              {open === "new" && at < I485_RFE_QUESTIONS.length - 1 ? "Next" : "Save"}
+            </Button>{" "}
+            {open === "new" && at > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11"
+                disabled={busy}
+                onClick={() => {
+                  setAt(at - 1);
+                  setNote(null);
+                }}
+              >
+                Back
+              </Button>
+            ) : null}{" "}
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => finish(entry ? tileId(RFE_TILE(question)) : tileId(RFE_ADD))}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : entry ? (
+        <>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
+            {I485_RFE_QUESTIONS.map((q) => (
+              <Tile key={q} f={{ field: RFE_TILE(q), label: RFE_ASKS[q].tile, kind: "date", value: entry[q] ?? null }} onOpen={() => begin(q)} short />
+            ))}
+          </div>{" "}
+          {removing ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <p className="w-full text-base font-semibold">Remove this request for evidence?</p>{" "}
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="min-h-11"
+                loading={busy}
+                onClick={async () => {
+                  if (await write(removingI485Rfe(caseData.rfeEntries, entry.id), tileId(RFE_ADD), "Removed.")) setRemoving(false);
+                }}
+              >
+                Remove
+              </Button>{" "}
+              <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => setRemoving(false)}>
+                Keep it
+              </Button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setRemoving(true)} className="mt-2 inline-flex min-h-11 items-center text-base font-semibold text-data-bad-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Remove this request
+            </button>
+          )}{" "}
+          <p role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
+            {note ? <KeepWhole>{note}</KeepWhole> : ""}
+          </p>
+        </>
+      ) : null}
+    </div>
   );
 }
 
