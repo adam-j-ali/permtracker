@@ -135,7 +135,9 @@ export interface SincePause {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_OR_MONTH = /^\d{4}-\d{2}(-\d{2})?$/;
+const MONTH_ONLY = /^\d{4}-\d{2}$/;
+/** A day, or the month alone a short list keeps (SincePausePost). */
+const dayOrMonth = (v: unknown) => DAY.test(String(v)) || MONTH_ONLY.test(String(v));
 
 /** The stored list, keeping only the consulates whose every part reads; null when it isn't one. */
 export function parseSincePause(body: string | null | undefined): SincePause | null {
@@ -150,8 +152,8 @@ export function parseSincePause(body: string | null | undefined): SincePause | n
         typeof p?.post === "string" &&
         Number.isInteger(p.count) &&
         p.count > 0 &&
-        DAY_OR_MONTH.test(String(p.first)) &&
-        DAY_OR_MONTH.test(String(p.newest)),
+        dayOrMonth(p.first) &&
+        dayOrMonth(p.newest),
     );
     return { today: v.today, since: v.since, posts };
   } catch {
