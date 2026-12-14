@@ -25,7 +25,7 @@ import { CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, receiptsOfCase, type Case
 import { isPlausibleEmail } from "./lib/emailShape";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { MAX_RECEIPTS_ON_SAVED_CASES, watchableReceipt } from "./lib/uscisWatch";
-import { addWatcher, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
+import { addWatcher, adoptWatch, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
 import { ALERT_NEWS_IN_APP, notifyBlockNews, notifyReceiptChange } from "./lib/receiptNotifications";
 import { readUserCases } from "./lib/userCases";
 import { rateLimiter } from "./rateLimitConfig";
@@ -212,6 +212,14 @@ export async function startReceiptAlert(
   source: string,
 ): Promise<Reply> {
   {
+    const existing = await ctx.db
+      .query("uscisWatches")
+      .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+      .first();
+    // Asked for from the account itself (a case's "Watch it", a number added to the road): a watch reading the USCIS
+    // account started is the person's own from now on, so deleting what reading saved leaves it.
+    if (existing) await adoptWatch(ctx, existing, source);
+
     if (!RECEIPT_ALERT_ONE_CLICK || !(await isEmailVerified(ctx, userId))) {
       const sent: { ok: boolean; message: string } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
         email,
@@ -221,10 +229,6 @@ export async function startReceiptAlert(
       return { state: sent.ok ? "pending" : "off", message: sent.message };
     }
 
-    const existing = await ctx.db
-      .query("uscisWatches")
-      .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
-      .first();
     if (existing?.confirmedAt !== undefined) {
       return { state: "on", message: `We already email ${email} when ${receipt} changes.` };
     }

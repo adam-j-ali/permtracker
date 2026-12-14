@@ -28,6 +28,7 @@ import {
 } from "@/lib/communityTimeline";
 import { ACCOUNT_CODE_INFO, ACCOUNT_CODE_STEP } from "@/lib/uscis/accountCodes";
 import { RECEIPT_PREFIXES, decodeReceipt } from "@/lib/uscis/receipt";
+import { isCalendarDay } from "@convex/lib/perm/validators/dates";
 import { receiptRoad, type Road, type RoadVisit, type StepKey } from "@convex/lib/uscisRoad";
 
 export interface ReadUpdate {
@@ -66,7 +67,8 @@ export interface ReadResult {
 }
 
 const RECEIPT = /\b([A-Z]{3})(\d{10})\b/;
-const FORM = /^I-?(\d{3})([A-Z])?$/i;
+/** A form as an account writes it: "I-485", "I485", "I-485J", or the N-400. */
+const FORM = /^([IN])-?(\d{3})([A-Z])?$/i;
 const FORM_IN_TEXT = /\bI-?(\d{3})([A-Z])?\b/i;
 const LISTED = new Set<string>(ACCOUNT_CODES);
 
@@ -74,7 +76,7 @@ const LISTED = new Set<string>(ACCOUNT_CODES);
 export function formIdOf(label: string | null): EventFormId | null {
   const m = label ? FORM.exec(label.trim()) : null;
   if (!m) return null;
-  return savedForm(`i${m[1]}${(m[2] ?? "").toLowerCase()}`);
+  return savedForm(`${m[1]!.toLowerCase()}${m[2]}${(m[3] ?? "").toLowerCase()}`);
 }
 
 /** A form's id as the timeline records it, or null for a form it doesn't (EVENT_FORMS, the one list). */
@@ -110,7 +112,8 @@ export function easternDay(raw: unknown): string | null {
     const t = typeof raw === "number" ? raw : Date.parse(s);
     if (Number.isFinite(t)) day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
   }
-  return day !== null && ISO_DAY.test(day) && Number.isFinite(Date.parse(`${day}T00:00:00Z`)) && day >= EARLIEST_DAY ? day : null;
+  // A real calendar day: February 31 is no day, though Date.parse rolls it into March.
+  return day !== null && isCalendarDay(day) && day >= EARLIEST_DAY ? day : null;
 }
 
 const codeOf = (raw: unknown): string | null => {
@@ -201,7 +204,7 @@ function readJson(value: unknown, opts: ReadOptions = {}): ReadCase[] {
     if (!update && (receiptRaw !== undefined || formRaw !== undefined)) {
       const decoded = typeof receiptRaw === "string" ? decodeReceipt(RECEIPT.exec(receiptRaw.toUpperCase())![0]) : null;
       const receivedRaw = own.find(([k]) => isReceivedKey(k))?.[1];
-      const formLabel = formRaw ? formRaw.trim().toUpperCase().replace(/^I(\d)/, "I-$1") : null;
+      const formLabel = formRaw ? formRaw.trim().toUpperCase().replace(/^([IN])(\d)/, "$1-$2") : null;
       const statusRaw = own.find(([k]) => isStatusKey(k))?.[1];
       here = {
         receipt: decoded ? mask(decoded.receipt) : null,

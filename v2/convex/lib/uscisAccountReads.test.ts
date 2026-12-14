@@ -10,11 +10,12 @@ import {
   knownOffice,
   mergeNotices,
   mergeUpdates,
+  newestStamp,
   noticesEnabled,
   officeFill,
-  placeRead,
   readingEnabled,
   silentUpdate,
+  staleRead,
 } from "./uscisAccountReads";
 
 describe("cleanRead", () => {
@@ -43,20 +44,32 @@ describe("mergeUpdates", () => {
   });
 });
 
-describe("placeRead", () => {
-  const read = cleanRead({ receipt: "IOE0000000000", form: "I-485", receivedOn: "2026-03-01", updates: [] })!;
-  const open = (id: string, more: Record<string, unknown> = {}) => ({ _id: id, caseStatus: "i485", ...more });
+describe("what's kept of a read", () => {
+  const R = "IOE0000000000";
 
-  it("finds the case that already holds the receipt, whatever its spacing", () => {
-    expect(placeRead(read, [open("a"), open("b", { eadReceiptNumber: "ioe-000-000-0000" })])).toEqual({ kind: "held", caseId: "b" });
+  it("keeps every form a road files, the N-400 too", () => {
+    for (const [sent, kept] of [["n-400", "N-400"], ["I-821D", "I-821D"], ["I-485J", "I-485J"], ["i-129", "I-129"], ["X-400", null], ["N-4000", null]] as const) {
+      expect(cleanRead({ receipt: R, form: sent, updates: [] })?.form, sent).toBe(kept);
+    }
   });
 
-  it("fills only the one open case of the account's own, and only empty fields", () => {
-    expect(placeRead(read, [open("a")])).toEqual({ kind: "fill", caseId: "a", fields: { i485ReceiptNumber: "IOE0000000000", i485ReceiptDate: "2026-03-01" } });
-    expect(placeRead(read, [open("a", { i485ReceiptDate: "2026-02-28" })])).toEqual({ kind: "fill", caseId: "a", fields: { i485ReceiptNumber: "IOE0000000000" } });
-    expect(placeRead(read, [open("a", { i485ReceiptNumber: "EAC3512345678" })]).kind).toBe("none");
-    expect(placeRead(read, [open("a"), open("b")]).kind).toBe("none");
-    expect(placeRead(read, [open("a"), open("s", { isSample: true }), open("c", { caseStatus: "closed" })]).kind).toBe("fill");
+  it("takes only real calendar days, never February 31", () => {
+    const r = cleanRead({
+      receipt: R,
+      receivedOn: "2026-02-31",
+      updates: [{ on: "2026-02-31", code: "IAF" }, { on: "2026-02-28", code: "FTA0" }],
+      notices: [{ on: "2026-02-30", title: "Appointment Scheduled" }],
+      stamp: "2026-02-31T10:00:00.000Z",
+    })!;
+    expect(r.receivedOn).toBeNull();
+    expect(r.updates).toEqual([{ on: "2026-02-28", code: "FTA0" }]);
+    expect(r.notices).toEqual([]);
+    expect(r.stamp).toBeNull();
+  });
+
+  it("keeps a status only as one of USCIS's own, so a sentence that names someone never passes", () => {
+    expect(cleanRead({ receipt: R, status: "Card Was Mailed To Jane Example", updates: [] })?.status).toBeNull();
+    expect(cleanRead({ receipt: R, status: "case was received", updates: [] })?.status).toBe("Case Was Received");
   });
 });
 
@@ -94,6 +107,16 @@ describe("silent updates", () => {
     expect(silentUpdate(prev, read({ updates: [{ on: "2026-11-17", code: "FTA0" }, { on: "2026-12-08", code: "H008" }] }))).toBeNull();
     expect(silentUpdate(prev, read({ status: "Case Was Approved" }))).toBeNull();
     expect(silentUpdate(prev, read({ stamp: null }))).toBeNull();
+  });
+
+  it("is never a timestamp already told, and a read older than the newest seen is a stale replay", () => {
+    expect(silentUpdate({ ...prev, silentAt: ["2026-12-08T20:12:00.000Z"] }, read())).toBeNull();
+    expect(staleRead(prev, read({ stamp: "2026-11-30T15:00:00.000Z" }))).toBe(true);
+    for (const r of [read(), read({ stamp: "2026-12-01T15:00:00.000Z" }), read({ stamp: null })]) expect(staleRead(prev, r)).toBe(false);
+    expect(staleRead({ ...prev, stamp: undefined }, read())).toBe(false);
+    expect(newestStamp("2026-12-08T20:12:00.000Z", "2026-12-01T15:00:00.000Z")).toBe("2026-12-08T20:12:00.000Z");
+    expect(newestStamp(undefined, "2026-12-01T15:00:00.000Z")).toBe("2026-12-01T15:00:00.000Z");
+    expect(newestStamp("2026-12-01T15:00:00.000Z", null)).toBe("2026-12-01T15:00:00.000Z");
   });
 });
 
@@ -149,6 +172,8 @@ describe("a case's notices and its office", () => {
     expect(officeFill(read, "HAR", { office: "NSC", filled: [OFFICE_FIELD] })).toBeNull();
     // Only an I-485's office is the I-485's field office.
     expect(officeFill({ form: "I-765", office: "NBC" }, undefined, null)).toBeNull();
+    // Supplement J is its own form, never the I-485.
+    expect(officeFill({ form: "I-485J", office: "NBC" }, undefined, null)).toBeNull();
     expect(officeFill({ form: "I-485", office: null }, undefined, null)).toBeNull();
   });
 

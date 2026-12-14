@@ -12,7 +12,8 @@
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
 import { ownRoadOfReceiptField, ownRoadOfUscisForm } from "./roadNumbers";
 
-const PETITION_FORMS = new Set(["I-140", "I-360", "I-526", "I-526E"]);
+/** The petitions a job road can rest on, each kept in the I-140's slot. */
+export const PETITION_FORMS: ReadonlySet<string> = new Set(["I-140", "I-360", "I-526", "I-526E"]);
 import { watchableReceipt } from "./uscisWatch";
 
 /** Each receipt field's own dates: the receipt date (when the form has one) and the filing date. */

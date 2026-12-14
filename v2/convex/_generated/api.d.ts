@@ -352,6 +352,7 @@ import type * as lib_tpsDesignations from "../lib/tpsDesignations.js";
 import type * as lib_turnstilePass from "../lib/turnstilePass.js";
 import type * as lib_turnstileVerify from "../lib/turnstileVerify.js";
 import type * as lib_unsubscribeToken from "../lib/unsubscribeToken.js";
+import type * as lib_uscisAccountPlace from "../lib/uscisAccountPlace.js";
 import type * as lib_uscisAccountReads from "../lib/uscisAccountReads.js";
 import type * as lib_uscisPushStore from "../lib/uscisPushStore.js";
 import type * as lib_uscisPushWords from "../lib/uscisPushWords.js";
@@ -772,6 +773,7 @@ declare const fullApi: ApiFromModules<{
   "lib/turnstilePass": typeof lib_turnstilePass;
   "lib/turnstileVerify": typeof lib_turnstileVerify;
   "lib/unsubscribeToken": typeof lib_unsubscribeToken;
+  "lib/uscisAccountPlace": typeof lib_uscisAccountPlace;
   "lib/uscisAccountReads": typeof lib_uscisAccountReads;
   "lib/uscisPushStore": typeof lib_uscisPushStore;
   "lib/uscisPushWords": typeof lib_uscisPushWords;

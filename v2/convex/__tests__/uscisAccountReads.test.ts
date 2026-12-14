@@ -24,6 +24,13 @@ async function makeUser(t: T, email: string): Promise<Id<"users">> {
 }
 const as = (t: T, userId: Id<"users">) => t.withIdentity({ subject: userId });
 
+/** A case the server marked as the person's own road (convex/myRoad.ts), at the stage given. */
+async function ownRoadAt(t: T, userId: Id<"users">, caseStatus: "pwd" | "i140" | "i485"): Promise<Id<"cases">> {
+  const caseId = await as(t, userId).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+  await t.run((ctx) => ctx.db.patch(caseId, { ownRoad: true, caseStatus }));
+  return caseId;
+}
+
 async function signIn(t: T, userId: Id<"users">): Promise<string> {
   const r = await as(t, userId).action(api.extensionLink.connect, { extensionId: EXT });
   if (!r.ok) throw new Error(r.message);
@@ -89,11 +96,11 @@ describe("reading a USCIS account", () => {
     expect((await t.mutation(api.uscisAccountReads.sessionFromExtension, { tokenHash: "nope", background: true, signedIn: true })).ok).toBe(false);
   });
 
-  it("fills the one open case's empty receipt and date, raises its alert on a change, and gives both back on delete", async () => {
+  it("fills the person's own road's empty receipt and date, raises its alert on a change, and gives both back on delete", async () => {
     vi.stubEnv("USCIS_ACCOUNT_READING", "on");
     const t = createTestContext();
     const a = await makeUser(t, "a@example.com");
-    const caseId = await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+    const caseId = await ownRoadAt(t, a, "i140");
     await finishScheduledFunctions(t);
     await clearNotifications(t);
     const hash = await signIn(t, a);
@@ -169,7 +176,7 @@ describe("a case's notices and the office holding it", () => {
   async function ready(opts: { consent?: boolean; office?: string } = {}) {
     const t = createTestContext();
     const a = await makeUser(t, "a@example.com");
-    const caseId = await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+    const caseId = await ownRoadAt(t, a, "i140");
     if (opts.office) await t.run((ctx) => ctx.db.patch(caseId, { i485FieldOffice: opts.office }));
     await finishScheduledFunctions(t);
     await clearNotifications(t);
@@ -300,5 +307,118 @@ describe("turning reading off and deleting what it saved", () => {
     const r = await as(t, a).mutation(api.uscisAccountReads.turnOffMine, { deleteSaved: true });
     expect(r.message).toContain("130 receipts");
     expect(await t.run((ctx) => ctx.db.query("uscisAccountReads").collect())).toEqual([]);
+  });
+
+  it("stops the receipt alerts reading started, with what was waiting to go, and keeps the ones the person asked for", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const R3 = "WAC3512345678";
+    // R2's alert the person asked for before reading ever saw it; R3 sits on a case of theirs.
+    await t.run((ctx) => ctx.db.insert("uscisWatches", { email: "a@example.com", receipt: R2, createdAt: 1, source: "lookup", confirmedAt: 1 }));
+    const caseId = await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", eadReceiptNumber: R3 });
+    await finishScheduledFunctions(t);
+    const hash = await signIn(t, a);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    await t.mutation(api.uscisAccountReads.saveFromExtension, {
+      tokenHash: hash,
+      reads: [read(R1, "Case Was Received"), read(R2, "Case Was Received"), read(R3, "Case Was Received", { form: "I-765" })],
+    });
+    const started = await t.run((ctx) => ctx.db.query("uscisWatches").collect());
+    expect(started.map((w) => [w.receipt, w.source]).sort()).toEqual([[R1, "account"], [R2, "lookup"], [R3, "account"]].sort());
+    // Then the person asks for R3's alert themselves, on their case: it's theirs from now on.
+    await as(t, a).mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
+    // An alert about R1 waiting in the outbox.
+    const r1 = started.find((w) => w.receipt === R1)!;
+    const queued = await t.run((ctx) =>
+      ctx.db.insert("alertOutbox", {
+        email: "a@example.com",
+        kind: "uscis",
+        ref: `uscis:${r1._id}`,
+        status: "queued",
+        subject: "Your receipt changed",
+        summary: { title: "Receipt", line: "Changed", url: "https://permtracker.app/" },
+        createdAt: 2,
+      }),
+    );
+
+    const r = await t.mutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash: hash, deleteSaved: true });
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/1 email alert it started/);
+    const left = await t.run((ctx) => ctx.db.query("uscisWatches").collect());
+    expect(left.map((w) => w.receipt).sort()).toEqual([R2, R3]);
+    expect((await t.run((ctx) => ctx.db.get(queued)))?.status).toBe("dropped");
+  });
+});
+
+describe("which saved case a read receipt fills", () => {
+  it("links a family case's I-130, and never fills an I-485 from Supplement J on a case still at the wage request", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const family = await as(t, a).mutation(api.cases.create, { employerName: "Family", positionTitle: "Relative", caseBasis: "family", i130ReceiptNumber: R2 });
+    const pwd = await ownRoadAt(t, a, "pwd");
+    await finishScheduledFunctions(t);
+    const hash = await signIn(t, a);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    await t.mutation(api.uscisAccountReads.saveFromExtension, {
+      tokenHash: hash,
+      reads: [read(R2, "Case Was Received", { form: "I-130" }), read(R1, "Case Was Received", { form: "I-485J" })],
+    });
+    const rows = await t.run((ctx) => ctx.db.query("uscisAccountReads").collect());
+    expect(rows.map((r) => [r.receipt, r.form, r.caseId ?? null]).sort()).toEqual([[R1, "I-485J", null], [R2, "I-130", family]].sort());
+    expect((await t.run((ctx) => ctx.db.get(pwd)))?.i485ReceiptNumber).toBeUndefined();
+  });
+
+  it("keeps an N-400's form, and never a day that isn't on the calendar", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const caseId = await ownRoadAt(t, a, "i140");
+    await finishScheduledFunctions(t);
+    const hash = await signIn(t, a);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    await as(t, a).mutation(api.uscisAccountReads.saveMine, {
+      reads: [read(R2, "Case Was Received", { form: "N-400" }), read(R1, "Case Was Received", { receivedOn: "2026-02-31", updates: [{ on: "2026-02-31", code: "IAF" }] })],
+    });
+    const rows = await t.run((ctx) => ctx.db.query("uscisAccountReads").collect());
+    expect(rows.find((r) => r.receipt === R2)?.form).toBe("N-400");
+    const r1 = rows.find((r) => r.receipt === R1);
+    expect(r1?.receivedOn).toBeUndefined();
+    expect(r1?.updates).toEqual([]);
+    const c = await t.run((ctx) => ctx.db.get(caseId));
+    expect([c?.i485ReceiptNumber, c?.i485ReceiptDate]).toEqual([R1, undefined]);
+  });
+});
+
+describe("the same answers seen again", () => {
+  it("keeps the newest timestamp, tells a silent update once, and lets a stale replay change nothing", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    await ownRoadAt(t, a, "i140");
+    await finishScheduledFunctions(t);
+    await clearNotifications(t);
+    const hash = await signIn(t, a);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    const at5 = read(R1, "Case Was Received", { stamp: "2026-12-05T15:00:00.000Z" });
+    const at6 = read(R1, "Case Was Received", { stamp: "2026-12-06T15:00:00.000Z" });
+    for (const r of [at5, at6, at5, at6]) await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [r] });
+    await finishScheduledFunctions(t);
+    let row = await t.run((ctx) => ctx.db.query("uscisAccountReads").first());
+    expect(row?.stamp).toBe("2026-12-06T15:00:00.000Z");
+    expect(row?.silentAt).toEqual(["2026-12-06T15:00:00.000Z"]);
+    const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
+    expect(notes.filter((n) => n.title === "USCIS updated your case without a new notice")).toHaveLength(1);
+
+    // A newer status, then the older answer replayed: the newer one stands, and no change is raised for the replay.
+    await t.mutation(api.uscisAccountReads.saveFromExtension, {
+      tokenHash: hash,
+      reads: [read(R1, "Interview Was Scheduled", { stamp: "2026-12-07T15:00:00.000Z", updates: [{ on: "2026-12-07", code: "FTA0" }] })],
+    });
+    const r = await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [at6] });
+    expect(r.message).not.toMatch(/changed/);
+    row = await t.run((ctx) => ctx.db.query("uscisAccountReads").first());
+    expect(row).toMatchObject({ status: "Interview Was Scheduled", previousStatus: "Case Was Received", stamp: "2026-12-07T15:00:00.000Z" });
   });
 });

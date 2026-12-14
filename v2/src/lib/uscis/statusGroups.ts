@@ -221,3 +221,17 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
     ],
   },
 ];
+
+const TITLE_BY_WORDS: ReadonlyMap<string, string> = new Map(
+  USCIS_STATUS_GROUPS.flatMap((g) => g.titles.map((t) => [t.toLowerCase(), t] as const)),
+);
+
+/**
+ * A status in USCIS's own words, as its list of case statuses above names it ("Case Was Received"), whatever its
+ * casing and spacing; null for any other words. What's kept of a person's own USCIS account takes a status only this
+ * way (src/lib/uscis/scrub.ts, convex/lib/uscisAccountReads.ts), so a sentence that names someone never passes for one.
+ */
+export function uscisStatusTitle(raw: unknown): string | null {
+  if (typeof raw !== "string" || raw.length > 200) return null;
+  return TITLE_BY_WORDS.get(raw.trim().replace(/\s+/g, " ").toLowerCase()) ?? null;
+}

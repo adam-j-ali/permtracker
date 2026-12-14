@@ -304,6 +304,12 @@ describe("readAccountValue, for a reader that saves to the person's own account"
     }
   });
 
+  it("reads an N-400's form, and never a day that isn't on the calendar", () => {
+    const [c] = readAccountValue({ cases: [{ ...whole.cases[0], formType: "N-400", submissionDate: "2026-02-31", events: [{ eventCode: "IAF", eventDateTime: "2026-02-30" }] }] }, { fullReceipts: true }).cases;
+    expect(c).toMatchObject({ formLabel: "N-400", receivedOn: null, updates: [] });
+    expect([easternDay("2026-02-31"), easternDay("02/31/2026"), easternDay("2026-02-28")]).toEqual([null, null, "2026-02-28"]);
+  });
+
   it("never throws, whatever the value", () => {
     expect(readAccountValue(null)).toEqual({ kind: "none", cases: [] });
     expect(readAccountValue("text")).toEqual({ kind: "none", cases: [] });

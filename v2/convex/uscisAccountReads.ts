@@ -25,12 +25,16 @@ import {
   maskedReceipt,
   mergeNotices,
   mergeUpdates,
+  newestStamp,
   noticesEnabled,
   officeFill,
-  placeRead,
   readingEnabled,
   silentUpdate,
+  staleRead,
 } from "./lib/uscisAccountReads";
+import { placeRead } from "./lib/uscisAccountPlace";
+import { openRoads } from "./lib/roadSwitches";
+import { ACCOUNT_READING_SOURCE, stopReadingWatch } from "./lib/uscisWatchStore";
 import { readUserCases } from "./lib/userCases";
 import { addsRefusals, withoutDates } from "./lib/fillGuard";
 import { easternDay } from "./lib/time";
@@ -103,6 +107,7 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
   const email = await accountEmail(ctx, userId);
   const live = cases.map((c) => ({ ...c, _id: c._id as string })) as Array<Doc<"cases"> & Record<string, unknown>>;
   const now = Date.now();
+  const roadsOpen = openRoads();
   let changed = 0;
   let silentCount = 0;
 
@@ -111,7 +116,9 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
       .query("uscisAccountReads")
       .withIndex("by_user_receipt", (q) => q.eq("userId", userId).eq("receipt", read.receipt))
       .first();
-    const place = placeRead(read, live);
+    // Older than the newest USCIS timestamp kept: its updates and notices join, nothing else it says replaces what's newer.
+    const stale = staleRead(existing ?? null, read);
+    const place = placeRead(read, live, roadsOpen);
     let caseId = existing?.caseId;
     let filled = existing?.filled ?? [];
     if (place.kind !== "none") caseId = place.caseId as Id<"cases">;
@@ -128,7 +135,7 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
       }
     }
     // An I-485's office fills the case's field office by `officeFill`: never over what the person typed.
-    if (keepNotices && read.office && caseId) {
+    if (keepNotices && read.office && caseId && !stale) {
       const caseDoc = await ctx.db.get(caseId);
       if (caseDoc && caseDoc.userId === userId && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
         const to = officeFill(read, caseDoc[OFFICE_FIELD], existing ? { office: existing.office, filled } : null);
@@ -144,24 +151,30 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
           read.notices,
         ).map((n) => ({ on: n.on, title: n.title, ...(n.form ? { form: n.form } : {}) }))
       : null;
-    const office = keepNotices ? read.office ?? existing?.office ?? null : null;
+    // A stale read's own values fill only what nothing newer has said.
+    const newer = <T>(mine: T | null | undefined, kept: T | undefined): T | undefined => (stale ? kept ?? mine ?? undefined : mine ?? kept);
+    const office = keepNotices ? newer(read.office, existing?.office) ?? null : null;
 
-    const statusChanged = !!existing?.status && !!read.status && existing.status !== read.status;
-    const silent = existing ? silentUpdate(existing, read) : null;
+    const statusChanged = !stale && !!existing?.status && !!read.status && existing.status !== read.status;
+    const silent = existing && !stale ? silentUpdate(existing, read) : null;
     const updates = mergeUpdates(
       (existing?.updates ?? []).map((u) => ({ on: u.on, code: u.code ?? null })),
       read.updates,
     ).map((u) => ({ on: u.on, ...(u.code ? { code: u.code } : {}) }));
+    const form = newer(read.form, existing?.form);
+    const status = newer(read.status, existing?.status);
+    const receivedOn = newer(read.receivedOn, existing?.receivedOn);
+    const stamp = newestStamp(existing?.stamp, read.stamp);
     const row = {
-      ...(read.form ? { form: read.form } : existing?.form ? { form: existing.form } : {}),
-      ...(read.status ? { status: read.status } : existing?.status ? { status: existing.status } : {}),
-      ...(read.receivedOn ? { receivedOn: read.receivedOn } : existing?.receivedOn ? { receivedOn: existing.receivedOn } : {}),
+      ...(form ? { form } : {}),
+      ...(status ? { status } : {}),
+      ...(receivedOn ? { receivedOn } : {}),
       updates,
       ...(caseId ? { caseId } : {}),
       ...(filled.length > 0 ? { filled } : {}),
       readAt: now,
       ...(statusChanged ? { previousStatus: existing!.status, changedAt: now } : {}),
-      ...(read.stamp ? { stamp: read.stamp } : {}),
+      ...(stamp ? { stamp } : {}),
       ...(silent ? { silentAt: [...(existing?.silentAt ?? []), silent].slice(-20) } : {}),
       ...(notices && notices.length > 0 ? { notices } : {}),
       ...(office ? { office } : {}),
@@ -170,7 +183,7 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
     else await ctx.db.insert("uscisAccountReads", { userId, receipt: read.receipt, firstReadAt: now, ...row });
     // A receipt seen for the first time starts its receipt alert, the way a saved case's "Watch it" does: from then
     // on its changes come from our own checks of USCIS's public status page, with no account involved.
-    if (!existing && email) await startReceiptAlert(ctx, userId, email, read.receipt, "account");
+    if (!existing && email) await startReceiptAlert(ctx, userId, email, read.receipt, ACCOUNT_READING_SOURCE);
 
     if (statusChanged && caseId) {
       const caseDoc = await ctx.db.get(caseId);
@@ -210,12 +223,22 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
   return { ok: true, message: `${saved}${moved}${quiet}` };
 }
 
-/** Take back what reading saved: its rows, and each saved-case field it filled that still holds what it put there. */
-async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<number> {
+/**
+ * Take back what reading saved: its rows, each saved-case field it filled that still holds what it put there, and each
+ * receipt alert it started, with whatever was still waiting to go about it. An alert the person asked for themselves,
+ * before or since, keeps going (convex/lib/uscisWatchStore.ts `stopReadingWatch`).
+ */
+async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<{ receipts: number; stopped: number; kept: number }> {
   // Every row, never a page of them: a delete that stops at a cap leaves saved receipts behind while saying it's done.
   const rows: Doc<"uscisAccountReads">[] = [];
   for await (const r of ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId))) rows.push(r);
+  const email = await accountEmail(ctx, userId);
+  let stopped = 0;
+  let kept = 0;
   for (const r of rows) {
+    const alert = email ? await stopReadingWatch(ctx, email, r.receipt) : "none";
+    if (alert === "stopped") stopped++;
+    if (alert === "kept") kept++;
     if (r.caseId && r.filled && r.filled.length > 0) {
       const c = await ctx.db.get(r.caseId);
       if (c && c.userId === userId) {
@@ -232,7 +255,16 @@ async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<numbe
     }
     await ctx.db.delete(r._id);
   }
-  return rows.length;
+  return { receipts: rows.length, stopped, kept };
+}
+
+/** What turning reading off says, with what a delete took and what it left running. */
+async function offMessage(ctx: MutationCtx, userId: Id<"users">, deleteSaved: boolean): Promise<string> {
+  if (!deleteSaved) return "Turned off.";
+  const { receipts, stopped, kept } = await deleteReads(ctx, userId);
+  const alerts = stopped === 0 ? "" : ` and ${stopped === 1 ? "1 email alert" : `${stopped} email alerts`} it started`;
+  const theirs = kept === 0 ? "" : kept === 1 ? " The alert you turned on yourself keeps going." : ` The ${kept} alerts you turned on yourself keep going.`;
+  return `Turned off, and deleted ${receipts === 1 ? "1 receipt" : `${receipts} receipts`} it saved${alerts}.${theirs}`;
 }
 
 async function turnOff(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
@@ -366,8 +398,7 @@ export const turnOffFromExtension = mutation({
     const session = await sessionNow(ctx, args.tokenHash);
     if (!session) return SIGNED_OUT;
     await turnOff(ctx, session.userId);
-    const n = args.deleteSaved ? await deleteReads(ctx, session.userId) : 0;
-    return { ok: true, message: args.deleteSaved ? `Turned off, and deleted ${n === 1 ? "1 receipt" : `${n} receipts`} it saved.` : "Turned off." };
+    return { ok: true, message: await offMessage(ctx, session.userId, args.deleteSaved) };
   },
 });
 
@@ -433,7 +464,6 @@ export const turnOffMine = mutation({
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return { ok: false, message: "Sign in first." };
     await turnOff(ctx, userId);
-    const n = args.deleteSaved ? await deleteReads(ctx, userId) : 0;
-    return { ok: true, message: args.deleteSaved ? `Turned off, and deleted ${n === 1 ? "1 receipt" : `${n} receipts`} it saved.` : "Turned off." };
+    return { ok: true, message: await offMessage(ctx, userId, args.deleteSaved) };
   },
 });

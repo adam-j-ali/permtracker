@@ -80,6 +80,48 @@ export async function deleteWatch(ctx: MutationCtx, row: Doc<"uscisWatches">): P
   if (row.confirmedAt !== undefined) await dropWatcher(ctx, row.receipt);
 }
 
+/**
+ * The source of a watch that reading the person's own USCIS account started (convex/uscisAccountReads.ts). Deleting
+ * what reading saved stops such a watch (`stopReadingWatch`) unless the person has asked for it themselves since
+ * (`adoptWatch`).
+ */
+export const ACCOUNT_READING_SOURCE = "account";
+
+/** The person asked for a watch themselves: one reading started becomes theirs, and outlives a delete of what it saved. */
+export async function adoptWatch(ctx: MutationCtx, row: Doc<"uscisWatches">, source: string | undefined): Promise<void> {
+  if (row.source === ACCOUNT_READING_SOURCE && source !== ACCOUNT_READING_SOURCE) await ctx.db.patch(row._id, { source });
+}
+
+/**
+ * Stop the watch reading the person's USCIS account started for one receipt, with whatever was still waiting to go
+ * about it: an alert in the outbox, or its confirmation in the queue (convex/confirmationQueue.ts). A watch the person
+ * asked for themselves stays. "stopped", "kept" (theirs), or "none" (no watch).
+ */
+export async function stopReadingWatch(ctx: MutationCtx, email: string, receipt: string): Promise<"stopped" | "kept" | "none"> {
+  let stopped = false;
+  for await (const row of ctx.db.query("confirmationQueue").withIndex("by_kind_email", (q) => q.eq("kind", "uscis").eq("email", email))) {
+    let asked: { receipt?: unknown; source?: unknown } = {};
+    try {
+      asked = JSON.parse(row.payload) as typeof asked;
+    } catch {
+      continue;
+    }
+    if (asked.receipt === receipt && asked.source === ACCOUNT_READING_SOURCE) {
+      await ctx.db.delete(row._id);
+      stopped = true;
+    }
+  }
+  const row = await ctx.db
+    .query("uscisWatches")
+    .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+    .first();
+  if (!row) return stopped ? "stopped" : "none";
+  if (row.source !== ACCOUNT_READING_SOURCE) return "kept";
+  await deleteWatch(ctx, row);
+  await dropQueued(ctx, email, `uscis:${row._id}`);
+  return "stopped";
+}
+
 /** Every watch an address holds, confirmed or not. Bounded: one address holds MAX_RECEIPTS_ON_SAVED_CASES at most. */
 export async function watchesFor(ctx: Reader, email: string): Promise<Doc<"uscisWatches">[]> {
   return await ctx.db

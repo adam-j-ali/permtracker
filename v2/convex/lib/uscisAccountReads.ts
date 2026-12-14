@@ -4,15 +4,17 @@
  *
  * WHAT ARRIVES. Only what the paste reader's one parser (`readAccountValue`, src/lib/uscis/accountReader.ts) keeps,
  * run in the person's browser: it never reads under a key that holds a person or their details, so what's left is
- * receipt numbers, forms, statuses, and each update's code and day. This module checks each field's shape again, and
- * a status that isn't plain words (a digit run, an "@") is dropped, so nothing that names a person is ever stored even
- * if a browser sent one.
+ * receipt numbers, forms, statuses, and each update's code and day. This module checks each field's shape again: a
+ * day must be a real calendar day, a form one USCIS numbers that way (the N-400 too), and a status one of USCIS's own
+ * (src/lib/uscis/statusGroups.ts), so a sentence that names a person is never stored even if a browser sent one.
  *
- * WHAT IT FILLS. A saved case whose receipt field already holds the receipt is that receipt's case. Otherwise, when
- * the account has exactly one open case of its own (not the sample) with that form's receipt field empty, the
- * receipt goes there, and the day USCIS received it fills the case's receipt date if that's empty. Nothing is ever
+ * WHAT IT FILLS. Which saved case a receipt belongs to is convex/lib/uscisAccountPlace.ts's rule. Nothing is ever
  * overwritten, and the case's stage (`caseStatus`, `progressStatus`) is never touched: the person's own record stays
  * theirs. Each fill is remembered on the read, so "Delete what it saved" can take back exactly those.
+ *
+ * NEWEST FIRST. A read older than the newest USCIS timestamp already kept is a replay: the updates and notices it
+ * carries join, and nothing else it says replaces what's newer (`staleRead`). The newest timestamp is the one kept, and
+ * a silent update is told once per timestamp.
  *
  * BEHIND A SWITCH. Convex's `USCIS_ACCOUNT_READING` must be "on", and stays off until the owner approves the Privacy
  * Policy's line. Off, every write here refuses and nothing is kept.
@@ -23,7 +25,9 @@
  * filled it before (so a value the person typed, or cleared, stays theirs), and follows a move while the field still
  * holds what this reading put there (`officeFill`).
  */
+import { uscisStatusTitle } from "../../src/lib/uscis/statusGroups";
 import { officeByCode } from "../../src/lib/uscisOffices";
+import { isCalendarDay } from "./perm/validators/dates";
 
 export function noticesEnabled(env: string | undefined): boolean {
   return env === "on";
@@ -45,11 +49,12 @@ export const MAX_UPDATES = 200;
 export const MAX_NOTICES = 50;
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
-const FORM = /^I-\d{3}[A-Z]?$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * A form as USCIS numbers it: an I- form with at most one letter after it (the I-821D; Supplement J, the I-485J, is a
+ * form of its own), or the N-400. Every form a road files is one.
+ */
+export const USCIS_FORM = /^(?:I-\d{3}[A-Z]?|N-\d{3})$/;
 const CODE = /^[A-Z][A-Z0-9]{1,5}$/;
-/** A status in plain words: "Case Was Received", "Card Was Mailed To Me". No digit runs, no "@". */
-const STATUS = /^[A-Za-z][A-Za-z ,.'()/&-]{2,118}[A-Za-z.)]$/;
 /**
  * A notice's title in USCIS's words: "Appointment Scheduled", "I-765 C09 Standalone Approval". Letters, digits and a
  * little punctuation, never a comma or an "@", never a run of four digits (a receipt, an A-Number, a letter's number).
@@ -89,7 +94,7 @@ const STAMP_HEAD = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/;
 const STAMP_TAIL = /^(?:Z|\.\dZ|\.\d\dZ|\.\d\d\dZ)$/;
 function cleanStamp(v: string | null | undefined): string | null {
   if (typeof v !== "string" || v.length > 30) return null;
-  return STAMP_HEAD.test(v) && STAMP_TAIL.test(v.slice(19)) && Number.isFinite(Date.parse(v)) ? v : null;
+  return STAMP_HEAD.test(v) && STAMP_TAIL.test(v.slice(19)) && isCalendarDay(v.slice(0, 10)) && Number.isFinite(Date.parse(v)) ? v : null;
 }
 
 /** One read as sent, checked field by field; null when it isn't one. */
@@ -105,18 +110,18 @@ export function cleanRead(raw: {
 }): AccountRead | null {
   const receipt = raw.receipt.trim().toUpperCase();
   if (!RECEIPT.test(receipt)) return null;
-  const formOf = (f: string | null | undefined) => (f && FORM.test(f.trim().toUpperCase()) ? f.trim().toUpperCase() : null);
+  const formOf = (f: string | null | undefined) => (f && USCIS_FORM.test(f.trim().toUpperCase()) ? f.trim().toUpperCase() : null);
   const form = formOf(raw.form);
-  const status = raw.status && STATUS.test(raw.status.trim()) ? raw.status.trim() : null;
-  const receivedOn = raw.receivedOn && DAY.test(raw.receivedOn) ? raw.receivedOn : null;
+  const status = uscisStatusTitle(raw.status);
+  const receivedOn = raw.receivedOn && isCalendarDay(raw.receivedOn) ? raw.receivedOn : null;
   const updates = raw.updates
     .slice(0, MAX_UPDATES * 2)
-    .filter((u) => DAY.test(u.on))
+    .filter((u) => isCalendarDay(u.on))
     .map((u) => ({ on: u.on, code: u.code && CODE.test(u.code) ? u.code : null }));
   // A notice is kept whole or not at all: a real day and a title in plain words.
   const notices = (raw.notices ?? [])
     .slice(0, MAX_NOTICES * 2)
-    .filter((n) => DAY.test(n.on) && isNoticeTitle(n.title.trim()))
+    .filter((n) => isCalendarDay(n.on) && isNoticeTitle(n.title.trim()))
     .map((n) => ({ on: n.on, title: n.title.trim(), form: formOf(n.form) }));
   return {
     receipt,
@@ -153,7 +158,8 @@ export function officeFill(
   field: unknown,
   row: { office?: string; filled?: readonly string[] } | null,
 ): string | null {
-  if (!read.office || (read.form !== "I-485" && read.form !== "I-485J")) return null;
+  // Only an I-485's: Supplement J (the I-485J) is a form of its own.
+  if (!read.office || read.form !== "I-485") return null;
   const have = typeof field === "string" ? field.trim() : "";
   const ours = row?.filled?.includes(OFFICE_FIELD) === true;
   if (have === "") return ours ? null : read.office;
@@ -163,18 +169,33 @@ export function officeFill(
 /**
  * A silent update: USCIS touched the case (its timestamp moved forward) with no new event and no new status. People
  * watch for these by hand; USCIS doesn't say what changed. Never on a first read, and never when anything else moved,
- * since that's an ordinary change. The new timestamp when it is one, else null.
+ * since that's an ordinary change, and never a timestamp already told. The new timestamp when it is one, else null.
  */
 export function silentUpdate(
-  prev: { stamp?: string; status?: string; updates: readonly { on: string; code?: string | null }[] } | null,
+  prev: { stamp?: string; status?: string; updates: readonly { on: string; code?: string | null }[]; silentAt?: readonly string[] } | null,
   read: AccountRead,
 ): string | null {
   if (!prev?.stamp || !read.stamp) return null;
   if (Date.parse(read.stamp) <= Date.parse(prev.stamp)) return null;
+  if (prev.silentAt?.includes(read.stamp)) return null;
   if (read.status && prev.status && read.status !== prev.status) return null;
   const seen = new Set(prev.updates.map((u) => `${u.on}|${u.code ?? ""}`));
   if (read.updates.some((u) => !seen.has(`${u.on}|${u.code ?? ""}`))) return null;
   return read.stamp;
+}
+
+/**
+ * A read older than the newest USCIS timestamp already kept: a replay of an earlier answer (a tab left open, a page's
+ * cache, a retried save). Its updates and notices still join; nothing else it says replaces what's newer.
+ */
+export function staleRead(prev: { stamp?: string } | null, read: Pick<AccountRead, "stamp">): boolean {
+  return !!prev?.stamp && !!read.stamp && Date.parse(read.stamp) < Date.parse(prev.stamp);
+}
+
+/** The later of two USCIS timestamps, or the one there is; null when neither. */
+export function newestStamp(a: string | null | undefined, b: string | null | undefined): string | null {
+  if (!a || !b) return a || b || null;
+  return Date.parse(b) > Date.parse(a) ? b : a;
 }
 
 /** A USCIS timestamp as people read it, in Eastern time: "Dec 8, 2026 at 3:12 PM ET". */
@@ -193,46 +214,6 @@ export function mergeUpdates(
   const seen = new Map<string, { on: string; code: string | null }>();
   for (const u of [...a, ...b]) seen.set(`${u.on}|${u.code ?? ""}`, { on: u.on, code: u.code });
   return [...seen.values()].sort((x, y) => x.on.localeCompare(y.on) || (x.code ?? "").localeCompare(y.code ?? "")).slice(-MAX_UPDATES);
-}
-
-/** A saved case's receipt field and receipt-date field for each form. */
-export const FORM_FIELDS: Record<string, { receipt: string; date?: string }> = {
-  "I-140": { receipt: "i140ReceiptNumber", date: "i140ReceiptDate" },
-  "I-485": { receipt: "i485ReceiptNumber", date: "i485ReceiptDate" },
-  "I-485J": { receipt: "i485ReceiptNumber", date: "i485ReceiptDate" },
-  "I-765": { receipt: "eadReceiptNumber" },
-  "I-131": { receipt: "apReceiptNumber" },
-};
-
-export const RECEIPT_FIELDS = ["i140ReceiptNumber", "i485ReceiptNumber", "eadReceiptNumber", "apReceiptNumber"] as const;
-
-const tidyReceipt = (v: unknown) => (typeof v === "string" ? v.toUpperCase().replace(/[^A-Z0-9]/g, "") : "");
-
-export interface CaseLike {
-  _id: string;
-  caseStatus: string;
-  isSample?: boolean;
-  [field: string]: unknown;
-}
-
-export type Placement =
-  | { kind: "held"; caseId: string }
-  | { kind: "fill"; caseId: string; fields: Record<string, string> }
-  | { kind: "none" };
-
-/** Where a read receipt belongs among the account's saved cases, by the rule at the top of this file. */
-export function placeRead(read: AccountRead, cases: readonly CaseLike[]): Placement {
-  const holder = cases.find((c) => RECEIPT_FIELDS.some((f) => tidyReceipt(c[f]) === read.receipt));
-  if (holder) return { kind: "held", caseId: holder._id };
-  const where = read.form ? FORM_FIELDS[read.form] : undefined;
-  if (!where) return { kind: "none" };
-  const own = cases.filter((c) => c.isSample !== true && c.caseStatus !== "closed" && c.caseStatus !== "complete");
-  if (own.length !== 1) return { kind: "none" };
-  const c = own[0]!;
-  if (tidyReceipt(c[where.receipt]) !== "") return { kind: "none" };
-  const fields: Record<string, string> = { [where.receipt]: read.receipt };
-  if (where.date && read.receivedOn && !c[where.date]) fields[where.date] = read.receivedOn;
-  return { kind: "fill", caseId: c._id, fields };
 }
 
 /** A receipt as a notification shows it: the letters and the last four digits. */
