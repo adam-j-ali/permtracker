@@ -31,9 +31,14 @@
 
 import { v } from "convex/values";
 
-import { internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireAdmin } from "./lib/admin";
+import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
+import { getResend } from "./lib/email";
+import { recordError } from "./lib/errorRecording";
+import { sendOwnerMail } from "./lib/ownerMail";
+import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { SITE_URL } from "./lib/links";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
@@ -54,6 +59,10 @@ export async function ratingKey(email: string, caseNumber: string): Promise<stri
 
 /** Where the email's boxes and the page's form point. */
 export const RATING_PATH = "/case-alert/rate";
+/** A note is mailed to the owner this long after it's saved, so a quick second try goes as one email. */
+export const NOTE_NOTICE_DELAY_MS = 2 * 60_000;
+/** At most this many notes reach the owner's inbox a day; past it they wait on the admin page. */
+const NOTE_NOTICE_LIMIT = { limit: 20, windowMs: MS_PER_DAY };
 /** The longest note kept; a longer one is cut, not refused. */
 export const NOTE_MAX = 1000;
 /** A different score opened for the same person and case this soon after another is a scanner, not a person. */
@@ -219,6 +228,10 @@ async function saveRating(
       createdAt: now,
       updatedAt: now,
     });
+  }
+  // New words reach the owner's inbox (noticeNote); the same words sent again don't.
+  if (note !== undefined && note !== existing?.note && ratingId) {
+    await ctx.scheduler.runAfter(NOTE_NOTICE_DELAY_MS, internal.alertRatings.noticeNote, { ratingId, note });
   }
   // A person's pick (never a scanner's) waits for the owner as a review with no words. A burst that shows the
   // earlier open was a scanner's takes back the review that open queued.
@@ -500,5 +513,62 @@ export const queueExistingAsReviews = internalMutation({
       }
     }
     return out;
+  },
+});
+
+/** The rating row a note notice reads: its score, its words, and who left them unless they asked to stay apart. */
+export const noteRow = internalQuery({
+  args: { ratingId: v.id("alertRatings") },
+  handler: async (ctx, args) => {
+    const r = await ctx.db.get(args.ratingId);
+    if (!r) return null;
+    return { score: r.score ?? null, note: r.note ?? null, email: r.anonymous ? null : r.email ?? null, caseNumber: r.anonymous ? null : r.caseNumber ?? null };
+  },
+});
+
+export const chargeNoteNotice = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => (await checkAndRecordRateLimit(ctx, "admin", "rating_note_notice", NOTE_NOTICE_LIMIT)).allowed,
+});
+
+/**
+ * A note left with a rating, mailed to the owner: the private words people write when a rating is low go nowhere
+ * else (they're never review copy). Sent only while the row still holds those words, so an edit made meanwhile sends
+ * its own; at most NOTE_NOTICE_LIMIT a day.
+ */
+export const noticeNote = internalAction({
+  args: { ratingId: v.id("alertRatings"), note: v.string() },
+  returns: v.union(v.literal("sent"), v.literal("replaced"), v.literal("skipped")),
+  handler: async (ctx, args): Promise<"sent" | "replaced" | "skipped"> => {
+    const row = await ctx.runQuery(internal.alertRatings.noteRow, { ratingId: args.ratingId });
+    if (!row || row.note !== args.note) return "replaced";
+    const to = getSecurityAlertEmail();
+    if (!to) return "skipped";
+    try {
+      if (!(await ctx.runMutation(internal.alertRatings.chargeNoteNotice, {}))) return "skipped";
+      const who = row.email ? `From ${row.email}${row.caseNumber ? `, about case ${row.caseNumber}` : ""}.` : "They asked to keep their email off this note.";
+      const text = [
+        `A note left with ${row.score ? `a ${row.score}-star rating` : "a rating"} of a case alert email:`,
+        "",
+        args.note,
+        "",
+        who,
+        `Every rating and note: ${SITE_URL}/admin#reviews`,
+      ].join("\n");
+      const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const html = text.split("\n").map((l) => (l ? `<p>${esc(l)}</p>` : "")).join("");
+      const result = await sendOwnerMail(ctx, "rating-note", getResend(), {
+        to,
+        subject: `A note with ${row.score ? `a ${row.score}-star rating` : "a rating"}`,
+        html,
+        text,
+      });
+      if (result.error) await recordError(ctx, "action", "alertRatings.noticeNote", new Error(`owner email failed: ${JSON.stringify(result.error)}`));
+      return "sent";
+    } catch (error) {
+      await recordError(ctx, "action", "alertRatings.noticeNote", error);
+      return "skipped";
+    }
   },
 });

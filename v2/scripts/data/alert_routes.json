@@ -306,6 +306,14 @@
       "repeat": "Each review."
     },
     {
+      "id": "mail.rating-note",
+      "runs": "mail",
+      "channel": "email",
+      "section": "reviews",
+      "what": "A note someone left with their rating of a case alert email.",
+      "repeat": "Each note, at most 20 a day."
+    },
+    {
       "id": "mail.timeline-review",
       "runs": "mail",
       "channel": "email",

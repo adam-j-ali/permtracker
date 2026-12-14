@@ -47,6 +47,38 @@ async function linkPath(score?: number) {
 }
 
 describe("record", () => {
+  it("mails the owner a new note once, a couple of minutes on, and not a note sent again unchanged", async () => {
+    // Arrange
+    const t = createTestContext();
+    await watching(t);
+    const token = await makeUnsubscribeToken(EMAIL, SECRET, "alert-rating");
+    // Act
+    await t.mutation(internal.alertRatings.record, { token, caseNumber: CASE, score: 2, note: "The email came a day late" });
+    await t.mutation(internal.alertRatings.record, { token, caseNumber: CASE, score: 2, note: "The email came a day late" });
+    await t.mutation(internal.alertRatings.record, { token, caseNumber: CASE, score: 1 });
+    // Assert
+    const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const notices = jobs.filter((j) => j.name.includes("alertRatings") && j.name.includes("noticeNote"));
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.args[0]).toMatchObject({ note: "The email came a day late" });
+  });
+
+  it("sends the note the row still holds, and nothing for words since replaced", async () => {
+    vi.stubEnv("SECURITY_ALERT_EMAIL", "owner@example.com");
+    try {
+      const t = createTestContext();
+      await watching(t);
+      const token = await makeUnsubscribeToken(EMAIL, SECRET, "alert-rating");
+      await t.mutation(internal.alertRatings.record, { token, caseNumber: CASE, score: 2, note: "First words" });
+      await t.mutation(internal.alertRatings.record, { token, caseNumber: CASE, score: 2, note: "Second words" });
+      const [row] = await ratings(t);
+      const first = await t.action(internal.alertRatings.noticeNote, { ratingId: row!._id, note: "First words" });
+      expect(first).toBe("replaced");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("keeps a rating for a case the address watched, and a second tap replaces the score", async () => {
     const t = createTestContext();
     await watching(t);
