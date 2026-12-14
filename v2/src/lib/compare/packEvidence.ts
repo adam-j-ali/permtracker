@@ -1,3 +1,4 @@
+import { longDate } from "@convex/lib/months";
 import { ROWS, type Tracker } from "@/lib/compare/trackers";
 import { MARK_CODES, type PackedCell, type PackedRival } from "@/lib/compare/markCodes";
 
@@ -13,7 +14,13 @@ export function packRival(t: Tracker): PackedRival {
     name: t.name,
     cells: ROWS.map((r) => {
       const c = t.cells[r.key];
-      const cell: PackedCell = [MARK_CODES.indexOf(c.mark), c.note ?? null, c.evidence?.quote ?? null, c.evidence?.url ?? null];
+      const cell: PackedCell = [
+        MARK_CODES.indexOf(c.mark),
+        c.note ?? null,
+        c.evidence?.quote ?? null,
+        c.evidence?.url ?? null,
+        longDate(c.checkedOn),
+      ];
       while (cell.length > 1 && cell[cell.length - 1] == null) cell.pop();
       return cell;
     }),

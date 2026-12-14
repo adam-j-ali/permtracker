@@ -25,7 +25,7 @@ import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
 import { packRival, ROW_LABELS } from "@/lib/compare/packEvidence";
 import { RIVALS } from "@/lib/compare/rivals";
-import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, type Tracker } from "@/lib/compare/trackers";
+import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, readingDays, type Tracker } from "@/lib/compare/trackers";
 import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -56,8 +56,8 @@ export const metadata: Metadata = withSocialCard(
 // at render, where every other site's is the day its stamp was read.
 export const revalidate = 86400;
 
-/** Every day a rival's marks were read, in words ("October 27 and 28, 2026"). */
-const checked = checkedPhrase(RIVALS.map((t) => t.checkedOn));
+/** Every day a rival's marks were read, a question added later included, in words ("October 27 and 28, 2026"). */
+const checked = checkedPhrase(readingDays(RIVALS));
 
 /** Whole days between two Eastern days. */
 /** A site's strengths, less any its "does that we don't" list already says (it opens with the same words). */

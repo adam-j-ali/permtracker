@@ -20,6 +20,8 @@ import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { SABRINA } from "@/lib/constants/about";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
+import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
+import { FORM_FACTS } from "@/lib/uscisFormFacts";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
 
 export type Mark = "yes" | "partial" | "no" | "unknown";
@@ -36,6 +38,11 @@ export interface Cell {
   /** One plain line under the mark: what exactly, or what we checked. */
   note?: string;
   evidence?: Evidence;
+  /**
+   * "YYYY-MM-DD", the Eastern day this one mark was read, when that's later than its site's `checkedOn`: a question
+   * added to the grid after the site was read is answered from the site's pages on the day it was added, and says so.
+   */
+  checkedOn?: string;
 }
 
 /** The questions, in the order someone waiting on a case asks them. */
@@ -44,6 +51,9 @@ export const ROWS = [
   { key: "pending", label: "Cases still waiting as well as decided ones" },
   { key: "source", label: "Status read from DOL itself" },
   { key: "uscis", label: "USCIS case status by receipt number" },
+  { key: "blocks", label: "How your USCIS receipt block is moving" },
+  { key: "accountCodes", label: "What the codes in your USCIS account mean" },
+  { key: "roads", label: "Family, citizenship, TPS and DACA cases, step by step" },
   { key: "nvc", label: "The NVC and DS-260 steps of a consular case" },
   { key: "court", label: "Immigration court figures or hearings" },
   { key: "wage", label: "Prevailing wage requests" },
@@ -54,6 +64,7 @@ export const ROWS = [
   { key: "bulletinAlerts", label: "An alert when a new visa bulletin is out" },
   { key: "employers", label: "A page for every employer" },
   { key: "bulletin", label: "Visa bulletin" },
+  { key: "forms", label: "Each USCIS form's fee, edition and wait" },
   { key: "community", label: "Timelines or reports from applicants" },
   { key: "attorney", label: "Deadline app for attorneys" },
   { key: "firmLink", label: "Your attorney or firm linked to your case" },
@@ -120,7 +131,13 @@ export function checkedPhrase(days: readonly string[]): string {
   return join(sorted.map((d) => longDate(d) ?? d));
 }
 
+/** Every day a mark on these sites rests on: each site's own day, and the day of any mark read later. */
+export function readingDays(trackers: readonly Tracker[]): string[] {
+  return trackers.flatMap((t) => [t.checkedOn, ...ROWS.flatMap((r) => t.cells[r.key].checkedOn ?? [])]);
+}
+
 const OURS = "https://permtracker.app";
+const formsWithFacts = Object.values(FORM_FACTS).filter((f) => f.fee && f.edition).length;
 
 export const PERM_TRACKER: Tracker = {
   slug: "permtracker",
@@ -129,7 +146,7 @@ export const PERM_TRACKER: Tracker = {
   operator: `immigration attorney ${SABRINA.name}, based in Florida`,
   price: "Free",
   group: "perm",
-  checkedOn: "2026-12-09",
+  checkedOn: "2026-12-14",
   newestData: { day: null, note: `Read from DOL ${caseChecksPerDay()}, and every ${DAYTIME_CHECKS.everyMinutes} minutes on weekdays for the cases DOL is deciding. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise` },
   cells: {
     lookup: { mark: "yes", note: "Any PERM, wage request, LCA, H-2A, H-2B or CW-1 number", evidence: { url: `${OURS}/perm-case-status` } },
@@ -137,23 +154,38 @@ export const PERM_TRACKER: Tracker = {
     source: { mark: "yes", note: "DOL's case-status service and its quarterly disclosure files", evidence: { url: `${OURS}/methodology` } },
     uscis: {
       mark: "yes",
-      note: `Free, no account: an email when USCIS changes a receipt's status (beta, read within hours, not instantly), the last status our sample saw for the number, every receipt block's figures and the decisions our sample saw each day${
+      note: `Free, no account: an email when USCIS changes a receipt's status (beta, read within hours, not instantly), and the last status our sample saw for the number, with the decisions our sample saw each day${
         USCIS_READING_ENABLED ? ". Our Chrome extension, on the Chrome Web Store soon, reads your own USCIS account, updates USCIS makes without a notice included" : ""
       }`,
       evidence: { url: `${OURS}/uscis-case-status` },
+    },
+    blocks: {
+      mark: "yes",
+      note: "Each block our daily receipt sample reaches: the share approved with its margin and the newest moves, with an email when the block moves. No receipt yet? Follow your form's filing month by email",
+      evidence: { url: `${OURS}/uscis-receipt-blocks` },
+    },
+    accountCodes: {
+      mark: "yes",
+      note: `${ACCOUNT_CODE_INFO.length.toLocaleString("en-US")} codes, each meaning with where it comes from: USCIS's own code lists, people's own updates, or that USCIS doesn't say. What you paste stays in your browser`,
+      evidence: { url: `${OURS}/uscis-account-reader` },
+    },
+    roads: {
+      mark: "yes",
+      note: "In the free app, each its own road of steps and dates: a family I-130, naturalization (N-400), TPS, DACA and asylum, and your own O-1 or OPT, beside the employment green card",
+      evidence: { url: `${OURS}/changelog/every-program-at-a-glance-and-the-money-checks` },
     },
     nvc: { mark: "yes", note: "Your consular case's NVC, DS-260 and interview dates in the free app, and each consulate's interview month from when NVC accepted your documents. It doesn't read State's case status", evidence: { url: `${OURS}/consular-posts` } },
     court: {
       mark: "yes",
       note: `Every immigration court's backlog, decisions a year, median wait and outcomes, and each judge's decisions, from the Justice Department's own case file. ${
-        HEARING_DATES_OPEN ? "Your own hearing dates in the free app, with reminders. It doesn't read a case by A-number" : "No hearing tracking, and no case read by A-number"
+        HEARING_DATES_OPEN ? "Your own hearing dates in the free app, with reminders, and a calculator for the asylum work permit clock. It doesn't read a case by A-number" : "No hearing tracking, and no case read by A-number"
       }`,
       evidence: { url: `${OURS}/immigration-courts` },
     },
     wage: { mark: "yes", evidence: { url: `${OURS}/pwd-cases` } },
     lca: { mark: "yes", note: "Every LCA in DOL's files since October 2015", evidence: { url: `${OURS}/lca-cases` } },
     seasonal: { mark: "yes", evidence: { url: `${OURS}/seasonal-cases` } },
-    alerts: { mark: "yes", note: "Free. A DOL status change is emailed at once, a USCIS receipt's within hours, and a receipt block's moves as they're checked", evidence: { url: `${OURS}/perm-case-status` } },
+    alerts: { mark: "yes", note: "Free. A DOL status change is emailed at once, a USCIS receipt's within hours, a receipt block's moves as they're checked, and a form's filing month once USCIS reaches it", evidence: { url: `${OURS}/perm-case-status` } },
     push: {
       mark: "yes",
       note: `A browser notification${TELEGRAM_ON ? " or a Telegram message" : ""} when a DOL case or a USCIS receipt changes, when a receipt block moves, or when a new bulletin is out for your line. No account needed`,
@@ -162,16 +194,21 @@ export const PERM_TRACKER: Tracker = {
     bulletinAlerts: { mark: "yes", note: `An email, a browser notification${TELEGRAM_ON ? " or a Telegram message" : ""} when your category's cutoff moves`, evidence: { url: `${OURS}/visa-bulletin/categories/eb2-india` } },
     employers: { mark: "yes", note: "Every employer in DOL's files, PERM or not", evidence: { url: `${OURS}/perm-employers` } },
     bulletin: { mark: "yes", note: "Every bulletin since October 2014, most back to June 2005", evidence: { url: `${OURS}/visa-bulletin` } },
+    forms: {
+      mark: "yes",
+      note: `A page for each of ${formsWithFacts} USCIS forms with its fee from USCIS's fee schedule, its edition date and where to file, beside USCIS's own processing times quarter by quarter`,
+      evidence: { url: `${OURS}/uscis-processing-times` },
+    },
     community: { mark: "yes", note: "Applicants' green card timelines, their PERM dates checked against DOL, and consular interview reports with 221(g) requests. No forum", evidence: { url: `${OURS}/green-card-timelines` } },
     attorney: {
       mark: "yes",
-      note: `Free, with every PERM deadline worked out per case${WORK_VISA_CASES_OPEN ? ", and H-1B, H-2A and H-2B cases' dates and reminders beside them" : ""}`,
+      note: `Free, with every PERM deadline worked out per case${WORK_VISA_CASES_OPEN ? ", and H-1B, H-2A and H-2B cases' dates and reminders beside them" : ""}. Up to 50 PERM or wage request numbers pasted at once become cases, each filled from DOL's record`,
       evidence: { url: `${OURS}/for-attorneys` },
     },
     firmLink: CLIENT_LINK_OPEN
       ? {
           mark: "yes",
-          note: "Free: a firm shares a case it keeps with its client's own account, read-only, and the client can turn on the case's DOL email. A firm can put our case lookup on its own site too",
+          note: "Free: a firm shares a case it keeps with its client's own account, read-only, and the client can turn on the case's DOL email. A person can share their own case read-only with their attorney, and end it any time. A firm can put our case lookup on its own site too",
           evidence: { url: `${OURS}/for-attorneys` },
         }
       : { mark: "no", note: "A person can't link their case to their attorney or firm. A firm can put our case lookup on its own site for its clients", evidence: { url: `${OURS}/for-attorneys` } },
@@ -184,7 +221,7 @@ export const PERM_TRACKER: Tracker = {
     noAccount: { mark: "yes", evidence: { url: `${OURS}/perm-case-status` } },
     free: { mark: "yes", evidence: { url: `${OURS}/about` } },
     noAds: { mark: "yes" },
-    openData: { mark: "yes", note: "A free API and CC BY-NC 4.0 files", evidence: { url: `${OURS}/open-data` } },
+    openData: { mark: "yes", note: "A free API, an MCP server for AI assistants, and CC BY-NC 4.0 files", evidence: { url: `${OURS}/developers` } },
   },
   strengths: [],
   bestFor: "Following a case from PERM to the green card, with a free email at each DOL or USCIS change",

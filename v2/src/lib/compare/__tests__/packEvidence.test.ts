@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { longDate } from "@convex/lib/months";
+
 import { MARK_CODES } from "../markCodes";
 import { packRival, ROW_LABELS } from "../packEvidence";
 import { RIVALS } from "../rivals";
@@ -12,11 +14,12 @@ describe("packRival", () => {
       expect(packed.cells).toHaveLength(ROWS.length);
       ROWS.forEach((r, i) => {
         const c = t.cells[r.key];
-        const [code, note, quote, url] = packed.cells[i]!;
+        const [code, note, quote, url, checked] = packed.cells[i]!;
         expect(MARK_CODES[code]).toBe(c.mark);
         expect(note ?? undefined).toBe(c.note ?? undefined);
         expect(quote ?? undefined).toBe(c.evidence?.quote ?? undefined);
         expect(url ?? undefined).toBe(c.evidence?.url ?? undefined);
+        expect(checked ?? undefined).toBe(longDate(c.checkedOn) ?? undefined);
       });
     }
   });

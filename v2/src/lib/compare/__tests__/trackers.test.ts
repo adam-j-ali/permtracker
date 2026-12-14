@@ -6,7 +6,7 @@ import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { USCIS_READING_ENABLED } from "../../../../extension/src/uscis/flags";
 import { RIVALS } from "../rivals";
-import { checkedPhrase, compareFaq, GROUPS, nameList, namesWhere, PERM_TRACKER, ROWS } from "../trackers";
+import { checkedPhrase, compareFaq, GROUPS, nameList, namesWhere, PERM_TRACKER, readingDays, ROWS } from "../trackers";
 
 /**
  * The comparison names other sites, so every mark on one of them has to be
@@ -24,14 +24,29 @@ describe("the PERM tracker comparison", () => {
   });
 
   it("dates every site to a real day, which the page names", () => {
-    const phrase = checkedPhrase(RIVALS.map((t) => t.checkedOn));
+    const phrase = checkedPhrase(readingDays(RIVALS));
     for (const t of [PERM_TRACKER, ...RIVALS]) {
       expect(t.checkedOn, t.slug).toMatch(/^2\d{3}-\d{2}-\d{2}$/);
       expect(Number.isNaN(Date.parse(`${t.checkedOn}T12:00:00Z`)), t.slug).toBe(false);
     }
-    for (const day of new Set(RIVALS.map((t) => t.checkedOn))) {
+    for (const day of new Set(readingDays(RIVALS))) {
       expect(phrase, day).toContain(String(Number(day.slice(8, 10))));
     }
+  });
+
+  // A question added after a site was read is answered from its pages on a later day, and that mark carries its own
+  // day, so the site's day stays true of every mark it dates.
+  it("dates a mark read after its site's day to that later day", () => {
+    for (const t of RIVALS) {
+      for (const r of ROWS) {
+        const day = t.cells[r.key].checkedOn;
+        if (!day) continue;
+        expect(day, `${t.slug} ${r.key}`).toMatch(/^2\d{3}-\d{2}-\d{2}$/);
+        expect(Number.isNaN(Date.parse(`${day}T12:00:00Z`)), `${t.slug} ${r.key}`).toBe(false);
+        expect(day > t.checkedOn, `${t.slug} ${r.key}: ${day} after ${t.checkedOn}`).toBe(true);
+      }
+    }
+    expect(readingDays([PERM_TRACKER])).toEqual([PERM_TRACKER.checkedOn]);
   });
 
   it("words the reading days plainly", () => {
@@ -204,6 +219,8 @@ describe("the PERM tracker comparison", () => {
       [/Telegram messages/, TELEGRAM_ON],
       [/Ours go by email or as a browser notification/, TELEGRAM_ON],
       [/^Hearing reminders/, HEARING_DATES_OPEN],
+      // A saved I-140 gets a likely window from the step figures (src/lib/caseStepEstimates.ts).
+      [/Ours has no forecast for a receipt/, true],
     ];
     for (const t of RIVALS) {
       for (const line of t.beatsUs) {

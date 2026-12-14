@@ -19,7 +19,7 @@ export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rival
             {t.name}{" "}
           </h3>{" "}
           <ul className="mt-3 space-y-3">
-            {t.cells.map(([code, note, quote, url], i) => {
+            {t.cells.map(([code, note, quote, url, checked], i) => {
               const mark = MARK_CODES[code] ?? "unknown";
               return (
                 <li key={rows[i] ?? i} className="flex items-start gap-3 text-base">
@@ -27,7 +27,9 @@ export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rival
                   <div className="min-w-0">
                     <p>
                       <span className="font-semibold">{keepWhole(rows[i] ?? "")}:</span> {MARK_WORD[mark]}
-                      {note ? <>. {keepWhole(note)}</> : null}{" "}
+                      {note ? <>. {keepWhole(note)}</> : null}
+                      {/* A question added after the site was read carries the day it was answered. */}
+                      {checked ? <>. Checked {checked}</> : null}{" "}
                     </p>
                     {url ? (
                       <p className="mt-0.5 break-words text-sm text-soft">

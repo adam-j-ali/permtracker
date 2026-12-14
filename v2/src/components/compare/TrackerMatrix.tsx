@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { CheckIcon, MinusIcon, QuestionIcon } from "@phosphor-icons/react/ssr";
 
+import { longDate } from "@convex/lib/months";
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { GROUPS, ROWS, type Cell, type Tracker } from "@/lib/compare/trackers";
@@ -37,7 +38,8 @@ export function MarkSprite() {
 }
 
 function tipFor(t: Tracker, label: string, c: Cell): string {
-  return [`${t.name}: ${label}`, MARK_WORD[c.mark], c.note, c.evidence?.quote ? `"${c.evidence.quote}"` : null]
+  const checked = longDate(c.checkedOn);
+  return [`${t.name}: ${label}`, MARK_WORD[c.mark], c.note, c.evidence?.quote ? `"${c.evidence.quote}"` : null, checked ? `Checked ${checked}` : null]
     .filter(Boolean)
     .join("\n");
 }
