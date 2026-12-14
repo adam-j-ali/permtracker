@@ -165,7 +165,7 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
                   <span className="min-w-0">
                     {c.kind}
                     {c.step ? `, ${c.step.replace(/^Now: /, "now at ")}` : ""}
-                    {c.own ? ` (${c.own})` : c.household ? ` (${c.household}'s)` : ""}
+                    {c.own ? ` (${c.own})` : c.household ? ` (household: ${c.household})` : ""}
                   </span>{" "}
                   {c.employerName ? (
                     <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]" data-private>
