@@ -43,6 +43,7 @@ import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFig
 import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
 import { Lightbox } from "@/components/ui/lightbox";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { InfoIcon, LightbulbIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react/ssr";
 
 // The drawings load their kit only on the articles that use them.
@@ -162,12 +163,15 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
+    // The spaces keep the number, the title and the text apart for anything reading the page as text: without them
+    // a live guide served "Search the employerOpen the case search".
     <div className="relative">
       <div className="absolute -left-[38px] flex size-7 items-center justify-center border border-input bg-background font-mono text-sm font-bold text-foreground">
         {number}
-      </div>
-      <p className="mb-1 font-heading text-base font-bold">{title}</p>
-      <div className="text-sm text-muted-foreground">{children}</div>
+      </div>{" "}
+      {/* A title arrives as a prop, past the MDX step that keeps form names whole ("File the I-485"). */}
+      <p className="mb-1 font-heading text-base font-bold">{keepWhole(title)}</p>{" "}
+      <div className="text-sm text-muted-foreground">{children}</div>{" "}
     </div>
   );
 }

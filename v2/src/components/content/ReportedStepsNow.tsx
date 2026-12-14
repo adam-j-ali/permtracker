@@ -46,7 +46,8 @@ export async function ReportedStepsNow({ steps, place }: { steps: string; place?
     );
   }
   return (
-    <figure className="not-prose my-8">
+    // prose-reset: the article's unlayered list rules otherwise put a square marker and an indent on every step card.
+    <figure className="not-prose prose-reset my-8">
       <StepFigures steps={chosen} />{" "}
       <figcaption className="mt-3 text-sm text-muted-foreground">
         {`Self-reported, from ${formatInt(got.cases)} cases people shared in ${REPORTED_PLACES} and on PERM Tracker, each person once. Each step counts the cases that finished it in its window, updated hourly.`}{" "}
