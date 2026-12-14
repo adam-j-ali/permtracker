@@ -14,6 +14,7 @@
 import { likeMatches } from "@/lib/db/like";
 import type { ReadResult } from "./reads";
 
+// A made-up sample's url opens the real list it would sit in: a page for a made-up name would answer 404.
 export const SANDBOX_SOURCE = "PERM Tracker sandbox: fixed sample data for building and testing, not a real record";
 const AS_OF = "2026-10-01";
 const SITE = "https://permtracker.app";
@@ -114,7 +115,7 @@ const ENTITIES = {
       certifiedShare: 0.976,
       medianDaysToDecision: 312,
       filingsLast12Months: 22,
-      url: `${SITE}/perm-employers/example-robotics-llc`,
+      url: `${SITE}/perm-employers`,
     },
     {
       kind: "employer",
@@ -127,7 +128,7 @@ const ENTITIES = {
       certifiedShare: 1,
       medianDaysToDecision: 298,
       filingsLast12Months: 5,
-      url: `${SITE}/perm-employers/sample-analytics-inc`,
+      url: `${SITE}/perm-employers`,
     },
   ],
   attorney: [
@@ -143,7 +144,7 @@ const ENTITIES = {
       medianDaysToDecision: 305,
       state: "NY",
       filingsLast12Months: 140,
-      url: `${SITE}/perm-attorneys/sample-partners-llp`,
+      url: `${SITE}/perm-attorneys`,
     },
   ],
   occupation: [
@@ -474,7 +475,7 @@ const SAMPLE_POST = {
   },
   issuedLast12Months: 9_000,
   employmentLast12Months: 400,
-  url: `${SITE}/consular-posts/sample-city`,
+  url: `${SITE}/consular-posts`,
 };
 
 const SAMPLE_TIMELINES = {

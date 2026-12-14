@@ -413,6 +413,9 @@ const nextConfig: NextConfig = {
       { source: "/perm-backlog", destination: "/perm-queue", permanent: true },
       { source: "/global-visa-wait-times", destination: "/visa-wait-times", permanent: true },
       { source: "/llm.txt", destination: "/llms.txt", permanent: true },
+      { source: "/llms-full.txt", destination: "/llms.txt", permanent: true },
+      // No state list for a territory with no filings: the all-states page, temporary in case one appears.
+      { source: "/h1b-employers/american-samoa", destination: "/h1b-employers", permanent: false },
       { source: "/images/favicon-196x196.png", destination: "/icon-192.png", permanent: true },
       // The site's one search box answers at /find?q= (src/app/find/route.ts); /search?q= is the address people type.
       { source: "/search", destination: "/find", permanent: true },
