@@ -94,9 +94,9 @@ def progress(field: str, v: str) -> int:
 # Our own reviewed sources first, then the sheets, then the trackers and chats. The first member founds a case's id.
 # Facebook groups' posts are typed in by hand, so they rank after Reddit and before Telegram's parsed
 # posts; never as a sheet, which any name not listed here is. WhatsApp's exported chats are parsed like Telegram's,
-# and rank just after them.
+# and rank just after them, and Discord's channel posts, parsed the same way, after those.
 SOURCE_RANK = {"timeline": 0, "consular-report": 1, "app": 2, "visastats": 30, "reddit": 40, "facebook": 45,
-               "telegram": 50, "whatsapp": 55}
+               "telegram": 50, "whatsapp": 55, "discord": 57}
 SHEET_RANK = 20  # any other source name is a community sheet's key
 # Countries with their own line in the Visa Bulletin: never "rest of world".
 OWN_LINE = {"india", "china", "mexico", "philippines", "el salvador", "guatemala", "honduras"}

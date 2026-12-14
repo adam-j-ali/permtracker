@@ -41,7 +41,6 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
 import { getFamilySummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
-import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -73,8 +72,10 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // The searched phrase first (Search Console, Nov 2026: "green card timeline", "perm timeline tracker").
 const TITLE = "Reported Green Card Timelines, Step by Step";
+// The places in kinds, not one by one: the full list (REPORTED_PLACES, said in the questions below) passed the 155
+// characters a search result shows once Discord's servers joined it (Dec 14 2026).
 const DESCRIPTION =
-  `Each green card step's days, PERM to the card, from cases reported in ${REPORTED_PLACES} and here.`;
+  "Each green card step's days, PERM to the card, from cases people reported in chat groups, Reddit, community sheets, VisaStats and here.";
 const PATH = "/green-card-timelines";
 
 export const metadata: Metadata = withSocialCard({
@@ -103,7 +104,7 @@ async function fetchBoard() {
 const FAQS = [
   {
     q: "Where do these figures come from?",
-    a: "From every place people report their own dates that we read: public Telegram groups about PERM and green cards, WhatsApp groups about green cards, public Facebook groups (typed in by hand from posts shared with us), public community sheets, Reddit, VisaStats' tracker and the timelines shared on this site. Each person counts once: two reports join only when three of their dates match. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years don't outvote this one. No name, username or message is shown.",
+    a: "From every place people report their own dates that we read: public Telegram groups about PERM and green cards, WhatsApp groups and Discord servers about green cards, public Facebook groups (typed in by hand from posts shared with us), public community sheets, Reddit, VisaStats' tracker and the timelines shared on this site. Each person counts once: two reports join only when three of their dates match. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years don't outvote this one. No name, username or message is shown.",
   },
   {
     q: "Are these USCIS's processing times?",

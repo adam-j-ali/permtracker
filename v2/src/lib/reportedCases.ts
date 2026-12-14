@@ -44,6 +44,7 @@ const NAMES: Record<string, string> = {
   telegram: "Telegram",
   facebook: "Facebook",
   whatsapp: "WhatsApp",
+  discord: "Discord",
   // A group's shared sheet, saved when the group shares it: named as the group's sheet, never by the group's name.
   "tampa-whatsapp-sheet": "a Tampa WhatsApp group's shared sheet",
   visastats: "VisaStats",

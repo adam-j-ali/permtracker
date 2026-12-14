@@ -96,8 +96,8 @@ def reddit_record(row: dict, salt: str) -> dict:
 
 # The places chat posts are read from, each by its own reader outside this repository, which salts each sender before a
 # post reaches a record. A Reddit item's id is already unique across Reddit, and is the key the posts read by hand use,
-# so one post is never in the list twice.
-POST_SOURCES = ("telegram", "reddit", "whatsapp")
+# so one post is never in the list twice. Discord's come from green card servers' channels, a few times a day.
+POST_SOURCES = ("telegram", "reddit", "whatsapp", "discord")
 
 
 def post_key(source: str, chat: str, row_id) -> str:
@@ -348,6 +348,8 @@ FRESHNESS = {
     "reddit": ("https://www.reddit.com", "daily", 2),
     "facebook": ("https://www.facebook.com/groups", "by hand", None),
     "whatsapp": ("https://www.whatsapp.com", "by hand", None),
+    # Read a few times a day, so two days without a load means its reader stopped.
+    "discord": ("https://discord.com", "a few times a day", 2),
     # A Tampa WhatsApp group's shared sheet, loaded each time the group posts a new version of it (prepare --sheet-pdf).
     "tampa-whatsapp-sheet": ("https://www.whatsapp.com", "when the group shares it", None),
 }
