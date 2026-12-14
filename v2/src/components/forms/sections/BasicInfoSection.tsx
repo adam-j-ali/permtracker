@@ -86,7 +86,7 @@ const FAMILY_STAGES: readonly CaseStatus[] = ["i130", "i485", "consular", "compl
 const PETITION_STAGES: readonly CaseStatus[] = ["i140", "i485", "consular", "complete", "closed"];
 /** An asylum case's stage is the I-485 it walks to (its own steps are the I-589's, on the case page). */
 const ASYLUM_STAGES: readonly CaseStatus[] = ["i485", "complete", "closed"];
-/** A TPS, DACA, naturalization or O-1 case is kept at the stage of an application USCIS holds (statusCalculation.ts calculateOwnRoadStatus). */
+/** A TPS, DACA, naturalization, O-1 or OPT case is kept at the stage of an application USCIS holds (statusCalculation.ts calculateOwnRoadStatus). */
 const OWN_ROAD_STAGES: readonly CaseStatus[] = ["i485", "closed"];
 const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = {
   perm: EMPLOYMENT_STAGES,
@@ -97,6 +97,7 @@ const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = {
   daca: OWN_ROAD_STAGES,
   n400: OWN_ROAD_STAGES,
   o1: OWN_ROAD_STAGES,
+  opt: OWN_ROAD_STAGES,
 };
 
 function caseStatusOptions(road: CaseRoad) {

@@ -7,7 +7,18 @@
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
 import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { caseRoadView, ownRoadStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { DACA_ROAD, N400_ROAD, O1_ROAD, TPS_ROAD, type DacaStepId, type N400StepId, type O1StepId, type TpsStepId } from "@convex/lib/road/steps";
+import {
+  DACA_ROAD,
+  N400_ROAD,
+  O1_ROAD,
+  OPT_ROAD,
+  TPS_ROAD,
+  type DacaStepId,
+  type N400StepId,
+  type O1StepId,
+  type OptStepId,
+  type TpsStepId,
+} from "@convex/lib/road/steps";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
@@ -18,7 +29,7 @@ export type RoadState = "done" | "now" | "ahead" | "stopped";
 const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
 
 export interface MyRoadStep {
-  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId | N400StepId | O1StepId;
+  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card" | TpsStepId | DacaStepId | N400StepId | O1StepId | OptStepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -76,6 +87,11 @@ export const END: Record<MyRoadStep["key"], string> = {
   o1Decision: "o1ApprovalDate",
   o1Visa: "o1VisaIssuedDate",
   o1Period: "o1ExtensionFilingDate",
+  optFiled: "optFilingDate",
+  optDecision: "optApprovalDate",
+  optCard: "optCardReceivedDate",
+  optJob: "optEmploymentStartDate",
+  optPeriod: "optEndDate",
 };
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
@@ -430,6 +446,36 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         { field: "o1VisaIssuedDate", kind: "date", question: "When was your visa stamped?", help: "The issue date on the visa in your passport.", step: "Visa or change of status", reached: approved && val("o1StatusPath") === "consular" },
         { field: "o1ValidUntilDate", kind: "date", question: "When does your O-1 period end?", help: "The last day of the validity period on your I-797 approval notice. You can work through it, and an extension has to be filed by then.", step: "O-1 period", reached: approved },
         { field: "o1ValidFromDate", kind: "date", question: "When does your O-1 period start?", help: "The first day of the validity period on your approval notice.", step: "O-1 period", reached: approved },
+      ];
+    },
+  },
+  opt: {
+    road: OPT_ROAD,
+    // Its category sets the days allowed: 90 after the studies, 150 in all with the STEM extension.
+    about: () => [["optCategory", "choice", "OPT"]],
+    fields: {
+      optFiled: { numbers: [["optReceiptNumber", "number", "I-765 receipt number"]], dates: [["optFilingDate", "Filed"]] },
+      optDecision: { numbers: [], dates: [["optApprovalDate", "Approved"], ["optDenialDate", "Denied"]] },
+      optCard: { numbers: [], dates: [["optCardReceivedDate", "Card received"]] },
+      optJob: { numbers: [], dates: [["optEmploymentStartDate", "First day of work"], ["optEmploymentEndDate", "Last job ended"]] },
+      // The days on the card (8 CFR 214.2(f)(11)(i)(D): no work before its first), and the days counted earlier.
+      optPeriod: { numbers: [["optUnemploymentDaysBefore", "days", "Unemployment days counted earlier"]], dates: [["optStartDate", "Starts"], ["optEndDate", "Ends"]] },
+    },
+    denied: { step: "optDecision", field: "optDenialDate" },
+    // The category first (it sets the days allowed), the I-765's receipt and day while it waits, then the card's two
+    // days and the first day of work, which the unemployment days count from, and on a STEM extension the days used on
+    // the first OPT.
+    asks: (now, steps, val) => {
+      const waiting = now?.key === "optFiled" || now?.key === "optDecision";
+      const card = steps[2]?.state === "done";
+      return [
+        { field: "optCategory", kind: "choice", question: "Which OPT is this?", help: "The category on your I-765: (c)(3)(B) after your studies, or (c)(3)(C) for the STEM extension. It sets how many days without a job are allowed.", step: null, reached: true },
+        { field: "optReceiptNumber", kind: "number", question: "What's your I-765 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-765 for OPT", reached: waiting },
+        { field: "optFilingDate", kind: "date", question: "When was your I-765 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "I-765 for OPT", reached: waiting },
+        { field: "optStartDate", kind: "date", question: "When does your OPT start?", help: "The first day on your card. Every day from it without a job counts toward the limit.", step: "OPT period", reached: card || now?.key === "optCard" },
+        { field: "optEndDate", kind: "date", question: "When does your OPT end?", help: "The last day on your card.", step: "OPT period", reached: card || now?.key === "optCard" },
+        { field: "optEmploymentStartDate", kind: "date", question: "When did you start work on OPT?", help: "The first day at your first OPT job. Days before it count as days without a job.", step: "First job", reached: card },
+        { field: "optUnemploymentDaysBefore", kind: "days", question: "How many days without a job did you use on post-completion OPT?", help: "They count toward the 150 of your STEM extension. Your school's designated school official can see the number in SEVIS.", step: "OPT period", reached: card && val("optCategory") === "c3c" },
       ];
     },
   },

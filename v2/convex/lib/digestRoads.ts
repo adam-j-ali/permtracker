@@ -5,8 +5,9 @@
  * green card at its end is named for itself: "Your TPS", with its country's re-registration window or end when there's
  * one to act on (convex/lib/tps.ts), "Your DACA", with the renewal window USCIS recommends while it's near or open
  * (convex/lib/daca.ts), "Your citizenship", with the first day to file the N-400 when it's a month off or nearer
- * (convex/lib/naturalization.ts), and "Your O-1", with the period's end when an extension is due within six months
- * (convex/lib/o1Road.ts). Pure, so the cron and its test share it.
+ * (convex/lib/naturalization.ts), "Your O-1", with the period's end when an extension is due within six months
+ * (convex/lib/o1Road.ts), and "Your OPT", with the unemployment days used and left and the day it ends while it runs
+ * (convex/lib/optRoad.ts). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
@@ -18,6 +19,7 @@ import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
+import { optWeekLines } from "./optRoad";
 import { tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
@@ -27,6 +29,7 @@ const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: str
   daca: dacaWeekLines,
   n400: n400WeekLines,
   o1: o1WeekLines,
+  opt: optWeekLines,
 };
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */
@@ -67,7 +70,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
-  // A TPS, DACA, naturalization or O-1 road is named for itself; the green card roads by their kind only when there's
+  // A TPS, DACA, naturalization, O-1 or OPT road is named for itself; the green card roads by their kind only when there's
   // more than one of them.
   const short = (c: DigestRoadCase) => ownRoadShortName(c.caseBasis);
   const greenCards = own.filter((c) => !short(c)).length;

@@ -8,6 +8,7 @@ import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
+import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { TpsDesignationNote } from "./TpsDesignationNote";
@@ -75,6 +76,8 @@ export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string):
     return isNvcCaseNumber(tight) ? { ok: true, value: tight } : { ok: false, message: "An NVC case number is three letters and ten digits, like MBA2026123456." };
   }
   if (f.kind === "text") return typed.length <= 200 ? { ok: true, value: typed } : { ok: false, message: "That's longer than 200 characters." };
+  // A count of days: a whole number no OPT exceeds (150 in all with a STEM extension, 8 CFR 214.2(f)(10)(ii)(E)).
+  if (f.kind === "days") return /^\d{1,3}$/.test(typed) && Number(typed) <= 150 ? { ok: true, value: String(Number(typed)) } : { ok: false, message: "Type a whole number of days, from 0 to 150." };
   if (f.kind !== "number") return { ok: true, value: typed };
   if (RECEIPT_FIELDS.has(f.field) || f.field.endsWith("ReceiptNumber")) {
     const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -97,6 +100,7 @@ function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): str
   if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
   if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
   if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
+  if (f.kind === "days") return `${f.value} ${f.value === "1" ? "day" : "days"}`;
   if (f.kind === "basis") return BASIS_CHOICES.find((b) => b.value === f.value)?.label ?? "Employment-based";
   if (f.kind === "office") {
     const office = officeByCode(f.value);
@@ -208,6 +212,20 @@ function FieldInput({
   const openRoads = useOpenRoads();
   const cls = cn(CONTROL, large && "h-14 text-lg");
   if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(cls, "min-w-0")} aria-describedby={describedBy} autoFocus={autoFocus} />;
+  if (f.kind === "days")
+    return (
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cls}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={3}
+        autoFocus={autoFocus}
+        aria-describedby={describedBy}
+      />
+    );
   if (f.kind === "text")
     return (
       <input
@@ -625,10 +643,11 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
 }
 
 /**
- * What comes next on a TPS, DACA, naturalization or O-1 road's step, by its key: the receipt alerts watch its own form
- * and the work permit; nothing is emailed for its filing (no receipt yet), its renewal (the case page and the Monday
- * email say the window), the oath (its notice comes from USCIS), the visa (the consulate's) or the O-1 period (the
- * case page and the Monday email say when an extension is due).
+ * What comes next on a TPS, DACA, naturalization, O-1 or OPT road's step, by its key: the receipt alerts watch its own
+ * form and the work permit; nothing is emailed for its filing (no receipt yet), its renewal (the case page and the
+ * Monday email say the window), the oath (its notice comes from USCIS), the visa (the consulate's), the O-1 period (the
+ * case page and the Monday email say when an extension is due), or the OPT card, job and period (the case page, the
+ * home and the Monday email count its days).
  */
 const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   tpsFiled: null,
@@ -650,6 +669,11 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   o1Decision: "We'll email you when USCIS moves your I-129.",
   o1Visa: null,
   o1Period: null,
+  optFiled: null,
+  optDecision: "We'll email you when USCIS moves your I-765.",
+  optCard: null,
+  optJob: null,
+  optPeriod: null,
 };
 
 function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
@@ -927,6 +951,8 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "o1Decision" && step.state === "now" && caseData && o1RfeWaiting(caseData)) return <O1RfeNote caseData={caseData} className="mt-3" />;
   // An O-1 road's period: where it stands, when an extension is due, and the road on to a green card (EB-1A).
   if (step.key === "o1Period" && step.state !== "ahead" && caseData) return <O1PeriodNote caseData={caseData} className="mt-3" />;
+  // An OPT road's period: the unemployment days used and left, the day it ends, and the cap-gap.
+  if (step.key === "optPeriod" && step.state !== "ahead" && caseData) return <OptPeriodNote caseData={caseData} className="mt-3" />;
   // A TPS or DACA road's pending work permit and decision, or the naturalization step the person is at: USCIS's posted
   // time, from the step's own filing.
   if ((OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(step.key) && step.state === "now" && caseData) {

@@ -1,7 +1,7 @@
 import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, YES_NO_TEXT } from '../greenCard';
+import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, OPT_CATEGORIES, YES_NO_TEXT } from '../greenCard';
 import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
 
@@ -73,6 +73,16 @@ export interface GreenCardValidationInput {
   o1_extension_filing_date?: string | null;
   o1_premium?: string | null;
   o1_status_path?: string | null;
+  opt_filing_date?: string | null;
+  opt_approval_date?: string | null;
+  opt_denial_date?: string | null;
+  opt_card_received_date?: string | null;
+  opt_start_date?: string | null;
+  opt_end_date?: string | null;
+  opt_employment_start_date?: string | null;
+  opt_employment_end_date?: string | null;
+  opt_category?: string | null;
+  opt_unemployment_days_before?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -151,6 +161,14 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-O1-04: A visa can't be stamped before the I-129 was approved
  * - V-O1-05: The period can't end before it starts, and an extension can't be filed before the approval
  * - V-O1-06: Premium processing is a yes or a no; the status is taken up at a consulate or by a change of status
+ *
+ * An OPT case's steps, in OPT_ROAD's order (convex/lib/road/steps.ts):
+ * - V-OPT-02: The I-765 can't be approved or denied before it was filed
+ * - V-OPT-03: The card can't come before the approval
+ * - V-OPT-04: Work on OPT can't start before the card's first day (8 CFR 214.2(f)(11)(i)(D))
+ * - V-OPT-05: The card can't end before it starts, nor a job before it starts
+ * - V-OPT-06: The category is (c)(3)(B) or (c)(3)(C)
+ * - V-OPT-07: The days counted earlier are a whole number no larger than 150
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -268,6 +286,24 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   }
   if (input.o1_status_path && !(O1_STATUS_PATHS as readonly string[]).includes(input.o1_status_path)) {
     errors.push(error('V-O1-06', 'o1_status_path', 'An O-1 is taken up with a visa at a consulate or a change of status.'));
+  }
+  // An OPT case's I-765 (convex/lib/road/steps.ts OPT_ROAD, convex/lib/optRoad.ts): the decision after the filing, the
+  // card after the approval, and no work before the card's first day: a student "may not begin OPT employment prior to
+  // the approved start date on his or her Employment Authorization Document" (8 CFR 214.2(f)(11)(i)(D)). A decision or
+  // a card received is never after today (V-DT-02).
+  notBefore('V-OPT-02', 'opt_approval_date', input.opt_approval_date, input.opt_filing_date, 'The I-765 cannot be approved before it was filed');
+  notBefore('V-OPT-02', 'opt_denial_date', input.opt_denial_date, input.opt_filing_date, 'The I-765 cannot be denied before it was filed');
+  notBefore('V-OPT-03', 'opt_card_received_date', input.opt_card_received_date, input.opt_approval_date, 'The card cannot come before the I-765 was approved');
+  notBefore('V-OPT-04', 'opt_employment_start_date', input.opt_employment_start_date, input.opt_start_date, 'Work on OPT cannot start before the first day on the card');
+  notBefore('V-OPT-05', 'opt_end_date', input.opt_end_date, input.opt_start_date, 'The card cannot end before it starts');
+  notBefore('V-OPT-05', 'opt_employment_end_date', input.opt_employment_end_date, input.opt_employment_start_date, 'A job cannot end before it starts');
+  if (input.opt_category && !(OPT_CATEGORIES as readonly string[]).includes(input.opt_category)) {
+    errors.push(error('V-OPT-06', 'opt_category', 'OPT is either (c)(3)(B), after your studies, or (c)(3)(C), the STEM extension.'));
+  }
+  if (input.opt_unemployment_days_before && !/^\d{1,3}$/.test(input.opt_unemployment_days_before.trim())) {
+    errors.push(error('V-OPT-07', 'opt_unemployment_days_before', 'The days counted earlier are a whole number, like 12.'));
+  } else if (input.opt_unemployment_days_before && Number(input.opt_unemployment_days_before.trim()) > 150) {
+    errors.push(error('V-OPT-07', 'opt_unemployment_days_before', 'No OPT allows more than 150 days without a job.'));
   }
   // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
   // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)

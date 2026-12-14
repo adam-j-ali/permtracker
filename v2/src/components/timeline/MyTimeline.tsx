@@ -27,6 +27,7 @@ const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = {
   n400Biometrics: "n400Biometrics",
   n400Interview: "n400Interview",
   o1Decision: "o1Decision",
+  optDecision: "optDecision",
 };
 
 const day = (iso: string) => shortDate(iso) ?? iso;
@@ -56,7 +57,7 @@ export function MyTimeline({
   title?: string;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
-  // A TPS, DACA, naturalization or O-1 road has no green card at its end: its own words when it rests
+  // A TPS, DACA, naturalization, O-1 or OPT road has no green card at its end: its own words when it rests
   // (convex/lib/road/caseRoadView.ts), its form as USCIS names it.
   const ownForm = !timeline && hasNoGreenCard(caseData) ? uscisFormOf(OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM]) : null;
   // The estimate belongs to the green card road; an H-1B has none.

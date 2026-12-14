@@ -697,6 +697,21 @@ export default defineSchema({
     o1ValidFromDate: v.optional(v.string()),
     o1ValidUntilDate: v.optional(v.string()),
     o1ExtensionFilingDate: v.optional(v.string()),
+    // An F-1 student's OPT (convex/lib/perm/greenCard.ts OPT_TEXT_FIELDS): the I-765's receipt, category ("c3b" or
+    // "c3c") and filing day, the decision, the card received and the first and last day on it, the first day of work, the
+    // newest job's last day when between jobs, and the unemployment days counted earlier (a whole number as text). Kept
+    // only while OPT_ROAD is on and the Privacy Policy names them (convex/lib/roadSwitches.ts).
+    optReceiptNumber: v.optional(v.string()),
+    optCategory: v.optional(v.string()),
+    optFilingDate: v.optional(v.string()),
+    optApprovalDate: v.optional(v.string()),
+    optDenialDate: v.optional(v.string()),
+    optCardReceivedDate: v.optional(v.string()),
+    optStartDate: v.optional(v.string()),
+    optEndDate: v.optional(v.string()),
+    optEmploymentStartDate: v.optional(v.string()),
+    optEmploymentEndDate: v.optional(v.string()),
+    optUnemploymentDaysBefore: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),
     nvcCaseNumber: v.optional(v.string()),

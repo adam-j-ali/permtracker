@@ -121,6 +121,17 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   o1ExtensionFilingDate?: string | null;
   o1Premium?: string | null;
   o1StatusPath?: string | null;
+  // An OPT case's own dates, category and days counted earlier (greenCard.ts OPT_TEXT_FIELDS)
+  optFilingDate?: string | null;
+  optApprovalDate?: string | null;
+  optDenialDate?: string | null;
+  optCardReceivedDate?: string | null;
+  optStartDate?: string | null;
+  optEndDate?: string | null;
+  optEmploymentStartDate?: string | null;
+  optEmploymentEndDate?: string | null;
+  optCategory?: string | null;
+  optUnemploymentDaysBefore?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
 
@@ -294,6 +305,16 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     o1_extension_filing_date: fields.o1ExtensionFilingDate || null,
     o1_premium: fields.o1Premium || null,
     o1_status_path: fields.o1StatusPath || null,
+    opt_filing_date: fields.optFilingDate || null,
+    opt_approval_date: fields.optApprovalDate || null,
+    opt_denial_date: fields.optDenialDate || null,
+    opt_card_received_date: fields.optCardReceivedDate || null,
+    opt_start_date: fields.optStartDate || null,
+    opt_end_date: fields.optEndDate || null,
+    opt_employment_start_date: fields.optEmploymentStartDate || null,
+    opt_employment_end_date: fields.optEmploymentEndDate || null,
+    opt_category: fields.optCategory || null,
+    opt_unemployment_days_before: fields.optUnemploymentDaysBefore || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,
 

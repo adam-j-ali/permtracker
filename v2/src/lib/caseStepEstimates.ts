@@ -26,10 +26,10 @@ import type { SourceKind } from "@/lib/sourceKind";
 /**
  * The steps an estimate dates: the I-485 and its work permit, a TPS road's two pending steps, its I-821 and its work
  * permit (I-765), whose posted times differ by country (`tps` below), a DACA road's two, its I-821D and its work
- * permit (`daca` below), a naturalization road's N-400, by the case's field office (`n400` below), and an O-1 road's
- * I-129 (`o1` below).
+ * permit (`daca` below), a naturalization road's N-400, by the case's field office (`n400` below), an O-1 road's I-129
+ * (`o1` below), and an OPT road's I-765 (`opt` below).
  */
-export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1";
+export type EstimateStep = "i485" | "ead" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -123,6 +123,8 @@ export interface StepFiguresPayload {
   n400?: { office: string; time: OfficialTime } | null;
   /** USCIS's posted time for O petitions on Form I-129 (src/lib/o1Posted.ts O_POSTED); null when it can't be read. */
   o1?: OfficialTime | null;
+  /** USCIS's posted time for an F-1 student's work permit, I-765 category (c)(3); null when it can't be read. */
+  opt?: OfficialTime | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
@@ -181,6 +183,12 @@ export interface EstimateCaseDates {
   o1DenialDate?: string | null;
   o1ValidUntilDate?: string | null;
   o1VisaIssuedDate?: string | null;
+  // An OPT road's I-765 (convex/lib/optRoad.ts): its filing and decision, and the card that can't come without one.
+  optFilingDate?: string | null;
+  optApprovalDate?: string | null;
+  optDenialDate?: string | null;
+  optCardReceivedDate?: string | null;
+  optStartDate?: string | null;
 }
 
 export interface StepEstimate {
@@ -256,6 +264,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to decision",
     done: "decided",
   },
+  opt: {
+    posted: "a work permit for an F-1 student (category (c)(3))",
+    sample: "online work permit applications (I-765, every category)",
+    reported: "from filing to decision",
+    done: "decided",
+  },
 };
 
 /**
@@ -275,6 +289,10 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // And an O-1 road's I-129: the period on the approval notice, or a stamped visa, can't come without its approval.
   if (step === "o1") {
     return { filed: day(c.o1FilingDate), reportedFrom: null, decided: Boolean(c.o1ApprovalDate || c.o1DenialDate || c.o1ValidUntilDate || c.o1VisaIssuedDate) };
+  }
+  // And an OPT road's I-765: the card can't come without its approval.
+  if (step === "opt") {
+    return { filed: day(c.optFilingDate), reportedFrom: null, decided: Boolean(c.optApprovalDate || c.optDenialDate || c.optCardReceivedDate || c.optStartDate) };
   }
   if (step === "i140") {
     const filed = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
@@ -333,6 +351,7 @@ function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: Est
   if (step === "dacaEad") return figures.daca?.ead ?? null;
   if (step === "n400") return figures.n400 && figures.n400.office === c.i485FieldOffice ? figures.n400.time : null;
   if (step === "o1") return figures.o1 ?? null;
+  if (step === "opt") return figures.opt ?? null;
   return figures.steps[step]?.official ?? null;
 }
 

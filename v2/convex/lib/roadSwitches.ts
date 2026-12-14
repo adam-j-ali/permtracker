@@ -1,24 +1,26 @@
 /**
  * The roads that stay closed until their Privacy Policy line is approved and live (a line ships with its feature, never
- * after it): Temporary Protected Status (TPS_ROAD), DACA (DACA_ROAD), naturalization (N400_ROAD) and the person's own
- * O-1 (O1_ROAD). Each switch is a Convex env var, set with `npx convex env set O1_ROAD on`; anything but "on" is off. While a road is off, nothing
+ * after it): Temporary Protected Status (TPS_ROAD), DACA (DACA_ROAD), naturalization (N400_ROAD), and the person's own
+ * O-1 (O1_ROAD) and OPT (OPT_ROAD). Each switch is a Convex env var, set with `npx convex env set OPT_ROAD on`; anything
+ * but "on" is off. While a road is off, nothing
  * offers it, and every save, pick and number refuses it (convex/myRoad.ts, convex/cases.ts); the pages ask
  * myRoad.openRoads.
  */
-import { DACA_TEXT_FIELDS, N400_TEXT_FIELDS, O1_TEXT_FIELDS, TPS_TEXT_FIELDS, type CaseBasis } from "./perm/greenCard";
+import { DACA_TEXT_FIELDS, N400_TEXT_FIELDS, O1_TEXT_FIELDS, OPT_TEXT_FIELDS, TPS_TEXT_FIELDS, type CaseBasis } from "./perm/greenCard";
 
 export const SWITCHED_ROADS = {
   tps: { fields: TPS_TEXT_FIELDS, code: "TPS", closed: "Temporary Protected Status cases aren't open yet." },
   daca: { fields: DACA_TEXT_FIELDS, code: "DACA", closed: "DACA cases aren't open yet." },
   n400: { fields: N400_TEXT_FIELDS, code: "N400", closed: "Naturalization cases aren't open yet." },
   o1: { fields: O1_TEXT_FIELDS, code: "O1", closed: "O-1 cases aren't open yet." },
+  opt: { fields: OPT_TEXT_FIELDS, code: "OPT", closed: "OPT cases aren't open yet." },
 } as const satisfies Partial<Record<CaseBasis, { fields: readonly string[]; code: string; closed: string }>>;
 
 export type SwitchedRoad = keyof typeof SWITCHED_ROADS;
 export const SWITCHED: readonly SwitchedRoad[] = Object.keys(SWITCHED_ROADS) as SwitchedRoad[];
 
 /** Every switched road, closed: what the pages assume until the server answers. */
-export const ALL_CLOSED: Readonly<Record<SwitchedRoad, boolean>> = { tps: false, daca: false, n400: false, o1: false };
+export const ALL_CLOSED: Readonly<Record<SwitchedRoad, boolean>> = { tps: false, daca: false, n400: false, o1: false, opt: false };
 
 export function isSwitchedRoad(value: unknown): value is SwitchedRoad {
   return typeof value === "string" && value in SWITCHED_ROADS;
@@ -36,6 +38,7 @@ export function openRoads(): Record<SwitchedRoad, boolean> {
     daca: switchOn(process.env.DACA_ROAD),
     n400: switchOn(process.env.N400_ROAD),
     o1: switchOn(process.env.O1_ROAD),
+    opt: switchOn(process.env.OPT_ROAD),
   };
 }
 

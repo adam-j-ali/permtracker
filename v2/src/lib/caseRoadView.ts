@@ -73,6 +73,7 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
     { step: "n400Interview", estimate: "n400", words: "the decision", whileNow: true },
   ],
   o1: [{ step: "o1Decision", estimate: "o1", words: "the decision" }],
+  opt: [{ step: "optDecision", estimate: "opt", words: "the decision" }],
 };
 
 const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;

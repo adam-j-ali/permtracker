@@ -130,11 +130,16 @@ export interface OptJobDaysInput {
   stem: boolean;
   jobs: readonly OptJob[];
   today: string;
+  /**
+   * Days without a job already counted that the dates here don't show: on a STEM extension counted from its own start,
+   * every day used on the first OPT (the 150 include them); or the days between earlier jobs. None when left out.
+   */
+  usedBefore?: number;
 }
 
 export interface OptJobDaysResult {
   limit: number;
-  /** Days without a job from the OPT start through today (or the OPT's end), both counted. */
+  /** Days without a job from the OPT start through today (or the OPT's end), both counted, with `usedBefore` added. */
   used: number;
   left: number;
   over: boolean;
@@ -168,7 +173,7 @@ export function optUnemploymentFromJobs(input: OptJobDaysInput): OptJobDaysResul
   const worked = (d: Date) => jobs.some((j) => d >= j.s && (j.e === null || d <= j.e));
 
   const through = end && end < today ? end : today;
-  let used = 0;
+  let used = Math.max(0, Math.floor(input.usedBefore ?? 0));
   let firstDayOver: string | null = null;
   // At most a few years of days: walking them is clearer than merging intervals, and as exact.
   for (let d = start; d <= through; d = addDays(d, 1)) {

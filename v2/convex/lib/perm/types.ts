@@ -261,6 +261,16 @@ export interface CaseData {
   o1_extension_filing_date?: string | null;
   o1_premium?: string | null;
   o1_status_path?: string | null;
+  opt_filing_date?: string | null;
+  opt_approval_date?: string | null;
+  opt_denial_date?: string | null;
+  opt_card_received_date?: string | null;
+  opt_start_date?: string | null;
+  opt_end_date?: string | null;
+  opt_employment_start_date?: string | null;
+  opt_employment_end_date?: string | null;
+  opt_category?: string | null;
+  opt_unemployment_days_before?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

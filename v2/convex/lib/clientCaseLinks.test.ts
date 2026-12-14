@@ -160,6 +160,18 @@ const KEPT_FROM_CLIENT = [
   "o1ValidFromDate",
   "o1ValidUntilDate",
   "o1ExtensionFilingDate",
+  // An F-1 student's OPT (convex/lib/optRoad.ts): its Privacy Policy line names the person's own use alone.
+  "optReceiptNumber",
+  "optCategory",
+  "optFilingDate",
+  "optApprovalDate",
+  "optDenialDate",
+  "optCardReceivedDate",
+  "optStartDate",
+  "optEndDate",
+  "optEmploymentStartDate",
+  "optEmploymentEndDate",
+  "optUnemploymentDaysBefore",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.

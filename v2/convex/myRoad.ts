@@ -31,11 +31,11 @@ const closedFor = (basis: unknown) => closedRoadMessage(basis, switchedRoadsOpen
 
 /**
  * For the pages: which roads behind a switch to offer among the kinds of case (Temporary Protected Status, DACA,
- * naturalization, O-1), each false until its switch is on.
+ * naturalization, O-1, OPT), each false until its switch is on.
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -104,8 +104,9 @@ export const start = mutation({
 /** The facts that put a road under way: any of them saved and its kind can no longer change. */
 const UNDER_WAY = [
   "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
-  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "pwdFilingDate", "eta9089FilingDate", "i130FilingDate", "i140FilingDate",
-  "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate", "nvcReceivedDate",
+  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "pwdFilingDate", "eta9089FilingDate", "i130FilingDate",
+  "i140FilingDate", "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate", "optFilingDate",
+  "nvcReceivedDate",
 ] as const;
 
 /**
@@ -171,6 +172,7 @@ function caseChoiceLabel(c: Doc<"cases">): string {
     c.i821dReceiptNumber ||
     c.n400ReceiptNumber ||
     c.o1ReceiptNumber ||
+    c.optReceiptNumber ||
     c.i485ReceiptNumber;
   return number ? `${name} (${number})` : name;
 }
@@ -258,8 +260,8 @@ export const add = mutation({
     let separate: CaseBasis | "green card" | null = null;
     let since: string | null = null;
     if (kind && has !== kind) {
-      // A TPS, DACA, naturalization or O-1 number never takes over a road under way, its kind decided or not: an I-485
-      // on it would vanish from a road with no green card steps (and a naturalization number comes after the card).
+      // A TPS, DACA, naturalization, O-1 or OPT number never takes over a road under way, its kind decided or not: an
+      // I-485 on it would vanish from a road with no green card steps (and a naturalization number comes after the card).
       if (empty || (has === null && !hasNoGreenCard({ caseBasis: kind }))) {
         // Nothing on the road says otherwise: it's this number's kind now (an empty job road stays undecided until
         // its category or DOL's side says PERM, caseRoadShown).
@@ -308,7 +310,11 @@ export const add = mutation({
     await ctx.db.patch(road._id, { [placed.field]: placed.value, ...(category ? { ebCategory: category } : {}), updatedAt: Date.now() });
     // A later step's number puts the person on that step, whatever is empty before it.
     await restage(ctx, road._id);
-    const shortOf = (k: CaseBasis | "green card" | null) => ownRoadShortName(k);
+    // "a TPS case", "an O-1 case", "an OPT case": the article by the short name's first letter.
+    const aCase = (k: CaseBasis | "green card" | null) => {
+      const short = ownRoadShortName(k);
+      return short ? `${/^[AEIOU]/i.test(short) ? "an" : "a"} ${short} case` : null;
+    };
     const roadWords =
       separate === "family"
         ? "a family case"
@@ -316,11 +322,9 @@ export const add = mutation({
           ? "an asylum case"
           : separate === "green card"
             ? "a green card case"
-            : shortOf(separate)
-              ? `a ${shortOf(separate)} case`
-              : "a job-based case";
+            : (aCase(separate) ?? "a job-based case");
     const where = separate
-      ? `Your road is ${roadWords}, so this ${label} is ${shortOf(kind) ? `a ${shortOf(kind)} case` : "a green card case"} of its own, in Your cases.` +
+      ? `Your road is ${roadWords}, so this ${label} is ${aCase(kind) ?? "a green card case"} of its own, in Your cases.` +
         (since ? ` Its first day to file is counted from your green card's start on ${longDay(since)}.` : "")
       : null;
 
@@ -376,6 +380,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("i821dReceiptNumber") || held("i821dFilingDate")) return "daca";
   if (held("n400ReceiptNumber") || held("n400FilingDate")) return "n400";
   if (held("o1ReceiptNumber") || held("o1FilingDate")) return "o1";
+  if (held("optReceiptNumber") || held("optFilingDate")) return "opt";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
 }
 
@@ -407,7 +412,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -418,6 +423,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   daca: { caseBasis: "daca" },
   n400: { caseBasis: "n400" },
   o1: { caseBasis: "o1" },
+  opt: { caseBasis: "opt" },
 };
 
 /**

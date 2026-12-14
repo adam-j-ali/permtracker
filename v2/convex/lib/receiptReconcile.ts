@@ -26,6 +26,7 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   i821dReceiptNumber: { filed: "i821dFilingDate" },
   n400ReceiptNumber: { filed: "n400FilingDate" },
   o1ReceiptNumber: { filed: "o1FilingDate" },
+  optReceiptNumber: { filed: "optFilingDate" },
 };
 
 /** What USCIS's record says about one receipt. */
@@ -115,7 +116,7 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
     const petitionSlot = field === "i140ReceiptNumber" && !!fact.form && PETITION_FORMS.has(fact.form);
     if (fact.form && fact.form !== form && !prior?.keepForm && !petitionSlot) {
       // A receipt never crosses between a TPS road's I-821, a DACA road's I-821D, a naturalization road's N-400, an O-1
-      // road's I-129 and a green card road's forms (OWN_ROAD_FORM): it's flagged where it is. The field it sits in names
+      // road's I-129, an OPT road's I-765 and a green card road's forms (OWN_ROAD_FORM): it's flagged where it is. The field it sits in names
       // its road, and USCIS's form name the road that alone files it.
       const crossRoad = ownRoadOfReceiptField(field) !== ownRoadOfUscisForm(fact.form);
       const target = crossRoad ? undefined : CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form);

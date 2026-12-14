@@ -24,10 +24,10 @@ import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { O_POSTED } from "@/lib/o1Posted";
 
 /**
- * The green card steps, whose figures come from all three sources; a TPS, DACA, naturalization or O-1 road's are
+ * The green card steps, whose figures come from all three sources; a TPS, DACA, naturalization, O-1 or OPT road's are
  * USCIS's posted times alone.
  */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<GreenCardStep, string> = { i485: "I-485", ead: "I-765" };
@@ -131,6 +131,18 @@ export function o1PostedTime(posted: UscisPosted | null, today: string): Officia
   return row && row.posted !== null ? { min: row.posted, max: row.posted, postedOn: posted.published, where: row.officeLabel ?? row.office } : null;
 }
 
+/**
+ * USCIS's posted time for an F-1 student's work permit, from its newest posting while it's current: the I-765 row USCIS
+ * calls "Based on a request by a qualified F-1 academic student [(c)(3)]", one row for every (c)(3) category, (B) and
+ * (C) included (6 months at Service Center Operations in the December 9 2026 posting). Found by the category in its
+ * brackets, never DACA's (c)(33). Null with no row, or a row with a note and no time.
+ */
+export function optPostedTime(posted: UscisPosted | null, today: string): OfficialTime | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const row = posted.newest.find((r) => r.form === "I-765" && /\[\(c\)\(3\)\]/.test(r.label ?? ""));
+  return row && row.posted !== null ? { min: row.posted, max: row.posted, postedOn: posted.published, where: row.officeLabel ?? row.office } : null;
+}
+
 function official(step: GreenCardStep, posted: UscisPosted | null, today: string): StepFigureSet["official"] {
   if (!posted || !isCurrent(posted, today)) return null;
   if (step === "ead") {
@@ -195,21 +207,22 @@ export function buildStepFigures(input: {
     community: community(step, input.summary),
   });
   // A TPS road's steps carry their posted times by country, in `tps`, a DACA road's in `daca`, a naturalization road's
-  // N-400 its field office's in `n400`, and an O-1 road's I-129 USCIS's O row in `o1`; nobody's reports or our sample
-  // date them.
+  // N-400 its field office's in `n400`, an O-1 road's I-129 USCIS's O row in `o1`, and an OPT road's I-765 the (c)(3)
+  // row in `opt`; nobody's reports or our sample date them.
   const none: StepFigureSet = { official: null, measured: null, community: null };
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc") }
     : null;
   return {
     // The I-140's figures are its reported lanes (I140Lanes); its posted time comes by the inquiry step.
-    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none, o1: none },
+    steps: { i485: set("i485"), ead: set("ead"), i821: none, tpsEad: none, i140: none, i821d: none, dacaEad: none, n400: none, o1: none, opt: none },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     tps: tpsPostedTimes(input.posted, input.today),
     daca: dacaPostedTimes(input.posted, input.today),
     n400: n400PostedTime(input.posted, input.today, input.office ?? null),
     o1: o1PostedTime(input.posted, input.today),
+    opt: optPostedTime(input.posted, input.today),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),
   };

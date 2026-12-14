@@ -14,7 +14,9 @@ import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
+import { optClock } from "@convex/lib/optRoad";
 import { daysBetween } from "@convex/lib/time";
+import { OptCapGapNote, OptClockLines } from "@/components/cases/detail/OptNote";
 import { readerToday } from "@/lib/readerToday";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -47,9 +49,11 @@ export function WaitingHome(): ReactNode {
   const others = rows.filter(
     (c) => c !== road && c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card",
   );
-  // The green card home below reads green card roads only: a TPS, DACA or naturalization road is drawn in its lane and
+  // The green card home below reads green card roads only: a road with no green card at its end is drawn in its lane and
   // on its own page.
   const greenCardRoad = [road, ...others].some((c) => c && !hasNoGreenCard(c));
+  // The person's own OPT, with its unemployment days counted, under the map.
+  const opt = [road, ...others].find((c) => c?.caseBasis === "opt") ?? null;
   // The household's roads (a spouse's, then each child's), each its own lane after the person's own.
   const household = familyRoads(rows.filter((c) => c.isSample !== true && !c.duplicateOf) as never) as unknown as CaseRow[];
   const lanes: JourneyLane[] = [
@@ -77,6 +81,7 @@ export function WaitingHome(): ReactNode {
       <RoadAsk cases={rows as never} />{" "}
       <JourneyMap lanes={lanes} today={today} />{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
+      {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}
     </div>
   );
@@ -98,6 +103,54 @@ function laneOf(c: CaseRow, named: boolean): JourneyLane {
   const short = ownRoadShortName(c.caseBasis);
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : named ? greenCardKindName(c.caseBasis) : "Green card");
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps };
+}
+
+/**
+ * A share used, as a bar: drawn only, its words beside it in the card (aria-hidden). Green for time in a status
+ * (the H-1B's six years), the warning colour for an allowance spent (OPT's days without a job).
+ */
+function UsedBar({ share, tone = "green" }: { share: number; tone?: "green" | "warn" }): ReactNode {
+  return (
+    <div aria-hidden="true" className="mt-2 flex h-3 border-2 border-foreground">
+      <span
+        className={tone === "warn" ? "bg-[var(--data-warn)]" : "bg-[var(--chart-green)]"}
+        style={{ width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` }}
+      />{" "}
+      <span className="flex-1 bg-card" />
+    </div>
+  );
+}
+
+/**
+ * The person's own OPT at a glance: the unemployment days used of the 90 (150 in all with a STEM extension) as a bar,
+ * the clock's sentences (the case page's own, convex/lib/optRoad.ts), the cap-gap with the person's own H-1B when they
+ * keep one, and its page for the rest.
+ */
+export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): ReactNode {
+  const today = readerToday();
+  const k = optClock(c, today);
+  const running = !!k && today >= k.start;
+  return (
+    <section aria-labelledby="your-opt" className="object object-mine p-5 sm:p-7">
+      <h2 id="your-opt" className="font-heading text-2xl font-bold">
+        <KeepWhole>Your OPT</KeepWhole>
+      </h2>{" "}
+      {running ? <UsedBar share={k.used / k.limit} tone="warn" /> : null}{" "}
+      {k ? (
+        <OptClockLines caseData={c} className="mt-4" />
+      ) : (
+        <p className="mt-4 text-base">
+          <KeepWhole>Add the first day on your card, and the days without a job count from it.</KeepWhole>
+        </p>
+      )}{" "}
+      <OptCapGapNote visaHref={visa ? `/cases/${visa._id}` : null} className="mt-4" />{" "}
+      <p className="mt-2">
+        <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+          <KeepWhole>{"Your OPT's dates"}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+        </Link>
+      </p>
+    </section>
+  );
 }
 
 /**
@@ -184,12 +237,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
               <KeepWhole>{recaptured > 0 ? `with ${recaptured} days recaptured` : "from your first day in H-1B status"}</KeepWhole>
             </span>
           </p>{" "}
-          {used !== null ? (
-            <div aria-hidden="true" className="mt-2 flex h-3 border-2 border-foreground">
-              <span className="bg-[var(--chart-green)]" style={{ width: `${Math.round(used * 100)}%` }} />{" "}
-              <span className="flex-1 bg-card" />
-            </div>
-          ) : null}
+          {used !== null ? <UsedBar share={used} /> : null}
         </div>
       ) : null}{" "}
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">

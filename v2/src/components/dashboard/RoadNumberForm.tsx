@@ -7,7 +7,7 @@ import { useMutation } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { FORM_WORDS, ownRoadOfForm, PICKABLE_FORMS, picksFiledAs, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
+import { FORM_WORDS, ownRoadOfForm, PICKABLE_FORMS, picksFiledAs, uscisFormOf, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
@@ -57,9 +57,11 @@ export function RoadNumberForm({
   const [number, setNumber] = useState(initialNumber);
   const [askForm, setAskForm] = useState(false);
   const [form, setForm] = useState<PickableForm | null>(initialForm);
-  // A receipt our records know by a form more than one road files (an I-129: the H-1B's petition or an O-1's): only
-  // those are offered.
+  // A receipt our records know, or a lookup carried, by a form more than one road files (an I-129: the H-1B's petition
+  // or an O-1's; an I-765: the green card's work permit or OPT): only those are offered. A form picked here is never
+  // asked again.
   const [askFrom, setAskFrom] = useState<readonly PickableForm[] | null>(null);
+  const [picked, setPicked] = useState(false);
   // More than one green card case and a step every road has: which one it goes on (convex/myRoad.ts "case").
   const [choices, setChoices] = useState<{ caseId: Id<"cases">; label: string }[] | null>(null);
   const [pickedCase, setPickedCase] = useState<Id<"cases"> | null>(null);
@@ -82,11 +84,13 @@ export function RoadNumberForm({
         setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which we don't follow on your green card or H-1B. Check the number against your notice.` });
         return;
       }
-      const variants = !form && known?.form ? withOpenRoads(picksFiledAs(known.form), open, ownRoadOfForm) : [];
-      if (variants.length > 1) {
+      const seen = picked ? null : (form ?? known?.form ?? null);
+      const variants = seen ? withOpenRoads(picksFiledAs(uscisFormOf(seen)), open, ownRoadOfForm) : [];
+      if (seen && variants.length > 1) {
         setAskFrom(variants);
         setAskForm(true);
-        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known!.form}. Which one is it?` });
+        setForm(null);
+        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${uscisFormOf(seen)}. Which one is it?` });
         return;
       }
       const pick = form ?? (known?.form as PickableForm | undefined) ?? null;
@@ -114,6 +118,7 @@ export function RoadNumberForm({
         setNumber("");
         setAskForm(false);
         setAskFrom(null);
+        setPicked(false);
         setForm(null);
         setChoices(null);
         setPickedCase(null);
@@ -141,6 +146,7 @@ export function RoadNumberForm({
             setNumber(e.target.value);
             setAskForm(false);
             setAskFrom(null);
+            setPicked(false);
             setForm(null);
             setChoices(null);
             setPickedCase(null);
@@ -174,7 +180,10 @@ export function RoadNumberForm({
                   name="road-form"
                   value={f}
                   checked={form === f}
-                  onChange={() => setForm(f)}
+                  onChange={() => {
+                    setForm(f);
+                    setPicked(true);
+                  }}
                   className="size-4 shrink-0 accent-[var(--primary)]"
                 />{" "}
                 <KeepWhole>{FORM_WORDS[f]}</KeepWhole>

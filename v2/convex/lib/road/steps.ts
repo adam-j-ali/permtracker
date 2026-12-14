@@ -115,6 +115,21 @@ export const O1_ROAD = [
 
 export type O1StepId = (typeof O1_ROAD)[number]["id"];
 
+/**
+ * An F-1 student's Optional Practical Training, a road with no green card at its end: the I-765 filed (its receipt and
+ * day, its category), USCIS's decision, the card, the first job, then the OPT period on the card, with the unemployment
+ * days the rule allows counted beside it (convex/lib/optRoad.ts). One list, in order, read by the same two places.
+ */
+export const OPT_ROAD = [
+  { id: "optFiled", name: "I-765 for OPT" },
+  { id: "optDecision", name: "I-765 decision" },
+  { id: "optCard", name: "Work permit card" },
+  { id: "optJob", name: "First job" },
+  { id: "optPeriod", name: "OPT period" },
+] as const;
+
+export type OptStepId = (typeof OPT_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),
