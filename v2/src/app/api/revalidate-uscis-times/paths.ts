@@ -13,6 +13,8 @@ export const USCIS_TIMES_PAGES = [
   "/i485-by-field-office",
   "/niw-processing-time",
   "/o1-visa-processing-time",
+  // The OPT employers page opens with the OPT work permit's posted time.
+  "/opt-employers",
   // TPS prints the I-821 and TPS work permit times by country, DACA the renewal time.
   "/tps",
   "/daca",

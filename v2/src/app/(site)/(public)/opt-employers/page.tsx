@@ -12,6 +12,11 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt } from "@/lib/format";
 import { getSevpLists, type SevpList } from "@/lib/db/sevpEmployers";
+import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { optPostedTime } from "@/lib/caseStepFigures";
+import { softFail } from "@/lib/softRead";
+import { easternDay } from "@/lib/time";
+import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 
@@ -95,7 +100,9 @@ function LeaderBar({ list }: { list: SevpList }) {
 }
 
 export default async function OptEmployersPage() {
-  const lists = await getSevpLists();
+  const [lists, posted] = await Promise.all([getSevpLists(), getUscisPosted().catch(softFail("opt-employers.getUscisPosted", null))]);
+  // The first thing a student on this page waits on: USCIS's posted time for the OPT work permit, (c)(3).
+  const optTime = optPostedTime(posted, easternDay());
   const newest = lists[0]?.year ?? null;
   const current = lists.filter((l) => l.year === newest);
   const earlier = lists.filter((l) => l.year !== newest);
@@ -112,6 +119,17 @@ export default async function OptEmployersPage() {
             value: leader.employer,
             note: `${formatInt(leader.total)} students`,
             href: `/perm-employers?q=${encodeURIComponent(leader.employer)}`,
+          },
+        ]
+      : []),
+    ...(optTime
+      ? [
+          {
+            kind: "official" as const,
+            label: "OPT work permit at USCIS",
+            value: `${optTime.min} months`,
+            note: `USCIS's posted time, ${longDate(optTime.postedOn) ?? optTime.postedOn}`,
+            href: "/uscis-processing-times/i-765",
           },
         ]
       : []),
