@@ -7,7 +7,8 @@
  *
  * Usage:  node scripts/shoot.mjs shots.json
  * where shots.json is [{ "name": "...", "url": "...", "clip"?: "css selector",
- *                       "width"?: 1280, "height"?: 800, "wait"?: "css selector" }]
+ *                       "width"?: 1280, "height"?: 800, "wait"?: "css selector",
+ *                       "load"?: "load" (instead of waiting for the network to go quiet) }]
  */
 import { chromium } from "playwright-core";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -48,12 +49,17 @@ try {
       colorScheme: s.dark ? "dark" : "light",
     });
     try {
-      await page.goto(s.url, { waitUntil: "networkidle", timeout: 60_000 });
+      // "load" for a page that keeps asking the server (a queued receipt checks again every few seconds), where the
+      // network never goes quiet; its `wait` selector and `settle` stand in.
+      await page.goto(s.url, { waitUntil: s.load ?? "networkidle", timeout: 60_000 });
       if (s.wait) await page.waitForSelector(s.wait, { timeout: 30_000 });
       // A shot of the dev server would carry Next's own badge in its corner.
       if (new URL(s.url).hostname === "localhost") {
         await page.addStyleTag({ content: "nextjs-portal, section[aria-label=\"DOL notice on FLAG\"] { display: none !important; }" });
       }
+      // A shot that opens on an anchor (/perm-queue#wait) lands scrolled, which brings up the back-to-top button over
+      // the page's corner.
+      await page.addStyleTag({ content: "button[aria-label=\"Back to top\"] { display: none !important; }" });
       // Entrance animations are whileInView; give them a beat to settle so a
       // shot never catches a half-faded element.
       await page.waitForTimeout(s.settle ?? 1200);
