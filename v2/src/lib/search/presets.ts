@@ -9,10 +9,14 @@
  */
 
 import { PWD_VISA_CLASS } from "@/lib/changeProgram";
+import { EMPTY_COURT } from "./courts";
 import type { SearchQuery } from "./query";
 
-/** The fields a page's scope may fill: its programs, its visa class and a filing range. */
-export type Scope = Partial<Pick<SearchQuery, "programs" | "visas" | "filedFrom" | "filedTo">>;
+/**
+ * The fields a page's scope may fill: its programs, its visa class and a filing range; `courts` picks the immigration
+ * courts (/immigration-courts/explore) when the address picks no program.
+ */
+export type Scope = Partial<Pick<SearchQuery, "programs" | "visas" | "filedFrom" | "filedTo">> & { courts?: true };
 
 export interface SearchPreset {
   /** What the page is about: each field the address leaves empty takes the scope's value. */
@@ -31,6 +35,7 @@ export function withScope(q: SearchQuery, scope: Scope | undefined): SearchQuery
     out.filedFrom = scope.filedFrom ?? null;
     out.filedTo = scope.filedTo ?? null;
   }
+  if (scope.courts && !q.court.on && q.programs.length === 0) out.court = { ...q.court, on: true };
   return out;
 }
 
@@ -38,7 +43,13 @@ export function withScope(q: SearchQuery, scope: Scope | undefined): SearchQuery
 export function scopeMissing(q: SearchQuery, scope: Scope | undefined): boolean {
   if (!scope) return false;
   const filled = withScope(q, scope);
-  return filled.programs !== q.programs || filled.visas !== q.visas || filled.filedFrom !== q.filedFrom || filled.filedTo !== q.filedTo;
+  return (
+    filled.programs !== q.programs ||
+    filled.visas !== q.visas ||
+    filled.filedFrom !== q.filedFrom ||
+    filled.filedTo !== q.filedTo ||
+    filled.court !== q.court
+  );
 }
 
 /** The search a page shows for an address: a bare one opens the scope and the defaults, any other is scoped. */
@@ -67,6 +78,15 @@ export const LCA_CASES: SearchPreset = { scope: { programs: ["lca"] } };
 
 /** /seasonal-cases: H-2A, H-2B and CW-1 filings, every form of each. */
 export const SEASONAL_CASES: SearchPreset = { scope: { programs: ["h2a", "h2b", "cw1"] } };
+
+/**
+ * /immigration-courts/explore: the immigration courts' decisions, by fiscal year on arrival. Pick a DOL program too and
+ * its cases list beside them.
+ */
+export const COURT_DECISIONS: SearchPreset = {
+  scope: { courts: true },
+  defaults: { court: { ...EMPTY_COURT, on: true, group: ["fy"] } },
+};
 
 /** /perm-queue/<month>: the PERM cases filed in that month, from DOL's files and its live record alike. */
 export function monthCases(month: string): SearchPreset {

@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { CheckIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 
-import { FILTER_SECTIONS, FilterPanel, sectionActive, type FilterSection } from "./FilterPanel";
+import { FilterPanel, sectionActive, sectionsFor, type FilterSection } from "./FilterPanel";
 import { useFacets } from "./useFacets";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { chipsOf } from "@/lib/search/address";
-import { EMPTY_QUERY, type SearchQuery } from "@/lib/search/query";
+import { dolAsked, EMPTY_QUERY, type SearchQuery } from "@/lib/search/query";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -54,9 +54,11 @@ export function FilterSheet({
     setSection(key);
     setOpen(true);
   };
-  const counts = useFacets(draft, carried, open);
+  // The courts picked alone count decisions, not cases: the button names no case count for them.
+  const cases = dolAsked(draft);
+  const counts = useFacets(draft, carried, open && cases);
   const active = chipsOf(query, {}).filter((c) => c.id !== "text").length;
-  const n = counts.total;
+  const n = cases ? counts.total : null;
 
   const trigger = (
     <DialogTrigger className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
@@ -81,7 +83,7 @@ export function FilterSheet({
           // The sheet's own button leads the list, so the sections take no row of their own on a phone.
           <ul className="flex flex-wrap gap-2" aria-label="Filter or sort by">
             <li>{trigger}</li>{" "}
-            {FILTER_SECTIONS.map(([key, label]) => {
+            {sectionsFor(query).map(([key, label]) => {
               const on = sectionActive(query, key);
               return (
                 <li key={key}>
@@ -106,7 +108,9 @@ export function FilterSheet({
       <DialogContent className="top-auto bottom-0 left-0 z-[70] grid max-h-[88dvh] w-full max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 border-x-0 border-b-0 p-0 pb-[env(safe-area-inset-bottom)] sm:max-w-none">
         <div className="border-b-2 border-border px-4 pt-4 pb-3 pr-14">
           <DialogTitle>Filters and sort</DialogTitle>{" "}
-          <DialogDescription>Each pick recounts the cases. The list changes when you press Show.</DialogDescription>
+          <DialogDescription>
+            {cases ? "Each pick recounts the cases. The list changes when you press Show." : "The decisions change when you press Show."}
+          </DialogDescription>
         </div>{" "}
         <div className="overflow-y-auto px-4 py-4">
           <FilterPanel
@@ -138,7 +142,7 @@ export function FilterSheet({
             aria-live="polite"
             className={cn(buttonVariants({ size: "lg" }), "min-w-0 flex-1")}
           >
-            {n === null ? "Show cases" : `Show ${formatInt(n)} ${n === 1 ? "case" : "cases"}`}
+            {!cases ? "Show decisions" : n === null ? "Show cases" : `Show ${formatInt(n)} ${n === 1 ? "case" : "cases"}`}
           </button>
         </div>
       </DialogContent>

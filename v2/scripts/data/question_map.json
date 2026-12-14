@@ -56,6 +56,7 @@
     { "question": "What does my USCIS update mean?", "page": "/after-perm", "top": true },
     { "question": "Which USCIS cases were approved today?", "page": "/uscis-decisions" },
     { "question": "How backed up is my immigration court?", "page": "/immigration-courts" },
+    { "question": "How did immigration court cases end, by court, judge, year or nationality?", "page": "/immigration-courts/explore" },
     { "question": "How does my immigration judge decide cases?", "page": "/immigration-judges" }
   ]
 }

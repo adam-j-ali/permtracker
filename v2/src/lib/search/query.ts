@@ -7,6 +7,7 @@
  * read. Any filter works on its own; nothing here asks for an employer first.
  */
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 
 export const PROGRAMS = ["perm", "pwd", "lca", "h2a", "h2b", "cw1", "uscis", "report"] as const;
@@ -86,7 +87,15 @@ export interface SearchQuery {
   sort: Sort;
   page: number;
   per: number;
+  /**
+   * The immigration courts' decisions (Dec 14 2026): picked as "courts" in `programs`, beside DOL's programs or alone,
+   * with their own grouping, filters and order (src/lib/search/courts.ts). The words and the page are the search's.
+   */
+  court: CourtAsk;
 }
+
+/** The search asks for DOL's cases: a DOL program is picked, or the courts aren't picked alone. */
+export const dolAsked = (q: Pick<SearchQuery, "programs" | "court">): boolean => q.programs.length > 0 || !q.court.on;
 
 export const EMPTY_QUERY: SearchQuery = {
   text: null,
@@ -114,6 +123,7 @@ export const EMPTY_QUERY: SearchQuery = {
   sort: DEFAULT_SORT,
   page: 1,
   per: PER_DEFAULT,
+  court: EMPTY_COURT,
 };
 
 /** The earlier case search's outcome words, read as status groups. */
@@ -280,7 +290,10 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   // Words holding two or more case numbers are that list (a box sent before its page's code loaded, an old link),
   // read whole before the words' cap; a list given as `numbers` wins.
   const listed = text && !params.has("numbers") ? batchParam(text) : null;
-  const programs = listOf(get("programs"), PROGRAMS, "program", refused);
+  // The courts are picked in the same list as DOL's programs, and read apart (courts.ts).
+  const programParts = (get("programs") ?? "").split(",").map((s) => s.trim());
+  const courtsPicked = programParts.some((s) => s.toLowerCase() === COURTS_PROGRAM);
+  const programs = listOf(programParts.filter((s) => s.toLowerCase() !== COURTS_PROGRAM).join(",") || null, PROGRAMS, "program", refused);
 
   let groups = listOf(get("groups"), STATUS_GROUPS, "status group", refused);
   const outcome = get("outcome");
@@ -366,6 +379,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     sort,
     page,
     per,
+    court: readCourtAsk(params, courtsPicked, refused),
   };
   return { query, refused };
 }
@@ -405,7 +419,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   // A list is written even when nothing in it could be read: an empty list matches no case, and reads back as one.
   if (q.numbers !== null) out.set("numbers", q.numbers.join(","));
   many("letter", q.letters);
-  many("programs", q.programs);
+  many("programs", q.court.on ? [...q.programs, COURTS_PROGRAM] : q.programs);
   many("groups", q.groups);
   many("status", q.statuses);
   span("filed", q.filedFrom, q.filedTo);
@@ -425,5 +439,6 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   if (q.sort !== DEFAULT_SORT) out.set("sort", q.sort);
   if (q.page !== 1) out.set("page", String(q.page));
   if (q.per !== PER_DEFAULT) out.set("per", String(q.per));
+  writeCourtAsk(q.court, out);
   return out;
 }

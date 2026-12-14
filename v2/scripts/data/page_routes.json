@@ -205,6 +205,10 @@
       "day": "2026-12-07",
       "reason": "One immigration court's backlog: its cases waiting and its rank, decisions a year, its median wait against the national one, how its decisions ended and how often people had a representative, from EOIR's case file."
     },
+    "/immigration-courts/explore": {
+      "day": "2026-12-14",
+      "reason": "How did immigration court cases end, by any mix of court, judge, year, nationality, representation, custody and case type? Every decision of the last ten fiscal years from EOIR's case file, grouped by any of those, filtered by any, every column sorted, with each group's shares and a CSV. The backlog page holds court totals, and the judges' pages one judge each."
+    },
     "/immigration-judges": {
       "day": "2026-12-08",
       "reason": "How does my immigration judge decide cases? Every immigration judge who decided removal cases this fiscal year, how many each decided and how the decisions ended, from EOIR's case file, with a finder by name or court."

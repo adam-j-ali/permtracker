@@ -1,12 +1,13 @@
 "use client";
 
-import { keepWhole } from "@/components/ui/keep-whole";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { Fragment, useEffect, useState } from "react";
 
+import { CourtFilters, COURT_SECTIONS, courtSectionActive, type CourtSection } from "./CourtFilters";
+import { FIELD, Fold, Group, Tick } from "./filterParts";
 import { GROUP_FILL } from "./searchParts";
 import { useNameSuggestions } from "./DidYouMean";
 import {
+  COURTS_LABEL,
   GROUP_ORDER,
   PICKABLE_PROGRAMS,
   PICKABLE_SOURCES,
@@ -14,10 +15,10 @@ import {
   SORT_LABEL,
   SOURCE_LABEL,
 } from "@/lib/search/address";
+import { EMPTY_COURT } from "@/lib/search/courts";
 import type { FacetField } from "@/lib/search/plan";
-import { LIST_MAX, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
+import { dolAsked, LIST_MAX, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
-import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
 import { changedAsked } from "@/lib/search/plan";
@@ -44,15 +45,28 @@ export const FILTER_SECTIONS = [
   ["changed", "Changed status"],
   ["source", "Source"],
 ] as const;
-export type FilterSection = (typeof FILTER_SECTIONS)[number][0];
+export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection;
+
+/**
+ * The sections a search's panel holds, in its order: the program first, DOL's filters while DOL's cases are asked
+ * for (the sort among them), and the courts' while the courts are picked.
+ */
+export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, string])[] {
+  const dol = dolAsked(q);
+  return [
+    ...FILTER_SECTIONS.filter(([key]) => dol || key === "program"),
+    ...(q.court.on ? COURT_SECTIONS : []),
+  ];
+}
 
 /** Whether a section holds a choice, for the quick buttons' marks. */
 export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
+  if (key.startsWith("court-")) return courtSectionActive(q.court, key as CourtSection);
   switch (key) {
     case "sort":
       return q.sort !== SORTS[0];
     case "program":
-      return q.programs.length > 0;
+      return q.programs.length > 0 || q.court.on;
     case "status":
       return q.groups.length > 0 || q.statuses.length > 0;
     case "filed":
@@ -75,6 +89,8 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
       return changedAsked(q);
     case "source":
       return q.sources.length > 0;
+    default:
+      return false;
   }
 }
 
@@ -116,6 +132,39 @@ export function FilterPanel({
   const set = (over: Partial<SearchQuery>) => onChange({ ...query, ...over, page: 1 });
   const countOf = (field: FacetField, value: string) => facets[field]?.find((f) => f.value === value)?.n;
   const toggle = <T extends string>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const dol = dolAsked(query);
+  const programs = (
+    <Group legend="Program" id={sec("program")}>
+      {PICKABLE_PROGRAMS.map((p) => (
+        <Tick
+          key={p}
+          id={`${idPrefix}-program-${p}`}
+          label={PROGRAM_LABEL[p]}
+          count={countOf("program", p)}
+          checked={query.programs.includes(p)}
+          onChange={() => set({ programs: toggle<Program>(query.programs, p) })}
+        />
+      ))}{" "}
+      {/* The immigration courts' decisions: counts by any mix of court, judge, year and more (courts.ts). Picked on
+          their own they open by year. */}
+      <Tick
+        id={`${idPrefix}-program-courts`}
+        label={COURTS_LABEL}
+        checked={query.court.on}
+        onChange={() => set({ court: query.court.on ? EMPTY_COURT : { ...EMPTY_COURT, on: true, group: ["fy"] } })}
+      />
+    </Group>
+  );
+
+  // The courts picked alone: their own filters, and none of DOL's, which can't narrow a court decision.
+  if (!dol) {
+    return (
+      <div className="space-y-6">
+        {programs}{" "}
+        <CourtFilters ask={query.court} onChange={(court) => set({ court })} idPrefix={idPrefix} sec={sec} openSection={openSection} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -138,18 +187,10 @@ export function FilterPanel({
           </select>
         </div>
       ) : null}{" "}
-      <Group legend="Program" id={sec("program")}>
-        {PICKABLE_PROGRAMS.map((p) => (
-          <Tick
-            key={p}
-            id={`${idPrefix}-program-${p}`}
-            label={PROGRAM_LABEL[p]}
-            count={countOf("program", p)}
-            checked={query.programs.includes(p)}
-            onChange={() => set({ programs: toggle<Program>(query.programs, p) })}
-          />
-        ))}
-      </Group>{" "}
+      {programs}{" "}
+      {query.court.on ? (
+        <CourtFilters ask={query.court} onChange={(court) => set({ court })} idPrefix={idPrefix} sec={sec} openSection={openSection} />
+      ) : null}{" "}
       <Group legend="Status" id={sec("status")}>
         {/* A status the picked programs can't hold (none counted once the counts are in) isn't offered: shown as zero
             it reads as "none yet". One already picked always stays, so it can be taken off. */}
@@ -339,42 +380,6 @@ export function FilterPanel({
   );
 }
 
-function Group({ legend, id, children }: { legend: string; id?: string; children: ReactNode }) {
-  return (
-    <fieldset id={id} className="scroll-mt-4">
-      <legend className="font-heading text-base font-bold">{legend}</legend>{" "}
-      <div className="mt-1">{children}</div>
-    </fieldset>
-  );
-}
-
-function Tick({
-  id,
-  label,
-  count,
-  checked,
-  onChange,
-  swatch,
-}: {
-  id: string;
-  label: string;
-  count?: number;
-  checked: boolean;
-  onChange: () => void;
-  swatch?: string;
-}) {
-  return (
-    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
-      <input id={id} type="checkbox" checked={checked} onChange={onChange} className="size-5 shrink-0 accent-primary-text" />{" "}
-      {swatch ? <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-foreground", swatch)} /> : null}{" "}
-      <span className="min-w-0 flex-1">{keepWhole(label)}</span>{" "}
-      {count !== undefined ? <span className="font-mono text-sm tabular-nums text-soft">{formatInt(count)}</span> : null}
-    </label>
-  );
-}
-
-const FIELD = "h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
 function DateRange({
   legend,
   id,
@@ -453,40 +458,6 @@ function WageRange({
         </label>
       </div>
     </fieldset>
-  );
-}
-
-function Fold({
-  id,
-  title,
-  active,
-  open = false,
-  onOpen,
-  children,
-}: {
-  id?: string;
-  title: string;
-  active: boolean;
-  /** Opened by a quick button. */
-  open?: boolean;
-  onOpen: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <details
-      id={id}
-      open={active || open || undefined}
-      onToggle={(e) => {
-        if ((e.currentTarget as HTMLDetailsElement).open) onOpen();
-      }}
-      className="group scroll-mt-4"
-    >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
-        <span>{title}</span>{" "}
-        <CaretDownIcon aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>{" "}
-      <div className="pb-1">{children}</div>
-    </details>
   );
 }
 

@@ -36,7 +36,8 @@ const COMPONENTS_ALLOWED: Record<string, number> = {
 
 /**
  * The database readers' deliberate ones, each not a read answered with nothing: a cache dropping a load that failed,
- * so it isn't served for hours (entities, entityBrowse, nameSuggest, socTitles), and the embed's lookup, which turns
+ * so it isn't served for hours (entities, entityBrowse, nameSuggest, socTitles, and the court counts' held answers in
+ * eoirDecisions, whose caller still gets the failure), and the embed's lookup, which turns
  * a failure into the named miss "unavailable" that the embed prints. Every other reader records or throws
  * (Nov 10 2026: 60 listed that morning, these 7 by the evening). A new one here needs the same kind of reason.
  */
@@ -44,6 +45,7 @@ const DB_REMAINING: Record<string, number> = {
   "src/lib/db/embedLookup.ts": 2,
   "src/lib/db/entities.ts": 1,
   "src/lib/db/entityBrowse.ts": 1,
+  "src/lib/db/eoirDecisions.ts": 1,
   "src/lib/db/nameSuggest.ts": 1,
   "src/lib/db/socTitles.ts": 3,
 };

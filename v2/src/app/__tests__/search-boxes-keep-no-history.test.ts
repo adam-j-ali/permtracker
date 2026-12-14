@@ -79,6 +79,8 @@ const WITHOUT_RECENT: Readonly<Record<string, string>> = {
   "src/components/timeline/CaseSelectionModal.tsx": "it picks one of the account's own cases for the timeline: a picker, not a search",
   "src/components/search/FilterPanel.tsx":
     "its find boxes narrow a filter's own list of values (states, occupations, visas, statuses) as you type: a picker, not a search",
+  "src/components/search/CourtFilters.tsx":
+    "its find boxes narrow the court, judge and nationality filters' own lists as you type: a picker, not a search",
 };
 
 describe("search boxes keep no history", () => {

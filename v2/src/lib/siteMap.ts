@@ -102,6 +102,7 @@ export type DataSection =
   | "self-petition"
   | "uscis-decisions"
   | "immigration-courts"
+  | "court-decisions"
   | "immigration-judges"
   | "asylum-clock"
   | "pwd-validity"
@@ -304,6 +305,8 @@ export const SECTIONS: DataNavSection[] = [
   // Protection and the courts in a group of their own (Dec 14 2026): immigration court, asylum, Temporary Protected
   // Status and DACA, the roads that don't start with an employer or a relative.
   s("immigration-courts", "Asylum, TPS and DACA", "Immigration court backlog", "/immigration-courts"),
+  // EOIR's decisions counted any way, the master search opened on the courts (Dec 14 2026).
+  s("court-decisions", "Asylum, TPS and DACA", "Immigration court decisions", "/immigration-courts/explore"),
   s("immigration-judges", "Asylum, TPS and DACA", "Immigration judges", "/immigration-judges"),
   t("asylum-clock", "Asylum, TPS and DACA", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
   s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),

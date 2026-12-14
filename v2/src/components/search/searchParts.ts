@@ -5,7 +5,39 @@
  */
 
 import type { CompareAnswer, SeriesPoint } from "@/lib/search/engine";
+import type { CourtRow, NameDim } from "@/lib/search/courts";
 import type { StatusGroup } from "@/lib/search/query";
+
+/** A court's, judge's, nationality's, case type's or custody code's name as the route sends it, with its page. */
+export interface CourtNameWire {
+  dim: NameDim;
+  code: string;
+  label: string;
+  href?: string;
+}
+
+/** One page of the immigration courts' decision counts (/api/search view=courts). */
+export interface CourtWire {
+  rows: CourtRow[];
+  groups: number;
+  total: CourtRow;
+  page: number;
+  per: number;
+  /** The names of the values this page shows and the search picked. */
+  names: CourtNameWire[];
+  /** The day EOIR's file is dated, and its newest full fiscal year. */
+  asOf: string | null;
+  fy: number | null;
+  refused: string[];
+  query: string;
+}
+
+/** Every coded value by name (/api/search view=court-names), or those whose names hold the words asked. */
+export interface CourtNamesWire {
+  names: CourtNameWire[];
+  asOf: string | null;
+  fy?: number | null;
+}
 
 /** One case as /api/search answers it (the route's caseOf). */
 export interface SearchCase {

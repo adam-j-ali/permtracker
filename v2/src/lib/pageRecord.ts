@@ -736,6 +736,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Cases waiting in the US immigration courts and at each court, what each decided a fiscal year, the median wait from the court receiving a case to a decision, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated or dismissed), the share decided in absentia and the share with a representative, and asylum applications decided and granted, worked out from the Justice Department's monthly EOIR case file. A page for each court at /immigration-courts/<court>. Court totals only: no judge, person or case is named.",
   },
   {
+    path: "/immigration-courts/explore",
+    sitemap: 126,
+    llms: "data",
+    about:
+      "Every immigration court decision of the last ten fiscal years, from the Justice Department's monthly EOIR case file, counted by any mix of court, judge, fiscal year, outcome (ordered removed, protection granted, relief granted, voluntary departure, terminated, other), in absentia, representation, custody (detained, released, never detained), case type and nationality: grouped by one or several, filtered by any, every column sorted, with each group's shares over every outcome and a CSV of the view. It's the master search opened on the immigration courts. Counts only: no person or case is named.",
+  },
+  {
     path: "/immigration-judges",
     sitemap: 112,
     card: "immigration-judges",

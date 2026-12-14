@@ -175,6 +175,13 @@ export default async function ImmigrationCourtsPage() {
           tones={OUTCOMES.map((o) => o.tone)}
         />
       </FigurePlate>{" "}
+      <p className="mt-6 max-w-3xl text-base leading-relaxed">
+        Every decision of the last ten years can be counted any way you pick: by court, judge, year, nationality,
+        representation, custody or case type.{" "}
+        <Link href={`${COURTS_PATH}/explore`} className="link font-semibold">
+          Count the court decisions your way
+        </Link>
+      </p>{" "}
       <section aria-labelledby="courts-title" className="mt-12">
         <h2 id="courts-title" className="font-heading text-2xl font-bold sm:text-3xl">
           Cases waiting at each court

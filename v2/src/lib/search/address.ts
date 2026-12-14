@@ -17,6 +17,7 @@ import { formatDollars } from "@/lib/format";
 import { prettyStatus } from "@/lib/statusTone";
 import { shortDate, MONTH_ABBR } from "@convex/lib/months";
 import { PRESETS, type Preset } from "./compare";
+import { COURT_DIMS, COURT_KEYS, COURTS_PROGRAM, courtFilterLabel, EMPTY_COURT, type NameDim } from "./courts";
 import { GRAINS, type Grain } from "./periods";
 import { idOf, type Lens } from "./plan";
 import {
@@ -63,6 +64,9 @@ export const PROGRAM_LABEL: Record<Program, string> = {
   uscis: "USCIS receipts",
   report: "Reported timelines",
 };
+
+/** The immigration courts, picked beside DOL's programs (src/lib/search/courts.ts). */
+export const COURTS_LABEL = "Immigration court decisions";
 
 /** One case's program, as a row names it. */
 export const PROGRAM_ONE: Record<Program, string> = {
@@ -302,6 +306,8 @@ export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
   // How it's shown (readView).
   "view", "grain", "lens", "compare", "focus",
+  // The immigration courts' grouping, filters and order (courts.ts).
+  ...COURT_KEYS,
   // The earlier searches' names (fromOldAddress), the retired filters among them.
   "from", "to", "dfrom", "dto", "wmin", "wmax", "case", "firm", "title", "occupation", "stage", "month", "live", "field",
   ...Object.keys(RETIRED),
@@ -315,7 +321,7 @@ export function addressWithPage(current: URLSearchParams, query: SearchQuery, vi
   return s ? `?${s}` : "";
 }
 
-export type ApiView = "list" | "series" | "facets" | "compare";
+export type ApiView = "list" | "series" | "facets" | "compare" | "courts" | "court-names";
 
 /** The route's address for one view of a search; `carried` holds what the server reads (an occupation's page). */
 export function apiUrl(view: ApiView, query: SearchQuery, extra: Record<string, string> = {}, carried?: URLSearchParams): string {
@@ -346,6 +352,8 @@ export interface ChipNames {
   employers?: Record<string, string>;
   firms?: Record<string, string>;
   socs?: Record<string, string>;
+  /** The courts', judges', nationalities', case types' and custody codes' names (courts.ts chipNamesOf). */
+  courts?: Partial<Record<NameDim, Record<string, string>>>;
 }
 
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -411,6 +419,15 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
     add("changed", `Changed ${when}`, { changedStart: null, changedEnd: null });
   }
   for (const s of q.sources) add(`source:${s}`, `Source: ${SOURCE_LABEL[s]}`, { sources: q.sources.filter((x) => x !== s) });
+  // The courts: taking the program off takes its filters with it; each filter's value comes off alone.
+  if (q.court.on) add(`program:${COURTS_PROGRAM}`, COURTS_LABEL, { court: EMPTY_COURT });
+  for (const dim of COURT_DIMS) {
+    for (const v of q.court.filters[dim]) {
+      add(`court:${dim}:${v}`, courtFilterLabel(dim, v, names.courts ?? {}), {
+        court: { ...q.court, filters: { ...q.court.filters, [dim]: q.court.filters[dim].filter((x) => x !== v) } },
+      });
+    }
+  }
   return chips;
 }
 
@@ -433,4 +450,5 @@ export const EXAMPLES: readonly Example[] = [
   example("Denied PERM cases, newest decision first", { programs: ["perm"], groups: ["denied"], sort: "decided-desc" }),
   example("Highest-paid certified H-1B LCAs", { programs: ["lca"], groups: ["approved"], sort: "wage-desc" }),
   example("Wage requests filed each month", { programs: ["pwd"] }, { mode: "period", grain: "month", lens: "filed" }),
+  example("Immigration court decisions, judge by judge", { court: { ...EMPTY_COURT, on: true, group: ["judge"] } }),
 ];

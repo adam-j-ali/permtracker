@@ -122,6 +122,13 @@ export default async function ImmigrationJudgesPage() {
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           {`Each judge's decisions in removal cases and how they ended, with the court where they decided the most. Sort any column, filter by court, and download the rows you see. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
         </p>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed">
+          Every judge&apos;s decisions can also be counted by year, court, nationality, representation, custody or case
+          type, side by side.{" "}
+          <Link href={`${COURTS_PATH}/explore?group_by=judge`} className="link font-semibold">
+            Compare judges your way
+          </Link>
+        </p>{" "}
         <div className="mt-5">
           <JudgesExplorer data={packed} newestFy={doc.fy} />
         </div>

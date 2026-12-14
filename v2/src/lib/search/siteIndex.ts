@@ -91,6 +91,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/uscis-decisions": "uscis approvals approved today approval denials denied rfe evidence requests decided decisions daily by day by form service center i-485 i-140 i-765 i-130 receipt month",
   "/for-attorneys": "attorney attorneys lawyer lawyers paralegal law firm case management deadlines reminders calendar h-1b h1b h-2a h2a h-2b h2b case tracking share case with client client view read-only",
   "/immigration-judges": "judge judges eoir asylum grant rate denial rate decisions in absentia removal court",
+  "/immigration-courts/explore": "immigration court decisions eoir data explore explorer raw data download csv by court by judge by year by nationality country detained custody released lawyer attorney representation represented in absentia removal relief voluntary departure terminated case type credible fear outcome outcomes compare judges courts",
   "/perm-layoff-disclosures": "layoff layoffs laid off reduction rif disclosed reported question g12 item 12 656.17(k) six months notify consider employers microsoft perm application",
   "/h1b-cap-exempt-employers": "h-1b h1b cap exempt cap-exempt employers universities colleges nonprofit research no lottery acwia year round hire",
   "/law-firm-rankings": "law firm rankings top immigration lawyers attorneys biggest busiest firms perm h-1b h1b lca by state fiscal year fragomen",

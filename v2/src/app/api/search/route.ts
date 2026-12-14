@@ -9,9 +9,14 @@ import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesO
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
-import { dayBound, parseSearch, searchToParams } from "@/lib/search/query";
+import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { indexUpdatedAt } from "@/lib/search/freshness";
 import { searchOn } from "@/lib/search/switch";
+import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
+import { courtCsv, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/search/courts";
+import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
+import { toCsv } from "@/lib/lists/csv";
+import { hasEveryWord } from "@/lib/fuzzy";
 
 /**
  * The master search's one route (U1, Dec 2026): every list, board and the API ask the case index through it.
@@ -21,7 +26,13 @@ import { searchOn } from "@/lib/search/switch";
  * (`lens`); `view=facets` how many cases each value of one filter (`field`) holds within the others; `view=compare`
  * two periods (`preset` from src/lib/search/compare.ts, centred on the `grain` period holding `focus`, today's when
  * left out) counted by status, with the change between them. An old link's `occupation=<its page's slug>` is read
- * as that occupation's job code, and the answer's address carries the code. The search
+ * as that occupation's job code, and the answer's address carries the code.
+ *
+ * THE IMMIGRATION COURTS (Dec 14 2026) are a program of the same search (`programs=courts`), counts rather than cases:
+ * `view=courts` answers one page of the decision counts grouped, filtered and sorted as the address asks
+ * (src/lib/search/courts.ts), with the group count, the totals and the shown values' names; `format=csv` the same view
+ * as a file of at most CSV_ROW_CAP groups; `view=court-names` every court, judge, nationality, case type and custody
+ * code by name (`q` keeps those whose names hold the words). A search of the courts alone asks no DOL view. The search
  * itself is the address the master search page writes (src/lib/search/query.ts), and the answer carries it back in its
  * shortest form.
  *
@@ -70,6 +81,63 @@ async function readOccupation(p: URLSearchParams): Promise<string[]> {
   return [`No occupation page is called "${occupation}", so it was left out`];
 }
 
+/** The most names one `court-names` answer with words holds of each kind: a box's worth. */
+const NAMES_SHOWN = 8;
+
+/** A court's or a judge's name with its page, for the box and the filter pickers. */
+function namedValue(n: CourtName) {
+  return { dim: n.dim, code: n.code, label: courtValueLabel(n.dim, n.code, n.name), ...(n.href ? { href: n.href } : {}) };
+}
+
+async function courtsView(request: Request, p: URLSearchParams, query: SearchQuery, refused: string[]): Promise<NextResponse> {
+  if (!query.court.on) return bad('Pick the immigration courts ("programs=courts") to count their decisions');
+  const csv = p.get("format") === "csv";
+  const page = csv ? 1 : query.page;
+  const per = csv ? CSV_ROW_CAP : query.per;
+  if (!csv) {
+    const taken = takeListPage("caseSearch", request, (page - 1) * per, per);
+    if (!taken.ok) return listPagingRefusal(taken.retryAfter);
+  }
+  const answer = await readCourtDecisions(query.court, query.text, page, per);
+  if (csv) {
+    // A file is charged at the rows it holds, from the start of the list, before it's written.
+    const taken = takeListPage("caseSearch", request, 0, Math.max(1, answer.rows.length));
+    if (!taken.ok) return listPagingRefusal(taken.retryAfter);
+    const named = new Map(answer.names.map((n) => [`${n.dim}\u0000${n.code}`, n.name]));
+    const spec = courtCsv(query.court.group, (dim, code) => courtValueLabel(dim, code, named.get(`${dim}\u0000${code}`) ?? null));
+    const name = csvFilename("immigration-court-decisions.csv", answer.groups);
+    return new NextResponse(toCsv({ filename: name, ...spec }, answer.rows) + "\n", {
+      headers: { ...CACHE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },
+    });
+  }
+  return NextResponse.json(
+    {
+      rows: answer.rows,
+      groups: answer.groups,
+      total: answer.total,
+      page: answer.page,
+      per: answer.per,
+      names: answer.names.map(namedValue),
+      asOf: answer.asOf,
+      fy: answer.fy,
+      refused: [...refused, ...answer.refused],
+      query: searchToParams(query).toString(),
+    },
+    { headers: CACHE },
+  );
+}
+
+async function courtNamesView(query: SearchQuery): Promise<NextResponse> {
+  const { names, asOf, fy } = await courtNames();
+  const words = (query.text ?? "").trim();
+  const shown = words
+    ? NAME_DIMS.flatMap((dim) =>
+        names.filter((n) => n.dim === dim && hasEveryWord(words, [n.name ?? "", courtValueLabel(dim, n.code, n.name)])).slice(0, NAMES_SHOWN),
+      )
+    : names;
+  return NextResponse.json({ names: shown.map(namedValue), asOf, fy }, { headers: CACHE });
+}
+
 export async function GET(request: Request): Promise<NextResponse> {
   if (!searchOn()) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const p = new URL(request.url).searchParams;
@@ -79,6 +147,21 @@ export async function GET(request: Request): Promise<NextResponse> {
     const parsed = parseSearch(p);
     const query = parsed.query;
     const refused = [...occupationRefused, ...parsed.refused];
+    if (view === "courts") return await courtsView(request, p, query, refused);
+    if (view === "court-names") return await courtNamesView(query);
+    // The courts picked alone ask no DOL view: their decisions are counts, read by view=courts.
+    if (!dolAsked(query) && view !== "compare") {
+      const note = "Immigration court decisions are counted, not listed as cases: view=courts reads them";
+      if (view === "list") {
+        return NextResponse.json(
+          { rows: [], total: 0, page: query.page, per: query.per, refused: [...refused, note], query: searchToParams(query).toString() },
+          { headers: CACHE },
+        );
+      }
+      if (view === "series") return NextResponse.json({ points: [], refused: [...refused, note], query: searchToParams(query).toString() }, { headers: CACHE });
+      if (view === "facets") return NextResponse.json({ values: [], refused: [...refused, note] }, { headers: CACHE });
+    }
+    if (view === "compare" && !dolAsked(query)) return bad("A comparison counts DOL's cases: pick a DOL program to compare");
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
@@ -133,9 +216,16 @@ export async function GET(request: Request): Promise<NextResponse> {
       ]);
       return NextResponse.json({ ...answer, updatedAt, refused, query: searchToParams(query).toString() }, { headers: CACHE });
     }
-    return bad(`"${view}" isn't a view this search has: list, series, facets or compare`);
+    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, courts or court-names`);
   } catch (err) {
     if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
+    // The courts' counts arrive with the monthly court load's first run that writes them: said in words until then.
+    if (countsMissing(err)) {
+      return NextResponse.json(
+        { error: "Immigration court decisions are being added to search: they'll be here after EOIR's next monthly file is loaded." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     // Receipts join the search once their table is built (scripts/build_case_index.py --family uscis): until then the
     // ask is told so, in words, never a failure.
     if (err instanceof Error && /no such table: uscis_search/.test(err.message)) {
