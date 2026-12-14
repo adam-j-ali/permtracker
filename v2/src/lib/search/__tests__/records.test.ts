@@ -497,6 +497,31 @@ describe("State's consular figures", () => {
   });
 });
 
+describe("employer compliance records", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("finds each list by an employer page, a word or a yes and no, and names the willful list from the map's pages", async () => {
+    expect(vals(await page(ask("warn-notices", { filters: { page: ["acme-corp"] } })), "notice_date", "employees")).toEqual([
+      ["2026-11-16", 33],
+      ["2025-03-01", 100],
+    ]);
+    expect(vals(await page(ask("warn-notices", { filters: { matched: ["0"] } })), "company")).toEqual([["Corner Diner"]]);
+    // No legal name: the trade name.
+    expect(vals(await page(ask("wage-hour-cases", { filters: { h2a_violations: ["1.."] } })), "name", "back_wages")).toEqual([["Sunny Farms", 5567.57]]);
+    expect(vals(await page(ask("osha-inspections", { filters: { still_open: ["1"] } })), "name", "type")).toEqual([["ACME CORP", "B"]]);
+    expect(valueWords(fieldOf(recordSet("osha-inspections")!, "type")!, "M")).toBe("After a death or catastrophe");
+    expect(valueWords(fieldOf(recordSet("taa-petitions")!, "outcome")!, "C2")).toBe("Certified: work moved abroad or bought from abroad");
+    // A spelling's name is its page's; one the map doesn't hold has none, and an employer page reads every spelling.
+    const willful = await page(ask("willful-lcas"));
+    expect(vals(willful, "name", "fy", "lcas")).toEqual([
+      ["Acme Corp", 2016, 40],
+      ["Zenith Health", 2015, 3],
+      [null, 2017, 2],
+    ]);
+    expect(vals(await page(ask("willful-lcas", { filters: { page: ["acme-corp"] } })), "lcas")).toEqual([[40]]);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {

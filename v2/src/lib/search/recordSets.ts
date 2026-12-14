@@ -18,6 +18,8 @@ import { WAIT_COLUMNS } from "@/lib/visaWaits";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { RFE_VISAS } from "@/lib/uscisRfe";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
+import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
+import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 
 const YES_NO: Record<string, string> = { "1": "Yes", "0": "No" };
@@ -1217,6 +1219,287 @@ const VISA_WAITS: RecordSet = {
     "From the State Department's Global Visa Wait Times, each monthly update since November 2025: for each consulate, the wait for the next interview by kind of visa, and the visitor visa's average wait last month, as State printed them. State counts a month as 30 days; it never defines \"NA\", so that reads as no figure, never as zero.",
 };
 
+const COMPLIANCE = "Employer compliance";
+
+/** An employer page through every spelling the nightly map gives it, for a table that stores each row's spelling. */
+const mappedPage = (col: string) => employerPage(`${col} IN (SELECT source_slug FROM employer_page_map WHERE page_slug = ? UNION SELECT ?)`);
+const MONEY_BANDS = [0, 1000, 10_000, 100_000, 1_000_000] as const;
+
+/**
+ * WARN Act layoff and closure notices from the states that publish them, each matched to a sponsor's page where its
+ * company is one (scripts/ingest_warn.py writes `warn_notices`).
+ */
+const WARN_NOTICES: RecordSet = {
+  key: "warn-notices",
+  label: "WARN layoff notices",
+  one: "notice",
+  many: "notices",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "warn_notices",
+  fields: [
+    { key: "company", label: "Company", kind: "text", sql: "company", words: true, group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE, note: "The state that published the notice." },
+    { key: "notice_date", label: "Notice day", kind: "date", sql: "notice_date" },
+    { key: "effective_date", label: "Layoff day", kind: "date", sql: "effective_date" },
+    { key: "kind", label: "Kind, as the state wrote it", kind: "text", sql: "kind", group: true },
+    count("employees", "Workers affected", { bands: [1, 50, 100, 500, 1000] }),
+    { key: "county", label: "County", kind: "text", sql: "county", group: true },
+    { key: "industry", label: "Industry", kind: "text", sql: "industry", group: true },
+    { key: "matched", label: "A sponsor's notice", kind: "choice", sql: "(employer_slug IS NOT NULL)", numeric: true, choices: YES_NO },
+    employerPage("employer_slug = ?"),
+  ],
+  title: "company",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["notice_date", "id"],
+  sort: { key: "notice_date", dir: "desc" },
+  lead: ["state", "notice_date", "employees"],
+  source:
+    "From the WARN Act notices the states publish: a company's notice of a mass layoff or closure, as the state recorded it, matched to a green card sponsor's page where the company is one. States word the kind of layoff their own way, and some leave the workers affected blank.",
+};
+
+/** DOL's program debarments (scripts/ingest_debarments.py writes `debarments`), named as DOL lists them. */
+const DEBARMENTS: RecordSet = {
+  key: "debarments",
+  label: "DOL debarments",
+  one: "debarment",
+  many: "debarments",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "debarments",
+  fields: [
+    { key: "entity", label: "Debarred", kind: "text", sql: "entity", words: true, group: true },
+    { key: "program", label: "Program", kind: "choice", sql: "program", choices: { perm: "PERM", h1b: "H-1B", h2a: "H-2A", h2b: "H-2B" } },
+    {
+      key: "entity_type",
+      label: "Kind",
+      kind: "choice",
+      sql: "entity_type",
+      choices: { Employer: "Employer", Agent: "Agent", "Labor Contractor": "Labor contractor" },
+      pattern: /^[A-Za-z][A-Za-z ]{0,39}$/,
+    },
+    { key: "location", label: "Location", kind: "text", sql: "location", group: true },
+    { key: "start_date", label: "Debarred from", kind: "date", sql: "start_date" },
+    { key: "end_date", label: "Debarred through", kind: "date", sql: "end_date" },
+    { key: "violation", label: "Violation", kind: "text", sql: "violation", group: true },
+    { key: "citation", label: "Citation", kind: "text", sql: "citation" },
+    employerPage("entity_slug = ?"),
+  ],
+  title: "entity",
+  link: { kind: "employer", slug: "entity_slug", mapped: true },
+  tie: ["program", "entity", "start_date"],
+  sort: { key: "start_date", dir: "desc" },
+  lead: ["program", "start_date", "end_date"],
+  source:
+    "From DOL's program debarment list: each employer, agent or labor contractor DOL barred from a visa program, the program, and the days the debarment runs. A debarment ends on its last day; one still running bars new filings in that program.",
+};
+
+/**
+ * DOL Wage and Hour Division cases with findings, each matched to a sponsor's page where the employer is one
+ * (scripts/ingest_whd.py writes `whd_cases`).
+ */
+const WHD_CASES: RecordSet = {
+  key: "wage-hour-cases",
+  label: "Wage and hour cases",
+  one: "case",
+  many: "cases",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "whd_cases",
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "COALESCE(NULLIF(legal_name, ''), trade_name)", words: true, group: true },
+    { key: "trade_name", label: "Trade name", kind: "text", sql: "trade_name", words: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "industry", label: "Industry", kind: "text", sql: "naics_title", group: true },
+    { key: "findings_start", label: "Findings from", kind: "date", sql: "findings_start" },
+    { key: "findings_end", label: "Findings through", kind: "date", sql: "findings_end" },
+    count("violations", "Violations", { bands: [0, 1, 10, 100, 1000] }),
+    { key: "back_wages", label: "Back wages", kind: "number", sql: "back_wages", unit: "dollars", sum: true, bands: MONEY_BANDS },
+    count("workers_owed", "Workers owed back wages"),
+    { key: "penalties", label: "Penalties", kind: "number", sql: "penalties", unit: "dollars", sum: true, bands: MONEY_BANDS },
+    count("h1b_violations", "H-1B violations", { bands: [0, 1, 10, 100] }),
+    { key: "h1b_back_wages", label: "H-1B back wages", kind: "number", sql: "h1b_back_wages", unit: "dollars", sum: true },
+    count("h2a_violations", "H-2A violations", { bands: [0, 1, 10, 100] }),
+    { key: "h2a_back_wages", label: "H-2A back wages", kind: "number", sql: "h2a_back_wages", unit: "dollars", sum: true },
+    count("h2b_violations", "H-2B violations", { bands: [0, 1, 10, 100] }),
+    { key: "h2b_back_wages", label: "H-2B back wages", kind: "number", sql: "h2b_back_wages", unit: "dollars", sum: true },
+    employerPage("employer_slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["case_id"],
+  sort: { key: "findings_end", dir: "desc" },
+  lead: ["state", "findings_end", "violations", "back_wages"],
+  source:
+    "From DOL Wage and Hour Division's enforcement data: each case with findings, the violations, the back wages owed and the workers owed them, and the penalties assessed, in all and under the H-1B, H-2A and H-2B programs, matched to a sponsor's page where the employer is one. A finding is DOL's, which an employer can contest.",
+};
+
+/** OSHA inspections at sponsors' establishments (scripts/ingest_osha.py writes `osha_inspections`). */
+const OSHA_INSPECTIONS: RecordSet = {
+  key: "osha-inspections",
+  label: "OSHA inspections",
+  one: "inspection",
+  many: "inspections",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "osha_inspections",
+  fields: [
+    { key: "name", label: "As inspected", kind: "text", sql: "estab_name", words: true, group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "type", label: "Why OSHA came", kind: "choice", sql: "insp_type", choices: OSHA_TYPE_WORDS },
+    { key: "scope", label: "Safety or health", kind: "choice", sql: "safety_health", choices: { S: "Safety", H: "Health" } },
+    { key: "open_date", label: "Opened", kind: "date", sql: "open_date" },
+    { key: "close_date", label: "Closed", kind: "date", sql: "NULLIF(close_date, '')" },
+    { key: "still_open", label: "Still open", kind: "choice", sql: "(COALESCE(close_date, '') = '')", numeric: true, choices: YES_NO },
+    count("violations", "Violations", { bands: [0, 1, 5, 10] }),
+    count("serious", "Serious"),
+    count("willful", "Willful"),
+    count("repeat", "Repeat"),
+    { key: "penalty", label: "Penalty now", kind: "number", sql: "current_penalty", unit: "dollars", sum: true, bands: MONEY_BANDS },
+    { key: "initial_penalty", label: "Penalty first assessed", kind: "number", sql: "initial_penalty", unit: "dollars", sum: true },
+    count("employees", "Workers at the site", { sum: false }),
+    employerPage("employer_slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["activity_nr"],
+  sort: { key: "open_date", dir: "desc" },
+  lead: ["state", "type", "open_date", "violations"],
+  source:
+    "From OSHA's inspection data (October 2016 on), at establishments matched to a green card sponsor's page: why OSHA came, the violations it cited counted OSHA's way, and the penalty as assessed now, which a settlement can lower. An open inspection can still change, and different companies can share a name.",
+};
+
+/** Paycheck Protection Program loans to sponsors (scripts/ingest_ppp.py writes `ppp_loans`). */
+const PPP_LOANS: RecordSet = {
+  key: "ppp-loans",
+  label: "PPP loans",
+  one: "loan",
+  many: "loans",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "ppp_loans",
+  fields: [
+    { key: "name", label: "Borrower", kind: "text", sql: "name", words: true, group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "approved", label: "Approved", kind: "date", sql: "approved" },
+    { key: "draw", label: "Draw", kind: "choice", sql: "draw", choices: { PPP: "First draw", PPS: "Second draw" } },
+    { key: "amount", label: "Amount", kind: "number", sql: "amount", unit: "dollars", sum: true, bands: [0, 150_000, 1_000_000, 5_000_000] },
+    { key: "forgiven", label: "Forgiven", kind: "number", sql: "forgiven", unit: "dollars", sum: true },
+    { key: "forgiven_on", label: "Forgiven on", kind: "date", sql: "forgiven_on" },
+    count("jobs", "Jobs reported", { bands: [0, 10, 100, 500] }),
+    { key: "business_type", label: "Business type", kind: "text", sql: "business_type", group: true },
+    employerPage("employer_slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["loan"],
+  sort: { key: "amount", dir: "desc" },
+  lead: ["state", "approved", "amount", "jobs"],
+  source:
+    "From the Small Business Administration's Paycheck Protection Program loan data (April 2020 to June 2021), for borrowers matched to a green card sponsor's page: each loan's amount, the jobs the borrower reported, and what was forgiven. Forgiven can pass the amount, as it counts the interest.",
+};
+
+/** Trade Adjustment Assistance petitions naming sponsors (scripts/ingest_taa.py writes `taa_petitions`). */
+const TAA_PETITIONS: RecordSet = {
+  key: "taa-petitions",
+  label: "Trade adjustment petitions",
+  one: "petition",
+  many: "petitions",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "taa_petitions",
+  fields: [
+    { key: "name", label: "Company", kind: "text", sql: "name", words: true, group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "group_type", label: "Workers in", kind: "choice", sql: "group_type", choices: { Production: "Production", Service: "Services", Mix: "Both" } },
+    { key: "product", label: "Product or service", kind: "text", sql: "product", words: true },
+    { key: "petition_date", label: "Petitioned", kind: "date", sql: "petition_date" },
+    { key: "det_date", label: "Decided", kind: "date", sql: "det_date" },
+    { key: "outcome", label: "DOL's decision", kind: "choice", sql: "det_code", choices: TAA_OUTCOME_WORDS, pattern: /^[A-Z0-9]{1,3}$/ },
+    count("workers", "Workers covered", { bands: [0, 10, 100, 1000] }),
+    { key: "expiration_date", label: "Certification ends", kind: "date", sql: "expiration_date" },
+    employerPage("employer_slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["petition"],
+  sort: { key: "det_date", dir: "desc" },
+  lead: ["state", "det_date", "outcome", "workers"],
+  source:
+    "From DOL's Trade Adjustment Assistance petitions (2012 to the program's end on July 1, 2022), for companies matched to a green card sponsor's page: groups of workers DOL found, or didn't find, lost their jobs to imports or to work moved abroad. The workers covered is DOL's estimate.",
+};
+
+/** Federal exclusions in SAM.gov matched to sponsors (scripts/ingest_sam_exclusions.py writes `sam_exclusions`). */
+const SAM_EXCLUSIONS: RecordSet = {
+  key: "sam-exclusions",
+  label: "Federal exclusions (SAM.gov)",
+  one: "exclusion",
+  many: "exclusions",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "sam_exclusions",
+  fields: [
+    { key: "name", label: "Excluded", kind: "text", sql: "name", words: true, group: true },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "classification", label: "Kind", kind: "text", sql: "classification", group: true },
+    { key: "exclusion", label: "Exclusion", kind: "text", sql: "kind", group: true },
+    { key: "agency", label: "Agency", kind: "text", sql: "agency", group: true },
+    { key: "program", label: "Program", kind: "text", sql: "program", group: true },
+    { key: "active", label: "From", kind: "date", sql: "active" },
+    { key: "ends", label: "Through", kind: "date", sql: "ends" },
+    { key: "indefinite", label: "No end day", kind: "choice", sql: "indefinite", numeric: true, choices: YES_NO },
+    employerPage("employer_slug = ?"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["record_id"],
+  sort: { key: "active", dir: "desc" },
+  lead: ["agency", "exclusion", "active"],
+  source:
+    "From SAM.gov's public exclusions list, for those matched to a green card sponsor's page: the agency that excluded the company from federal contracts or grants, the kind of exclusion, and the days it runs.",
+};
+
+/**
+ * The LCAs on which an employer declared itself a willful violator, by spelling and fiscal year, from DOL's FY2015 to
+ * FY2019 H-1B files (scripts/lca_history_rollups.py writes `willful_lca_history`, 772 rows), each named from the page the
+ * nightly map gives its spelling, looked up only in the table of that page's kind. Dec 14 2026 on the live database:
+ * 0.05 s warm, but 1.66 s on a cold cache, when each row's name was looked for in both page tables.
+ */
+const WILLFUL_FROM =
+  "(SELECT w.employer_slug, w.fy, w.lcas, COALESCE(e.name, o.name) AS name FROM willful_lca_history AS w " +
+  "LEFT JOIN employer_page_map AS m ON m.source_slug = w.employer_slug " +
+  "LEFT JOIN perm_entities AS e ON m.page_kind = 'perm' AND e.kind = 'employer' AND e.slug = m.page_slug " +
+  "LEFT JOIN employer_other_index AS o ON m.page_kind = 'other' AND o.slug = m.page_slug) AS willful";
+
+const WILLFUL_LCAS: RecordSet = {
+  key: "willful-lcas",
+  label: "LCAs declaring a willful violation, FY2015 to FY2019",
+  one: "employer and year",
+  many: "employers and years",
+  shelf: COMPLIANCE,
+  family: "employer",
+  table: "willful_lca_history",
+  from: WILLFUL_FROM,
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true, group: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, choices: { "2019": "FY2019", "2018": "FY2018", "2017": "FY2017", "2016": "FY2016", "2015": "FY2015" } },
+    count("lcas", "LCAs declaring it", { bands: [1, 10, 100] }),
+    mappedPage("employer_slug"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["fy", "employer_slug"],
+  sort: { key: "lcas", dir: "desc" },
+  lead: ["fy", "lcas"],
+  source:
+    "From DOL's H-1B LCA disclosure files, FY2015 to FY2019: the LCAs on which an employer said DOL had found it a willful violator, which binds it to extra promises. From FY2020 on an employer's page and the H-1B employer rankings count them.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -1243,4 +1526,12 @@ export const RECORD_SETS: readonly RecordSet[] = [
   VISA_REFUSALS,
   IV_SCHEDULING,
   VISA_WAITS,
+  WARN_NOTICES,
+  DEBARMENTS,
+  WHD_CASES,
+  OSHA_INSPECTIONS,
+  PPP_LOANS,
+  TAA_PETITIONS,
+  SAM_EXCLUSIONS,
+  WILLFUL_LCAS,
 ];

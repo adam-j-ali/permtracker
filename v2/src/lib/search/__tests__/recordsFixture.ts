@@ -68,9 +68,9 @@ export function makeRecords(db: DatabaseSync): void {
 
     CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT NOT NULL, page_kind TEXT NOT NULL, key TEXT NOT NULL);
     INSERT INTO employer_page_map VALUES
-      ('acme-corp', 'acme-corp', 'employer', 'acme'),
-      ('acme-corporation', 'acme-corp', 'employer', 'acme'),
-      ('zenith-health', 'zenith-health', 'employer', 'zenith');
+      ('acme-corp', 'acme-corp', 'perm', 'acme'),
+      ('acme-corporation', 'acme-corp', 'perm', 'acme'),
+      ('zenith-health', 'zenith-health', 'perm', 'zenith');
 
     CREATE TABLE employer_other_index (slug TEXT PRIMARY KEY, name TEXT NOT NULL, cases INTEGER NOT NULL, perm INTEGER NOT NULL,
       lca INTEGER NOT NULL, pwd INTEGER NOT NULL, h2a INTEGER NOT NULL, h2b INTEGER NOT NULL, cw1 INTEGER NOT NULL,
@@ -122,6 +122,68 @@ export function makeRecords(db: DatabaseSync): void {
   `);
   makeUscisFigures(db);
   makeConsular(db);
+  makeCompliance(db);
+}
+
+/**
+ * Employer compliance records in the shape their loaders write them (scripts/ingest_warn.py, ingest_debarments.py,
+ * ingest_whd.py, ingest_osha.py, ingest_ppp.py, ingest_taa.py, ingest_sam_exclusions.py, lca_history_rollups.py).
+ */
+function makeCompliance(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE warn_notices (id TEXT PRIMARY KEY, state TEXT NOT NULL, notice_date TEXT NOT NULL, effective_date TEXT,
+      company TEXT NOT NULL, kind TEXT, employees INTEGER, county TEXT, industry TEXT, employer_slug TEXT, source_url TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL, site TEXT);
+    INSERT INTO warn_notices VALUES
+      ('w1', 'CA', '2026-11-16', '2026-11-15', 'Acme Corp (Main Campus)', 'Layoff Permanent', 33, 'Santa Clara', NULL, 'acme-corp', 'u', 0, NULL),
+      ('w2', 'MI', '2026-12-11', NULL, 'Corner Diner', 'Closure', 12, 'Wayne', NULL, NULL, 'u', 0, NULL),
+      ('w3', 'CA', '2025-03-01', '2025-05-01', 'Acme Corp', 'Layoff', 100, 'Santa Clara', NULL, 'acme-corp', 'u', 0, NULL);
+
+    CREATE TABLE debarments (program TEXT NOT NULL, entity TEXT NOT NULL, entity_slug TEXT NOT NULL, entity_type TEXT,
+      location TEXT, start_date TEXT NOT NULL, end_date TEXT NOT NULL, violation TEXT, citation TEXT, source_url TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL, first_seen_at INTEGER, PRIMARY KEY (program, entity, start_date));
+    INSERT INTO debarments VALUES
+      ('h2a', 'Field Crew LLC', 'field-crew-llc', 'Labor Contractor', 'Carlisle, Arkansas', '2026-10-22', '2029-10-21', 'WHD Debarment', NULL, 'u', 0, 0),
+      ('perm', 'Zenith Health', 'zenith-health', 'Employer', 'Boston, Massachusetts', '2024-01-01', '2026-12-31', 'ETA Debarment', '20 CFR 656.31', 'u', 0, 0);
+
+    CREATE TABLE whd_cases (case_id TEXT PRIMARY KEY, trade_name TEXT, legal_name TEXT, city TEXT, state TEXT, zip TEXT, naics TEXT,
+      naics_title TEXT, findings_start TEXT, findings_end TEXT, violations INTEGER, back_wages REAL, workers_owed INTEGER, penalties REAL,
+      flsa_repeat TEXT, h1b_violations INTEGER, h1b_back_wages REAL, h1b_workers INTEGER, h1b_penalties REAL, h2a_violations INTEGER,
+      h2a_back_wages REAL, h2a_workers INTEGER, h2a_penalties REAL, h2b_violations INTEGER, h2b_back_wages REAL, h2b_workers INTEGER,
+      employer_slug TEXT);
+    INSERT INTO whd_cases VALUES
+      ('1', 'Acme', 'Acme Corp', 'Seattle', 'WA', '98109', '541511', 'Custom Computer Programming Services', '2024-01-01', '2025-06-30',
+        12, 54000.5, 6, 1000, 'N/A', 12, 54000.5, 6, 1000, 0, 0, 0, 0, 0, 0, 0, 'acme-corp'),
+      ('2', 'Sunny Farms', '', 'Fresno', 'CA', '93701', '111219', 'Other Vegetable Farming', '2026-01-19', '2026-09-06',
+        35, 5567.57, 34, 16190.3, 'N/A', 0, 0, 0, 0, 35, 5567.57, 34, 16190.3, 0, 0, 0, NULL);
+
+    CREATE TABLE osha_inspections (activity_nr TEXT PRIMARY KEY, estab_name TEXT, city TEXT, state TEXT, zip TEXT, naics TEXT,
+      insp_type TEXT, safety_health TEXT, employees INTEGER, open_date TEXT, close_date TEXT, violations INTEGER, serious INTEGER,
+      willful INTEGER, repeat INTEGER, other INTEGER, initial_penalty REAL, current_penalty REAL, employer_slug TEXT);
+    INSERT INTO osha_inspections VALUES
+      ('o1', 'ACME CORP', 'Austin', 'TX', '73301', '541511', 'B', 'S', 300, '2026-11-05', NULL, 2, 1, 0, 0, 1, 9000, 6000, 'acme-corp'),
+      ('o2', 'ZENITH HEALTH', 'Boston', 'MA', '02110', '622110', 'M', 'H', 900, '2025-02-01', '2025-08-01', 1, 1, 0, 0, 0, 15000, 15000, 'zenith-health');
+
+    CREATE TABLE ppp_loans (loan TEXT PRIMARY KEY, name TEXT, city TEXT, state TEXT, approved TEXT, amount REAL, forgiven REAL,
+      forgiven_on TEXT, jobs INTEGER, naics TEXT, business_type TEXT, draw TEXT, employer_slug TEXT);
+    INSERT INTO ppp_loans VALUES
+      ('p1', 'ACME CORP', 'SEATTLE', 'WA', '2020-04-10', 2000000, 2020000, '2021-06-01', 150, '541511', 'Corporation', 'PPP', 'acme-corp'),
+      ('p2', 'SOLO CAFE', 'AUSTIN', 'TX', '2021-02-01', 20000, NULL, NULL, 3, '722515', 'Sole Proprietorship', 'PPS', 'solo-cafe');
+
+    CREATE TABLE taa_petitions (petition TEXT PRIMARY KEY, name TEXT, city TEXT, state TEXT, group_type TEXT, product TEXT, naics TEXT,
+      petition_date TEXT, det_date TEXT, det_code TEXT, impact_date TEXT, expiration_date TEXT, workers INTEGER, employer_slug TEXT);
+    INSERT INTO taa_petitions VALUES
+      ('81575', 'Acme Corp', 'Seattle', 'WA', 'Service', 'Software support', '541511', '2019-05-06', '2020-02-11', 'C2', '2018-05-06', '2022-02-11', 30, 'acme-corp');
+
+    CREATE TABLE sam_exclusions (record_id TEXT PRIMARY KEY, name TEXT, city TEXT, state TEXT, country TEXT, uei TEXT,
+      classification TEXT, program TEXT, agency TEXT, kind TEXT, active TEXT, ends TEXT, indefinite INTEGER, cage TEXT, comments TEXT,
+      employer_slug TEXT);
+    INSERT INTO sam_exclusions VALUES
+      ('s1', 'Acme Corp', 'Seattle', 'WA', 'USA', 'U1', 'Firm', 'Reciprocal', 'HUD', 'Ineligible (Proceedings Pending)', '2026-01-29', NULL, 1, NULL, NULL, 'acme-corp');
+
+    CREATE TABLE willful_lca_history (employer_slug TEXT NOT NULL, fy INTEGER NOT NULL, lcas INTEGER NOT NULL, PRIMARY KEY (employer_slug, fy));
+    INSERT INTO willful_lca_history VALUES ('acme-corporation', 2016, 40), ('zenith-health', 2015, 3), ('nobody-mapped', 2017, 2);
+  `);
 }
 
 /**

@@ -4,6 +4,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 import type { TaaPetition } from "@/lib/db/taaPetitions";
 import { formatInt } from "@/lib/format";
+import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { shortDate } from "@convex/lib/months";
 
 /**
@@ -12,16 +13,7 @@ import { shortDate } from "@convex/lib/months";
  * list prints as DOL printed it. The program stopped on July 1 2022.
  */
 
-const WORDS: Record<string, string> = {
-  C1: "Certified: imports",
-  C2: "Certified: work moved abroad or bought from abroad",
-  CU: "Certified: supplier to a certified firm",
-  CD: "Certified: downstream of a certified firm",
-  C: "Certified",
-  P: "Partly certified",
-  D: "Denied",
-  T: "Investigation ended",
-};
+const WORDS = TAA_OUTCOME_WORDS;
 const CERTIFIED = new Set(["C1", "C2", "CU", "CD", "C", "P"]);
 const DATASET_URL = "https://data.dol.gov/datasets/10363";
 

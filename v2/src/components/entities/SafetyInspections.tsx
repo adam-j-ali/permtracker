@@ -4,6 +4,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt } from "@/lib/format";
 import type { OshaInspection, OshaSummary } from "@/lib/db/osha";
+import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 
 /**
  * A PERM sponsor's OSHA inspections, on its own page: the totals first, the newest inspections folded under them.
@@ -14,26 +15,8 @@ import type { OshaInspection, OshaSummary } from "@/lib/db/osha";
 
 const DATASET_URL = "https://data.dol.gov/datasets/10334";
 
-// OSHA's inspection types (its data dictionary, DOL dataset 10334), in plain words.
-const TYPE_WORDS: Record<string, string> = {
-  A: "After an accident",
-  B: "After a complaint",
-  C: "After a referral",
-  D: "Monitoring",
-  E: "A variance request",
-  F: "A follow-up",
-  G: "Unplanned, tied to another inspection",
-  H: "Planned",
-  I: "Planned, tied to another inspection",
-  J: "Unplanned, other",
-  K: "Planned, other",
-  L: "Other",
-  M: "After a death or catastrophe",
-  N: "Unplanned, an emphasis program",
-};
-
 export function inspectionType(code: string | null): string {
-  return (code && TYPE_WORDS[code]) || "Type not given";
+  return (code && OSHA_TYPE_WORDS[code]) || "Type not given";
 }
 
 /** OSHA's own page for one inspection, for people (its robots.txt asks scripts off; nothing here reads it). */
