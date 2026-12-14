@@ -117,15 +117,14 @@ export const HOME_FAQS: HomeFaqItem[] = [
   {
     question: "Is my client data secure?",
     answer:
-      "Yes. Your data is encrypted in transit and at rest by our database host, and the most sensitive fields (the employer's tax number and calendar tokens) are encrypted again with AES-256-GCM. Sessions end after 30 minutes without activity. Access is isolated per account, so no other firm can see your cases. Privacy Mode hides sensitive fields during screen sharing. The public data pages carry only DOL's published records, with no client data at all.",
+      "Yes. Your data is encrypted in transit and at rest by our database host, and the most sensitive fields (the employer's tax number and calendar tokens) are encrypted again with AES-256-GCM. Sessions end after 30 minutes without activity. Access is isolated per account, so no other firm can see your cases. The public data pages carry only DOL's published records, with no client data at all.",
     rich: (
       <>
         Yes. Your data is encrypted in transit and at rest by our database host,
         and the most sensitive fields (the employer&apos;s tax number and calendar
         tokens) are encrypted again with AES-256-GCM. Sessions end after 30
         minutes without activity. Access is isolated per account, so no
-        other firm can see your cases. Privacy Mode hides sensitive fields during
-        screen sharing. The public data pages carry only DOL&apos;s published
+        other firm can see your cases. The public data pages carry only DOL&apos;s published
         records, with no client data at all.{" "}
         <Link href="/security" className="link">Security details <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" /></Link>
       </>

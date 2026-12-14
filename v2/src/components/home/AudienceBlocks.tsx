@@ -71,7 +71,7 @@ const HALVES: readonly Half[] = [
       "Reminders by email and push, calendar sync and a weekly case summary",
       "Wage expiration, recruitment clocks, the ETA 9089 window, audit and RFI responses, the I-140 cutoff",
       "Import cases from a JSON file, export to CSV or JSON any time, an AI assistant over your caseload",
-      "Client data encrypted at rest and isolated per account, with a privacy mode for screen sharing",
+      "Client data encrypted at rest and isolated per account, and sessions that end after 30 minutes idle",
     ],
     cta: { href: "/signup", label: "Start tracking cases" },
     secondary: { href: "/for-attorneys", label: "How the software works" },
