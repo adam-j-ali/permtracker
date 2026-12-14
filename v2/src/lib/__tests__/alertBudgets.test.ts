@@ -37,6 +37,7 @@ describe("the daily email budget table", () => {
       ["USCIS receipt confirmations", BUDGETS.uscisConfirm.limit],
       ["USCIS receipt alerts", BUDGETS.uscisAlert.limit],
       ["day-7 emails", BUDGETS.daySeven.limit],
+      ["check-in notes", BUDGETS.checkIn.limit],
       ["filing month confirmations", BUDGETS.monthConfirm.limit],
       ["filing month alerts", BUDGETS.monthAlert.limit],
       ["sign-in and reset codes", BUDGETS.authMail.limit],

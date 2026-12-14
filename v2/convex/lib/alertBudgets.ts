@@ -101,6 +101,13 @@ export const BUDGETS = {
    */
   daySeven: { key: "day_seven_global", limit: 60, label: "Day-7 emails" },
   /**
+   * The check-in note (convex/checkInEmail.ts): about every 60 days to each active account, Tuesday to Thursday, at
+   * most CHECK_IN_PER_DAY (40, convex/lib/checkIn.ts) a run. The pool counts a rolling 24 hours and the runs are a day
+   * apart to the minute, so it holds two runs' worth: at 40, a full Tuesday would leave Wednesday nothing. A spent
+   * pool stops the run and leaves the rest for the next.
+   */
+  checkIn: { key: "check_in_global", limit: 80, label: "Check-in notes" },
+  /**
    * Confirmations for following a USCIS form's filing month (convex/monthAlerts.ts), a form anyone can post to with
    * any address: the bound the address cooldown and the connection's hourly share can't give.
    */
@@ -139,6 +146,7 @@ export const LIST_MAIL_POOLS = [
   "uscisConfirm",
   "uscisAlert",
   "daySeven",
+  "checkIn",
   "monthConfirm",
   "monthAlert",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];

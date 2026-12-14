@@ -24,8 +24,8 @@ import { v, type Infer } from "convex/values";
 import { render } from "react-email";
 
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { sideOf } from "./lib/audience";
 import { isEmailVerified } from "./lib/auth";
@@ -60,8 +60,11 @@ const STAGGER_MS = 1000;
 
 const watchValidator = v.array(v.string());
 
-/** The email's words (convex/lib/daySeven.ts DaySevenContent), as the scheduled send carries them. */
-const contentValidator = v.object({
+/**
+ * The email's words (convex/lib/daySeven.ts DaySevenContent), as the scheduled send carries them. The check-in note
+ * (convex/checkInEmail.ts) carries the same words.
+ */
+export const contentValidator = v.object({
   side: v.union(v.literal("waiting"), v.literal("managing")),
   name: v.string(),
   body: v.union(
@@ -115,6 +118,39 @@ export const madeOn = internalQuery({
 });
 
 /**
+ * The note's words for one account, from its own cases and its own switches (convex/lib/daySeven.ts). The day-7 note
+ * and the check-in (convex/checkInEmail.ts) both read them here.
+ */
+export async function noteContentFor(
+  ctx: QueryCtx,
+  user: Doc<"users">,
+  email: string,
+  profile: Doc<"userProfiles">,
+  today: string,
+): Promise<DaySevenContent | null> {
+  const cases = await ctx.db
+    .query("cases")
+    .withIndex("by_user_and_deleted", (q) => q.eq("userId", user._id).eq("deletedAt", undefined))
+    .take(CASES_READ);
+  const prefs = buildUserNotificationPrefs(profile);
+  return daySevenContent({
+    side: sideOf(profile),
+    name: replyGreetingName(profile.fullName || user.name, email),
+    cases,
+    prefs: {
+      watchSavedCases: profile.watchSavedCases !== false,
+      // The rule a saved case's change follows (convex/lib/caseChangeNotice.ts).
+      statusEmails: shouldSendEmail("status_change", "normal", prefs),
+      deadlineReminders: prefs.emailDeadlineReminders,
+      // The Monday summary goes every week only while email isn't scarce (convex/lib/emailAllowance.ts).
+      mondayEveryWeek: profile.emailWeeklyDigest !== false && !savingEmail(),
+    },
+    today,
+    timezone: profile.timezone,
+  });
+}
+
+/**
  * Claim one account's email: every rule above, the words from its own cases, the pool charged, the account marked
  * and the send scheduled, all in one transaction.
  */
@@ -138,26 +174,7 @@ export const claimFor = internalMutation({
     if (isUserSuspended(profile)) return "skipped";
     if (!(await isEmailVerified(ctx, userId))) return "skipped";
 
-    const cases = await ctx.db
-      .query("cases")
-      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
-      .take(CASES_READ);
-    const prefs = buildUserNotificationPrefs(profile);
-    const content = daySevenContent({
-      side: sideOf(profile),
-      name: replyGreetingName(profile.fullName || user.name, user.email),
-      cases,
-      prefs: {
-        watchSavedCases: profile.watchSavedCases !== false,
-        // The rule a saved case's change follows (convex/lib/caseChangeNotice.ts).
-        statusEmails: shouldSendEmail("status_change", "normal", prefs),
-        deadlineReminders: prefs.emailDeadlineReminders,
-        // The Monday summary goes every week only while email isn't scarce (convex/lib/emailAllowance.ts).
-        mondayEveryWeek: profile.emailWeeklyDigest !== false && !savingEmail(),
-      },
-      today,
-      timezone: profile.timezone,
-    });
+    const content = await noteContentFor(ctx, user, user.email, profile, today);
     if (!content) return "skipped";
 
     const pool = await checkAndRecordRateLimit(ctx, "all", BUDGETS.daySeven.key, windowFor("daySeven"));

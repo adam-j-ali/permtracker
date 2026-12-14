@@ -1,7 +1,9 @@
 /**
  * DaySevenCheckIn Email Template
  * Sent once, a week after an account is made (convex/daySevenEmail.ts), written around the person's own case and
- * ending with one question a person answers by reply. The words come from convex/lib/daySeven.ts:
+ * ending with one question a person answers by reply. The same card is the check-in about every 60 days after it
+ * (`occasion: "checkIn"`, convex/checkInEmail.ts): only the lead, the question and the footer change. The words come
+ * from convex/lib/daySeven.ts:
  *
  * - **road**: someone waiting on their own green card. Their road's card: its title, the step it's on, what happens
  *   on that step, and what we watch for it, then their journey.
@@ -17,46 +19,67 @@ import { EmailLayout } from "./components";
 import { EmailKeepWhole } from "./components/EmailKeepWhole";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
-import { DAY_SEVEN_QUESTION, type DaySevenContent } from "../../convex/lib/daySeven";
+import { noteQuestion, type DaySevenContent, type NoteOccasion } from "../../convex/lib/daySeven";
 
 export interface DaySevenCheckInProps {
   content: DaySevenContent;
+  /** The day-7 note (the default) or the check-in about every 60 days after it. */
+  occasion?: NoteOccasion;
   baseUrl?: string;
   settingsUrl?: string;
 }
 
+/** How each note opens: the day-7 note says when the account was made; the check-in, that it's a check-in. */
+const OPENING: Record<NoteOccasion, string> = {
+  daySeven: "You made your PERM Tracker account a week ago.",
+  checkIn: "A short check-in from PERM Tracker.",
+};
+
+/** Why the note came, in the footer, and how to stop it. */
+const FOOTER: Record<NoteOccasion, string> = {
+  daySeven: "We send this once, a week after an account is made.",
+  checkIn: "We send this about every two months, written around your own cases. Turning off product updates in Settings stops it.",
+};
+
 /** The lead under the greeting, the button and its page, for each version and side. */
-function framing(c: DaySevenContent): { lead: string; cta: string; ctaPath: string; preview: string } {
+function framing(c: DaySevenContent, occasion: NoteOccasion): { lead: string; cta: string; ctaPath: string; preview: string } {
   const waiting = c.side === "waiting";
+  const open = OPENING[occasion];
+  const when = occasion === "checkIn" ? "today" : "a week in";
   switch (c.body.kind) {
     case "road":
       return {
-        lead: "You made your PERM Tracker account a week ago. Here's where your case stands.",
+        lead: `${open} Here's where your case stands.`,
         cta: "Open your journey",
         ctaPath: "/dashboard",
-        preview: c.body.step ? `${c.body.title}, ${c.body.step.replace(/^Now: /, "now at ")}.` : "Where your case stands, a week in.",
+        preview: c.body.step ? `${c.body.title}, ${c.body.step.replace(/^Now: /, "now at ")}.` : `Where your case stands, ${when}.`,
       };
     case "cases": {
       const n = c.body.count;
-      const lead = waiting
-        ? n === 1
-          ? "You made your PERM Tracker account a week ago, and your case is saved in it."
-          : `You made your PERM Tracker account a week ago, and your ${n} cases are saved in it.`
-        : `You made your PERM Tracker account a week ago, and you have ${n} ${n === 1 ? "case" : "cases"} in it.`;
+      const lead =
+        occasion === "checkIn"
+          ? waiting
+            ? `${open} ${n === 1 ? "Your case is saved in your account." : `Your ${n} cases are saved in your account.`}`
+            : `${open} You have ${n} ${n === 1 ? "case" : "cases"} in your account.`
+          : waiting
+            ? n === 1
+              ? "You made your PERM Tracker account a week ago, and your case is saved in it."
+              : `You made your PERM Tracker account a week ago, and your ${n} cases are saved in it.`
+            : `You made your PERM Tracker account a week ago, and you have ${n} ${n === 1 ? "case" : "cases"} in it.`;
       return waiting
-        ? { lead, cta: "Open your journey", ctaPath: "/dashboard", preview: "Where your case stands, a week in." }
-        : { lead, cta: "Open your cases", ctaPath: "/cases", preview: "Your cases and what's next, a week in." };
+        ? { lead, cta: "Open your journey", ctaPath: "/dashboard", preview: `Where your case stands, ${when}.` }
+        : { lead, cta: "Open your cases", ctaPath: "/cases", preview: `Your cases and what's next, ${when}.` };
     }
     case "none":
       return waiting
         ? {
-            lead: "You made your PERM Tracker account a week ago. Add your DOL case number, or a USCIS receipt number, and your road fills in: the step you're on, what happens on it, and how people who filed when you did are getting on.",
+            lead: `${open} Add your DOL case number, or a USCIS receipt number, and your road fills in: the step you're on, what happens on it, and how people who filed when you did are getting on.`,
             cta: "Add your case",
             ctaPath: "/dashboard",
             preview: "Add your case number and your road fills in.",
           }
         : {
-            lead: "You made your PERM Tracker account a week ago. Add your first case and it works out every deadline from the dates you enter, with a reminder before each one.",
+            lead: `${open} Add your first case and it works out every deadline from the dates you enter, with a reminder before each one.`,
             cta: "Create your first case",
             ctaPath: "/cases/new",
             preview: "Add your first case and every deadline is worked out for you.",
@@ -66,16 +89,17 @@ function framing(c: DaySevenContent): { lead: string; cta: string; ctaPath: stri
 
 export function DaySevenCheckIn({
   content,
+  occasion = "daySeven",
   baseUrl = SITE_URL,
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
 }: DaySevenCheckInProps) {
-  const f = framing(content);
+  const f = framing(content, occasion);
   const body = content.body;
   return (
     <EmailLayout
       previewText={f.preview}
       settingsUrl={settingsUrl}
-      footerText="We send this once, a week after an account is made."
+      footerText={FOOTER[occasion]}
     >
       <Section style={styles.intro}>
         <Text className="em-text" style={styles.greeting}>
@@ -146,7 +170,7 @@ export function DaySevenCheckIn({
 
       <Section style={styles.ask}>
         <Text className="em-text" style={styles.question}>
-          {DAY_SEVEN_QUESTION}
+          {noteQuestion(occasion)}
         </Text>
         <Text className="em-text-body" style={styles.lead}>
           Reply to this email and tell us. A person reads every reply.

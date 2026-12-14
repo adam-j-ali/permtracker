@@ -696,9 +696,10 @@ export const sendWeeklyDigest = internalAction({
 
         // While email is scarce, a summary goes only in a week something
         // changed; with enough of it, every week (convex/lib/emailAllowance.ts).
+        const changed = weekHadChange(rawCaseUpdates, rawDeadlines);
         const worthSending = summaryWorthSending({
           savingEmail: savingEmail(),
-          changed: weekHadChange(rawCaseUpdates, rawDeadlines),
+          changed,
           totalActiveCases,
         });
         if (!worthSending) {
@@ -770,6 +771,14 @@ export const sendWeeklyDigest = internalAction({
 
         emailIndex++;
         sent++;
+
+        // A summary that carried news holds this week's check-in note back a week (convex/checkInEmail.ts). A failed
+        // mark never costs the summary: at worst the note goes the same week.
+        if (changed) {
+          await ctx.runMutation(internal.checkInEmail.markMondayNews, { userId, today: easternDay() }).catch((error: unknown) => {
+            log.warn("Weekly digest: the check-in's news mark failed", { resourceId: userId, error: error instanceof Error ? error.message : String(error) });
+          });
+        }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         log.error('Weekly digest failed for user', {

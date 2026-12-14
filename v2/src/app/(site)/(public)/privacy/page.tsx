@@ -587,6 +587,10 @@ export default function PrivacyPage() {
                 for you. Accounts made before this note began get it once
               </li>{" "}
               <li>
+                If you have an account, a short note about every two months asking how PERM Tracker is working for
+                you, written around your own cases. It&apos;s a product update, so turning those off in Settings stops it
+              </li>{" "}
+              <li>
                 Without an account, you get product updates only if you tick the
                 box for them when you sign up for an alert, and then confirm it
               </li>{" "}

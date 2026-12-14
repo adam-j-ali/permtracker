@@ -218,17 +218,33 @@ export function daySevenContent(args: {
   };
 }
 
+/**
+ * Which note the words are for: the day-7 note, or the check-in about every 60 days after it (convex/lib/checkIn.ts,
+ * convex/checkInEmail.ts). One builder and one card for both; the subject's first words, the lead, the question and
+ * the footer say which.
+ */
+export type NoteOccasion = "daySeven" | "checkIn";
+
 /** The subject, in a few plain words for each version. */
-export function daySevenSubject(c: DaySevenContent): string {
+export function daySevenSubject(c: DaySevenContent, occasion: NoteOccasion = "daySeven"): string {
+  const lead = occasion === "checkIn" ? "Checking in" : "A week in";
   switch (c.body.kind) {
     case "road":
-      return c.body.title.startsWith("Your green card") ? "A week in: where your green card stands" : "A week in: where your case stands";
+      return `${lead}: ${c.body.title.startsWith("Your green card") ? "where your green card stands" : "where your case stands"}`;
     case "cases":
-      return c.side === "waiting" ? "A week in: where your case stands" : "A week in: your cases and what's next";
+      return `${lead}: ${c.side === "waiting" ? "where your case stands" : "your cases and what's next"}`;
     case "none":
-      return "A week in: how's PERM Tracker working for you?";
+      return `${lead}: how's PERM Tracker working for you?`;
   }
 }
 
 /** The one question every version ends with, answered by reply. */
 export const DAY_SEVEN_QUESTION = "How is PERM Tracker working for you so far, and what would you like it to do?";
+
+/** The check-in's question: what's working, and what the person would change. */
+export const CHECK_IN_QUESTION = "What's working for you in PERM Tracker, and what would you change?";
+
+/** The question a note ends with. */
+export function noteQuestion(occasion: NoteOccasion): string {
+  return occasion === "checkIn" ? CHECK_IN_QUESTION : DAY_SEVEN_QUESTION;
+}

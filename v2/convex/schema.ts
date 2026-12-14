@@ -324,6 +324,12 @@ export default defineSchema({
     // The day-7 email (convex/daySevenEmail.ts): when it was claimed for this account. Set in the transaction that
     // schedules the send, once, so no later run mails it twice.
     daySevenEmailSentAt: v.optional(v.number()),
+    // The check-in note about every 60 days (convex/checkInEmail.ts): when the last one was claimed, set in the
+    // transaction that schedules it.
+    lastCheckInAt: v.optional(v.number()),
+    // The Monday ("YYYY-MM-DD", Eastern) whose weekly case summary carried news for this account
+    // (convex/scheduledJobs.ts sendWeeklyDigest), so that week's check-in waits for the next.
+    mondayNewsWeekOf: v.optional(v.string()),
 
     // One-shot flag: welcome email + admin notification are fired on first
     // successful authenticated login (NOT on signup). This prevents signup-spam

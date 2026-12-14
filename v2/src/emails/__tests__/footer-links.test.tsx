@@ -225,6 +225,7 @@ describe("every email has a way out", () => {
       nudge: await render(ReengagementNudge(ReengagementNudge.PreviewProps as Parameters<typeof ReengagementNudge>[0])),
       daySeven: await render(DaySevenCheckIn(DaySevenCheckIn.PreviewProps)),
       daySevenNoCase: await render(DaySevenCheckIn({ content: { side: "managing", name: "Sam", body: { kind: "none" } } })),
+      checkIn: await render(DaySevenCheckIn({ ...DaySevenCheckIn.PreviewProps, occasion: "checkIn" })),
       test: await render(TestEmail(TestEmail.PreviewProps as Parameters<typeof TestEmail>[0])),
       testAsSent: await render(TestEmail({})),
     };

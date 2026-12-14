@@ -251,6 +251,12 @@ crons.daily(
  */
 crons.cron("day-seven-catch-up", "0 17 * * 2-5", internal.daySevenEmail.runDaySevenCatchUp, {});
 
+/**
+ * Tuesday to Thursday: the check-in note about every 60 days to each active account (convex/checkInEmail.ts). 17:45 UTC
+ * is 12:45 PM EST (1:45 PM EDT), after the day-7 notes and their catch-up have taken their share of the day's mail.
+ */
+crons.cron("check-in-email", "45 17 * * 2-4", internal.checkInEmail.runCheckIns, {});
+
 // ============================================================================
 // DOL PROCESSING TIMES
 // ============================================================================

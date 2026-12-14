@@ -100,6 +100,7 @@
  *   USCIS receipt confirmations    30/day   (convex/uscisAlerts.ts, the tracking beta)
  *   USCIS receipt alerts           60/day   (convex/uscisAlerts.ts; a spent pool waits, never drops)
  *   day-7 emails                   60/day   (convex/daySevenEmail.ts, once per account, a week after sign-up)
+ *   check-in notes                 80/day   (convex/checkInEmail.ts, every 60 days per active account; 40 a run, Tue-Thu)
  *   filing month confirmations     30/day   (convex/monthAlerts.ts)
  *   filing month alerts            60/day   (convex/monthAlerts.ts; one per follow, a spent pool waits for the next load)
  *   sign-in and reset codes        80/day   (convex/authMail.ts)
