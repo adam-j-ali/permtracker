@@ -99,9 +99,9 @@ describe("inquiryAsks: the posting each pending step reads", () => {
     ]);
   });
 
-  it("reads an I-589 filed with USCIS, which no posting covers, and leaves out one filed in court", () => {
+  it("gives an I-589 no line until USCIS's own rule for asking about one is read, at an asylum office or in court", () => {
     const c = { caseBasis: "asylum", i589FilingDate: "2026-01-05", asylumOffice: "newark" };
-    expect(inquiryAsks(c, TODAY)).toEqual([{ step: "asylum", form: "I-589", category: null, office: null, receipt: "2026-01-05" }]);
+    expect(inquiryAsks(c, TODAY)).toEqual([]);
     expect(inquiryAsks({ caseBasis: "asylum", i589FilingDate: "2026-01-05", immigrationCourt: "newark" }, TODAY)).toEqual([]);
   });
 

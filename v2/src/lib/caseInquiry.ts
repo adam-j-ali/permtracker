@@ -151,9 +151,8 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
     if (receipt) asks.push({ step, form, category, office, receipt });
   };
 
-  if (road === "asylum" && !val("immigrationCourt") && (val("asylumOffice") || val("i589ReceiptNumber"))) {
-    add("asylum", "I-589", null, null, ["i589FilingDate"], ["asylumDecisionDate"]);
-  }
+  // No line for an I-589: whether USCIS's case inquiry takes one, and from when, couldn't be read in USCIS's own words
+  // (Dec 13 2026: its pages refused the reader), and its asylum pages send some questions to the asylum office instead.
   if (road === "family") {
     const category = I130_CATEGORY[c.familyCategory as FamilyCategory];
     const dates = RECEIPT_DATE_FIELDS.i130ReceiptNumber;
