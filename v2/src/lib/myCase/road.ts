@@ -157,7 +157,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // preference rows (F1 to F4) wait in the family charts; an immediate relative (IR) never waits in line.
   const familyCategory = typeof c.familyCategory === "string" ? c.familyCategory : null;
   if (!asylum && (road !== "family" || (familyCategory !== null && familyCategory !== "IR"))) {
-    steps.push({ key: "line", title: "Your place in line", numbers: [], dates: [] });
+    steps.push({ key: "line", title: "Green card line", numbers: [], dates: [] });
   }
   if (showAdjustment) {
     steps.push({

@@ -29,7 +29,10 @@ export function RoadNumberForm({
   initialForm = null,
   className,
   onStarted,
+  quiet = false,
 }: {
+  /** A quieter button (outlined, normal size), where the page already shows the person's cases and adding is secondary. */
+  quiet?: boolean;
   /** Called once a number is on the road, with what was said about it. */
   onAdded?: (message: string) => void;
   submitLabel?: string;
@@ -133,7 +136,7 @@ export function RoadNumberForm({
           aria-describedby={statusId}
           className={cn(INPUT, "sm:flex-1")}
         />{" "}
-        <Button type="submit" size="lg" loading={busy} className="sm:w-auto">
+        <Button type="submit" size={quiet ? "default" : "lg"} variant={quiet ? "outline" : "default"} loading={busy} className="min-h-11 sm:w-auto">
           {submitLabel}
         </Button>
       </div>{" "}

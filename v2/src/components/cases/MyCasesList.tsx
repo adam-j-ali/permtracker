@@ -63,7 +63,8 @@ export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases
           );
         })}
       </ul>{" "}
-      <AddToMyRoad />
+      {/* Quieter than on an empty home: here the person's own cards lead and adding one more is secondary. */}
+      <AddToMyRoad quiet />
     </div>
   );
 }
