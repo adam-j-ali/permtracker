@@ -8,6 +8,7 @@ import { api } from "@convex/_generated/api";
 import { shortDate } from "@convex/lib/months";
 import { checkedLabel } from "@convex/lib/time";
 import { Button } from "@/components/ui/button";
+import { codeWithMeaning } from "@/lib/uscis/accountCodes";
 
 /**
  * What the Chrome extension read from the person's own USCIS account, and when (convex/uscisAccountReads.ts): shown
@@ -61,7 +62,9 @@ export default function UscisReadingSection() {
                 {r.form ?? "Receipt"} {r.receipt}
               </span>
               {r.status ? `, ${r.status}` : ""}
-              {r.lastUpdate ? `, newest update ${r.lastUpdate.code ?? "without a code"} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}` : ""}
+              {r.lastUpdate
+                ? `, newest update ${r.lastUpdate.code ? codeWithMeaning(r.lastUpdate.code) : "without a code"} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`
+                : ""}
               <span className="block text-sm text-muted-foreground">Read {checkedLabel(r.readAt)}</span>
             </li>
           ))}

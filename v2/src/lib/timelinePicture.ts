@@ -15,7 +15,7 @@
  * Every word is ASCII: the picture's fonts (public/fonts, the same files the social cards use) carry ASCII only.
  */
 import { DATE_FIELDS, EVENT_FORMS, I140_CENTERS, TYPED_CODE, type EventFormId, type TimelineFields } from "@/lib/communityTimeline";
-import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
+import { NOT_LISTED, accountCode } from "@/lib/uscis/accountCodes";
 import type { ReadCase } from "@/lib/uscis/accountReader";
 import { BLOCK_FORM_WORDS } from "@/lib/uscisSample";
 import { isCenter, officeByCode, officePlace } from "@/lib/uscisOffices";
@@ -65,10 +65,8 @@ export interface TimelineCard {
   example?: boolean;
 }
 
-/** Words for a code the reader has no reading for: the account reader's own. */
-export const NO_READING = "Not a code we have a reading for";
-
-const INFO = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c]));
+/** Words for a code we have no meaning for yet: the account reader's own. */
+export const NO_READING = NOT_LISTED;
 
 /** Strip accents and drop anything else outside printable ASCII, so the picture's fonts draw every letter. */
 export function asciiOnly(s: string): string {
@@ -100,7 +98,7 @@ export function officeWords(code: string | null | undefined): string | null {
   return asciiOnly(isCenter(o) ? o.name : `${officePlace(o)} field office`);
 }
 
-const codeLabel = (code: string): string => (INFO.get(code)?.short ? asciiOnly(INFO.get(code)!.short) : NO_READING);
+const codeLabel = (code: string): string => asciiOnly(accountCode(code)?.short ?? NO_READING);
 
 /**
  * The longest stretch between consecutive dated points, oldest first on a tie. `points` need not be sorted or

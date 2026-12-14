@@ -44,7 +44,7 @@ describe("the USCIS account reader", () => {
     expect(items[0]!.textContent).toContain("June 1, 2026");
     expect(items[0]!.textContent).toContain("FTA0");
     expect(items[0]!.textContent).toContain("Database checks received");
-    expect(items[1]!.textContent).toContain("Not a code we have a reading for");
+    expect(items[1]!.textContent).toContain("Not in our list yet");
     // Each code's full reading once, below the list.
     expect(screen.getAllByText(/DATABASE CHECKS RECEIVED/)).toHaveLength(1);
     // Beyond the box the person pasted into, the number never appears whole.

@@ -40,7 +40,7 @@ describe("the USCIS account card", () => {
     expect(card.textContent).toContain("Last read");
     expect(card.textContent).toContain(ALERTS_LINE);
     expect(card.textContent).not.toContain(NUDGE_LINE);
-    expect(card.querySelector("li")?.textContent).toBe("I-485 IOE0000000000, Case Was Received, newest update FTA0 on Jun 1, 2026");
+    expect(card.querySelector("li")?.textContent).toBe("I-485 IOE0000000000, Case Was Received, newest update FTA0 (database checks received) on Jun 1, 2026");
     const buttons = [...card.querySelectorAll("button")].map((b) => b.textContent);
     expect(buttons).toEqual(["Open my USCIS account", "Turn off", "Turn off and delete what it saved"]);
     [...card.querySelectorAll("button")][2]!.click();

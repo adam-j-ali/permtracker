@@ -84,7 +84,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-account-reader",
     llms: "data",
     about:
-      "Paste what your own USCIS online account shows (the case data your own browser received from your USCIS account, or the list of updates) and see each update by date with what its code is known to mean: FTA0, IAF, FJ, H008, IK1 and others, each labelled as quoted from a government code list, reported by filers, or unsettled. It runs in the browser and never signs in. Nothing is sent unless you tick a box to save the updates to a green card timeline. That keeps each update's day, form and code, never a name, A-Number, date of birth, address or receipt number, and each timeline is checked before it shows.",
+      "Paste what your own USCIS online account shows (the case data your own browser received from your USCIS account, or the list of updates) and see each update by date with what its code means, or look up any code in a searchable list (FTA0, FTA1, IAF, H008 and hundreds more). Each meaning says where it comes from: USCIS's own code lists, our reading of people's own updates, or that USCIS doesn't say. It runs in the browser and never signs in. Nothing is sent unless you tick a box to save the updates to a green card timeline. That keeps each update's day, form and code, never a name, A-Number, date of birth, address or receipt number, and each timeline is checked before it shows.",
   },
   {
     path: "/uscis-case-statuses",

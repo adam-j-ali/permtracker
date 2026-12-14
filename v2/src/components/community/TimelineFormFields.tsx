@@ -38,6 +38,7 @@ import {
   isListedCode,
 } from "@/lib/communityTimeline";
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
+import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -200,9 +201,23 @@ const OTHER = "__other";
 let rowSeq = 0;
 const rowId = () => `u${(rowSeq += 1)}`;
 
+/** A chosen or typed code's meaning in a line, with where it comes from; a code we don't have yet says so. */
+function CodeMeaningLine({ code }: { code: string }) {
+  const info = accountCode(code);
+  return (
+    <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
+      <span className="font-mono font-bold text-foreground">{code.trim().toUpperCase()}</span>
+      {": "}
+      {/* An "ours" or "unsaid" short meaning already says so ("(our reading)", "USCIS doesn't say"). */}
+      {keepWhole(info ? (info.source === "uscis" ? `${info.short} (${SOURCE_WORDS.uscis})` : info.short) : NOT_LISTED)}
+    </p>
+  );
+}
+
 /**
  * The dated updates in a person's own USCIS account: each a date, the form it landed on and the code it showed. The
- * code is a pick from the codes filers name most, "Other" with a box to type it, or none when only a date moved.
+ * code is a pick from the codes filers name most, "Other" with a box to type it, or none when only a date moved. The
+ * chosen code's meaning shows under it.
  */
 function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   const events = form.accountEvents ?? [];
@@ -232,8 +247,8 @@ function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; 
       <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
         Each time your online account showed a new date: the day, the form it was on, and the code, if you saw one. Skip any
         you aren&apos;t sure of.{" "}
-        <Link href="/guides/uscis-silent-updates" className="link">
-          What the codes are known to mean
+        <Link href="/uscis-account-reader#codes" className="link">
+          What each code means
         </Link>
         . Or paste your account&apos;s data into the{" "}
         <Link href="/uscis-account-reader" className="link">
@@ -307,6 +322,8 @@ function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; 
                   </div>
                 ) : null}
               </div>{" "}
+              {/* The chosen code's meaning, beside it: the one table every page reads (src/lib/uscis/accountCodes.ts). */}
+              {code.trim() !== "" ? <CodeMeaningLine code={code} /> : null}{" "}
               <button
                 type="button"
                 onClick={() => remove(i)}

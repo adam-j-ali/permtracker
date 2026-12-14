@@ -6,27 +6,28 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { IndexHeader } from "@/components/data/IndexHeader";
 import { PageBasics, type BasicsEntry } from "@/components/data/PageBasics";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
+import { AccountCodeList } from "@/components/tools/AccountCodeList";
 import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { ACCOUNT_CODE_INFO, EVIDENCE_WORDS } from "@/lib/uscis/accountCodes";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * Paste what your own USCIS online account shows: each update by date, what its code is known to mean, and a way to
- * add them to your green card timeline. The reading happens in the browser (src/components/tools/UscisAccountReader.tsx,
- * src/lib/uscis/accountReader.ts); this page is static and never sees the paste.
+ * Paste what your own USCIS online account shows: each update by date, what its code means, and a way to add them to
+ * your green card timeline. The reading happens in the browser (src/components/tools/UscisAccountReader.tsx,
+ * src/lib/uscis/accountReader.ts); this page is static and never sees the paste. Under it, every code with its
+ * meaning, searchable (src/components/tools/AccountCodeList.tsx).
  *
- * USCIS publishes no meanings for these codes, so every reading says where it comes from
- * (src/lib/uscis/accountCodes.ts), and the page says plainly that a code is never a decision.
+ * USCIS has never published a key to the account's codes, so every meaning says where it comes from
+ * (src/lib/uscis/accountCodes.ts): USCIS's own code lists, our reading of people's own updates, or that USCIS doesn't
+ * say. The page says plainly that a code is never a decision.
  */
 
 const TITLE = "Read Your USCIS Account Updates and Codes";
 const DESCRIPTION =
-  "Paste what your USCIS online account shows to see each update by date and what its code, like FTA0 or IAF, is known to mean. It stays in your browser.";
+  "Paste what your USCIS online account shows to see each update by date, and look up what any code means, like FTA0, FTA1 or H008. It stays in your browser.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -46,15 +47,23 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What does FTA0 mean in my USCIS account?",
-    a: "USCIS's own code list from 2008 reads FTA0 as \"DATABASE CHECKS RECEIVED\". Filers often see it within hours of biometrics and again later. It doesn't say which check ran or whether the result was clear, and a third FTA0 isn't a sign that approval is close.",
+    a: "USCIS's own code list from 2008 reads FTA0 as \"DATABASE CHECKS RECEIVED\". It often shows within hours of biometrics, and again later. It doesn't say which check ran or whether the result was clear, and a third FTA0 isn't a sign that approval is close.",
+  },
+  {
+    q: "What does FTA1 mean?",
+    a: "USCIS doesn't say, and FTA1 is in neither government code list. In shared account data it came after FTA0, after an interview was scheduled (FJ) or after an evidence response (HA). It came before H008 or an evidence request (IK). That tells you when it shows up. It doesn't tell you what it means.",
+  },
+  {
+    q: "What does H008 mean?",
+    a: "H008 is in no USCIS list. Our reading is that it comes with an approval. Most posts that name it also name an approval, and in shared account data it was usually the newest code. Wait for the approval notice, because on July 22 and 23, 2026 a USCIS fault wrote H008 on cases that weren't approved.",
   },
   {
     q: "Is a code in my account a decision on my case?",
-    a: "No. USCIS decides a case in a notice, mailed and shown in your account. On July 22 and 23, 2026 a USCIS fault wrote H008, which filers read as an approval, on cases that weren't approved.",
+    a: "No. USCIS decides a case in a notice, mailed and shown in your account. On July 22 and 23, 2026 a USCIS fault wrote H008, which people read as an approval, on cases that weren't approved.",
   },
   {
-    q: "Where do these readings come from?",
-    a: "USCIS publishes no meanings for these codes. Where a code is in USCIS's CLAIMS 3 user manual or the Department of Homeland Security's NIEM data standard, we quote that wording. Otherwise we say what filers consistently report, or that there's no settled reading.",
+    q: "Where do these meanings come from?",
+    a: "USCIS has never published a key to the codes in your account. Most codes are in the code table of USCIS's CLAIMS 3 manual, released under the Freedom of Information Act. The same table is in the NIEM data standard of the Department of Homeland Security, and we quote its wording. A code in neither list gets our reading of what it comes with in people's own updates, labelled as ours. Where that doesn't settle it, we say USCIS doesn't say what it means.",
   },
   {
     q: "Can I share my timeline as a picture?",
@@ -76,10 +85,14 @@ export default function UscisAccountReaderPage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
       <IndexHeader
         title="Read your USCIS account updates"
-        lede="See each USCIS account update by date and what its code is known to mean: have it read for you, or paste it here."
+        lede="See each USCIS account update by date and what its code means: have it read for you, or paste it here."
         aside={
           <p className="text-base leading-relaxed text-soft">
-            The reading stays in your browser, and your updates join your timeline only if you choose to save them.
+            The reading stays in your browser, and your updates join your timeline only if you choose to save them.{" "}
+            <Link href="#codes" className="link">
+              Look up one code
+            </Link>
+            .
           </p>
         }
       />{" "}
@@ -103,49 +116,64 @@ export default function UscisAccountReaderPage() {
         </p>
       </FinePrint>{" "}
 
-      <section className="mt-12" aria-labelledby="codes-h">
+      <section id="codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="codes-h">
         <h2 id="codes-h" className="font-heading text-2xl font-bold">
-          What each code is known to mean
+          What each code means
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          USCIS publishes no meanings, so each reading says where it comes from. A code is never a decision: USCIS decides
-          a case in a notice.
+          Type a code from your account to see what it means and what to do, if anything. A code is never a decision:
+          USCIS decides a case in a notice.
         </p>{" "}
-        <ScrollBox label="USCIS account codes and what each is known to mean" className="mt-5 max-w-4xl">
-          <table className="w-full min-w-[36rem] border-collapse text-left text-base">
-            <caption className="sr-only">USCIS account codes, where each reading comes from, and what filers report{" "}</caption>
-            <thead>
-              <tr className="border-b-2 border-border text-sm text-muted-foreground">
-                <th scope="col" className="py-2 pr-4 font-bold">Code{" "}</th>
-                <th scope="col" className="py-2 font-bold">What&apos;s known{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ACCOUNT_CODE_INFO.map((c) => (
-                <Fragment key={c.code}>
-                  <tr className="border-b border-border/60 align-top">
-                    <th scope="row" className="py-3 pr-4 font-mono font-bold">
-                      {c.code}{" "}
-                    </th>
-                    <td className="py-3 text-sm leading-relaxed">
-                      <span className="font-semibold">{EVIDENCE_WORDS[c.evidence]}</span>{" "}
-                      {c.government ? <span>{`"${c.government}" (${c.source}). `}</span> : null}
-                      <span>{c.filers} </span>
-                      {c.caution ? <span className="mt-1 block text-muted-foreground">{c.caution} </span> : null}
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>{" "}
-        <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
-          The fuller story of each code, with the sources:{" "}
-          <Link href="/guides/uscis-silent-updates" className="link">
-            USCIS silent updates and account codes
-          </Link>
-          .
-        </p>
+        <div className="mt-5">
+          <AccountCodeList />
+        </div>{" "}
+        <FinePrint summary="Where these meanings come from" className="mt-6 max-w-3xl">
+          <p>
+            USCIS has never published a key to the codes in your account, so each meaning says where it comes from.
+          </p>{" "}
+          <ul className="mt-3 list-disc space-y-2 pl-5">
+            <li>
+              <span className="font-semibold">USCIS&apos;s words.</span>{" "}
+              Nearly every code is in the action code table of USCIS&apos;s manual for its CLAIMS 3 case system (Attachment
+              C, dated September 16, 2008), which{" "}
+              <a href="https://www.uscis.gov/sites/default/files/document/foia/CLAIMS_3_Database_User_Manual.pdf" className="link" target="_blank" rel="noopener noreferrer">
+                USCIS released under the Freedom of Information Act
+              </a>
+              , or in the{" "}
+              <a href="https://niem.github.io/model/5.0/scr/BenefitDocumentStatusCategoryCodeSimpleType/" className="link" target="_blank" rel="noopener noreferrer">
+                Department of Homeland Security&apos;s NIEM list
+              </a>{" "}
+              that carries the same table. We quote NIEM&apos;s wording and put it in plain words. Two codes are labelled by
+              the account&apos;s own data.
+            </li>{" "}
+            <li>
+              <span className="font-semibold">Our reading.</span>{" "}
+              A code in neither list gets what it comes with in people&apos;s own updates: the account data people posted,
+              and the codes they listed beside dates. It&apos;s labelled as ours everywhere it shows.
+            </li>{" "}
+            <li>
+              <span className="font-semibold">USCIS doesn&apos;t say.</span>{" "}
+              Where nothing official names a code and what it comes with doesn&apos;t settle it, we say so and don&apos;t
+              guess.
+            </li>
+          </ul>{" "}
+          <p className="mt-3">
+            USCIS has never said that the codes in your account are the codes in that table. The letters match, and a{" "}
+            <a href="https://www.dhs.gov/sites/default/files/2024-07/24_0731_priv_pia-uscis-071a-myuscisaccountexperience-appendixb-update.pdf" className="link" target="_blank" rel="noopener noreferrer">
+              DHS privacy filing
+            </a>{" "}
+            says the CLAIMS 3 system updates your account at each step of a case. A code&apos;s use can change, and the table
+            is from 2008. A change in your account&apos;s update time with no new code is only that: USCIS doesn&apos;t say
+            what changed.
+          </p>{" "}
+          <p className="mt-3">
+            The fuller story, with the sources:{" "}
+            <Link href="/guides/uscis-silent-updates" className="link">
+              USCIS silent updates and account codes
+            </Link>
+            .
+          </p>
+        </FinePrint>
       </section>{" "}
 
       <section className="mt-12" aria-labelledby="next-h">

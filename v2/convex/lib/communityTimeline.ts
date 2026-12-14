@@ -273,8 +273,8 @@ const ADJUSTMENT_FORMS: readonly EventFormId[] = ["i485", "i765", "i131", "i485j
 
 /**
  * The account codes the form offers, the most-named first (filers' posts, counted Nov 11 2026). The option is the
- * code alone, exactly as the account shows it: what each one is known or reported to mean lives in the guide, never
- * in the form, because USCIS publishes no meanings. Anything else is typed under "Other".
+ * code alone, exactly as the account shows it; the chosen code's meaning shows under it, from the one table of
+ * meanings (src/lib/uscis/accountCodes.ts), which says where each comes from. Anything else is typed under "Other".
  */
 export const ACCOUNT_CODES = [
   "FTA0", "FTA1", "H008", "IAF", "FJ", "HA", "IKA", "LDA", "IMAG", "SA", "IK", "IK1", "IP", "BB", "IEA", "MBC",

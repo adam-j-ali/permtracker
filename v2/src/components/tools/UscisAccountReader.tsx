@@ -10,8 +10,10 @@ import { TimelinePictures } from "@/components/tools/TimelinePictures";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TimelineInput } from "@/lib/communityTimeline";
-import { ACCOUNT_CODE_INFO, EVIDENCE_WORDS } from "@/lib/uscis/accountCodes";
+import { NOT_LISTED, accountCode } from "@/lib/uscis/accountCodes";
 import { accountRoad, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
+import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { longDate } from "@convex/lib/months";
 import { officeByCode } from "@/lib/uscisOffices";
@@ -34,8 +36,6 @@ import { layoutPicture } from "@/lib/timelinePictureLayout";
  * I-485's center and filing day. Never the receipt number, the name, the A-Number, the birthday or the address.
  */
 
-const INFO = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c]));
-
 /** The yes the form asks before it saves the updates, and its line on what's kept and how to delete it. */
 const SAVE_CONSENT = {
   label: "Save the updates from my USCIS account with my timeline",
@@ -54,23 +54,33 @@ function caseName(c: ReadCase): string {
   return [parts.filter(Boolean).join(", "), center ? `taken in at the ${center}` : null].filter(Boolean).join(", ");
 }
 
-/** Each distinct code on a case, its full reading once: where it comes from, what filers report, any caution. */
+/**
+ * Each distinct code on a case, its full reading once: where its meaning comes from, the meaning, what to do, any
+ * caution. A code we don't have yet says so, once.
+ */
 function CodeReadings({ codes }: { codes: readonly (string | null)[] }) {
-  const known = [...new Set(codes)].map((c) => (c ? INFO.get(c) : undefined)).filter((x) => x !== undefined);
-  if (known.length === 0) return null;
+  const distinct = [...new Set(codes)].filter((c): c is string => c !== null);
+  if (distinct.length === 0) return null;
   return (
-    <dl className="mt-4 grid grid-cols-1 gap-3 text-sm leading-relaxed [&>*]:min-w-0">
-      {known.map((info) => (
-        <div key={info.code} className="border-l-4 border-data-info-ink bg-tint px-4 py-3">
-          <dt className="font-mono font-bold">{info.code} </dt>{" "}
-          <dd className="m-0 mt-1">
-            <span className="font-semibold">{EVIDENCE_WORDS[info.evidence]}</span>{" "}
-            {info.government ? <span>{`"${info.government}" (${info.source}). `}</span> : null}
-            <span>{info.filers} </span>
-            {info.caution ? <span className="mt-1 block text-muted-foreground">{info.caution} </span> : null}
-          </dd>
-        </div>
-      ))}
+    <dl className="mt-4 grid grid-cols-1 gap-3 text-base leading-relaxed [&>*]:min-w-0">
+      {distinct.map((code) => {
+        const info = accountCode(code);
+        return (
+          <div key={code} className="border-l-4 border-data-info-ink bg-tint px-4 py-3">
+            <dt>
+              <span className="font-mono font-bold">{code}</span>{" "}
+              <span className="font-semibold">{keepWhole(info ? info.short : NOT_LISTED)}</span>{" "}
+            </dt>{" "}
+            <dd className="m-0 mt-1">
+              {info ? (
+                <AccountCodeReading info={info} />
+              ) : (
+                <p className="m-0">It isn&apos;t in USCIS&apos;s lists or in the updates people have shared with us so far.</p>
+              )}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -135,7 +145,7 @@ export function UscisAccountReader() {
                 {/* One line an update: the day, the code and a few words. Each code's full reading follows once. */}
                 <ol className="mt-3 border-t-2 border-border" aria-label={`Updates on ${caseName(c)}, by date`}>
                   {c.updates.map((u) => {
-                    const info = u.code ? INFO.get(u.code) : undefined;
+                    const info = accountCode(u.code);
                     return (
                       <li
                         key={`${u.on}-${u.code}`}
@@ -144,7 +154,7 @@ export function UscisAccountReader() {
                         <span className="tabular-nums">{longDate(u.on)} </span>{" "}
                         <span className="font-mono font-bold">{u.code ?? "No code"} </span>{" "}
                         <span className="col-span-2 text-sm text-muted-foreground sm:col-span-1 sm:text-base sm:text-foreground">
-                          {info ? info.short : "Not a code we have a reading for"}{" "}
+                          {keepWhole(info ? info.short : u.code ? NOT_LISTED : "A new date, with no code")}{" "}
                         </span>
                       </li>
                     );

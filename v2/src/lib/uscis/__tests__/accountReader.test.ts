@@ -83,7 +83,7 @@ describe("a case's updates as its road (plan N27 E.5)", () => {
       ["other", "2026-06-01", true, 91],
       ["other", "2026-08-01", true, 152],
     ]);
-    expect(road.steps.map((s) => s.status)).toEqual(["Received by USCIS", "Receipt letter emailed", "Database checks received", "Code XQ7"]);
+    expect(road.steps.map((s) => s.status)).toEqual(["Received by USCIS", "Receipt letter emailed", "Database checks received", "XQ7, not in our list yet"]);
   });
 
   it("takes the step each code names, and a receipt letter as received when the data gives no received day", () => {

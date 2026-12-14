@@ -8,6 +8,7 @@ import { blocksInto, type Block } from "../blocks";
 import { checkedLabel } from "../../../convex/lib/time";
 import { shortDate } from "../../../convex/lib/months";
 import { USCIS_READING_CONSENT_TEXT } from "../../../convex/lib/uscisAccountReads";
+import { codeWithMeaning } from "../../../src/lib/uscis/accountCodes";
 import { el } from "../view";
 import { USCIS_BACKGROUND_READING } from "./flags";
 import { KEEP_CONSENT_TEXT, KEEP_SWITCH_LABEL, sessionLine } from "./keepReading";
@@ -89,11 +90,14 @@ function keepEl(doc: Document, local: ReadingState, h: UscisHandlers, status: HT
   return wrap;
 }
 
-/** One read receipt as a line: its form and number, its status, and its newest update. */
+/** One read receipt as a line: its form and number, its status, and its newest update with what its code means. */
 export function readLine(r: UscisReading["reads"][number]): string {
   const parts = [`${r.form ?? "Receipt"} ${r.receipt}`];
   if (r.status) parts.push(r.status);
-  if (r.lastUpdate) parts.push(`newest update ${r.lastUpdate.code ?? "without a code"} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`);
+  if (r.lastUpdate) {
+    const code = r.lastUpdate.code ? codeWithMeaning(r.lastUpdate.code) : "without a code";
+    parts.push(`newest update ${code} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`);
+  }
   return parts.join(", ");
 }
 

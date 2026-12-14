@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { officeByCode } from "@/lib/uscisOffices";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
 
 /**
  * The visual half of the green card timelines page, server-rendered, no
@@ -262,7 +263,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                       {`RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : ""} `}
                     </span>
                   ))}{" "}
-                  {r.updates ? <span className="mt-1 block text-muted-foreground">{`${updatesText(r.updates, "PERM filing")} `}</span> : null}
+                  {r.updates ? <span className="mt-1 block text-muted-foreground">{keepWhole(`${updatesText(r.updates, "PERM filing")} `)}</span> : null}
                 </td>
               </tr>
             );
@@ -273,10 +274,13 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   );
 }
 
-/** "Account updates: 2 (IAF, FTA0), the newest on day 124 from the I-485 filing": a row's updates, or nothing. */
+/**
+ * "Account updates: 2 (IAF, receipt letter emailed; FTA0, database checks received), the newest on day 124 from the
+ * I-485 filing": a row's updates, each code with its meaning, or nothing.
+ */
 export function updatesText(u: UpdatesSummary | null | undefined, from = "the I-485 filing"): string {
   if (!u || u.count === 0) return "";
-  const codes = u.codes.length > 0 ? ` (${u.codes.join(", ")})` : "";
+  const codes = u.codes.length > 0 ? ` (${u.codes.map((c) => codeWithMeaning(c, ", ")).join("; ")})` : "";
   const when = u.lastDay !== null ? `, the newest on day ${u.lastDay.toLocaleString("en-US")} from ${from}` : "";
   return `Account updates: ${u.count}${codes}${when}`;
 }
@@ -302,30 +306,34 @@ export function AccountCodes({
       <figcaption>
         <span className="block text-base font-semibold">What people saw in their USCIS accounts</span>{" "}
         <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
-          How many {where} report each code. A code shows here once {METRIC_MIN_N} timelines report it, and a code is never
-          a decision.{" "}
-          <Link href="/guides/uscis-silent-updates" className="link">
-            What each code is known to mean
+          How many {where} report each code, and what it means. A code shows here once {METRIC_MIN_N} timelines report
+          it, and a code is never a decision.{" "}
+          <Link href="/uscis-account-reader#codes" className="link">
+            Look up any code
           </Link>
         </span>
       </figcaption>{" "}
       <ChartTips label="Account codes people reported" className="mt-3">
-        <ul className="grid grid-cols-1 gap-2">
-          {codes.map((c) => (
-            <Fragment key={c.code}>
-              {" "}
-              <li
-                data-tip={`${c.code}\n${c.timelines.toLocaleString("en-US")} timelines report it${c.listed ? "" : "\nTyped in by the people who reported it"}`}
-                className="grid grid-cols-[5rem_1fr_auto] items-center gap-3 text-sm"
-              >
-                <span className="font-mono font-bold">{c.code}</span>{" "}
-                <span className="h-4 border border-input bg-background" aria-hidden="true">
-                  <span className="block h-full border-r-2 border-data-info-ink bg-chart-blue" style={{ width: `${(c.timelines / most) * 100}%` }} />
-                </span>{" "}
-                <span className="tabular-nums">{c.timelines.toLocaleString("en-US")}</span>
-              </li>
-            </Fragment>
-          ))}
+        <ul className="grid grid-cols-1 gap-3">
+          {codes.map((c) => {
+            const meaning = accountCode(c.code)?.short ?? NOT_LISTED;
+            return (
+              <Fragment key={c.code}>
+                {" "}
+                <li
+                  data-tip={`${c.code}, ${meaning}\n${c.timelines.toLocaleString("en-US")} timelines report it${c.listed ? "" : "\nTyped in by the people who reported it"}`}
+                  className="grid grid-cols-[5rem_1fr_auto] items-center gap-x-3 gap-y-0.5 text-sm"
+                >
+                  <span className="font-mono font-bold">{c.code}</span>{" "}
+                  <span className="h-4 border border-input bg-background" aria-hidden="true">
+                    <span className="block h-full border-r-2 border-data-info-ink bg-chart-blue" style={{ width: `${(c.timelines / most) * 100}%` }} />
+                  </span>{" "}
+                  <span className="tabular-nums">{c.timelines.toLocaleString("en-US")}</span>{" "}
+                  <span className="col-span-2 col-start-2 text-muted-foreground">{keepWhole(meaning)}</span>
+                </li>
+              </Fragment>
+            );
+          })}
         </ul>
       </ChartTips>
     </figure>

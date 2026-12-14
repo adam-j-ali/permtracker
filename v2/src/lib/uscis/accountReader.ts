@@ -5,7 +5,7 @@
  *
  * USCIS publishes no format for this data, so the reader looks for its shape rather than for fixed names: an object
  * carrying a receipt number and a form is a case; a list of objects each carrying a code and a date is that case's
- * updates. A pasted text is read line by line: a line holding a date and a code the form lists is an update.
+ * updates. A pasted text is read line by line: a line holding a date and a code it reads for (LISTED) is an update.
  *
  * A receipt number is never kept whole: the reader returns it masked, with the center its letters name.
  *
@@ -26,7 +26,7 @@ import {
   type EventFormId,
   type TimelineInput,
 } from "@/lib/communityTimeline";
-import { ACCOUNT_CODE_INFO, ACCOUNT_CODE_STEP } from "@/lib/uscis/accountCodes";
+import { ACCOUNT_CODE_STEP, NOT_LISTED, OBSERVED_CODES, accountCode } from "@/lib/uscis/accountCodes";
 import { RECEIPT_PREFIXES, decodeReceipt } from "@/lib/uscis/receipt";
 import { isCalendarDay } from "@convex/lib/perm/validators/dates";
 import { receiptRoad, type Road, type RoadVisit, type StepKey } from "@convex/lib/uscisRoad";
@@ -70,7 +70,11 @@ const RECEIPT = /\b([A-Z]{3})(\d{10})\b/;
 /** A form as an account writes it: "I-485", "I485", "I-485J", or the N-400. */
 const FORM = /^([IN])-?(\d{3})([A-Z])?$/i;
 const FORM_IN_TEXT = /\bI-?(\d{3})([A-Z])?\b/i;
-const LISTED = new Set<string>(ACCOUNT_CODES);
+/**
+ * The codes a copied line of text may hold: the form's list and every code seen in people's own updates. Never the
+ * whole government list in free text, whose two-letter codes (IN, IS, IT, OF) are everyday words.
+ */
+const LISTED = new Set<string>([...ACCOUNT_CODES, ...OBSERVED_CODES]);
 
 /** "I-485" (or "I485", "I-485J") to the timeline form's id, when it records that form. */
 export function formIdOf(label: string | null): EventFormId | null {
@@ -317,10 +321,9 @@ export function readAccountValue(value: unknown, opts: ReadOptions = {}): ReadRe
   }
 }
 
-/** Whether a code is one the form lists. */
+/** Whether a code is one a copied line of text is read for. */
 export const isListed = (code: string): boolean => LISTED.has(code);
 
-const SHORT = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c.short]));
 const STEP_GROUP: Partial<Record<StepKey, string>> = { approved: "approved", card: "approved", evidence: "rfe" };
 
 /**
@@ -336,7 +339,7 @@ export function accountRoad(c: ReadCase): Road {
       // With the day USCIS received the case in the data, that day is the received step; the receipt letter is an update.
       if (step === "received" && c.receivedOn) step = "other";
       return {
-        status: (u.code ? SHORT.get(u.code) : undefined) ?? (u.code ? `Code ${u.code}` : "An update with no code"),
+        status: u.code ? (accountCode(u.code)?.short ?? `${u.code}, ${NOT_LISTED.toLowerCase()}`) : "An update with no code",
         grp: STEP_GROUP[step] ?? "waiting",
         firstSeen: u.on,
         lastSeen: u.on,

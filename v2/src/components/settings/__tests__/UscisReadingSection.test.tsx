@@ -24,7 +24,7 @@ describe("UscisReadingSection", () => {
   it("lists what was read and when, and turns off with what it saved deleted", async () => {
     mine = { open: true, on: true, consentVersion: "2026-11-29", consentedAt: Date.UTC(2026, 10, 27, 15), reads: [read] };
     render(<UscisReadingSection />);
-    expect(screen.getByText(/newest update FTA0 on Jun 1, 2026/)).toBeTruthy();
+    expect(screen.getByText(/newest update FTA0 \(database checks received\) on Jun 1, 2026/)).toBeTruthy();
     expect(screen.getByText(/^Read 3:10 PM ET, Nov 28/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Turn off and delete what it saved" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/deleted 1 receipt/));
