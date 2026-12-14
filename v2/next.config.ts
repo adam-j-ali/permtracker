@@ -151,6 +151,10 @@ function chunkLoadingGlobal(deploymentId: string | undefined): string {
  * during a deploy is never served chunks from a different build.
  */
 const nextConfig: NextConfig = {
+  // The deploy's build skips Next's own type check (95 s of an 18-minute deploy, Dec 14 2026): the deploy ships only
+  // after the Tests workflow, whose typecheck job runs both typecheckers, passed on the same commit, and pnpm check
+  // runs them before every push. Every other build still checks.
+  typescript: { ignoreBuildErrors: process.env.BUILD_SKIPS_TYPECHECK === "1" },
   output: "standalone",
   deploymentId: process.env.DEPLOYMENT_ID || undefined,
   /*

@@ -211,6 +211,8 @@ jobs:
       - name: Build
         if: steps.plan.outputs.build == 'true'
         env:
+          # The Tests workflow's typecheck runs both typecheckers on this commit, and the deploy waits for it.
+          BUILD_SKIPS_TYPECHECK: "1"
           DATABASE_URL: http://127.0.0.1:18080
           DATABASE_LCA_URL: ${{ vars.ORACLE_DB_LCA == 'on' && 'http://127.0.0.1:18082' || '' }}
           # The full search (src/lib/search/switch.ts): a prerendered page draws it only when its build sees the
