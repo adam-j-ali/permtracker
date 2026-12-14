@@ -1982,5 +1982,17 @@
     "credit": "Photo: G. Edward Johnson / Wikimedia Commons, CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Department_of_Labor_entrance_Washington_DC_2025-02-04_12-40-36.jpg",
     "alt": "The fountain plaza at the visitors' entrance of the Frances Perkins Building, the Department of Labor's headquarters in Washington"
+  },
+  "guides/adjustment-or-consular-processing": {
+    "photo": {
+      "file": "adjustment-or-consular-processing.jpg",
+      "focus": [
+        0.5,
+        0.6
+      ]
+    },
+    "credit": "Photo: Lawrence Ruiz / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:US_Embassy_Manila.jpg",
+    "alt": "The US Embassy in Manila seen from above, its compound on the edge of Manila Bay beside Roxas Boulevard"
   }
 }
