@@ -16,10 +16,11 @@ import { softFail } from "@/lib/softRead";
  * One employer's wage-request and LCA record, as counts and a median.
  *
  * Every read is bounded by the employer's own spellings (`employerMatch`,
- * from the nightly `employer_page_map`) on the table's employer index (`pwd_cases_emp`, `lca_cases_emp`, `pwd_case_status_emp`,
- * `lca_case_status_emp`), so the cost is the employer's rows and nothing
- * else: for the largest H-1B filer that is a few thousand LCA rows sorted
- * once for the median, on a page that regenerates monthly.
+ * from the nightly `employer_page_map`): the published tables on their covering
+ * wage indexes (`WAGE_INDEX`), the live ones on their employer index
+ * (`pwd_case_status_emp`, `lca_case_status_emp`). The cost is the employer's
+ * rows and nothing else, read from the index: the largest H-1B filers hold
+ * close to 100,000 LCAs, and the busiest pages regenerate every night.
  *
  * The published tables start at FY2024 (PERM) and FY2020 (LCAs); DOL's older
  * yearly files reach back to FY2008, beside the page's charts from FY2008. Their
@@ -53,16 +54,48 @@ const EMP_INDEX: Record<"perm" | "pwd" | "lca", string> = {
   lca: "lca_cases_emp",
 };
 
+/**
+ * Each published table's covering index for the ledger (the employer, then the wage columns), so the count and the
+ * median read the index alone (scripts/test_flag_disclosure_indexes.py holds the plans). On the employer index each
+ * row was opened for its wage: the biggest filers' reads (Google's 68,417 LCAs, Amazon's 97,924) passed the 20 s
+ * deadline 168 times from Dec 10 to Dec 13 2026, and their pages lost the wage request and H-1B lines.
+ */
+const WAGE_INDEX: Record<"perm" | "pwd" | "lca", string> = {
+  perm: "idx_pc_emp_wage",
+  pwd: "pwd_cases_emp_wage",
+  lca: "lca_cases_emp_wage",
+};
+
+/**
+ * One ledger read on the table's covering index. Until that index is built on the live database (by hand, before the
+ * load that would create it) the read goes by the employer index: slower, and the line is kept. Any other failure is
+ * the read's answer.
+ */
+async function ledgerRead<T>(
+  program: "perm" | "pwd" | "lca",
+  sql: (index: string) => string,
+  args: unknown[],
+): Promise<T | null> {
+  try {
+    return await one<T>(sql(WAGE_INDEX[program]), args);
+  } catch (e) {
+    if (!/no such index/i.test(String(e))) throw e;
+    return one<T>(sql(EMP_INDEX[program]), args);
+  }
+}
+
 async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch): Promise<ProgramLine> {
   const t = TABLES[program];
   const where = match.where;
   // The published file's own visa column; the live table names it `visa_type`, applied below.
   const filed = t.visaClass ? `${where} AND visa_class = '${t.visaClass}'` : where;
   const [counts, live] = await Promise.all([
-    one<{ n: number | string; wage_n: number | string }>(
-      `SELECT COUNT(*) AS n, ` +
+    ledgerRead<{ n: number | string; wage_n: number | string }>(
+      program,
+      (index) =>
+        `SELECT COUNT(*) AS n, ` +
         `SUM(CASE WHEN (${t.annual}) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS wage_n ` +
-        `FROM ${t.published} INDEXED BY ${EMP_INDEX[program]} WHERE ${filed}`,
+        `FROM ${t.published} INDEXED BY ${index} WHERE ${filed}`,
       [MIN_ANNUAL, MAX_ANNUAL, ...match.args],
     ),
     t.live
@@ -77,8 +110,10 @@ async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch
   const wageN = Number(counts?.wage_n ?? 0);
   let median: number | null = null;
   if (wageN > 0) {
-    const mid = await one<{ annual: number | string }>(
-      `SELECT (${t.annual}) AS annual FROM ${t.published} INDEXED BY ${EMP_INDEX[program]} ` +
+    const mid = await ledgerRead<{ annual: number | string }>(
+      program,
+      (index) =>
+        `SELECT (${t.annual}) AS annual FROM ${t.published} INDEXED BY ${index} ` +
         `WHERE ${filed} AND (${t.annual}) BETWEEN ? AND ? ORDER BY annual LIMIT 1 OFFSET ?`,
       [...match.args, MIN_ANNUAL, MAX_ANNUAL, medianOffset(wageN)],
     );

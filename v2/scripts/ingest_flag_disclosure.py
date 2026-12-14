@@ -562,6 +562,12 @@ def index_ddl(table: str) -> list[str]:
         # holds only those. Built on production by hand on Nov 21 2026 (1.9 s) under this name, which predates the
         # table-prefixed names; kept so the live index and this line stay one.
         "CREATE INDEX IF NOT EXISTS idx_lca_cases_pw_case ON lca_cases(pw_case) WHERE pw_case IS NOT NULL",
+        # The employer page's program ledger (`programLine`, src/lib/db/employerPrograms.ts, INDEXED BY this name):
+        # an employer's LCAs counted, those with a yearly wage in the band counted, and the median taken, from the
+        # index alone. On the employer index each LCA was opened for its wage: Synopsys's 1,389 took 0.9 s cold, and
+        # the biggest filers' (Google 68,417, Microsoft 59,628, Amazon 97,924) passed the 20 s deadline 168 times
+        # from Dec 10 to Dec 13 2026, so their pages lost the ledger's H-1B and wage request lines.
+        f"CREATE INDEX IF NOT EXISTS {table}_emp_wage ON {table} (employer_slug, wage_unit, wage)",
     ] if table == "lca_cases" else []) + ([
         # A name with a job title (`disclosureByTitleIndex`, and `disclosureHistoryByTitleIndex` for the older
         # files): the title is in the index, so the search tests it without opening each filing. "EMC" holds 2,204
@@ -584,6 +590,9 @@ def index_ddl(table: str) -> list[str]:
         # `upper(trim(job_title)) = upper(?)`): the employer index opened every row in the date range to test the
         # title, 5.0 s for Amazon on Nov 29 2026. The expression is the read's own text, so SQLite seeks it.
         f"CREATE INDEX IF NOT EXISTS {table}_emp_title_key ON {table} (employer_slug, upper(trim(job_title)), received_date)",
+        # The program ledger's wage request line, the same way as `lca_cases_emp_wage` (Microsoft holds 16,803 PERM
+        # wage requests, each opened for its wage on the employer index).
+        f"CREATE INDEX IF NOT EXISTS {table}_emp_wage ON {table} (employer_slug, visa_class, wage_unit, wage)",
         # The seasonal programs' wage requests (P-400 H-2B, P-500 CW-1: 94,546 of the file's rows on Nov 20 2026),
         # for the decision activity feed (`ownRows` in src/lib/db/decidedDays.ts). Its reads keep to them by a
         # literal `case_number >= 'P-400-'`, which no full index carries, so a job or state filter walked that

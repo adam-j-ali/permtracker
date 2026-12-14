@@ -130,6 +130,10 @@ INDEXES = [
     # applications, `src/lib/db/employerStarts.ts`, INDEXED BY this name): the filing day and the case number are in
     # the index, so the count never opens a case's row. Created on production by hand on Nov 12 2026 (1.3 s).
     "CREATE INDEX idx_pc_emp_dec_recv  ON perm_cases(employer_slug, decision_date, received_date, case_number)",
+    # The employer page's program ledger counts an employer's PERM cases and takes their median wage
+    # (`src/lib/db/employerPrograms.ts`, INDEXED BY this name): from the index alone, as `lca_cases_emp_wage` does for
+    # LCAs (ingest_flag_disclosure.py), where the employer index opened every case for its wage.
+    "CREATE INDEX idx_pc_emp_wage      ON perm_cases(employer_slug, wage)",
     "CREATE INDEX idx_pc_att_dec       ON perm_cases(attorney_slug, decision_date)",
     "CREATE INDEX idx_pc_att_st_dec    ON perm_cases(attorney_slug, status, decision_date)",
     # The occupation pair is on the 6-digit group: `perm_cases` holds both

@@ -76,6 +76,34 @@ def main() -> int:
            "AND case_number < 'P-400-' AND visa_class = ? ORDER BY decision_date DESC, case_number DESC LIMIT ?")
     got = plan(own, ["2024-01-01", "2026-01-01", "PERM", 1001])
     check("_seasonal_" not in got, f"the wage request program's own read never takes them ({got})")
+
+    # The employer page's program ledger (`programLine`, src/lib/db/employerPrograms.ts): a count and a median over
+    # every one of an employer's rows. On the employer index each row was opened for its wage: cold, Synopsys's 1,389
+    # LCAs took 0.9 s on Dec 13 2026, and the biggest filers' reads (Google 68,417 LCAs, Microsoft 59,628, Amazon
+    # 97,924) passed the 20 s deadline 168 times from Dec 10 to Dec 13, so the ledger fell back to the PERM line. On
+    # these indexes the wage is in the index, and no row is opened.
+    from lib_wage import ANNUAL_WAGE_SQL, FLAG_BAND
+    import db_migrate
+    ledger = sqlite3.connect(":memory:")
+    for ddl in (fd.table_ddl("lca_cases") + fd.index_ddl("lca_cases") + fd.table_ddl("pwd_cases")
+                + fd.index_ddl("pwd_cases") + db_migrate.SCHEMA + db_migrate.INDEXES):
+        ledger.execute(ddl)
+    lo, hi = FLAG_BAND
+    for table, annual, index, kind in (("lca_cases", ANNUAL_WAGE_SQL, "lca_cases_emp_wage", ""),
+                                       ("pwd_cases", ANNUAL_WAGE_SQL, "pwd_cases_emp_wage", " AND visa_class = 'PERM'"),
+                                       ("perm_cases", "wage", "idx_pc_emp_wage", "")):
+        where = f"employer_slug IN (?, ?){kind}"
+        count = (f"SELECT COUNT(*) AS n, SUM(CASE WHEN ({annual}) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS wage_n "
+                 f"FROM {table} INDEXED BY {index} WHERE {where}")
+        median = (f"SELECT ({annual}) AS annual FROM {table} INDEXED BY {index} WHERE {where} "
+                  f"AND ({annual}) BETWEEN ? AND ? ORDER BY annual LIMIT 1 OFFSET ?")
+        for label, sql, args in (("count", count, [lo, hi, "google", "google-llc"]),
+                                 ("median", median, ["google", "google-llc", lo, hi, 100])):
+            try:
+                got = " | ".join(r[3] for r in ledger.execute("EXPLAIN QUERY PLAN " + sql, args).fetchall())
+            except sqlite3.Error as exc:
+                got = f"error: {exc}"
+            check(f"USING COVERING INDEX {index} " in got, f"the ledger's {table} {label} opens no row ({got})")
     print("ALL PASS" if not failures else f"{failures} FAILED")
     return 1 if failures else 0
 

@@ -250,6 +250,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/employerProgramsSeasonal.test.ts",
   // Added 2026-11-21. Mock ../client with ../employerSlugs or ../olderFiles, and set per-test answers.
   "src/lib/db/__tests__/employerProgramsOlder.test.ts",
+  // Added 2026-12-13. Mocks ../client, ../employerSlugs, ../olderFiles and ../seasonalProfile.
+  "src/lib/db/__tests__/employerProgramsIndex.test.ts",
   "src/lib/db/__tests__/olderFiles.test.ts",
   "src/lib/db/__tests__/employerSlugs.test.ts",
   "src/lib/db/__tests__/otherEmployers.test.ts",
