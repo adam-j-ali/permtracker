@@ -115,7 +115,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const said = now && !H1B_NOTES_SAYING_NOTHING.has(now.note);
     rows.push({
       title: roadNameOf(visa, "Your H-1B"),
-      step: now ? (said ? `${now.name}, ${lowerFirst(now.note)}` : now.name) : null,
+      step: now ? `Now: ${now.name}${said ? `, ${lowerFirst(now.note)}` : ""}` : null,
       moves: updated.has(String(visa._id)) ? [UPDATED_LINE] : [],
       href: `/cases/${visa._id}`,
       caseNumber: null,

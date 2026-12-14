@@ -94,7 +94,7 @@ describe("digestRoadsOf: one road per green card the account keeps", () => {
   it("tells the person's own H-1B after their roads, on the step the home shows, and alone when it's all they keep", () => {
     const visa = row("visa", 3, { ownVisa: true, caseType: "h1b", lcaCertificationDate: "2026-10-01", h1bFilingDate: "2026-12-01" });
     expect(roads([visa], ["visa"])).toEqual([
-      { title: "Your H-1B", step: "I-129 petition, filed December 1, 2026", moves: [UPDATED_LINE], href: "/cases/visa" },
+      { title: "Your H-1B", step: "Now: I-129 petition, filed December 1, 2026", moves: [UPDATED_LINE], href: "/cases/visa" },
     ]);
     expect(roads([approvedThisWeek, visa]).map((r) => r.title)).toEqual(["Your green card", "Your H-1B"]);
     // The sample's own H-1B is never told.
