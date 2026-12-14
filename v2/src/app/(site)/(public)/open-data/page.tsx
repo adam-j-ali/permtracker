@@ -174,8 +174,8 @@ export default async function OpenDataPage() {
       <header className="pt-10 sm:pt-12">
         <h1 className={PAGE_TITLE}>Open data</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          Two histories the agencies don&rsquo;t keep in one place, as files to reuse with credit, five dated copies with a
-          DOI to cite, and figures from USCIS and people&rsquo;s reports to quote.
+          Histories the agencies don&rsquo;t keep in one place: files to reuse with credit, copies with a DOI to cite, and
+          figures to quote.
         </p>
       </header>
 
@@ -227,7 +227,7 @@ export default async function OpenDataPage() {
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {OPEN_DATA_DOIS.map((d) => (
             <li key={d.doi} className="flex flex-col border-2 border-border bg-card p-5">
-              <h3 className="font-heading text-lg font-bold">{keepWhole(d.title)}</h3>{" "}
+              <p className="font-heading text-lg font-bold">{keepWhole(d.title)}</p>{" "}
               <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.what)}</p>{" "}
               <a
                 href={`https://doi.org/${d.doi}`}
@@ -236,7 +236,7 @@ export default async function OpenDataPage() {
                 target="_blank"
               >
                 {`doi:${d.doi}`}
-              </a>
+              </a>{" "}
             </li>
           ))}
         </ul>
