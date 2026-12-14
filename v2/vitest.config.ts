@@ -151,7 +151,6 @@ const ISOLATED_UNIT_FILES = [
   // three read modules, the AI providers). The config's own rule: a file that mocks a shared module
   // runs isolated, or a later file gets its mock (714e620f went red this way the same day).
   "src/lib/auth/__tests__/proxyStart.test.ts",
-  "src/lib/__tests__/flagCasesApi.test.ts",
   "src/lib/db/__tests__/boardDoc.test.ts",
   "src/lib/db/__tests__/checkTimesRead.test.ts",
   "src/lib/ai/__tests__/summarize.test.ts",
