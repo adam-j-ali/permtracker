@@ -32,6 +32,8 @@ import {
   silentUpdate,
 } from "./lib/uscisAccountReads";
 import { readUserCases } from "./lib/userCases";
+import { addsRefusals, withoutDates } from "./lib/fillGuard";
+import { easternDay } from "./lib/time";
 
 const result = v.object({ ok: v.boolean(), message: v.string() });
 type Result = typeof result.type;
@@ -114,10 +116,16 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
     let filled = existing?.filled ?? [];
     if (place.kind !== "none") caseId = place.caseId as Id<"cases">;
     if (place.kind === "fill") {
-      await ctx.db.patch(caseId!, { ...place.fields, updatedAt: now });
-      filled = [...new Set([...filled, ...Object.keys(place.fields)])];
-      // A second receipt in the same save sees what this one filled.
-      Object.assign(live.find((c) => c._id === place.caseId)!, place.fields);
+      const target = live.find((c) => c._id === place.caseId)!;
+      // A date that contradicts the person's own would leave their case refusing their next save (lib/fillGuard.ts):
+      // the receipt numbers go in, the dates stay theirs.
+      const fields = addsRefusals(target, place.fields, easternDay()) ? withoutDates(place.fields) : place.fields;
+      if (Object.keys(fields).length > 0) {
+        await ctx.db.patch(caseId!, { ...fields, updatedAt: now });
+        filled = [...new Set([...filled, ...Object.keys(fields)])];
+        // A second receipt in the same save sees what this one filled.
+        Object.assign(target, fields);
+      }
     }
     // An I-485's office fills the case's field office by `officeFill`: never over what the person typed.
     if (keepNotices && read.office && caseId) {

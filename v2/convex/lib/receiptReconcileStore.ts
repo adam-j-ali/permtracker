@@ -11,6 +11,8 @@ import { receiptsOfCase } from "./caseReceipts";
 import { reconcileCase, type ReceiptChecks, type ReceiptFact } from "./receiptReconcile";
 import { watchableReceipt } from "./uscisWatch";
 import { accountEmail } from "../caseReceipts";
+import { addsRefusals } from "./fillGuard";
+import { easternDay } from "./time";
 
 /** USCIS's "received" statuses, whose day is the day USCIS received the case. */
 export const RECEIVED_STATUS = /^Case Was Received\b/i;
@@ -46,7 +48,13 @@ export async function storedFactFor(ctx: MutationCtx, userId: Id<"users">, recei
 
 /** Hold the fact against one case and write what changes; returns whether anything did. */
 export async function applyToCase(ctx: MutationCtx, c: Doc<"cases">, fact: ReceiptFact): Promise<boolean> {
-  const r = reconcileCase(c as unknown as Record<string, unknown> & { receiptChecks?: ReceiptChecks }, fact, { correct: c.ownRoad === true });
+  const held = c as unknown as Record<string, unknown> & { receiptChecks?: ReceiptChecks };
+  let r = reconcileCase(held, fact, { correct: c.ownRoad === true });
+  // A received day that contradicts the person's own dates would leave their case refusing their next save
+  // (lib/fillGuard.ts): it's held as if not yet known, so only the form's place is reconciled.
+  if (Object.keys(r.patch).some((k) => k.endsWith("Date")) && addsRefusals(c, r.patch, easternDay())) {
+    r = reconcileCase(held, { ...fact, receivedOn: null }, { correct: c.ownRoad === true });
+  }
   if (Object.keys(r.patch).length === 0) return false;
   await ctx.db.patch(c._id, { ...r.patch, updatedAt: Date.now() } as Partial<Doc<"cases">>);
   // A receipt moved to its step, or a step dated, can change where the person is.
