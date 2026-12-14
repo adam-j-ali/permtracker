@@ -344,6 +344,13 @@ export async function purgeAllUserData(
     await ctx.db.delete(session._id);
   }
 
+  // A Telegram chat linked to the account, and a code waiting to link one (convex/telegramAccount.ts).
+  const telegramAccounts = await ctx.db
+    .query("telegramAccounts")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  for (const row of telegramAccounts) await ctx.db.delete(row._id);
+
   // What the extension read from the person's USCIS account, and the record of their yes to it.
   for (const table of ["uscisAccountReads", "uscisReadingConsents"] as const) {
     const rows = await ctx.db

@@ -10,8 +10,9 @@
  * - The bot's webhook: POST /telegram/webhook, which Telegram calls on the deployment's own .convex.site host (set by
  *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
  *   constant time; then reads a private chat's message as one of the commands in convex/lib/telegramCommands.ts
- *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, `/list`, `/help`,
- *   `/stop`), the help for any other command, or text naming something to follow; and a tap on a decision's rating
+ *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, `/list ...`, `/help`,
+ *   `/stop` alone or with what to stop, and an account's `/link <code>` (or `/start link_<code>`), `/mine`, `/unlink`:
+ *   convex/telegramAccount.ts), the help for any other command, or text naming something to follow; and a tap on a decision's rating
  *   button (a callback_query, `rateTap`), answered without a message. A group's message, or anything not text, gets
  *   nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out through the one
  *   sender, scheduled.
@@ -29,6 +30,7 @@ import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
 import type { BotCommandName } from "./telegramCommands";
 import type { TelegramKind } from "./telegramKinds";
 import { readRatingData, type RatedKind } from "./telegramWords";
+import { ACCOUNT_CODE_SCOPE, ACCOUNT_START_PREFIX, readAccountCode } from "./telegramAccount";
 import { SITE_URL } from "./links";
 import { sharedSecretOk } from "../watchedCases";
 import { TELEGRAM_ON } from "../../src/lib/alertChannels";
@@ -63,9 +65,15 @@ function newCode(): string {
 type Ask =
   | { act: "start"; code: string }
   | { act: "stop" }
-  | { act: "list" }
+  /** /stop and the words naming one follow. */
+  | { act: "unfollow"; text: string }
+  | { act: "list"; text: string }
   | { act: "daily"; text: string }
   | { act: "help" }
+  /** A code from Settings to link the chat to an account (convex/telegramAccount.ts); empty when none was given. */
+  | { act: "account"; code: string }
+  | { act: "unlink" }
+  | { act: "mine"; follow: boolean }
   /** Text to follow; from a follow command, the kind it must be. */
   | { act: "follow"; text: string; kind?: TelegramKind }
   /** A tap on a decision's rating button, with the message's page buttons as Telegram handed them back. */
@@ -117,10 +125,21 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   today: (rest) => ({ act: "daily", text: rest ? `now ${rest}` : "now" }),
   // /daily, with the words that change it after: "off", "+lca", "only uscis perm", "now".
   daily: (rest) => ({ act: "daily", text: rest }),
-  list: (rest) => (rest ? null : { act: "list" }),
+  // /list, with words that narrow or sort it: "receipts approved", "newest" (convex/lib/telegramList.ts).
+  list: (rest) => ({ act: "list", text: rest }),
   help: () => ({ act: "help" }),
-  stop: (rest) => (rest ? null : { act: "stop" }),
-  start: (rest) => (/^[A-Za-z0-9_-]{32}$/.test(rest) ? { act: "start", code: rest } : null),
+  // /stop alone stops everything; with words, the one follow they name. "all" or "everything" is everything.
+  stop: (rest) => (!rest || /^(?:all|everything)$/i.test(rest) ? { act: "stop" } : { act: "unfollow", text: rest }),
+  // A follow's code from a form's link, or an account's code from Settings (`link_` and the code).
+  start: (rest) =>
+    /^[A-Za-z0-9_-]{32}$/.test(rest)
+      ? { act: "start", code: rest }
+      : rest.startsWith(ACCOUNT_START_PREFIX)
+        ? { act: "account", code: rest.slice(ACCOUNT_START_PREFIX.length) }
+        : null,
+  link: (rest) => ({ act: "account", code: rest }),
+  unlink: (rest) => (rest ? null : { act: "unlink" }),
+  mine: (rest) => (!rest ? { act: "mine", follow: false } : /^follow$/i.test(rest) ? { act: "mine", follow: true } : null),
 };
 const READS = new Map<string, (rest: string) => Ask | null>(Object.entries(COMMAND_READS));
 
@@ -266,8 +285,23 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
         case "stop":
           out = await ctx.runMutation(internal.telegramAlerts.stopChat, chat);
           break;
+        case "unfollow":
+          out = await ctx.runMutation(internal.telegramAlerts.unfollowChat, { ...chat, text: asked.text });
+          break;
         case "list":
-          out = await ctx.runMutation(internal.telegramAlerts.listChat, chat);
+          out = await ctx.runMutation(internal.telegramAlerts.listChat, { ...chat, text: asked.text });
+          break;
+        case "account": {
+          // Only a code's keyed hash reaches the database; words that aren't a code get how to link.
+          const code = readAccountCode(asked.code);
+          out = await ctx.runMutation(internal.telegramAccount.linkFromChat, { ...chat, codeHash: code ? await ipHash(ACCOUNT_CODE_SCOPE, code) : null });
+          break;
+        }
+        case "unlink":
+          out = await ctx.runMutation(internal.telegramAccount.unlinkFromChat, chat);
+          break;
+        case "mine":
+          out = await ctx.runMutation(internal.telegramAccount.mineFromChat, { ...chat, follow: asked.follow });
           break;
         case "daily":
           out = await ctx.runMutation(internal.telegramAlerts.dailyChat, { ...chat, text: asked.text });

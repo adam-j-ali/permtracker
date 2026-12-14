@@ -15,6 +15,7 @@ import { SITE_URL } from "./links";
 import type { CountryKey } from "./perm/calculators/priorityDate";
 import { groupTone, isFinalGroup, receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
+import type { ChatFollow, ListAsk } from "./telegramList";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
 import { isProgramApproval, programNoun, programOf } from "../../src/lib/flagCaseNumber";
 import { reviewUrlWithRating } from "../../src/lib/constants/externalLinks";
@@ -95,24 +96,34 @@ export const NOTHING_TO_STOP_REPLY = "This chat had no alerts to stop.";
 
 /**
  * The answer to a bare /start, /help or any other command: what the bot follows and how to ask, one line for each
- * command in the menu (convex/lib/telegramCommands.ts).
+ * command in the menu (convex/lib/telegramCommands.ts). `account`: the account commands are on
+ * (convex/lib/telegramAccount.ts), so their lines are in it as they're in the menu.
  */
-export const HELP_REPLY = [
-  "PERM Tracker's alerts, here in Telegram.",
-  "",
-  "Tell me what to follow, and I'll message you when it moves:",
-  "/case and a DOL case number, such as a PERM case (G-100-...)",
-  "/uscis and a USCIS receipt number: three letters and ten digits",
-  "/block and a receipt block, such as /block IOE09366",
-  "/bulletin and a visa bulletin line, such as /bulletin EB-2 India",
-  "/queue, DOL's queue and the month you filed, such as /queue PERM 2025-11",
-  "You can also send a number or a line on its own. To follow an employer, use Get it on Telegram on its page.",
-  "",
-  "/today (or /daily now) sends the day's figures so far: PERM, wage requests, USCIS decisions, the bulletin and more. /today uscis perm sends just those parts.",
-  "/daily sends them each evening, the parts you choose.",
-  "/list shows what this chat follows.",
-  STOP_LINE,
-].join("\n");
+export function helpReply(account: boolean): string {
+  return [
+    "PERM Tracker's alerts, here in Telegram.",
+    "",
+    "Tell me what to follow, and I'll message you when it moves:",
+    "/case and a DOL case number: a PERM case (G-100-...), a wage request (P-100-...), an LCA (I-200-...) or an H-2 filing",
+    "/uscis and a USCIS receipt number, three letters and ten digits, with its form if you like: /uscis IOE0912345678 I-485",
+    "/block and a receipt block, such as /block IOE09366",
+    "/bulletin and a visa bulletin line, such as /bulletin EB-2 India",
+    "/queue, DOL's queue and the month you filed, such as /queue PERM 2025-11",
+    "You can also send a number or a line on its own. To follow an employer, use Get it on Telegram on its page.",
+    "",
+    "/today (or /daily now) sends the day's figures so far: PERM, wage requests, USCIS decisions, the bulletin and more. /today uscis perm sends just those parts.",
+    "/daily sends them each evening, the parts you choose.",
+    "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
+    ...(account
+      ? [
+          "/mine shows your PERM Tracker account's road and alerts, once this chat is linked: choose Connect Telegram in Settings on permtracker.app, then send /link and the code. /unlink undoes it.",
+        ]
+      : []),
+    "To stop one alert, send /stop and its number.",
+    STOP_LINE,
+  ].join("\n");
+}
+export const HELP_REPLY = helpReply(false);
 
 /**
  * How to use a follow command, when the words after it aren't what it follows (or there are none). An employer can't
@@ -120,7 +131,7 @@ export const HELP_REPLY = [
  */
 export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   case: "Send /case and the DOL case number, such as a PERM case number starting G-100.",
-  receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits.",
+  receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits. Add its form if you like: /uscis IOE0912345678 I-485.",
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
   bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India.",
   queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11.",
@@ -128,10 +139,41 @@ export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
 };
 
 /** The answer to a message the bot can't read as anything to follow. Nothing in it is kept. */
-export const UNKNOWN_REPLY = `I didn't recognize that.\n\n${HELP_REPLY}`;
+export function unknownReply(account: boolean): string {
+  return `I didn't recognize that.\n\n${helpReply(account)}`;
+}
+export const UNKNOWN_REPLY = unknownReply(false);
 
-/** What one follow is, in a line of /list. */
-function followLine(t: TelegramTarget): string {
+/** The words a person sent, said back plainly and cut short. */
+const echo = (text: string) => `“${text.trim().replace(/\s+/g, " ").slice(0, 60)}”`;
+
+/** /stop with words the chat follows nothing by. */
+export function notFollowedReply(text: string): string {
+  return `This chat doesn't follow anything matching ${echo(text)}. /list shows what it follows.`;
+}
+
+/** /stop with words that fit more than one follow: each, and how to name one. */
+export function stopWhichReply(matches: readonly ChatFollow[]): string {
+  // A chat holds at most FOLLOWS_PER_CHAT follows, so the list always fits one message.
+  return [
+    `That matches ${matches.length} alerts:`,
+    ...matches.map((f) => `- ${followLine(f.target)}`),
+    "",
+    "Send /stop with the whole number or line of the one to stop. /stop alone stops every alert in this chat.",
+  ].join("\n");
+}
+
+/** One follow stopped, and what the chat still follows. */
+export function stoppedOneReply(stopped: ChatFollow, left: number): string {
+  const rest = left === 0 ? "This chat doesn't follow anything now." : `This chat still follows ${left === 1 ? "one alert" : `${left} alerts`}. /list shows them.`;
+  return `Stopped: ${followLine(stopped.target)}. ${rest}`;
+}
+
+/** Added to /stop's answer when the chat was linked to an account (convex/telegramAccount.ts). */
+export const STOPPED_UNLINKED_LINE = "It's no longer linked to your PERM Tracker account.";
+
+/** What one follow is, in a line of /list (and what /list's search and /stop's words find it by). */
+export function followLine(t: TelegramTarget): string {
   switch (t.kind) {
     case "case":
       return `DOL case ${t.caseNumber}`;
@@ -153,13 +195,33 @@ function asQueue(q: string | undefined): DolQueue {
   return q === "pwd-oews" || q === "pwd-nonoews" ? q : "perm";
 }
 
-/** /list: what the chat follows now, or how to start. */
-export function listReply(open: TelegramTarget[]): string {
-  if (open.length === 0) {
+/** /list's last lines: how to narrow it, and how to stop one alert (convex/lib/telegramList.ts). */
+export const LIST_FOOT = "Filter or sort: /list receipts, /list approved, /list newest. To stop one alert, send /stop and its number.";
+
+const alertCount = (n: number) => (n === 1 ? "1 alert" : `${n} alerts`);
+
+/** A follow's line: what it is, a receipt's form, and the status it last read, as the agency printed it. */
+function listLine(f: ChatFollow): string {
+  const form = f.target.kind === "receipt" && f.form ? ` (${f.form})` : "";
+  return `- ${followLine(f.target)}${form}${f.status ? `: ${f.status}` : ""}`;
+}
+
+/**
+ * /list: the follows its words kept (`chooseFollows`), in their order, each with the status it last read; or that none
+ * match, said with the words; or how to start when the chat follows nothing.
+ */
+export function listReply(shown: readonly ChatFollow[], opts: { total: number; ask: ListAsk }): string {
+  const { total, ask } = opts;
+  if (total === 0) {
     return `This chat doesn't follow anything yet. Send a DOL case number, a USCIS receipt, a receipt block or a visa bulletin line to start.\n\n${STOP_LINE}`;
   }
-  const head = open.length === 1 ? "This chat follows one alert:" : `This chat follows ${open.length} alerts:`;
-  return [head, ...open.map((t) => `- ${followLine(t)}`), "", STOP_LINE].join("\n");
+  const words = `“${ask.words}”`;
+  if (shown.length === 0) return compose([`None of this chat's ${alertCount(total)} match ${words}. /list shows them all.`, "", LIST_FOOT], STOP_LINE);
+  const order = ask.sort === "newest" ? ", newest news first" : ask.sort === "number" ? ", by number" : "";
+  const head = ask.filtered
+    ? `${shown.length} of this chat's ${alertCount(total)} ${shown.length === 1 ? "matches" : "match"} ${words}${order}:`
+    : `This chat follows ${shown.length === 1 ? "one alert" : `${shown.length} alerts`}${order}:`;
+  return compose([head, ...shown.map(listLine), "", LIST_FOOT], STOP_LINE);
 }
 
 /** Joined with blank lines, and cut so a status of any length still fits one message with its way out. */
@@ -328,7 +390,7 @@ export function linkedReply(t: TelegramTarget): string {
           : `when DOL's status for ${t.caseNumber} changes.`;
       break;
     case "receipt":
-      what = `when USCIS changes the status of ${t.receipt}. We check it every 4 hours.`;
+      what = `when USCIS changes the status of ${t.receipt}${t.form ? ` (${t.form})` : ""}. We check it every 4 hours.`;
       break;
     case "block":
       what = `when there's news about ${t.form ? `the ${t.form} cases in ${t.block}` : `every form's cases in ${t.block}`}.`;
@@ -344,4 +406,70 @@ export function linkedReply(t: TelegramTarget): string {
       break;
   }
   return `Done. You'll get a message here ${what}\n\n${STOP_LINE}`;
+}
+
+// ============================================================================
+// A chat linked to an account (convex/telegramAccount.ts)
+// ============================================================================
+
+const SETTINGS_URL = `${SITE_URL}/settings`;
+const HOME_URL = `${SITE_URL}/dashboard`;
+
+export const ACCOUNT_OFF_REPLY = "Linking this chat to a PERM Tracker account isn't available yet. Every alert here works without one.";
+export const LINK_HOW_REPLY = `To link this chat to your PERM Tracker account, choose Connect Telegram in Settings (${SETTINGS_URL}), then send /link and the code it shows. The code works once, for 15 minutes.`;
+export const LINK_EXPIRED_REPLY = `That code has expired or was already used. Make a new one in Settings: ${SETTINGS_URL}`;
+export const LINK_TOO_MANY_REPLY = "That's enough codes for one hour. Make a new one in Settings and try again later.";
+export const ACCOUNT_LINKED_REPLY = "Done. This chat is linked to your PERM Tracker account. Send /mine to see your road and your alerts. /unlink undoes it.";
+export const UNLINKED_REPLY = "Unlinked. This chat is no longer linked to a PERM Tracker account. Its alerts stay on; /stop ends them.";
+export const NOT_LINKED_REPLY = `This chat isn't linked to a PERM Tracker account. ${LINK_HOW_REPLY}`;
+/** /mine for an account on the managing side: its cases are other people's, so it has no road of its own here. */
+const MANAGING_LINE = `Your account manages cases for others, so there's no road of your own to show. Your cases are at ${SITE_URL}/cases`;
+export const MANAGING_MINE_REPLY = `${MANAGING_LINE}. To follow one of them here, send its number.`;
+
+/** One of the account's roads as /mine shows it: its name, the step it's on, the numbers it holds and its page. */
+export interface MineRoad {
+  title: string;
+  step: string | null;
+  numbers: readonly { label: string; value: string }[];
+  url: string;
+}
+
+/**
+ * /mine: the account's roads (its own first, then its household's: convex/lib/digestRoads.ts), each with its step as
+ * its page's header says it (nowStepLabel) and its numbers; the account's own H-1B; the alerts emailed to its proved
+ * address (Settings' list, convex/lib/mailKinds.ts `subscriptionRows`); and what this chat follows. Never the address.
+ */
+export function mineReply(a: {
+  /** The account is someone waiting on their own green card (convex/lib/audience.ts `sideOf`); else it manages cases. */
+  waiting: boolean;
+  roads: readonly MineRoad[];
+  alerts: readonly { detail: string; note?: string }[];
+  chatFollows: number;
+}): string {
+  const roads = !a.waiting
+    ? ["", MANAGING_LINE]
+    : a.roads.length
+      ? a.roads.flatMap((r) => ["", r.step ? `${r.title}: ${r.step}` : r.title, ...r.numbers.map((n) => `${n.label} ${n.value}`), r.url])
+      : ["", `Your account has no green card road yet. Add your case number or a receipt on your home page: ${HOME_URL}`];
+  const alerts = a.alerts.length ? ["", "Emailed to you:", ...a.alerts.map((x) => `- ${x.detail}${x.note ? ` ${x.note}` : ""}`)] : [];
+  const numbers = a.roads.some((r) => r.numbers.length > 0);
+  const chat =
+    a.chatFollows === 0
+      ? `This chat doesn't follow anything yet.${numbers ? " Send /mine follow to follow your road's numbers here." : ""}`
+      : `This chat follows ${a.chatFollows === 1 ? "one alert" : `${a.chatFollows} alerts`}. /list shows them.${numbers ? " /mine follow adds your road's numbers." : ""}`;
+  return compose(["Your PERM Tracker account", ...roads, ...alerts, "", chat], "/unlink unlinks this chat from your account.");
+}
+
+/** /mine follow: what following the road's numbers in this chat did, number by number. */
+export function mineFollowReply(results: readonly { label: string; value: string; outcome: "added" | "already" | "refused" }[], stoppedBy: string | null): string {
+  if (results.length === 0 && !stoppedBy) return `Your road holds no numbers to follow yet. Add them on your home page: ${HOME_URL}`;
+  const word = { added: "now followed here", already: "already followed here", refused: "couldn't be followed" } as const;
+  return compose(
+    [
+      "Your road's numbers:",
+      ...results.map((r) => `- ${r.label} ${r.value}: ${word[r.outcome]}`),
+      ...(stoppedBy ? ["", stoppedBy] : []),
+    ],
+    STOP_LINE,
+  );
 }

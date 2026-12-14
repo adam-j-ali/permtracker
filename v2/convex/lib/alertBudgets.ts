@@ -185,6 +185,10 @@ export const TELEGRAM_CHAT_REPLY_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
 /** Follows a chat may start by sending a number or a line to the bot, an hour: a form's link has its per-address share. */
 export const TELEGRAM_CHAT_FOLLOW_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const FOLLOWS_PER_CHAT = 25;
+/** One-time codes an account may make in Settings to link a Telegram chat (convex/telegramAccount.ts), an hour. */
+export const TELEGRAM_ACCOUNT_CODE_LIMIT = { limit: 5, windowMs: MS_PER_HOUR };
+/** Codes a chat may try (a Start from the link, or /link and the code), an hour: a wrong guess costs one. */
+export const TELEGRAM_CHAT_LINK_LIMIT = { limit: 5, windowMs: MS_PER_HOUR };
 /** Messages one run sends; the rest wait for the next check, as the browser notifications' do. */
 export const TELEGRAM_SEND_CAP = 500;
 

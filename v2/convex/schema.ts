@@ -2696,6 +2696,8 @@ export default defineSchema({
      */
     closedAt: v.optional(v.number()),
     failures: v.number(),
+    /** When the last message about it went: /list's "newest" order (convex/lib/telegramList.ts). */
+    lastToldAt: v.optional(v.number()),
   })
     .index("by_closed", ["closedAt"])
     .index("by_chat", ["chatId"])
@@ -2703,6 +2705,27 @@ export default defineSchema({
     .index("by_case_closed", ["caseNumber", "closedAt"])
     .index("by_receipt_closed", ["receipt", "closedAt"])
     .index("by_block_closed", ["block", "closedAt"]),
+
+  /**
+   * A Telegram chat linked to a PERM Tracker account (convex/telegramAccount.ts), so the chat's /mine shows the
+   * account's road and alerts. One row an account: the chat it's linked to, and a one-time code from Settings waiting
+   * to be sent from a chat (only its keyed hash). Unlinked (/unlink, /stop, Settings, a blocked bot), the row goes; an
+   * unused code is cleared once its 15 minutes are up (convex/retention.ts); the row goes with the account.
+   */
+  telegramAccounts: defineTable({
+    userId: v.id("users"),
+    /** Telegram's chat ID, once a code was sent from the chat. */
+    chatId: v.optional(v.string()),
+    linkedAt: v.optional(v.number()),
+    /** The waiting code's keyed hash (convex/lib/telegramAccount.ts), and when it stops working. */
+    codeHash: v.optional(v.string()),
+    codeExpiresAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_chat", ["chatId"])
+    .index("by_code", ["codeHash"])
+    .index("by_code_expires", ["codeExpiresAt"]),
 
   /**
    * Contact-form submissions. Stored first, THEN forwarded by a scheduled

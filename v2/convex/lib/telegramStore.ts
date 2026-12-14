@@ -8,11 +8,39 @@
  */
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { TELEGRAM_BUDGETS, telegramWindowFor } from "./alertBudgets";
+import { TELEGRAM_BUDGETS, TELEGRAM_CHAT_REPLY_LIMIT, telegramWindowFor } from "./alertBudgets";
 import { checkAndRecordRateLimit } from "./rateLimit";
 import { dropWatcher } from "./uscisWatchStore";
 
 type Reader = Pick<QueryCtx, "db">;
+
+/**
+ * Whether the bot may answer this chat now: its hourly share of replies, then the day's sends, both charged here.
+ * False means silence, so a stranger can't make the bot talk on.
+ */
+export async function mayReply(ctx: MutationCtx, chatHash: string): Promise<boolean> {
+  const perChat = await checkAndRecordRateLimit(ctx, chatHash, "telegram-chat-reply", TELEGRAM_CHAT_REPLY_LIMIT);
+  if (!perChat.allowed) return false;
+  return await chargeSend(ctx);
+}
+
+/** The account a chat is linked to (convex/telegramAccount.ts), or null. */
+export async function chatAccount(ctx: Reader, chatId: string): Promise<Doc<"telegramAccounts"> | null> {
+  return await ctx.db
+    .query("telegramAccounts")
+    .withIndex("by_chat", (q) => q.eq("chatId", chatId))
+    .first();
+}
+
+/** Undo a chat's link to an account: the row goes, a code waiting on it with it. True when there was one. */
+export async function unlinkChatAccount(ctx: MutationCtx, chatId: string): Promise<boolean> {
+  const rows = await ctx.db
+    .query("telegramAccounts")
+    .withIndex("by_chat", (q) => q.eq("chatId", chatId))
+    .take(10);
+  for (const row of rows) await ctx.db.delete(row._id);
+  return rows.length > 0;
+}
 
 /** Open follows read for one receipt or block: past this many chats on one, the rest wait for the next check. */
 export const OPEN_FOLLOWS_READ = 500;

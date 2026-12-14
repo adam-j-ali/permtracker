@@ -16,8 +16,8 @@ export const TELEGRAM_KINDS: readonly TelegramKind[] = [
 export const telegramKind = v.union(...TELEGRAM_KINDS.map((k) => v.literal(k)));
 
 /**
- * The fields a kind uses: a case its DOL case number, a receipt its receipt number, a block its block and maybe one
- * form, a bulletin line its category and country, a queue alert its queue and filing month, an employer its page's
+ * The fields a kind uses: a case its DOL case number, a receipt its receipt number and maybe the form the person named
+ * it by, a block its block and maybe one form, a bulletin line its category and country, a queue alert its queue and filing month, an employer its page's
  * slug and the name our records give it (looked up by the link's route, never taken from the form). The rest stay
  * absent.
  */
@@ -54,11 +54,13 @@ export interface TelegramTarget {
 /**
  * True when two targets name the same thing to follow (a block's form is part of it). A queue alert is one per queue,
  * whatever the month, as the email is: a new month replaces the old one. An employer is its slug; its name is words.
+ * A receipt is its number: the form a person names it by is a label, so one receipt is never followed twice.
  */
 export function sameTarget(a: TelegramTarget, b: TelegramTarget): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === "queue") return a.queue === b.queue;
   if (a.kind === "employer") return a.employer === b.employer;
+  if (a.kind === "receipt") return a.receipt === b.receipt;
   return (
     a.caseNumber === b.caseNumber &&
     a.receipt === b.receipt &&
@@ -75,7 +77,8 @@ export function targetFields(t: TelegramTarget): Omit<TelegramTarget, "kind"> {
     case "case":
       return { caseNumber: t.caseNumber };
     case "receipt":
-      return { receipt: t.receipt };
+      // The form the person named it by, when they did (convex/telegramAlerts.ts `parseChatText`).
+      return t.form ? { receipt: t.receipt, form: t.form } : { receipt: t.receipt };
     case "block":
       return t.form ? { block: t.block, form: t.form } : { block: t.block };
     case "bulletin":

@@ -72,6 +72,10 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   telegramFollows: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
   telegramDaily: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after /daily off or /stop closes it" },
   telegramLinks: { kind: "pruned", rule: "used once and deleted, or deleted an hour on (convex/retention.ts)" },
+  telegramAccounts: {
+    kind: "account",
+    rule: "one row per account: its linked chat and a waiting code; deleted when unlinked and with the account, an unused code cleared 15 minutes on (convex/retention.ts)",
+  },
   contactMessages: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026)" },
   siteReviews: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026); spam declined" },
   siteReviewTally: { kind: "bounded", rule: "one row, the count by stars" },

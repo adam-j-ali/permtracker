@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyRoadNumber } from "./roadNumbers";
+import { classifyRoadNumber, formOfWords, heldNumbersOf } from "./roadNumbers";
 
 describe("a number added to a person's road", () => {
   it("places a PERM case and a wage request by their DOL number", () => {
@@ -28,5 +28,67 @@ describe("a number added to a person's road", () => {
     expect(classifyRoadNumber("H-300-26045-123456").kind).toBe("other");
     expect(classifyRoadNumber("hello").kind).toBe("other");
     expect(classifyRoadNumber("x".repeat(200)).kind).toBe("other");
+  });
+});
+
+describe("the numbers a saved case holds", () => {
+  it("names each in the road's order, a petition by its own form, and leaves out what isn't a number", () => {
+    expect(
+      heldNumbersOf({
+        caseNumber: "G-100-26059-671463",
+        pwdCaseNumber: "P-100-26152-966538",
+        i140ReceiptNumber: "IOE0000000001",
+        i485ReceiptNumber: "IOE0000000002",
+        eadReceiptNumber: "IOE0000000003",
+        apReceiptNumber: "",
+        notes: ["G-100-26059-000000"],
+      }),
+    ).toEqual([
+      { label: "Wage request", value: "P-100-26152-966538", kind: "case" },
+      { label: "PERM case", value: "G-100-26059-671463", kind: "case" },
+      { label: "I-140 receipt", value: "IOE0000000001", kind: "receipt", form: "I-140" },
+      { label: "I-485 receipt", value: "IOE0000000002", kind: "receipt", form: "I-485" },
+      { label: "I-765 receipt", value: "IOE0000000003", kind: "receipt", form: "I-765" },
+    ]);
+    expect(heldNumbersOf({ ebCategory: "EB-5", i140ReceiptNumber: "IOE0000000001" })).toEqual([
+      { label: "I-526 receipt", value: "IOE0000000001", kind: "receipt", form: "I-526" },
+    ]);
+    expect(heldNumbersOf({ lcaCaseNumber: "I-200-26045-123456", h1bReceiptNumber: "EAC5590000001", i589ReceiptNumber: "ZLA0000000001" })).toEqual([
+      { label: "I-589 receipt", value: "ZLA0000000001", kind: "receipt", form: "I-589" },
+      { label: "LCA", value: "I-200-26045-123456", kind: "case" },
+      { label: "I-129 receipt", value: "EAC5590000001", kind: "receipt", form: "I-129" },
+    ]);
+  });
+});
+
+describe("a form named in a reader's words", () => {
+  it("reads a form's own name however it's typed", () => {
+    expect(formOfWords("I-485")).toBe("I-485");
+    expect(formOfWords("i485")).toBe("I-485");
+    expect(formOfWords("I 140")).toBe("I-140");
+    expect(formOfWords("i-485j")).toBe("I-485J");
+    expect(formOfWords("N-400")).toBe("N-400");
+  });
+
+  it("reads the names people use for a form", () => {
+    expect(formOfWords("EAD")).toBe("I-765");
+    expect(formOfWords("work permit")).toBe("I-765");
+    expect(formOfWords("advance parole")).toBe("I-131");
+    expect(formOfWords("AP")).toBe("I-131");
+    expect(formOfWords("NIW")).toBe("I-140");
+    expect(formOfWords("O-1")).toBe("I-129");
+    expect(formOfWords("h1b")).toBe("I-129");
+    expect(formOfWords("asylum")).toBe("I-589");
+    expect(formOfWords("supplement j")).toBe("I-485J");
+  });
+
+  it("reads nothing else as a form", () => {
+    expect(formOfWords("")).toBeNull();
+    expect(formOfWords("india")).toBeNull();
+    expect(formOfWords("I-")).toBeNull();
+    expect(formOfWords("EB-2")).toBeNull();
+    expect(formOfWords("H-2")).toBeNull();
+    expect(formOfWords("G-100-26059-671463")).toBeNull();
+    expect(formOfWords("x".repeat(100))).toBeNull();
   });
 });

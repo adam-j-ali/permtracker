@@ -13,6 +13,7 @@ import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
+import { telegramAccountLinkOn } from "@convex/lib/telegramAccount";
 import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
@@ -188,6 +189,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: TELEGRAM_ON,
     heading: "Telegram Messages",
     says: /we\s+keep\s+its\s+Telegram\s+chat\s+ID\s+and\s+what\s+you\s+asked\s+to\s+follow\.\s+We\s+also\s+keep\s+the\s+last\s+status\s+or\s+news\s+we\s+told\s+you\s+about\.\s+Telegram\s+also\s+sends\s+us\s+your\s+name\s+and\s+username,\s+which\s+we\s+don(?:&apos;|'|’)t\s+keep[\s\S]{0,400}Send\s+\/stop\s+in\s+the\s+chat\s+to\s+stop\s+every\s+alert\s+there/,
+  },
+  {
+    // The Convex setting TELEGRAM_ACCOUNT_LINK (convex/lib/telegramAccount.ts), off until the owner approves this
+    // passage and it's on the page: set it "on" here (vi.stubEnv) to check the page before turning it on in Convex.
+    name: "TELEGRAM_ACCOUNT_LINK (a Telegram chat linked to an account: /link, /mine)",
+    on: telegramAccountLinkOn(),
+    heading: "Telegram Messages",
+    says: passage(
+      "If you link the chat to your PERM Tracker account (Connect Telegram in Settings, then the one-time code in the chat), we keep which account the chat belongs to and when you linked it.",
+      "Send /unlink or /stop in the chat, choose Disconnect in Settings, or delete your account, and the link is deleted.",
+    ),
   },
   {
     name: "TELEGRAM_RATINGS_ON (the rating buttons under a Telegram decision)",

@@ -14,22 +14,31 @@
 
 export const BOT_COMMANDS = [
   { command: "case", menu: "Follow a DOL case: /case and its number" },
-  { command: "uscis", menu: "Follow a USCIS receipt: /uscis and its number" },
+  { command: "uscis", menu: "Follow a USCIS receipt: /uscis and its number, its form if you like" },
   { command: "block", menu: "Follow a receipt block: /block IOE09366, or one form's cases: /block IOE09366 I-485" },
   { command: "bulletin", menu: "Follow a visa bulletin line: /bulletin EB-2 India" },
   { command: "queue", menu: "Hear when DOL's queue reaches your month: /queue PERM 2025-11" },
   { command: "today", menu: "The day's figures now. Add parts: /today uscis perm" },
   { command: "daily", menu: "The day's figures each evening. /daily off, /daily +lca, /daily -pwd" },
-  { command: "list", menu: "What this chat follows" },
+  { command: "list", menu: "What this chat follows. Narrow or sort it: /list receipts approved, /list newest" },
+  { command: "mine", menu: "Your account's road and alerts, once this chat is linked", account: true },
+  { command: "link", menu: "Link this chat to your account: /link and the code from Settings", account: true },
+  { command: "unlink", menu: "Unlink this chat from your account", account: true },
   { command: "help", menu: "How to follow a case, a receipt, a block, a bulletin line or a queue" },
-  { command: "stop", menu: "Stop every alert in this chat" },
+  { command: "stop", menu: "Stop one alert: /stop and its number. /stop alone stops them all" },
   { command: "start", menu: null },
   { command: "employer", menu: null },
-] as const satisfies readonly { command: string; menu: string | null }[];
+] as const satisfies readonly { command: string; menu: string | null; account?: true }[];
 
 export type BotCommandName = (typeof BOT_COMMANDS)[number]["command"];
 
-/** The bot's menu, as setMyCommands takes it. */
-export const MENU_COMMANDS: { command: BotCommandName; description: string }[] = BOT_COMMANDS.flatMap((c) =>
-  c.menu === null ? [] : [{ command: c.command, description: c.menu }],
-);
+/**
+ * The bot's menu, as setMyCommands takes it. The account commands (`account: true`, convex/telegramAccount.ts) are in
+ * it only while linking is on (convex/lib/telegramAccount.ts `telegramAccountLinkOn`); the reader answers them always.
+ */
+export function menuCommands(account: boolean): { command: BotCommandName; description: string }[] {
+  return BOT_COMMANDS.flatMap((c) => (c.menu === null || ("account" in c && !account) ? [] : [{ command: c.command, description: c.menu }]));
+}
+
+/** The menu while linking is off. */
+export const MENU_COMMANDS = menuCommands(false);

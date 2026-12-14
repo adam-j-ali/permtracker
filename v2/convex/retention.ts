@@ -191,6 +191,19 @@ export const pruneOperationalLogs = internalMutation({
     for (const row of expired.slice(0, BATCH)) await ctx.db.delete(row._id);
     out.expiredTelegramLinks = Math.min(expired.length, BATCH);
     if (expired.length > BATCH) more = true;
+    // An account's Telegram code nobody sent, once its 15 minutes are up (convex/telegramAccount.ts): a row holding
+    // only the code goes; a linked chat's row keeps its link. A row without a code has no expiry, which sorts before
+    // every number, so the range reads waiting codes only.
+    const codes = await ctx.db
+      .query("telegramAccounts")
+      .withIndex("by_code_expires", (q) => q.gte("codeExpiresAt", 0).lt("codeExpiresAt", now))
+      .take(BATCH + 1);
+    for (const row of codes.slice(0, BATCH)) {
+      if (row.chatId === undefined) await ctx.db.delete(row._id);
+      else await ctx.db.patch(row._id, { codeHash: undefined, codeExpiresAt: undefined });
+    }
+    out.expiredTelegramLinks += Math.min(codes.length, BATCH);
+    if (codes.length > BATCH) more = true;
     // Guarded on progress, so an empty table can never spin a timer.
     if (more) await ctx.scheduler.runAfter(0, internal.retention.pruneOperationalLogs, { now });
     // Once per daily run: the last run of the chain is the one with no backlog left.

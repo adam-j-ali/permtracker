@@ -9,7 +9,6 @@ import {
   TELEGRAM_BUDGETS,
   TELEGRAM_CHAT_FOLLOW_LIMIT,
   TELEGRAM_CHAT_RATING_LIMIT,
-  TELEGRAM_CHAT_REPLY_LIMIT,
   TELEGRAM_DAILY_NOW_CHAT_LIMIT,
   TELEGRAM_LINK_IP_LIMIT,
   TELEGRAM_RATINGS_DAY,
@@ -21,19 +20,26 @@ import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { isBlock } from "./lib/receiptBlocks";
 import { chatIdOk } from "./lib/telegramDelivery";
 import { sameTarget, targetFields, telegramKind, telegramTarget, type TelegramTarget, QUEUE_TOLD } from "./lib/telegramKinds";
-import { chargeDailyNow, chargeSend, closeFollow } from "./lib/telegramStore";
+import { chargeDailyNow, chargeSend, closeFollow, mayReply, unlinkChatAccount } from "./lib/telegramStore";
 import {
   ALREADY_REPLY,
   CHAT_FULL_REPLY,
   EXPIRED_REPLY,
   FOLLOW_HOW,
-  HELP_REPLY,
+  helpReply,
   linkedReply,
   listReply,
   NOTHING_TO_STOP_REPLY,
+  stoppedOneReply,
+  stopWhichReply,
   STOPPED_REPLY,
-  UNKNOWN_REPLY,
+  STOPPED_UNLINKED_LINE,
+  unknownReply,
+  notFollowedReply,
 } from "./lib/telegramWords";
+import { chooseFollows, pickToStop, readListAsk, type ChatFollow } from "./lib/telegramList";
+import { telegramAccountLinkOn } from "./lib/telegramAccount";
+import { formOfWords } from "./lib/roadNumbers";
 import { watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
 import { FULL_REPLY } from "./uscisAlerts";
@@ -70,11 +76,14 @@ import { closeDailyForChat } from "./telegramDaily";
  * stands for. A code works once, for an hour.
  *
  * WHAT A CHAT CAN DO (the commands are one list, convex/lib/telegramCommands.ts). Start with a code; send a DOL case
- * number, a USCIS receipt, a receipt block or a visa bulletin line to follow it, on its own or after /case, /uscis,
- * /block or /bulletin, or a queue and a filing month after /queue (`followText`, under the same checks as a form's
- * link, the chat's hourly share standing in for the address's); /employer says to follow from the employer's page;
- * /today (or /daily now) for the day's figures at once and /daily for them each evening (`dailyChat`); /list what it
- * follows; /stop, which closes every follow of the chat. A bare /start, /help or any other command gets the help;
+ * number (PERM, wage request, LCA, H-2), a USCIS receipt (with its form after it if the person likes: "IOE... I-485",
+ * "... EAD"), a receipt block or a visa bulletin line to follow it, on its own or after /case, /uscis, /block or
+ * /bulletin, or a queue and a filing month after /queue (`followText`, under the same checks as a form's link, the
+ * chat's hourly share standing in for the address's); /employer says to follow from the employer's page; /today (or
+ * /daily now) for the day's figures at once and /daily for them each evening (`dailyChat`); /list what it follows,
+ * narrowed and sorted by its words (`listChat`, convex/lib/telegramList.ts); /stop and a number or a line to stop that
+ * one (`unfollowChat`), /stop alone to close every follow of the chat. A chat linked to an account
+ * (convex/telegramAccount.ts) also has /mine and /unlink. A bare /start, /help or any other command gets the help;
  * anything else gets the help with "I didn't recognize that". Nothing a chat sends is kept beyond the follow it asks
  * for, and the name and username Telegram sends with each message are never stored.
  *
@@ -111,8 +120,10 @@ export function checkTarget(a: TelegramTarget): { ok: true; target: TelegramTarg
     }
     case "receipt": {
       const receipt = a.receipt ? watchableReceipt(a.receipt) : null;
+      // The form the person named it by, a label only: the checker reads USCIS's own.
+      const form = a.form && FORM_RE.test(a.form) ? a.form : undefined;
       return receipt
-        ? { ok: true, target: { kind: "receipt", receipt } }
+        ? { ok: true, target: form ? { kind: "receipt", receipt, form } : { kind: "receipt", receipt } }
         : { ok: false, message: "That doesn't look like a USCIS receipt number: three letters and ten digits." };
     }
     case "block": {
@@ -154,14 +165,30 @@ const COUNTRY_WORDS: [RegExp, (typeof COUNTRIES)[number]][] = [
 ];
 
 /**
- * What a chat's message asks to follow, read the way the forms read it: a USCIS receipt, a receipt block (with a form
- * after it, if any), a DOL case number, or a visa bulletin line by its category and country. Null for anything else.
+ * A USCIS receipt with its form beside it, in either order: "IOE0912345678 I-485", "EAD IOE0912345678", "IOE... advance
+ * parole". The form is read as USCIS prints it (convex/lib/roadNumbers.ts `formOfWords`). Null when the words aren't
+ * one receipt and one form.
+ */
+function receiptWithForm(words: readonly string[]): TelegramTarget | null {
+  if (words.length < 2 || words.length > 3) return null;
+  const at = words.findIndex((w) => watchableReceipt(w) !== null);
+  if (at < 0) return null;
+  const form = formOfWords(words.filter((_, i) => i !== at).join(" "));
+  return form ? { kind: "receipt", receipt: watchableReceipt(words[at]!)!, form } : null;
+}
+
+/**
+ * What a chat's message asks to follow, read the way the forms read it: a USCIS receipt (with its form, if named), a
+ * receipt block (with a form after it, if any), a DOL case number, or a visa bulletin line by its category and
+ * country. Null for anything else.
  */
 export function parseChatText(text: string): TelegramTarget | null {
   const plain = text.trim().replace(/\s+/g, " ");
   if (!plain || plain.length > 120) return null;
   const receipt = watchableReceipt(plain);
   if (receipt) return { kind: "receipt", receipt };
+  const named = receiptWithForm(plain.split(" "));
+  if (named) return named;
   const words = plain.toUpperCase().split(" ");
   if (words.length <= 2 && isBlock(words[0]!)) {
     if (words.length === 1) return { kind: "block", block: words[0]! };
@@ -273,16 +300,6 @@ export const startLink = internalMutation({
   },
 });
 
-/**
- * Whether the bot may answer this chat now: its hourly share of replies, then the day's sends, both charged here.
- * False means silence, so a stranger can't make the bot talk on.
- */
-async function mayReply(ctx: MutationCtx, chatHash: string): Promise<boolean> {
-  const perChat = await checkAndRecordRateLimit(ctx, chatHash, "telegram-chat-reply", TELEGRAM_CHAT_REPLY_LIMIT);
-  if (!perChat.allowed) return false;
-  return await chargeSend(ctx);
-}
-
 const replyResult = v.object({ reply: v.union(v.string(), v.null()) });
 
 /** The chat started with a code: make the follow, delete the code, and say what it'll hear about. */
@@ -332,23 +349,35 @@ export const linkChat = internalMutation({
  * Make (or reopen) one follow for a chat and say what it'll hear about: shared by a code's start and a message.
  * Every detector is reset, so the first message is the next change, never what the chat already knew.
  */
-async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTarget): Promise<string> {
+export async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTarget): Promise<string> {
   const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", chatId)).take(CHAT_READ);
   const same = mine.find((r) => sameTarget({ ...r }, target));
   // A queue alert for a new month replaces the open one; the same month again is already on.
   const replacing = same !== undefined && same.closedAt === undefined && target.kind === "queue" && same.filingMonth !== target.filingMonth;
-  if (same && same.closedAt === undefined && !replacing) return ALREADY_REPLY;
+  if (same && same.closedAt === undefined && !replacing) {
+    // A receipt followed again with its form named keeps that form as its label (/list shows and filters by it).
+    if (target.kind === "receipt" && target.form && same.form !== target.form) await ctx.db.patch(same._id, { form: target.form });
+    return ALREADY_REPLY;
+  }
   if (!replacing && mine.filter((r) => r.closedAt === undefined).length >= FOLLOWS_PER_CHAT) return CHAT_FULL_REPLY;
 
   // Each kind's baseline, so the first message is the next change, never what the page already showed.
   const now = Date.now();
   // Every detector reset: a chat back after /stop starts again, never told about the gap.
-  const fresh: { lastSeenStatus?: string; decidedAt?: number; toldKeys?: string[]; lastSeenBulletin?: string; lastSeenCutoff?: string } = {
+  const fresh: {
+    lastSeenStatus?: string;
+    decidedAt?: number;
+    toldKeys?: string[];
+    lastSeenBulletin?: string;
+    lastSeenCutoff?: string;
+    lastToldAt?: number;
+  } = {
     lastSeenStatus: undefined,
     decidedAt: undefined,
     toldKeys: undefined,
     lastSeenBulletin: undefined,
     lastSeenCutoff: undefined,
+    lastToldAt: undefined,
   };
   if (target.kind === "receipt") {
     const holding = await addWatcher(ctx, target.receipt!);
@@ -417,7 +446,7 @@ export const followText = internalMutation({
     // Shape first, before any limit is charged.
     const asked = a.kind === "queue" ? queueTarget(a.text) : a.kind === "employer" ? null : parseChatText(a.text);
     if (a.kind && asked?.kind !== a.kind) return await say(FOLLOW_HOW[a.kind]);
-    if (!asked) return await say(UNKNOWN_REPLY);
+    if (!asked) return await say(unknownReply(telegramAccountLinkOn()));
     const checked = checkTarget(asked);
     if (!checked.ok) return await say(a.kind ? FOLLOW_HOW[a.kind] : checked.message);
     const target = checked.target;
@@ -433,18 +462,66 @@ export const followText = internalMutation({
   },
 });
 
-/** /list: what the chat follows now. */
+/**
+ * A chat's open follows as /list and /stop read them (convex/lib/telegramList.ts), in the order they were made: each
+ * with the status it last read and, for a receipt, the checker's group, the form (the one the person named, else
+ * USCIS's) and when its status last changed. A follow's newest news is a receipt's newest status, else the last
+ * message told about it.
+ */
+export async function chatFollows(ctx: Pick<MutationCtx, "db">, chatId: string): Promise<{ follows: ChatFollow[]; rows: Doc<"telegramFollows">[] }> {
+  const rows = (await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", chatId)).take(CHAT_READ)).filter(
+    (r) => r.closedAt === undefined,
+  );
+  const follows: ChatFollow[] = [];
+  for (const r of rows) {
+    const held = r.kind === "receipt" && r.receipt ? await receiptRow(ctx, r.receipt) : null;
+    follows.push({
+      id: r._id,
+      target: { kind: r.kind, ...targetFields({ ...r }) },
+      // A receipt's newest status as the checker read it (its group is that status's), else what the follow last read.
+      status: held?.status ?? r.lastSeenStatus ?? null,
+      group: held?.group ?? null,
+      form: r.kind === "receipt" ? (r.form ?? held?.form ?? null) : null,
+      decided: r.decidedAt !== undefined,
+      movedAt: (r.kind === "receipt" ? held?.changedAt : undefined) ?? r.lastToldAt ?? null,
+      createdAt: r.createdAt,
+    });
+  }
+  return { follows, rows };
+}
+
+/** /list, and the words after it: what the chat follows, narrowed and sorted by them (convex/lib/telegramList.ts). */
 export const listChat = internalMutation({
-  args: chatArgs,
+  args: { ...chatArgs, text: v.optional(v.string()) },
   returns: replyResult,
   handler: async (ctx, a) => {
     if (!TELEGRAM_ON) return { reply: null };
-    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
-    const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
-    const open = rows
-      .filter((r) => r.closedAt === undefined)
-      .map((r): TelegramTarget => ({ kind: r.kind, ...targetFields({ ...r }) }));
-    return { reply: (await mayReply(ctx, a.chatHash)) ? listReply(open) : null };
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || (a.text ?? "").length > 200) return { reply: null };
+    const { follows } = await chatFollows(ctx, a.chatId);
+    const ask = readListAsk(a.text ?? "");
+    const shown = chooseFollows(follows, ask);
+    return { reply: (await mayReply(ctx, a.chatHash)) ? listReply(shown, { total: follows.length, ask }) : null };
+  },
+});
+
+/**
+ * /stop and a number, a line or a word: close the one follow it names (`pickToStop`), or say which it could mean, or
+ * that the chat doesn't follow it. A way out, so it works whatever the switch says and charges only the reply.
+ */
+export const unfollowChat = internalMutation({
+  args: { ...chatArgs, text: v.string() },
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
+    const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
+    const { follows, rows } = await chatFollows(ctx, a.chatId);
+    const target = parseChatText(a.text) ?? queueTarget(a.text);
+    const named = pickToStop(target, a.text, follows);
+    if (named.length === 0) return await say(notFollowedReply(a.text));
+    if (named.length > 1) return await say(stopWhichReply(named));
+    const row = rows.find((r) => r._id === named[0]!.id);
+    if (row) await closeFollow(ctx, row);
+    return await say(stoppedOneReply(named[0]!, follows.length - 1));
   },
 });
 
@@ -455,7 +532,7 @@ export const helpChat = internalMutation({
   handler: async (ctx, a) => {
     if (!TELEGRAM_ON) return { reply: null };
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
-    return { reply: (await mayReply(ctx, a.chatHash)) ? HELP_REPLY : null };
+    return { reply: (await mayReply(ctx, a.chatHash)) ? helpReply(telegramAccountLinkOn()) : null };
   },
 });
 
@@ -500,7 +577,10 @@ export const dailyChat = internalMutation({
   },
 });
 
-/** /stop: close every follow of the chat. Works whatever the switch says, so nobody is left without a way out. */
+/**
+ * /stop: close every follow of the chat, and undo its link to an account (convex/telegramAccount.ts). Works whatever
+ * the switches say, so nobody is left without a way out.
+ */
 export const stopChat = internalMutation({
   args: { chatId: v.string(), chatHash: v.string() },
   returns: v.object({ reply: v.union(v.string(), v.null()), closed: v.number() }),
@@ -510,12 +590,14 @@ export const stopChat = internalMutation({
     let closed = 0;
     for (const r of rows) if (await closeFollow(ctx, r)) closed++;
     if (await closeDailyForChat(ctx, a.chatId)) closed++;
-    const reply = (await mayReply(ctx, a.chatHash)) ? (closed > 0 ? STOPPED_REPLY : NOTHING_TO_STOP_REPLY) : null;
+    const unlinked = await unlinkChatAccount(ctx, a.chatId);
+    const words = closed > 0 || unlinked ? (unlinked ? `${STOPPED_REPLY} ${STOPPED_UNLINKED_LINE}` : STOPPED_REPLY) : NOTHING_TO_STOP_REPLY;
+    const reply = (await mayReply(ctx, a.chatHash)) ? words : null;
     return { reply, closed };
   },
 });
 
-/** Telegram refused the chat for good (the person blocked the bot): every follow of it ends. */
+/** Telegram refused the chat for good (the person blocked the bot): every follow of it ends, and its account link. */
 export const closeChat = internalMutation({
   args: { chatId: v.string() },
   returns: v.number(),
@@ -524,6 +606,7 @@ export const closeChat = internalMutation({
     let closed = 0;
     for (const r of rows) if (await closeFollow(ctx, r)) closed++;
     if (await closeDailyForChat(ctx, a.chatId)) closed++;
+    await unlinkChatAccount(ctx, a.chatId);
     return closed;
   },
 });
@@ -1029,7 +1112,8 @@ export const delivered = internalMutation({
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.id);
     if (!row) return null;
-    await ctx.db.patch(a.id, { failures: 0, lastCheckedAt: Date.now() });
+    const now = Date.now();
+    await ctx.db.patch(a.id, { failures: 0, lastCheckedAt: now, lastToldAt: now });
     if (a.close) await closeFollow(ctx, row);
     return null;
   },

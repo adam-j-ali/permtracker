@@ -4,6 +4,7 @@
  * An LCA number and an I-129 receipt go on the person's own H-1B; an H-2 filing is an employer's, looked up, not added.
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
+import { petitionFormOf } from "./perm/greenCard";
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
 // go in the petition's slot beside the I-140's (petitionFormOf names the form).
@@ -40,6 +41,82 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-360": "I-360, the special immigrant petition",
   "I-526": "I-526, the investor petition",
 };
+
+/** A number a saved case holds: a DOL case number or a USCIS receipt, named as the person's pages name it. */
+export interface HeldNumber {
+  label: string;
+  value: string;
+  kind: "case" | "receipt";
+  /** A receipt's form. */
+  form?: string;
+}
+
+/**
+ * Every field a saved case keeps a number in, in the road's order, then the person's own H-1B's. The I-140's field
+ * holds an EB-4's I-360 or an EB-5's I-526 (RECEIPT_FIELD), named by the case's category.
+ */
+const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: string; form?: string }[] = [
+  { field: "pwdCaseNumber", kind: "case", label: "Wage request" },
+  { field: "caseNumber", kind: "case", label: "PERM case" },
+  { field: "i130ReceiptNumber", kind: "receipt", form: "I-130" },
+  { field: "i589ReceiptNumber", kind: "receipt", form: "I-589" },
+  { field: "i140ReceiptNumber", kind: "receipt" },
+  { field: "i485ReceiptNumber", kind: "receipt", form: "I-485" },
+  { field: "eadReceiptNumber", kind: "receipt", form: "I-765" },
+  { field: "apReceiptNumber", kind: "receipt", form: "I-131" },
+  { field: "lcaCaseNumber", kind: "case", label: "LCA" },
+  { field: "h1bReceiptNumber", kind: "receipt", form: "I-129" },
+];
+
+/** The numbers a saved case holds (an empty field left out), each with its name and, for a receipt, its form. */
+export function heldNumbersOf(c: Record<string, unknown>): HeldNumber[] {
+  const petition = petitionFormOf({ ebCategory: typeof c.ebCategory === "string" ? (c.ebCategory as never) : undefined });
+  return HELD_FIELDS.flatMap(({ field, kind, label, form }): HeldNumber[] => {
+    const value = c[field];
+    if (typeof value !== "string" || value.trim().length === 0) return [];
+    if (kind === "case") return [{ label: label!, value, kind }];
+    const f = form ?? petition;
+    return [{ label: `${f} receipt`, value, kind, form: f }];
+  });
+}
+
+/**
+ * The names people give a form instead of its number, each read as the form whose receipt it is: a work permit is an
+ * I-765, an NIW an I-140, an O-1 or H-1B petition an I-129. Upper-cased, single spaces.
+ */
+const FORM_NAMES: Record<string, string> = {
+  EAD: "I-765",
+  "WORK PERMIT": "I-765",
+  AP: "I-131",
+  "ADVANCE PAROLE": "I-131",
+  "TRAVEL DOCUMENT": "I-131",
+  NIW: "I-140",
+  "O-1": "I-129",
+  O1: "I-129",
+  "H-1B": "I-129",
+  H1B: "I-129",
+  ASYLUM: "I-589",
+  "SUPPLEMENT J": "I-485J",
+};
+
+/**
+ * A USCIS form's own number ("I-485", "I-485J", "N-400"), however the dash and spaces were typed. Only the I- and N-
+ * forms a receipt can be for: "EB-2" or "H-2" is a visa bulletin category or a visa, never a form.
+ */
+const FORM_NUMBER = /^([IN])[- ]?(\d{2,4}[A-Z]{0,2})$/;
+
+/**
+ * The form a reader's words name, as USCIS prints it: its number typed any way ("i485", "I 140") or a name people use
+ * for it (FORM_NAMES). Null for anything else. Used where a receipt is followed or listed by its form (the Telegram bot).
+ */
+export function formOfWords(words: string): string | null {
+  if (typeof words !== "string" || words.length > 40) return null;
+  const plain = words.trim().toUpperCase().replace(/\s+/g, " ");
+  const named = FORM_NAMES[plain];
+  if (named) return named;
+  const m = FORM_NUMBER.exec(plain);
+  return m ? `${m[1]}-${m[2]}` : null;
+}
 
 export type RoadNumber =
   | { kind: "perm"; field: "caseNumber"; value: string }

@@ -21,8 +21,8 @@ const { settleScheduled, finishScheduledNow, trackedTestContext: createTestConte
 const { internal } = await import("../_generated/api");
 const { webhookSecret } = await import("../lib/telegramDelivery");
 const { ANSWERED_COMMANDS, readUpdate } = await import("../lib/telegramRoutes");
-const { BOT_COMMANDS, MENU_COMMANDS } = await import("../lib/telegramCommands");
-const { FOLLOW_HOW, HELP_REPLY } = await import("../lib/telegramWords");
+const { BOT_COMMANDS, MENU_COMMANDS, menuCommands } = await import("../lib/telegramCommands");
+const { FOLLOW_HOW, HELP_REPLY, helpReply, LIST_FOOT } = await import("../lib/telegramWords");
 const { SITE_URL } = await import("../lib/links");
 
 type T = ReturnType<typeof createTestContext>;
@@ -99,18 +99,21 @@ describe("one list of commands for the reader and the menu", () => {
   });
 
   it("stays inside Telegram's limits: 1 to 32 lowercase letters, digits or underscores, 1 to 256 characters a description, 100 commands", () => {
-    expect(MENU_COMMANDS.length).toBeLessThanOrEqual(100);
+    expect(menuCommands(true).length).toBeLessThanOrEqual(100);
     for (const c of BOT_COMMANDS) expect(c.command).toMatch(/^[a-z0-9_]{1,32}$/);
-    for (const c of MENU_COMMANDS) {
+    for (const c of menuCommands(true)) {
       expect(c.description.length, c.command).toBeGreaterThanOrEqual(1);
       expect(c.description.length, c.command).toBeLessThanOrEqual(256);
       expect(c.description, c.command).not.toMatch(/[—!]/);
     }
   });
 
-  it("names each menu command in the help", () => {
+  it("names each menu command in the help, the account's only while linking is on", () => {
     for (const { command } of MENU_COMMANDS) if (command !== "help") expect(HELP_REPLY, command).toContain(`/${command}`);
     expect(HELP_REPLY).toContain("/daily now");
+    expect(HELP_REPLY).not.toContain("/mine");
+    for (const { command } of menuCommands(true)) if (command !== "help") expect(helpReply(true), command).toContain(`/${command}`);
+    expect(menuCommands(true).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "list", "mine", "link", "unlink", "help", "stop"]);
   });
 
   it("keeps the old forms: /start with a code, a bot's name after a command, and the help for a command with words it takes none of", () => {
@@ -119,10 +122,25 @@ describe("one list of commands for the reader and the menu", () => {
     expect(ask("/start not-a-code")).toMatchObject({ act: "help" });
     expect(ask("/STOP")).toMatchObject({ act: "stop" });
     expect(ask("/stop@PermTrackerTestBot")).toMatchObject({ act: "stop" });
-    expect(ask("/list everything")).toMatchObject({ act: "help" });
+    expect(ask("/unlink now")).toMatchObject({ act: "help" });
+    expect(ask("/mine everything")).toMatchObject({ act: "help" });
     expect(ask("/daily +lca")).toMatchObject({ act: "daily", text: "+lca" });
     expect(ask("/today uscis perm")).toMatchObject({ act: "daily", text: "now uscis perm" });
     expect(ask("/today")).toMatchObject({ act: "daily", text: "now" });
+  });
+
+  it("reads the words after /list and /stop, and an account's code by Start or /link", () => {
+    expect(ask("/list")).toMatchObject({ act: "list", text: "" });
+    expect(ask("/list receipts approved newest")).toMatchObject({ act: "list", text: "receipts approved newest" });
+    expect(ask(`/stop ${CASE}`)).toMatchObject({ act: "unfollow", text: CASE });
+    expect(ask("/stop all")).toMatchObject({ act: "stop" });
+    expect(ask("/stop everything")).toMatchObject({ act: "stop" });
+    expect(ask("/start link_0123456789")).toMatchObject({ act: "account", code: "0123456789" });
+    expect(ask("/link abcde-fghjk")).toMatchObject({ act: "account", code: "abcde-fghjk" });
+    expect(ask("/link")).toMatchObject({ act: "account", code: "" });
+    expect(ask("/mine")).toMatchObject({ act: "mine", follow: false });
+    expect(ask("/mine follow")).toMatchObject({ act: "mine", follow: true });
+    expect(ask("/unlink")).toMatchObject({ act: "unlink" });
   });
 });
 
@@ -176,6 +194,81 @@ describe("the follow commands in a chat", () => {
   it("are words a person can read: no em dash, no exclamation mark", () => {
     for (const line of Object.values(FOLLOW_HOW)) expect(line).not.toMatch(/[—!]/);
     expect(HELP_REPLY).not.toMatch(/[—!]/);
+  });
+});
+
+describe("a receipt followed with its form", () => {
+  it("takes the form after the receipt or before it, by its number or a name, and keeps it as the follow's label", async () => {
+    const t = createTestContext();
+    await chatSays(t, `${RECEIPT} EAD`);
+    expect(lastSent()).toContain(`${RECEIPT} (I-765)`);
+    await chatSays(t, "/uscis I-485 EAC3512345678");
+    await chatSays(t, "IOE0000000022 advance parole");
+    const rows = await follows(t);
+    expect(rows.map((r) => [r.receipt, r.form])).toEqual([
+      [RECEIPT, "I-765"],
+      ["EAC3512345678", "I-485"],
+      ["IOE0000000022", "I-131"],
+    ]);
+    // The same receipt again is the same follow: its form named anew is its label now.
+    await chatSays(t, `${RECEIPT} I-485`);
+    expect(lastSent()).toMatch(/already/);
+    expect((await follows(t)).filter((r) => r.receipt === RECEIPT).map((r) => r.form)).toEqual(["I-485"]);
+  });
+});
+
+describe("/list with words, and /stop with words", () => {
+  async function followSome(t: ReturnType<typeof createTestContext>) {
+    await chatSays(t, CASE);
+    await chatSays(t, `${RECEIPT} I-485`);
+    await chatSays(t, "EAC3512345678 I-140");
+    await chatSays(t, BLOCK);
+    // What the USCIS checker read for each receipt.
+    await t.run(async (ctx) => {
+      for (const [receipt, status, group] of [
+        [RECEIPT, "Case Was Approved", "approved"],
+        ["EAC3512345678", "Request for Evidence Was Sent", "rfe"],
+      ] as const) {
+        const row = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", receipt)).first();
+        await ctx.db.patch(row!._id, { status, group, changedAt: Date.now() });
+      }
+    });
+  }
+
+  it("narrows the list by kind and status, says the words back, and sorts newest news first", async () => {
+    const t = createTestContext();
+    await followSome(t);
+    await chatSays(t, "/list receipts");
+    expect(lastSent()!.split("\n").slice(0, 3)).toEqual([
+      "2 of this chat's 4 alerts match “receipts”:",
+      `- USCIS receipt ${RECEIPT} (I-485): Case Was Approved`,
+      "- USCIS receipt EAC3512345678 (I-140): Request for Evidence Was Sent",
+    ]);
+    expect(lastSent()).toContain(LIST_FOOT);
+    await chatSays(t, "/list approved");
+    expect(lastSent()!.split("\n").slice(0, 2)).toEqual([`1 of this chat's 4 alerts matches “approved”:`, `- USCIS receipt ${RECEIPT} (I-485): Case Was Approved`]);
+    await chatSays(t, "/list denied");
+    expect(lastSent()).toMatch(/^None of this chat's 4 alerts match “denied”\. \/list shows them all\./);
+    await chatSays(t, "/list");
+    expect(lastSent()!.split("\n")[0]).toBe("This chat follows 4 alerts:");
+  });
+
+  it("stops the one follow /stop's words name, says which when they fit more than one, and keeps the rest", async () => {
+    const t = createTestContext();
+    await followSome(t);
+    await chatSays(t, "/stop receipts");
+    expect(lastSent()).toMatch(/^That matches 2 alerts:/);
+    expect(await follows(t)).toHaveLength(4);
+    await chatSays(t, `/stop ${RECEIPT}`);
+    expect(lastSent()).toBe(`Stopped: USCIS receipt ${RECEIPT}. This chat still follows 3 alerts. /list shows them.`);
+    const open = await follows(t);
+    expect(open.filter((r) => r.closedAt === undefined).map((r) => r.receipt ?? r.caseNumber ?? r.block)).toEqual([CASE, "EAC3512345678", BLOCK]);
+    // The receipt's hold in the checker's list goes with its last follow.
+    expect(await t.run(async (ctx) => ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", RECEIPT)).first())).toBeNull();
+    await chatSays(t, "/stop G-100-26100-999999");
+    expect(lastSent()).toMatch(/^This chat doesn't follow anything matching “G-100-26100-999999”/);
+    await chatSays(t, "/stop all");
+    expect((await follows(t)).filter((r) => r.closedAt === undefined)).toHaveLength(0);
   });
 });
 
