@@ -620,6 +620,30 @@ describe("policy", () => {
   });
 });
 
+describe("DOL's own figures", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("counts decisions by day and fiscal year, and lists each DOL date's figures from the reading recorded last", async () => {
+    const byYear = await page(ask("daily-decisions", { filters: { source: ["dol-disclosure"] }, group: ["fy"], sort: { key: "fy", dir: "desc" } }));
+    expect(vals(byYear, "fy", "n", "sum_total")).toEqual([
+      [2026, 1, 920],
+      [2025, 1, 700],
+    ]);
+    const times = await page(ask("dol-times", { sort: { key: "as_of", dir: "asc" } }));
+    // The PERM date's two readings give one set of PERM rows, the later one's (300 days, not 290); each wage date its own.
+    expect(vals(times, "as_of", "kind", "month", "days", "remaining")).toEqual([
+      ["2026-10-31", "perm_average_days", null, 300, null],
+      ["2026-10-31", "perm_queue", "2025-03", null, null],
+      ["2026-10-31", "pwd_perm_backlog", "2026-07", null, 120],
+      ["2026-10-31", "pwd_queue_non_oews", null, null, null],
+      ["2026-10-31", "pwd_queue_oews", "2026-08", null, null],
+      ["2026-11-30", "pwd_perm_backlog", "2026-07", null, 100],
+      ["2026-11-30", "pwd_queue_non_oews", null, null, null],
+      ["2026-11-30", "pwd_queue_oews", "2026-08", null, null],
+    ]);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {

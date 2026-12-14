@@ -1871,6 +1871,121 @@ const RULE_PIPELINE: RecordSet = {
     "From the Unified Agenda, the White House's regulatory review (OIRA), public inspection and the Federal Register: each immigration rule the policy changes page follows, the stage under review and the day the White House received it, the days its proposed and final rules were published, its comment deadline and the day it takes effect, and what the agency's agenda plans next, its date as printed (a month and year, the day often 00).",
 };
 
+const DOL_FIGURES = "DOL's own figures";
+
+/**
+ * Decisions by day: DOL's published files counted by decision day (PERM since FY2008; H-2A, H-2B and CW-1 since FY2025)
+ * and our own daily check of DOL's live PERM record, which leaves out its catch-up days (scripts/ingest_case_status_direct.py
+ * and scripts/dump_observations.py write `daily_decisions`).
+ */
+const DAILY_DECISIONS: RecordSet = {
+  key: "daily-decisions",
+  label: "Decisions by day",
+  one: "day",
+  many: "days",
+  shelf: DOL_FIGURES,
+  table: "daily_decisions",
+  fields: [
+    { key: "date", label: "Day", kind: "date", sql: "date" },
+    {
+      key: "fy",
+      label: "Fiscal year",
+      kind: "choice",
+      sql: "(CAST(substr(date, 1, 4) AS INTEGER) + (CAST(substr(date, 6, 2) AS INTEGER) >= 10))",
+      numeric: true,
+      firstYear: 2008,
+    },
+    {
+      key: "source",
+      label: "Counted from",
+      kind: "choice",
+      sql: "source",
+      choices: {
+        "dol-disclosure": "PERM, DOL's published files",
+        "sweep-observed": "PERM, our daily check of DOL's live record",
+        "dol-disclosure-h2a": "H-2A, DOL's published files",
+        "dol-disclosure-h2b": "H-2B, DOL's published files",
+        "dol-disclosure-cw1": "CW-1, DOL's published files",
+      },
+      pattern: /^[a-z0-9][a-z0-9-]{1,39}$/,
+      note: "The two PERM counts are the same decisions seen twice: by the day DOL decided, and by the day our check saw it.",
+    },
+    count("total", "Decisions", { bands: [0, 1, 100, 500, 1000] }),
+    count("certified", "Certified"),
+    count("denied", "Denied"),
+    count("withdrawn", "Withdrawn"),
+  ],
+  title: "date",
+  rowLink: { path: "/perm-decision-activity" },
+  tie: ["date", "source"],
+  sort: { key: "date", dir: "desc" },
+  lead: ["source", "total", "certified", "denied"],
+  start: { filters: { source: ["dol-disclosure"] } },
+  source:
+    "Counted from DOL's own published disclosure files by the day DOL decided each case (PERM since October 2007; H-2A, H-2B and CW-1 since October 2024), and from our daily check of DOL's live PERM record by the day it saw each decision, which begins August 2026 and leaves out its first catch-up days. A day with no decisions in a file has no row.",
+};
+
+/** One DOL reading's rows from one of its lists, the reading DOL recorded last for its date, as dolRows keeps them. */
+const dolList = (date: "perm_as_of" | "pwd_as_of", list: string, kind: string, item: string, month: string, days = "NULL", remaining = "NULL", period = "NULL") =>
+  `SELECT r.${date} AS as_of, '${kind}' AS kind, ${item} AS item, ${month} AS month, ${days} AS days, ${remaining} AS remaining, ${period} AS period ` +
+  `FROM processing_time_readings AS r, json_each(r.json, '$.${list}') AS j WHERE r.${date} <> '' AND ` +
+  `r.fetched_at = (SELECT MAX(x.fetched_at) FROM processing_time_readings AS x WHERE x.${date} = r.${date})`;
+const at = (key: string) => `json_extract(j.value, '$.${key}')`;
+
+/**
+ * Every value DOL's processing times page published, one row each, as the open data file lists them
+ * (src/lib/openData.ts dolRows): PERM's queues and average days by PERM date, the wage queues and the PERM wage backlog
+ * by wage date, each date's newest reading (`processing_time_readings`, JSON per reading).
+ */
+const DOL_TIMES_FROM =
+  "(" +
+  [
+    dolList("perm_as_of", "permQueues", "perm_queue", at("queue"), at("priorityDate")),
+    dolList("perm_as_of", "permAverageDays", "perm_average_days", at("determination"), at("month"), at("calendarDays"), "NULL", at("period")),
+    dolList("pwd_as_of", "pwdQueues", "pwd_queue_oews", at("program"), at("oewsReceiptDate")),
+    dolList("pwd_as_of", "pwdQueues", "pwd_queue_non_oews", at("program"), at("nonOewsReceiptDate")),
+    dolList("pwd_as_of", "pwdPermBacklog", "pwd_perm_backlog", "'PERM'", at("receiptMonth"), "NULL", at("remainingRequests")),
+  ].join(" UNION ALL ") +
+  ") AS dol_times";
+
+const DOL_TIMES: RecordSet = {
+  key: "dol-times",
+  label: "DOL's posted processing times",
+  one: "figure",
+  many: "figures",
+  shelf: DOL_FIGURES,
+  table: "processing_time_readings",
+  from: DOL_TIMES_FROM,
+  fields: [
+    { key: "as_of", label: "DOL's date", kind: "date", sql: "as_of" },
+    {
+      key: "kind",
+      label: "Figure",
+      kind: "choice",
+      sql: "kind",
+      choices: {
+        perm_queue: "PERM: the month DOL is working on",
+        perm_average_days: "PERM: average days to a decision",
+        pwd_queue_oews: "Wage requests: the month DOL is working on, OEWS",
+        pwd_queue_non_oews: "Wage requests: the month DOL is working on, not OEWS",
+        pwd_perm_backlog: "PERM wage requests still waiting, by month received",
+      },
+    },
+    { key: "item", label: "Queue, step or program", kind: "text", sql: "item", words: true, group: true },
+    { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
+    { key: "days", label: "Average days", kind: "number", sql: "days", unit: "days", bands: [0, 100, 200, 300, 400, 500] },
+    count("remaining", "Requests still waiting", { bands: [0, 100, 1000, 10_000] }),
+    { key: "period", label: "Averaged over", kind: "text", sql: "period", group: true },
+  ],
+  title: "item",
+  rowLink: { path: "/perm-queue" },
+  tie: ["as_of", "kind", "item", "month"],
+  sort: { key: "as_of", dir: "desc" },
+  lead: ["kind", "month", "days"],
+  source:
+    "From DOL's processing times page (flag.dol.gov/processingtimes), every reading kept: the month of filings DOL is working on for each PERM queue and for wage requests, PERM's average days to a decision, and the PERM wage requests still waiting by the month received. Where DOL printed \"--\" the month is blank. DOL republishes about once a month; each date shows the reading recorded last.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -1912,4 +2027,6 @@ export const RECORD_SETS: readonly RecordSet[] = [
   JOB_ORDERS,
   POLICY_NOTICES,
   RULE_PIPELINE,
+  DAILY_DECISIONS,
+  DOL_TIMES,
 ];

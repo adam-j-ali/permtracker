@@ -126,6 +126,35 @@ export function makeRecords(db: DatabaseSync): void {
   makeWages(db);
   makeJobs(db);
   makePolicy(db);
+  makeDolFigures(db);
+}
+
+/** DOL's daily decisions and its posted processing times as kept (`daily_decisions`, `processing_time_readings`). */
+function makeDolFigures(db: DatabaseSync): void {
+  const reading = (perm: string, pwd: string, days: number, backlog: number) =>
+    JSON.stringify({
+      permAsOf: perm,
+      permQueues: [{ queue: "Analyst Review", priorityDate: "2025-03" }],
+      permAverageDays: [{ determination: "Analyst Review", month: null, period: "Last 90 Days", calendarDays: days }],
+      pwdAsOf: pwd,
+      pwdQueues: [{ program: "PERM", oewsReceiptDate: "2026-08", nonOewsReceiptDate: null }],
+      pwdPermBacklog: [{ receiptMonth: "2026-07", remainingRequests: backlog }],
+    }).replace(/'/g, "''");
+  db.exec(`
+    CREATE TABLE daily_decisions (date TEXT NOT NULL, source TEXT NOT NULL, total INTEGER, certified INTEGER, denied INTEGER, withdrawn INTEGER,
+      fetched_at INTEGER NOT NULL, PRIMARY KEY (date, source));
+    INSERT INTO daily_decisions VALUES
+      ('2026-09-30', 'dol-disclosure', 920, 852, 50, 18, 0),
+      ('2026-10-01', 'sweep-observed', 800, 740, 40, 20, 0),
+      ('2025-09-30', 'dol-disclosure', 700, 650, 30, 20, 0),
+      ('2026-09-30', 'dol-disclosure-h2a', 300, 290, 5, 5, 0);
+
+    CREATE TABLE processing_time_readings (perm_as_of TEXT NOT NULL, pwd_as_of TEXT NOT NULL DEFAULT '', json TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL, PRIMARY KEY (perm_as_of, pwd_as_of));
+    INSERT INTO processing_time_readings VALUES
+      ('2026-10-31', '2026-10-31', '${reading("2026-10-31", "2026-10-31", 290, 120)}', 1),
+      ('2026-10-31', '2026-11-30', '${reading("2026-10-31", "2026-11-30", 300, 100)}', 2);
+  `);
 }
 
 /** The policy feed's tables (scripts/lib_policy_feed.py, ingest_rule_pipeline.py), the columns the lists read. */
