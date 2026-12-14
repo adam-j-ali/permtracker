@@ -15,7 +15,7 @@ import { api } from "@convex/_generated/api";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
-import type { ChecklistItemId, OnboardingContextValue, OnboardingStep, TourPhase } from "@/lib/onboarding/types";
+import type { ChecklistItemId, OnboardingCaseInfo, OnboardingContextValue, OnboardingStep, TourPhase } from "@/lib/onboarding/types";
 import { tourPhasesFor } from "@/lib/onboarding/constants";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, sideWithPick, type Side } from "@/lib/audience";
 import { clearSignupSide, readSignupSide } from "@/lib/onboarding/signupSide";
@@ -92,10 +92,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
 
   // Track case created during wizard
   const [onboardingCaseId, setOnboardingCaseId] = useState<string | null>(null);
-  const [onboardingCaseInfo, setOnboardingCaseInfo] = useState<{
-    employerName: string;
-    positionTitle: string;
-  } | null>(null);
+  const [onboardingCaseInfo, setOnboardingCaseInfo] = useState<OnboardingCaseInfo | null>(null);
 
   // Track which paths have been visited for checklist auto-completion
   const completedPaths = useRef(new Set<string>());

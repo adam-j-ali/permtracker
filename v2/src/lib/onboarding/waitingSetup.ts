@@ -8,6 +8,13 @@ import { myCaseRoad, type MyRoadAsk } from "@/lib/myCase/road";
 export const SETUP_STAGES = ["account", "goal", "number", "line", "home"] as const;
 export type SetupStage = (typeof SETUP_STAGES)[number];
 
+/**
+ * The case manager's setup, under the same bar: the account made, which job (one tap, or skipped), their cases by
+ * number, what each case gets, then their dashboard.
+ */
+export const MANAGING_STAGES = ["account", "role", "cases", "preview", "home"] as const;
+export type ManagingStage = (typeof MANAGING_STAGES)[number];
+
 /** How far into the stage a person is shown to be the moment it opens: the next stage looks started, never empty. */
 export const PRE_STARTED = 0.3;
 
@@ -28,16 +35,19 @@ export interface SetupProgress {
 /**
  * The bar for a stage: the stages behind it full, the one it's on already part full, and `within` (0 up to 1) moving it
  * on while a stage has more than one screen. The words count down to the end: "Account made" on the first question,
- * "2 to go", then "Last one", then "All set".
+ * "2 to go", then "Last one", then "All set". `stages` is the side's list (the waiting side's by default): the account
+ * first, the home last, the screens between them asked in turn.
  */
-export function setupProgress(stage: Exclude<SetupStage, "account">, within = 0): SetupProgress {
-  const total = SETUP_STAGES.length;
-  const done = SETUP_STAGES.indexOf(stage);
-  if (stage === "home") return { share: 1, done: 1, words: "All set", question: null };
+export function setupProgress(stage: string, within = 0, stages: readonly string[] = SETUP_STAGES): SetupProgress {
+  const total = stages.length;
+  const last = stages[total - 1];
+  // A stage the list doesn't hold is read as its first question, so the bar is never empty.
+  const done = Math.max(1, stages.indexOf(stage));
+  if (stage === last) return { share: 1, done: 1, words: "All set", question: null };
   const step = Math.min(0.95, Math.max(0, within));
   const share = (done + PRE_STARTED + (1 - PRE_STARTED) * step) / total;
-  const asked = ["goal", "number", "line"] as const;
-  const at = asked.indexOf(stage) + 1;
+  const asked = stages.slice(1, -1);
+  const at = done;
   const left = asked.length - at + 1;
   const words = at === 1 ? "Account made" : left === 1 ? "Last one" : `${left} to go`;
   return { share, done: done / total, words, question: { at, of: asked.length } };

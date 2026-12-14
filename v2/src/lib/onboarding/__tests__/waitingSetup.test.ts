@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_SETUP_ASKS, setupAsks, setupProgress, setupStart } from "../waitingSetup";
+import { MANAGING_STAGES, MAX_SETUP_ASKS, setupAsks, setupProgress, setupStart } from "../waitingSetup";
 
 /**
  * Setup for someone waiting on their own green card: a bar that is never empty and fills only at the end, and after
@@ -40,6 +40,16 @@ describe("setupProgress: the bar starts part full and fills only at the end", ()
     expect(setupProgress("line").words).toBe("Last one");
     expect(setupProgress("home").words).toBe("All set");
     expect(setupProgress("home").question).toBeNull();
+  });
+
+  it("draws the case manager's stages the same way: the account made, then the job, the cases, the preview, the dashboard", () => {
+    // Act
+    const screens = (["role", "cases", "preview", "home"] as const).map((s) => setupProgress(s, 0, MANAGING_STAGES));
+    // Assert
+    expect(screens.map((s) => s.words)).toEqual(["Account made", "2 to go", "Last one", "All set"]);
+    expect(screens[0]!.share).toBeGreaterThan(0.2);
+    for (let i = 1; i < screens.length; i++) expect(screens[i]!.share).toBeGreaterThan(screens[i - 1]!.share);
+    expect(screens.at(-1)!.share).toBe(1);
   });
 });
 

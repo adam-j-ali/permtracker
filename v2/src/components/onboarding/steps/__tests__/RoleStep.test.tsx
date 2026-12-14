@@ -68,19 +68,18 @@ describe("RoleStep", () => {
     render(<RoleStep onNext={onNext} />);
     expect(screen.queryByRole("button", { name: /Waiting on my own case/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Other/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip this" }));
     expect(onNext).toHaveBeenCalled();
     expect(calls.saveRole).not.toHaveBeenCalled();
   });
 
   it.each(["Immigration Attorney", "Paralegal", "HR Professional", "Employer/Petitioner"])(
-    "saves %s and goes on to the case manager's setup",
+    "saves %s with one tap and goes on to the case manager's setup",
     async (role) => {
       calls.profile.current = { jobTitle: "Managing cases", _creationTime: NOW };
       const onNext = vi.fn();
       render(<RoleStep onNext={onNext} />);
       fireEvent.click(screen.getByRole("button", { name: new RegExp(role.replace("/", "\\/")) }));
-      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
       await waitFor(() => expect(onNext).toHaveBeenCalled());
       expect(calls.saveRole).toHaveBeenCalledWith({ role });
     },

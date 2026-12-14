@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AddByNumberFields, useAddByNumber } from "@/components/cases/AddByNumberDialog";
 import { useOnboarding } from "../OnboardingProvider";
 import { captureError } from "@/lib/sentry";
 import { analytics } from "@/lib/analytics";
-import { CalendarCheckIcon } from "@phosphor-icons/react";
+import { CalendarCheckIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { carriedSummary, forgetCarried } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
@@ -18,9 +19,18 @@ interface CreateCaseStepProps {
   onNext: () => void;
 }
 
+/**
+ * The case manager's cases, by number: paste PERM case or wage request numbers (or read them from a file), see what
+ * DOL's record holds for each, and add them, so the dashboard opens full of their own cases (useAddByNumber, the case
+ * list's "Add cases by number"). A case with no number yet is started by hand, folded under the paste; dates brought
+ * from the public deadline calculator open that fold, since they belong to a case typed by hand.
+ */
 export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
   const { setOnboardingCaseId, setOnboardingCaseInfo, completeChecklistItem } =
     useOnboarding();
+  const byNumber = useAddByNumber(true, "setup");
+  const handId = useId();
+  const [byHand, setByHand] = useState(false);
 
   const [employerName, setEmployerName] = useState("");
   const [positionTitle, setPositionTitle] = useState("");
@@ -32,6 +42,22 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
   // Dates brought from the public deadline calculator (src/lib/carriedCase.ts):
   // this first case is saved with them, and its stage then follows them.
   const { dates: carried } = useCarriedDates();
+  const handOpen = byHand || Boolean(carried);
+  const { rows, parsed, ready, reading, busy, held } = byNumber;
+  const addedSome = rows?.some((r) => r.state === "added") ?? false;
+
+  const addAll = async () => {
+    const { added, refused, first } = await byNumber.addAll();
+    if (added === 0) return;
+    setOnboardingCaseInfo({
+      employerName: first?.employerName ?? "",
+      positionTitle: first?.positionTitle ?? "",
+      count: added,
+    });
+    await completeChecklistItem("create_case");
+    // A refused number stays on screen with its reason; the person goes on when they've read it.
+    if (refused === 0) onNext();
+  };
 
   // Nothing here is required: someone tracking their own case may know neither the employer nor the job title.
   const handleCreate = async () => {
@@ -74,90 +100,143 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
   };
 
   return (
-    <div className="flex flex-col items-center px-2">
-      <h2 className="font-heading text-2xl sm:text-3xl font-bold mb-1 text-center">
-        Create your first case
-      </h2>{" "}
-      <p className="text-muted-foreground text-sm mb-6 text-center">
-        Just a few fields to get started. You can add details later.
-      </p>
+    <div className="flex flex-col">
+      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">Add your cases</h2>{" "}
+      <p className="mt-2 max-w-lg text-base text-muted-foreground">
+        Paste their PERM case numbers or wage request numbers. We fill in each one from DOL&apos;s record: the employer, the
+        job, the dates and DOL&apos;s decision.
+      </p>{" "}
+      <div className="mt-6">
+        <AddByNumberFields state={byNumber} />
+      </div>{" "}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        {rows === null ? (
+          <Button
+            onClick={() => void byNumber.readAll()}
+            disabled={parsed.numbers.length === 0 || held === undefined}
+            size="lg"
+            className="w-full sm:w-auto"
+          >
+            Read DOL&apos;s records
+          </Button>
+        ) : ready > 0 || reading || !addedSome ? (
+          <>
+            <Button onClick={() => void addAll()} loading={busy} loadingText="Adding..." disabled={reading || ready === 0} size="lg" className="w-full sm:w-auto">
+              {reading ? "Reading DOL's records" : `Add ${ready} ${ready === 1 ? "case" : "cases"}`}
+            </Button>{" "}
+            <Button variant="outline" onClick={() => byNumber.setRows(null)} disabled={busy} size="lg" className="w-full sm:w-auto">
+              Back
+            </Button>
+          </>
+        ) : (
+          <Button onClick={onNext} size="lg" className="w-full sm:w-auto">
+            Continue
+          </Button>
+        )}
+      </div>
 
-      {carried ? (
-        <div className="mb-6 flex w-full max-w-sm items-start gap-3 border-2 border-border bg-tint p-3 text-sm">
-          <CalendarCheckIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
-          <p>
-            From the deadline calculator: {carriedSummary(carried)}. They&rsquo;re saved with this case.
-          </p>
+      {rows === null ? (
+        <div className="mt-6 border-t-2 border-border pt-2">
+          <button
+            type="button"
+            aria-expanded={handOpen}
+            aria-controls={handId}
+            onClick={() => setByHand(!handOpen)}
+            className="inline-flex min-h-11 items-center gap-2 text-left text-base font-semibold hover:underline"
+          >
+            No case number yet? Start a case by hand
+            <CaretDownIcon aria-hidden="true" weight="bold" className={handOpen ? "size-4 shrink-0 rotate-180" : "size-4 shrink-0"} />
+          </button>
+          <div id={handId} hidden={!handOpen} className="mt-3 max-w-sm">
+            {carried ? (
+              <div className="mb-6 flex w-full items-start gap-3 border-2 border-border bg-tint p-3 text-sm">
+                <CalendarCheckIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
+                <p>
+                  From the deadline calculator: {carriedSummary(carried)}. They&rsquo;re saved with this case.
+                </p>
+              </div>
+            ) : null}{" "}
+
+            <div className="mb-6 space-y-4">
+              {/* Employer Name */}
+              <div className="space-y-1.5">
+                <Label htmlFor="onb-employer" className="font-heading font-semibold text-sm">
+                  Employer name{" "}
+                  <span className="text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <Input
+                  id="onb-employer"
+                  data-private
+                  value={employerName}
+                  onChange={(e) => setEmployerName(e.target.value)}
+                  placeholder="e.g. Acme Corp"
+                />
+              </div>
+
+              {/* Position Title */}
+              <div className="space-y-1.5">
+                <Label htmlFor="onb-position" className="font-heading font-semibold text-sm">
+                  Position title{" "}
+                  <span className="text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <Input
+                  id="onb-position"
+                  value={positionTitle}
+                  onChange={(e) => setPositionTitle(e.target.value)}
+                  placeholder="e.g. Software Engineer"
+                />
+              </div>
+
+              {/* Beneficiary Identifier */}
+              <div className="space-y-1.5">
+                <Label htmlFor="onb-beneficiary" className="font-heading font-semibold text-sm">
+                  Beneficiary identifier{" "}
+                  <span className="text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <Input
+                  id="onb-beneficiary"
+                  data-private
+                  value={beneficiaryIdentifier}
+                  onChange={(e) => setBeneficiaryIdentifier(e.target.value)}
+                  placeholder="e.g. initials or internal ID"
+                />
+                <p className="text-sm text-muted-foreground">
+                  A privacy-safe label to identify the beneficiary
+                </p>
+              </div>
+
+              <p className="text-sm text-muted-foreground">
+                The case&rsquo;s stage follows its dates, so there&rsquo;s no stage to pick.
+              </p>
+            </div>
+
+            {errors.form && (
+              <p className="text-sm text-destructive mb-4">{errors.form}</p>
+            )}
+
+            <Button
+              onClick={handleCreate}
+              disabled={isCreating}
+              loading={isCreating}
+              loadingText="Creating case..."
+              size="lg"
+              variant="outline"
+              className="w-full"
+            >
+              Create case
+            </Button>
+          </div>
         </div>
       ) : null}{" "}
 
-      <div className="w-full max-w-sm space-y-4 mb-6">
-        {/* Employer Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="onb-employer" className="font-heading font-semibold text-sm">
-            Employer name{" "}
-            <span className="text-muted-foreground font-normal">(optional)</span>
-          </Label>
-          <Input
-            id="onb-employer"
-            data-private
-            value={employerName}
-            onChange={(e) => setEmployerName(e.target.value)}
-            placeholder="e.g. Acme Corp"
-          />
-        </div>
-
-        {/* Position Title */}
-        <div className="space-y-1.5">
-          <Label htmlFor="onb-position" className="font-heading font-semibold text-sm">
-            Position title{" "}
-            <span className="text-muted-foreground font-normal">(optional)</span>
-          </Label>
-          <Input
-            id="onb-position"
-            value={positionTitle}
-            onChange={(e) => setPositionTitle(e.target.value)}
-            placeholder="e.g. Software Engineer"
-          />
-        </div>
-
-        {/* Beneficiary Identifier */}
-        <div className="space-y-1.5">
-          <Label htmlFor="onb-beneficiary" className="font-heading font-semibold text-sm">
-            Beneficiary identifier{" "}
-            <span className="text-muted-foreground font-normal">(optional)</span>
-          </Label>
-          <Input
-            id="onb-beneficiary"
-            data-private
-            value={beneficiaryIdentifier}
-            onChange={(e) => setBeneficiaryIdentifier(e.target.value)}
-            placeholder="e.g. initials or internal ID"
-          />
-          <p className="text-sm text-muted-foreground">
-            A privacy-safe label to identify the beneficiary
-          </p>
-        </div>
-
-        <p className="text-sm text-muted-foreground">
-          The case&rsquo;s stage follows its dates, so there&rsquo;s no stage to pick.
-        </p>
-      </div>
-
-      {errors.form && (
-        <p className="text-sm text-destructive mb-4 text-center">{errors.form}</p>
-      )}
-
-      <Button
-        onClick={handleCreate}
-        disabled={isCreating}
-        loading={isCreating}
-        loadingText="Creating case..."
-        size="lg"
-        className="w-full max-w-sm"
+      <button
+        type="button"
+        onClick={onNext}
+        disabled={busy}
+        className="mt-4 inline-flex min-h-11 w-fit items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground"
       >
-        Create case
-      </Button>
+        Skip for now
+      </button>
     </div>
   );
 }

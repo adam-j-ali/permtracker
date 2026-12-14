@@ -1,13 +1,16 @@
 "use client";
 
 /**
- * Add cases by number, on the case manager's side: paste PERM case numbers or wage request numbers, read each one's
- * DOL record (/api/my-road/record, the record "Fill in from DOL's record" uses in the case form), look at what was
- * found, then add them as cases, each through the same save and rules as a case typed by hand (cases.create). A number
- * already on one of the person's cases, or one DOL hasn't listed yet, is shown and left out.
+ * Add cases by number, on the case manager's side: paste PERM case numbers or wage request numbers (or pick a file that
+ * holds them), read each one's DOL record (/api/my-road/record, the record "Fill in from DOL's record" uses in the case
+ * form), look at what was found, then add them as cases, each through the same save and rules as a case typed by hand
+ * (cases.create). A number already on one of the person's cases, or one DOL hasn't listed yet, is shown and left out.
+ *
+ * One flow in two places: the case list's dialog (AddByNumberDialog) and setup's cases step (CreateCaseStep), both
+ * through `useAddByNumber` and `AddByNumberFields`.
  */
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -20,19 +23,21 @@ import { toast } from "@/lib/toast";
 
 export const MAX_NUMBERS = 50;
 const AT_ONCE = 3;
+/** The most of a picked file that's read: a spreadsheet of case numbers is far smaller. */
+const FILE_MAX_BYTES = 1_000_000;
 
-/** The numbers a paste holds: PERM case and wage request numbers, each once, the first 50. */
-export function numbersIn(text: string): { numbers: string[]; over: number; others: number } {
+/** The numbers a paste holds: PERM case and wage request numbers, each once, the first 50 (`all`: every one). */
+export function numbersIn(text: string): { numbers: string[]; over: number; others: number; all: string[] } {
   const seen = new Set<string>();
   let others = 0;
-  for (const raw of text.split(/[\s,;]+/)) {
+  for (const raw of text.split(/[\s,;|]+/)) {
     if (!raw) continue;
     const n = tidyCaseNumber(raw).toUpperCase();
     if (carriesToMyCases(n)) seen.add(n);
     else if (/\d{3,}/.test(raw)) others += 1;
   }
   const all = [...seen];
-  return { numbers: all.slice(0, MAX_NUMBERS), over: Math.max(0, all.length - MAX_NUMBERS), others };
+  return { numbers: all.slice(0, MAX_NUMBERS), over: Math.max(0, all.length - MAX_NUMBERS), others, all };
 }
 
 type Row =
@@ -78,8 +83,16 @@ async function readOne(number: string): Promise<Row> {
   }
 }
 
-export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const held = useQuery(api.cases.numbersHeld, open ? {} : "skip");
+/** What an add came to: how many cases went in, how many were refused, and the first one added. */
+export interface AddByNumberResult {
+  added: number;
+  refused: number;
+  first: DolCarriedFields | null;
+}
+
+/** The paste, the reading and the adding, held for whichever box shows them; `where` names it in the count. */
+export function useAddByNumber(active: boolean, where: "cases" | "setup") {
+  const held = useQuery(api.cases.numbersHeld, active ? {} : "skip");
   const create = useMutation(api.cases.create);
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -88,12 +101,9 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
   const ready = rows?.filter((r) => r.state === "found").length ?? 0;
   const reading = rows?.some((r) => r.state === "reading") ?? false;
 
-  function close(next: boolean) {
-    if (!next) {
-      setText("");
-      setRows(null);
-    }
-    onOpenChange(next);
+  function reset() {
+    setText("");
+    setRows(null);
   }
 
   async function readAll() {
@@ -112,10 +122,11 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
   }
 
-  async function addAll() {
-    if (!rows) return;
+  async function addAll(): Promise<AddByNumberResult> {
+    if (!rows) return { added: 0, refused: 0, first: null };
     setBusy(true);
     let added = 0;
+    let first: DolCarriedFields | null = null;
     const done = [...rows];
     for (let i = 0; i < done.length; i++) {
       const r = done[i]!;
@@ -125,15 +136,138 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
         await createPaced(() => create({ ...rest, employerName: employerName ?? "", positionTitle: positionTitle ?? "" }));
         done[i] = { ...r, state: "added" };
         added += 1;
+        first = first ?? r.fields;
       } catch {
         done[i] = { number: r.number, state: "refused" };
       }
       setRows([...done]);
     }
     setBusy(false);
-    analytics.capture("cases_added_by_number", { added, asked: rows.length });
+    analytics.capture("cases_added_by_number", { added, asked: rows.length, where });
     if (added > 0) toast.success(`Added ${added} ${added === 1 ? "case" : "cases"} from DOL's records.`);
-    if (done.every((r) => r.state !== "refused")) close(false);
+    return { added, refused: done.filter((r) => r.state === "refused").length, first };
+  }
+
+  return { held, text, setText, rows, setRows, busy, parsed, ready, reading, reset, readAll, addAll };
+}
+
+export type AddByNumberState = ReturnType<typeof useAddByNumber>;
+
+/**
+ * The box itself: before reading, the paste (and a file to read numbers from); after, each number with what DOL's
+ * record holds. Client details are marked for the screen-sharing mask.
+ */
+export function AddByNumberFields({ state, label = "Case numbers" }: { state: AddByNumberState; label?: string }) {
+  const { text, setText, rows, parsed } = state;
+  const boxId = useId();
+  const hintId = useId();
+  const fileId = useId();
+  const [fileNote, setFileNote] = useState<string | null>(null);
+
+  async function readFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > FILE_MAX_BYTES) {
+      setFileNote(`${file.name} is larger than a list of case numbers would be. Copy the numbers from it and paste them instead.`);
+      return;
+    }
+    try {
+      const found = numbersIn(await file.text()).all;
+      if (found.length === 0) {
+        setFileNote(`No PERM case or wage request numbers in ${file.name}.`);
+        return;
+      }
+      setText((t) => [t.trim(), ...found].filter(Boolean).join("\n"));
+      setFileNote(`${found.length} ${found.length === 1 ? "number" : "numbers"} from ${file.name}.`);
+    } catch {
+      setFileNote(`${file.name} couldn't be read. Paste the numbers instead.`);
+    }
+  }
+
+  if (rows !== null) {
+    return (
+      <ul data-private className="max-h-[55vh] divide-y-2 divide-border overflow-y-auto border-2 border-border" aria-busy={state.reading}>
+        {rows.map((r) => (
+          <li key={r.number} className="p-3">
+            <p className="font-mono text-sm font-semibold">{r.number}</p>{" "}
+            {r.state === "found" || r.state === "added" ? (
+              <p className="text-base">
+                {r.fields.employerName}
+                {r.fields.positionTitle ? <span className="text-muted-foreground">{` · ${r.fields.positionTitle}`}</span> : null}
+                {r.outcome ? <span className="text-muted-foreground">{` · ${r.outcome.toLowerCase()}`}</span> : null}
+                {r.state === "added" ? <span className="font-semibold">{" · Added"}</span> : null}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">{NOTE[r.state]}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div>
+      <Label htmlFor={boxId} className="text-base font-semibold">
+        {label}
+      </Label>
+      <textarea
+        id={boxId}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={6}
+        autoComplete="off"
+        spellCheck={false}
+        aria-describedby={hintId}
+        placeholder={"G-100-25324-425560\nP-100-25198-123456"}
+        className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />{" "}
+      <p id={hintId} className="mt-2 text-sm text-muted-foreground">
+        {parsed.numbers.length === 0
+          ? `One per line or separated by commas, up to ${MAX_NUMBERS} at a time.`
+          : `${parsed.numbers.length} ${parsed.numbers.length === 1 ? "number" : "numbers"} found` +
+            (parsed.over > 0 ? `; the ${parsed.over} after the first ${MAX_NUMBERS} wait for the next paste` : "") +
+            (parsed.others === 1 ? "; 1 that isn't a PERM or wage request number is left out" : "") +
+            (parsed.others > 1 ? `; ${parsed.others} that aren't PERM or wage request numbers are left out` : "") +
+            "."}
+      </p>{" "}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label
+          htmlFor={fileId}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold underline underline-offset-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+        >
+          Or read them from a file{" "}
+          <span className="font-normal text-muted-foreground">(CSV or text)</span>
+          <input
+            id={fileId}
+            type="file"
+            accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values"
+            className="sr-only"
+            onChange={(e) => {
+              void readFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>{" "}
+        <p role="status" aria-live="polite" className={fileNote ? "text-sm text-muted-foreground" : "sr-only"}>
+          {fileNote ?? ""}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const state = useAddByNumber(open, "cases");
+  const { rows, setRows, busy, parsed, ready, reading, held } = state;
+
+  function close(next: boolean) {
+    if (!next) state.reset();
+    onOpenChange(next);
+  }
+
+  async function addAll() {
+    const { refused } = await state.addAll();
+    if (refused === 0) close(false);
   }
 
   return (
@@ -146,53 +280,10 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
             the dates and DOL&apos;s decision.
           </DialogDescription>
         </DialogHeader>
-        {rows === null ? (
-          <div>
-            <Label htmlFor="add-by-number" className="text-base font-semibold">
-              Case numbers
-            </Label>
-            <textarea
-              id="add-by-number"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={6}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="add-by-number-hint"
-              placeholder={"G-100-25324-425560\nP-100-25198-123456"}
-              className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />{" "}
-            <p id="add-by-number-hint" className="mt-2 text-sm text-muted-foreground">
-              {parsed.numbers.length === 0
-                ? `One per line or separated by commas, up to ${MAX_NUMBERS} at a time.`
-                : `${parsed.numbers.length} ${parsed.numbers.length === 1 ? "number" : "numbers"} found` +
-                  (parsed.over > 0 ? `; the ${parsed.over} after the first ${MAX_NUMBERS} wait for the next paste` : "") +
-                  (parsed.others > 0 ? `; ${parsed.others} that aren't PERM or wage request numbers are left out` : "") +
-                  "."}
-            </p>
-          </div>
-        ) : (
-          <ul data-private className="max-h-[55vh] divide-y-2 divide-border overflow-y-auto border-2 border-border" aria-busy={reading}>
-            {rows.map((r) => (
-              <li key={r.number} className="p-3">
-                <p className="font-mono text-sm font-semibold">{r.number}</p>{" "}
-                {r.state === "found" || r.state === "added" ? (
-                  <p className="text-base">
-                    {r.fields.employerName}
-                    {r.fields.positionTitle ? <span className="text-muted-foreground">{` · ${r.fields.positionTitle}`}</span> : null}
-                    {r.outcome ? <span className="text-muted-foreground">{` · ${r.outcome.toLowerCase()}`}</span> : null}
-                    {r.state === "added" ? <span className="font-semibold">{" · Added"}</span> : null}
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">{NOTE[r.state]}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <AddByNumberFields state={state} />
         <DialogFooter className="gap-3">
           {rows === null ? (
-            <Button onClick={readAll} disabled={parsed.numbers.length === 0 || held === undefined}>
+            <Button onClick={() => void state.readAll()} disabled={parsed.numbers.length === 0 || held === undefined}>
               Read DOL&apos;s records
             </Button>
           ) : (
@@ -200,7 +291,7 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
               <Button variant="outline" onClick={() => setRows(null)} disabled={busy}>
                 Back
               </Button>{" "}
-              <Button onClick={addAll} loading={busy} loadingText="Adding..." disabled={reading || ready === 0}>
+              <Button onClick={() => void addAll()} loading={busy} loadingText="Adding..." disabled={reading || ready === 0}>
                 {reading ? "Reading DOL's records" : `Add ${ready} ${ready === 1 ? "case" : "cases"}`}
               </Button>
             </>

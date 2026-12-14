@@ -9,54 +9,29 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useOnboarding } from "./OnboardingProvider";
-import { WelcomeStep } from "./steps/WelcomeStep";
-import { WaitingDone, WaitingSetup } from "./steps/WaitingSetup";
+import { SetupBar, WaitingDone, WaitingSetup } from "./steps/WaitingSetup";
 import { RoleStep } from "./steps/RoleStep";
 import { CreateCaseStep } from "./steps/CreateCaseStep";
 import { ValuePreviewStep } from "./steps/ValuePreviewStep";
 import { CompletionStep } from "./steps/CompletionStep";
-import type { OnboardingWizardStep } from "@/lib/onboarding/types";
+import { managingScreen, managingStage } from "@/lib/onboarding/managingSetup";
+import { MANAGING_STAGES } from "@/lib/onboarding/waitingSetup";
 import { cn } from "@/lib/utils";
 
-const WIZARD_STEPS: OnboardingWizardStep[] = [
-  "welcome",
-  "role",
-  "create_case",
-  "value_preview",
-  "completion",
-];
-
-/** What each step is, in the words its own heading uses. */
-const STEP_NAMES: Record<OnboardingWizardStep, string> = {
-  welcome: "Welcome",
-  role: "Your role",
-  create_case: "Your first case",
-  value_preview: "What you get",
-  completion: "Done",
-};
-
 /**
- * The case manager's setup runs these five steps under a joined rail. Someone waiting on their own green card has
- * their own setup instead (WaitingSetup: one question a screen under a bar that starts part full), then the tour's
- * offer (WaitingDone); the caseload steps (a first case, what the deadlines do) are the case manager's.
+ * The case manager's setup: one question a screen under the waiting side's bar (SetupBar with MANAGING_STAGES, the
+ * account counted done), the job first (one tap, or skipped), then their cases by number, what each case gets, and the
+ * tour's offer (src/lib/onboarding/managingSetup.ts). Someone waiting on their own green card has their own setup
+ * instead (WaitingSetup), then the tour's offer (WaitingDone); the caseload steps are the case manager's.
  */
 export function OnboardingWizard() {
   const { step, side, showWizard, advanceWizardStep, skipWizard, startTour, skipTour } =
     useOnboarding();
   const waiting = side === "waiting";
-  const steps = WIZARD_STEPS;
-  const names = STEP_NAMES;
 
   const [isSkipping, setIsSkipping] = useState(false);
 
-  const currentStep: OnboardingWizardStep = useMemo(() => {
-    if (step === null || !WIZARD_STEPS.includes(step as OnboardingWizardStep)) {
-      return "welcome";
-    }
-    return step as OnboardingWizardStep;
-  }, [step]);
-
-  const currentIndex = Math.max(0, steps.indexOf(currentStep));
+  const currentStep = useMemo(() => managingScreen(step), [step]);
   const isCompletionStep = currentStep === "completion";
 
   const handleSkipWizard = async () => {
@@ -90,7 +65,7 @@ export function OnboardingWizard() {
             className={cn(
               // Drawn like the dialog close control, with the app's focus ring.
               "absolute top-3 right-3 z-50",
-              "inline-flex h-11 items-center gap-1.5 px-3 md:h-9",
+              "inline-flex h-11 items-center gap-1.5 px-3",
               "font-heading text-sm font-bold text-muted-foreground",
               "border-transparent transition-colors duration-150 border",
               "hover:border-border hover:bg-accent hover:text-foreground",
@@ -111,36 +86,8 @@ export function OnboardingWizard() {
           </button>
         )}
 
-        {/* Progress: one joined rail, filled to the step you're on, with the step said in words. Five
-            loose dots had said neither which step this was nor that the steps run in one line. The waiting side's
-            setup draws its own bar. */}
-        {waiting || side === null ? null : (
-        <div className="flex flex-shrink-0 flex-col items-center gap-2 px-4 pt-4 pb-2 sm:px-6 sm:pt-6">
-          <p className="text-sm font-semibold text-muted-foreground">
-            Step {currentIndex + 1} of {steps.length}: {names[currentStep]}
-          </p>{" "}
-          <ol aria-label="Setup steps" className="flex w-full max-w-xs border-2 border-input">
-            {steps.map((s, i) => (
-              <li
-                key={s}
-                aria-current={i === currentIndex ? "step" : undefined}
-                className={cn(
-                  "h-2 flex-1",
-                  i > 0 && "border-l-2 border-background",
-                  i <= currentIndex ? "bg-primary-text" : "bg-muted",
-                )}
-              >
-                <span className="sr-only">
-                  {`${names[s]}${i < currentIndex ? ", done" : i === currentIndex ? ", this step" : ""} `}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        )}
-
         {/* Step content — scrollable with generous max height */}
-        <div className={cn("px-4 sm:px-6 pb-6 sm:pb-8 overflow-y-auto flex-1 min-h-0", waiting ? "pt-5 sm:pt-7" : "pt-2 sm:pt-4")}>
+        <div className="px-4 sm:px-6 pt-5 sm:pt-7 pb-6 sm:pb-8 overflow-y-auto flex-1 min-h-0">
           {/* Nothing until the account's side is read, so neither side's first screen flashes for the other. */}
           {side === null ? null : waiting ? (
             currentStep === "completion" ? (
@@ -149,12 +96,16 @@ export function OnboardingWizard() {
               <WaitingSetup />
             )
           ) : (
-            <div key={currentStep}>
-              {currentStep === "welcome" && <WelcomeStep onNext={() => advanceWizardStep("role")} />}
-              {currentStep === "role" && <RoleStep onNext={() => advanceWizardStep("create_case")} />}
-              {currentStep === "create_case" && <CreateCaseStep onNext={() => advanceWizardStep("value_preview")} />}
-              {currentStep === "value_preview" && <ValuePreviewStep onNext={() => advanceWizardStep("completion")} />}
-              {currentStep === "completion" && <CompletionStep onTakeTour={startTour} onSkip={skipTour} />}
+            <div key={currentStep} className="flex flex-col">
+              {/* The bar the waiting side's setup draws, on the case manager's stages: it starts with the account
+                  made, the screen the person is on already started, and counts down to their dashboard. */}
+              <SetupBar stage={managingStage(currentStep)} stages={MANAGING_STAGES} />{" "}
+              <div className="mt-6">
+                {currentStep === "role" && <RoleStep onNext={() => advanceWizardStep("create_case")} />}
+                {currentStep === "create_case" && <CreateCaseStep onNext={() => advanceWizardStep("value_preview")} />}
+                {currentStep === "value_preview" && <ValuePreviewStep onNext={() => advanceWizardStep("completion")} />}
+                {currentStep === "completion" && <CompletionStep onTakeTour={startTour} onSkip={skipTour} />}
+              </div>
             </div>
           )}
         </div>

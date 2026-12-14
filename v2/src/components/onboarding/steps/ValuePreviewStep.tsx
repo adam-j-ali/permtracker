@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { EnvelopeSimpleIcon, RobotIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, EnvelopeSimpleIcon, RobotIcon } from "@phosphor-icons/react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
 import { Button } from "@/components/ui/button";
+import { PermPath } from "@/components/visuals/PermPath";
+import type { OnboardingCaseInfo } from "@/lib/onboarding/types";
+import { useOnboarding } from "../OnboardingProvider";
 import { sampleCaseFilingWindow } from "@convex/lib/sampleCase";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
@@ -13,23 +16,41 @@ interface ValuePreviewStepProps {
   onNext: () => void;
 }
 
+/** What the PERM path's stages each get worked out: the picture that used to open setup, kept here, folded. */
+const PATH_NOTES = [
+  { stage: "pwd", note: "Tracks when the wage expires" },
+  { stage: "recruitment", note: "Counts the 30-day wait" },
+  { stage: "eta9089", note: "Opens the 180-day window" },
+  { stage: "i140", note: "Sets the filing deadline" },
+] as const;
+
+/** The line under the heading, true however the person got here: cases added by number, one by hand, or none. */
+export function previewLede(info: OnboardingCaseInfo | null): string {
+  const count = info?.count ?? (info ? 1 : 0);
+  if (count > 1) return `Your ${count} cases are in. From here they run themselves.`;
+  if (count === 1) return "Your case is in. From here it runs itself.";
+  return "Every case you add gets these, worked out from its dates.";
+}
+
 /**
  * What the app does next, shown as the things it produces (a deadline, a
- * reminder, a calendar day, an answer) in miniature, each with one line.
+ * reminder, a calendar day, an answer) in miniature, each with one line. The
+ * PERM path with what each stage gets worked out sits folded under them.
  */
 export function ValuePreviewStep({ onNext }: ValuePreviewStepProps) {
+  const { onboardingCaseInfo } = useOnboarding();
   const eta = STAGE_VISUALS.eta9089;
   // The sample case's own window, worked out by the central rules from today,
   // so these four pictures agree with the case the tour is about to create.
   const [dates] = useState(() => previewDates(new Date()));
   return (
-    <div className="flex flex-col items-center px-2">
-      <h2 className="mb-1 text-center font-heading text-2xl font-bold sm:text-3xl">
+    <div className="flex flex-col">
+      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
         Here&apos;s what happens next
       </h2>{" "}
-      <p className="mb-6 text-center text-sm text-muted-foreground">Your case is in. From here it runs itself.</p>
+      <p className="mt-2 mb-6 text-base text-muted-foreground">{previewLede(onboardingCaseInfo)}</p>
 
-      <ul className="mb-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+      <ul className="mb-6 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
         <Preview caption="Every deadline worked out">
           <div className="flex items-center justify-between gap-3 bg-tint px-3 py-2 border-2 border-border">
             <span className="min-w-0">
@@ -74,7 +95,15 @@ export function ValuePreviewStep({ onNext }: ValuePreviewStepProps) {
         </Preview>
       </ul>
 
-      <Button onClick={onNext} size="lg" className="w-full max-w-sm">
+      <details className="group mb-8 border-t-2 border-border pt-2">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
+          The deadlines each stage gets worked out
+          <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <PermPath steps={PATH_NOTES.map((s) => ({ ...s }))} className="mt-3 w-full" />
+      </details>
+
+      <Button onClick={onNext} size="lg" className="w-full sm:w-auto sm:self-start">
         Continue
       </Button>
     </div>

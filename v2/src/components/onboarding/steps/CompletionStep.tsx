@@ -18,6 +18,8 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
   // The case just made in this visit, held in memory only. After a reload it's gone, so nothing here may claim
   // the person skipped: the words below are true whether they made a case, skipped, or came back to this step.
   const madeACase = Boolean(onboardingCaseInfo);
+  // Several cases added by number: said as a count, never one case's name standing for all of them.
+  const count = onboardingCaseInfo?.count ?? (madeACase ? 1 : 0);
 
   return (
     <div className="flex flex-col items-center text-center px-2">
@@ -32,7 +34,16 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
         {madeACase ? "You\u2019re all set" : "Welcome aboard"}
       </h2>
 
-      {onboardingCaseInfo && (onboardingCaseInfo.employerName || onboardingCaseInfo.positionTitle) && (
+      {count > 1 ? (
+        <div className="mb-4 inline-flex items-center gap-2 bg-tint px-4 py-2 border-2 shadow-hard-sm border-border">
+          <span className="text-sm">
+            <span className="font-heading font-semibold">{`${count} cases`}</span>
+            <span className="text-muted-foreground">{", filled in from DOL's records"}</span>
+          </span>
+        </div>
+      ) : null}
+
+      {count === 1 && onboardingCaseInfo && (onboardingCaseInfo.employerName || onboardingCaseInfo.positionTitle) && (
         <div className="mb-4 inline-flex items-center gap-2 bg-tint px-4 py-2 border-2 shadow-hard-sm border-border">
           <span className="text-sm">
             <span className="font-heading font-semibold" data-private>
@@ -58,9 +69,11 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
       )}
 
       <p className="text-muted-foreground text-sm max-w-xs mb-8">
-        {madeACase
-          ? "Your first case is ready. Take a quick tour to see where everything is, or jump straight into your dashboard."
-          : "Take a quick tour to see where everything is, or jump straight into your dashboard."}
+        {count > 1
+          ? "Your cases are on your dashboard. Take a quick tour to see where everything is, or jump straight into it."
+          : madeACase
+            ? "Your first case is ready. Take a quick tour to see where everything is, or jump straight into your dashboard."
+            : "Take a quick tour to see where everything is, or jump straight into your dashboard."}
       </p>
 
       <div className="w-full max-w-sm space-y-3">
@@ -78,7 +91,7 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
           size="lg"
           className="w-full text-muted-foreground text-sm"
         >
-          Skip for now
+          Go to my dashboard
         </Button>
       </div>
 

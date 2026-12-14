@@ -4,25 +4,34 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { calculatePWDExpiration } from "@/lib/perm";
 
 /**
- * The setup wizard's first case. Its stage is never asked for: cases.create
- * works it out from the dates (a picked stage was ignored, Oct 19 2026). A new
- * account that came from the deadline calculator saves the case with its dates.
+ * The case manager's cases in setup: pasted numbers first, each filled in from DOL's record, so the dashboard opens
+ * full of their own cases; a case with no number yet is started by hand, folded under the paste. Its stage is never
+ * asked for: cases.create works it out from the dates (a picked stage was ignored, Oct 19 2026). A new account that
+ * came from the deadline calculator opens the by-hand form and saves the case with its dates.
  */
 
-const calls = vi.hoisted(() => ({ create: vi.fn(), complete: vi.fn() }));
+const calls = vi.hoisted(() => ({ create: vi.fn(), complete: vi.fn(), info: vi.fn() }));
 
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
- useMutation: () => calls.create }));
+  // The numbers already held (cases.numbersHeld): none.
+  useQuery: () => [],
+  useMutation: () => calls.create,
+}));
+vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() }, updateToastAuthState: vi.fn() }));
 vi.mock("../../OnboardingProvider", () => ({
   useOnboarding: () => ({
     setOnboardingCaseId: vi.fn(),
-    setOnboardingCaseInfo: vi.fn(),
+    setOnboardingCaseInfo: calls.info,
     completeChecklistItem: calls.complete,
   }),
 }));
 
 const { CreateCaseStep } = await import("../CreateCaseStep");
+
+function openByHand() {
+  fireEvent.click(screen.getByRole("button", { name: /Start a case by hand/ }));
+}
 
 function fill() {
   fireEvent.change(screen.getByLabelText(/Employer name/), { target: { value: "Acme" } });
@@ -34,6 +43,7 @@ describe("CreateCaseStep", () => {
   beforeEach(() => {
     calls.create.mockReset().mockResolvedValue("case-1");
     calls.complete.mockReset().mockResolvedValue(null);
+    calls.info.mockReset();
     window.localStorage.clear();
   });
   afterEach(() => {
@@ -59,9 +69,46 @@ describe("CreateCaseStep", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("leads with the paste, adds each number's case from DOL's record, then goes on", async () => {
+    // Arrange: DOL's record for the one number
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      json: async () => ({ record: { caseNumber: "G-100-26104-425560", employer: "Northwind Analytics", title: "Data Engineer", filed: "2026-04-14" }, fromDol: true }),
+    }));
+    const onNext = vi.fn();
+    try {
+      render(<CreateCaseStep onNext={onNext} />);
+      // The by-hand form waits, folded, under the paste.
+      expect(screen.getByRole("button", { name: /Start a case by hand/ })).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("button", { name: "Create case" })).toBeNull();
+      // Act
+      fireEvent.change(screen.getByLabelText("Case numbers"), { target: { value: "G-100-26104-425560" } });
+      fireEvent.click(screen.getByRole("button", { name: "Read DOL's records" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Add 1 case" }));
+      // Assert
+      await waitFor(() => expect(onNext).toHaveBeenCalled());
+      expect(calls.create).toHaveBeenCalledWith(
+        expect.objectContaining({ employerName: "Northwind Analytics", caseNumber: "G-100-26104-425560", eta9089FilingDate: "2026-04-14" }),
+      );
+      expect(calls.info).toHaveBeenCalledWith(expect.objectContaining({ count: 1 }));
+      expect(calls.complete).toHaveBeenCalledWith("create_case");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("goes on with nothing added when skipped", () => {
+    const onNext = vi.fn();
+    render(<CreateCaseStep onNext={onNext} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(onNext).toHaveBeenCalled();
+    expect(calls.create).not.toHaveBeenCalled();
+  });
+
   it("asks for no stage and adds no dates without them", async () => {
     const onNext = vi.fn();
     render(<CreateCaseStep onNext={onNext} />);
+    openByHand();
     expect(screen.queryByText("Current PERM stage")).toBeNull();
     expect(screen.getByText(/stage follows its dates/)).toBeInTheDocument();
     fill();
@@ -75,6 +122,7 @@ describe("CreateCaseStep", () => {
   it("creates a case with neither the employer nor the job title", async () => {
     const onNext = vi.fn();
     render(<CreateCaseStep onNext={onNext} />);
+    openByHand();
     fireEvent.click(screen.getByRole("button", { name: "Create case" }));
     await waitFor(() => expect(onNext).toHaveBeenCalled());
     const args = calls.create.mock.calls[0]![0];

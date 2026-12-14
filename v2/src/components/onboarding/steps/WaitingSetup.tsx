@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeftIcon,
   BriefcaseIcon,
+  CaretDownIcon,
   CaretRightIcon,
   CertificateIcon,
   FlagIcon,
@@ -30,13 +31,14 @@ import { SiteImage } from "@/components/ui/site-image";
 import { useCarriedNumber } from "@/hooks/useCarriedDates";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
+import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { caseRoadView, roadNameOf } from "@/lib/caseRoadView";
 import { handleOperationError } from "@/lib/errors";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import type { MyRoadAsk } from "@/lib/myCase/road";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
-import { setupAsks, setupProgress, setupStart, type SetupStage } from "@/lib/onboarding/waitingSetup";
+import { setupAsks, setupProgress, setupStart, type ManagingStage, type SetupStage } from "@/lib/onboarding/waitingSetup";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
@@ -171,10 +173,19 @@ export function WaitingSetup(): ReactNode {
 
 /**
  * The bar across the top: the stages behind in green, the one the person is on already started in lime, the rest open,
- * with words that count down ("Account made", "2 to go", "Last one").
+ * with words that count down ("Account made", "2 to go", "Last one"). `stages` is the side's list (MANAGING_STAGES for
+ * the case manager); the waiting side's by default.
  */
-export function SetupBar({ stage, within = 0 }: { stage: Exclude<SetupStage, "account">; within?: number }): ReactNode {
-  const p = setupProgress(stage, within);
+export function SetupBar({
+  stage,
+  within = 0,
+  stages,
+}: {
+  stage: Exclude<SetupStage, "account"> | Exclude<ManagingStage, "account">;
+  within?: number;
+  stages?: readonly string[];
+}): ReactNode {
+  const p = setupProgress(stage, within, stages);
   const pct = Math.round(p.share * 100);
   const donePct = Math.round(p.done * 100);
   const text = p.question ? `${p.words}. Question ${p.question.at} of ${p.question.of}.` : p.words;
@@ -199,11 +210,46 @@ export function SetupBar({ stage, within = 0 }: { stage: Exclude<SetupStage, "ac
   );
 }
 
-/** "What are you waiting on?": one tap picks the road's kind (myRoad.setGoal), shown as picked only once it's saved. */
+/** The green card roads, asked first; every other road is one tap further, under "Something else". */
+const GREEN_CARD_GOALS: ReadonlySet<Goal> = new Set<Goal>(["perm", "niw", "eb1a", "family"]);
+
+/** Each other road's short name, for the line that says what "Something else" holds. */
+const SHORT_NAME: Partial<Record<Goal, string>> = {
+  asylum: "asylum",
+  tps: "TPS",
+  daca: "DACA",
+  n400: "citizenship",
+  o1: "O-1",
+  opt: "OPT",
+  h1b: "H-1B",
+};
+
+/** "Asylum, TPS, DACA, citizenship, O-1, OPT or H-1B": the roads the fold holds, in its own order. */
+export function otherRoadsLine(goals: readonly Goal[]): string {
+  const names = goals.map((g) => SHORT_NAME[g] ?? g);
+  if (names.length === 0) return "";
+  const line = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/**
+ * "What are you waiting on?": one tap picks the road's kind (myRoad.setGoal), shown as picked only once it's saved. The
+ * four green card roads show first, so the first question fits a phone's first screen; the others are folded under
+ * "Something else", which names them.
+ */
 function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip: () => void }) {
   const setGoal = useMutation(api.myRoad.setGoal);
   const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal);
+  const first = goals.filter((c) => GREEN_CARD_GOALS.has(c.goal));
+  const others = goals.filter((c) => !GREEN_CARD_GOALS.has(c.goal));
   const headingId = useId();
+  const othersId = useId();
+  const [showOthers, setShowOthers] = useState(false);
+  // The fold's button goes once it opens: focus moves to the first road it held, so a keyboard keeps its place.
+  const othersRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (showOthers) othersRef.current?.querySelector("button")?.focus();
+  }, [showOthers]);
   const [saving, setSaving] = useState<Goal | null>(null);
   const [picked, setPicked] = useState<Goal | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -231,34 +277,40 @@ function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip:
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">It sets the steps on your road.</p>{" "}
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-        {goals.map((c) => {
-          const Icon = GOAL_ICON[c.goal];
-          const on = picked === c.goal;
-          return (
-            <button
-              key={c.goal}
-              type="button"
-              aria-pressed={on}
-              aria-busy={saving === c.goal}
-              disabled={saving !== null}
-              onClick={() => void pick(c.goal)}
-              className={cn(
-                "group flex min-h-16 w-full items-center gap-4 border-2 border-foreground p-3 text-left transition-colors",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait",
-                on ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-accent",
-              )}
-            >
-              <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center", on ? "bg-card" : "bg-tint")}>
-                <Icon className="size-6" weight="bold" />
-              </span>{" "}
-              <span className="min-w-0 flex-1 text-base font-semibold leading-snug">
-                <KeepWhole>{saving === c.goal ? "Saving" : c.label}</KeepWhole>
+        {first.map((c) => (
+          <GoalChoice key={c.goal} goal={c.goal} label={c.label} on={picked === c.goal} saving={saving} onPick={pick} />
+        ))}
+        {others.length > 0 && !showOthers ? (
+          <button
+            type="button"
+            aria-expanded={false}
+            aria-controls={othersId}
+            disabled={saving !== null}
+            onClick={() => setShowOthers(true)}
+            className={cn(
+              "flex min-h-16 w-full items-center gap-4 border-2 border-dashed border-foreground bg-card p-3 text-left transition-colors hover:bg-accent",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            )}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold leading-snug">Something else</span>{" "}
+              <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
+                <KeepWhole>{otherRoadsLine(others.map((c) => c.goal))}</KeepWhole>
               </span>
-              <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />
-            </button>
-          );
-        })}
+            </span>
+            <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        ) : null}
       </div>{" "}
+      {others.length > 0 && showOthers ? (
+        <div id={othersId} ref={othersRef} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+          {others.map((c) => (
+            <GoalChoice key={c.goal} goal={c.goal} label={c.label} on={picked === c.goal} saving={saving} onPick={pick} />
+          ))}
+        </div>
+      ) : (
+        <div id={othersId} hidden />
+      )}{" "}
       <p role="status" aria-live="polite" className={cn("text-sm font-semibold text-destructive-text", refusal ? "mt-3" : "sr-only")}>
         {refusal ?? ""}
       </p>{" "}
@@ -266,6 +318,45 @@ function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip:
         Not sure yet? Skip this
       </button>
     </fieldset>
+  );
+}
+
+/** One road to pick, its picture beside its words; lime once it's saved. */
+function GoalChoice({
+  goal,
+  label,
+  on,
+  saving,
+  onPick,
+}: {
+  goal: Goal;
+  label: string;
+  on: boolean;
+  saving: Goal | null;
+  onPick: (g: Goal) => Promise<void>;
+}) {
+  const Icon = GOAL_ICON[goal];
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-busy={saving === goal}
+      disabled={saving !== null}
+      onClick={() => void onPick(goal)}
+      className={cn(
+        "group flex min-h-16 w-full items-center gap-4 border-2 border-foreground p-3 text-left transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait",
+        on ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-accent",
+      )}
+    >
+      <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center", on ? "bg-card" : "bg-tint")}>
+        <Icon className="size-6" weight="bold" />
+      </span>{" "}
+      <span className="min-w-0 flex-1 text-base font-semibold leading-snug">
+        <KeepWhole>{saving === goal ? "Saving" : label}</KeepWhole>
+      </span>
+      <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />
+    </button>
   );
 }
 
@@ -458,11 +549,11 @@ export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; on
   return (
     <div className="flex flex-col">
       <SetupBar stage="home" />{" "}
-      <h2 className="mt-6 font-heading text-2xl font-bold leading-tight sm:text-3xl">Your home is ready</h2>{" "}
+      <h2 className="mt-6 font-heading text-2xl font-bold leading-tight sm:text-3xl">{`${WAITING_HOME_NAME} is ready`}</h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         {drawn
           ? "We'll email you when your case moves. A short tour shows where everything is."
-          : "Add a number from your case on your home, any time, and your road fills in. A short tour shows where everything is."}
+          : `Add a number from your case to ${WAITING_HOME_NAME.toLowerCase()} any time, and your road fills in. A short tour shows where everything is.`}
       </p>{" "}
       {drawn ? (
         <div className="mt-6 border-2 border-border bg-card p-4">
@@ -479,7 +570,7 @@ export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; on
           Take a short tour
         </Button>{" "}
         <Button onClick={onSkip} variant="ghost" size="lg" className="w-full sm:w-auto">
-          Go to my home
+          {`Open ${WAITING_HOME_NAME.toLowerCase()}`}
         </Button>
       </div>{" "}
       <p className="mt-4 text-sm text-muted-foreground">You can replay the tour from Support in Settings.</p>
@@ -498,7 +589,7 @@ function SampleHomePicture() {
           height={790}
           sizes="(min-width: 640px) 32rem, 92vw"
           className="h-auto w-full"
-          alt="Your green card home for a sample case: the step it's at, when it's likely decided, what comes next, and the figures that place it in line."
+          alt={`${WAITING_HOME_NAME} for a sample case: the step it's at, when it's likely decided, what comes next, and the figures that place it in line.`}
         />{" "}
         <div className="relative -mt-4 ml-6 border-2 border-foreground bg-[#fafafa] p-2 shadow-hard">
           <SiteImage
@@ -511,7 +602,7 @@ function SampleHomePicture() {
           />
         </div>
       </div>{" "}
-      <figcaption className="mt-3 text-sm text-muted-foreground">Your green card home, drawn for a sample case</figcaption>
+      <figcaption className="mt-3 text-sm text-muted-foreground">{`${WAITING_HOME_NAME}, drawn for a sample case`}</figcaption>
     </figure>
   );
 }

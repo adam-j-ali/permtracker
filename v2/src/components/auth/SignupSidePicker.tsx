@@ -32,15 +32,18 @@ export function SignupSidePicker({
   value,
   onChange,
   missing,
+  legendHidden = false,
 }: {
   value: Side | null;
   onChange: (side: Side) => void;
   /** True once a press found it unanswered: says so under it. */
   missing: boolean;
+  /** For a screen whose heading already asks the question: the legend is kept for screen readers only. */
+  legendHidden?: boolean;
 }): ReactNode {
   return (
     <fieldset aria-describedby={missing ? "signup-side-missing" : undefined}>
-      <legend className="font-heading text-xl font-bold leading-tight">Which one are you?</legend>{" "}
+      <legend className={legendHidden ? "sr-only" : "font-heading text-xl font-bold leading-tight"}>Which one are you?</legend>{" "}
       <div className="mt-3 grid grid-cols-2 gap-3 [&>*]:min-w-0">
         {SIDE_CHOICES.map(({ side, title, line, Picture }, i) => {
           const picked = value === side;

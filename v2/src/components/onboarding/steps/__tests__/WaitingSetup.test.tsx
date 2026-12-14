@@ -18,6 +18,7 @@ const calls = vi.hoisted(() => ({
   setGoal: vi.fn(async () => ({ ok: true, message: "Saved." })),
   start: vi.fn(async () => ({ caseId: "road1" })),
   cases: { current: [] as Record<string, unknown>[] },
+  openRoads: { current: undefined as undefined | Record<string, boolean> },
 }));
 
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() }, updateToastAuthState: vi.fn() }));
@@ -26,6 +27,7 @@ vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
     if (name === "cases:list") return calls.cases.current;
+    if (name === "myRoad:openRoads") return calls.openRoads.current;
     return undefined;
   },
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
@@ -69,6 +71,22 @@ describe("WaitingSetup: one question a screen", () => {
     fireEvent.click(screen.getByRole("button", { name: /A green card through a job/ }));
     await screen.findByRole("heading", { name: "Add a number from your case" });
     expect(calls.setGoal).toHaveBeenCalledWith({ goal: "perm" });
+  });
+
+  it("shows the green card roads first and keeps every other road one tap away, under Something else", async () => {
+    calls.openRoads.current = { tps: true, daca: true, n400: true, o1: true, opt: true };
+    try {
+      render(<WaitingSetup />);
+      expect(screen.queryByRole("button", { name: "Asylum" })).toBeNull();
+      const more = screen.getByRole("button", { name: /Something else/ });
+      expect(more).toHaveTextContent("Asylum, TPS, DACA, citizenship, O-1, OPT or H-1B");
+      fireEvent.click(more);
+      fireEvent.click(screen.getByRole("button", { name: "Asylum" }));
+      await screen.findByRole("heading", { name: "Add a number from your case" });
+      expect(calls.setGoal).toHaveBeenCalledWith({ goal: "asylum" });
+    } finally {
+      calls.openRoads.current = undefined;
+    }
   });
 
   it("stays on the question and says why when the goal can't be saved", async () => {

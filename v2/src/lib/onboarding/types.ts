@@ -78,6 +78,13 @@ export interface TourPhaseConfig {
   steps: TourStepConfig[];
 }
 
+/** The case (or cases) added in this visit's setup: the first one's employer and job, and how many came by number. */
+export interface OnboardingCaseInfo {
+  employerName: string;
+  positionTitle: string;
+  count?: number;
+}
+
 /** Onboarding context value */
 export interface OnboardingContextValue {
   /** Which side of the app the account is on (sideOf), null until its profile is read */
@@ -100,13 +107,13 @@ export interface OnboardingContextValue {
   isLoading: boolean;
   /** Case ID created during onboarding wizard */
   onboardingCaseId: string | null;
-  /** Case info created during wizard (for display in completion step) */
-  onboardingCaseInfo: { employerName: string; positionTitle: string } | null;
+  /** Case info created during wizard (for display in completion step); `count` when several came by number */
+  onboardingCaseInfo: OnboardingCaseInfo | null;
   /** Actions */
   advanceWizardStep: (step: NonNullable<OnboardingStep>) => Promise<void>;
   skipWizard: () => Promise<void>;
   setOnboardingCaseId: (id: string) => void;
-  setOnboardingCaseInfo: (info: { employerName: string; positionTitle: string }) => void;
+  setOnboardingCaseInfo: (info: OnboardingCaseInfo) => void;
   completeChecklistItem: (itemId: ChecklistItemId) => Promise<void>;
   dismissChecklist: () => Promise<void>;
   startTour: () => void;
