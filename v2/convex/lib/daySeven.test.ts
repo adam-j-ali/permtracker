@@ -12,7 +12,7 @@ import {
 /**
  * The day-7 email's words, worked out from the account's own cases: the waiting side's road (the step it's on, what
  * happens on that step, and what we watch), the case manager's cases (how many, the next deadline, what we watch), or
- * a short version for an account with no case. An account holding only the onboarding sample gets nothing.
+ * a short version for an account with no case of its own (none, or only the onboarding sample).
  */
 
 const TODAY = "2026-12-14";
@@ -51,13 +51,13 @@ describe("signupDayFor: the sign-up day whose accounts are owed their email toda
 });
 
 describe("daySevenContent: never written around the sample", () => {
-  it("returns nothing for an account whose only case is the onboarding sample", () => {
+  it("gives an account whose only case is the onboarding sample the version that invites adding one", () => {
     // Arrange
     const cases = [row("sample", { isSample: true, caseStatus: "recruitment" })];
     // Act
     const out = content("managing", cases);
     // Assert
-    expect(out).toBeNull();
+    expect(out).toMatchObject({ side: "managing", body: { kind: "none" } });
   });
 
   it("gives an account with no case at all the short version", () => {

@@ -10,7 +10,7 @@
  * - with a proved address, not deleted or suspended, with email switched on in Settings (the master switch);
  * - not already sent: `userProfiles.daySevenEmailSentAt` is set in the same transaction that schedules the send, so
  *   a second run never mails it twice;
- * - not an account whose only case is the onboarding sample (`daySevenContent` returns null).
+ * - only while DAY_SEVEN_EMAIL is "on" (its Privacy Policy line goes live first).
  *
  * Its pool (BUDGETS.daySeven, the ledger in convex/caseAlerts.ts) is charged before the send is scheduled. A spent
  * pool sends nothing, leaves the account unmarked and counts the refusal for the admin panel; the seventh day passes
@@ -195,10 +195,20 @@ export const send = internalAction({
 });
 
 /** Daily (convex/crons.ts): the accounts whose seventh day is today, each claimed in its own transaction. */
+/** The day-7 email's switch: on only once its Privacy Policy line is live. */
+export function daySevenOn(): boolean {
+  return process.env.DAY_SEVEN_EMAIL === "on";
+}
+
 export const runDaySevenCheck = internalAction({
   args: {},
   returns: v.object({ scheduled: v.number(), skipped: v.number(), refused: v.number() }),
   handler: async (ctx) => {
+    // Off until its Privacy Policy line is live (a line ships with its feature, never after it): DAY_SEVEN_EMAIL=on.
+    if (!daySevenOn()) {
+      log.info("Day-7 check off", {});
+      return { scheduled: 0, skipped: 0, refused: 0 };
+    }
     const today = easternDay();
     const ids = await ctx.runQuery(internal.daySevenEmail.madeOn, { day: signupDayFor(today) });
     let scheduled = 0;

@@ -143,11 +143,14 @@ async function runOn(t: Ctx, day: number) {
 
 // The whole clock is faked, timers included, so a scheduled send waits in the table and never reaches Resend.
 beforeEach(() => {
+  // On, as once its Privacy Policy line is live; the switch's own test turns it off.
+  vi.stubEnv("DAY_SEVEN_EMAIL", "on");
   vi.useFakeTimers();
   vi.setSystemTime(SIGNED_UP);
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe("the day-7 email", () => {
@@ -177,12 +180,22 @@ describe("the day-7 email", () => {
     expect(await scheduledSends(t)).toHaveLength(1);
   });
 
-  it("never goes to an account whose only case is the onboarding sample", async () => {
+  it("gives an account holding only the onboarding sample the version that invites adding a case", async () => {
     const t = createTestContext();
-    const { userId } = await makeAccount(t, "Sample Only", {
+    await makeAccount(t, "Sample Only", {
       jobTitle: "Immigration Attorney",
       cases: [{ isSample: true, caseStatus: "recruitment", employerName: "Acme Technology Inc." }],
     });
+
+    expect(await runOn(t, 7)).toMatchObject({ scheduled: 1 });
+    const [job] = await scheduledSends(t);
+    expect(job!.content).toMatchObject({ side: "managing", body: { kind: "none" } });
+  });
+
+  it("sends nothing while its switch is off, and marks no one", async () => {
+    vi.stubEnv("DAY_SEVEN_EMAIL", "");
+    const t = createTestContext();
+    const { userId } = await makeAccount(t, "Switch Off", { jobTitle: "Paralegal" });
 
     expect(await runOn(t, 7)).toMatchObject({ scheduled: 0 });
     expect(await scheduledSends(t)).toEqual([]);

@@ -10,7 +10,7 @@
  *   saved, the next deadline the central rules find (`extractReminderDeadlines`), and what we watch.
  * - **none**: an account with no case at all, which gets a short version asking it to add one.
  *
- * An account whose only case is the onboarding sample gets nothing: the sample never sends mail.
+ * An account whose only case is the onboarding sample gets the version that invites adding a case.
  *
  * Every watch line says only what the account's own switches make true: DOL's record is checked for a case that carries
  * a DOL case number unless the person switched checks off, a change is emailed only when case update emails are on,
@@ -192,8 +192,8 @@ function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: 
 }
 
 /**
- * The email for one account, or null when it gets none (only the sample). `cases` are the account's cases as stored;
- * deleted ones and the sample are left out here.
+ * The email for one account. `cases` are the account's cases as stored; deleted ones and the sample are left out
+ * here, so an account holding only the sample gets the version that invites adding a case.
  */
 export function daySevenContent(args: {
   side: Side;
@@ -205,10 +205,8 @@ export function daySevenContent(args: {
 }): DaySevenContent | null {
   const kept = args.cases.filter((c) => c.deletedAt === undefined);
   const real = kept.filter((c) => c.isSample !== true);
-  if (real.length === 0) {
-    if (kept.length > 0) return null;
-    return { side: args.side, name: args.name, body: { kind: "none" } };
-  }
+  // With no case of their own (none saved, or only the onboarding sample), the short version that invites adding one.
+  if (real.length === 0) return { side: args.side, name: args.name, body: { kind: "none" } };
   const road = args.side === "waiting" ? roadBody(real, args.prefs, args.today) : null;
   return {
     side: args.side,
