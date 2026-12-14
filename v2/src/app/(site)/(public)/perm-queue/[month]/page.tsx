@@ -849,7 +849,7 @@ function MonthActivity({
       </ul>{" "}
       <h3 className="mt-8 font-heading text-lg font-bold">By the employer&apos;s first letter</h3>{" "}
       <p className="mt-1 max-w-2xl text-base text-soft">
-        {`DOL tends to work a month loosely from A to Z. The share of ${label}'s cases decided, by the first letter of the employer's name.`}
+        {`The share of ${label}'s cases decided, by the first letter of the employer's name. DOL keeps no steady A-to-Z order: which letters go first changes from week to week.`}
       </p>{" "}
       {/*
         A box holds a letter and a share of up to four characters, 54px side by side. The column count at each

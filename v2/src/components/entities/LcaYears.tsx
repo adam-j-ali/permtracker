@@ -7,7 +7,16 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * An employer's H-1B LCAs by fiscal year, FY2008 on (lib/db/lcaYears.ts), on the PERM chart's bars. One year
  * says nothing the page's headline doesn't, so it needs a span.
  */
-export function LcaYears({ years, className }: { years: YearCount[]; className?: string }) {
+export function LcaYears({
+  years,
+  className,
+  newestPartial = true,
+}: {
+  years: YearCount[];
+  className?: string;
+  /** False when DOL's newest H-1B file runs to September 30, so its fiscal year is whole. */
+  newestPartial?: boolean;
+}) {
   const series = fillYears(years);
   if (series.length < 2) return null;
   const first = series[0]!.fy;
@@ -32,8 +41,8 @@ export function LcaYears({ years, className }: { years: YearCount[]; className?:
             <>
               <KeepWhole>
                 {"From DOL's H-1B disclosure files, matched to this page by the employer's spellings. An LCA " +
-                  "certified and then withdrawn counts as withdrawn. Fiscal years run October to September, and " +
-                  "the newest is partial."}
+                  "certified and then withdrawn counts as withdrawn. Fiscal years run October to September" +
+                  (newestPartial ? ", and the newest is partial." : ".")}
               </KeepWhole>
             </>
           }

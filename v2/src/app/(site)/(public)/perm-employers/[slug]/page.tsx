@@ -323,6 +323,11 @@ async function loadLiveOnly(slug: string) {
  * employer's own spellings (employer_page_map), and each section is the same
  * component the PERM page renders, absent when the employer has none of it.
  */
+/** Whether a DOL file's newest fiscal year is partial: true unless the file runs to September 30 (or its day is unknown). */
+function fileYearPartial(asOf: string | null): boolean {
+  return !asOf || !/-09-30$/.test(asOf.slice(0, 10));
+}
+
 async function OtherEmployerPage({ slug, record }: { slug: string; record: OtherEmployerRecord }) {
   const match = await employerMatch(slug);
   const empty = { cases: [], more: false };
@@ -421,7 +426,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
               spellings={programs?.match.basis === "map" ? programs.match.spellings : null}
               className="mt-8"
             />{" "}
-            <LcaYears years={lcaYearRows} className="mt-8" />
+            <LcaYears years={lcaYearRows} className="mt-8" newestPartial={fileYearPartial(fresh["lca-disclosure"]?.asOf ?? null)} />
           </>
         }
         seasonalCases={seasonal.cases}
@@ -873,6 +878,8 @@ export default async function EmployerPage({
 
   // DOL's newest file ends inside a fiscal year unless it runs to September 30, so that year is partial.
   const partialFy = disclosedThrough && !/-09-30$/.test(disclosedThrough.slice(0, 10)) ? fiscalYearOf(disclosedThrough.slice(0, 10)) : null;
+  // The same for DOL's H-1B file: a file that runs to September 30 closes its fiscal year.
+  const lcaPartial = fileYearPartial(freshness["lca-disclosure"]?.asOf ?? null);
 
   const baselineDenialPct = stats?.risk?.baseline.denialRate ?? FALLBACK_BASELINE_DENIAL_PCT;
   const kindTotal = dist.kindTotal;
@@ -1398,7 +1405,7 @@ export default async function EmployerPage({
             years={years}
             cases={historyCases}
             show="chart"
-            lastYearPartial={throughMonth ? `DOL's newest file runs through ${throughMonth}` : undefined}
+            lastYearPartial={partialFy && throughMonth ? `DOL's newest file runs through ${throughMonth}` : undefined}
           />{" "}
           {historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null || Object.values(workers).some((r) => (r?.length ?? 0) > 0) ? (
             <ChapterFold
@@ -1406,7 +1413,7 @@ export default async function EmployerPage({
               hint={makeup ? `What it filed in ${historyYears(makeup)}, and who the workers were` : "Year by year, and who the workers were"}
             >
               <EmployerYears years={years} cases={historyCases} show="cases" />{" "}
-              <LcaYears years={lcaYearRows} className="mt-8" />{" "}
+              <LcaYears years={lcaYearRows} className="mt-8" newestPartial={lcaPartial} />{" "}
               <HistoryMakeup makeup={makeup} subject="employer" />{" "}
               <WorkerMix facets={workers} subject="employer" />
             </ChapterFold>
