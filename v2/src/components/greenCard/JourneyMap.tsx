@@ -34,6 +34,90 @@ export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: stri
   );
 }
 
+/**
+ * A road as a row of stations, the one drawing of where a person is wherever a road is read at a glance (the journey
+ * map's lanes, the waiting side's cases): done stations green with a tick, the person's own lime and flagged "You're
+ * here", a stop red, the rest open and numbered. On a phone only the flagged station keeps its name; `names={false}`
+ * leaves every name to the screen reader, for a smaller card. Someone else's road (`mine={false}`, a spouse's or a
+ * child's) marks its station in the waiting yellow, unflagged: lime and "You're here" are the reader's own.
+ */
+export function RoadStations({
+  steps,
+  label,
+  className,
+  names = true,
+  mine = true,
+}: {
+  steps: readonly { key: string; name: string; state: LaneState }[];
+  label: string;
+  className?: string;
+  names?: boolean;
+  mine?: boolean;
+}): ReactNode {
+  return (
+    <ol aria-label={label} className={cn("flex items-start", mine ? "pt-9" : "pt-2", className)}>
+      {steps.map((s, i) => {
+        const before = i > 0 ? steps[i - 1]! : null;
+        return (
+          <li
+            key={s.key}
+            aria-current={s.state === "now" ? "step" : undefined}
+            className="relative flex min-w-0 flex-1 flex-col items-center text-center"
+          >
+            {" "}
+            {s.state === "now" && mine ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute -top-9 whitespace-nowrap border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-bold text-primary-foreground",
+                  i === 0 ? "left-0" : i === steps.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
+                )}
+              >
+                You&apos;re here
+              </span>
+            ) : null}{" "}
+            {before ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute right-1/2 top-[17px] h-1 w-full",
+                  before.state === "done" ? "bg-[var(--chart-green)]" : "bg-foreground/15",
+                )}
+              />
+            ) : null}{" "}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "relative z-[1] flex size-9 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
+                s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
+                s.state === "now" && (mine ? "bg-primary text-primary-foreground" : "bg-[var(--chart-yellow)] text-[#141414]"),
+                s.state === "now" && "shadow-[3px_3px_0_var(--foreground)]",
+                s.state === "stopped" && "bg-data-bad text-white",
+                s.state === "ahead" && "bg-card text-muted-foreground",
+              )}
+            >
+              {s.state === "done" ? <CheckIcon weight="bold" className="size-4" /> : s.state === "stopped" ? <XIcon weight="bold" className="size-4" /> : i + 1}
+            </span>{" "}
+            <span
+              className={cn(
+                "mt-2 px-0.5 text-sm leading-tight",
+                !names
+                  ? "sr-only"
+                  : s.state === "now" || s.state === "stopped"
+                    ? "font-bold text-foreground"
+                    : "hidden text-muted-foreground sm:block",
+              )}
+            >
+              <KeepWhole>{s.name}</KeepWhole>
+            </span>{" "}
+            <span className="sr-only">{`, ${s.state === "now" && !mine ? "where it is now" : WORD[s.state]}`}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first: boolean }) {
   const at = lane.steps.findIndex((s) => s.state === "now" || s.state === "stopped");
   const here = at >= 0 ? lane.steps[at]! : null;
@@ -53,60 +137,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               {finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`}
             </p>
           </div>{" "}
-          <ol aria-label={`${lane.title}, step by step`} className="mt-4 flex items-start pt-9">
-            {lane.steps.map((s, i) => {
-              const before = i > 0 ? lane.steps[i - 1]! : null;
-              return (
-                <li
-                  key={s.key}
-                  aria-current={s.state === "now" ? "step" : undefined}
-                  className="relative flex min-w-0 flex-1 flex-col items-center text-center"
-                >
-                  {s.state === "now" ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute -top-9 whitespace-nowrap border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-bold text-primary-foreground",
-                        i === 0 ? "left-0" : i === lane.steps.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
-                      )}
-                    >
-                      You&apos;re here
-                    </span>
-                  ) : null}{" "}
-                  {before ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute right-1/2 top-[17px] h-1 w-full",
-                        before.state === "done" ? "bg-[var(--chart-green)]" : "bg-foreground/15",
-                      )}
-                    />
-                  ) : null}{" "}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "relative z-[1] flex size-9 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
-                      s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
-                      s.state === "now" && "bg-primary text-primary-foreground shadow-[3px_3px_0_var(--foreground)]",
-                      s.state === "stopped" && "bg-data-bad text-white",
-                      s.state === "ahead" && "bg-card text-muted-foreground",
-                    )}
-                  >
-                    {s.state === "done" ? <CheckIcon weight="bold" className="size-4" /> : s.state === "stopped" ? <XIcon weight="bold" className="size-4" /> : i + 1}
-                  </span>{" "}
-                  <span
-                    className={cn(
-                      "mt-2 px-0.5 text-sm leading-tight",
-                      s.state === "now" || s.state === "stopped" ? "font-bold text-foreground" : "hidden text-muted-foreground sm:block",
-                    )}
-                  >
-                    <KeepWhole>{s.name}</KeepWhole>
-                  </span>{" "}
-                  <span className="sr-only">{`, ${WORD[s.state]}`}</span>
-                </li>
-              );
-            })}
-          </ol>
+          <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} className="mt-4" />
         </div>{" "}
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4 bg-tint p-4 sm:p-5 lg:min-w-64">
           {days !== null && here ? (

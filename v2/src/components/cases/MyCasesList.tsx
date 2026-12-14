@@ -1,14 +1,19 @@
 "use client";
 
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardKindName, roadWindowWords } from "@/lib/caseRoadView";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
+import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, ListBulletsIcon } from "@phosphor-icons/react";
 
+import { shortDate } from "@convex/lib/months";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { myCaseRoad } from "@/lib/myCase/road";
+import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
+import { readerToday } from "@/lib/readerToday";
+import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
 
 export interface MyCaseCard {
@@ -17,12 +22,18 @@ export interface MyCaseCard {
   [field: string]: unknown;
 }
 
+const WHOSE = { own: "Your case", spouse: "Your spouse's case", child: "Your child's case" } as const;
+
 /**
- * The waiting side's "Your cases": a card per road the person keeps (their own, and a spouse's or child's), each saying
- * the step it's at and its main number, opening the road's own page; then the box that adds any number to their road.
- * The case manager's full list is one link away.
+ * The waiting side's "Your cases": a card per road the person keeps, theirs first and full width, then a spouse's or
+ * child's smaller beside each other. Each card answers where the road is (the step, and how long since it began),
+ * draws the road as the journey map does (RoadStations), and lists what's dated around it and the road's numbers,
+ * then opens the road's own page. Below them, the box that adds any number to the road; the case manager's full list
+ * is one link away.
  */
-export function MyCasesList({ cases, onShowAll }: { cases: MyCaseCard[]; onShowAll: () => void }): ReactNode {
+export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases: MyCaseCard[]; onShowAll: () => void; today?: string }): ReactNode {
+  // A person keeping two green card roads of their own (a job and a family petition) sees each road's kind.
+  const ownRoads = cases.filter((c) => !c.householdRole && (c as { ownVisa?: boolean }).ownVisa !== true).length;
   return (
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -34,60 +45,175 @@ export function MyCasesList({ cases, onShowAll }: { cases: MyCaseCard[]; onShowA
           <ListBulletsIcon className="size-5" weight="bold" aria-hidden="true" /> Every case in a list
         </button>
       </div>{" "}
-      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 [&>*]:min-w-0">
-        {cases.map((c, i) => {
+      <ul className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 [&>*]:min-w-0">
+        {cases.map((c) => {
           // The person's own H-1B is its own card, never a green card road read from its empty steps.
           if ((c as { ownVisa?: boolean }).ownVisa === true) {
             return (
-              <li key={c._id}>
+              <li key={c._id} className="md:col-span-2">
                 <H1bCard c={c as unknown as Parameters<typeof H1bCard>[0]["c"]} titled />
               </li>
             );
           }
-          // The home's own road, so the step and its count read the same on both pages.
-          const steps = caseRoadView(c as never);
-          const nowStep = steps.find((s) => s.state === "now") ?? null;
-          const at = nowStep ? steps.indexOf(nowStep) : steps.length - 1;
-          const road = myCaseRoad(c);
-          const number = road.steps.flatMap((s) => s.numbers).find((n) => n.value) ?? null;
-          const whose = c.householdRole === "spouse" ? "Your spouse's case" : c.householdRole === "child" ? "Your child's case" : "Your case";
+          const family = !!c.householdRole;
           return (
-            <li key={c._id} className={cn("flex flex-col p-5", i === 0 ? "object object-mine" : "object")}>
-              <p className="text-sm font-semibold text-muted-foreground">{whose}</p>{" "}
-              <p className="mt-1 font-heading text-2xl font-bold leading-tight">
-                <KeepWhole>{nowStep ? nowStep.name : "Green card received"}</KeepWhole>
-              </p>{" "}
-              <p className="mt-1 text-base text-muted-foreground">{`Step ${at + 1} of ${steps.length}`}</p>{" "}
-              <ol aria-hidden="true" className="mt-4 flex items-center">
-                {steps.map((s, j) => (
-                  <li key={s.id} className={cn("flex items-center", j > 0 && "flex-1")}>
-                    {j > 0 ? <span className={cn("h-0.5 flex-1", s.state === "ahead" ? "bg-foreground/20" : "bg-foreground")} /> : null}
-                    <span
-                      className={cn(
-                        "size-4 border-2 border-foreground",
-                        s.state === "done" && "bg-[var(--chart-green)]",
-                        s.state === "now" && "size-5 bg-primary",
-                        s.state === "stopped" && "bg-data-bad",
-                        s.state === "ahead" && "bg-card",
-                      )}
-                    />
-                  </li>
-                ))}
-              </ol>{" "}
-              {number ? (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  <KeepWhole>{`${number.label} `}</KeepWhole>
-                  <span className="font-mono font-bold text-foreground" data-private>{number.value}</span>
-                </p>
-              ) : null}{" "}
-              <Link href={`/cases/${c._id}`} className="link mt-auto inline-flex min-h-11 items-center gap-2 pt-3 font-semibold">
-                Open the road <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-              </Link>
+            <li key={c._id} className={family ? undefined : "md:col-span-2"}>
+              <RoadCard c={c} today={today} compact={family} kind={!family && ownRoads > 1 ? greenCardKindName(c.caseBasis) : null} />
             </li>
           );
         })}
       </ul>{" "}
       <AddToMyRoad />
     </div>
+  );
+}
+
+/** A number on the road, as typed on the case page: the step's case or receipt number, NVC's case number. */
+function roadNumbers(c: MyCaseCard): { label: string; value: string }[] {
+  return myCaseRoad(c)
+    .steps.flatMap((s) => s.numbers)
+    .filter((n) => n.value && (n.kind === "number" || n.field === "nvcCaseNumber"))
+    .map((n) => ({ label: n.label, value: n.value! }));
+}
+
+function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; compact: boolean; kind: string | null }) {
+  // The home's own road, so the step and its count read the same on both pages.
+  const steps = caseRoadView(c as never);
+  const g = roadGlance(steps, today);
+  const whose = c.householdRole === "spouse" ? WHOSE.spouse : c.householdRole === "child" ? WHOSE.child : WHOSE.own;
+  const where = g.here ? g.here.name : g.finished ? "Green card received" : "Case closed";
+  const progress = g.here ? `Step ${g.here.index + 1} of ${g.total}` : `${g.done} of ${g.total} steps done`;
+  const numbers = roadNumbers(c);
+  const employer = typeof c.employerName === "string" && c.employerName.trim() !== "" ? c.employerName : null;
+  const id = `road-${c._id}`;
+  // When the step they're at is likely decided, on the person's own card: the case page's own estimate, said only
+  // under the step it's for.
+  const estimate = useRoadWindow(c, !compact);
+  const window = estimate && g.here && steps[g.here.index]?.id === estimate.step ? estimate : null;
+  const facts: { key: string; term: string; body: ReactNode }[] = [];
+  if (window) {
+    facts.push({
+      key: "window",
+      term: window.source === "posted" ? "USCIS's posted time" : "Likely decided",
+      body: (
+        <span className="block font-mono font-bold">
+          {roadWindowWords(window, (d) => shortDate(d) ?? d)}
+        </span>
+      ),
+    });
+  }
+  if (g.comingUp) {
+    facts.push({
+      key: "soon",
+      term: "Coming up",
+      body: (
+        <>
+          <span className="block font-semibold">
+            <KeepWhole>{g.comingUp.label}</KeepWhole>
+          </span>{" "}
+          <span className="block text-sm text-muted-foreground">
+            <span className="whitespace-nowrap font-mono">{shortDate(g.comingUp.date)}</span>
+            {`, in ${dayCount(g.comingUp.inDays)}`}
+          </span>
+        </>
+      ),
+    });
+  }
+  // The newest date, unless it's the one the answer above already dates the step from.
+  if (g.latest && !(g.since && g.since.date === g.latest.date && g.since.label === g.latest.label)) {
+    facts.push({
+      key: "latest",
+      term: "Latest",
+      body: (
+        <>
+          <span className="block font-semibold">
+            <KeepWhole>{g.latest.label}</KeepWhole>
+          </span>{" "}
+          <span className="block font-mono text-sm text-muted-foreground">{shortDate(g.latest.date)}</span>
+        </>
+      ),
+    });
+  }
+  // A family member's card keeps to what's its own; the step after is on the person's own card.
+  if (g.next && !compact) {
+    facts.push({
+      key: "next",
+      term: "Next step",
+      body: (
+        <span className="block font-semibold">
+          <KeepWhole>{g.next}</KeepWhole>
+        </span>
+      ),
+    });
+  }
+  for (const n of numbers) {
+    facts.push({
+      key: n.label,
+      term: n.label,
+      body: (
+        <span className="block font-mono font-bold" data-private>
+          {n.value}
+        </span>
+      ),
+    });
+  }
+  if (employer) {
+    facts.push({
+      key: "employer",
+      term: "Employer",
+      body: (
+        <span className="block font-semibold" data-private>
+          {employer}
+        </span>
+      ),
+    });
+  }
+
+  return (
+    <article aria-labelledby={id} className={cn("flex flex-col", compact ? "object" : "object object-mine")}>
+      <div className={compact ? "p-4" : "p-4 sm:p-6"}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id={id} className="font-heading text-xl font-bold leading-tight">
+            {whose}
+          </h2>{" "}
+          <p className="text-sm text-muted-foreground">
+            <KeepWhole>{kind ? `${kind}, ${progress.toLowerCase()}` : progress}</KeepWhole>
+          </p>
+        </div>{" "}
+        <p className={cn("mt-4 font-heading font-bold leading-tight", compact ? "text-2xl" : "text-3xl sm:text-4xl")}>
+          <KeepWhole>{where}</KeepWhole>
+        </p>{" "}
+        {g.since ? (
+          <p className="mt-2 text-base text-muted-foreground">
+            {g.here?.state === "now" ? (
+              <>
+                <span className="font-mono font-bold text-foreground">{dayCount(g.since.days)}</span>
+                {" so far. "}
+              </>
+            ) : null}
+            <KeepWhole>{g.since.label}</KeepWhole>{" "}
+            <span className="whitespace-nowrap font-mono">{shortDate(g.since.date)}</span>.
+          </p>
+        ) : null}{" "}
+        <RoadStations steps={steps.map((s) => ({ key: s.id, name: s.name, state: s.state }))} label={`${whose}, step by step`} names={!compact} mine={!c.householdRole} className="mt-5" />
+      </div>{" "}
+      {facts.length > 0 ? (
+        <dl className={cn("grid grid-cols-1 gap-x-8 gap-y-4 border-t-2 border-border bg-tint px-4 py-4", !compact && "sm:grid-cols-3 sm:px-6")}>
+          {facts.map((f) => (
+            <div key={f.key} className="min-w-0">
+              <dt className="text-sm text-muted-foreground">
+                <KeepWhole>{f.term}</KeepWhole>
+              </dt>{" "}
+              <dd className="mt-0.5 break-words">{f.body}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}{" "}
+      <p className={cn("px-4 py-1", !compact && "sm:px-6")}>
+        <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+          {`Open ${whose.charAt(0).toLowerCase()}${whose.slice(1)}`} <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Link>
+      </p>
+    </article>
   );
 }

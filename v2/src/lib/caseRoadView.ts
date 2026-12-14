@@ -27,6 +27,33 @@ export type RoadEstimate =
   | { step: "pwd"; pwd: { date: string } }
   | { step: null };
 
+/** When the step a case is on is likely decided, as days: our estimate (DOL's steps) or USCIS's posted time (the I-485). */
+export interface RoadWindow {
+  step: CaseRoadStepId;
+  from: string;
+  to: string;
+  source: "estimate" | "posted";
+}
+
+/**
+ * The same estimate the road's lines say (roadEstimateLines, roadStepLines), as the window a timeline can draw: the
+ * PERM's range (or its one likely day), the wage request's likely day, or USCIS's posted window for a pending I-485.
+ */
+export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload | null, c: EstimateCaseDates): RoadWindow | null {
+  if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
+    const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
+    return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate" };
+  }
+  if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate" };
+  const w = figures ? officialWindow("i485", figures, c) : null;
+  return w ? { step: "i485", from: w.from, to: w.to, source: "posted" } : null;
+}
+
+/** A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. */
+export function roadWindowWords(w: RoadWindow, day: (iso: string) => string): string {
+  return w.from === w.to ? `Around ${day(w.from)}` : `${day(w.from)} to ${day(w.to)}`;
+}
+
 /**
  * The line under the step a case is on, from the same estimate as the DOL decision card: when DOL likely decides the
  * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate.

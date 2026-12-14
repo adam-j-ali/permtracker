@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadStepLines } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepLines } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -246,5 +246,49 @@ describe("notices from the person's own USCIS account", () => {
   it("never show on a road without that step: an I-485's notice on a consular case", () => {
     const consular = caseRoadView({ ...c, greenCardPath: "consular" as const, caseStatus: "consular" as const });
     expect(consular.flatMap((s) => s.events).some((e) => e.label.startsWith("Appointment Scheduled"))).toBe(false);
+  });
+});
+
+describe("roadEstimateWindow: the road's estimate as days a timeline can draw", () => {
+  const official = { min: 9.5, max: 24, postedOn: "2026-11-03", where: "field offices" };
+  const figures = {
+    steps: { i485: { official, measured: null, community: null }, ead: { official: null, measured: null, community: null } },
+    unreadable: [],
+  } as unknown as StepFiguresPayload;
+
+  it("reads the PERM's range, or its one likely day when there's no range", () => {
+    expect(
+      roadEstimateWindow(
+        { step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01", earliestDate: "2026-04-01", latestDate: "2026-06-15" } } },
+        null,
+        {},
+      ),
+    ).toEqual({ step: "perm", from: "2026-04-01", to: "2026-06-15", source: "estimate" });
+    expect(roadEstimateWindow({ step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01" } } }, null, {})).toEqual({
+      step: "perm",
+      from: "2026-05-01",
+      to: "2026-05-01",
+      source: "estimate",
+    });
+  });
+
+  it("reads the wage request's day, and USCIS's posted window for a pending I-485 on the same days as its line", () => {
+    expect(roadEstimateWindow({ step: "pwd", pwd: { date: "2026-02-10" } }, null, {})).toEqual({
+      step: "pwd",
+      from: "2026-02-10",
+      to: "2026-02-10",
+      source: "estimate",
+    });
+    expect(roadEstimateWindow({ step: null }, figures, { i485FilingDate: "2026-07-15" })).toEqual({
+      step: "i485",
+      from: "2027-04-30",
+      to: "2028-07-15",
+      source: "posted",
+    });
+  });
+
+  it("has no window without a dated estimate or the figures", () => {
+    expect(roadEstimateWindow({ step: "perm", perm: { estimate: { kind: "no-date" } } }, null, {})).toBeNull();
+    expect(roadEstimateWindow({ step: null }, null, { i485FilingDate: "2026-07-15" })).toBeNull();
   });
 });

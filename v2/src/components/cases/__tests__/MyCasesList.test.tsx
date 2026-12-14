@@ -1,14 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 vi.mock("@/components/dashboard/AddToMyRoad", () => ({ AddToMyRoad: () => <p>add box</p> }));
+const windows = vi.hoisted(() => ({ value: null as null | { step: string; from: string; to: string; source: string } }));
+vi.mock("../useRoadWindow", () => ({ useRoadWindow: (_c: unknown, enabled = true) => (enabled ? windows.value : null) }));
 
 import { MyCasesList } from "../MyCasesList";
+
+const TODAY = "2026-12-13";
 
 describe("the waiting side's cases", () => {
   it("shows each road with the step it's at, its number and a way in, the person's own first", () => {
     render(
       <MyCasesList
+        today={TODAY}
         onShowAll={() => {}}
         cases={[
           { _id: "own", caseBasis: "employment", ebCategory: "EB-2", caseNumber: "G-100-26059-671463", pwdDeterminationDate: "2026-01-21" },
@@ -17,11 +22,96 @@ describe("the waiting side's cases", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Your cases" })).toBeInTheDocument();
-    expect(screen.getByText("Your case")).toBeInTheDocument();
-    expect(screen.getByText("Your child's case")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your case" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your child's case" })).toBeInTheDocument();
     expect(screen.getByText("G-100-26059-671463")).toBeInTheDocument();
-    const links = screen.getAllByRole("link", { name: /Open the road/ }).map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["/cases/own", "/cases/kid"]);
+    const links = screen.getAllByRole("link", { name: /^Open your/ }).map((a) => [a.textContent?.trim(), a.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Open your case", "/cases/own"],
+      ["Open your child's case", "/cases/kid"],
+    ]);
     expect(screen.getByText("add box")).toBeInTheDocument();
+  });
+
+  it("answers where a road is and how long it's been there, and what's dated around it", () => {
+    windows.value = { step: "i485", from: "2027-03-20", to: "2028-06-03", source: "posted" };
+    render(
+      <MyCasesList
+        today={TODAY}
+        onShowAll={() => {}}
+        cases={[
+          {
+            _id: "own",
+            caseStatus: "i485",
+            caseBasis: "employment",
+            ebCategory: "EB-2",
+            greenCardPath: "adjustment",
+            employerName: "Northwind Labs",
+            i140ApprovalDate: "2026-01-14",
+            i485FilingDate: "2026-06-03",
+            i485ReceiptNumber: "MSC2690123456",
+            eadApprovalDate: "2026-10-02",
+            i485InterviewDate: "2027-01-21",
+          },
+        ]}
+      />,
+    );
+    windows.value = null;
+    const card = screen.getByRole("article", { name: "Your case" });
+    expect(card.querySelector("p.font-heading")?.textContent).toBe("I-485");
+    expect(card.textContent).toMatch(/193 days so far\. I-485 filed\s*Jun 3, 2026\./);
+    const fact = (term: string) => [...card.querySelectorAll("dt")].find((d) => d.textContent === term)?.closest("div")?.textContent;
+    expect(fact("USCIS's posted time")).toMatch(/Mar 20, 2027 to Jun 3, 2028/);
+    expect(fact("Coming up")).toMatch(/Interview.*Jan 21, 2027, in 39 days/);
+    expect(fact("Latest")).toMatch(/Work permit approved.*Oct 2, 2026/);
+    expect(fact("Next step")).toMatch(/Green card/);
+    expect(fact("I-485 receipt number")).toMatch(/MSC2690123456/);
+    // The employer reads as a name, never in the numbers' mono face, and both stay under the privacy mask.
+    expect(within(card).getByText("Northwind Labs")).toHaveAttribute("data-private");
+    expect(within(card).getByText("Northwind Labs").className).not.toMatch(/font-mono/);
+    expect(within(card).getByText("MSC2690123456")).toHaveAttribute("data-private");
+    // The road drawn under it marks the person's own step.
+    const road = within(card).getByRole("list", { name: "Your case, step by step" });
+    expect(within(road).getByText("I-485").closest("li")).toHaveAttribute("aria-current", "step");
+  });
+
+  it("keeps lime and \"You're here\" for the person's own road; a family member's says only what's its own", () => {
+    const base = { caseStatus: "i140", caseBasis: "employment", ebCategory: "EB-2", i140FilingDate: "2026-08-28", i140ApprovalDate: "2026-09-11" };
+    render(<MyCasesList today={TODAY} onShowAll={() => {}} cases={[{ _id: "own", ...base }, { _id: "sp", householdRole: "spouse", ...base }]} />);
+    expect(screen.getAllByText("You're here")).toHaveLength(1);
+    const spouse = screen.getByRole("article", { name: "Your spouse's case" });
+    expect(within(spouse).queryByText("Next step")).toBeNull();
+    expect(spouse.className).not.toMatch(/object-mine/);
+    expect(within(spouse).getByRole("list", { name: "Your spouse's case, step by step" }).textContent).toMatch(/where it is now/);
+    expect(within(spouse).getByRole("list").textContent).not.toMatch(/where you are/);
+    expect(screen.getByRole("article", { name: "Your case" }).className).toMatch(/object-mine/);
+  });
+
+  it("says an estimate only under the step it's for", () => {
+    windows.value = { step: "perm", from: "2027-01-11", to: "2027-04-19", source: "estimate" };
+    render(
+      <MyCasesList
+        today={TODAY}
+        onShowAll={() => {}}
+        cases={[{ _id: "own", caseStatus: "i140", caseBasis: "employment", ebCategory: "EB-2", i140FilingDate: "2026-08-28" }]}
+      />,
+    );
+    windows.value = null;
+    expect(screen.queryByText("Likely decided")).toBeNull();
+  });
+
+  it("names each road's kind when the person keeps two of their own", () => {
+    render(
+      <MyCasesList
+        today={TODAY}
+        onShowAll={() => {}}
+        cases={[
+          { _id: "job", caseStatus: "i140", caseBasis: "employment", ebCategory: "EB-2", i140FilingDate: "2026-08-28" },
+          { _id: "fam", caseStatus: "i130", caseBasis: "family", i130FilingDate: "2026-02-01" },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/Green card through a job, step/)).toBeInTheDocument();
+    expect(screen.getByText(/Green card through family, step/)).toBeInTheDocument();
   });
 });
