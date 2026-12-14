@@ -1,7 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { UPDATED_LINE, digestRoadRowsOf, digestRoadsOf, employerWeekLines, inquiryNowLine, roadMovesThisWeek, roadNewsLines } from "./digestRoads";
+import {
+  UPDATED_LINE,
+  digestRoadRowsOf,
+  digestRoadsOf,
+  employerWeekLines,
+  inquiryNowLine,
+  roadDecisionLine,
+  roadMovesThisWeek,
+  roadNewsLines,
+  withDecisionLine,
+} from "./digestRoads";
+import { caseRoadView } from "./road/caseRoadView";
+import { shortDate } from "./months";
 import type { EmployerMove } from "../../src/lib/employerStages";
+import { roadStepLines } from "../../src/lib/caseRoadView";
+import { buildStepFigures } from "../../src/lib/caseStepFigures";
+import type { EstimateCaseDates } from "../../src/lib/caseStepEstimates";
+import { parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary } from "../../src/lib/reportedSummary";
+import { stepFiguresRequestOf } from "../../src/lib/stepFiguresRequest";
+import { parseUscisPosted } from "../../src/lib/uscisPosted";
+import { POSTED_JSON, SUMMARY_BODIES } from "../../test-utils/step-figure-docs";
 
 /**
  * The weekly email's roads for someone waiting on their own green card: one per road the account keeps, each with the
@@ -208,5 +227,127 @@ describe("roadNewsLines: the week's notices that bear on a road", () => {
 
   it("says nothing without news", () => {
     expect(roadNewsLines({ caseBasis: "tps", tpsCountry: "SV" }, [])).toEqual([]);
+  });
+});
+
+describe("roadDecisionLine: when a road's pending USCIS step is likely decided, in the app's own sentence", () => {
+  const POSTED = parseUscisPosted(POSTED_JSON);
+  const summaryOf = <T extends ReportedSummary | PlaceSummary>(key: string) => parseSummary<T>(SUMMARY_BODIES[key] ?? null);
+  /** The figures the app reads for a case, built as /api/step-estimates builds them, from the same documents. */
+  const figuresFor = (c: Record<string, unknown>) => {
+    const { reported, office } = stepFiguresRequestOf(c);
+    return buildStepFigures({
+      posted: POSTED,
+      sample: null,
+      summary: reported ? summaryOf<ReportedSummary>(reportedSummaryKey(reported)) : null,
+      today: TODAY,
+      office: office ? { ...office, summary: reported ? summaryOf<PlaceSummary>(reportedSummaryKey(reported, office.code)) : null } : null,
+    });
+  };
+  /** The road's row, as the Monday email's query makes it, and its line from those figures. */
+  const emailed = (c: Row) => {
+    const [road] = digestRoadRowsOf([c] as never, new Set<string>(), TODAY);
+    return { road: road!, line: road!.decision ? roadDecisionLine(figuresFor(c), road!.decision, TODAY) : null };
+  };
+  /** The line the home and the case page's road show under the step the case is on. */
+  const onScreen = (c: Row) => {
+    const now = caseRoadView(c as never).find((s) => s.state === "now")!.id;
+    return roadStepLines(figuresFor(c), c as unknown as EstimateCaseDates, (d) => shortDate(d) ?? d, TODAY)[now] ?? null;
+  };
+
+  const i485 = row("i485", 1, {
+    ownRoad: true,
+    caseBasis: "employment",
+    caseStatus: "i485",
+    greenCardPath: "adjustment",
+    i140ApprovalDate: "2026-03-01",
+    i485FilingDate: "2026-07-15",
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(`${TODAY}T15:00:00Z`));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("names the same sentence and the same days as the case page's road (the home's: src/lib/greenCard/__tests__/forecast.test.ts)", () => {
+    const { road, line } = emailed(i485);
+    expect(road.step).toBe("Now: I-485");
+    expect(line).toBe("Likely decided between Jul 10, 2027 and Oct 28, 2027, from the middle half of 37 people's reported cases, counted from your I-485 filing.");
+    expect(line).toBe(onScreen(i485));
+  });
+
+  it("gives a premium I-140 premium processing's own clock, never USCIS's posted months", () => {
+    const premium = row("premium", 1, {
+      ownRoad: true,
+      caseBasis: "employment",
+      ebCategory: "EB-2",
+      i140Category: "EB-2",
+      eta9089CertificationDate: "2026-11-02",
+      i140FilingDate: "2026-12-07",
+      i140PremiumProcessing: true,
+    });
+    const { road, line } = emailed(premium);
+    expect(road.step).toBe("Now: I-140");
+    expect(line).toMatch(/^Likely decided by [A-Z][a-z]{2} \d{1,2}, 2026\. Premium processing: USCIS acts within 15 business days of filing, unless it asks for evidence\.$/);
+    expect(line).not.toMatch(/posted|people's/);
+    expect(line).toBe(onScreen(premium));
+  });
+
+  it("says nothing while a request for evidence waits for its answer, and dates the step again from the answer", () => {
+    const waiting = { ...i485, rfeEntries: [{ form: "I-485", receivedDate: "2026-11-02" }] };
+    expect(emailed(waiting).road.decision).toBeDefined();
+    expect(emailed(waiting).line).toBeNull();
+    expect(onScreen(waiting)).toBeNull();
+    const answered = { ...i485, rfeEntries: [{ form: "I-485", receivedDate: "2026-11-02", responseSubmittedDate: "2026-12-01" }] };
+    expect(emailed(answered).line).toMatch(/approved after answering a request for evidence, counted from your answer\.$/);
+    expect(emailed(answered).line).toBe(onScreen(answered));
+  });
+
+  it("says nothing once the step is decided: the road carries no case to date", () => {
+    const decided = { ...i485, i485ApprovalDate: "2026-12-10" };
+    const { road, line } = emailed(decided);
+    expect(road.decision).toBeUndefined();
+    expect(line).toBeNull();
+  });
+
+  it("dates a family I-485 from family cases' reports, and its office's family cases, never employment ones", () => {
+    const family = { ...i485, caseBasis: "family" };
+    expect(emailed(family).line).toBe("Likely decided between Mar 22, 2027 and Jun 20, 2027, from the middle half of 21 people's reported cases, counted from your I-485 filing.");
+    const atPhiladelphia = { ...family, i485FieldOffice: "PHI" };
+    expect(emailed(atPhiladelphia).line).toBe(
+      "Likely decided between Dec 12, 2026 and Apr 1, 2027, from the middle half of 9 people's reported cases at Philadelphia, counted from your filing.",
+    );
+    expect(emailed(atPhiladelphia).line).toBe(onScreen(atPhiladelphia));
+  });
+
+  it("leaves the line out when the figures couldn't be read, and keeps the road's other notes", () => {
+    const { road } = emailed(i485);
+    expect(roadDecisionLine(null, road.decision!, TODAY)).toBeNull();
+    const noted = { title: "Your green card", step: "Now: I-485", moves: [], href: "/cases/x", notes: ["New this week: a notice."] };
+    expect(withDecisionLine(noted, null)).toEqual(noted);
+    expect(withDecisionLine(noted, "Likely decided by Jan 4, 2027.").notes).toEqual(["Likely decided by Jan 4, 2027.", "New this week: a notice."]);
+  });
+
+  it("never hands the case to the email: digestRoadsOf's roads carry no decision", () => {
+    expect(digestRoadsOf([i485] as never, new Set<string>(), TODAY)[0]).not.toHaveProperty("decision");
+  });
+});
+
+describe("stepFiguresRequestOf: which people's reports and office date a saved case, as the route answers its page", () => {
+  it("reads family reports for a family case, none for a basis no reports are held for, employment's otherwise", () => {
+    expect(stepFiguresRequestOf({ caseBasis: "family" }).reported).toBe("family");
+    expect(stepFiguresRequestOf({ caseBasis: "employment" }).reported).toBe("employment");
+    expect(stepFiguresRequestOf({}).reported).toBe("employment");
+    expect(stepFiguresRequestOf({ caseBasis: "asylum" }).reported).toBeNull();
+    expect(stepFiguresRequestOf({ caseBasis: "tps" }).reported).toBeNull();
+  });
+
+  it("brings a field office only by a code the office list knows", () => {
+    expect(stepFiguresRequestOf({ i485FieldOffice: " phi " }).office).toEqual({ code: "PHI", name: "Philadelphia" });
+    expect(stepFiguresRequestOf({ i485FieldOffice: "ZZZ" }).office).toBeNull();
+    expect(stepFiguresRequestOf({ i485FieldOffice: "Philadelphia" }).office).toBeNull();
   });
 });

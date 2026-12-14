@@ -55,10 +55,15 @@ import {
   type RawDeadlineData,
   type RawCaseUpdateData,
 } from "./lib/digestHelpers";
-import { digestRoadRowsOf, employerWeekLines, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
+import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
 import { parseUscisPosted, type UscisPosted } from "../src/lib/uscisPosted";
+import { buildStepFigures } from "../src/lib/caseStepFigures";
+import type { StepFiguresPayload } from "../src/lib/caseStepEstimates";
+import { stepFiguresRequestOf, type StepFiguresRequest } from "../src/lib/stepFiguresRequest";
+import { parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary } from "../src/lib/reportedSummary";
+import type { SampleMonthsDoc } from "./lib/sampleMonths";
 import { sideOf } from "./lib/audience";
 import { savingEmail } from "./lib/emailAllowance";
 import { purgeAllUserData } from "./lib/deletion";
@@ -504,10 +509,14 @@ const inquiryPostingValidator = v.object({
   ),
 });
 
-/** USCIS's newest posting, only the rows and fields the inquiry rule reads, small enough to hand each query. */
-async function readInquiryPosting(): Promise<Infer<typeof inquiryPostingValidator> | null> {
+/** USCIS's newest posting, whole (perm_docs 'uscis_posted_times', the document the site's getUscisPosted reads). */
+async function readUscisPosted(): Promise<UscisPosted | null> {
   const row = await one("SELECT json FROM perm_docs WHERE key = ?", ["uscis_posted_times"]);
-  const doc = row && typeof row.json === "string" ? parseUscisPosted(row.json) : null;
+  return row && typeof row.json === "string" ? parseUscisPosted(row.json) : null;
+}
+
+/** USCIS's newest posting, only the rows and fields the inquiry rule reads, small enough to hand each query. */
+function inquiryPostingOf(doc: UscisPosted | null): Infer<typeof inquiryPostingValidator> | null {
   if (!doc) return null;
   const compact = {
     published: doc.published,
@@ -517,6 +526,68 @@ async function readInquiryPosting(): Promise<Infer<typeof inquiryPostingValidato
   };
   // Handed to one query per person: past a megabyte it's not the posting we know, and the notes are left out.
   return JSON.stringify(compact).length > 1_000_000 ? null : compact;
+}
+
+type StepFigureSource = StepFiguresPayload["unreadable"][number];
+
+/**
+ * The step figures the app dates a pending USCIS step with, as /api/step-estimates answers a case's page
+ * (src/lib/stepFiguresRequest.ts says which, buildStepFigures builds them), read for one Monday send: the receipt
+ * sample and each group's reports once, each field office's own the first time a road there needs it, and each
+ * request's figures built once. USCIS's posting comes in already read. A source that can't be read is left out as the
+ * route leaves it out; with none of the three read there are no figures, as the route's 503 leaves the page none.
+ */
+function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }, today: string) {
+  const once = new Map<string, Promise<unknown>>();
+  const remember = <T,>(key: string, read: () => Promise<T>): Promise<T> => {
+    if (!once.has(key)) once.set(key, read());
+    return once.get(key) as Promise<T>;
+  };
+  // Each read says whether it failed, so one source's failure never costs the others.
+  const settled = <T,>(read: () => Promise<T | null>): Promise<{ value: T | null; failed: boolean }> =>
+    read().then(
+      (value) => ({ value, failed: false }),
+      (error: unknown) => {
+        log.warn("Weekly digest: a step figure source unreadable, left out", { error: error instanceof Error ? error.message : String(error) });
+        return { value: null, failed: true };
+      },
+    );
+  const sample = () =>
+    remember("sample", () =>
+      settled(async () => {
+        const row = await one("SELECT json FROM perm_docs WHERE key = ?", ["uscis_sample_months"]);
+        return row && typeof row.json === "string" ? (JSON.parse(row.json) as SampleMonthsDoc) : null;
+      }),
+    );
+  const summary = <T extends ReportedSummary | PlaceSummary>(key: string) =>
+    remember(`summary:${key}`, () =>
+      settled(async () => {
+        const row = await one("SELECT body FROM reported_summary WHERE key = ?", [key]);
+        return parseSummary<T>(row && typeof row.body === "string" ? row.body : null);
+      }),
+    );
+  const build = async ({ reported, office }: StepFiguresRequest): Promise<StepFiguresPayload | null> => {
+    const [s, r, o] = await Promise.all([
+      sample(),
+      reported ? summary<ReportedSummary>(reportedSummaryKey(reported)) : Promise.resolve({ value: null, failed: false }),
+      reported && office ? summary<PlaceSummary>(reportedSummaryKey(reported, office.code)) : Promise.resolve({ value: null, failed: false }),
+    ]);
+    const unreadable: StepFigureSource[] = [...(posted.failed ? ["posted" as const] : []), ...(s.failed ? ["sample" as const] : []), ...(r.failed ? ["reported" as const] : [])];
+    if (unreadable.length === 3) return null;
+    return buildStepFigures({
+      posted: posted.doc,
+      sample: s.value,
+      summary: r.value as ReportedSummary | null,
+      today,
+      unreadable,
+      office: office ? { ...office, summary: o.value as PlaceSummary | null } : null,
+    });
+  };
+  /** The figures a saved case's pages are dated from. */
+  return (c: Record<string, unknown>): Promise<StepFiguresPayload | null> => {
+    const request = stepFiguresRequestOf(c);
+    return remember(`figures:${request.reported ?? "none"}:${request.office?.code ?? ""}`, () => build(request));
+  };
 }
 
 /** Each DOL case number's employer slug: DOL's live record first, the disclosure file's for a case it no longer lists. */
@@ -560,12 +631,20 @@ export const sendWeeklyDigest = internalAction({
       log.warn("Weekly digest: employer moves unreadable, sent without them", { error: error instanceof Error ? error.message : String(error) });
       return new Map<string, EmployerMove[]>();
     });
-    // USCIS's posted cutoffs, read once, so each road can say when its pending step may be asked about (the
-    // "you can ask USCIS now" note). A failed read leaves the note out, never the email.
-    const posting = await readInquiryPosting().catch((error: unknown) => {
-      log.warn("Weekly digest: USCIS's posting unreadable, sent without the ask-now notes", { error: error instanceof Error ? error.message : String(error) });
-      return null;
-    });
+    // USCIS's posting, read once: its cutoffs so each road can say when its pending step may be asked about (the
+    // "you can ask USCIS now" note), and its times for the step figures below. A failed read leaves the note out,
+    // never the email.
+    const posted = await readUscisPosted().then(
+      (doc) => ({ doc, failed: false }),
+      (error: unknown) => {
+        log.warn("Weekly digest: USCIS's posting unreadable, sent without the ask-now notes", { error: error instanceof Error ? error.message : String(error) });
+        return { doc: null, failed: true };
+      },
+    );
+    const posting = inquiryPostingOf(posted.doc);
+    // The step figures a road's pending USCIS step is dated by on the home and the case page, so the email says when
+    // it's likely decided in the app's own words. Read as roads need them; a read that fails leaves the line out.
+    const stepFiguresOf = stepFiguresForSend(posted, easternDay());
     // The week's notices from the policy feed, matched to each road by what it is (roadNewsLines).
     const news = await readWeekNotices().catch((error: unknown) => {
       log.warn("Weekly digest: policy notices unreadable, sent without the road news", { error: error instanceof Error ? error.message : String(error) });
@@ -652,10 +731,24 @@ export const sendWeeklyDigest = internalAction({
               employerMovesBySlug.size === 0
                 ? new Map<string, string>()
                 : await employerSlugsOf(roadRows.flatMap((r) => (r.caseNumber ? [r.caseNumber] : []))).catch(() => new Map<string, string>());
-            const roads: DigestRoad[] = roadRows.map(({ caseNumber, ...road }) => {
+            // When the step each road is on is likely decided, from the figures the app reads for that case.
+            step = "dating the roads' pending steps";
+            const decisionLines = await Promise.all(
+              roadRows.map(async ({ decision }) => {
+                if (!decision) return null;
+                try {
+                  return roadDecisionLine(await stepFiguresOf(decision.case as unknown as Record<string, unknown>), decision, today);
+                } catch (error) {
+                  log.warn("Weekly digest: a road's decision line failed, left out", { error: error instanceof Error ? error.message : String(error) });
+                  return null;
+                }
+              }),
+            );
+            const roads: DigestRoad[] = roadRows.map(({ caseNumber, decision: _decision, ...road }, i) => {
               const slug = caseNumber ? slugs.get(caseNumber) : undefined;
               const employer = slug ? employerWeekLines(employerMovesBySlug.get(slug), today) : [];
-              return employer.length > 0 ? { ...road, employer } : road;
+              const dated = withDecisionLine(road, decisionLines[i] ?? null);
+              return employer.length > 0 ? { ...dated, employer } : dated;
             });
             content = { ...digestContent, roads };
           }

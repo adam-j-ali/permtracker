@@ -7,15 +7,19 @@
  * (convex/lib/daca.ts), "Your citizenship", with the first day to file the N-400 when it's a month off or nearer
  * (convex/lib/naturalization.ts), "Your O-1", with the period's end when an extension is due within six months
  * (convex/lib/o1Road.ts), and "Your OPT", with the unemployment days used and left and the day it ends while it runs
- * (convex/lib/optRoad.ts). Pure, so the cron and its test share it.
+ * (convex/lib/optRoad.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
+ * (roadDecisionLine). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
+import { needsStepFigures, roadStepLines } from "../../src/lib/caseRoadView";
+import type { EstimateCaseDates, StepFiguresPayload } from "../../src/lib/caseStepEstimates";
 import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import { h1bSteps } from "./road/h1bSteps";
-import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, type RoadCase } from "./road/caseRoadView";
+import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
+import { shortDate } from "./months";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
 import { n400WeekLines } from "./naturalization";
@@ -60,7 +64,38 @@ export function roadMovesThisWeek(c: RoadCase, today: string): string[] {
  */
 /** A road and the DOL case number its employer is read by (the employer's line in the email); the number never goes
  *  into the email itself. */
-export type DigestRoadRow = DigestRoad & { caseNumber: string | null };
+export type DigestRoadRow = DigestRoad & { caseNumber: string | null; decision?: RoadDecision };
+
+/**
+ * A road on a step the app dates (needsStepFigures: a pending I-140 or I-485, or a TPS, DACA, naturalization, O-1 or
+ * OPT step), with its case, so the send can read the step figures for it and say when the step is likely decided
+ * (roadDecisionLine). The case never goes into the email.
+ */
+export interface RoadDecision {
+  /** The step the road is on (the one nowStepLabel names). */
+  step: CaseRoadStepId;
+  case: DigestRoadCase;
+}
+
+/** A day in the decision line, as the home and the case page's road print it: "Mar 1, 2027". */
+const decisionDay = (iso: string) => shortDate(iso) ?? iso;
+
+/**
+ * When the step a road is on is likely decided: the sentence the home and the case page show under that step
+ * (src/lib/caseRoadView.ts roadStepLines, from bestWindow), from the same figures the app reads for the case
+ * (src/lib/stepFiguresRequest.ts), counted on the email's Eastern day. Null without figures, or when the step has no
+ * dated window (decided, an unanswered request for evidence, a premium clock that's stopped or past).
+ */
+export function roadDecisionLine(figures: StepFiguresPayload | null, decision: RoadDecision, today: string): string | null {
+  return roadStepLines(figures, decision.case as unknown as EstimateCaseDates, decisionDay, today)[decision.step] ?? null;
+}
+
+/** The road's step now, when it's one the app dates; nothing for any other step, or a case with none pending. */
+function roadDecisionOf(c: DigestRoadCase): RoadDecision | undefined {
+  if (!needsStepFigures(c as unknown as Record<string, unknown>)) return undefined;
+  const now = caseRoadView(c).find((s) => s.state === "now");
+  return now ? { step: now.id, case: c } : undefined;
+}
 
 export function digestRoadRowsOf<T extends DigestRoadCase>(
   cases: readonly T[],
@@ -94,6 +129,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
       ...(ask ? [ask] : []),
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),
     ];
+    const decision = roadDecisionOf(c);
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
       // The name the person gave the case wins; two roads with one generated name are told apart by the case's own.
@@ -103,6 +139,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
       href: `/cases/${c._id}`,
       ...(notes.length > 0 ? { notes } : {}),
       caseNumber: typeof number === "string" && number.trim() !== "" ? number.trim() : null,
+      ...(decision ? { decision } : {}),
     };
   });
   // The person's own H-1B, after their roads, on the step the home's H-1B lane shows (h1bSteps): an account whose only
@@ -134,7 +171,15 @@ export function digestRoadsOf<T extends DigestRoadCase>(
   today: string,
   opts: { ownH1b?: boolean } = {},
 ): DigestRoad[] {
-  return digestRoadRowsOf(cases, updated, today, null, [], opts).map(({ caseNumber: _n, ...road }) => road);
+  return digestRoadRowsOf(cases, updated, today, null, [], opts).map(({ caseNumber: _n, decision: _d, ...road }) => road);
+}
+
+/**
+ * A road's decision line, first among its notes: it's about the step the road is on, which the card names just above.
+ * The road as it was without one.
+ */
+export function withDecisionLine(road: DigestRoad, line: string | null): DigestRoad {
+  return line ? { ...road, notes: [line, ...(road.notes ?? [])] } : road;
 }
 
 /** The most employer moves one road's email lists. */

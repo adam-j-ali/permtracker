@@ -2,10 +2,16 @@ import { addDays, format, parseISO } from "date-fns";
 import { describe, expect, it } from "vitest";
 
 import { buildGreenCardHome, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "../build";
-import { consulateAsk, lineAsk, type HomePlanFigures } from "../forecast";
+import { consulateAsk, homeForecast, lineAsk, type HomePlanFigures } from "../forecast";
 import { monthWindow } from "../home";
 import { caseStepEstimate } from "@/lib/caseStepEstimate";
-import { roadEstimateLines } from "@/lib/caseRoadView";
+import { caseRoadView, roadEstimateLines } from "@/lib/caseRoadView";
+import { buildStepFigures } from "@/lib/caseStepFigures";
+import { parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary } from "@/lib/reportedSummary";
+import { stepFiguresRequestOf } from "@/lib/stepFiguresRequest";
+import { parseUscisPosted } from "@/lib/uscisPosted";
+import { digestRoadRowsOf, roadDecisionLine } from "@convex/lib/digestRoads";
+import { POSTED_JSON, SUMMARY_BODIES } from "../../../../test-utils/step-figure-docs";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { estimateScheduling } from "@/lib/consular/interviewEstimate";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
@@ -326,6 +332,32 @@ const CORPUS: AppCaseCorpus = {
   stageStats: null,
   pwdDay: null,
 };
+
+describe("the home's line under the step the person is at is the Monday email's", () => {
+  /** The figures the app reads for a case, built as /api/step-estimates builds them, from the same documents. */
+  const figuresFor = (c: Record<string, unknown>) => {
+    const { reported, office } = stepFiguresRequestOf(c);
+    const summary = <T extends ReportedSummary | PlaceSummary>(key: string) => parseSummary<T>(SUMMARY_BODIES[key] ?? null);
+    return buildStepFigures({
+      posted: parseUscisPosted(POSTED_JSON),
+      sample: null,
+      summary: reported ? summary<ReportedSummary>(reportedSummaryKey(reported)) : null,
+      today: TODAY,
+      office: office && reported ? { ...office, summary: summary<PlaceSummary>(reportedSummaryKey(reported, office.code)) } : null,
+    });
+  };
+
+  it.each([
+    ["an employment I-485", { caseBasis: "employment" }],
+    ["a family I-485 at its field office", { caseBasis: "family", i485FieldOffice: "PHI" }],
+  ])("says the same sentence for %s", (_name, fields) => {
+    const c = { _id: "c1", _creationTime: 1, ownRoad: true, caseStatus: "i485", greenCardPath: "adjustment", i485FilingDate: "2026-07-15", ...fields } as unknown as HomeCaseInput;
+    const home = homeForecast({ main: c, road: caseRoadView(c), stepFigures: figuresFor(c), today: TODAY });
+    const [road] = digestRoadRowsOf([c] as never, new Set<string>(), TODAY);
+    expect(home.nowLine).toMatch(/^Likely decided between /);
+    expect(roadDecisionLine(figuresFor(c), road!.decision!, TODAY)).toBe(home.nowLine);
+  });
+});
 
 describe("a line's sentence with no bulletin month read", () => {
   it("never prints an empty month", async () => {
