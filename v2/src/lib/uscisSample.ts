@@ -1,10 +1,20 @@
 import { MONTH_NAMES, monthYear } from "@convex/lib/months";
 import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
-import { wilsonInterval } from "@convex/lib/wilson";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { decodeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
 import type { CaseStatusTint } from "@/lib/statusTone";
+import {
+  isFormFigure as isForm,
+  monthFigures,
+  SAMPLE_GROUPS,
+  type BlockFigures,
+  type DecidedMonth,
+  type FormFigure,
+  type GroupFigure,
+  type ProgressPart,
+  type SampleMonthsDoc,
+} from "@convex/lib/sampleMonths";
 
 /**
  * The USCIS sample's figures as the site reads them (Batch 3). The sample is a spread of receipt numbers checked on
@@ -14,28 +24,29 @@ import type { CaseStatusTint } from "@/lib/statusTone";
  * reads them.
  */
 
-export const SAMPLE_GROUPS = ["approved", "denied", "withdrawn", "closed", "revoked", "rfe", "waiting"] as const;
-export type SampleGroup = (typeof SAMPLE_GROUPS)[number];
-
-export interface GroupFigure {
-  count: number;
-  estimated: number;
-  share: number;
-  low: number;
-  high: number;
-}
-
-export interface FormFigure {
-  counted: number;
-  walked_cases: number;
-  drawn_cases: number;
-  rest_unknown: boolean;
-  rest_share: number | null;
-  groups: Record<SampleGroup, GroupFigure>;
-}
-
-/** One block's figures: a FormFigure per form, and the estimate's own counts under keys that start with "_". */
-export type BlockFigures = Record<string, FormFigure | number | string>;
+// The sample's month figures and the reached rule live in convex/lib/sampleMonths.ts, so Convex reads the same rule.
+export {
+  SAMPLE_GROUPS,
+  PROGRESS_PARTS,
+  decidedThrough,
+  formFigure,
+  formReached,
+  monthFigures,
+  monthProgress,
+  monthReached,
+  progressParts,
+} from "@convex/lib/sampleMonths";
+export type {
+  BlockFigures,
+  DecidedMonth,
+  FormFigure,
+  GroupFigure,
+  MonthProgress,
+  ProgressPart,
+  SampleGroup,
+  SampleMonthsDoc,
+  SampleReachedDoc,
+} from "@convex/lib/sampleMonths";
 
 export interface SampleBlocksDoc {
   as_of: string;
@@ -76,9 +87,6 @@ export function paperBlockWords(block: string): { where: string; reading: string
     reading: `USCIS doesn't say what a paper receipt's digits mean. In the numbers we've checked, each center's receipts for a fiscal year run as one count, so we read a block of ${p.size.toLocaleString("en-US")} numbers as cases received close together. We don't have the days they were received yet.`,
   };
 }
-
-const isForm = (key: string, v: FormFigure | number | string | undefined): v is FormFigure =>
-  !key.startsWith("_") && typeof v === "object" && v !== null;
 
 export interface BlockForm {
   form: string;
@@ -160,12 +168,6 @@ export function neighboursIn(blocks: readonly string[], block: string): { before
   return { before: held[at - 1] ?? null, after: held[at + 1] ?? null };
 }
 
-/** One form's figures in a block or a month, or null when the sample counted none of it there. */
-export function formFigure(figures: BlockFigures, form: string): FormFigure | null {
-  const f = figures[form];
-  return isForm(form, f) && f.counted > 0 ? f : null;
-}
-
 /** The forms with the most sampled cases across every block (or month), most first. */
 export function topFormsIn(byPlace: Record<string, BlockFigures>, n = 5): string[] {
   const total = new Map<string, number>();
@@ -216,12 +218,6 @@ export function chartSeries(doc: SampleBlocksDoc, forms: readonly string[]): Cha
   });
 }
 
-export interface SampleMonthsDoc {
-  as_of: string;
-  groups: readonly string[];
-  by_month: Record<string, BlockFigures>;
-}
-
 export interface MonthRow {
   month: string;
   counted: number;
@@ -232,19 +228,6 @@ export interface MonthRow {
   pending: { estimated: number; low: number; high: number } | null;
   /** True when part of the month was walked number by number (counted whole), the rest estimated from the draw. */
   walked: boolean;
-}
-
-/** Each receipt month holding `form`, newest first, with the form's figures and whether part of the month was walked. */
-export function monthFigures(doc: SampleMonthsDoc, form: string): { month: string; figure: FormFigure; walked: boolean }[] {
-  return Object.keys(doc.by_month)
-    .sort()
-    .reverse()
-    .flatMap((month) => {
-      const m = doc.by_month[month] ?? {};
-      const figure = formFigure(m, form);
-      if (!figure) return [];
-      return [{ month, figure, walked: typeof m._walked_share === "number" && m._walked_share > 0 }];
-    });
 }
 
 /**
@@ -271,44 +254,6 @@ export function monthRows(doc: SampleMonthsDoc, form: string): MonthRow[] {
   }));
 }
 
-/** One receipt month's decided share for a form (scripts/ingest_uscis_sample.py reached_by_month), with its range. */
-export interface DecidedMonth {
-  month: string;
-  counted: number;
-  decided: number;
-  low: number;
-  high: number;
-  /** Approved, with its range; denied or closed; still waiting (or an evidence request). Shares of `counted`. */
-  approved?: number;
-  approved_low?: number;
-  approved_high?: number;
-  closed?: number;
-  waiting?: number;
-  /** Every number in the month was checked: its shares are a count, and its range is the share itself. */
-  full?: boolean;
-}
-
-/** perm_docs 'uscis_sample_reached': each form's newest receipt months, oldest first. */
-export interface SampleReachedDoc {
-  as_of: string;
-  forms: Record<string, DecidedMonth[]>;
-}
-
-/**
- * How far USCIS has got with a form, by receipt month: the newest month whose cases our sample checked are at least
- * half decided (at least `min` of them), and the month after it. Shares, never counts, so a month the walk happened
- * to check in full weighs no more than one it sampled. Null when no month is half decided.
- */
-export function decidedThrough(doc: SampleReachedDoc, form: string, min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
-  const rows = [...(doc.forms[form] ?? [])].sort((a, b) => a.month.localeCompare(b.month));
-  let at = -1;
-  rows.forEach((r, i) => {
-    if (r.counted >= min && r.decided >= 0.5) at = i;
-  });
-  if (at < 0) return null;
-  return { reached: rows[at]!, next: rows[at + 1] ?? null };
-}
-
 /** Every online block whose cases were received in a month (from each block's received dates), in block order. */
 export function blocksOfMonth(doc: { by_block: Record<string, BlockFigures> }, month: string): string[] {
   const start = `${month}-01`;
@@ -329,28 +274,6 @@ export function blocksInMonth(doc: { by_block: Record<string, BlockFigures> }, m
   return hits.length ? [hits[0]!, hits[hits.length - 1]!] : null;
 }
 
-/** One receipt month's progress for a form: where its cases stand, as shares of the cases the sample holds. */
-export interface MonthProgress {
-  month: string;
-  counted: number;
-  approved: number;
-  /** Denied, revoked or closed. */
-  closed: number;
-  withdrawn: number;
-  /** Still waiting, or waiting on an evidence request. */
-  open: number;
-  approvedLow: number;
-  approvedHigh: number;
-  /** Every number in the month was checked, so the shares are a count, with no margin. */
-  full: boolean;
-  /** Each part's cases, only for a full count: a sampled month's counts are the draw's, not the month's. */
-  counts: Record<ProgressPart, number> | null;
-}
-
-/** A month's four parts, in the order its bar draws them: decided by outcome, then the cases still open. */
-export const PROGRESS_PARTS = ["approved", "closed", "withdrawn", "open"] as const;
-export type ProgressPart = (typeof PROGRESS_PARTS)[number];
-
 /** Each part's word, on the page's legend, its share picture and the line people paste. */
 export const PROGRESS_PART_WORD: Record<ProgressPart, string> = {
   approved: "Approved",
@@ -360,91 +283,11 @@ export const PROGRESS_PART_WORD: Record<ProgressPart, string> = {
 };
 
 /**
- * A form's figure (a month's or a block's) folded into the four parts, by `pick` (the share, or the count): approved;
- * denied, revoked or closed; withdrawn; still waiting or on an evidence request. The one rule for which group goes
- * where, so a month's bar and a block's column split alike.
- */
-export function progressParts(f: FormFigure, pick: "share" | "count"): Record<ProgressPart, number> {
-  const v = (g: SampleGroup) => f.groups[g]?.[pick] ?? 0;
-  return {
-    approved: v("approved"),
-    closed: v("denied") + v("revoked") + v("closed"),
-    withdrawn: v("withdrawn"),
-    open: v("waiting") + v("rfe"),
-  };
-}
-
-/**
  * A part of a month as text: the site's one share rule (formatShareOf), except that an exact none reads "0%", never
  * "0.0%". The page's rows, the share picture and the pasted line all print a month's shares through this.
  */
 export function progressShare(share: number, counted: number): string {
   return share <= 0 ? "0%" : formatShareOf(share * counted, counted);
-}
-
-/**
- * Where a form's cases stand in each receipt month that has ended, newest first (Nov 30 2026: the newest month alone
- * always reads low, its cases barely started, so a reader sees which months USCIS is deciding instead). The month the
- * sample is dated in is still filling and is left out.
- */
-export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): MonthProgress[] {
-  const filling = doc.as_of.slice(0, 7);
-  return monthFigures(doc, form)
-    .filter(({ month }) => month < filling)
-    .slice(0, n)
-    .map(({ month, figure: f }) => {
-      const m = doc.by_month[month];
-      const walkedShare = m?._walked_share;
-      const whole = m?._whole;
-      // The sample marks a month as a count (its whole range read, nothing drawn: _whole, since Nov 30 2026); a file
-      // from before says only that every counted case was walked, which is all an older export can show.
-      const full = typeof whole === "number" ? whole === 1 && f.drawn_cases === 0
-        : f.drawn_cases === 0 && typeof walkedShare === "number" && walkedShare >= 0.999;
-      return {
-        month,
-        counted: f.counted,
-        ...progressParts(f, "share"),
-        approvedLow: f.groups.approved?.low ?? 0,
-        approvedHigh: f.groups.approved?.high ?? 0,
-        full,
-        counts: full ? progressParts(f, "count") : null,
-      };
-    });
-}
-
-/**
- * The newest month at least half decided, by the one reached rule (`decidedThrough`), from `monthProgress`'s rows. The
- * decided range is Wilson's on the cases counted, as scripts/ingest_uscis_sample.py reached_by_month makes it, or the
- * share itself for a month counted in full.
- */
-export function monthReached(rows: readonly MonthProgress[], min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
-  const months: DecidedMonth[] = rows.map((r) => {
-    const decided = 1 - r.open;
-    const range = r.full ? null : wilsonInterval(decided * r.counted, r.counted);
-    return {
-      month: r.month,
-      counted: r.counted,
-      decided,
-      low: range ? range.lo / 100 : decided,
-      high: range ? range.hi / 100 : decided,
-      approved: r.approved,
-      approved_low: r.approvedLow,
-      approved_high: r.approvedHigh,
-      closed: r.closed + r.withdrawn,
-      waiting: r.open,
-      full: r.full,
-    };
-  });
-  return decidedThrough({ as_of: "", forms: { _: months } }, "_", min);
-}
-
-/**
- * The month USCIS has reached for a form, from the sample's months record: the one rule the blocks page, each form's
- * month pages and the signed-in app's receipt card all read, so none can name another month (Dec 2 2026: the app read
- * a second record and said January 2026 for the I-131 where the page said December 2025).
- */
-export function formReached(doc: SampleMonthsDoc, form: string, min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
-  return monthReached(monthProgress(doc, form, Number.POSITIVE_INFINITY), min);
 }
 
 /**
