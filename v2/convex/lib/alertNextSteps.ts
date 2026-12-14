@@ -512,6 +512,8 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "I-90",
   "I-129F",
   "N-400",
+  "I-821",
+  "I-821D",
 ];
 
 /** The form a USCIS receipt is for, as its page names it ("I-485"), or null. */

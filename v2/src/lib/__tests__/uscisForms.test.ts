@@ -55,11 +55,9 @@ describe("one page per USCIS form", () => {
     }
   });
 
-  it("keeps DACA off the pages (the owner's call, Oct 24 2026)", () => {
-    for (const p of FORM_PAGES) {
-      expect(p.form).not.toBe("I-821D");
-      for (const l of p.lines) expect(l.titles.join(" "), p.form).not.toMatch(/DACA/);
-    }
+  it("gives DACA and TPS their form pages (the owner reversed the Oct 24 'no DACA' on Dec 11 2026)", () => {
+    expect(formPage("i-821d")?.form).toBe("I-821D");
+    expect(formPage("i-821")?.form).toBe("I-821");
   });
 
   it("says each line's cases in a sentence by its own phrase, never its row label", () => {
@@ -82,7 +80,7 @@ describe("one page per USCIS form", () => {
   it("finds a page by its slug, and nothing else", () => {
     expect(formPage("i-485")?.form).toBe("I-485");
     expect(formPage("I-485")).toBeNull();
-    expect(formPage("i-821d")).toBeNull();
+    expect(formPage("i-9999")).toBeNull();
   });
 });
 

@@ -362,6 +362,24 @@ export const FORM_PAGES: readonly FormPage[] = [
     links: [HUB],
     terms: "n-400 n400 naturalization citizenship processing time backlog pending waiting how many",
   },
+  {
+    slug: "i-821",
+    form: "I-821",
+    name: "Application for Temporary Protected Status",
+    who: "A national of a country designated for TPS files it to register for Temporary Protected Status, or to re-register.",
+    lines: [{ key: "all", label: "Every I-821", inSentence: "I-821s", titles: ["Application for Temporary Protected Status"] }],
+    links: [HUB],
+    terms: "i-821 i821 tps temporary protected status re-register re-registration processing time backlog pending waiting how many",
+  },
+  {
+    slug: "i-821d",
+    form: "I-821D",
+    name: "Consideration of Deferred Action for Childhood Arrivals",
+    who: "Filed to request Deferred Action for Childhood Arrivals (DACA), or to renew it.",
+    lines: [{ key: "all", label: "Every I-821D", inSentence: "I-821Ds", titles: ["Consideration of Deferred Action for Childhood Arrivals"] }],
+    links: [HUB],
+    terms: "i-821d i821d daca deferred action childhood arrivals renewal processing time backlog pending waiting how many",
+  },
 ];
 
 /**
