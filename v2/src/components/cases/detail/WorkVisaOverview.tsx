@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { H1bWaitNote } from "./H1bWaitNote";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
@@ -104,6 +105,11 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, children }: Wo
         <p className="mt-2 text-sm text-soft">
           {keepWhole("Each one is on your calendar, and a reminder email comes before it.")}
         </p>{" "}
+        {kind === "h1b" ? (
+          <div className="mt-3">
+            <H1bWaitNote caseData={caseData as Record<string, unknown>} />
+          </div>
+        ) : null}{" "}
         {ahead.length === 0 ? (
           <p className="mt-3 text-soft">
             {keepWhole("Nothing ahead yet. Add the case's dates and each filing window, end date and limit shows here.")}{" "}

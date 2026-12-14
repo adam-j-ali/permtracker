@@ -116,6 +116,8 @@ export interface StepFiguresPayload {
   rfeDecision?: ReportedStep | null;
   /** People's reported days from the I-485's approval to the card in the mail (the "gc-card" step). */
   cardMail?: ReportedStep | null;
+  /** People's reported days from an H-1B petition's filing to its approval, with premium processing and without. */
+  h1b?: { premium: ReportedStep | null; regular: ReportedStep | null } | null;
   /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
   tps?: TpsStepFigures | null;
   /** A DACA road's posted times; null when USCIS's posting couldn't be read or isn't current. */

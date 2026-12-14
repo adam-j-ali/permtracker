@@ -184,7 +184,7 @@ function runPlan(
   if (plan === undefined) return { kind: "none", note: null };
   const f = fieldsOf(main);
   // The planner walks the PERM road; a self-petition or a family case is dated only where its own figures exist.
-  if (isFamilyBased(f) || caseRoadOf(f) !== "perm") return { kind: "none", note: "No estimate for this step here yet." };
+  if (isFamilyBased(f) || caseRoadOf(f) !== "perm") return { kind: "none", note: null };
   if (plan === null) return { kind: "none", note: "The figures for this step couldn't be read just now." };
   const known: Partial<Record<Milestone, string>> = {};
   for (const [m, fields] of Object.entries(MILESTONE_FIELDS) as [Milestone, readonly string[]][]) {
@@ -241,7 +241,7 @@ const PERM_UNDATED = "Waits on DOL's decision on your PERM, which has no date ye
 function planDated(id: CaseRoadStepId, run: PlanRun, main: HomeCaseInput, dol: CaseStepResult): Dated {
   if (run.kind === "none") return { window: null, note: run.note };
   const end = STEP_END[id];
-  if (!end) return { window: null, note: "No estimate for this step here yet." };
+  if (!end) return { window: null, note: null };
   const { plan, known, category, country, premium } = run;
   const at = idx(end);
   const hasCategory = !!(fieldsOf(main).ebCategory || fieldsOf(main).i140Category);
@@ -254,7 +254,7 @@ function planDated(id: CaseRoadStepId, run: PlanRun, main: HomeCaseInput, dol: C
   }
   const stage = id === "card" ? (plan.route === "cp" ? "consular" : "i485") : id === "visa" ? "visa" : id;
   const step = plan.steps.find((s) => s.key === stage);
-  if (!step) return { window: null, note: "No estimate for this step here yet." };
+  if (!step) return { window: null, note: null };
   return { window: step.end, note: step.basis || null };
 }
 

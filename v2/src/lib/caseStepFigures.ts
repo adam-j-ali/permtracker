@@ -229,6 +229,7 @@ export function buildStepFigures(input: {
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     cardMail: mainStep(input.summary, "gc-card"),
+    h1b: input.summary ? { premium: mainStep(input.summary, "h1b-premium"), regular: mainStep(input.summary, "h1b-regular") } : null,
     tps: tpsPostedTimes(input.posted, input.today),
     daca: dacaPostedTimes(input.posted, input.today),
     n400: n400PostedTime(input.posted, input.today, input.office ?? null),
