@@ -7,6 +7,8 @@
  */
 export const USCIS_TIMES_PAGES = [
   "/green-card-timelines",
+  // The field office index opens on the employment-based I-485 time posted for every field office.
+  "/i485-by-field-office",
   "/niw-processing-time",
   "/o1-visa-processing-time",
   "/tools/ead-extension",
@@ -14,6 +16,7 @@ export const USCIS_TIMES_PAGES = [
   "/uscis-processing-times",
   // The reported timelines embed other sites carry prints the posted times beside the reported ones.
   "/embed/reported-timelines",
+  "/embed/i485-by-field-office",
 ] as const;
 
 /**
