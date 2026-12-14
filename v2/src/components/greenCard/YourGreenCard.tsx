@@ -579,7 +579,8 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
           </Fold>
         ) : null}
       </div>{" "}
-      {n.kind === "receipt" ? (
+      {/* Silent updates come before a decision; a decided receipt has none left to read. */}
+      {n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "") ? (
         <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-sm font-semibold">
           Read its silent updates from your USCIS account
         </Link>

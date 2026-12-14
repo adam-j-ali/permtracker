@@ -66,9 +66,10 @@ describe("Your green card", () => {
     expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
   });
 
-  it("offers each USCIS receipt's silent updates from the person's own account, and no DOL case", () => {
+  it("offers each waiting USCIS receipt's silent updates from the person's own account, and no DOL case or decided receipt", () => {
     render(<YourGreenCard data={I485_FIELD_OFFICE} />);
-    const receipts = I485_FIELD_OFFICE.numbers.filter((n) => n.kind === "receipt").length;
+    const decided = ["approved", "denied", "withdrawn", "closed", "revoked", "rejected"];
+    const receipts = I485_FIELD_OFFICE.numbers.filter((n) => n.kind === "receipt" && !decided.includes(n.grp ?? "")).length;
     const links = screen.getAllByRole("link", { name: "Read its silent updates from your USCIS account" });
     expect(receipts).toBeGreaterThan(0);
     expect(links).toHaveLength(receipts);
