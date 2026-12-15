@@ -127,7 +127,7 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
   "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
-  "eadReceiptNumber", "eadApprovalDate", "apReceiptNumber", "apApprovalDate",
+  "eadReceiptNumber", "eadFilingDate", "eadApprovalDate", "apReceiptNumber", "apFilingDate", "apApprovalDate",
 ] as const;
 
 /** What a case at the consulate holds: any of it puts the consular step on the road. */
@@ -262,7 +262,11 @@ export function myCaseRoad(
         one("i485BiometricsDate", "date", "Fingerprints"),
         one("i485TransferDate", "date", "Moved to a field office"),
         one("i485InterviewDate", "date", "Interview"),
+        // The work permit (I-765) and travel document (I-131) each have a filing day of their own, filled from their
+        // receipts too, so the road and the timeline show them even when no other I-485 date is in.
+        one("eadFilingDate", "date", "Work permit filed"),
         one("eadApprovalDate", "date", "Work permit approved"),
+        one("apFilingDate", "date", "Travel document filed"),
         one("apApprovalDate", "date", "Travel document approved"),
         one("i485ApprovalDate", "date", "Approved"),
         ...denial("i485DenialDate"),
