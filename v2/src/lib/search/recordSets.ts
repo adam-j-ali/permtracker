@@ -12,6 +12,7 @@
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { KIND_WORDS } from "@/lib/capExempt";
+import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { ALL_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { WAIT_COLUMNS } from "@/lib/visaWaits";
@@ -49,6 +50,21 @@ const count = (key: string, label: string, over: Partial<RecordField> = {}): Rec
 const employerPage = (match: string): RecordField => ({ key: "page", label: "Employer page", kind: "page", sql: "", match });
 
 /**
+ * How long a page's cases took over the last 12 months, the figures its page shows (scripts/build_wait_trends.py
+ * entity_times writes them each night): a median only from MIN_DECIDED_FOR_MEDIAN decisions, else empty, and the count
+ * it rests on. An employer's PERM wait takes the decisions our sweep watched after DOL's files end; a firm's is the
+ * files' alone.
+ */
+const ENTITY_WAITS: readonly RecordField[] = [
+  { key: "perm_12m_p50", label: "Median days to a PERM decision, last 12 months", kind: "number", sql: "perm_12m_p50", unit: "days", bands: DAY_BANDS },
+  count("perm_12m_n", "PERM cases decided in the last 12 months", { bands: [0, 1, 10, 100] }),
+  { key: "pwd_12m_p50", label: "Median days to a wage determination, last 12 months", kind: "number", sql: "pwd_12m_p50", unit: "days", bands: [0, 60, 90, 120, 180] },
+  count("pwd_12m_n", "Wage requests determined in the last 12 months", { bands: [0, 1, 10, 100] }),
+];
+/** Added to perm_entities by that build's first run: until then the lists that read them say they're being added. */
+const ENTITY_WAIT_COLUMNS = ENTITY_WAITS.map((f) => f.sql);
+
+/**
  * PERM employers: one row per employer page, from DOL's PERM disclosure files (scripts/db_migrate_public.py writes
  * `perm_entities`; scripts/build_entity_detail.py fills `recent_12m` each night).
  */
@@ -68,6 +84,7 @@ const PERM_EMPLOYERS: RecordSet = {
     count("denied", "Denied"),
     count("recent_12m", "Filed in the last 12 months", { bands: [0, 1, 10, 100] }),
     { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    ...ENTITY_WAITS,
     { key: "median_annual_wage", label: "Median yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
     { key: "rank", label: "Rank by filings", kind: "number", sql: "rank", unit: "rank" },
     employerPage("slug = ?"),
@@ -78,8 +95,10 @@ const PERM_EMPLOYERS: RecordSet = {
   sort: { key: "total", dir: "desc" },
   lead: ["total", "certified", "denied"],
   publishedOnly: true,
+  pending: ENTITY_WAIT_COLUMNS,
   source:
-    "From DOL's PERM disclosure files: one row for each employer page, counting every spelling DOL printed for it. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows.",
+    "From DOL's PERM disclosure files: one row for each employer page, counting every spelling DOL printed for it. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows. " +
+    `The PERM wait counts decisions in the last 365 days, DOL's files and then the decisions this site watched, and the wage request's the 365 days to DOL's newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
 };
 
 /**
@@ -211,6 +230,7 @@ const PERM_FIRMS: RecordSet = {
     count("denied", "Denied"),
     count("recent_12m", "Filed in the last 12 months", { bands: [0, 1, 10, 100] }),
     { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
+    ...ENTITY_WAITS,
     { key: "median_annual_wage", label: "Median yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
     { key: "rank", label: "Rank by filings", kind: "number", sql: "rank", unit: "rank" },
     firmPage("slug = ?"),
@@ -221,8 +241,10 @@ const PERM_FIRMS: RecordSet = {
   sort: { key: "total", dir: "desc" },
   lead: ["state", "total", "certified"],
   publishedOnly: true,
+  pending: ENTITY_WAIT_COLUMNS,
   source:
-    "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows.",
+    "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows. " +
+    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file (DOL's live record names no law firm), and the wage request's the 365 days to its newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
 };
 
 /**

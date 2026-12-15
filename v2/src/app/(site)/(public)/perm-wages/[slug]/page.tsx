@@ -43,7 +43,11 @@ import {
   approvalCard,
   entityStanding,
   volumeCard,
+  EntityWaits,
+  waitNote,
 } from "@/components/entities/EntityPageParts";
+import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
+import { waitLines } from "@/lib/entityTimes";
 import {
   FALLBACK_BASELINE_DENIAL_PCT,
   entityJsonLd,
@@ -277,6 +281,14 @@ export default async function OccupationPage({
     // Whether the state facets hold every state yet (the builders' markers). A failure only drops the map.
     stateFacetCoverage().catch(softFail("perm-wages/[slug]/page.stateFacetCoverage", NO_COVERAGE)),
   ]);
+  // Its PERM and wage request waits over the last 12 months, by its SOC group, beside everyone's (built nightly, two
+  // key reads). A failure only drops them.
+  const [ownTimes, timesDoc] = await Promise.all([
+    getEntityTimes(KIND, slug).catch(softFail("perm-wages/[slug]/page.getEntityTimes", null)),
+    getTimesDoc().catch(softFail("perm-wages/[slug]/page.getTimesDoc", null)),
+  ]);
+  const waits = waitLines(KIND, ownTimes, timesDoc);
+  const waitsNote = waitNote(waits);
 
   const baselineDenialPct = stats?.risk?.baseline.denialRate ?? FALLBACK_BASELINE_DENIAL_PCT;
   const kindTotal = dist.kindTotal;
@@ -426,7 +438,10 @@ export default async function OccupationPage({
             approvalCard(reliability, baselineDenialPct, row),
           ]}
         />
-            </section>
+            </section>{" "}
+            {/* How long its cases take: the PERM wait and the wage request's over the last 12 months, against
+                everyone's, right under the three figures. */}
+            <EntityWaits waits={waits} className="mt-6" />
           </>
         }
       />
@@ -789,6 +804,7 @@ export default async function OccupationPage({
               </>
             ),
           },
+          ...(waitsNote ? [waitsNote] : []),
         ]}
       />
 

@@ -45,8 +45,13 @@ import {
   entityStanding,
   medianDaysCard,
   volumeCard,
+  EntityWaits,
+  waitCard,
+  waitNote,
   wageIsTheJobLimit,
 } from "@/components/entities/EntityPageParts";
+import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
+import { waitLines } from "@/lib/entityTimes";
 import {
   FALLBACK_BASELINE_DENIAL_PCT,
   entityJsonLd,
@@ -317,6 +322,14 @@ export default async function AttorneyPage({
     // Which states have a law-firm ranking, for the map's links. A failure only drops the links.
     getFirmRanksSummary().catch(softFail("perm-attorneys/[slug]/page.getFirmRanksSummary", null)),
   ]);
+  // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
+  // failure only drops them: the figure row then shows the all-years median as before.
+  const [ownTimes, timesDoc] = await Promise.all([
+    getEntityTimes(KIND, canonicalSlug).catch(softFail("perm-attorneys/[slug]/page.getEntityTimes", null)),
+    getTimesDoc().catch(softFail("perm-attorneys/[slug]/page.getTimesDoc", null)),
+  ]);
+  const waits = waitLines(KIND, ownTimes, timesDoc);
+  const waitsNote = waitNote(waits);
   const band = await sizeBand(KIND, row.rank);
 
   const baselineDenialPct = stats?.risk?.baseline.denialRate ?? FALLBACK_BASELINE_DENIAL_PCT;
@@ -335,6 +348,8 @@ export default async function AttorneyPage({
 
   const standing = entityStanding(row, dist, baselineDenialPct);
   const { reliability, thinMedian } = standing;
+  // How long: the PERM wait over the last 12 months against everyone's, or the all-years median until it's built.
+  const daysCard = waits.perm ? waitCard("perm", waits.perm) : medianDaysCard(row.medianDays, standing);
   // THE LIMITS PANEL CARRIES THIS FIRM'S OWN FIGURES, NOT A TEMPLATE.
   // A template caveat makes hundreds of words of every attorney page
   // byte-identical to every other one, and Google's crawl-budget guidance
@@ -460,14 +475,15 @@ export default async function AttorneyPage({
               unit="cases"
               className="mb-6"
             />{" "}
-            {/* Three figures: how many, how they were decided, how long. The certified and denied counts are the
-                approval figure's note, and the median wage leads "The practice". */}
+            {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months
+                against everyone's; the all-years median until the nightly build has it). The certified and denied
+                counts are the approval figure's note, and the median wage leads "The practice". */}
             <section aria-label="Its record in three figures">
               <EntityStatCards
                 cards={[
                   volumeCard("Cases", row, kindTotal),
                   approvalCard(reliability, baselineDenialPct, row),
-                  medianDaysCard(row.medianDays, standing),
+                  daysCard,
                 ]}
               />
             </section>
@@ -544,6 +560,7 @@ export default async function AttorneyPage({
             lead={facets.recruit_lead}
             className="mt-4"
           />{" "}
+          <EntityWaits waits={waits} className="mt-8" />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className="mt-8 max-w-2xl border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6" />
         </Chapter>
       ) : null}
@@ -728,8 +745,11 @@ export default async function AttorneyPage({
                 </>
               ),
             },
-            // Nothing decided: no median to speak of, so no note about it.
-            ...(reliability.decided > 0
+            // The 12-month waits' note where the figure row shows them; else the all-years median's, and none when
+            // nothing was decided.
+            ...(waitsNote
+              ? [waitsNote]
+              : reliability.decided > 0
               ? [
                   {
                     head: `A median over ${formatInt(reliability.decided)} decided cases`,

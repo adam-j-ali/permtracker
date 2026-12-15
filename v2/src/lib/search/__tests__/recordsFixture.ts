@@ -13,13 +13,14 @@ export function makeRecords(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE perm_entities (kind TEXT NOT NULL, slug TEXT NOT NULL, name TEXT NOT NULL, merge_key TEXT, rank INTEGER NOT NULL,
       total INTEGER NOT NULL, certified INTEGER, denied INTEGER, median_days REAL, median_annual_wage REAL, state TEXT,
-      code TEXT, recent_12m INTEGER, PRIMARY KEY (kind, slug));
+      code TEXT, recent_12m INTEGER, perm_12m_n INTEGER, perm_12m_p25 INTEGER, perm_12m_p50 INTEGER, perm_12m_p75 INTEGER,
+      pwd_12m_n INTEGER, pwd_12m_p25 INTEGER, pwd_12m_p50 INTEGER, pwd_12m_p75 INTEGER, PRIMARY KEY (kind, slug));
     INSERT INTO perm_entities VALUES
-      ('employer', 'acme-corp', 'Acme Corp', NULL, 1, 1200, 1100, 20, 400, 150000, NULL, NULL, 300),
-      ('employer', 'acme-labs-inc', 'Acme Labs, Inc.', NULL, 2, 40, 30, 5, 250, 98000, NULL, NULL, 12),
-      ('employer', 'zenith-health', 'Zenith Health', NULL, 3, 9, 8, 1, NULL, 61000, NULL, NULL, 0),
-      ('employer', 'solo-cafe', 'Solo Cafe', NULL, 4, 1, 1, 0, 200, NULL, NULL, NULL, NULL),
-      ('attorney', 'acme-law', 'Acme Law LLP', NULL, 1, 500, 450, 10, 300, 120000, 'CA', NULL, 50);
+      ('employer', 'acme-corp', 'Acme Corp', NULL, 1, 1200, 1100, 20, 400, 150000, NULL, NULL, 300, 280, 300, 360, 420, 150, 85, 92, 101),
+      ('employer', 'acme-labs-inc', 'Acme Labs, Inc.', NULL, 2, 40, 30, 5, 250, 98000, NULL, NULL, 12, 11, 330, 350, 400, 9, NULL, NULL, NULL),
+      ('employer', 'zenith-health', 'Zenith Health', NULL, 3, 9, 8, 1, NULL, 61000, NULL, NULL, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL),
+      ('employer', 'solo-cafe', 'Solo Cafe', NULL, 4, 1, 1, 0, 200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+      ('attorney', 'acme-law', 'Acme Law LLP', NULL, 1, 500, 450, 10, 300, 120000, 'CA', NULL, 50, 120, 340, 400, 450, 60, 80, 90, 98);
 
     CREATE TABLE h1b_employer_ranks (fy INTEGER NOT NULL, state TEXT NOT NULL, slug TEXT NOT NULL, linked INTEGER NOT NULL,
       name TEXT NOT NULL, rank_lca INTEGER, rank_uscis INTEGER, lcas INTEGER NOT NULL, positions INTEGER NOT NULL,
