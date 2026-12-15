@@ -40,7 +40,8 @@ describe('receipt numbers in copy are only the examples', () => {
     const hits = [...files('src'), ...files('content'), ...files('convex'), ...files('extension'), 'scripts/article-shots.json']
       .flatMap((f) => receiptsOutsideExamples(readFileSync(join(ROOT, f), 'utf8')).map((r) => `${f}: ${r}`));
     expect(hits).toEqual([]);
-  });
+    // It reads every code and content file: seconds of work, more while other suites share the machine.
+  }, 30_000);
 
   it('catches a planted real-looking number and passes the examples', () => {
     expect(receiptsOutsideExamples('Your number looks like EAC3590000001.')).toEqual(['EAC3590000001']);
