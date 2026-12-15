@@ -1,6 +1,6 @@
 "use client";
 
-import { needsStepFigures } from "@/lib/caseRoadView";
+import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useQuery } from "convex/react";
 
@@ -16,6 +16,7 @@ import { useConsularScheduling } from "@/hooks/useConsularScheduling";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
@@ -37,7 +38,7 @@ import { withAccountNotices } from "@/lib/uscis/accountNotices";
 /** What the home showed, for the view event: the step and how many of each kind, never a number itself. */
 function viewProps(h: GreenCardHomeData) {
   return {
-    step: h.road.find((s) => s.state === "now")?.id ?? "none",
+    step: stepAt(h.road)?.id ?? "none",
     cases: h.numbers.filter((n) => n.kind === "case").length,
     receipts: h.numbers.filter((n) => n.kind === "receipt").length,
     alerts: h.alerts.length,
@@ -97,6 +98,8 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   // about yet, from USCIS's posted cutoff.
   const roadCase = cases ? mainCaseOf(cases.filter((c) => (c.caseType ?? "green-card") === "green-card")) : null;
   const inquiries = useCaseInquiries(roadCase as unknown as Record<string, unknown> | null);
+  // The visa bulletin read for each case's line: the road's visa step ticks only once its priority date is current.
+  const withVisa = useVisaCurrent(ownCases);
   // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
   const onboarding = useOnboardingOptional();
   // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
@@ -112,7 +115,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
         ? { figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) }, asOf: server.plan.asOf ?? {} }
         : null;
   const home = buildGreenCardHome({
-    cases: cases.map((c) => withAccountNotices(c, accountNotices)),
+    cases: cases.map((c) => withVisa(withAccountNotices(c, accountNotices))),
     receipts,
     figures: data?.figures ?? {},
     roads: data?.roads,

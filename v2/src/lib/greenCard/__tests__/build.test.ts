@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeReceiptInput } from "../build";
 import type { ReceiptFigures } from "@/lib/myReceipts";
+import { stepAt } from "@/lib/caseRoadView";
 import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
 
 const TODAY = "2026-12-08";
@@ -68,7 +69,7 @@ describe("the green card home, from what the account holds", () => {
       today: TODAY,
     })!;
     expect(h.numbers.every((n) => n.kind === "receipt")).toBe(true);
-    expect(h.road.find((s) => s.state === "now")?.id).toBe("i485");
+    expect(stepAt(h.road)?.id).toBe("i485");
     expect(h.now.days).toBeNull();
     expect(h.numbers.map((n) => n.alert)).toEqual(["off", "off"]);
     expect(h.sample).toBe(false);
@@ -237,7 +238,7 @@ describe("when the next step should come", () => {
 
   it("gives a pending I-485's next step USCIS's posted time from its filing, the case page's rule", () => {
     const h = buildGreenCardHome({ cases: [pending], receipts: [], figures: {}, alerts: [], stepFigures: FIGURES, today: TODAY })!;
-    expect(h.road.find((s) => s.state === "now")?.id).toBe("i485");
+    expect(stepAt(h.road)?.id).toBe("i485");
     expect(h.next[0]!.window).toBe("December 2026 to April 2027");
   });
 

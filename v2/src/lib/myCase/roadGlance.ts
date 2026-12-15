@@ -5,6 +5,7 @@
  * path). Pure: the only "today" is the one it's given, and every day is an ISO string.
  */
 import { daysBetween } from "@convex/lib/time";
+import { stepAt } from "@convex/lib/road/caseRoadView";
 
 export type GlanceState = "done" | "now" | "ahead" | "stopped";
 
@@ -14,6 +15,8 @@ export interface GlanceEvent {
 }
 
 export interface GlanceStep {
+  /** The one road's step id (caseRoadView), when the road is one: it says which of several under way the road is at. */
+  id?: string;
   name: string;
   state: GlanceState;
   events: readonly GlanceEvent[];
@@ -25,7 +28,7 @@ export interface GlanceMoment extends GlanceEvent {
 }
 
 export interface RoadGlance {
-  /** The step the person is at (the first "now"), or where the road stopped; null once every step is done. */
+  /** The step the person is at (stepAt), or where the road stopped; null once every step is done. */
   here: { index: number; name: string; state: "now" | "stopped" } | null;
   /** Steps on the road, and how many are done. */
   total: number;
@@ -59,7 +62,10 @@ export function roadGlance(steps: readonly GlanceStep[], today: string): RoadGla
   const past = all.filter((m) => m.date <= today);
   const future = all.filter((m) => m.date > today);
 
-  const at = steps.findIndex((s) => s.state === "now" || s.state === "stopped");
+  // Where a road stopped, else the step it's at: the furthest of several under way on a green card road (stepAt).
+  const stopped = steps.findIndex((s) => s.state === "stopped");
+  const nowStep = stepAt(steps);
+  const at = stopped >= 0 ? stopped : nowStep ? steps.indexOf(nowStep) : -1;
   const hereStep = at >= 0 ? steps[at]! : null;
   const done = steps.filter((s) => s.state === "done").length;
   const finished = steps.length > 0 && done === steps.length;

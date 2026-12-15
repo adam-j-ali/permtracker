@@ -1,5 +1,5 @@
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
-import { caseRoadView, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
@@ -80,22 +80,49 @@ export interface HomeInput {
 }
 
 
-/** The step a receipt's form belongs to, furthest last: what a receipts-only account's road opens on. */
-const FORM_STAGE: Record<string, { rank: number; status: RoadCase["caseStatus"] }> = {
-  "I-130": { rank: 1, status: "i130" },
-  "I-140": { rank: 2, status: "i140" },
-  "I-485": { rank: 3, status: "i485" },
-  "I-765": { rank: 3, status: "i485" },
-  "I-131": { rank: 3, status: "i485" },
+/** The case field a receipt's form sits in, for a receipts-only account's road. */
+const FORM_FIELD: Record<string, string> = {
+  "I-130": "i130ReceiptNumber",
+  "I-140": "i140ReceiptNumber",
+  "I-485": "i485ReceiptNumber",
+  "I-765": "eadReceiptNumber",
+  "I-131": "apReceiptNumber",
 };
 
-/** A road for an account with receipts but no saved case: the stage of its furthest form, no dates. */
-function receiptsRoad(receipts: readonly HomeReceiptInput[]): RoadViewStep[] {
-  const stages = receipts.map((r) => FORM_STAGE[r.form]).filter((x): x is (typeof FORM_STAGE)[string] => x !== undefined);
-  if (stages.length === 0) return [];
-  const furthest = stages.reduce((a, b) => (b.rank > a.rank ? b : a));
+/**
+ * A receipt's newest reading on the case field that holds it, for the road: an approval read there decides its step
+ * (caseRoadView's rule). The reading is the newer of the receipt's alert and our daily sample (shownStatus).
+ */
+function readingsOn<T extends Record<string, unknown>>(
+  c: T,
+  held: readonly { receipt: string; field: string; r: HomeReceiptInput }[],
+  figures: Readonly<Record<string, ReceiptFigures>>,
+): T {
+  const checks: Record<string, unknown> = { ...((c.receiptChecks as Record<string, unknown> | undefined) ?? {}) };
+  let read = false;
+  for (const { receipt, field, r } of held) {
+    const shown = shownStatus(r.watch, figures[receipt]?.seen ?? null);
+    if (!shown) continue;
+    checks[field] = { ...((checks[field] as object | undefined) ?? {}), receipt, status: shown.status, group: shown.grp };
+    read = true;
+  }
+  return read ? { ...c, receiptChecks: checks } : c;
+}
+
+/** A road for an account with receipts but no saved case: each receipt on its form's step, its newest reading with it. */
+function receiptsRoad(receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): RoadViewStep[] {
+  const held = receipts.flatMap((r) => (FORM_FIELD[r.form] ? [{ receipt: r.receipt, field: FORM_FIELD[r.form]!, r }] : []));
+  if (held.length === 0) return [];
   const family = receipts.some((r) => r.form === "I-130") && !receipts.some((r) => r.form === "I-140");
-  return caseRoadView({ caseStatus: furthest.status, caseBasis: family ? "family" : "employment" });
+  const c: Record<string, unknown> = { caseStatus: "pwd", caseBasis: family ? "family" : "employment" };
+  for (const h of held) c[h.field] ??= h.receipt;
+  return caseRoadView(readingsOn(c, held, figures) as unknown as RoadCase);
+}
+
+/** The main case with the newest reading of each receipt it holds (readingsOn). */
+function withReceiptReadings(c: HomeCaseInput, receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): HomeCaseInput {
+  const held = receipts.flatMap((r) => (r.caseId === c._id && r.field ? [{ receipt: r.receipt, field: r.field, r }] : []));
+  return held.length > 0 ? readingsOn(c, held, figures) : c;
 }
 
 /** The step in the page's first sentence: "You're at the I-140". */
@@ -337,10 +364,11 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const sample = own.length === 0 && input.receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
   if (own.length === 0 && input.receipts.length === 0 && !sample) return null;
   // The person's own road by the one rule (mainCaseOf); the sample's, for an account holding nothing else.
-  const chosen = sample ?? mainCaseOf(own);
+  // The main case carries its own receipts' newest readings: an approval read there ticks its step.
+  const chosen = sample ?? (mainCaseOf(own) ? withReceiptReadings(mainCaseOf(own)!, input.receipts, input.figures) : null);
   const main = chosen ? { c: chosen, road: caseRoadView(chosen) } : null;
-  const road = main?.road ?? receiptsRoad(input.receipts);
-  const nowStep = road.find((s) => s.state === "now") ?? null;
+  const road = main?.road ?? receiptsRoad(input.receipts, input.figures);
+  const nowStep = stepAt(road);
   const days = nowStep?.started ? daysBetween(nowStep.started, input.today) : null;
   const stepFigures = input.stepFigures ?? null;
   const ctx: CompareContext = { plan: input.plan, stepFigures, today: input.today };

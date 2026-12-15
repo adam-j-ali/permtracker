@@ -21,6 +21,7 @@ import { readerToday } from "@/lib/readerToday";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 import { RoadAsk } from "./RoadAsk";
 
@@ -39,10 +40,12 @@ export function WaitingHome(): ReactNode {
   // Receipts followed from the case status page, with or without a road: the green card home lists them (Dec 10 2026:
   // two follows were invisible in the app for someone with no road, while their emails kept coming).
   const mine = useQuery(api.caseReceipts.mine);
+  // The visa bulletin read for each case's line: a lane's visa step ticks only once its priority date is current.
+  const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const today = readerToday();
-  const rows = cases as unknown as (CaseRow & { _creationTime: number })[];
+  const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
   const visa = visaCaseOf(rows);
   const road = roadCaseOf(rows);
   // A green card case of its own beside the road (an I-140 beside a family I-130, myRoad.add): its own lane.

@@ -6,7 +6,7 @@
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
 import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
-import { caseRoadView, ownRoadStepStates, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { greenCardStepStatesOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
   I751_ROAD,
@@ -27,8 +27,16 @@ import type { MyCaseField, MyCaseFieldKind } from "./fields";
 /** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
 export type RoadState = "done" | "now" | "ahead" | "stopped";
 
-/** The road's own step ids (caseRoadView) for the steps of this page that a denial can stop. */
-const STOP_KEY: Partial<Record<string, MyRoadStep["key"]>> = { perm: "perm", i140: "petition", i130: "petition", i485: "adjustment" };
+/** The one road's step id (caseRoadView) for each green card step of this page; the petition is the I-130 or the I-140. */
+const ROAD_STEP_OF: Partial<Record<MyRoadStep["key"], CaseRoadStepId>> = {
+  asylum: "asylum",
+  pwd: "pwd",
+  perm: "perm",
+  line: "visa",
+  adjustment: "i485",
+  consulate: "consular",
+  card: "card",
+};
 
 export interface MyRoadStep {
   key:
@@ -236,9 +244,8 @@ export function myCaseRoad(
         },
   );
   // The wait for the person's date to be current in the visa bulletin: no number or date of its own. A family case's
-  // preference rows (F1 to F4) wait in the family charts; an immediate relative (IR) never waits in line.
-  const familyCategory = typeof c.familyCategory === "string" ? c.familyCategory : null;
-  if (!asylum && (road !== "family" || (familyCategory !== null && familyCategory !== "IR"))) {
+  // preference rows (F1 to F4) wait in the family charts; an immediate relative (IR) never waits, so its step is done.
+  if (!asylum) {
     // An employment case may keep the priority date of an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)):
     // its line is counted from that day when it's earlier (casePriorityDate).
     const kept = road === "family" ? [] : [one("retainedPriorityDate", "date", "Priority date kept from an earlier I-140")];
@@ -290,41 +297,17 @@ export function myCaseRoad(
   }
   steps.push({ key: "card", title: "Green card", numbers: [], dates: [one("cardReceivedDate", "date", "Card received")] });
 
-  // Every step up to the last one finished is done; the next is where the person is.
-  // Each step's state from its own facts: done when it closed or a later step closed (the wage request and PERM also
-  // once anything after them has started, since nothing after them can start without them); open when anything of it is saved, so an I-140 and
-  // an I-485 filed together are both open; otherwise the first step not done is where the person is.
-  const lineDone = !!(val("i485FilingDate") || val("nvcReceivedDate") || val("ds260SubmittedDate") || val("consularInterviewDate"));
-  // A family road's petition is the I-130: its approval closes the step.
+  // Each step's state by the one road's rule (greenCardStepStatesOf): done only once its decision is recorded or a later
+  // recorded step proves it, under way while anything of it is saved (an I-140 and an I-485 filed together are both
+  // under way), the visa step done only by the bulletin's reading or what follows it, and a standing denial stopping
+  // the road at its step. The home, the map and the email read the same rule.
   const endOf = (key: MyRoadStep["key"]) => (key === "petition" && road === "family" ? "i130ApprovalDate" : END[key]);
-  const closed = (s: Omit<MyRoadStep, "state">) => (s.key === "line" ? lineDone : !!val(endOf(s.key)));
-  const done = steps.map(
-    (s, i) =>
-      closed(s) ||
-      steps.slice(i + 1).some((later) => closed(later) && later.key !== "line") ||
-      ((s.key === "pwd" || s.key === "perm") && steps.slice(i + 1).some((later) => stepStarted(later) || closed(later))) ||
-      // A petition the case holds nothing of, once an I-485 or the consulate has started: it was filed for the case to
-      // get there (a spouse's or child's case keeps only its own I-485), so it isn't "ahead". One filed with the I-485
-      // keeps its own dates and stays open.
-      (s.key === "petition" &&
-        !stepStarted(s) &&
-        steps.slice(i + 1).some((later) => (later.key === "adjustment" || later.key === "consulate") && (stepStarted(later) || closed(later)))),
-  );
-  const open = steps.map((s, i) => !done[i] && (s.key === "line" ? done[i - 1] === true && !lineDone : stepStarted(s)));
-  const firstOpen = done.findIndex((d) => !d);
-  // A step a standing denial stopped, by the one road's rule (caseRoadView: a PERM reconsideration or appeal keeps it
-  // open, a later approval undoes an I-140's).
-  const stopped = new Set(
-    caseRoadView({ ...c, ...pick } as unknown as RoadCase)
-      .filter((s) => s.state === "stopped")
-      .map((s) => STOP_KEY[s.id])
-      .filter((k): k is MyRoadStep["key"] => !!k),
-  );
-  const placed: MyRoadStep[] = steps.map((s, i) => ({
-    ...s,
-    state: stopped.has(s.key) && !done[i] ? "stopped" : done[i] ? "done" : open[i] || (!open.some(Boolean) && i === firstOpen) ? "now" : "ahead",
-  }));
-  const now = placed.find((s) => s.state === "now") ?? null;
+  const ids = steps.map((s) => (s.key === "petition" ? (road === "family" ? "i130" : "i140") : ROAD_STEP_OF[s.key]!));
+  const states = greenCardStepStatesOf({ ...c, ...pick } as unknown as RoadCase, ids);
+  const placed: MyRoadStep[] = steps.map((s, i) => ({ ...s, state: states[ids[i]!] ?? "ahead" }));
+  // What's asked comes from the first step under way that has something to ask: the visa step asks nothing, so beside
+  // a filed I-485 or an NVC case the question is that step's.
+  const now = placed.find((s) => s.state === "now" && s.key !== "line") ?? placed.find((s) => s.state === "now") ?? null;
   const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
 
   // What the case is for comes before anything else on the person's own road while it holds nothing.

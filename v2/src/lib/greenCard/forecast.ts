@@ -1,4 +1,4 @@
-import { roadEstimateLines, roadStepLines, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
+import { roadEstimateLines, roadStepLines, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -327,7 +327,7 @@ export interface Forecast {
 
 export function homeForecast(input: ForecastInput): Forecast {
   const { main, road, stepFigures, today } = input;
-  const now = road.find((s) => s.state === "now") ?? null;
+  const now = stepAt(road);
   const nowId = now?.id ?? null;
   const dol: CaseStepResult = input.corpus === undefined ? { step: null } : caseStepEstimate(caseStepInputOf(fieldsOf(main), input.corpus, today));
   const perDay = input.corpus?.decisionPace?.pace ?? null;
@@ -362,6 +362,8 @@ export function homeForecast(input: ForecastInput): Forecast {
       fromToday = true;
     } else if (w && END_WORD[nowId]) nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
   }
+  // The visa step with nothing to read it by says what it needs (caseRoadView's note).
+  if (!nowLine && now?.note) nowLine = now.note;
 
   // Every step ahead, the first three: a pending I-485's card comes on USCIS's posted time, the case page's rule.
   const next = road

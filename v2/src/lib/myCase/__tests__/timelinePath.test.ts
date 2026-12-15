@@ -43,11 +43,16 @@ describe("the timeline as a path", () => {
   });
 
   it("reads the wait in line from the dates around it, and counts no second wait after it", () => {
-    const p = timelinePath(myTimeline(I485, TODAY), TODAY);
+    // The bulletin read the date as current: the wait ended when the I-485 went in.
+    const p = timelinePath(myTimeline({ ...I485, visaCurrent: true }, TODAY), TODAY);
     const line = p.steps.find((s) => s.key === "line")!;
     expect(line.span).toMatchObject({ start: "2026-01-14", end: "2026-06-03", days: 140, open: false, derived: true });
     expect(line.events).toEqual([]);
     expect(p.steps.find((s) => s.key === "adjustment")!.gap).toBeNull();
+    // Unread, the wait runs on beside the I-485 to today, and still counts no second wait before it.
+    const unread = timelinePath(myTimeline(I485, TODAY), TODAY);
+    expect(unread.steps.find((s) => s.key === "line")!.span).toMatchObject({ start: "2026-01-14", end: TODAY, open: true, derived: true });
+    expect(unread.steps.find((s) => s.key === "adjustment")!.gap).toBeNull();
   });
 
   it("runs the wait in line to today while the person is in it", () => {

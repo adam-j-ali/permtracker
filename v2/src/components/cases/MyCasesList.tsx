@@ -16,6 +16,7 @@ import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
 import { readerToday } from "@/lib/readerToday";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
 import { daysBetween } from "@convex/lib/time";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,10 @@ const WHOSE = { own: "Your case", spouse: "Your spouse's case", child: "Your chi
  * then opens the road's own page. Below them, the box that adds any number to the road; the case manager's full list
  * is one link away.
  */
-export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases: MyCaseCard[]; onShowAll: () => void; today?: string }): ReactNode {
+export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: { cases: MyCaseCard[]; onShowAll: () => void; today?: string }): ReactNode {
+  // The visa bulletin read for each case's line: a road's visa step ticks only once its priority date is current.
+  const withVisa = useVisaCurrent(saved);
+  const cases = saved.map((c) => withVisa(c));
   // A person keeping two green card roads of their own (a job and a family petition) sees each road's kind.
   const ownRoads = cases.filter((c) => !c.householdRole && (c as { ownVisa?: boolean }).ownVisa !== true).length;
   return (

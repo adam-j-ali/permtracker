@@ -5,6 +5,7 @@ import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
@@ -436,8 +437,12 @@ export function MyCaseDetails({
   answer?: ReactNode;
 }): ReactNode {
   const [skip, addSkip] = useSkips(String(caseId));
+  // The visa bulletin read for the case's line: the visa step is ticked only once its priority date is current on this
+  // month's chart (src/lib/visaAvailability.ts), never before the bulletin is read.
+  const withVisa = useVisaCurrent([caseData]);
+  const roadData = withVisa(caseData);
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts).
-  const road = myCaseRoad(caseData, { skip, i485j: useI485jReceiptsOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -449,7 +454,7 @@ export function MyCaseDetails({
   const deadlines = roadDeadlines(caseData, today);
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
-  const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), caseRoadView(caseData as never));
+  const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), caseRoadView(roadData as never));
   return (
     <>
       <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
@@ -482,7 +487,9 @@ export function MyCaseDetails({
               <RoadStep
                 key={s.key}
                 caseId={caseId}
-                caseData={caseData}
+                caseData={roadData}
+                // The line's card shows while the person waits on it, and once it's current until the next step starts.
+                lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
                 step={s}
                 last={i === road.steps.length - 1}
                 open={open}
@@ -822,10 +829,13 @@ function RoadStep({
   onClose,
   checks,
   inquiries = [],
+  lineCard = false,
 }: {
   caseId: Id<"cases">;
   /** The whole case, for the line step's bulletin card. */
   caseData?: Record<string, unknown>;
+  /** The visa step shows the bulletin card: the person's line, both charts and what they mean for the case. */
+  lineCard?: boolean;
   checks: ReceiptChecks;
   step: MyRoadStep;
   last: boolean;
@@ -914,7 +924,7 @@ function RoadStep({
             </button>
           ) : null}
         </div>{" "}
-        {step.key === "line" && step.state === "now" && caseData ? (
+        {lineCard && caseData ? (
           // Where the person is in line: their category and country, their priority date and where it came from, both
           // charts against it, the chart USCIS takes I-485s by this month, and the alert (the attorney side's own card).
           <div className="mt-3">

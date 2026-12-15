@@ -5,9 +5,11 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import { caseRoadShown, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
+import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
+import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
-import type { CaseStatus } from "../perm/statusTypes";
+import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
+import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
 import { namedRfeForm } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { i751WindowEvents } from "../i751Road";
@@ -61,6 +63,8 @@ export interface RoadViewStep {
   events: RoadEvent[];
   started: string | null;
   ended: string | null;
+  /** What the step needs before it can be read (the visa step's category, country or priority date), while undecided. */
+  note?: string;
 }
 
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
@@ -69,6 +73,11 @@ export interface RoadCase {
   caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
+  /**
+   * Never saved: the priority date read against this month's chart by a caller that read the bulletin
+   * (src/lib/visaAvailability.ts withVisaCurrent). Absent, the bulletin wasn't read and never ticks the visa step.
+   */
+  visaCurrent?: boolean | null;
   [field: string]: unknown;
 }
 
@@ -209,7 +218,7 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
 
 /**
  * Each kind of case's steps, read from the one road: a PERM case walks it all, a self-petition from its I-140, a family
- * case from its I-130 to the green card line; the consulate stands in for the I-485 below, and every road ends at the
+ * case from its I-130 to the bulletin's wait; the consulate stands in for the I-485 below, and every road ends at the
  * card.
  */
 const ROAD_IDS: readonly CaseRoadStepId[] = ROAD.map((s) => s.id).filter((id) => id !== "consular");
@@ -234,18 +243,269 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   i751: I751_ROAD.map((s) => s.id),
 };
 
-/** The step a case's computed stage is on. */
-/** The date that closes a step: once it's in, the person has moved past it. */
-const CLOSES: Partial<Record<CaseRoadStepId, string>> = {
-  pwd: "pwdDeterminationDate",
-  perm: "eta9089CertificationDate",
-  i130: "i130ApprovalDate",
-  asylum: "asylumDecisionDate",
-  i140: "i140ApprovalDate",
-  i485: "i485ApprovalDate",
-  consular: "visaIssuedDate",
-  card: "cardReceivedDate",
+/**
+ * A green card step's own facts: anything of it on the case means it's under way (filed, received, a number, a date of
+ * its own). A work permit or travel document receipt rides on a pending I-485, so it says the I-485 was filed.
+ */
+const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
+  pwd: ["pwdFilingDate", "pwdCaseNumber", "pwdDeterminationDate"],
+  recruitment: ["jobOrderStartDate", "sundayAdFirstDate", "noticeOfFilingStartDate"],
+  perm: ["eta9089FilingDate", "caseNumber", "eta9089CertificationDate", "eta9089DenialDate"],
+  i130: ["i130FilingDate", "i130ReceiptDate", "i130ReceiptNumber", "i130ApprovalDate", "i130DenialDate"],
+  asylum: ["i589FilingDate", "i589ReceiptNumber", "asylumInterviewDate", "asylumDecisionDate"],
+  i140: ["i140FilingDate", "i140ReceiptDate", "i140ReceiptNumber", "i140ApprovalDate", "i140DenialDate"],
+  i485: [
+    "i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber", "i485jReceiptNumber", "i485BiometricsDate", "i485TransferDate",
+    "i485InterviewDate", "i485ApprovalDate", "i485DenialDate", "eadReceiptNumber", "eadFilingDate", "eadApprovalDate",
+    "apReceiptNumber", "apFilingDate", "apApprovalDate",
+  ],
+  consular: [
+    "nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate", "nvcDocumentarilyCompleteDate",
+    "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaIssuedDate", "usEntryDate",
+  ],
+  card: ["cardProducedDate", "cardReceivedDate"],
 };
+
+/**
+ * A step's own decision: its approval day, or, for the steps with a receipt, an approved status USCIS's record shows
+ * for the receipt the case holds (APPROVED_ON_RECEIPT). The visa step has no form: it's decided by the bulletin
+ * (visaStepDecided). Recruitment has no decision of its own: what follows it proves it (PROOFS).
+ */
+const DECIDES: Partial<Record<CaseRoadStepId, readonly string[]>> = {
+  pwd: ["pwdDeterminationDate"],
+  perm: ["eta9089CertificationDate"],
+  i130: ["i130ApprovalDate"],
+  asylum: ["asylumDecisionDate"],
+  i140: ["i140ApprovalDate"],
+  i485: ["i485ApprovalDate"],
+  consular: ["visaIssuedDate"],
+  card: ["cardReceivedDate"],
+};
+
+/** The receipt field whose approved status decides each step. */
+const APPROVED_ON_RECEIPT: Partial<Record<CaseRoadStepId, string>> = { i130: "i130ReceiptNumber", i140: "i140ReceiptNumber", i485: "i485ReceiptNumber" };
+
+/** USCIS's status titles that read as an approval (src/lib/uscis/statusGroups.ts), lower-cased. */
+const APPROVED_TITLES: ReadonlySet<string> = new Set(
+  USCIS_STATUS_GROUPS.filter((g) => g.key === "approved").flatMap((g) => g.titles.map((t) => t.toLowerCase())),
+);
+
+const receiptKey = (v: unknown): string => (typeof v === "string" ? v.replace(/[\s-]/g, "").toUpperCase() : "");
+
+/**
+ * Whether USCIS's newest status for the receipt a step holds reads as an approval: the app's own check of that receipt
+ * (`receiptChecks`, convex/lib/receiptReconcile.ts), and only while the case still holds the receipt it checked.
+ */
+function approvedOnReceipt(c: RoadCase, id: CaseRoadStepId): boolean {
+  const field = APPROVED_ON_RECEIPT[id];
+  if (!field) return false;
+  const checks = c.receiptChecks as Record<string, { receipt?: unknown; status?: unknown; group?: unknown } | undefined> | undefined;
+  const check = checks?.[field];
+  const held = receiptKey(c[field]);
+  if (!check || held === "" || receiptKey(check.receipt) !== held) return false;
+  // `group`: a page's newer reading of the same receipt (its alert or our daily sample), grouped as the sample groups it.
+  return check.group === "approved" || (typeof check.status === "string" && APPROVED_TITLES.has(check.status.trim().toLowerCase()));
+}
+
+/** A fact a proof rests on: a step under way or decided, a field on the case, or the case's stored stage. */
+type ProofFact =
+  | { step: CaseRoadStepId; is: "started" | "decided" }
+  | { fields: readonly string[] }
+  | { stage: CaseStatus; progress?: ProgressStatus };
+
+/**
+ * What proves what, in one table: a later recorded fact that can't exist without an earlier step, so a person who
+ * joins partway keeps the ticks they never typed (no date is made up for them; a proved step shows no date of its own).
+ *
+ * - `decides`: the earlier step was decided (approved, issued, finished).
+ * - `files`: the earlier step was filed, at least. A step the case holds nothing of then counts as passed; one whose own
+ *   filing is on the case stays under way until its own decision, because it can run beside the later one.
+ *
+ * Steps that can run at the same time never prove each other's decision: an I-130 or an I-140 filed with the I-485, a
+ * work permit or travel document with the I-485. `on` keeps a row to the roads it holds on; `path` to a consular case
+ * or to any other.
+ */
+export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId[]; files?: readonly CaseRoadStepId[]; on?: readonly CaseRoad[]; path?: "consular" | "adjustment"; why: string }[] = [
+  {
+    by: { stage: "recruitment" },
+    decides: ["pwd"],
+    on: ["perm"],
+    why: "The case's stage moves to recruitment only once the wage is determined.",
+  },
+  {
+    by: { stage: "recruitment", progress: "waiting_period" },
+    decides: ["recruitment"],
+    on: ["perm"],
+    why: "The 30 days before filing start once every recruitment step is done.",
+  },
+  {
+    by: { stage: "eta9089" },
+    decides: ["pwd", "recruitment"],
+    on: ["perm"],
+    why: "The case's stage moves to the ETA 9089 only once recruitment is done and its 30 days have passed.",
+  },
+  {
+    by: { step: "recruitment", is: "started" },
+    files: ["pwd"],
+    on: ["perm"],
+    why: "Recruitment runs under a wage request (20 CFR 656.40(c)).",
+  },
+  {
+    by: { step: "perm", is: "started" },
+    decides: ["pwd", "recruitment"],
+    on: ["perm"],
+    why: "An ETA 9089 is filed only with the wage determined and recruitment done (20 CFR 656.17, 656.40).",
+  },
+  {
+    by: { step: "i140", is: "started" },
+    decides: ["perm"],
+    on: ["perm"],
+    why: "A PERM road's I-140 is filed with the certified labor certification (8 CFR 204.5(a)(2)).",
+  },
+  {
+    by: { step: "i485", is: "started" },
+    files: ["i130", "i140"],
+    why: "An I-485 is filed with its petition or after it, never before (8 CFR 245.2(a)(2)).",
+  },
+  {
+    // The I-485's own facts only: an asylum applicant's work permit is filed on the pending I-589, before any grant.
+    by: { fields: ["i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber", "i485BiometricsDate", "i485InterviewDate", "i485ApprovalDate"] },
+    decides: ["asylum"],
+    on: ["asylum"],
+    why: "An asylee files the I-485 after asylum is granted (INA 209(b)).",
+  },
+  {
+    by: { step: "consular", is: "started" },
+    decides: ["i130", "i140"],
+    why: "NVC opens a case only once USCIS has approved its petition and sent it on.",
+  },
+  {
+    by: { fields: ["consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaIssuedDate", "usEntryDate"] },
+    decides: ["visa", "i130", "i140"],
+    why: "A consulate interviews only a documentarily qualified case whose priority date is current on the Final Action chart.",
+  },
+  {
+    by: { step: "i485", is: "decided" },
+    decides: ["visa", "i130", "i140"],
+    why: "An I-485 is approved only on an approved petition, with a visa number.",
+  },
+  {
+    by: { step: "card", is: "started" },
+    decides: ["i485"],
+    path: "adjustment",
+    why: "A card is made only after the I-485 is approved.",
+  },
+  {
+    by: { step: "card", is: "started" },
+    decides: ["consular"],
+    path: "consular",
+    why: "A card is made only after the visa is issued and used.",
+  },
+];
+
+/** An immediate relative of a US citizen (INA 201(b)) has no annual limit: a visa is always available. */
+const immediateRelative = (c: RoadCase): boolean => c.caseBasis === "family" && c.familyCategory === "IR";
+
+/**
+ * The visa step's own decision: an immediate relative's visa is always available; any other case's priority date is
+ * current on this month's chart, as a caller that read the bulletin says (`visaCurrent`, src/lib/visaAvailability.ts:
+ * the chart USCIS takes I-485s by on an adjustment, the Final Action chart State issues visas by on a consular case).
+ * Without that reading the bulletin never ticks it; what follows it may still prove it (PROOFS).
+ */
+const visaStepDecided = (c: RoadCase): boolean => immediateRelative(c) || c.visaCurrent === true;
+
+/**
+ * What the visa step needs before the bulletin can be read for it, in one sentence, or null when nothing's missing (an
+ * immediate relative needs nothing). The step says it while it's undecided.
+ */
+export function visaStepMissing(c: RoadCase): string | null {
+  if (immediateRelative(c)) return null;
+  const f = c as never;
+  const family = c.caseBasis === "family";
+  const missing: string[] = [];
+  if (family ? !c.familyCategory : !bulletinCategoryOf(f)) missing.push(family ? "your family category" : "your preference category");
+  if (!chargeabilityOf(f)) missing.push("your country of birth");
+  if (!casePriorityDate(f)) {
+    const form = family ? "I-130" : caseRoadShown(c as never) === "perm" ? "PERM" : petitionFormOf({ ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined });
+    missing.push(`your priority date (the day your ${form} was filed)`);
+  }
+  if (missing.length === 0) return null;
+  const list = missing.length === 1 ? missing[0]! : `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`;
+  return `Add ${list}, and we'll check this step against the visa bulletin.`;
+}
+
+/**
+ * Each green card step's state from its own facts (`STARTS`, `DECIDES`, an approved receipt) and what later facts prove
+ * (`PROOFS`), never from the step a stored stage points at: a step is done only once its decision is recorded or
+ * proved; it's under way once anything of it is on the case, so several can be under way at once (an I-130 or I-140
+ * filed with the I-485); otherwise it's ahead. The visa step is under way once the petition is decided or a later step
+ * has started; the card once the step before it is decided. With nothing under way, the first step not done is where
+ * the person is. A denial that stands stops the road at its step, and nothing is under way on a stopped or closed road.
+ */
+function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road: CaseRoad, stoppedAt: CaseRoadStepId | null): RoadStepState[] {
+  const has = (field: string) => {
+    const v = c[field];
+    return typeof v === "string" && v.trim() !== "";
+  };
+  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some(has) || noticeEvents(c, id).length > 0;
+  const consular = c.greenCardPath === "consular";
+  const decided = new Set<CaseRoadStepId>();
+  const filed = new Set<CaseRoadStepId>();
+  const started = (id: CaseRoadStepId) => own(id) || decided.has(id) || filed.has(id);
+  const holds = (fact: ProofFact): boolean => {
+    if ("fields" in fact) return fact.fields.some(has);
+    if ("stage" in fact) return c.caseStatus === fact.stage && (!fact.progress || c.progressStatus === fact.progress);
+    return fact.is === "decided" ? decided.has(fact.step) : started(fact.step);
+  };
+  const ownDecision = (id: CaseRoadStepId) =>
+    id === "visa" ? visaStepDecided(c) : (DECIDES[id] ?? []).some((f) => dateOf(c, f) !== null) || approvedOnReceipt(c, id);
+  // A proof can rest on another (an I-485 files the I-140, which proves the PERM): read the table until nothing changes.
+  for (let changed = true; changed; ) {
+    const before = decided.size + filed.size;
+    for (const id of steps) if (ownDecision(id)) decided.add(id);
+    for (const p of PROOFS) {
+      if ((p.on && !p.on.includes(road)) || (p.path === "consular" && !consular) || (p.path === "adjustment" && consular) || !holds(p.by)) continue;
+      for (const id of p.decides ?? []) decided.add(id);
+      for (const id of p.files ?? []) filed.add(id);
+    }
+    // Filed, with nothing of its own on the case: the person joined after it, and the road went on past it.
+    for (const id of filed) if (!own(id)) decided.add(id);
+    changed = decided.size + filed.size !== before;
+  }
+  // The step before the card: the I-485 or the consulate (the person's own case page can show both while it holds both).
+  const finals = steps.filter((id) => id === "i485" || id === "consular");
+  const petition = steps.find((id) => id === "i130" || id === "i140");
+  const open = (id: CaseRoadStepId): boolean => {
+    if (decided.has(id)) return false;
+    if (id === "visa") return (!!petition && decided.has(petition)) || started("i485") || started("consular");
+    if (id === "card") return own("card") || finals.some((f) => decided.has(f));
+    return own(id);
+  };
+  const stop = stoppedAt ? steps.indexOf(stoppedAt) : -1;
+  const resting = stop >= 0 || c.caseStatus === "closed";
+  const anyOpen = !resting && steps.some(open);
+  const firstUndone = steps.findIndex((id) => !decided.has(id));
+  return steps.map((id, i): RoadStepState => {
+    if (i === stop) return "stopped";
+    if (stop >= 0 && i > stop) return "ahead";
+    if (decided.has(id)) return "done";
+    if (resting) return "ahead";
+    if (anyOpen ? open(id) : i === firstUndone) return "now";
+    return "ahead";
+  });
+}
+
+/**
+ * The green card steps named, each in the state the one rule gives it (greenCardStepStates): the person's own case
+ * page reads this for its steps, which can hold the I-485 and the consulate both, so its ticks are the home's.
+ */
+export function greenCardStepStatesOf(c: RoadCase, ids: readonly CaseRoadStepId[]): Partial<Record<CaseRoadStepId, RoadStepState>> {
+  const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
+  const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
+  const stoppedAt = ids.find((id) => denialStands(c, id)) ?? null;
+  const states = greenCardStepStates(c, ids, road, stoppedAt);
+  return Object.fromEntries(ids.map((id, i) => [id, states[i]!]));
+}
 
 /**
  * The notices the person's own USCIS account lists for the case (`accountNotices`, from convex/uscisAccountReads.ts
@@ -276,28 +536,6 @@ function heldNumber(c: RoadCase, id: CaseRoadStepId): boolean {
     const v = c[field];
     return typeof v === "string" && v.trim() !== "";
   });
-}
-
-function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | "done" | "closed" {
-  switch (c.caseStatus) {
-    case "pwd":
-      return "pwd";
-    case "recruitment":
-      return "recruitment";
-    case "eta9089":
-      return "perm";
-    case "i130":
-      return dateOf(c, "i130ApprovalDate") ? "visa" : "i130";
-    case "i140":
-      return dateOf(c, "i140ApprovalDate") ? "visa" : "i140";
-    case "i485":
-    case "consular":
-      return finalStep;
-    case "complete":
-      return dateOf(c, "cardReceivedDate") ? "done" : "card";
-    case "closed":
-      return "closed";
-  }
 }
 
 /**
@@ -611,21 +849,11 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const named = (id: CaseRoadStepId, words: string) => (id === "i140" ? words.replace("I-140", form) : words);
   const finalStep: CaseRoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
   const steps = ROADS[road].map((id) => (id === "i485" && road !== "asylum" ? finalStep : id));
-  const status = stepOfStatus(c, finalStep);
-  // An asylum case is at its I-589 until the I-485 is filed (its stage reads the I-485 it walks to).
-  const at = road === "asylum" && status === "i485" && !dateOf(c, "i485FilingDate") ? "asylum" : status;
   const stoppedAt = steps.find((id) => denialStands(c, id)) ?? null;
-  // A stage the road has no step for (an empty case's first stage is the wage request) puts the person at its first step.
-  const stored = at === "done" ? steps.length : at === "closed" ? -1 : Math.max(0, steps.indexOf(at));
-  // Never behind what the case holds: the furthest step with a date or a receipt of its own, or the step after it once
-  // its closing date is in. The stored stage stays "pwd" on a road started from a later number (Dec 10 2026: an I-140
-  // receipt's road read "Now: Wage request").
-  const held = steps.reduce((far, id, i) => (EVENTS[id].some(([field]) => dateOf(c, field)) || heldNumber(c, id) ? i : far), -1);
-  const heldAt = held < 0 ? -1 : CLOSES[steps[held]!] && dateOf(c, CLOSES[steps[held]!]!) ? held + 1 : held;
-  const nowIndex = stored < 0 || stoppedAt ? stored : Math.min(steps.length, Math.max(stored, heldAt));
-  // On a closed case, the last step with a date of its own: every step before it was passed, the visa bulletin's wait
-  // (which has no date) included. Dec 13 2026: a case closed with its card showed the bulletin step still "ahead".
-  const lastDated = nowIndex < 0 ? steps.reduce((last, id, i) => (EVENTS[id].some(([field]) => dateOf(c, field)) || noticeEvents(c, id).length > 0 ? i : last), -1) : -1;
+  // Each step by its own facts and what later facts prove (greenCardStepStates), never by the stored stage alone (Dec
+  // 11 2026: a family road ticked its I-130 and the bulletin step while the I-130's receipt read "Case Was Received").
+  const states = greenCardStepStates(c, steps, road, stoppedAt);
+  const missing = visaStepMissing(c);
   return steps.map((id, i) => {
     const own = [
       ...EVENTS[id].flatMap(([field, label]) => {
@@ -637,11 +865,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     own.sort((a, b) => a.date.localeCompare(b.date));
     // The notices from the person's USCIS account show beside the step's dates and never move where the case stands.
     const events = [...own, ...accountEvents(c, id, steps)].sort((a, b) => a.date.localeCompare(b.date));
-    let state: RoadStepState;
-    if (stoppedAt === id) state = "stopped";
-    else if (stoppedAt) state = steps.indexOf(stoppedAt) < i ? "ahead" : "done";
-    else if (nowIndex < 0) state = own.length || i < lastDated ? "done" : "ahead";
-    else state = i < nowIndex ? "done" : i === nowIndex ? "now" : "ahead";
+    const state = states[i]!;
     return {
       id,
       // With no path picked, the last step is either, unless the case already holds its I-485.
@@ -650,20 +874,48 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
       events,
       started: own[0]?.date ?? null,
       ended: state === "done" || state === "stopped" ? own[own.length - 1]?.date ?? null : null,
+      // The visa step, undecided, says what it needs before the bulletin can be read for it.
+      ...(id === "visa" && state !== "done" && missing ? { note: missing } : {}),
     };
   });
 }
 
 /**
  * What a person's own case is at, in a few words for its page's header and the weekly email: the road's step now
- * ("Now: I-140"), "Green card received" once every step is done, or null. The waiting side shows this, never the case
- * manager's stage badge: that reads `caseStatus`, which stays "pwd" on a road started from a later number.
+ * ("Now: I-140"), every one of them on a green card road where several are under way ("Now: I-140 and I-485"), "Green
+ * card received" once every step is done, or null. The waiting side shows this, never the case manager's stage badge:
+ * that reads `caseStatus`, which stays "pwd" on a road started from a later number.
  */
 export function nowStepLabel(c: RoadCase): string | null {
   const steps = caseRoadView(c);
-  const now = steps.find((s) => s.state === "now");
-  if (now) return `Now: ${now.name}`;
+  const now = steps.filter((s) => s.state === "now");
+  if (now.length > 0) return `Now: ${namesInLine((ownRoadStepStates(c) ? now.slice(0, 1) : now).map((s) => s.name))}`;
   return restingLabel(c, steps);
+}
+
+/**
+ * The green card road's own steps, where several can be under way at once: by the road's ids, and by the keys the
+ * person's own case page and timeline give the same steps (src/lib/myCase/road.ts).
+ */
+const GREEN_CARD_STEP_IDS: ReadonlySet<string> = new Set<string>([
+  "pwd", "recruitment", "perm", "i130", "asylum", "i140", "visa", "i485", "consular", "card",
+  "petition", "line", "adjustment", "consulate",
+]);
+
+/**
+ * The step a road is at, for the line under it, its days and its place: on a green card road with several under way (an
+ * I-140 or the visa step beside the I-485), the furthest, the one the case has reached; on any other road, the first.
+ */
+export function stepAt<T extends { id?: string; state: string }>(steps: readonly T[]): T | null {
+  const now = steps.filter((s) => s.state === "now");
+  if (now.length === 0) return null;
+  return now.every((s) => s.id !== undefined && GREEN_CARD_STEP_IDS.has(s.id)) ? now[now.length - 1]! : now[0]!;
+}
+
+/** Step names in one line: "I-140 and I-485", "I-130, visa availability and I-485" (a form's name keeps its capitals). */
+function namesInLine(names: readonly string[]): string {
+  const shown = names.map((n, i) => (i === 0 || /^[A-Z]-?\d|^[A-Z]{2}/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1)));
+  return shown.length <= 1 ? (shown[0] ?? "") : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
 }
 
 /** The most characters a case's own name keeps. */

@@ -19,7 +19,7 @@ import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import { h1bSteps } from "./road/h1bSteps";
-import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
+import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
 import { shortDate } from "./months";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
@@ -96,7 +96,7 @@ export function roadDecisionLine(figures: StepFiguresPayload | null, decision: R
 /** The road's step now, when it's one the app dates; nothing for any other step, or a case with none pending. */
 function roadDecisionOf(c: DigestRoadCase): RoadDecision | undefined {
   if (!needsStepFigures(c as unknown as Record<string, unknown>)) return undefined;
-  const now = caseRoadView(c).find((s) => s.state === "now");
+  const now = stepAt(caseRoadView(c));
   return now ? { step: now.id, case: c } : undefined;
 }
 
