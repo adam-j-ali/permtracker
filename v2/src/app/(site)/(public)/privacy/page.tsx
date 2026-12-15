@@ -188,8 +188,9 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 The country of birth and, when it differs, the country the case is charged to. We store each as a
-                two-letter country code. We use them to name the visa bulletin line your case is in, and nowhere
-                else. They&apos;re deleted with the case or your account
+                two-letter country code. We use them to name the visa bulletin line your case is in and, on a case
+                through a consulate, to show a caution when a presidential proclamation restricts visas for people
+                from that country, and nowhere else. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
                 The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
