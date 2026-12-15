@@ -73,11 +73,15 @@ export function PickBox({ id, name }: { id: string; name: string }) {
 
 /** The bar under the cards while any are picked: how many, and Delete with one confirmation. */
 export function DeleteBar({ picked, done }: { picked: ReadonlySet<string>; done: () => void }) {
+  // Mounted only once a case is picked, so the cards hold no Convex hook until then.
+  return picked.size === 0 ? null : <PickedBar picked={picked} done={done} />;
+}
+
+function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => void }) {
   const bulkRemove = useMutation(api.cases.bulkRemove);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const n = picked.size;
-  if (n === 0) return null;
   const word = n === 1 ? "case" : "cases";
   const remove = async () => {
     setBusy(true);

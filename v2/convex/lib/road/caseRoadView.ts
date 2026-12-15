@@ -223,6 +223,8 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
  */
 const ROAD_IDS: readonly CaseRoadStepId[] = ROAD.map((s) => s.id).filter((id) => id !== "consular");
 const from = (id: CaseRoadStepId) => ROAD_IDS.slice(ROAD_IDS.indexOf(id));
+/** The steps the one road puts before a step. */
+const before = (id: CaseRoadStepId) => ROAD_IDS.slice(0, ROAD_IDS.indexOf(id));
 const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   perm: [...ROAD_IDS, "card"],
   petition: [...from("i140"), "card"],
@@ -346,13 +348,13 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
   },
   {
     by: { stage: "i140" },
-    decides: ["pwd", "recruitment", "perm"],
+    decides: before("i140"),
     on: ["perm"],
     why: "The case's stage moves to the I-140 only once the PERM application is certified.",
   },
   {
     by: { stage: "i485" },
-    decides: ["pwd", "recruitment", "perm"],
+    decides: before("i140"),
     files: ["i140"],
     on: ["perm"],
     why: "The case's stage moves to the I-485 only once the PERM application is certified and the I-140 filed.",

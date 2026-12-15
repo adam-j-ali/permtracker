@@ -9,7 +9,7 @@ import { bulletinSentence, visaChartOf, visaCurrentOf, type LineReading } from "
 const stateOf = (c: RoadCase) => Object.fromEntries(caseRoadView(c).map((s) => [s.id, s.state]));
 const received = (receipt: string) => ({ receipt, checkedAt: 0, status: "Case Was Received and A Receipt Notice Was Sent" });
 const approved = (receipt: string) => ({ receipt, checkedAt: 0, status: "Case Was Approved" });
-const I130 = "IOE0000000101";
+const I130 = "IOE0000000011";
 
 describe("a family road through the consulate", () => {
   const consular: RoadCase = { caseStatus: "i130", caseBasis: "family", familyCategory: "F2A", greenCardPath: "consular", countryOfBirth: "MX" };
@@ -29,7 +29,7 @@ describe("a family road through the consulate", () => {
   });
 
   it("never reads an approval checked for a receipt the case no longer holds", () => {
-    const s = stateOf({ ...consular, i130ReceiptNumber: "IOE0000000102", receiptChecks: { i130ReceiptNumber: approved(I130) } });
+    const s = stateOf({ ...consular, i130ReceiptNumber: "IOE0000000012", receiptChecks: { i130ReceiptNumber: approved(I130) } });
     expect(s.i130).toBe("now");
   });
 
