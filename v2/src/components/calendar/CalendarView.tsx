@@ -222,7 +222,28 @@ export function CalendarView({
   const showCalendarView = effectiveViewMode === "calendar";
   const useResponsiveLayout = effectiveViewMode === null;
 
+  // A month with nothing due opened on an empty grid while the deadlines sat months ahead: it says so and offers the
+  // month of the next one. Only the day is named, never a case, so the screen-sharing mask has nothing to hide.
+  const nextLater = useMemo(() => {
+    if (currentView !== "month") return null;
+    const y = currentDate.getFullYear();
+    const m = currentDate.getMonth();
+    if (events.some((e) => e.start.getFullYear() === y && e.start.getMonth() === m)) return null;
+    const monthEnd = new Date(y, m + 1, 1);
+    return events.filter((e) => e.start >= monthEnd).sort((a, b) => a.start.getTime() - b.start.getTime())[0] ?? null;
+  }, [events, currentDate, currentView]);
+
   const list = <CalendarMobileList events={events} caseDataMap={caseDataMap} daysToShow={30} />;
+  const nextNote = nextLater ? (
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
+      <p>
+        {`Nothing due in ${currentDate.toLocaleDateString("en-US", { month: "long" })}. The next deadline is ${nextLater.start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.`}
+      </p>{" "}
+      <Button variant="outline" className="min-h-11" onClick={() => setCurrentDate(nextLater.start)}>
+        {`Go to ${nextLater.start.toLocaleDateString("en-US", { month: "long", year: "numeric" })}`}
+      </Button>
+    </div>
+  ) : null;
   const grid = (
     <Calendar<CalendarEvent>
       localizer={localizer}
@@ -275,12 +296,18 @@ export function CalendarView({
       {useResponsiveLayout ? (
         <>
           <div className="md:hidden">{list}</div>
-          <div className="hidden md:block">{grid}</div>
+          <div className="hidden md:block">
+            {nextNote}
+            {grid}
+          </div>
         </>
       ) : showListView ? (
         list
       ) : showCalendarView ? (
-        grid
+        <>
+          {nextNote}
+          {grid}
+        </>
       ) : null}
 
       {/* Event details popover - Only shown for calendar view */}
