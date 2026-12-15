@@ -70,6 +70,8 @@ export interface FormPage {
 
 const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole green card, step by step" };
 const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
+// The forms a marriage to a citizen runs through: the three roads, their forms in order and their fees.
+const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: the K-1, the spouse visa or a green card inside the US" };
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
@@ -281,7 +283,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "other", label: "Every other relative", inSentence: "I-130s for every other relative", titles: ["Petition for Alien Relative (All Other Relative)"] },
       { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
-    links: [{ href: "/visa-bulletin/family", label: "The family visa bulletin" }, HUB],
+    links: [MARRIAGE, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, HUB],
     terms: "i-130 i130 family petition relative spouse parent processing time backlog pending waiting how many",
   },
   {
@@ -331,7 +333,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Petition to Remove Conditions on Residence",
     who: "Filed by a conditional resident through marriage, in the 90 days before the two-year card expires.",
     lines: [{ key: "all", label: "Every I-751", inSentence: "I-751s", titles: ["Petition to Remove Conditions on Residence"] }],
-    links: [HUB],
+    links: [MARRIAGE, HUB],
     terms: "i-751 i751 remove conditions conditional green card processing time backlog pending waiting how many",
   },
   {
@@ -357,7 +359,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Petition for Alien Fiancé(e)",
     who: "A U.S. citizen files it for a fiancé(e) to come to marry (the K-1 visa).",
     lines: [{ key: "all", label: "Every I-129F", inSentence: "I-129Fs", titles: ["Petition for Alien Fiancé(e)"] }],
-    links: [HUB],
+    links: [MARRIAGE, HUB],
     terms: "i-129f i129f fiance k-1 visa processing time backlog pending waiting how many",
   },
   {

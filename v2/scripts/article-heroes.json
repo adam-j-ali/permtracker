@@ -1994,5 +1994,17 @@
     "credit": "Photo: Lawrence Ruiz / Wikimedia Commons, CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:US_Embassy_Manila.jpg",
     "alt": "The US Embassy in Manila seen from above, its compound on the edge of Manila Bay beside Roxas Boulevard"
+  },
+  "guides/marrying-a-us-citizen": {
+    "photo": {
+      "file": "marrying-a-us-citizen.jpg",
+      "focus": [
+        0.5,
+        0.6
+      ]
+    },
+    "credit": "Photo: Ajay Suresh / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:New_York_City_Marriage_Bureau_at_the_Louis_J._Lefkowitz_State_Office_Building_(48129108877).jpg",
+    "alt": "Newly married couples and their guests celebrating outside the Louis J. Lefkowitz State Office Building in Manhattan, home of the New York City Marriage Bureau"
   }
 }
