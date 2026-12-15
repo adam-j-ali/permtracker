@@ -81,6 +81,59 @@ describe("starting your road with no number", () => {
     expect(after[0]!._id).toBe(first.caseId);
     await finishScheduledFunctions(t);
   });
+
+  it("with a road under way, makes the new case it's asked for, never the first one again", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "second@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-140" });
+    const [road] = await roadOf(t, u);
+
+    // A new case of the person's own, beside the road.
+    const own = await as(t, u).mutation(api.myRoad.start, { whose: "own" });
+    expect(own.caseId).not.toBe(road!._id);
+    // A spouse's and a child's, each linked to the road as the main applicant's case.
+    const spouse = await as(t, u).mutation(api.myRoad.start, { whose: "spouse", mainCaseId: road!._id });
+    const child = await as(t, u).mutation(api.myRoad.start, { whose: "child" });
+
+    const byId = new Map((await roadOf(t, u)).map((c) => [String(c._id), c]));
+    expect(byId.size).toBe(4);
+    expect(byId.get(String(own.caseId))).toMatchObject({ ownCase: true });
+    expect(byId.get(String(own.caseId))!.ownRoad).toBeUndefined();
+    expect(byId.get(String(spouse.caseId))).toMatchObject({ householdOf: road!._id, householdRole: "spouse" });
+    expect(byId.get(String(child.caseId))).toMatchObject({ householdOf: road!._id, householdRole: "child" });
+    // A job-based main case hands its derivative no category, so their road never starts at a wage request.
+    expect(byId.get(String(spouse.caseId))!.ebCategory).toBeUndefined();
+    expect(byId.get(String(spouse.caseId))!.caseStatus).not.toBe("pwd");
+    // The household view reads them together from the road.
+    const view = await as(t, u).query(api.households.forCase, { caseId: road!._id });
+    expect(view?.members.map((m) => m.role).sort()).toEqual(["child", "spouse"]);
+    // A page opened before the question was asked still opens the road.
+    expect((await as(t, u).mutation(api.myRoad.start, {})).caseId).toBe(road!._id);
+    await finishScheduledFunctions(t);
+  });
+
+  it("opens an empty road for its own dates instead of making a second, and refuses a family case on a case that isn't yours", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "empty-road@example.com");
+    const other = await makeUser(t, "other@example.com");
+    const first = await as(t, u).mutation(api.myRoad.start, {});
+    expect((await as(t, u).mutation(api.myRoad.start, { whose: "own" })).caseId).toBe(first.caseId);
+    await expect(as(t, other).mutation(api.myRoad.start, { whose: "spouse", mainCaseId: first.caseId })).rejects.toThrow(/isn't one of yours/);
+    expect(await roadOf(t, other)).toHaveLength(0);
+    await finishScheduledFunctions(t);
+  });
+
+  it("hands a family main case's kind and category to a spouse's case", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "family-main@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-130" });
+    const [road] = await roadOf(t, u);
+    await t.run(async (ctx) => ctx.db.patch(road!._id, { familyCategory: "F2A" }));
+    const { caseId } = await as(t, u).mutation(api.myRoad.start, { whose: "spouse" });
+    const made = await t.run(async (ctx) => ctx.db.get(caseId));
+    expect(made).toMatchObject({ caseBasis: "family", familyCategory: "F2A", householdRole: "spouse", caseStatus: "i130" });
+    await finishScheduledFunctions(t);
+  });
 });
 
 describe("picking what your road rests on", () => {

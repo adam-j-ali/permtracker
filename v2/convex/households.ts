@@ -3,6 +3,7 @@
  * the family's cases read together (a spouse's I-485 follows the main applicant's). Linking changes nothing a case
  * holds: a linked case keeps its own dates, receipts and alerts, and only `householdOf` and `householdRole` say where it
  * belongs. Unlinking, or deleting either case, takes it out of the view (cases.ts clears the links of a deleted case).
+ * A spouse's or child's case can also be started already linked, from the main applicant's case (myRoad.start).
  * The Privacy Policy's Case Data list says so; policy-covers-switches.test.ts holds HOUSEHOLD_OPEN to that line.
  */
 import { v } from "convex/values";
@@ -58,7 +59,8 @@ export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
   };
 }
 
-async function membersOf(ctx: QueryCtx, userId: Id<"users">, mainId: Id<"cases">): Promise<Doc<"cases">[]> {
+/** The live cases of this account linked to a main applicant's case, up to HOUSEHOLD_MAX. */
+export async function membersOf(ctx: QueryCtx, userId: Id<"users">, mainId: Id<"cases">): Promise<Doc<"cases">[]> {
   const out: Doc<"cases">[] = [];
   for await (const c of ctx.db.query("cases").withIndex("by_household", (q) => q.eq("householdOf", mainId))) {
     if (c.userId === userId && !c.deletedAt) out.push(c);

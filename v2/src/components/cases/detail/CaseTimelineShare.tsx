@@ -4,8 +4,9 @@
  * "Share your timeline" on a case's green card tab: the public timeline form (ShareTimeline, the one the timelines
  * pages use) with this case's own answers filled in (src/lib/caseTimelinePrefill.ts). The form opens on a tap, and
  * nothing leaves until the person presses Save; a shared timeline is checked like any other. "Make a picture"
- * draws the case's own dates as a picture per form at once, with nothing shared (Nov 29 2026). Nothing shows for a
- * case with no date past PERM.
+ * draws the case's own dates as a picture per form at once, with nothing shared (Nov 29 2026). The form shows only the
+ * case's own road (timelineRoadOf): its path's boxes and its basis's categories. Nothing shows for a case with no
+ * date past PERM, or a road the green card timelines don't hold.
  */
 
 import { useMemo, useState } from "react";
@@ -14,7 +15,7 @@ import { ImageSquareIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { Button } from "@/components/ui/button";
-import { timelineFromCase, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
+import { timelineFromCase, timelineRoadOf, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { easternDay } from "@/lib/time";
 
 // Loaded only when asked for, like the share form's own picture, so the tab doesn't carry the picture code.
@@ -26,10 +27,11 @@ const TimelinePicturePanel = dynamic(
 /** `own`: the person's own road (the waiting side's case page), said to them; otherwise a case they manage. */
 export function CaseTimelineShare({ caseData, own = false }: { caseData: CaseForTimeline; own?: boolean }) {
   const prefill = useMemo(() => timelineFromCase(caseData, easternDay()), [caseData]);
+  const road = timelineRoadOf(caseData);
   const [open, setOpen] = useState(false);
   const [picture, setPicture] = useState(false);
   const dated = Object.keys(prefill).some((k) => k.endsWith("On"));
-  if (!dated) return null;
+  if (!dated || !road) return null;
   return (
     <section aria-labelledby="case-share-timeline-title" className="detail-card">
       <div className="detail-card-head ch-muted">
@@ -47,7 +49,7 @@ export function CaseTimelineShare({ caseData, own = false }: { caseData: CaseFor
         </p>{" "}
         {picture ? <TimelinePicturePanel form={prefill} /> : null}{" "}
         {open ? (
-          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} />
+          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} road={road} />
         ) : (
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" className="min-h-11" onClick={() => setOpen(true)}>

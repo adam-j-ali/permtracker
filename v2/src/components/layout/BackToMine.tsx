@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 /**
- * The way back from the full view (every case, every deadline, every case on one chart) to the person's own, on the
- * waiting side's cases, calendar and timeline pages.
+ * The way back from the full view (every case, every deadline) to the person's own, on the waiting side's cases and
+ * calendar pages. The timeline opens on every case and links to the person's own road instead.
  */
 export function BackToMine({ label, onBack }: { label: string; onBack: () => void }): ReactNode {
   return (

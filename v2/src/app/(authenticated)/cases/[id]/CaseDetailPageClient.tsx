@@ -747,7 +747,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
               />
               {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
-              <HouseholdCard caseId={caseId} />
+              <HouseholdCard caseId={caseId} own />
             </div>
           ) : (
           <OverviewTab

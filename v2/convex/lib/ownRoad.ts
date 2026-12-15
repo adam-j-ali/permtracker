@@ -66,6 +66,23 @@ export function roadShownOf<T extends OwnRoadCandidate>(cases: readonly T[]): T 
   return pickOwnRoad(cases) ?? ownRoadCandidates(cases)[0] ?? null;
 }
 
+/** The facts that put a road under way: any of them saved and its kind can no longer change (convex/myRoad.ts). */
+export const UNDER_WAY = [
+  "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i485jReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
+  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "i751ReceiptNumber", "pwdFilingDate", "eta9089FilingDate",
+  "i130FilingDate", "i140FilingDate", "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate",
+  "optFilingDate", "i751FilingDate", "nvcReceivedDate",
+] as const;
+
+/**
+ * Whether a road holds any of UNDER_WAY. "Start from your dates" on a road under way asks whose case the dates are for
+ * (a new case of the person's own, a spouse's or a child's), so it never sends them back to the road they already have.
+ */
+export function roadUnderWay(c: object): boolean {
+  const row = c as Record<string, unknown>;
+  return UNDER_WAY.some((f) => typeof row[f] === "string" && (row[f] as string).length > 0);
+}
+
 /** The person's answer to "Is this the case you're waiting on?", kept on their profile (userProfiles.roadAsk). */
 export interface RoadAskAnswer {
   answer: "chosen" | "later" | "none";
