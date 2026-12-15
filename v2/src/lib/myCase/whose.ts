@@ -1,0 +1,82 @@
+/**
+ * Which of a person's cases a line is about, named the way their pages name it: wherever an account holds more than
+ * one case, every line that reads one case's figures (what's next, people like you, an estimate, a to-do) says which
+ * case it's for. One rule for the home (src/lib/greenCard/build.ts) and the cases cards (MyCasesList).
+ *
+ * WHICH COUNT. The cases the person keeps as theirs or their family's: never the sample, whose numbers are never
+ * theirs, and never a duplicate. With one, there's nothing to tell apart and nothing is said.
+ *
+ * THE NAME. The name the person gave the case comes first. Else a spouse's or child's case is named by whose it is,
+ * the person's own H-1B or H-2 by its kind, and their own road "Your case", or by its kind ("Your green card through a
+ * job") when they keep more than one case of their own, or its road has no green card at its end.
+ */
+import { greenCardKindName, roadNameOf } from "@convex/lib/road/caseRoadView";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
+import { CASE_TYPE_LABELS, caseTypeOf, type CaseType } from "@convex/lib/perm/workVisa";
+
+/** The parts of a saved case that say whose it is and what kind. */
+export interface WhoseRow {
+  isSample?: boolean;
+  duplicateOf?: unknown;
+  householdRole?: unknown;
+  ownVisa?: boolean;
+  caseType?: string | null;
+  caseBasis?: unknown;
+  roadName?: unknown;
+}
+
+/** A case's name, and whether the person gave it (theirs, so the screen-sharing mask covers it). */
+export interface CaseName {
+  title: string;
+  named: boolean;
+}
+
+/** The cases that count as the account's own or its family's. */
+export function heldCases<T extends WhoseRow>(cases: readonly T[]): T[] {
+  return cases.filter((c) => c.isSample !== true && !c.duplicateOf);
+}
+
+/** Whether the account holds more than one case, so each line must say which it's for. */
+export function manyCases(cases: readonly WhoseRow[]): boolean {
+  return heldCases(cases).length > 1;
+}
+
+const workVisa = (c: WhoseRow): CaseType | null => {
+  const kind = caseTypeOf({ caseType: (c.caseType ?? null) as CaseType | null });
+  return kind !== "green-card" ? kind : c.ownVisa === true ? "h1b" : null;
+};
+
+/** The kind a road of the person's own is named by beside their other cases; null where "Your case" says enough. */
+export function caseKindOf(c: WhoseRow, cases: readonly WhoseRow[]): string | null {
+  if (c.householdRole || workVisa(c)) return null;
+  const own = heldCases(cases).filter((x) => !x.householdRole).length;
+  return own > 1 || hasNoGreenCard(c) ? greenCardKindName(c.caseBasis) : null;
+}
+
+/** A case's name among the account's cases, by the rule at the top of this file. */
+export function caseNameOf(c: WhoseRow, cases: readonly WhoseRow[]): CaseName {
+  const visa = workVisa(c);
+  const kind = caseKindOf(c, cases);
+  const generated =
+    c.householdRole === "spouse"
+      ? "Your spouse's case"
+      : c.householdRole === "child"
+        ? "Your child's case"
+        : visa
+          ? `Your ${CASE_TYPE_LABELS[visa]}`
+          : kind
+            ? `Your ${/^Green card/.test(kind) ? `g${kind.slice(1)}` : kind}`
+            : "Your case";
+  const title = roadNameOf(c, generated);
+  return { title, named: title !== generated };
+}
+
+/** A line's case, said under it: "For your green card through a job". A name the person gave stays as typed. */
+export function forCase(n: CaseName): string {
+  return `For ${n.named ? n.title : `y${n.title.slice(1)}`}`;
+}
+
+/** A number's case, said on its tile: "On your spouse's case". */
+export function onCase(n: CaseName): string {
+  return `On ${n.named ? n.title : `y${n.title.slice(1)}`}`;
+}

@@ -839,6 +839,15 @@ export function accountCode(code: string | null | undefined): AccountCodeInfo | 
 /** What a code we don't have yet reads as, wherever codes show. */
 export const NOT_LISTED = "Not in our list yet";
 
+/** What an update with a date and no code reads as, wherever updates are listed. */
+export const NO_CODE = "A new date, with no code";
+
+/**
+ * What a silent update reads as: USCIS's timestamp moved with no new code or status. Only that is known, so it says
+ * only that, never what was done or by whom.
+ */
+export const SILENT_ONLY = "Only USCIS's timestamp changed, with no new code or status";
+
 /** Each kind of source as a short tag beside a code. */
 export const SOURCE_WORDS: Record<CodeSource, string> = {
   uscis: "USCIS's words",

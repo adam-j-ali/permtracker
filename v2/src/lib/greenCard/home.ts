@@ -4,6 +4,7 @@ import type { SourceKind } from "@/lib/sourceKind";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import type { LineAheadRow } from "@/lib/queueAhead";
 import type { BlockMix } from "@/lib/uscisSample";
+import type { CaseName } from "@/lib/myCase/whose";
 import { formatInt } from "@/lib/format";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
@@ -37,6 +38,8 @@ export interface HomeNumber {
   href: string;
   /** Where its own days sit against the usual for its form and step, in one sentence, the usual dated (`compareLine`). */
   compare?: string | null;
+  /** The case it's on, named, when the account holds more than one (src/lib/myCase/whose.ts); absent otherwise. */
+  whose?: CaseName | null;
 }
 
 /** A step ahead, with the window it should come in, when one can be given. */
@@ -116,6 +119,12 @@ export interface GreenCardHomeData {
   places?: HomePlace[];
   /** Whether each pending USCIS step on the road can be asked about yet (src/lib/caseInquiry.ts). */
   inquiries?: StepInquiry[];
+  /**
+   * The case the road, its estimate, what's next, people like you, the to-do and the employer's week are all read
+   * from, named, when the account holds more than one: every one of those lines says it's for this case. Absent when
+   * the account holds one, or the road isn't one case's (receipts alone, the sample).
+   */
+  whose?: CaseName | null;
 }
 
 /** "2027-01-13" or "2027-01" to "January 2027"'s parts. */

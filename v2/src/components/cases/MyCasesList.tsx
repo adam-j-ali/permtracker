@@ -1,7 +1,7 @@
 "use client";
 
-import { caseRoadView, greenCardKindName, restingLabel, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
-import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
+import { caseRoadView, restingLabel, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
+import { caseKindOf, caseNameOf, type CaseName } from "@/lib/myCase/whose";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
@@ -27,8 +27,6 @@ export interface MyCaseCard {
   [field: string]: unknown;
 }
 
-const WHOSE = { own: "Your case", spouse: "Your spouse's case", child: "Your child's case" } as const;
-
 /**
  * The waiting side's "Your cases": a card per road the person keeps, theirs first and full width, then a spouse's or
  * child's smaller beside each other. Each card answers where the road is (the step, and how long since it began),
@@ -40,8 +38,6 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   // The visa bulletin read for each case's line: a road's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(saved);
   const cases = saved.map((c) => withVisa(c));
-  // A person keeping two green card roads of their own (a job and a family petition) sees each road's kind.
-  const ownRoads = cases.filter((c) => !c.householdRole && (c as { ownVisa?: boolean }).ownVisa !== true).length;
   const picking = useSelectToDelete();
   const pickName = (c: MyCaseCard) =>
     roadNameOf(c, c.householdRole === "spouse" ? "your spouse's case" : c.householdRole === "child" ? "your child's case" : "your case");
@@ -73,7 +69,9 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
           return (
             <li key={c._id} className={family ? "relative" : "relative md:col-span-2"}>
               <PickBox id={c._id} name={pickName(c)} />
-              <RoadCard c={c} today={today} compact={family} kind={!family && (ownRoads > 1 || hasNoGreenCard(c)) ? greenCardKindName(c.caseBasis) : null} />
+              {/* A road beside another case of the person's own (a second road, their H-1B) is headed by its kind
+                  ("Your green card through a job"), never a bare "Your case" (src/lib/myCase/whose.ts). */}
+              <RoadCard c={c} today={today} compact={family} kind={caseKindOf(c, cases)} name={caseNameOf(c, cases)} />
             </li>
           );
         })}
@@ -94,22 +92,14 @@ function roadNumbers(c: MyCaseCard): { label: string; value: string }[] {
     .map((n) => ({ label: n.label, value: n.value! }));
 }
 
-function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; compact: boolean; kind: string | null }) {
+function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: string; compact: boolean; kind: string | null; name: CaseName }) {
   // The home's own road, so the step and its count read the same on both pages.
   const steps = caseRoadView(c as never);
   const g = roadGlance(steps, today);
-  // Two roads of the person's own are each headed by their kind ("Your green card through family"), never both "Your case".
-  const generated =
-    c.householdRole === "spouse"
-      ? WHOSE.spouse
-      : c.householdRole === "child"
-        ? WHOSE.child
-        : kind
-          ? `Your ${/^Green card/.test(kind) ? `g${kind.slice(1)}` : kind}`
-          : WHOSE.own;
-  // The name the person gave the case, else the one the app gives it (roadNameOf, the one rule).
-  const whose = roadNameOf(c, generated);
-  const ownName = whose !== generated;
+  // The name the person gave the case, else the one the app gives it: two roads of the person's own are each headed by
+  // their kind, never both "Your case" (caseNameOf, the one rule the home's lines are named by too).
+  const whose = name.title;
+  const ownName = name.named;
   // A step under way names where the road is; a road at rest says how it rests (TPS denied, re-registered, the card);
   // a stop says the step was denied.
   const where =

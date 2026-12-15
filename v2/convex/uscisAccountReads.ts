@@ -33,6 +33,7 @@ import {
   staleRead,
 } from "./lib/uscisAccountReads";
 import { placeRead } from "./lib/uscisAccountPlace";
+import { updateLines } from "./lib/uscisAccountUpdates";
 import { openRoads } from "./lib/roadSwitches";
 import { ACCOUNT_READING_SOURCE, stopReadingWatch } from "./lib/uscisWatchStore";
 import { readUserCases } from "./lib/userCases";
@@ -458,6 +459,32 @@ export const noticesMine = query({
 
 /** Saving a pasted account history to the person's own cases, on once its Privacy Policy line is live: PASTE_SAVE_OPEN=on. */
 const pasteSaveOpen = () => process.env.PASTE_SAVE_OPEN === "on";
+
+const updateLine = v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean() });
+
+/**
+ * Every receipt the person saved updates for, each as lines newest first (convex/lib/uscisAccountUpdates.ts), and
+ * which ways in are open to add more. The case page and the timeline place each receipt's lines under the case field
+ * that holds it (src/lib/uscis/accountUpdates.ts). What was saved shows whichever way it came in; nothing at all
+ * signed out.
+ */
+export const updatesMine = query({
+  args: {},
+  returns: v.object({
+    doors: v.object({ extension: v.boolean(), paste: v.boolean() }),
+    receipts: v.array(v.object({ receipt: v.string(), lines: v.array(updateLine) })),
+  }),
+  handler: async (ctx) => {
+    const doors = { extension: open(), paste: pasteSaveOpen() };
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return { doors, receipts: [] };
+    const receipts = (await readsOf(ctx, userId)).flatMap((r) => {
+      const lines = updateLines(r);
+      return lines.length > 0 ? [{ receipt: r.receipt, lines }] : [];
+    });
+    return { doors, receipts };
+  },
+});
 
 /** Whether the account reader may offer Save to my case. */
 export const pasteSaveIsOpen = query({ args: {}, returns: v.boolean(), handler: async () => pasteSaveOpen() });

@@ -1,0 +1,58 @@
+/**
+ * The updates the person saved from their own USCIS account (the Chrome extension's reading, or a paste on
+ * /uscis-account-reader saved to their case), placed under the receipt they're on, for the case page and the timeline.
+ * Convex keeps them (convex/uscisAccountReads.ts) and `updatesMine` gives them back as lines (convex/lib/uscisAccountUpdates.ts).
+ *
+ * WHICH CASE, WHICH RECEIPT. A receipt's updates go under the field of the case that holds that receipt now
+ * (receiptsOfCase, the one list): the number itself says which case and which receipt they belong to. So they never
+ * show under another receipt of the same case, nor on a case that no longer holds the number (one corrected since the
+ * save), nor on the sample case, whose numbers are never the person's. A number kept in two fields of one case shows
+ * once, under the first (the list's order). Light on purpose: every page that draws a road may load it.
+ */
+import { receiptsOfCase, type CaseReceiptField } from "@convex/lib/caseReceipts";
+import type { AccountUpdateLine } from "@convex/lib/uscisAccountUpdates";
+
+export type { AccountUpdateLine };
+
+/** One saved receipt as `updatesMine` returns it. */
+export interface SavedReceiptUpdates {
+  receipt: string;
+  lines: readonly AccountUpdateLine[];
+}
+
+/** Which ways in are open to add updates: the extension's reading, and a pasted history saved to the case. */
+export interface UpdateDoors {
+  extension: boolean;
+  paste: boolean;
+}
+
+export type UpdatesByField = Partial<Record<CaseReceiptField, readonly AccountUpdateLine[]>>;
+
+/** A case's saved account updates by the receipt field that holds each, by the rule at the top of this file. */
+export function updatesForCase(c: Record<string, unknown>, saved: readonly SavedReceiptUpdates[]): UpdatesByField {
+  if (c.isSample === true || saved.length === 0) return {};
+  const byReceipt = new Map(saved.map((s) => [s.receipt.trim().toUpperCase(), s.lines] as const));
+  const out: UpdatesByField = {};
+  for (const r of receiptsOfCase(c as Record<string, string | undefined>)) {
+    const lines = byReceipt.get(r.receipt);
+    if (lines && lines.length > 0) out[r.field] = lines;
+  }
+  return out;
+}
+
+/** A case with its saved account updates beside it (`accountUpdates`), for its timeline; the case itself without any. */
+export function withAccountUpdates<T extends object>(c: T, saved: readonly SavedReceiptUpdates[]): T {
+  const byField = updatesForCase(c as Record<string, unknown>, saved);
+  return Object.keys(byField).length > 0 ? { ...c, accountUpdates: byField } : c;
+}
+
+/** The updates a case carries (`withAccountUpdates`); none when it carries nothing in that shape. */
+export function accountUpdatesOn(c: Record<string, unknown>): UpdatesByField {
+  const v = c.accountUpdates;
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as UpdatesByField) : {};
+}
+
+/** A receipt field's road label ("I-485 receipt number", "Work permit receipt number") as the thing it's for. */
+export function receiptThing(label: string): string {
+  return label.replace(/\s+receipt number$/i, "");
+}

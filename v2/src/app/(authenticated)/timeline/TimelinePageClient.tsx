@@ -24,7 +24,9 @@ import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline
 import { PageHeading } from "../components/PageHeading";
 import { MyTimeline } from "@/components/timeline/MyTimeline";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
+import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
+import { withAccountUpdates } from "@/lib/uscis/accountUpdates";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
@@ -95,6 +97,8 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   // The notices the person's own USCIS account lists, on their road's steps beside its own dates.
   const accountNotices = useAccountNotices();
+  // The updates they saved from their USCIS account, each under the receipt on the step that holds it.
+  const { receipts: saved } = useAccountUpdates();
   if (cases === undefined) return <TimelineSkeleton />;
   const rows = cases as unknown as (Record<string, unknown> & { _creationTime: number })[];
   // The road by its mark (never the H-1B, never a family member's or a duplicate); the person's own H-1B beside it.
@@ -106,9 +110,9 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   const today = readerToday();
   return (
     <div className="space-y-12">
-      {own ? <MyTimeline caseData={withAccountNotices(own, accountNotices)} today={today} onShowAll={onShowAll} /> : null}{" "}
+      {own ? <MyTimeline caseData={withAccountUpdates(withAccountNotices(own, accountNotices), saved)} today={today} onShowAll={onShowAll} /> : null}{" "}
       {own
-        ? beside.map((c) => <MyTimeline key={String(c._id)} caseData={c} today={today} heading="h2" title={`Your ${ownRoadShortName(c.caseBasis) ?? "case"}`} />)
+        ? beside.map((c) => <MyTimeline key={String(c._id)} caseData={withAccountUpdates(c, saved)} today={today} heading="h2" title={`Your ${ownRoadShortName(c.caseBasis) ?? "case"}`} />)
         : null}{" "}
       {visa ? (
         <MyTimeline caseData={visa} today={today} timeline={ownVisaTimeline(visa, today)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />

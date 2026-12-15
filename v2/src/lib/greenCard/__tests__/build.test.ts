@@ -313,3 +313,114 @@ describe("the home's case is the person's own road", () => {
     expect(home!.road.find((s) => s.state === "now")?.id).not.toBe("i485");
   });
 });
+
+describe("which case each line is for, when the account holds more than one", () => {
+  // Reserved test receipts, one per case, so a line read from the wrong case shows which one it came from.
+  const R = { own: "IOE0000000031", family: "IOE0000000032", kin: "IOE0000000033", sample: "IOE0000000035", tps: "IOE0000000036" };
+  const month = (r: string, form: string, decided: number): ReceiptFigures => ({
+    ...figure(r, form),
+    reached: null,
+    cohort: { month: "2026-05", decided, counted: 45720, full: true },
+  });
+  const on = (r: string, form: string, caseId: string, field: string): HomeReceiptInput => ({ receipt: r, form, watch: watched, caseId, field });
+  // The person's own job road, at its I-485 with its receipt in; its own month is 38% decided.
+  const job = {
+    ...permCase,
+    _id: "job",
+    _creationTime: 1,
+    ownRoad: true as const,
+    i140ApprovalDate: "2026-10-01",
+    i485FilingDate: "2026-11-02",
+    greenCardPath: "adjustment" as const,
+    i485ReceiptNumber: R.own,
+  };
+  // Another case at its I-485 with an answer due on it: its month is 90% decided.
+  const other = (over: object) => ({
+    ...job,
+    ownRoad: undefined,
+    caseNumber: undefined,
+    rfeEntries: [{ form: "I-485", responseDueDate: "2026-12-20" }],
+    ...over,
+  });
+  const build = (cases: readonly object[], receipts: HomeReceiptInput[], figures: Record<string, ReceiptFigures>, extra: object = {}) =>
+    buildGreenCardHome({ cases: cases as never, receipts, figures, alerts: [], today: TODAY, ...extra })!;
+  const numberOf = (h: NonNullable<ReturnType<typeof buildGreenCardHome>>, r: string) => h.numbers.find((n) => n.number === r);
+
+  it("two roads of the person's own: each line names the job road it's read from, never the family road's figures", () => {
+    // Arrange
+    const family = other({ _id: "fam", _creationTime: 2, ownCase: true, caseBasis: "family", i485ReceiptNumber: R.family });
+    // Act
+    const h = build(
+      [job, family],
+      [on(R.own, "I-485", "job", "i485ReceiptNumber"), on(R.family, "I-485", "fam", "i485ReceiptNumber")],
+      { [R.own]: month(R.own, "I-485", 0.38), [R.family]: month(R.family, "I-485", 0.9) },
+    );
+    // Assert
+    expect(h.whose).toEqual({ title: "Your green card through a job", named: false });
+    expect(h.peers!.line).toMatch(/^38% of the I-485s/);
+    // The family road's answer due is its own, never the job road's to-do.
+    expect(h.doNow).toBeNull();
+    expect(numberOf(h, R.own)?.whose?.title).toBe("Your green card through a job");
+    expect(numberOf(h, R.family)?.whose?.title).toBe("Your green card through family");
+  });
+
+  it.each([
+    ["spouse", "Your spouse's case"],
+    ["child", "Your child's case"],
+  ])("the person's own case and a %s's: theirs is listed as theirs and never speaks for the person's road", (role, title) => {
+    // Arrange: the person's own road holds no receipt yet; the family member's I-485 does
+    const own = { ...job, i485ReceiptNumber: undefined };
+    const kin = other({ _id: "kin", _creationTime: 2, householdRole: role, i485ReceiptNumber: R.kin });
+    // Act
+    const h = build([own, kin], [on(R.kin, "I-485", "kin", "i485ReceiptNumber")], { [R.kin]: month(R.kin, "I-485", 0.9) });
+    // Assert
+    expect(h.whose).toEqual({ title: "Your case", named: false });
+    expect(numberOf(h, R.kin)?.whose).toEqual({ title, named: false });
+    expect(h.peers?.line ?? "").not.toMatch(/I-485s filed online/);
+    expect(h.doNow).toBeNull();
+  });
+
+  it("an H-1B beside the green card road: the road's lines are named for the green card", () => {
+    const visa = { _id: "visa", _creationTime: 3, ownVisa: true, caseType: "h1b", caseStatus: "pwd" };
+    const h = build([job, visa], [on(R.own, "I-485", "job", "i485ReceiptNumber")], { [R.own]: month(R.own, "I-485", 0.38) });
+    expect(h.whose?.title).toBe("Your green card through a job");
+    expect(numberOf(h, R.own)?.whose?.title).toBe("Your green card through a job");
+    expect(h.peers!.line).toMatch(/^38% of the I-485s/);
+  });
+
+  it("a sample case beside a real one: nothing is named, and the sample's receipt is listed nowhere and places nothing", () => {
+    const sample = { ...job, _id: "s", _creationTime: 0, ownRoad: undefined, isSample: true, i485ReceiptNumber: R.sample };
+    const h = build(
+      [sample, job],
+      [on(R.sample, "I-485", "s", "i485ReceiptNumber"), on(R.own, "I-485", "job", "i485ReceiptNumber")],
+      { [R.sample]: month(R.sample, "I-485", 0.9), [R.own]: month(R.own, "I-485", 0.38) },
+    );
+    expect(h.whose).toBeNull();
+    expect(h.numbers.map((n) => n.number)).not.toContain(R.sample);
+    expect(h.numbers.some((n) => n.whose)).toBe(false);
+    expect(h.peers!.line).toMatch(/^38% of the I-485s/);
+    // An account holding only the sample, its receipt included, gets the sample's road, with nothing listed as its own.
+    const alone = build([sample], [on(R.sample, "I-485", "s", "i485ReceiptNumber")], { [R.sample]: month(R.sample, "I-485", 0.9) });
+    expect(alone.sample).toBe(true);
+    expect(alone.numbers).toEqual([]);
+  });
+
+  it("never times a TPS work permit by the usual for one filed with an I-485", () => {
+    // Arrange: USCIS's posted time for a work permit with a pending I-485, and the TPS road kept beside the green card
+    const FIGURES = {
+      steps: {
+        i485: { official: null, measured: null, community: null },
+        ead: { official: { min: 3, max: 5, postedOn: "2026-11-20", where: "service centers" }, measured: null, community: null },
+      },
+      unreadable: [],
+    } as never;
+    const tps = { _id: "tps", _creationTime: 2, ownCase: true, caseBasis: "tps", caseStatus: "tps", eadReceiptNumber: R.tps, eadFilingDate: "2026-06-01" };
+    // Act
+    const h = build([job], [on(R.tps, "I-765", "tps", "eadReceiptNumber")], {}, { allCases: [job, tps], stepFigures: FIGURES });
+    const control = build([{ ...job, eadFilingDate: "2026-06-01" }], [on(R.tps, "I-765", "job", "eadReceiptNumber")], {}, { stepFigures: FIGURES });
+    // Assert
+    expect(numberOf(h, R.tps)?.compare ?? null).toBeNull();
+    expect(numberOf(h, R.tps)?.whose?.title).toBe("Your Temporary Protected Status");
+    expect(numberOf(control, R.tps)?.compare).toMatch(/work permits for a pending I-485/);
+  });
+});
