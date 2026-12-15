@@ -898,7 +898,8 @@ export function nowStepLabel(c: RoadCase): string | null {
  * person's own case page and timeline give the same steps (src/lib/myCase/road.ts).
  */
 const GREEN_CARD_STEP_IDS: ReadonlySet<string> = new Set<string>([
-  "pwd", "recruitment", "perm", "i130", "asylum", "i140", "visa", "i485", "consular", "card",
+  ...ROAD.map((s) => s.id),
+  "i130", "asylum", "card",
   "petition", "line", "adjustment", "consulate",
 ]);
 
