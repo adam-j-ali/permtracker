@@ -74,6 +74,7 @@ export const PERM_WAITING: GreenCardHomeData = {
         "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
         "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
       ],
+      bulletin: { priorityDate: "2026-04-14", latest: { kind: "date", iso: "2013-01-01" }, bulletinMonth: "2026-12", isCurrent: false },
       href: "/tools/i485-queue-position",
     },
   ],

@@ -13,6 +13,7 @@
 import { bulletinsOf, type BulletinLine } from "@/lib/bulletinLineHistory";
 import { bulletinLineOf, casePriorityDate, estimatePriorityDate, type ChartKind, type GreenCardFields } from "@/lib/perm";
 import type { UscisChart } from "@/lib/uscisCharts";
+import type { FinalActionReading } from "@/lib/greenCard/pictures";
 
 /** One line read from /api/bulletin-line: every month it holds, and the chart USCIS names for I-485s this month. */
 export interface LineReading {
@@ -24,17 +25,26 @@ type CaseFields = Parameters<typeof bulletinLineOf>[0] & Parameters<typeof caseP
 
 
 /**
- * The priority date against this month's deciding chart: true when current, false when not, null when the case can't
- * be read (no line, no priority date) or the line hasn't come.
+ * The priority date against this month's Final Action chart: the date, the chart's newest cutoff, the bulletin it's
+ * from and whether the date is current. Null when the case can't be read (no line, no priority date), the line hasn't
+ * come, or the chart prints nothing for it.
  */
-export function visaCurrentOf(c: object, reading: LineReading | null): boolean | null {
+export function finalActionOf(c: object, reading: LineReading | null): FinalActionReading | null {
   const f = c as CaseFields;
   const line = bulletinLineOf(f);
   const pd = casePriorityDate(f);
   if (!line || !pd || !reading?.line) return null;
   const bulletins = bulletinsOf(reading.line);
   const e = estimatePriorityDate({ priorityDate: pd.date, category: line.category, country: line.country, chart: "finalAction", bulletins });
-  return e.latest ? e.isCurrent : null;
+  return e.latest ? { priorityDate: pd.date, latest: e.latest, bulletinMonth: e.asOfBulletin, isCurrent: e.isCurrent } : null;
+}
+
+/**
+ * The priority date against this month's deciding chart: true when current, false when not, null when the case can't
+ * be read (no line, no priority date) or the line hasn't come.
+ */
+export function visaCurrentOf(c: object, reading: LineReading | null): boolean | null {
+  return finalActionOf(c, reading)?.isCurrent ?? null;
 }
 
 /** The line a case is read in, as /api/bulletin-line's key: "employment|EB2|india". Null when it can't be named. */
@@ -90,8 +100,11 @@ export function bulletinSentence({
     : `Not yet for the I-485: for ${month}, USCIS takes filings by the ${uscisChart} chart, and your priority date isn't current on it.`;
 }
 
-/** The case with its reading on it for the road (`visaCurrent`), or the case as it was when there's nothing to say. */
+/**
+ * The case with its reading on it, or the case as it was when there's nothing to say: `visaCurrent` for the road, and
+ * `visaFinalAction` (the date against the cutoff) for the home's place-in-line bar.
+ */
 export function withVisaCurrent<T extends object>(c: T, reading: LineReading | null): T {
-  const v = visaCurrentOf(c, reading);
-  return v === null ? c : { ...c, visaCurrent: v };
+  const f = finalActionOf(c, reading);
+  return f === null ? c : { ...c, visaCurrent: f.isCurrent, visaFinalAction: f };
 }

@@ -19,6 +19,7 @@ import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
+import type { FinalActionReading } from "./pictures";
 import { doNowOf, type DoNowCase } from "./doNow";
 import type { StepInquiry } from "@/lib/caseInquiry";
 import { caseNameOf, manyCases, type CaseName } from "@/lib/myCase/whose";
@@ -40,6 +41,8 @@ export interface HomeCaseInput extends RoadCase {
   liveStatus?: string | null;
   liveStatusSeenAt?: number | null;
   watchEnabled?: boolean | null;
+  /** This month's Final Action reading, put on the case with `visaCurrent` (src/lib/visaAvailability.ts withVisaCurrent). */
+  visaFinalAction?: FinalActionReading | null;
 }
 
 /** A receipt the account holds or follows (caseReceipts.mine), with its alert's last reading when watched. */
@@ -362,6 +365,8 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
     line: `Yours is at day ${formatInt(days)}. Of ${formatInt(r.n)} people's reported ${pick.who}, half were decided by day ${formatInt(r.median)}${quarter}.`,
     share: null,
     standing: "waiting",
+    // The same figures the sentence reads, drawn: only with both ends of the middle half.
+    ...(r.p25 !== null && r.p75 !== null ? { spread: { p25: r.p25, median: r.median, p75: r.p75, days } } : {}),
     rows: [{ kind: "community", text: `People's reports: ${formatInt(r.n)} ${pick.who} decided in ${windowText(r.windowDays)}.` }],
     source: "People's reports",
     href: "/green-card-timelines",
