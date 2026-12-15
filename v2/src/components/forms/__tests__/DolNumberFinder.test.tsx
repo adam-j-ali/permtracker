@@ -47,12 +47,15 @@ describe("DolNumberFinder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
     fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     const use = await screen.findByRole("button", { name: "Use this number: G-100-26030-000123" });
-    // Opened on the section's day, the day alone is read first (Dec 9 2026), then the employer on it.
-    await waitFor(() =>
-      expect(asked).toEqual([
-        "/api/find-case?program=perm&from=2026-01-30&to=2026-01-30",
-        "/api/find-case?program=perm&employer=acme&from=2026-01-30&to=2026-01-30",
-      ]),
+    // Opened on the section's day, the day alone is read first (Dec 9 2026), then the employer on it. The employer's
+    // read waits out the box's typing pause, which runs late on a busy machine: 5 seconds, not waitFor's default 1.
+    await waitFor(
+      () =>
+        expect(asked).toEqual([
+          "/api/find-case?program=perm&from=2026-01-30&to=2026-01-30",
+          "/api/find-case?program=perm&employer=acme&from=2026-01-30&to=2026-01-30",
+        ]),
+      { timeout: 5000 },
     );
     fireEvent.click(use);
     expect(onPick).toHaveBeenCalledExactlyOnceWith("G-100-26030-000123");
