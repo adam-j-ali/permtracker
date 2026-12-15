@@ -32,6 +32,17 @@ const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 const closedFor = (basis: unknown) => closedRoadMessage(basis, switchedRoadsOpen());
 
 /**
+ * For the pages: whether a consular case may show the travel-proclamation caution read from its country of birth
+ * (src/lib/travelBan.ts). Closed until the Privacy Policy names that use: the Convex env var TRAVEL_CAUTION_OPEN, set
+ * with `npx convex env set TRAVEL_CAUTION_OPEN on`; anything but "on" is off.
+ */
+export const travelCautionOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => process.env.TRAVEL_CAUTION_OPEN === "on",
+});
+
+/**
  * For the pages: which roads behind a switch to offer among the kinds of case (Temporary Protected Status, DACA,
  * naturalization, O-1, OPT, I-751), each false until its switch is on.
  */

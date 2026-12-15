@@ -1376,6 +1376,6 @@ function aboutHeading(c: { householdRole?: unknown }): string {
 }
 
 function SwitchedTravelBanNote({ caseData }: { caseData: Parameters<typeof TravelBanNote>[0]["caseData"] }) {
-  const open = useQuery(api.travelCaution.isOpen, {}) === true;
+  const open = useQuery(api.myRoad.travelCautionOpen, {}) === true;
   return open ? <TravelBanNote caseData={caseData} className="mt-3" /> : null;
 }
