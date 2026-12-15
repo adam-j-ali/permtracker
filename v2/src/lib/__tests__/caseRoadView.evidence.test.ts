@@ -49,8 +49,9 @@ describe("a family road through the consulate", () => {
 describe("filings that run at the same time never prove each other's decision", () => {
   it("keeps a family I-130 filed with the I-485 under way beside it", () => {
     const c: RoadCase = { caseStatus: "i485", caseBasis: "family", familyCategory: "F2A", countryOfBirth: "MX", greenCardPath: "adjustment", i130FilingDate: "2026-01-05", i485FilingDate: "2026-01-05" };
-    expect(stateOf(c)).toEqual({ i130: "now", visa: "now", i485: "now", card: "ahead" });
-    expect(nowStepLabel(c)).toBe("Now: I-130, visa availability and I-485");
+    // The I-485's filing proves the date was current (the bulletin isn't read here); the I-130 stays under way.
+    expect(stateOf(c)).toEqual({ i130: "now", visa: "done", i485: "now", card: "ahead" });
+    expect(nowStepLabel(c)).toBe("Now: I-130 and I-485");
   });
 
   it("ticks an immediate relative's visa step, whose visa is always available, and nothing else it can't prove", () => {
@@ -60,14 +61,14 @@ describe("filings that run at the same time never prove each other's decision", 
 
   it("keeps an I-140 filed with the I-485 under way, and the PERM it rests on ticked", () => {
     const c: RoadCase = { caseStatus: "i485", ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", i140FilingDate: "2026-04-01", i485FilingDate: "2026-04-01" };
-    expect(stateOf(c)).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "now", visa: "now", i485: "now" });
+    expect(stateOf(c)).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "now", visa: "done", i485: "now" });
   });
 });
 
 describe("a later recorded step proves what came before it", () => {
   it("keeps an I-485-only PERM case's PERM and I-140 ticked, with no date made up for them", () => {
     const steps = caseRoadView({ caseStatus: "i485", ebCategory: "EB-3-professional", greenCardPath: "adjustment", i485FilingDate: "2026-05-12" });
-    expect(Object.fromEntries(steps.map((s) => [s.id, s.state]))).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done", visa: "now", i485: "now" });
+    expect(Object.fromEntries(steps.map((s) => [s.id, s.state]))).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done", visa: "done", i485: "now" });
     expect(steps.find((s) => s.id === "i140")).toMatchObject({ events: [], started: null, ended: null });
   });
 
@@ -178,5 +179,36 @@ describe("a PERM case kept only as a stage, with no dates", () => {
   it("keeps the PERM steps at the I-485 stage, and counts the I-140 as passed when nothing of it is kept", () => {
     const s = stateOf({ caseStatus: "i485", progressStatus: "filed" } as RoadCase);
     expect(s).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done" });
+  });
+});
+
+describe("the visa step where the bulletin isn't read (the emails, Telegram, the shared case page)", () => {
+  const filed = { caseStatus: "i485", caseBasis: "employment", greenCardPath: "adjustment", i140ApprovalDate: "2026-01-05", i485FilingDate: "2026-03-02" } as RoadCase;
+
+  it("counts a filed I-485 as proof the date was current, so the case is at its I-485 alone", () => {
+    expect(stateOf(filed)).toMatchObject({ visa: "done", i485: "now" });
+  });
+
+  it("shows the wait where the bulletin was read and the date isn't current now", () => {
+    expect(stateOf({ ...filed, visaCurrent: false })).toMatchObject({ visa: "now", i485: "now" });
+  });
+
+  it("never proves it on a consular case, whose visa step the consulate's interview proves", () => {
+    const s = stateOf({ caseStatus: "consular", caseBasis: "employment", greenCardPath: "consular", i140ApprovalDate: "2026-01-05", nvcCaseNumber: "SET" } as RoadCase);
+    expect(s.visa).not.toBe("done");
+  });
+});
+
+
+describe("a closed PERM case whose recruitment ran", () => {
+  // 6 of 315 sampled cases on Dec 14 2026: closed after recruitment, its days kept.
+  it("ticks the recruitment it recorded the last day of", () => {
+    const s = stateOf({ caseStatus: "closed", pwdDeterminationDate: "2025-06-02", recruitmentStartDate: "2025-07-01", jobOrderStartDate: "2025-07-01", recruitmentEndDate: "2025-08-15" } as RoadCase);
+    expect(s).toMatchObject({ pwd: "done", recruitment: "done" });
+  });
+
+  it("leaves an open case's recruitment to what follows it, since its last day can still be ahead", () => {
+    const s = stateOf({ caseStatus: "recruitment", pwdDeterminationDate: "2025-06-02", jobOrderStartDate: "2025-07-01", recruitmentEndDate: "2099-08-15" } as RoadCase);
+    expect(s.recruitment).not.toBe("done");
   });
 });

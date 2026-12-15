@@ -65,8 +65,8 @@ describe("a person's own case as their road", () => {
   it("keeps a pending I-140 open beside an I-485 filed at the same time", () => {
     const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3-professional", countryOfBirth: "MX", greenCardPath: "adjustment", eta9089CertificationDate: "2026-03-01", i140FilingDate: "2026-04-01", i485FilingDate: "2026-04-01" });
     const state = Object.fromEntries(r.steps.map((s) => [s.key, s.state]));
-    // The line is ticked only by the bulletin's reading: unread, it's under way beside the I-485.
-    expect(state).toMatchObject({ pwd: "done", perm: "done", petition: "now", line: "now", adjustment: "now", card: "ahead" });
+    // Unread, the I-485's filing proves the line (USCIS takes it only with the date current); the I-140 stays open.
+    expect(state).toMatchObject({ pwd: "done", perm: "done", petition: "now", line: "done", adjustment: "now", card: "ahead" });
   });
 });
 
@@ -169,8 +169,8 @@ describe("a spouse's case that keeps only its own I-485", () => {
       ["pwd", "done"],
       ["perm", "done"],
       ["petition", "done"],
-      // The bulletin wasn't read: the line is under way beside the I-485, never ticked unread.
-      ["line", "now"],
+      // The bulletin wasn't read: the I-485's filing proves the line.
+      ["line", "done"],
       ["adjustment", "now"],
       ["card", "ahead"],
     ]);
