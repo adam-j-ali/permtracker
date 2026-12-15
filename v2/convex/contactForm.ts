@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, mutation } from "./_generated/server";
+import { getCurrentUserId } from "./lib/auth";
 import { getResend } from "./lib/email";
 import { getSecurityAlertEmail } from "./lib/admin";
 import { sendOwnerMail } from "./lib/ownerMail";
@@ -91,6 +92,53 @@ export const submit = internalMutation({
     });
     await ctx.scheduler.runAfter(0, internal.contactForm.forward, { id });
     return { ok: true, message: "Sent. We read everything and reply by email." };
+  },
+});
+
+/** A bug reported from inside the signed-in app: filed and forwarded like a contact message, under the account's own
+ *  name and address, with the page it was sent from. The same daily budget applies, and an account can send five an
+ *  hour (its key in the per-sender index is the account, never an IP). */
+const BUG_REPORTS_PER_HOUR = 5;
+const BUG_TEXT_MAX = 4000;
+const BUG_PAGE_MAX = 300;
+
+export const reportBug = mutation({
+  args: { message: v.string(), page: v.string() },
+  returns: v.object({ ok: v.boolean(), message: v.string() }),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    const text = args.message.trim();
+    if (!text) return { ok: false, message: "Say what went wrong first." };
+    if (text.length > BUG_TEXT_MAX) return { ok: false, message: "That's longer than we can take here. Shorten it, or email us." };
+    const page = args.page.startsWith("/") && args.page.length <= BUG_PAGE_MAX ? args.page : "(not given)";
+    const now = Date.now();
+
+    let today = 0;
+    for await (const row of ctx.db.query("contactMessages").withIndex("by_created", (q) => q.gte("createdAt", now - MS_PER_DAY))) {
+      void row;
+      if (++today >= GLOBAL_PER_DAY) return { ok: false, message: "We've had a lot of messages today. Email us directly instead." };
+    }
+    const sender = `account:${userId}`;
+    let mine = 0;
+    for await (const row of ctx.db
+      .query("contactMessages")
+      .withIndex("by_ip_created", (q) => q.eq("ip", sender).gte("createdAt", now - MS_PER_HOUR))) {
+      void row;
+      if (++mine >= BUG_REPORTS_PER_HOUR) return { ok: false, message: "That's a few reports in a row. Give it an hour, or email us." };
+    }
+
+    const user = await ctx.db.get(userId);
+    const email = user?.email;
+    if (!email) return { ok: false, message: "Your account has no email address to answer. Email us instead." };
+    const id = await ctx.db.insert("contactMessages", {
+      name: user?.name || email,
+      email,
+      message: `Bug report from the app\nPage: ${page}\n\n${text}`,
+      ip: sender,
+      createdAt: now,
+    });
+    await ctx.scheduler.runAfter(0, internal.contactForm.forward, { id });
+    return { ok: true, message: "Sent. We read every report and reply by email." };
   },
 });
 

@@ -30,6 +30,7 @@ import {
   YoutubeLogoIcon,
 } from "@phosphor-icons/react";
 import ThemeToggle from "./ThemeToggle";
+import { ReportBugButton } from "./ReportBugButton";
 import { AnalyticsSwitch } from "./AnalyticsSwitch";
 import { NOT_LEGAL_SERVICES } from "@/lib/constants/about";
 import { SOCIAL_LINKS } from "@/lib/constants/externalLinks";
@@ -65,6 +66,7 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
               </IntentLink>{" "}
             </Fragment>
           ))}
+          <ReportBugButton className={`flex min-h-11 items-center gap-1.5 ${LINK}`} />{" "}
           <span className="ml-auto flex items-center gap-3 text-muted-foreground">
             &copy; {year} PERM Tracker
             <ThemeToggle />
