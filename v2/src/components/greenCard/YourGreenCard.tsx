@@ -25,7 +25,10 @@ import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { longDate } from "@convex/lib/months";
+import { longDate, monthYear, shortDate } from "@convex/lib/months";
+import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
+import { linePicture, lineWords, spreadPicture, spreadWords, type Anchor, type FinalActionReading, type PeerSpread } from "@/lib/greenCard/pictures";
+import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeAlert, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
@@ -74,6 +77,13 @@ export function YourGreenCard({
   const { milestone, close } = useMilestone(sample ? null : roadKey, data.road);
   const next = nextLine(data.next[0]);
   const places = data.places ?? [];
+  // What the line and the month did since the person last looked, kept in this browser (never on a sample road). Read
+  // once here: the hero shows the line's move, and the month's goes with whichever part shows the month's share.
+  const permPlace = places.find((p) => p.key === "perm" || p.key === "pwd");
+  const moves = useSinceLastLook(sample ? null : data.numbers.map((n) => n.number), {
+    ahead: permPlace?.ahead ? readFigure(permPlace.ahead.figure) : null,
+    decided: decidedOf(data.peers),
+  });
   // The same note under every next step ("Add your preference category ...") is said once, under the list.
   const notes = data.next.map((s) => s.note).filter((n): n is string => !!n);
   const sharedNote =
@@ -114,7 +124,7 @@ export function YourGreenCard({
 
       {milestone ? <MilestoneCard m={milestone} showNext={false} onClose={close} headingAs={Sub} /> : null}{" "}
 
-      <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} />
+      <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} moves={moves} />
       </div>{" "}
 
       {/* The one thing to do now comes straight after the answer, before any figure. */}
@@ -228,7 +238,7 @@ export function YourGreenCard({
           ) : null}{" "}
 
           {/* People like you shows only with its figures: an empty card asking for a receipt was noise. */}
-          {data.peers ? <Peers peers={data.peers} headingAs={Sub} whose={data.whose} /> : null}{" "}
+          {data.peers ? <Peers peers={data.peers} headingAs={Sub} whose={data.whose} moved={mapAbove ? moves.decided : undefined} /> : null}{" "}
 
           {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
           {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}
@@ -282,31 +292,29 @@ export function Hero({
   sample,
   withRoad = false,
   mapAbove = false,
+  moves = {},
 }: {
   data: GreenCardHomeData;
   next: string | null;
   sample: boolean;
   withRoad?: boolean;
   mapAbove?: boolean;
+  /** What the figures did since the person last looked (useSinceLastLook, read once by the home). */
+  moves?: Record<string, Moved | undefined>;
 }) {
   // The step the road is at: the furthest of several under way (stepAt).
   const atStep = stepAt(data.road);
   const at = atStep ? data.road.indexOf(atStep) : -1;
   const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
-  const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
-  // What the line and the month did since the person last looked, kept in this browser (never on a sample road).
-  const moves = useSinceLastLook(sample ? null : data.numbers.map((n) => n.number), {
-    ahead: perm?.ahead ? readFigure(perm.ahead.figure) : null,
-    decided: decided ? Number(decided) : null,
-  });
+  const decided = decidedOf(data.peers);
+  // Under the journey map each part is said once: the map has the days, "People like you" the month's share and its
+  // move, and "What's next" the next step with its window.
   const figures = [
     data.now.days !== null && !mapAbove ? { figure: data.now.days.toLocaleString("en-US"), words: data.now.days === 1 ? "day in" : "days in" } : null,
     perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words, moved: moves.ahead } : null,
-    decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
-  ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
-  // Under the journey map, which names the next step: the hero's next line only when it carries a date window (a
-  // form's digits, "I-140", aren't a window).
-  const nextShown = next && (!mapAbove || !!data.next[0]?.window) ? next : null;
+    decided !== null && !mapAbove ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
+  ].filter((f): f is { figure: string; words: string; moved?: Moved } => f !== null);
+  const nextShown = mapAbove ? null : next;
   // Under the map the hero has no opening line, so its answer is labelled with the step it's about.
   const nowStep = at >= 0 ? data.road[at]! : null;
   // Whether each pending USCIS step can be asked about yet: in the step's own panel under the road when the road is
@@ -364,15 +372,8 @@ export function Hero({
           {figures.map((f, i) => (
             <div key={f.words} className={cn("flex flex-col-reverse bg-tint p-3 sm:p-4", figures.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
               {f.moved ? (
-                <dd
-                  className={cn(
-                    "mt-1 flex items-center gap-1 text-sm font-semibold",
-                    f.moved.good === true ? "text-data-good-ink" : f.moved.good === false ? "text-data-bad-ink" : "text-muted-foreground",
-                  )}
-                >
-                  {f.moved.up === true ? <ArrowUpIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
-                  {f.moved.up === false ? <ArrowDownIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
-                  {f.moved.words}
+                <dd className={cn("mt-1 flex items-center gap-1 text-sm font-semibold", movedTone(f.moved))}>
+                  <MovedWords moved={f.moved} />
                 </dd>
               ) : null}{" "}
               <dt className="mt-2 text-sm leading-snug text-muted-foreground">{f.words}</dt>{" "}
@@ -639,6 +640,7 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
       <H className="font-heading text-lg font-bold">
         <KeepWhole>{p.title}</KeepWhole>
       </H>{" "}
+      {p.key === "line" && p.bulletin ? <LineBar r={p.bulletin} /> : null}{" "}
       {/* The answer card above already says how many are ahead: said once. */}
       {p.ahead && !queue && !aheadShown ? (
         <p className="mt-3">
@@ -669,8 +671,22 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
   );
 }
 
-/** People like you: the share of their month decided, drawn as a bar with them in it, then every source named. */
-function Peers({ peers, headingAs: Sub, whose = null }: { peers: NonNullable<GreenCardHomeData["peers"]>; headingAs: "h2" | "h3"; whose?: CaseName | null }) {
+/**
+ * People like you: the share of their month decided, drawn as a bar with them in it, or, for a step people reported,
+ * their days among everyone's; then every source named.
+ */
+function Peers({
+  peers,
+  headingAs: Sub,
+  whose = null,
+  moved,
+}: {
+  peers: NonNullable<GreenCardHomeData["peers"]>;
+  headingAs: "h2" | "h3";
+  whose?: CaseName | null;
+  /** The month's share since the person last looked, where this part is the one showing it (under the journey map). */
+  moved?: Moved;
+}) {
   const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
   const yoursDecided = peers.standing === "ahead" || peers.standing === "decided";
   // The person's own side of the bar, in lime: the house colour for "you". The sentence under it says the same in words.
@@ -686,7 +702,8 @@ function Peers({ peers, headingAs: Sub, whose = null }: { peers: NonNullable<Gre
         People like you
       </Sub>{" "}
       <ForCase whose={whose} />{" "}
-      {decided === null ? null : (
+      {peers.spread ? <PeerSpreadChart s={peers.spread} /> : null}{" "}
+      {decided === null || peers.spread ? null : (
         <div aria-hidden="true" className="mt-4">
           <div className="flex h-5 border-2 border-foreground">
             <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
@@ -707,6 +724,11 @@ function Peers({ peers, headingAs: Sub, whose = null }: { peers: NonNullable<Gre
       <p className="mt-3 text-base leading-relaxed">
         <KeepWhole>{peers.line}</KeepWhole>
       </p>{" "}
+      {moved ? (
+        <p className={cn("mt-1 flex items-center gap-1 text-sm font-semibold", movedTone(moved))}>
+          <MovedWords moved={moved} />
+        </p>
+      ) : null}{" "}
       {peers.rows.length > 0 ? (
         <dl className="mt-4 space-y-3">
           {peers.rows.map((r) => (
@@ -725,6 +747,124 @@ function Peers({ peers, headingAs: Sub, whose = null }: { peers: NonNullable<Gre
         </Link>
       </p>
     </section>
+  );
+}
+
+/** The month's decided share as a whole percent, read off the sentence that says it ("62% of ..."); null without one. */
+function decidedOf(peers: GreenCardHomeData["peers"]): number | null {
+  const m = peers ? /^(\d{1,3})%/.exec(peers.line) : null;
+  return m ? Number(m[1]) : null;
+}
+
+/** A figure's move coloured by whether it's good for the person; grey when it's neither. */
+const movedTone = (m: Moved) => (m.good === true ? "text-data-good-ink" : m.good === false ? "text-data-bad-ink" : "text-muted-foreground");
+
+function MovedWords({ moved }: { moved: Moved }) {
+  return (
+    <>
+      {moved.up === true ? <ArrowUpIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
+      {moved.up === false ? <ArrowDownIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
+      {moved.words}
+    </>
+  );
+}
+
+/** A label pinned to its mark on a bar: from the mark rightward, centred on it, or up to it, so it stays on the bar. */
+const ANCHOR: Record<Anchor, string> = { start: "", middle: "-translate-x-1/2", end: "-translate-x-full" };
+
+/** The person's own mark on a bar: a lime post with an ink edge, taller than the bar so it reads above any band or tick. */
+function YouPost({ at }: { at: number }) {
+  return <span className="absolute -inset-y-2 w-1.5 -translate-x-1/2 border-2 border-foreground bg-primary" style={{ left: `${at}%` }} />;
+}
+
+/** The "You" chip, on its mark's spot above or below a bar. */
+function YouChip({ at, anchor, children }: { at: number; anchor: Anchor; children?: ReactNode }) {
+  return (
+    <span className={cn("absolute flex items-center gap-1.5 whitespace-nowrap", ANCHOR[anchor])} style={{ left: `${at}%` }}>
+      <span className="border-2 border-foreground bg-primary px-1.5 text-sm font-bold text-primary-foreground">You</span>{" "}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The person's days among the people who reported the same step: the middle half of everyone's as a band, the median
+ * as a tick (the timelines page's own bar, MiddleHalfBar) and their own day as a lime "You", on one scale of days.
+ */
+function PeerSpreadChart({ s }: { s: PeerSpread }) {
+  const p = spreadPicture(s);
+  const pct = (d: number) => `${p.at(d)}%`;
+  return (
+    <div className="mt-4">
+      <p className="sr-only">{spreadWords(s)}</p>{" "}
+      <div aria-hidden="true">
+        <div className="relative h-8">
+          <YouChip at={p.you} anchor={p.youAnchor} />
+        </div>{" "}
+        <MiddleHalfBar s={s} pct={pct}>
+          <YouPost at={p.you} />
+        </MiddleHalfBar>{" "}
+        <div className="mt-2 flex justify-between font-mono text-sm text-muted-foreground">
+          <span>0</span>{" "}
+          <span>{`${p.top.toLocaleString("en-US")} days`}</span>
+        </div>{" "}
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-5 border-x-2 border-data-info-ink bg-chart-blue" /> Middle half
+          </span>{" "}
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-4 w-[3px] bg-foreground" />{" "}
+            <span>
+              {"Half by day "}
+              <span className="font-mono">{s.median.toLocaleString("en-US")}</span>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The priority date against this month's Final Action cutoff: dates the cutoff has reached in green, dates still
+ * waiting in yellow (the status colours), the cutoff as an ink tick and the person's date as a lime "You". The verdict
+ * is said first, in words: current, or how far behind.
+ */
+function LineBar({ r }: { r: FinalActionReading }) {
+  const pic = linePicture(r);
+  if (!pic) return null;
+  const reached = pic.kind === "open" ? 100 : pic.cutoff;
+  return (
+    <div className="mt-3">
+      <p className={cn("font-heading text-lg font-bold", pic.current ? "text-data-good-ink" : "text-data-warn-ink")}>{pic.words}</p>{" "}
+      <p className="sr-only">{lineWords(r, pic)}</p>{" "}
+      <div aria-hidden="true" className="mt-1">
+        <div className="relative h-7 text-sm">
+          {pic.kind === "date" ? (
+            <span className={cn("absolute bottom-1 whitespace-nowrap", ANCHOR[pic.cutoffAnchor])} style={{ left: `${pic.cutoff}%` }}>
+              {"Cutoff "}
+              <span className="font-mono">{pic.cutoffDay}</span>
+            </span>
+          ) : (
+            <span className="absolute bottom-1 left-0">Every date is current</span>
+          )}
+        </div>{" "}
+        <div className="relative h-5 border border-input">
+          <span className="absolute inset-y-0 left-0 bg-[var(--chart-green)]" style={{ width: `${reached}%` }} />{" "}
+          <span className="absolute inset-y-0 right-0 bg-[var(--chart-yellow)]" style={{ width: `${100 - reached}%` }} />{" "}
+          {pic.kind === "date" ? (
+            <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: `${pic.cutoff}%` }} />
+          ) : null}{" "}
+          <YouPost at={pic.you} />
+        </div>{" "}
+        <div className="relative mt-3 h-7">
+          <YouChip at={pic.you} anchor={pic.youAnchor}>
+            <span className="font-mono text-sm">{shortDate(r.priorityDate) ?? r.priorityDate}</span>
+          </YouChip>
+        </div>{" "}
+        <p className="mt-1 text-sm text-muted-foreground">{`Final Action chart, ${monthYear(r.bulletinMonth) ?? "newest"} bulletin`}</p>
+      </div>
+    </div>
   );
 }
 

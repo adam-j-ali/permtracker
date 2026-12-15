@@ -26,3 +26,22 @@ export const I485AtFieldOffice: Story = { args: { data: I485_FIELD_OFFICE } };
 export const ConsulatePaused: Story = { args: { data: CONSULATE_PAUSED } };
 /** A new account holding only the sample case: the sample's road, marked as one, and the ways to make it theirs. */
 export const SampleOnly: Story = { args: { data: SAMPLE_ONLY } };
+/** Under the journey map: each part said once, the month's share in "People like you" alone. */
+export const UnderTheMap: Story = { args: { data: PERM_WAITING, mapAbove: true } };
+/** People like you from reported timelines: the person's days among everyone's middle half and median. */
+export const PeopleReported: Story = {
+  args: {
+    data: {
+      ...I485_FIELD_OFFICE,
+      peers: {
+        line: "Yours is at day 210. Of 412 people's reported I-485s at Newark, half were decided by day 180 and three in four by day 260.",
+        share: null,
+        standing: "waiting",
+        spread: { p25: 120, median: 180, p75: 260, days: 210 },
+        rows: [{ kind: "community", text: "People's reports: 412 I-485s at Newark decided in the last 6 months." }],
+        source: "People's reports",
+        href: "/green-card-timelines",
+      },
+    },
+  },
+};

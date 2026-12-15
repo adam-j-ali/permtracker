@@ -8,6 +8,8 @@ import { formatInt } from "@/lib/format";
 import { stepTrend, stepsIn, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { daysScaleTop } from "@/lib/greenCard/pictures";
+import { MiddleHalfBar } from "./MiddleHalfBar";
 
 /** A row draws a step or a figure beside the case (an RFE, a spouse's H-4) the same way. */
 type Figure = StepFigure | SideFigure;
@@ -56,28 +58,7 @@ const BAR_LINE = "grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 sm:
 /** One scale for a set of steps and the agency's marks on them: up to a whole 60 days past the widest, so the axis reads as chosen. */
 function scaleOf(steps: readonly Figure[], marks: readonly AgencyMark[]): number {
   const ids = new Set(steps.map((s) => s.id));
-  const top = Math.max(60, ...steps.map((s) => s.p75 ?? 0), ...marks.filter((m) => m.steps.some((id) => ids.has(id))).map((m) => m.days));
-  return Math.ceil(top / 60) * 60;
-}
-
-/** The step's bar: the middle half of its cases, the median, and any agency mark on the same span. */
-function Bar({ s, pct, marks }: { s: Figure; pct: (d: number) => string; marks: readonly AgencyMark[] }) {
-  return (
-    <span aria-hidden="true" className="relative block h-5 border border-input bg-card">
-      <span
-        className="absolute inset-y-0 border-x-2 border-data-info-ink bg-chart-blue"
-        style={{ left: pct(s.p25!), width: `calc(${pct(s.p75!)} - ${pct(s.p25!)})` }}
-      />{" "}
-      {marks.map((m) => (
-        <span
-          key={m.name}
-          className="absolute -inset-y-1.5 w-0 -translate-x-px border-l-2 border-dashed border-foreground"
-          style={{ left: pct(m.days) }}
-        />
-      ))}{" "}
-      <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: pct(s.median!) }} />
-    </span>
-  );
+  return daysScaleTop([...steps.map((s) => s.p75 ?? 0), ...marks.filter((m) => m.steps.some((id) => ids.has(id))).map((m) => m.days)]);
 }
 
 /**
@@ -172,7 +153,7 @@ function StepRow({
             }
           />{" "}
           <span className={cn(BAR_LINE, "mt-2")}>
-            <Bar s={s} pct={pct} marks={own} />{" "}
+            <MiddleHalfBar s={s} pct={pct} marks={own} />{" "}
             <MonthBars months={s.months} />
           </span>{" "}
           {most ? (

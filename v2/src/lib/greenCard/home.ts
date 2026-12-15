@@ -5,6 +5,7 @@ import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import type { LineAheadRow } from "@/lib/queueAhead";
 import type { BlockMix } from "@/lib/uscisSample";
 import type { CaseName } from "@/lib/myCase/whose";
+import type { FinalActionReading, PeerSpread } from "@/lib/greenCard/pictures";
 import { formatInt } from "@/lib/format";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
@@ -65,6 +66,8 @@ export interface HomePlace {
   /** The filing months ahead of a PERM in DOL's analyst queue, the case page's queue bar, with DOL's pace a day. */
   months?: LineAheadRow[] | null;
   perDay?: number | null;
+  /** The green card line's priority date against this month's Final Action cutoff, for its bar (src/lib/greenCard/pictures.ts). */
+  bulletin?: FinalActionReading | null;
   href: string;
 }
 
@@ -78,6 +81,9 @@ export interface HomePeers {
   /** Where the person's own case is in that group: still waiting, decided with a good outcome (so ahead of the ones
    *  still waiting), decided otherwise, or unknown. A denial is never "ahead". */
   standing: PeerStanding | null;
+  /** People's reported days for the step (the middle half and the median) with the person's own days so far, for the
+   *  spread under the sentence; absent when the group is a month's decided share rather than days. */
+  spread?: PeerSpread | null;
   /** One row per kind of source, each in the site's own words for it (src/lib/sourceView.ts): the agency's figure,
    *  our count, people's reports. A kind with nothing to say is left out, never filled in. */
   rows: { kind: SourceKind; text: string }[];

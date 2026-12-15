@@ -445,6 +445,8 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     return place;
   }
   place.title = `The green card line, ${lineName(bl.category, bl.country)}`;
+  // The bar reads the bulletin the road's visa step reads (withVisaCurrent), whatever the planner could read.
+  if (input.main.visaFinalAction) place.bulletin = input.main.visaFinalAction;
   if (input.plan === null) {
     place.lines = ["The green card line couldn't be read just now."];
     return place;
