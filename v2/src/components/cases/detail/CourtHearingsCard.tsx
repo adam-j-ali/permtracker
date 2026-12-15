@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { GavelIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
+import { courtClock, courtClockWords, hearingClockStart } from "@/lib/courtClock";
 import { useCourts, type CourtRef } from "@/lib/courtList";
 import { formatInt, formatShareOf } from "@convex/lib/format";
 import { COURTS_PATH } from "@/lib/eoirCourts";
@@ -52,6 +53,10 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
   const past = hearings.filter((h) => h.date < today).sort((a, b) => b.date.localeCompare(a.date));
   const courtRef = court ? (list.find((c) => c.slug === court) ?? null) : null;
   const courtName = courtRef?.name ?? null;
+  // The court clock, only when both sides are known: a hearing passed (the floor's start) and one still ahead, and
+  // the court's median (src/lib/courtClock.ts).
+  const clock = courtClock(hearingClockStart(hearings, today), today, courtRef?.medianDays, true);
+  const clockWords = clock ? courtClockWords(clock, courtRef?.medianFy ?? null) : null;
 
   return (
     <section aria-label="Immigration court" className="detail-card">
@@ -79,7 +84,13 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
             <span className="text-soft">Not set</span>
           )}
         </p>{" "}
-        {courtRef ? <CourtFigures court={courtRef} /> : null}
+        {courtRef ? <CourtFigures court={courtRef} /> : null}{" "}
+        {clockWords ? (
+          <p>
+            <span className="font-semibold">{clockWords.headline}</span>{" "}
+            <span className="text-soft">{clockWords.detail}</span>
+          </p>
+        ) : null}
       </div>{" "}
       <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>
         Hearings ahead

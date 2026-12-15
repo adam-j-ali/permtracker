@@ -9,19 +9,23 @@ import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { CourtClock } from "@/components/courts/CourtClock";
 import { JudgesExplorer } from "@/components/courts/JudgesExplorer";
+import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { courtNames } from "@/lib/db/eoirDecisions";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
-import { COURTS_PATH, outcomeRows, shownCourts } from "@/lib/eoirCourts";
+import { COURTS_PATH, fiscalYears, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { JUDGES_PATH, MIN_SHARE_DECISIONS, packJudges, shownJudges } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
@@ -42,7 +46,12 @@ export const metadata: Metadata = withSocialCard(
 );
 
 export default async function ImmigrationJudgesPage() {
-  const [doc, courtsDoc] = await Promise.all([getEoirJudges(), getEoirCourts()]);
+  // The decision counts' names fill the nationality list; a page without them keeps everything else.
+  const [doc, courtsDoc, named] = await Promise.all([
+    getEoirJudges(),
+    getEoirCourts(),
+    courtNames().catch(softFail("immigrationJudges.courtNames", null)),
+  ]);
   if (!doc || !courtsDoc) {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -55,7 +64,12 @@ export default async function ImmigrationJudgesPage() {
   const fy = String(doc.fy);
   const asOf = longDate(doc.as_of) ?? doc.as_of;
   const judges = shownJudges(doc);
-  const courts = new Map(shownCourts(courtsDoc).map((c) => [c.code, c]));
+  const listed = shownCourts(courtsDoc);
+  const courts = new Map(listed.map((c) => [c.code, c]));
+  const clockCourts = listed
+    .map((c) => ({ slug: c.slug, title: c.title, median: c.median_days }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const nationalities = named ? nationalityChoices(named.names) : [];
   const courtOf = (code: string) => courts.get(code)?.title ?? "an immigration court";
   const decisions = judges.reduce((a, j) => a + j.decisions, 0);
   const sorted = judges.map((j) => j.decisions).sort((a, b) => a - b);
@@ -122,15 +136,38 @@ export default async function ImmigrationJudgesPage() {
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           {`Each judge's decisions in removal cases and how they ended, with the court where they decided the most. Sort any column, filter by court, and download the rows you see. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
         </p>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed">
-          Every judge&apos;s decisions can also be counted by year, court, nationality, representation, custody or case
-          type, side by side.{" "}
+        <div className="mt-5">
+          <JudgesExplorer data={packed} newestFy={doc.fy} />
+        </div>
+      </section>{" "}
+      <section aria-labelledby="judges-by-title" className="mt-12">
+        <h2 id="judges-by-title" className="font-heading text-2xl font-bold">
+          Judges by nationality and representation
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          Pick the cases to count: people from one country, people with or without a representative, or both. Each
+          judge&apos;s decisions in just those cases come back, with how they ended. A person counts as represented when a
+          representative&apos;s form (an EOIR-28) was on file by the decision, EOIR&apos;s own measure.
+        </p>{" "}
+        {nationalities.length > 0 ? (
+          <JudgesFilter nationalities={nationalities} years={fiscalYears(courtsDoc.national)} fy={courtsDoc.fy} className="mt-5" />
+        ) : null}{" "}
+        <p className="mt-4 max-w-3xl text-base leading-relaxed">
+          Count judges by court, custody or case type too.{" "}
           <Link href={`${COURTS_PATH}/explore?group_by=judge`} className="link font-semibold">
             Compare judges your way
           </Link>
+        </p>
+      </section>{" "}
+      <section aria-labelledby="clock-title" className="mt-12">
+        <h2 id="clock-title" className="font-heading text-2xl font-bold">
+          How long a court case has been open
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          {`Enter the day the court received a case and pick its court. The clock counts the days since, beside the middle wait of the cases that court decided in FY${courtsDoc.fy}.`}
         </p>{" "}
-        <div className="mt-5">
-          <JudgesExplorer data={packed} newestFy={doc.fy} />
+        <div className="mt-5 max-w-3xl">
+          <CourtClock courts={clockCourts} fy={courtsDoc.fy} />
         </div>
       </section>{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
