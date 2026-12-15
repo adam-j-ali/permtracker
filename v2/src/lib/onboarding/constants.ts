@@ -184,7 +184,7 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
         element: "[data-tour='gc-road']",
         title: "Your road",
         description:
-          "This is every step to a green card. The lit step is where the case is now, and the next step sits under it with when it's likely.",
+          "These are the steps to your green card. The highlighted one is where your case is now, and we show you what comes next.",
       },
       {
         element: "[data-tour='gc-numbers']",
@@ -195,7 +195,7 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
       {
         element: "[data-tour='add-receipt']",
         title: "Add a case number to your road",
-        description: "Your PERM case, wage request or USCIS receipt number. We place it on its step and fill in what DOL and USCIS show for it.",
+        description: "Type your PERM case, wage request or USCIS receipt number. We'll put it on the right step and fill in the dates DOL and USCIS show.",
       },
       {
         element: "[data-tour='gc-alerts']",
