@@ -190,6 +190,7 @@ import type * as lib_formatDate from "../lib/formatDate.js";
 import type * as lib_fuzzy from "../lib/fuzzy.js";
 import type * as lib_googleHelpers from "../lib/googleHelpers.js";
 import type * as lib_i485jReceipts from "../lib/i485jReceipts.js";
+import type * as lib_i751Road from "../lib/i751Road.js";
 import type * as lib_ics from "../lib/ics.js";
 import type * as lib_ids from "../lib/ids.js";
 import type * as lib_ipHash from "../lib/ipHash.js";
@@ -259,6 +260,7 @@ import type * as lib_perm_dates_monthUtils from "../lib/perm/dates/monthUtils.js
 import type * as lib_perm_dates_pwdValidity from "../lib/perm/dates/pwdValidity.js";
 import type * as lib_perm_deadlines_buildDeadlineInput from "../lib/perm/deadlines/buildDeadlineInput.js";
 import type * as lib_perm_deadlines_extractActiveDeadlines from "../lib/perm/deadlines/extractActiveDeadlines.js";
+import type * as lib_perm_deadlines_i751Deadlines from "../lib/perm/deadlines/i751Deadlines.js";
 import type * as lib_perm_deadlines_index from "../lib/perm/deadlines/index.js";
 import type * as lib_perm_deadlines_isDeadlineActive from "../lib/perm/deadlines/isDeadlineActive.js";
 import type * as lib_perm_deadlines_personalDocDeadlines from "../lib/perm/deadlines/personalDocDeadlines.js";
@@ -630,6 +632,7 @@ declare const fullApi: ApiFromModules<{
   "lib/fuzzy": typeof lib_fuzzy;
   "lib/googleHelpers": typeof lib_googleHelpers;
   "lib/i485jReceipts": typeof lib_i485jReceipts;
+  "lib/i751Road": typeof lib_i751Road;
   "lib/ics": typeof lib_ics;
   "lib/ids": typeof lib_ids;
   "lib/ipHash": typeof lib_ipHash;
@@ -699,6 +702,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/dates/pwdValidity": typeof lib_perm_dates_pwdValidity;
   "lib/perm/deadlines/buildDeadlineInput": typeof lib_perm_deadlines_buildDeadlineInput;
   "lib/perm/deadlines/extractActiveDeadlines": typeof lib_perm_deadlines_extractActiveDeadlines;
+  "lib/perm/deadlines/i751Deadlines": typeof lib_perm_deadlines_i751Deadlines;
   "lib/perm/deadlines/index": typeof lib_perm_deadlines_index;
   "lib/perm/deadlines/isDeadlineActive": typeof lib_perm_deadlines_isDeadlineActive;
   "lib/perm/deadlines/personalDocDeadlines": typeof lib_perm_deadlines_personalDocDeadlines;
