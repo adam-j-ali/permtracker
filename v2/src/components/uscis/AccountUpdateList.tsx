@@ -39,8 +39,9 @@ export function AccountUpdateList({
         <KeepWhole>{title}</KeepWhole>
       </H>{" "}
       <ol id={`${id}-list`} aria-label={`${title}, newest first`} className="mt-1 border-t-2 border-border">
-        {shown.map((l) => (
-          <li key={`${l.on}-${l.code ?? ""}-${l.silent ? "s" : "u"}`} className="grid grid-cols-[auto_1fr] gap-x-4 border-b border-border py-2 text-base [&>*]:min-w-0">
+        {/* Two silent updates can fall on one day: the place in the list keeps each row its own. */}
+        {shown.map((l, i) => (
+          <li key={`${i}-${l.on}-${l.code ?? ""}`} className="grid grid-cols-[auto_1fr] gap-x-4 border-b border-border py-2 text-base [&>*]:min-w-0">
             <span className="whitespace-nowrap font-mono tabular-nums">{shortDate(l.on) ?? l.on}</span>{" "}
             <span>
               {l.code ? <span className="font-mono font-bold">{l.code}</span> : null}
