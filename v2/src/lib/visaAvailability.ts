@@ -11,7 +11,7 @@
  * (convex/lib/road/visaFinalAction.ts).
  */
 import { bulletinsOf, type BulletinLine } from "@/lib/bulletinLineHistory";
-import { bulletinLineOf, casePriorityDate, estimatePriorityDate, greenCardPathOf, type ChartKind, type GreenCardFields } from "@/lib/perm";
+import { bulletinLineOf, casePriorityDate, estimatePriorityDate, type ChartKind, type GreenCardFields } from "@/lib/perm";
 import type { UscisChart } from "@/lib/uscisCharts";
 
 /** One line read from /api/bulletin-line: every month it holds, and the chart USCIS names for I-485s this month. */
