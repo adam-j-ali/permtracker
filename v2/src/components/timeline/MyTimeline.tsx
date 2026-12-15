@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRightIcon, ChartBarHorizontalIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { shortDate } from "@convex/lib/months";
 import { dayNumber, daysBetween } from "@convex/lib/time";
@@ -380,7 +381,11 @@ function PathRow({
               </div>
             ))}
           </dl>
-        ) : null}
+        ) : null}{" "}
+        {/* Each receipt's updates from the person's own USCIS account, beside the step's own dates. */}
+        {(s.updates ?? []).map((u) => (
+          <AccountUpdateList key={u.field} thing={u.thing} lines={u.lines} headingAs={Heading === "h2" ? "h3" : "h4"} className="max-w-lg" />
+        ))}
       </div>
     </li>
   );

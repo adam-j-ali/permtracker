@@ -1,0 +1,67 @@
+"use client";
+
+import { useId, useState } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
+
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { shortDate } from "@convex/lib/months";
+import type { AccountUpdateLine } from "@/lib/uscis/accountUpdates";
+import { cn } from "@/lib/utils";
+
+/** How many updates show before the rest fold away. */
+const SHOWN = 3;
+
+/**
+ * One receipt's updates from the person's own USCIS account, in place on its step: the day, the code and its few words
+ * from the one code table, newest first, the newest few open and the rest a press away. A silent update says only that
+ * USCIS's timestamp changed.
+ */
+export function AccountUpdateList({
+  thing,
+  lines,
+  headingAs: H = "h5",
+  className,
+}: {
+  /** What the receipt is for, as its step names it: "I-485", "Work permit". */
+  thing: string;
+  lines: readonly AccountUpdateLine[];
+  headingAs?: "h3" | "h4" | "h5";
+  className?: string;
+}) {
+  const [all, setAll] = useState(false);
+  const id = useId();
+  if (lines.length === 0) return null;
+  const shown = all ? lines : lines.slice(0, SHOWN);
+  const title = `${thing} updates from your USCIS account`;
+  return (
+    <section aria-labelledby={`${id}-h`} className={cn("mt-3", className)}>
+      <H id={`${id}-h`} className="text-base font-semibold">
+        <KeepWhole>{title}</KeepWhole>
+      </H>{" "}
+      <ol id={`${id}-list`} aria-label={`${title}, newest first`} className="mt-1 border-t-2 border-border">
+        {shown.map((l) => (
+          <li key={`${l.on}-${l.code ?? ""}-${l.silent ? "s" : "u"}`} className="grid grid-cols-[auto_1fr] gap-x-4 border-b border-border py-2 text-base [&>*]:min-w-0">
+            <span className="whitespace-nowrap font-mono tabular-nums">{shortDate(l.on) ?? l.on}</span>{" "}
+            <span>
+              {l.code ? <span className="font-mono font-bold">{l.code}</span> : null}
+              {l.code ? " " : null}
+              <span className={l.silent ? "text-muted-foreground" : undefined}>{keepWhole(l.meaning)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>{" "}
+      {lines.length > SHOWN ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          aria-controls={`${id}-list`}
+          onClick={() => setAll((x) => !x)}
+          className="link mt-1 inline-flex min-h-11 items-center gap-1 text-base font-semibold"
+        >
+          <CaretDownIcon aria-hidden="true" weight="bold" className={cn("size-4", all && "rotate-180")} />{" "}
+          {all ? `Show the newest ${SHOWN}` : `Show all ${lines.length}`}
+        </button>
+      ) : null}
+    </section>
+  );
+}

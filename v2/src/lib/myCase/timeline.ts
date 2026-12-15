@@ -6,6 +6,7 @@
  */
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
+import { accountUpdatesOn, receiptThing, type AccountUpdateLine } from "@/lib/uscis/accountUpdates";
 import { dacaWindowEvents } from "@convex/lib/daca";
 import { i751WindowEvents } from "@convex/lib/i751Road";
 import { n400EligibilityEvents } from "@convex/lib/naturalization";
@@ -32,6 +33,15 @@ export interface TimelineRow {
   state: MyRoadStep["state"];
   bar: TimelineBar | null;
   marks: TimelineMark[];
+  /** Each receipt on the step with updates saved from the person's own USCIS account, newest first. */
+  updates?: StepUpdates[];
+}
+
+/** One receipt's saved account updates on its step: what it's for ("I-485") and its lines. */
+export interface StepUpdates {
+  field: string;
+  thing: string;
+  lines: readonly AccountUpdateLine[];
 }
 
 export interface TimelineEvent {
@@ -109,6 +119,19 @@ function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): T
   return [];
 }
 
+/**
+ * The updates saved from the person's own USCIS account for each receipt on a step (`accountUpdates`, placed by
+ * src/lib/uscis/accountUpdates.ts): beside the step, never among its dates, so a run of them never moves the road's
+ * own dating.
+ */
+function stepUpdates(c: Record<string, unknown>, s: MyRoadStep): StepUpdates[] {
+  const saved = accountUpdatesOn(c) as Record<string, readonly AccountUpdateLine[] | undefined>;
+  return s.numbers.flatMap((n) => {
+    const lines = n.value ? saved[n.field] : undefined;
+    return lines && lines.length > 0 ? [{ field: n.field, thing: receiptThing(n.label), lines }] : [];
+  });
+}
+
 export function myTimeline(c: Record<string, unknown>, today: string): MyTimeline {
   const road = myCaseRoad(c);
   // The petition of a family case keeps its dates in the I-130 fields.
@@ -128,7 +151,8 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
       ...accountMarks(c, s.key),
       ...designationMarks(c, s.key),
     ].sort((a, b) => a.date.localeCompare(b.date));
-    return { key: s.key, title: s.title, state: s.state, bar, marks };
+    const updates = stepUpdates(c, s);
+    return { key: s.key, title: s.title, state: s.state, bar, marks, ...(updates.length > 0 ? { updates } : {}) };
   });
   const events: TimelineEvent[] = road.steps
     .flatMap((s) => [
@@ -233,6 +257,8 @@ export interface PathStep {
   events: PathEvent[];
   /** Days from the last date before this step to its first, when the person waited between them. */
   gap: number | null;
+  /** The step's receipts' updates from the person's own USCIS account (TimelineRow.updates). */
+  updates?: StepUpdates[];
 }
 
 export interface TimelinePath {
@@ -302,7 +328,7 @@ export function timelinePath(t: MyTimeline, today: string, { until }: { until?: 
       const next = firstAfter(t.rows.slice(i + 1), span.start);
       if (next) known.push(next);
     }
-    return { key: r.key, title: r.title, state: r.state, span, events, gap: wait > 0 ? wait : null };
+    return { key: r.key, title: r.title, state: r.state, span, events, gap: wait > 0 ? wait : null, ...(r.updates ? { updates: r.updates } : {}) };
   });
 
   const to = until && until > t.to ? lastDay(addMonths(month(until), 1)) : t.to;

@@ -10,7 +10,7 @@ import { TimelinePictures } from "@/components/tools/TimelinePictures";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TimelineInput } from "@/lib/communityTimeline";
-import { NOT_LISTED, accountCode } from "@/lib/uscis/accountCodes";
+import { NOT_LISTED, NO_CODE, accountCode } from "@/lib/uscis/accountCodes";
 import { accountRoad, pastedReads, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
 import { PASTED_SAVE_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
 import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
@@ -157,7 +157,7 @@ export function UscisAccountReader() {
                         <span className="tabular-nums">{longDate(u.on)} </span>{" "}
                         <span className="font-mono font-bold">{u.code ?? "No code"} </span>{" "}
                         <span className="col-span-2 text-sm text-muted-foreground sm:col-span-1 sm:text-base sm:text-foreground">
-                          {keepWhole(info ? info.short : u.code ? NOT_LISTED : "A new date, with no code")}{" "}
+                          {keepWhole(info ? info.short : u.code ? NOT_LISTED : NO_CODE)}{" "}
                         </span>
                       </li>
                     );
