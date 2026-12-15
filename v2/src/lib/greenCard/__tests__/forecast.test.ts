@@ -174,7 +174,9 @@ describe("a window for the step the person is at and every step ahead", () => {
     const est = estimateScheduling(readings, "2026-07");
     if (est.kind !== "estimate") throw new Error("the fixture should date the interview");
     const h = home({ cases: [consular], plan: PLAN, consulate: { name: "Mumbai", readings, pausedSince: null } });
-    expect(h.nowLine).toBe(`NVC should schedule your interview ${monthWindow(est.reach.early, est.reach.late ?? est.reach.early)}, at the pace Mumbai has moved.`);
+    // The month the post is scheduling now leads, then when NVC should reach this case at its pace.
+    expect(h.nowLine).toMatch(/^Mumbai is scheduling cases complete in [A-Z][a-z]+ \d{4} now\. /);
+    expect(h.nowLine).toContain(`At the pace it has moved, NVC should schedule your interview ${monthWindow(est.reach.early, est.reach.late ?? est.reach.early)}.`);
     expect(consulateAsk(consular)).toEqual({ post: "mumbai", month: "2026-07", kind: "employment" });
   });
 

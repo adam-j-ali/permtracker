@@ -271,7 +271,7 @@ function consulateLine(consulate: HomeConsulate, month: string): string | null {
   }
   switch (e.kind) {
     case "estimate":
-      return `NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}, at the pace ${consulate.name} has moved.`;
+      return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling} now. At the pace it has moved, NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}.`;
     case "now":
       return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}, yours among them.`;
     case "current":
