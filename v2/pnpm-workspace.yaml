@@ -22,6 +22,10 @@ minimumReleaseAgeExclude:
   # version is old enough to clear the window on its own (browserslist, the
   # first one, left Oct 5 2026; source-map-js Oct 24 2026; next 16.4.3,
   # happy-dom 21.0.4, fast-uri 3.1.9 and cross-spawn 7.1.2 Dec 7 2026).
+  # @convex-dev/auth 0.0.100 (published Dec 9 2026, 7:10 PM UTC) fixes
+  # GHSA-jrf4-9rqv-jq54, GHSA-2rvq-qw9x-f762 and GHSA-m367-7cq4-92jj on top of
+  # 0.0.99's two; remove this line after Wed Dec 16 2026, 2:10 PM EST.
+  - "@convex-dev/auth@0.0.100"
 trustPolicy: no-downgrade
 # A version excluded by name has been checked by hand: semver 6.3.1 is npm's
 # own 2023 patch to the old 6.x line (published Jul 10 2023 by a semver
