@@ -161,9 +161,9 @@ export function YourGreenCard({
                 <KeepWhole>
                   {dolRoad
                     ? "Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
-                      "shows here with its status and the day it began."
+                      "shows here with its status and the day it was filed."
                     : "Nothing of yours here yet. Add the receipt number on a USCIS notice, and it shows here with its status " +
-                      "and the day it began."}
+                      "and the day it was filed."}
                 </KeepWhole>
               </p>
             )}{" "}
