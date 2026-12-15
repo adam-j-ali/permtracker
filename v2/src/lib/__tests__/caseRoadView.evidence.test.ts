@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { caseRoadView, nowStepLabel, PROOFS, type RoadCase } from "../caseRoadView";
 import { myCaseRoad } from "../myCase/road";
-import { bulletinSentence, visaChartOf, visaCurrentOf, type LineReading } from "../visaAvailability";
+import { bulletinSentence, visaCurrentOf, type LineReading } from "../visaAvailability";
 
 // A step is ticked done only with evidence: its own decision (an approval date, or an approved status read from its
 // receipt), or a later recorded step that can't exist without it. Filed or received is under way; nothing is ahead.
@@ -49,9 +49,8 @@ describe("a family road through the consulate", () => {
 describe("filings that run at the same time never prove each other's decision", () => {
   it("keeps a family I-130 filed with the I-485 under way beside it", () => {
     const c: RoadCase = { caseStatus: "i485", caseBasis: "family", familyCategory: "F2A", countryOfBirth: "MX", greenCardPath: "adjustment", i130FilingDate: "2026-01-05", i485FilingDate: "2026-01-05" };
-    // The I-485's filing proves the date was current (the bulletin isn't read here); the I-130 stays under way.
-    expect(stateOf(c)).toEqual({ i130: "now", visa: "done", i485: "now", card: "ahead" });
-    expect(nowStepLabel(c)).toBe("Now: I-130 and I-485");
+    expect(stateOf(c)).toEqual({ i130: "now", visa: "now", i485: "now", card: "ahead" });
+    expect(nowStepLabel(c)).toBe("Now: I-130, visa availability and I-485");
   });
 
   it("ticks an immediate relative's visa step, whose visa is always available, and nothing else it can't prove", () => {
@@ -61,14 +60,14 @@ describe("filings that run at the same time never prove each other's decision", 
 
   it("keeps an I-140 filed with the I-485 under way, and the PERM it rests on ticked", () => {
     const c: RoadCase = { caseStatus: "i485", ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", i140FilingDate: "2026-04-01", i485FilingDate: "2026-04-01" };
-    expect(stateOf(c)).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "now", visa: "done", i485: "now" });
+    expect(stateOf(c)).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "now", visa: "now", i485: "now" });
   });
 });
 
 describe("a later recorded step proves what came before it", () => {
   it("keeps an I-485-only PERM case's PERM and I-140 ticked, with no date made up for them", () => {
     const steps = caseRoadView({ caseStatus: "i485", ebCategory: "EB-3-professional", greenCardPath: "adjustment", i485FilingDate: "2026-05-12" });
-    expect(Object.fromEntries(steps.map((s) => [s.id, s.state]))).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done", visa: "done", i485: "now" });
+    expect(Object.fromEntries(steps.map((s) => [s.id, s.state]))).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done", visa: "now", i485: "now" });
     expect(steps.find((s) => s.id === "i140")).toMatchObject({ events: [], started: null, ended: null });
   });
 
@@ -126,12 +125,11 @@ describe("which chart decides the visa step", () => {
   }) as never;
   const c = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2014-06-01" };
 
-  it("reads an adjustment by the chart USCIS names for the month, and the Final Action chart when it names none", () => {
+  it("reads an adjustment by the Final Action chart, even in a month USCIS takes I-485s by Dates for Filing", () => {
+    // Filing under Dates for Filing isn't a visa number: an EB-2 India filer can wait years after it for Final Action.
     const reading = { line: line("01JAN13", "01JAN15"), uscisChart: { month: "2026-12", chart: "Dates for Filing" as const } };
-    expect(visaCurrentOf({ ...c, greenCardPath: "adjustment" }, reading)).toBe(true);
-    expect(visaCurrentOf({ ...c, greenCardPath: "adjustment" }, { ...reading, uscisChart: null })).toBe(false);
-    // USCIS's notice for another month than the bulletin's newest says nothing about this one.
-    expect(visaChartOf("adjustment", "2026-12", { month: "2026-11", chart: "Dates for Filing" })).toBe("finalAction");
+    expect(visaCurrentOf({ ...c, greenCardPath: "adjustment" }, reading)).toBe(false);
+    expect(visaCurrentOf({ ...c, greenCardPath: "adjustment", eta9089FilingDate: "2012-06-01" }, reading)).toBe(true);
   });
 
   it("reads a consular case by the Final Action chart, the one State issues visas by", () => {
@@ -182,24 +180,6 @@ describe("a PERM case kept only as a stage, with no dates", () => {
   });
 });
 
-describe("the visa step where the bulletin isn't read (the emails, Telegram, the shared case page)", () => {
-  const filed = { caseStatus: "i485", caseBasis: "employment", greenCardPath: "adjustment", i140ApprovalDate: "2026-01-05", i485FilingDate: "2026-03-02" } as RoadCase;
-
-  it("counts a filed I-485 as proof the date was current, so the case is at its I-485 alone", () => {
-    expect(stateOf(filed)).toMatchObject({ visa: "done", i485: "now" });
-  });
-
-  it("shows the wait where the bulletin was read and the date isn't current now", () => {
-    expect(stateOf({ ...filed, visaCurrent: false })).toMatchObject({ visa: "now", i485: "now" });
-  });
-
-  it("never proves it on a consular case, whose visa step the consulate's interview proves", () => {
-    const s = stateOf({ caseStatus: "consular", caseBasis: "employment", greenCardPath: "consular", i140ApprovalDate: "2026-01-05", nvcCaseNumber: "SET" } as RoadCase);
-    expect(s.visa).not.toBe("done");
-  });
-});
-
-
 describe("a closed PERM case whose recruitment ran", () => {
   // 6 of 315 sampled cases on Dec 14 2026: closed after recruitment, its days kept.
   it("ticks the recruitment it recorded the last day of", () => {
@@ -212,3 +192,4 @@ describe("a closed PERM case whose recruitment ran", () => {
     expect(s.recruitment).not.toBe("done");
   });
 });
+

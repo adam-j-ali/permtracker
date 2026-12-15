@@ -472,16 +472,12 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
     if ("stage" in fact) return c.caseStatus === fact.stage && (!fact.progress || c.progressStatus === fact.progress);
     return fact.is === "decided" ? decided.has(fact.step) : started(fact.step);
   };
-  // A reader that didn't read the bulletin (the emails, Telegram, the shared case page, the case manager's overview)
-  // keeps the I-485's own proof: USCIS takes an I-485 only with the priority date current on the chart it names that
-  // month (8 CFR 245.1(g)(1)). A reader that read it and found the date not current shows the wait (a retrogression).
-  const visaProvedByFiling = c.visaCurrent === undefined && !consular && own("i485");
   // Recruitment has no decision of its own; on a closed case its recorded last day says it ran its course (on an open
   // case that day can still be ahead, so only what follows proves it there).
   const recruitmentRan = c.caseStatus === "closed" && has("recruitmentEndDate");
   const ownDecision = (id: CaseRoadStepId) =>
     id === "visa"
-      ? visaStepDecided(c) || visaProvedByFiling
+      ? visaStepDecided(c)
       : id === "recruitment"
         ? recruitmentRan
         : (DECIDES[id] ?? []).some((f) => dateOf(c, f) !== null) || approvedOnReceipt(c, id);

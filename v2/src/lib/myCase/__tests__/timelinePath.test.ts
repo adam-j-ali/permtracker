@@ -49,9 +49,9 @@ describe("the timeline as a path", () => {
     expect(line.span).toMatchObject({ start: "2026-01-14", end: "2026-06-03", days: 140, open: false, derived: true });
     expect(line.events).toEqual([]);
     expect(p.steps.find((s) => s.key === "adjustment")!.gap).toBeNull();
-    // Unread, the I-485's filing proves the date was current: the wait ends there too.
+    // Unread, the wait runs on beside the I-485 to today, and still counts no second wait before it.
     const unread = timelinePath(myTimeline(I485, TODAY), TODAY);
-    expect(unread.steps.find((s) => s.key === "line")!.span).toMatchObject({ start: "2026-01-14", end: "2026-06-03", open: false, derived: true });
+    expect(unread.steps.find((s) => s.key === "line")!.span).toMatchObject({ start: "2026-01-14", end: TODAY, open: true, derived: true });
     expect(unread.steps.find((s) => s.key === "adjustment")!.gap).toBeNull();
   });
 

@@ -85,9 +85,8 @@ describe("caseRoadView: where the case is", () => {
     const r = caseRoadView({ caseStatus: "closed", greenCardPath: "adjustment", i140ApprovalDate: "2026-01-01", i485FilingDate: "2026-02-01", i485DenialDate: "2026-09-01" });
     expect(stateOf(r, "i485")).toBe("stopped");
     expect(stateOf(r, "card")).toBe("ahead");
-    // A step before the stop is done only on its evidence: the I-140's approval, and the I-485's filing, which USCIS
-    // takes only with the date current (the bulletin wasn't read here).
-    expect(stateOf(r, "visa")).toBe("done");
+    // A step before the stop is done only on its evidence: the I-140's approval; the bulletin's step was never read.
+    expect(stateOf(r, "visa")).toBe("ahead");
     expect(stateOf(r, "i140")).toBe("done");
   });
 });
@@ -205,8 +204,8 @@ describe("the road is never behind what the case holds", () => {
 
   it("moves past a step once its closing date is in, and names the I-485 the case holds", () => {
     expect(nowStepLabel({ caseStatus: "pwd", ebCategory: "EB-3", i140ApprovalDate: "2026-05-02" })).not.toMatch(/I-140|Wage/);
-    // The bulletin isn't read here (as in the emails and Telegram): the I-485's filing proves the visa step.
-    expect(nowStepLabel({ caseStatus: "pwd", i485ReceiptNumber: "IOE0000000005", i485FilingDate: "2026-01-05" })).toBe("Now: I-485");
+    // The bulletin isn't read here, so the visa step is under way beside the I-485, never ticked.
+    expect(nowStepLabel({ caseStatus: "pwd", i485ReceiptNumber: "IOE0000000005", i485FilingDate: "2026-01-05" })).toBe("Now: Visa availability and I-485");
   });
 
   it("leaves an empty road at its first step", () => {

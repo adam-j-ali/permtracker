@@ -274,8 +274,8 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
 
   it("names the same sentence and the same days as the case page's road (the home's: src/lib/greenCard/__tests__/forecast.test.ts)", () => {
     const { road, line } = emailed(i485);
-    // The bulletin isn't read for the email: the I-485's filing proves the visa step, so the email names the I-485 alone.
-    expect(road.step).toBe("Now: I-485");
+    // The bulletin isn't read for the email, so the visa step stays under way beside the I-485 (never ticked unread).
+    expect(road.step).toBe("Now: Visa availability and I-485");
     expect(line).toBe("Likely decided between Jul 10, 2027 and Oct 28, 2027, from the middle half of 37 people's reported cases, counted from your I-485 filing.");
     expect(line).toBe(onScreen(i485));
   });
