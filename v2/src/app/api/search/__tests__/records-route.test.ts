@@ -151,7 +151,7 @@ describe("GET /api/search, a list of records", () => {
     ]);
     // Words that match only the withheld one, whole or in part, in any order: nothing, as for any name nobody has.
     for (const qs of ["perm-employers.name=jane", "q=example jane", "q=q exam"].map((s) => `view=records&programs=perm-employers&${s}`)) {
-      expect((await read(qs)).total, qs).toEqual({ n: 0, sums: { total: 0, certified: 0, denied: 0, recent_12m: 0 } });
+      expect((await read(qs)).total, qs).toEqual({ n: 0, sums: { total: 0, certified: 0, denied: 0, recent_12m: 0, perm_12m_n: 0, pwd_12m_n: 0 } });
     }
     // USCIS's rows, whatever spelling USCIS printed: the newest year's four others, 50 approvals.
     const hub = await read("view=records&programs=h1b-approvals&q=e");
