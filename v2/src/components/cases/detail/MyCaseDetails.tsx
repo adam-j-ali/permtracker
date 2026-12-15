@@ -23,6 +23,7 @@ import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { TpsDesignationNote } from "./TpsDesignationNote";
+import { TravelBanNote } from "./TravelBanNote";
 import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
@@ -505,7 +506,9 @@ export function MyCaseDetails({
                 {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
               </li>
             ))}
-          </ul>
+          </ul>{" "}
+          {/* Beside the country of birth it's read from: a case abroad whose country the travel proclamation lists. */}
+          <TravelBanNote caseData={caseData} className="mt-3" />
         </div>{" "}
         <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
