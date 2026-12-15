@@ -17,15 +17,21 @@ export interface ReplyQuote {
 
 const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 
-/** The text of a message's HTML: tags taken out until none is left, then each entity decoded once (so "&amp;lt;" stays "&lt;"). */
+/**
+ * The text of a message's HTML: tags taken out until none is left, then each entity decoded once (so "&amp;lt;" stays
+ * "&lt;"). One pattern (a script or style block with its contents, or any other single tag), its result fed straight
+ * back into it until nothing changes: taking a tag out can join two halves into a new one ("<scr<b></b>ipt>"), so one
+ * pass is never enough.
+ */
 const strip = (html: string): string => {
   let text = html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n");
-  for (let before = ""; before !== text; ) {
+  let before: string;
+  do {
     before = text;
-    text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "").replace(/<[^<>]*>/g, "");
-  }
+    text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>|<[^<>]*>/gi, "");
+  } while (text !== before);
   return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name] ?? "");
 };
 

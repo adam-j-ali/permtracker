@@ -49,5 +49,23 @@ describe("replyQuoteOf", () => {
     expect(q?.text).toContain("I typed &lt;b&gt; and 5 < 6");
     expect(q?.text).not.toMatch(/<[a-z/]/i);
   });
+
+  // In each of these, taking one tag out joins two halves into a new tag (code scanning #41).
+  it.each([
+    ["a script block split by another", "Hi<scr<script></script>ipt>alert(1)</script> there"],
+    ["a script block split by a plain tag", "Hi<scr<b></b>ipt>alert(1)</scr<i></i>ipt> there"],
+    ["a tag split by a script block", "Hi<<script>x</script>script>alert(1)<</b>/script> there"],
+    ["a style block split by another", "Hi<sty<style>a{}</style>le>b{}</style> there"],
+    ["nested halves several deep", "Hi<<<b></b>b></b>script>alert(1)<</b>/script> there"],
+    ["a script block with spaces in its end tag", "Hi<script>x</script >< <b></b>script> there"],
+  ])("leaves no tag behind from %s", (_, bodyHtml) => {
+    // Arrange, Act
+    const q = replyQuoteOf({ bodyHtml, _creationTime: AT }, "Maria");
+    // Assert
+    expect(q?.text).toMatch(/^Hi/);
+    expect(q?.text).toMatch(/there$/);
+    expect(q?.text).not.toMatch(/<\s*(script|style)/i);
+    expect(q?.text).not.toMatch(/<[a-z/!]/i);
+  });
 });
 
