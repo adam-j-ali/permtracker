@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
+import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
 
 /**
  * "Your case": the home for a person waiting on their own case. One answer first, in a card of its own: which
@@ -122,6 +123,7 @@ export function YourGreenCard({
           <Sub id="do-now" className="font-heading text-lg font-bold">
             To do now
           </Sub>{" "}
+          <ForCase whose={data.whose} />{" "}
           <p className="mt-2 text-base font-semibold">
             <Link href={data.doNow.href} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{data.doNow.label}</KeepWhole>
@@ -135,6 +137,7 @@ export function YourGreenCard({
           <Sub id="your-place" className="font-heading text-2xl font-bold">
             Your place in line
           </Sub>{" "}
+          <ForCase whose={data.whose} />{" "}
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 [&>*]:min-w-0">
             {places.map((p) => (
               <PlaceCard key={p.key} p={p} headingAs={Inner} said={data.nowLine ?? null} aheadShown={p.key === "perm" || p.key === "pwd"} />
@@ -182,6 +185,7 @@ export function YourGreenCard({
               <Sub id="whats-next" className="font-heading text-xl font-bold">
                 What&apos;s next
               </Sub>{" "}
+              <ForCase whose={data.whose} />{" "}
               <ol className="mt-4">
                 {data.next.map((s, i) => (
                   <li key={s.label} className="relative grid grid-cols-[2rem_1fr] gap-3 pb-6 last:pb-0 [&>*]:min-w-0">
@@ -224,10 +228,10 @@ export function YourGreenCard({
           ) : null}{" "}
 
           {/* People like you shows only with its figures: an empty card asking for a receipt was noise. */}
-          {data.peers ? <Peers peers={data.peers} headingAs={Sub} /> : null}{" "}
+          {data.peers ? <Peers peers={data.peers} headingAs={Sub} whose={data.whose} /> : null}{" "}
 
           {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
-          {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} /> : null}
+          {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}
         </div>
         ) : null}{" "}
 
@@ -317,6 +321,8 @@ export function Hero({
       className="object object-mine @container p-5 sm:p-7"
       {...(withRoad ? { "data-answer": "", ...(mapAbove ? {} : { "data-tour": "gc-road" }) } : {})}
     >
+      {/* The step, its estimate and the figures beside it are one case's: said first when the account holds more. */}
+      <ForCase whose={data.whose} className="mt-0 mb-2" />{" "}
       {at >= 0 && !mapAbove ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>{" "}
@@ -558,6 +564,12 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
           {n.number}
         </Link>
       </p>{" "}
+      {/* With more than one case on the account, the case this number and its line are on. */}
+      {n.whose ? (
+        <p className="mt-1 text-base text-muted-foreground" data-private={n.whose.named ? true : undefined}>
+          <KeepWhole>{onCase(n.whose)}</KeepWhole>
+        </p>
+      ) : null}{" "}
       <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug">
         {n.grp ? <ReceiptStatusBadge grp={n.grp} /> : null}{" "}
         {/* A status the badge already says in the same word ("Denied") is said once. */}
@@ -658,7 +670,7 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
 }
 
 /** People like you: the share of their month decided, drawn as a bar with them in it, then every source named. */
-function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData["peers"]>; headingAs: "h2" | "h3" }) {
+function Peers({ peers, headingAs: Sub, whose = null }: { peers: NonNullable<GreenCardHomeData["peers"]>; headingAs: "h2" | "h3"; whose?: CaseName | null }) {
   const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
   const yoursDecided = peers.standing === "ahead" || peers.standing === "decided";
   // The person's own side of the bar, in lime: the house colour for "you". The sentence under it says the same in words.
@@ -673,6 +685,7 @@ function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData
       <Sub id="people-like-you" className="font-heading text-xl font-bold">
         People like you
       </Sub>{" "}
+      <ForCase whose={whose} />{" "}
       {decided === null ? null : (
         <div aria-hidden="true" className="mt-4">
           <div className="flex h-5 border-2 border-foreground">
@@ -716,12 +729,13 @@ function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData
 }
 
 /** What DOL did this week with the cases of the employer on the road (GreenCardHomeData.employer). */
-function EmployerWeek({ employer, headingAs: Sub }: { employer: NonNullable<GreenCardHomeData["employer"]>; headingAs: "h2" | "h3" }) {
+function EmployerWeek({ employer, headingAs: Sub, whose = null }: { employer: NonNullable<GreenCardHomeData["employer"]>; headingAs: "h2" | "h3"; whose?: CaseName | null }) {
   return (
     <section aria-labelledby="your-employer">
       <Sub id="your-employer" className="font-heading text-xl font-bold">
         Your employer this week
       </Sub>{" "}
+      <ForCase whose={whose} />{" "}
       <ul className="mt-3 space-y-2 text-base leading-relaxed" data-private>
         {employer.lines.map((line) => (
           <li key={line}>
@@ -762,6 +776,16 @@ function AlertChip({ a }: { a: HomeAlert }) {
         <span>{channelWords(a)}</span>
       </span>
     </li>
+  );
+}
+
+/** Which case a section's lines are for, under its heading, when the account holds more than one. */
+function ForCase({ whose, className }: { whose: CaseName | null | undefined; className?: string }) {
+  if (!whose) return null;
+  return (
+    <p className={cn("mt-1 text-base text-muted-foreground", className)} data-private={whose.named ? true : undefined} data-for-case="">
+      <KeepWhole>{forCase(whose)}</KeepWhole>
+    </p>
   );
 }
 

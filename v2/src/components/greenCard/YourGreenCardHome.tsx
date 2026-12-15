@@ -70,7 +70,9 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
   // Green card roads only: a TPS or DACA road (no green card at its end) is drawn on the journey map and its own page.
-  const cases = useQuery(api.cases.list, {})?.filter((c) => !hasNoGreenCard(c));
+  // Every case still names which one each line is for (src/lib/myCase/whose.ts).
+  const allCases = useQuery(api.cases.list, {});
+  const cases = allCases?.filter((c) => !hasNoGreenCard(c));
   const list = useQuery(api.caseReceipts.mine);
   const prefs = useQuery(api.emailPrefs.mine);
   // The notices the person's own USCIS account lists, on each case's road beside its own dates.
@@ -116,6 +118,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
         : null;
   const home = buildGreenCardHome({
     cases: cases.map((c) => withVisa(withAccountNotices(c, accountNotices))),
+    allCases: (allCases ?? []) as unknown as HomeInput["cases"],
     receipts,
     figures: data?.figures ?? {},
     roads: data?.roads,

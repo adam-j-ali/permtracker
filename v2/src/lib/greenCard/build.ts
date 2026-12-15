@@ -21,6 +21,8 @@ import { caseCompare, homeForecast, receiptCompare, type CompareContext, type Ho
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import { doNowOf, type DoNowCase } from "./doNow";
 import type { StepInquiry } from "@/lib/caseInquiry";
+import { caseNameOf, manyCases, type CaseName } from "@/lib/myCase/whose";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 
 /**
  * "Your green card" from what an account holds: its saved cases (the road comes from the person's own road, mainCaseOf), its
@@ -75,6 +77,11 @@ export interface HomeInput {
   /** Each receipt's road, every status the sample saw it hold (/api/my-receipts' `roads`). */
   roads?: Readonly<Record<string, ReceiptVisits>>;
   firstName?: string | null;
+  /**
+   * Every case the account holds, the roads with no green card and the H-1B among them: which case each line is for
+   * (src/lib/myCase/whose.ts), and the case a receipt is on. `cases` when left out.
+   */
+  allCases?: readonly HomeCaseInput[];
   /** Today, "YYYY-MM-DD" Eastern. */
   today: string;
 }
@@ -155,16 +162,25 @@ function caseNumbers(c: HomeCaseInput, ctx: CompareContext): HomeNumber[] {
   return out;
 }
 
+/** A case that's a green card road: never the sample, an H-1B or H-2, or a road with no green card at its end. */
+function greenCardRoadCase(c: HomeCaseInput): boolean {
+  return c.isSample !== true && (c.caseType ?? "green-card") === "green-card" && c.ownVisa !== true && !hasNoGreenCard(c);
+}
+
 function receiptNumber(
   r: HomeReceiptInput,
   f: ReceiptFigures | undefined,
   road: ReceiptVisits | null,
   ctx: CompareContext,
-  caseOf: (id: string | undefined) => HomeCaseInput | null,
+  /** The saved case that holds it, among every case the account holds; null for a receipt only followed. */
+  holder: HomeCaseInput | null,
 ): HomeNumber {
   const shown = shownStatus(r.watch, f?.seen ?? null);
   const state = r.watch?.state;
   const decided = !!shown && DECIDED_GROUPS.has(shown.grp);
+  // A receipt on a case that isn't a green card road (a TPS or OPT work permit, an O-1's petition) is never set against
+  // a green card step's usual time: a TPS work permit isn't one filed with an I-485.
+  const timed = !holder || greenCardRoadCase(holder);
   return {
     key: r.receipt,
     kind: "receipt",
@@ -178,7 +194,9 @@ function receiptNumber(
     road,
     alert: state === "on" ? "on" : state === "pending" ? "pending" : "off",
     href: "/uscis-case-status",
-    compare: receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: caseOf(r.caseId) }, f?.block?.received ?? null, decided, ctx),
+    compare: timed
+      ? receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: holder }, f?.block?.received ?? null, decided, ctx)
+      : null,
   };
 }
 
@@ -367,20 +385,32 @@ export function mainCaseOf(cases: readonly HomeCaseInput[]): HomeCaseInput | nul
  * follows is its own either way. A real case's steps are dated by `homeForecast` (src/lib/greenCard/forecast.ts).
  */
 export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
+  // Which case each line is for, among every case the account holds (src/lib/myCase/whose.ts).
+  const every = input.allCases ?? input.cases;
+  const many = manyCases(every);
+  const holderOf = (id: string | undefined) => (id ? (every.find((c) => c._id === id) ?? input.cases.find((c) => c._id === id) ?? null) : null);
+  const nameOf = (c: HomeCaseInput | null) => (many && c ? caseNameOf(c, every) : null);
+  // A receipt kept on the sample case is never the person's: it's listed nowhere and places nothing.
+  const receipts = input.receipts.filter((r) => holderOf(r.caseId)?.isSample !== true);
   // The green card road only: an H-1B or H-2 case (the person's own H-1B among them) is never a green card step.
   const own = input.cases.filter((c) => !c.isSample && (c.caseType ?? "green-card") === "green-card");
-  const sample = own.length === 0 && input.receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
-  if (own.length === 0 && input.receipts.length === 0 && !sample) return null;
+  const sample = own.length === 0 && receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
+  if (own.length === 0 && receipts.length === 0 && !sample) return null;
   // The person's own road by the one rule (mainCaseOf); the sample's, for an account holding nothing else.
   // The main case carries its own receipts' newest readings: an approval read there ticks its step.
-  const chosen = sample ?? (mainCaseOf(own) ? withReceiptReadings(mainCaseOf(own)!, input.receipts, input.figures) : null);
+  const chosen = sample ?? (mainCaseOf(own) ? withReceiptReadings(mainCaseOf(own)!, receipts, input.figures) : null);
   const main = chosen ? { c: chosen, road: caseRoadView(chosen) } : null;
-  const road = main?.road ?? receiptsRoad(input.receipts, input.figures);
+  // What speaks for the road: with a case of the person's own, its own receipts, and a receipt on no case only while
+  // that case is the only one the account holds; with none, only receipts on no case. A receipt on a spouse's, a
+  // child's or another road's case is that case's, never this road's.
+  const speaking = receipts.filter((r) =>
+    main && !sample ? r.caseId === main.c._id || (!r.caseId && !many) : !r.caseId,
+  );
+  const road = main?.road ?? receiptsRoad(speaking, input.figures);
   const nowStep = stepAt(road);
   const days = nowStep?.started ? daysBetween(nowStep.started, input.today) : null;
   const stepFigures = input.stepFigures ?? null;
   const ctx: CompareContext = { plan: input.plan, stepFigures, today: input.today };
-  const caseOf = (id: string | undefined) => (id ? own.find((c) => c._id === id) ?? null : null);
   const forecast =
     main && !sample
       ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, today: input.today })
@@ -392,11 +422,18 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     firstName: input.firstName ?? null,
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
+    // Each number says which case it's on when the account holds more than one; a receipt only followed says nothing.
     numbers: sample
       ? []
-      : [...own.flatMap((c) => caseNumbers(c, ctx)), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, caseOf))],
+      : [
+          ...own.flatMap((c) => caseNumbers(c, ctx).map((n) => withWhose(n, nameOf(c)))),
+          ...receipts.map((r) => {
+            const holder = holderOf(r.caseId);
+            return withWhose(receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, holder), nameOf(holder));
+          }),
+        ],
     peers:
-      peersFrom(input.receipts, input.figures, sample ? null : main, input.corpus ?? null) ??
+      peersFrom(speaking, input.figures, sample ? null : main, input.corpus ?? null) ??
       (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
       (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null),
     next: stopped ? [] : (forecast?.next ?? labelsOnly),
@@ -406,7 +443,13 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
     places: forecast?.places ?? [],
+    whose: main && !sample ? nameOf(main.c) : null,
   };
+}
+
+/** A number with the case it's on, when that's to be said. */
+function withWhose(n: HomeNumber, whose: CaseName | null): HomeNumber {
+  return whose ? { ...n, whose } : n;
 }
 
 /** The account's follows (emailPrefs.mine), the fields the home reads. */
