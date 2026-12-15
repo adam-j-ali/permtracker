@@ -21,7 +21,7 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
-import { calculateDerivedDates, resolveEta9089ExpirationDate } from "./lib/derivedCalculations";
+import { calculateDerivedDates, resolveEta9089ExpirationDate, resolvePwdExpirationDate } from "./lib/derivedCalculations";
 import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen } from "./lib/perm";
 import {
   GREEN_CARD_TEXT_FIELDS,
@@ -520,7 +520,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
     additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
     additionalRecruitmentMethods: args.additionalRecruitmentMethods,
     additionalRecruitmentStartDate: args.additionalRecruitmentStartDate,
-    pwdExpirationDate: args.pwdExpirationDate,
+    pwdExpirationDate: resolvePwdExpirationDate(args.pwdDeterminationDate, args.pwdExpirationDate),
     pwdDeterminationDate: args.pwdDeterminationDate,
     isProfessionalOccupation,
   });
@@ -701,7 +701,7 @@ export async function insertCaseByCreateRules(
     // Optional dates
     pwdFilingDate: args.pwdFilingDate,
     pwdDeterminationDate: args.pwdDeterminationDate,
-    pwdExpirationDate: args.pwdExpirationDate,
+    pwdExpirationDate: resolvePwdExpirationDate(args.pwdDeterminationDate, args.pwdExpirationDate),
     pwdCaseNumber: args.pwdCaseNumber,
     pwdWageAmount: args.pwdWageAmount,
     pwdWageLevel: args.pwdWageLevel,
@@ -920,7 +920,10 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     noticeOfFilingEndDate: resolve(args.noticeOfFilingEndDate, caseDoc.noticeOfFilingEndDate),
     additionalRecruitmentEndDate: resolve(args.additionalRecruitmentEndDate, caseDoc.additionalRecruitmentEndDate),
     additionalRecruitmentMethods: args.additionalRecruitmentMethods ?? caseDoc.additionalRecruitmentMethods,
-    pwdExpirationDate: resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate),
+    pwdExpirationDate: resolvePwdExpirationDate(
+      resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate),
+      resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate)
+    ),
     pwdDeterminationDate: resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate),
     additionalRecruitmentStartDate: resolve(args.additionalRecruitmentStartDate, caseDoc.additionalRecruitmentStartDate),
     isProfessionalOccupation: args.isProfessionalOccupation ?? caseDoc.isProfessionalOccupation,
@@ -966,7 +969,10 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     // PWD dates
     pwdFilingDate: resolve(args.pwdFilingDate, caseDoc.pwdFilingDate),
     pwdDeterminationDate: resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate),
-    pwdExpirationDate: resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate),
+    pwdExpirationDate: resolvePwdExpirationDate(
+      resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate),
+      resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate)
+    ),
     // Recruitment dates
     sundayAdFirstDate: mergedData.sundayAdFirstDate,
     sundayAdSecondDate: mergedData.sundayAdSecondDate,
@@ -1260,6 +1266,8 @@ export const update = mutation({
         : {}),
       // A certified case always carries its expiration (see the helper).
       eta9089ExpirationDate: fullCaseData.eta9089ExpirationDate,
+      // So does a determined wage request (resolvePwdExpirationDate).
+      pwdExpirationDate: fullCaseData.pwdExpirationDate,
       // Always recalculate derived dates on update
       recruitmentStartDate: derivedDates.recruitmentStartDate ?? undefined,
       recruitmentEndDate: derivedDates.recruitmentEndDate ?? undefined,
@@ -2790,7 +2798,7 @@ export const importCases = mutation({
         additionalRecruitmentEndDate: caseData.additionalRecruitmentEndDate,
         additionalRecruitmentMethods: caseData.additionalRecruitmentMethods,
         additionalRecruitmentStartDate: caseData.additionalRecruitmentStartDate,
-        pwdExpirationDate: caseData.pwdExpirationDate,
+        pwdExpirationDate: resolvePwdExpirationDate(caseData.pwdDeterminationDate, caseData.pwdExpirationDate),
         pwdDeterminationDate: caseData.pwdDeterminationDate,
         isProfessionalOccupation,
       });
@@ -2903,7 +2911,7 @@ export const importCases = mutation({
         // Optional dates
         pwdFilingDate: caseData.pwdFilingDate,
         pwdDeterminationDate: caseData.pwdDeterminationDate,
-        pwdExpirationDate: caseData.pwdExpirationDate,
+        pwdExpirationDate: resolvePwdExpirationDate(caseData.pwdDeterminationDate, caseData.pwdExpirationDate),
         pwdCaseNumber: caseData.pwdCaseNumber,
         pwdWageAmount: caseData.pwdWageAmount,
         pwdWageLevel: caseData.pwdWageLevel,

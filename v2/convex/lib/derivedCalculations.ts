@@ -37,6 +37,7 @@ import {
 import { getFirstRecruitmentDate, getLastRecruitmentDate } from './perm/dates/filingWindow';
 import { pwdFilingLimitFromCase } from './perm/dates/pwdValidity';
 import { calculateI140FilingDeadline } from './perm/calculators/i140';
+import { calculatePWDExpiration } from './perm/calculators/pwd';
 
 // Re-export for backwards compatibility
 export {
@@ -312,6 +313,22 @@ export function calculateDerivedDates(
  * calendar, reminders and auto-close all read this field, and before this an
  * import without it left every screen silent while auto-close computed its own.
  */
+/**
+ * The prevailing wage determination's expiration to store: the one entered (what DOL printed), or, when a case holds a
+ * determination date without one, the day the one rule gives (calculatePWDExpiration: 20 CFR 656.40(c), the OEWS
+ * wage year). A determined case must never lack it: the PERM filing window closes no later than it, and the dashboard,
+ * cards, calendar and reminders all read this field. Before this, a case saved without it (an import, a fill from
+ * DOL's record) left the window uncapped and "Expires" blank.
+ */
+export function resolvePwdExpirationDate(
+  determinationDate: string | null | undefined,
+  expirationDate: string | null | undefined
+): string | undefined {
+  if (expirationDate) return expirationDate;
+  if (determinationDate && isValidISODate(determinationDate)) return calculatePWDExpiration(determinationDate);
+  return undefined;
+}
+
 export function resolveEta9089ExpirationDate(
   certificationDate: string | null | undefined,
   expirationDate: string | null | undefined
