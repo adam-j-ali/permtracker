@@ -2,14 +2,13 @@
 "use client";
 
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
-import { BackToMine } from "@/components/layout/BackToMine";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { ownRoadShortName } from "@/lib/caseRoadView";
 import { ownVisaTimeline } from "@/lib/myCase/timeline";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, PathIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { onTimeline } from "@convex/lib/timelineShow";
@@ -66,19 +65,24 @@ export function TimelineSkeleton() {
 }
 
 /**
- * Someone waiting on their own green card sees their own road by date (MyTimeline), with every case on one chart a
- * link away; a case manager sees every case, as always. Until the account's side is read, the page's own loading shape.
+ * Every case on one chart first, on both sides. Someone waiting on their own green card has their own road by date
+ * (MyTimeline) one tap away, and a way back to the chart from it. Until the account's side is read, the page's own
+ * loading shape.
  */
 export function TimelinePageClient() {
   const onboarding = useOnboardingOptional();
   const side = onboarding?.side ?? null;
-  const [everyCase, setEveryCase] = useState(false);
+  const [everyCase, setEveryCase] = useState(true);
   if (onboarding && side === null) return <TimelineSkeleton />;
   if (side === "waiting" && !everyCase) return <WaitingTimeline onShowAll={() => setEveryCase(true)} />;
   if (side === "waiting") {
     return (
       <>
-        <BackToMine label="Back to your timeline" onBack={() => setEveryCase(false)} />
+        <p className="mb-4">
+          <button type="button" onClick={() => setEveryCase(false)} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+            <PathIcon className="size-5" weight="bold" aria-hidden="true" /> Your road, step by step
+          </button>
+        </p>
         <CaseManagerTimeline />
       </>
     );
