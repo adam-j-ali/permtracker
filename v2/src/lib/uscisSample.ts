@@ -424,6 +424,23 @@ export interface BlockMix {
   waiting: { label: string; n: number; share: number }[];
 }
 
+/** A mix as its groups' counts in BLOCK_MIX_GROUPS' order, 0 for an empty one: how a long list of small bars travels. */
+export function mixCounts(mix: BlockMix): number[] {
+  return BLOCK_MIX_GROUPS.map((g) => mix.groups.find((x) => x.key === g.key)?.n ?? 0);
+}
+
+/**
+ * The mix a small bar draws, back from `mixCounts`: each non-empty group with its label, fill, count and share. The
+ * parts and the waiting steps aren't carried, so it's for the small bar and the figures beside it only.
+ */
+export function mixFromCounts(total: number, counts: readonly number[]): BlockMix {
+  const groups = BLOCK_MIX_GROUPS.flatMap((g, i): BlockMixGroup[] => {
+    const n = counts[i] ?? 0;
+    return n > 0 ? [{ key: g.key, label: g.label, fill: g.fill, n, share: n / total, parts: [] }] : [];
+  });
+  return { total, groups, waiting: [] };
+}
+
 /** The waiting steps people ask about, by USCIS's own words; any other waiting status counts under "Other waiting steps". */
 const WAITING_STEPS: [RegExp, string][] = [
   [/currently processing|actively reviewed/i, "Being processed"],

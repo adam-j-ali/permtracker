@@ -45,7 +45,6 @@ import {
   getSampleMeta,
   getSampleMonths,
 } from "@/lib/db/uscisSample";
-import { formatShareOf } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { formatAsOf, formatMonthDay, formatWeekdayDay } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -56,6 +55,7 @@ import { api } from "@convex/_generated/api";
 import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
 import { queryStatic } from "@/lib/convexStatic";
 import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkList";
+import { WholeBlockCards, type WholeBlockRow } from "@/components/uscis/WholeBlockCards";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { BOARD_FORMS, formView, monthLines, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
@@ -63,7 +63,7 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { issuedWeek } from "@/lib/uscisIssued";
 import { formMonthPath, mixNote } from "@/lib/uscisMonthShare";
 import { openedMonths } from "@/lib/uscisMonthBars";
-import { blockCoverage, blockForms, blocksInMonth, blockStatusMix, chartSeries, dayMoves, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleMonthsDoc, topForms } from "@/lib/uscisSample";
+import { blockCoverage, blockForms, blocksInMonth, blockStatusMix, chartSeries, dayMoves, mixCounts, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleMonthsDoc, topForms } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -404,31 +404,10 @@ export default async function UscisReceiptBlocksPage() {
                   Each of these blocks had all 100,000 receipt numbers checked, one at a time, so its figures count every
                   case in it. Open one for its full card.
                 </p>{" "}
-                <ul id="whole-blocks-list" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-                  {counted.map(({ block, mix }) => {
-                    const approved = mix.groups.find((g) => g.key === "approved");
-                    const waiting = mix.groups.find((g) => g.key === "waiting");
-                    return (
-                      <Fragment key={block}>
-                        <li>
-                          <Link href={`/uscis-receipt-blocks/${block}`} className="blk-card">
-                            <span className="flex items-baseline justify-between gap-3">
-                              <span className="blk-id-lg">{block}</span>{" "}
-                              <span className="blk-n">{int(mix.total)} cases</span>
-                            </span>{" "}
-                            <span className="mt-3 block">
-                              <BlockMixBar mix={mix} label={`The cases in ${block} by status`} size="sm" />
-                            </span>{" "}
-                            <span className="mt-2 block text-sm">
-                              {approved ? `${formatShareOf(approved.n, mix.total)} approved` : "None approved yet"}
-                              {waiting ? `, ${formatShareOf(waiting.n, mix.total)} waiting` : ""}
-                            </span>
-                          </Link>
-                        </li>{" "}
-                      </Fragment>
-                    );
-                  })}
-                </ul>{" "}
+                <WholeBlockCards
+                  id="whole-blocks-list"
+                  rows={counted.map(({ block, mix }): WholeBlockRow => [block, mix.total, mixCounts(mix)])}
+                />{" "}
                 <ListPages listId="whole-blocks-list" total={counted.length} perPage={24} phonePerPage={10} paramKey="whole" noun="blocks" />
               </section>
             ) : null}

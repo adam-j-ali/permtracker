@@ -1,9 +1,9 @@
 import type { Mark } from "@/lib/compare/trackers";
 
 /**
- * The packed evidence list's shapes (src/lib/compare/packEvidence.ts), apart from the tracker data so the client part
- * that draws the list (RivalEvidence) brings none of that data into the browser's code: one digit per mark, in this
- * order.
+ * The packed trackers' shapes (src/lib/compare/packEvidence.ts), apart from the tracker data so the client parts
+ * that draw the grid (TrackerMatrix) and the evidence list (RivalEvidence) bring none of that data into the browser's
+ * code: one digit per mark, in this order.
  */
 export const MARK_CODES: readonly Mark[] = ["yes", "partial", "no", "unknown"];
 
@@ -16,6 +16,8 @@ export type PackedCell = [mark: number, note?: string | null, quote?: string | n
 export interface PackedRival {
   slug: string;
   name: string;
+  /** Which list the grid puts its column in (GROUPS' key). */
+  group: string;
   /** In ROWS' order. */
   cells: PackedCell[];
 }

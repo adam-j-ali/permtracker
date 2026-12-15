@@ -18,7 +18,9 @@ import Link from "next/link";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { RivalEvidence } from "@/components/compare/RivalEvidence";
-import { TrackerMatrix, MarkIcon, MarkSprite } from "@/components/compare/TrackerMatrix";
+import { MarkIcon } from "@/components/compare/marks";
+import { MarkSprite } from "@/components/compare/MarkSprite";
+import { TrackerMatrix } from "@/components/compare/TrackerMatrix";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
@@ -118,6 +120,8 @@ async function ourselfNow(): Promise<Tracker> {
 
 export default async function ComparePage() {
   const trackers: Tracker[] = [await ourselfNow(), ...RIVALS];
+  // One packed copy for the grid and the evidence list: the same objects, so the page's data carries them once.
+  const packed = trackers.map(packRival);
   const fresh = freshnessRows(trackers);
   const faq = compareFaq(trackers);
   const faqSchema = getFAQPageSchema(faq);
@@ -192,7 +196,7 @@ export default async function ComparePage() {
           Side by side
         </h2>{" "}
         <div className="mt-5">
-          <TrackerMatrix trackers={trackers} />
+          <TrackerMatrix rows={ROW_LABELS} trackers={packed} groups={GROUPS} />
         </div>
       </section>{" "}
       {fresh.length > 1 ? (
@@ -323,7 +327,7 @@ export default async function ComparePage() {
         <summary className="cursor-pointer py-2">
           <h2 className="inline font-heading text-xl font-bold">What each mark rests on</h2>
         </summary>{" "}
-        <RivalEvidence rows={ROW_LABELS} rivals={RIVALS.map(packRival)} />
+        <RivalEvidence rows={ROW_LABELS} rivals={packed.filter((t) => t.slug !== PERM_TRACKER.slug)} />
       </details>{" "}
       <p className="mt-10 max-w-3xl text-sm text-soft">
         Something here wrong or out of date?{" "}

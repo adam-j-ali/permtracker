@@ -1,15 +1,13 @@
-import { Fragment } from "react";
-import { CheckIcon, MinusIcon, QuestionIcon } from "@phosphor-icons/react/ssr";
+"use client";
 
-import { longDate } from "@convex/lib/months";
+import { Fragment } from "react";
+
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { GROUPS, ROWS, type Cell, type Tracker } from "@/lib/compare/trackers";
+import { MARK_CODES, type PackedCell, type PackedRival } from "@/lib/compare/markCodes";
 import { cn } from "@/lib/utils";
 
 import { MARK_WORD, MarkIcon } from "./marks";
-
-export { MARK_WORD, MarkIcon };
 
 /**
  * Every tracker against every question, as marks: the page's picture. A mark
@@ -17,29 +15,19 @@ export { MARK_WORD, MarkIcon };
  * reader, and the key under the grid names all four. Hover, tap or the arrow
  * keys show what the mark rests on (`ChartTips`); the same evidence, with its
  * link, is in the list under the grid.
+ *
+ * A client part drawn from the packed trackers (src/lib/compare/packEvidence.ts) the evidence list reads too: drawn on
+ * the server, its 675 cells went into the page twice, as HTML and again as the element tree, and /compare passed its
+ * 1.5 MB budget (Dec 14 2026). The HTML it draws is the server's, cell for cell, so the grid is whole without
+ * JavaScript. The marks point to the page's one sprite (MarkSprite).
  */
 
+const markOf = (c: PackedCell | undefined) => MARK_CODES[c?.[0] ?? 3] ?? "unknown";
 
-/**
- * Each mark's Phosphor icon, drawn once for the page (Nov 29 2026): every cell points to it with <use>, so the grid's
- * hundreds of marks don't each carry a whole icon (they were a quarter of the page). The page renders this once, before
- * any mark.
- */
-export function MarkSprite() {
-  return (
-    <svg aria-hidden="true" width="0" height="0" className="absolute" focusable="false">
-      <defs>
-        <symbol id="tm-check" viewBox="0 0 256 256"><CheckIcon weight="bold" size="100%" /></symbol>
-        <symbol id="tm-minus" viewBox="0 0 256 256"><MinusIcon weight="bold" size="100%" /></symbol>
-        <symbol id="tm-question" viewBox="0 0 256 256"><QuestionIcon weight="bold" size="100%" /></symbol>
-      </defs>
-    </svg>
-  );
-}
-
-function tipFor(t: Tracker, label: string, c: Cell): string {
-  const checked = longDate(c.checkedOn);
-  return [`${t.name}: ${label}`, MARK_WORD[c.mark], c.note, c.evidence?.quote ? `"${c.evidence.quote}"` : null, checked ? `Checked ${checked}` : null]
+/** What a mark rests on, for its tooltip: the site and question, the mark's word, the note, its own words, a later day. */
+function tipFor(name: string, label: string, c: PackedCell | undefined): string {
+  const [, note, quote, , checked] = c ?? [3];
+  return [`${name}: ${label}`, MARK_WORD[markOf(c)], note, quote ? `"${quote}"` : null, checked ? `Checked ${checked}` : null]
     .filter(Boolean)
     .join("\n");
 }
@@ -48,20 +36,34 @@ function tipFor(t: Tracker, label: string, c: Cell): string {
  * The columns' lists, in the order the trackers come: one header cell over each
  * run of trackers in the same list, and a heavy rule where a new list starts.
  */
-function groupSpans(trackers: readonly Tracker[]): { key: string; label: string; span: number }[] {
+function groupSpans(
+  trackers: readonly PackedRival[],
+  groups: readonly { key: string; label: string }[],
+): { key: string; label: string; span: number }[] {
   const spans: { key: string; label: string; span: number }[] = [];
   for (const t of trackers) {
     const last = spans[spans.length - 1];
     if (last && last.key === t.group) last.span += 1;
-    else spans.push({ key: t.group, label: GROUPS.find((g) => g.key === t.group)?.label ?? t.group, span: 1 });
+    else spans.push({ key: t.group, label: groups.find((g) => g.key === t.group)?.label ?? t.group, span: 1 });
   }
   return spans;
 }
 
-export function TrackerMatrix({ trackers }: { trackers: readonly Tracker[] }) {
+export function TrackerMatrix({
+  rows,
+  trackers,
+  groups,
+}: {
+  /** The questions' labels, in the cells' order (ROW_LABELS). */
+  rows: readonly string[];
+  /** Our own column first, then every other site's. */
+  trackers: readonly PackedRival[];
+  /** The lists' names (GROUPS). */
+  groups: readonly { key: string; label: string }[];
+}) {
   // The key names only the marks the grid uses.
-  const used = new Set(trackers.flatMap((t) => ROWS.map((r) => t.cells[r.key].mark)));
-  const spans = groupSpans(trackers);
+  const used = new Set(trackers.flatMap((t) => rows.map((_, i) => markOf(t.cells[i]))));
+  const spans = groupSpans(trackers, groups);
   /** The column that opens a list after the first gets the heavy rule. */
   const startsList = (i: number) => i > 0 && trackers[i]!.group !== trackers[i - 1]!.group;
   return (
@@ -81,15 +83,14 @@ export function TrackerMatrix({ trackers }: { trackers: readonly Tracker[] }) {
               <tr className="border-b border-border">
                 <td className="sticky left-0 z-10 bg-card" />
                 {spans.map((g, i) => (
-                  <Fragment key={g.key}>
-                    <th
-                      scope="colgroup"
-                      colSpan={g.span}
-                      className={cn("px-3 pb-1 pt-3 text-left text-sm font-semibold text-soft", i > 0 && "border-l-2 border-foreground")}
-                    >
-                      {keepWhole(g.label)}{" "}
-                    </th>
-                  </Fragment>
+                  <th
+                    key={g.key}
+                    scope="colgroup"
+                    colSpan={g.span}
+                    className={cn("px-3 pb-1 pt-3 text-left text-sm font-semibold text-soft", i > 0 && "border-l-2 border-foreground")}
+                  >
+                    {keepWhole(g.label)}{" "}
+                  </th>
                 ))}
               </tr>
             ) : null}
@@ -100,39 +101,37 @@ export function TrackerMatrix({ trackers }: { trackers: readonly Tracker[] }) {
                 <span className="block w-[7.5rem] sm:w-[11.5rem]">Question{" "}</span>
               </th>
               {trackers.map((t, i) => (
-                <Fragment key={t.slug}>
-                  <th
-                    scope="col"
-                    className={cn(
-                      "p-3 text-center align-bottom text-sm font-bold leading-tight",
-                      i === 0 && "bg-primary text-primary-foreground",
-                      startsList(i) && "border-l-2 border-foreground",
-                    )}
-                  >
-                    {t.name}{" "}
-                  </th>
-                </Fragment>
+                <th
+                  key={t.slug}
+                  scope="col"
+                  className={cn(
+                    "p-3 text-center align-bottom text-sm font-bold leading-tight",
+                    i === 0 && "bg-primary text-primary-foreground",
+                    startsList(i) && "border-l-2 border-foreground",
+                  )}
+                >
+                  {t.name}{" "}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {ROWS.map((r) => (
-              <tr key={r.key} className="border-b border-border last:border-b-0">
+            {rows.map((label, r) => (
+              <tr key={label} className="border-b border-border last:border-b-0">
                 <th scope="row" className="sticky left-0 z-10 bg-card p-2.5 text-sm font-semibold leading-snug sm:p-3">
                   {/* A form code never breaks at its hyphen ("H-" then "2B"). */}
-                  <KeepWhole>{r.label}</KeepWhole>{" "}
+                  <KeepWhole>{label}</KeepWhole>{" "}
                 </th>
                 {trackers.map((t, i) => {
-                  const c = t.cells[r.key];
+                  const c = t.cells[r];
+                  const mark = markOf(c);
                   return (
-                    <Fragment key={t.slug}>
-                      <td className={cn("p-2 text-center", i === 0 && "bg-tint", startsList(i) && "border-l-2 border-foreground")}>
-                        <span data-tip={tipFor(t, r.label, c)} className="inline-flex">
-                          <MarkIcon mark={c.mark} />
-                          <span className="sr-only">{MARK_WORD[c.mark]}{" "}</span>
-                        </span>
-                      </td>
-                    </Fragment>
+                    <td key={t.slug} className={cn("p-2 text-center", i === 0 && "bg-tint", startsList(i) && "border-l-2 border-foreground")}>
+                      <span data-tip={tipFor(t.name, label, c)} className="inline-flex">
+                        <MarkIcon mark={mark} />
+                        <span className="sr-only">{MARK_WORD[mark]}{" "}</span>
+                      </span>
+                    </td>
                   );
                 })}
               </tr>
