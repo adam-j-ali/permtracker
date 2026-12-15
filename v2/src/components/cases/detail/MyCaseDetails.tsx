@@ -33,7 +33,7 @@ import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { plainError } from "@/lib/caseWriteErrors";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -514,8 +514,9 @@ export function MyCaseDetails({
               </li>
             ))}
           </ul>{" "}
-          {/* Beside the country of birth it's read from: a case abroad whose country the travel proclamation lists. */}
-          <TravelBanNote caseData={caseData} className="mt-3" />
+          {/* Beside the country of birth it's read from: a case abroad whose country the travel proclamation lists. Closed
+              until the Privacy Policy names that use of the country of birth (TRAVEL_CAUTION_OPEN). */}
+          <SwitchedTravelBanNote caseData={caseData} />
         </div>{" "}
         <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
@@ -1372,4 +1373,9 @@ function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: 
 /** "About you", or about the spouse or child whose case this is. */
 function aboutHeading(c: { householdRole?: unknown }): string {
   return c.householdRole === "spouse" ? "About your spouse" : c.householdRole === "child" ? "About your child" : "About you";
+}
+
+function SwitchedTravelBanNote({ caseData }: { caseData: Parameters<typeof TravelBanNote>[0]["caseData"] }) {
+  const open = useQuery(api.travelCaution.isOpen, {}) === true;
+  return open ? <TravelBanNote caseData={caseData} className="mt-3" /> : null;
 }
