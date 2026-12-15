@@ -1,16 +1,14 @@
 /**
- * Whether a case's priority date is current this month, for the road's visa step (convex/lib/road/caseRoadView.ts
- * reads it as `visaCurrent`). The chart that decides it is the one the agency finishing the case goes by:
- *
- * - an adjustment in the US: the chart USCIS takes I-485s by this month (its own notice, src/lib/uscisCharts.ts), read
- *   only when USCIS named it for the bulletin's newest month;
- * - a consular case: the Final Action chart. State's own bulletin says "Numbers are authorized for issuance only for
- *   applicants whose priority date is earlier than the final action date"; its Dates for Filing chart says only when
- *   NVC takes the documents;
- * - a case with no path yet, or a month USCIS hasn't named: the Final Action chart, which both agencies decide by.
+ * Whether a visa number is available for a case this month, for the road's visa step (convex/lib/road/caseRoadView.ts
+ * reads it as `visaCurrent`): its priority date against the Final Action chart, on every path. State's own bulletin
+ * says "Numbers are authorized for issuance only for applicants whose priority date is earlier than the final action
+ * date", and USCIS approves an I-485 only with a number. The Dates for Filing chart says only when an I-485 may go in
+ * or NVC takes documents (bulletinSentence below says that), so a filed I-485 never ticks the step on its own: many
+ * filers wait years after filing for the Final Action chart to reach them.
  *
  * Pure, so the case page, the home and the tests read one rule. The reading is the line the public bulletin pages
- * read (/api/bulletin-line).
+ * read (/api/bulletin-line). The emails, which can't call that route, read the same chart from the database
+ * (convex/lib/road/visaFinalAction.ts).
  */
 import { bulletinsOf, type BulletinLine } from "@/lib/bulletinLineHistory";
 import { bulletinLineOf, casePriorityDate, estimatePriorityDate, greenCardPathOf, type ChartKind, type GreenCardFields } from "@/lib/perm";
@@ -24,11 +22,6 @@ export interface LineReading {
 
 type CaseFields = Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0] & GreenCardFields;
 
-/** The chart that decides the visa step for a case on `path`, given the bulletin's newest month and USCIS's notice. */
-export function visaChartOf(path: "adjustment" | "consular" | undefined, newestMonth: string | null, uscisChart: LineReading["uscisChart"]): ChartKind {
-  if (path !== "adjustment") return "finalAction";
-  return uscisChart?.chart === "Dates for Filing" && !!newestMonth && uscisChart.month === newestMonth ? "datesForFiling" : "finalAction";
-}
 
 /**
  * The priority date against this month's deciding chart: true when current, false when not, null when the case can't
@@ -40,9 +33,7 @@ export function visaCurrentOf(c: object, reading: LineReading | null): boolean |
   const pd = casePriorityDate(f);
   if (!line || !pd || !reading?.line) return null;
   const bulletins = bulletinsOf(reading.line);
-  const newest = bulletins.length > 0 ? bulletins[bulletins.length - 1]!.bulletinMonth : null;
-  const chart = visaChartOf(greenCardPathOf(f), newest, reading.uscisChart);
-  const e = estimatePriorityDate({ priorityDate: pd.date, category: line.category, country: line.country, chart, bulletins });
+  const e = estimatePriorityDate({ priorityDate: pd.date, category: line.category, country: line.country, chart: "finalAction", bulletins });
   return e.latest ? e.isCurrent : null;
 }
 

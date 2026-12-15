@@ -37,6 +37,8 @@ import {
 import { sideOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { digestRoadsOf } from "./lib/digestRoads";
+import { finalActionValidator, parseFinalActionChart } from "./lib/road/finalActionRead";
+import { withFinalAction, type FinalActionChart } from "./lib/road/visaFinalAction";
 import { SITE_URL } from "./lib/links";
 import { subscriptionRows } from "./lib/mailKinds";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
@@ -226,8 +228,9 @@ export const unlinkFromChat = internalMutation({
  * The account's roads as /mine shows them, each with the numbers it holds and its visa bulletin line, then the
  * person's own H-1B; and each of those as /mine follow would follow it.
  */
-function roadsOf(cases: readonly Doc<"cases">[]): { roads: MineRoad[]; numbers: Followable[] } {
-  const live = cases.filter((c) => c.isSample !== true);
+function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null): { roads: MineRoad[]; numbers: Followable[] } {
+  // The visa step read from the newest Final Action chart, as the Monday email reads it; unread, it stays open.
+  const live = withFinalAction(cases.filter((c) => c.isSample !== true), chart);
   const roads: MineRoad[] = [];
   const numbers: Followable[] = [];
   const add = (held: readonly HeldNumber[]) =>
@@ -282,7 +285,7 @@ async function linkedUser(ctx: MutationCtx, chatId: string): Promise<Id<"users">
  * /mine follow: each of the roads' numbers followed here, by the follow any chat makes, charged the same way.
  */
 export const mineFromChat = internalMutation({
-  args: { ...chatArgs, follow: v.boolean() },
+  args: { ...chatArgs, follow: v.boolean(), finalAction: v.optional(finalActionValidator) },
   returns: replyResult,
   handler: async (ctx, a) => {
     if (!TELEGRAM_ON || !chatOk(a)) return { reply: null };
@@ -304,7 +307,7 @@ export const mineFromChat = internalMutation({
           .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
           .take(CASES_READ)
       : [];
-    const { roads, numbers } = roadsOf(cases);
+    const { roads, numbers } = roadsOf(cases, parseFinalActionChart(a.finalAction));
     const { follows } = await chatFollows(ctx, a.chatId);
 
     if (a.follow) return await say(await followNumbers(ctx, a, numbers, follows.map((f) => f.target)));

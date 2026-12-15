@@ -18,6 +18,7 @@
  *   sender, scheduled.
  */
 import type { HttpRouter } from "convex/server";
+import { readFinalActionJson } from "./road/finalActionRead";
 
 import { internal } from "../_generated/api";
 import { httpAction } from "../_generated/server";
@@ -301,7 +302,8 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           out = await ctx.runMutation(internal.telegramAccount.unlinkFromChat, chat);
           break;
         case "mine":
-          out = await ctx.runMutation(internal.telegramAccount.mineFromChat, { ...chat, follow: asked.follow });
+          const finalAction = (await readFinalActionJson()) ?? undefined;
+          out = await ctx.runMutation(internal.telegramAccount.mineFromChat, { ...chat, follow: asked.follow, finalAction });
           break;
         case "daily":
           out = await ctx.runMutation(internal.telegramAlerts.dailyChat, { ...chat, text: asked.text });

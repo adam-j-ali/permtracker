@@ -57,6 +57,8 @@ import {
 } from "./lib/digestHelpers";
 import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
+import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
+import { withFinalAction } from "./lib/road/visaFinalAction";
 import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
 import { parseUscisPosted, type UscisPosted } from "../src/lib/uscisPosted";
 import { buildStepFigures } from "../src/lib/caseStepFigures";
@@ -647,6 +649,9 @@ export const sendWeeklyDigest = internalAction({
     // it's likely decided in the app's own words. Read as roads need them; a read that fails leaves the line out.
     const stepFiguresOf = stepFiguresForSend(posted, easternDay());
     // The week's notices from the policy feed, matched to each road by what it is (roadNewsLines).
+    // The newest Final Action chart, so each road's visa step says whether a number is available (never a filed
+    // I-485 standing in for it). Unread, the steps stay open.
+    const finalAction = await readFinalActionJson();
     const news = await readWeekNotices().catch((error: unknown) => {
       log.warn("Weekly digest: policy notices unreadable, sent without the road news", { error: error instanceof Error ? error.message : String(error) });
       return [];
@@ -713,7 +718,7 @@ export const sendWeeklyDigest = internalAction({
         if (sideOf(profile) === "waiting") {
           step = "fetching roads";
           const today = easternDay();
-          const roadArgs = { userId, today, updatedCaseIds: rawCaseUpdates.map((u) => u.caseId) };
+          const roadArgs = { userId, today, updatedCaseIds: rawCaseUpdates.map((u) => u.caseId), ...(finalAction ? { finalAction } : {}) };
           // The ask-now notes and the road news are extras: a read that fails with them is read again without them,
           // so they can never cost anyone their email.
           const roadRows = await ctx
@@ -914,15 +919,17 @@ export const getDigestRoadsForUser = internalQuery({
     updatedCaseIds: v.array(v.id("cases")),
     posting: v.optional(inquiryPostingValidator),
     news: v.optional(v.array(v.object({ title: v.string(), type: v.string(), date: v.string(), url: v.string() }))),
+    // The newest bulletin's Final Action chart, which decides each road's visa step (convex/lib/road/visaFinalAction.ts).
+    finalAction: v.optional(finalActionValidator),
   },
-  handler: async (ctx, { userId, today, updatedCaseIds, posting, news }): Promise<DigestRoadRow[]> => {
+  handler: async (ctx, { userId, today, updatedCaseIds, posting, news, finalAction }): Promise<DigestRoadRow[]> => {
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
       .take(DIGEST_ROAD_CASES_CAP);
     // The compact posting holds every field the inquiry rule reads (cutoffsFrom: published and each row's form,
     // subtype, office, label and request date).
-    return digestRoadRowsOf(cases, new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? []);
+    return digestRoadRowsOf(withFinalAction(cases, parseFinalActionChart(finalAction)), new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? []);
   },
 });
 
