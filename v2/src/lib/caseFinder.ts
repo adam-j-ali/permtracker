@@ -6,8 +6,33 @@
  */
 import { programKey } from "@/lib/entitySlug";
 import type { DayCase } from "@/lib/filingDay";
+import { PROGRAM_NAMES, type FilingProgram } from "@/lib/filingsByDay";
 import { rankFuzzy } from "@/lib/fuzzy";
 import { daysBetween } from "@/lib/time";
+
+/**
+ * Every DOL program the finder reads: the four kinds the day lists count (PERM, wage requests, H-1B LCAs, and the three
+ * seasonal programs together), and each seasonal program on its own (Dec 14 2026). USCIS receipts and consulate
+ * reports carry no employer, job, firm, worksite or wage, so nothing here could find one.
+ */
+export const FINDER_PROGRAMS = ["perm", "pwd", "lca", "seasonal", "h2a", "h2b", "cw1"] as const;
+export type FinderProgram = (typeof FINDER_PROGRAMS)[number];
+
+export const isFinderProgram = (v: string): v is FinderProgram => (FINDER_PROGRAMS as readonly string[]).includes(v);
+
+/** What each program is called: the day lists' names, and each seasonal program's own. */
+export const FINDER_NAMES: Record<FinderProgram, { name: string; plural: string; one: string }> = {
+  ...PROGRAM_NAMES,
+  h2a: { name: "H-2A", plural: "H-2A filings", one: "H-2A filing" },
+  h2b: { name: "H-2B", plural: "H-2B filings", one: "H-2B filing" },
+  cw1: { name: "CW-1", plural: "CW-1 filings", one: "CW-1 filing" },
+};
+
+/** The day lists' kind a program is counted under: each seasonal program under the three together. */
+export const dayListOf = (p: FinderProgram): FilingProgram => (p === "h2a" || p === "h2b" || p === "cw1" ? "seasonal" : p);
+
+/** Whether a program is one of the day lists' own kinds, so its window can be read whole and its days counted. */
+export const isDayList = (p: FinderProgram): p is FilingProgram => dayListOf(p) === p;
 
 /** Letters or digits a name needs before it's matched: one letter matches half the day. */
 export const FINDER_MIN_LETTERS = 2;
@@ -71,6 +96,12 @@ function groupEmployers(names: Iterable<CloseName>): CloseName[] {
 
 const fold = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+/** Whether a typed city is a worksite's city, whatever the case and punctuation: the whole name, never a part. */
+export function cityFits(typed: string, city: string | null | undefined): boolean {
+  const want = fold(typed);
+  return want !== "" && fold(city ?? "") === want;
+}
+
 /** Whether a job title holds every typed word, whatever the case and punctuation. No words fit every job. */
 export function jobFits(typed: string, jobTitle: string): boolean {
   const have = fold(jobTitle);
@@ -120,7 +151,27 @@ export interface FinderAsk {
   /** `YYYY-MM-DD` or empty. One date alone is that one day. */
   from: string;
   to: string;
+  /** The worksite's state, two letters, or empty. */
+  state?: string;
+  /** The worksite's city, or empty. It narrows what another box finds, so it's never read alone. */
+  city?: string;
+  /** The days DOL decided it between, `YYYY-MM-DD` or empty. One alone is that one day. */
+  decidedFrom?: string;
+  decidedTo?: string;
+  /** The yearly wage between these, whole dollars, or null. */
+  wageMin?: number | null;
+  wageMax?: number | null;
+  /** The order of the list (src/lib/finderQuery.ts FINDER_SORTS). Left out, the newest filing first. */
+  sort?: string;
 }
+
+/** Whether an ask names a worksite state, a decision day or a wage: each finds cases alone. */
+export const filtersAsked = (ask: FinderAsk): boolean =>
+  (ask.state ?? "").trim() !== "" ||
+  (ask.decidedFrom ?? "").trim() !== "" ||
+  (ask.decidedTo ?? "").trim() !== "" ||
+  (ask.wageMin ?? null) !== null ||
+  (ask.wageMax ?? null) !== null;
 
 /** A case in a window's answer: the day's row, the day it was filed, and the firm where DOL's file names one. */
 export interface FoundCase extends DayCase {
@@ -135,7 +186,8 @@ export type FinderWindow =
   | { ok: false; why: "too-long"; from: string; to: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const realDay = (d: string) => DAY.test(d) && new Date(Date.parse(`${d}T12:00:00Z`)).toISOString().slice(0, 10) === d;
+/** Whether a string is a real day, `YYYY-MM-DD`. */
+export const realDay = (d: string) => DAY.test(d) && new Date(Date.parse(`${d}T12:00:00Z`)).toISOString().slice(0, 10) === d;
 const moved = (d: string, days: number) => new Date(Date.parse(`${d}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 /** Days from `from` to `to`, both counted. */
 export const windowDays = (from: string, to: string) => daysBetween(from, to) + 1;
@@ -173,9 +225,11 @@ export function typedWords(typed: string): string[] {
 /** Whether a typed box counts as filled: two letters or digits, as for an employer's name. */
 export const boxFilled = enoughTyped;
 
-/** Whether an ask names anything at all: a filled box or a date. */
+/** Whether an ask names anything at all: a filled box, a date, a state, a decision day or a wage. A city alone isn't one. */
 export function askedAnything(ask: FinderAsk): boolean {
-  return boxFilled(ask.employer) || boxFilled(ask.title) || boxFilled(ask.firm) || ask.from.trim() !== "" || ask.to.trim() !== "";
+  return (
+    boxFilled(ask.employer) || boxFilled(ask.title) || boxFilled(ask.firm) || ask.from.trim() !== "" || ask.to.trim() !== "" || filtersAsked(ask)
+  );
 }
 
 /** Whether a firm's printed name holds every typed word, whatever the case and punctuation. */

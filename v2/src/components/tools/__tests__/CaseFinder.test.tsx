@@ -397,7 +397,9 @@ describe("CaseFinder, standing apart", () => {
   it("asks by the employer alone, by dates alone (any span) or by both, for every kind of filing", async () => {
     const asked = stub(() => everyYear());
     render(<CaseFinder source="lookup" heading="Find your case without the number" />);
-    for (const [kind, program] of [["PERM case", "perm"], ["Wage request", "pwd"], ["H-1B LCA", "lca"], ["H-2A, H-2B or CW-1", "seasonal"]] as const) {
+    // Dec 14 2026: each seasonal program alone too.
+    const kinds = [["PERM case", "perm"], ["Wage request", "pwd"], ["H-1B LCA", "lca"], ["H-2A, H-2B or CW-1", "seasonal"], ["H-2A only", "h2a"], ["H-2B only", "h2b"], ["CW-1 only", "cw1"]] as const;
+    for (const [kind, program] of kinds) {
       fireEvent.click(screen.getByRole("button", { name: kind }));
       type("acme");
       typeIn("Filed from", "");

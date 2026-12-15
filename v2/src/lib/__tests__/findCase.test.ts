@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { FoundCase } from "@/lib/caseFinder";
+import type { FinderAsk, FoundCase } from "@/lib/caseFinder";
 
 /**
  * One function answers "find my case" for the site's finder, the API, the MCP tool and the chat. What has to hold:
@@ -347,5 +347,87 @@ describe("an answer from the case search's indexes", () => {
     planCaseSearch.mockResolvedValue(plan());
     unifiedSearch.mockRejectedValue(new Error("search unavailable"));
     await expect(findCase("perm", ask({ employer: "acme" }), TODAY)).rejects.toThrow("search unavailable");
+  });
+});
+
+// Dec 14 2026: a worksite, decision days, a wage and an order, alone or together, and each seasonal program alone.
+describe("the filters, through the case index", () => {
+  const full = (over: Partial<FinderAsk> = {}): FinderAsk => ({ ...ask(), ...over });
+  const indexRow = (over: Record<string, unknown> = {}) => ({
+    case_number: "H-300-25300-000001", program: "h2a", status: "Certification", status_group: "approved", is_final: 1,
+    filed_on: "2025-10-27", decided_on: "2026-01-10", employer: "Acme Farms LLC", employer_slug: "acme-farms-llc",
+    job_title: "Farmworker", state: "TX", city: "AUSTIN", wage: 15.5, wage_unit: "Hour", firm: "Smith Agents", ...over,
+  });
+  beforeEach(() => {
+    searchCases.mockReset();
+    searchCases.mockResolvedValue({ rows: [indexRow()], total: 1, page: 1, refused: [], tables: ["case_search"] });
+    switchedOn.current = true;
+  });
+
+  it.each([
+    ["a state", { state: "tx" }, { states: ["TX"] }],
+    ["decision days", { decidedFrom: "2026-01-01", decidedTo: "2026-01-31" }, { decidedFrom: "2026-01-01", decidedTo: "2026-01-31" }],
+    ["a wage", { wageMin: 30000 }, { wageMin: 30000 }],
+  ] as const)("finds cases by %s alone, over every year", async (_what, over, want) => {
+    const got = await findCase("perm", full(over), TODAY);
+    expect(got).toMatchObject({ ok: true, answer: { by: "index", window: null, matched: 1, capped: false } });
+    expect(searchCases.mock.calls[0]![0]).toMatchObject({ programs: ["perm"], text: null, filedFrom: null, per: 100, ...want });
+    expect(getFiledInWindow).not.toHaveBeenCalled();
+    expect(planCaseSearch).not.toHaveBeenCalled();
+  });
+
+  it("reads each seasonal program alone through the index, with nothing but a name", async () => {
+    for (const program of ["h2a", "h2b", "cw1"] as const) {
+      searchCases.mockClear();
+      const got = await findCase(program, full({ employer: "acme" }), TODAY);
+      expect(got, program).toMatchObject({ ok: true, answer: { program, by: "index", cases: [{ caseNumber: "H-300-25300-000001" }] } });
+      expect(searchCases.mock.calls[0]![0], program).toMatchObject({ programs: [program], text: "acme" });
+    }
+    expect(getFiledInWindow).not.toHaveBeenCalled();
+  });
+
+  it("combines the boxes, the filing days, the filters and the order, and counts a seasonal program's days only together", async () => {
+    const got = await findCase(
+      "h2a",
+      full({ employer: "acme", title: "farm", firm: "smith", from: "2025-10-01", to: "2025-10-31", state: "TX", city: "austin", wageMax: 50000, sort: "wage-desc" }),
+      TODAY,
+    );
+    expect(got).toMatchObject({ ok: true, answer: { window: { from: "2025-10-01", to: "2025-10-31", assumed: false }, matched: 1, decidedOnly: true } });
+    if (got.ok) expect(got.answer.period).toBeNull();
+    expect(searchCases.mock.calls[0]![0]).toMatchObject({
+      programs: ["h2a"], text: "acme farm smith", filedFrom: "2025-10-01", filedTo: "2025-10-31", states: ["TX"], wageMax: 50000, sort: "wage-desc",
+    });
+  });
+
+  it("holds the rows to each box and the city, and says when the read stopped at its page", async () => {
+    searchCases.mockResolvedValue({
+      rows: [indexRow(), indexRow({ case_number: "H-300-25300-000002", city: "DALLAS" }), indexRow({ case_number: "H-300-25300-000003", employer: "Other Co", job_title: "Acme picker" })],
+      total: 900,
+      page: 1,
+      refused: ["A wage is known only once DOL publishes a decided case in its file, so no case still waiting has one"],
+      tables: ["case_search"],
+    });
+    const got = await findCase("seasonal", full({ employer: "acme", state: "TX", city: "Austin" }), TODAY);
+    expect(got).toMatchObject({ ok: true, answer: { matched: 1, capped: true, cases: [{ caseNumber: "H-300-25300-000001" }] } });
+    if (got.ok) expect(got.answer.notes).toHaveLength(1);
+  });
+
+  it("refuses a bad filter in words before any read", async () => {
+    expect(await findCase("perm", full({ state: "Texas" }), TODAY)).toMatchObject({ ok: false, why: "bad-ask" });
+    expect(await findCase("perm", full({ employer: "acme", sort: "form-asc" }), TODAY)).toMatchObject({ ok: false, why: "bad-ask" });
+    expect(await findCase("perm", full({ city: "Austin" }), TODAY)).toMatchObject({ ok: false, why: "nothing" });
+    expect(searchCases).not.toHaveBeenCalled();
+  });
+
+  it("throws while the case index is switched off, never answering none", async () => {
+    switchedOn.current = false;
+    await expect(findCase("perm", full({ state: "TX" }), TODAY)).rejects.toThrow("switched off");
+    await expect(findCase("h2b", full({ employer: "acme" }), TODAY)).rejects.toThrow("switched off");
+  });
+
+  it("leaves an ask with no filter on a day-list kind to the window and name reads", async () => {
+    await findCase("perm", full({ employer: "acme", from: "2026-01-05" }), TODAY);
+    expect(getFiledInWindow).toHaveBeenCalled();
+    expect(searchCases).not.toHaveBeenCalled();
   });
 });
