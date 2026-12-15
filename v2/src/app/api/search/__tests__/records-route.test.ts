@@ -19,7 +19,7 @@ db.exec(`
 // A made-up employer withheld at its owner's request (never a real name), with a row in two lists. The settings are
 // read when the privacy module loads, so they're set before the route is imported.
 db.exec(`
-  INSERT INTO perm_entities VALUES ('employer', 'jane-q-example', 'Jane Q Example', NULL, 9, 3, 3, 0, 300, 70000, NULL, NULL, 1);
+  INSERT INTO perm_entities VALUES ('employer', 'jane-q-example', 'Jane Q Example', NULL, 9, 3, 3, 0, 300, 70000, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
   INSERT INTO uscis_h1b_employers VALUES (2026, 'JANE Q EXAMPLE', 'jane-q-example', '81', 'DOVER', 'DE', '19901', '0000', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   INSERT INTO firm_programs VALUES ('other-law', 'lca', 4, 4, '2025-01-02', '2025-02-03', '[{"slug":"jane-q-example","name":"Jane Q Example","n":4}]');
   -- The withheld employer under another spelling, known by its slug, beside an employer anyone may see.
@@ -136,7 +136,9 @@ describe("GET /api/search, a list of records", () => {
     const others = { n: 4, sums: { total: 1250, certified: 1139, denied: 26, recent_12m: 312 } };
     for (const qs of ["perm-employers.name=a", "q=a"].map((s) => `view=records&programs=perm-employers&${s}`)) {
       const body = await read(qs);
-      expect([body.groups, body.total], qs).toEqual([4, others]);
+      // The four totals named; the 12-month wait counts added Dec 14 2026 sum too, the withheld row's left out alike.
+      expect([body.groups, body.total.n], qs).toEqual([4, others.n]);
+      expect(body.total.sums, qs).toMatchObject(others.sums);
       expect(body.rows.map((r) => r.values.name), qs).not.toContain("Jane Q Example");
     }
     // Counted by band, the withheld one's 3 filings sit in no band.
