@@ -19,10 +19,9 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
-import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getDecisionDays, getDecisionSpans } from "@/lib/db/uscisDecisions";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
@@ -108,7 +107,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const gone = goneDay(q, days);
   const [rows, spans] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
-    getBlockReceivedSpans().catch(softFail("uscisDecisions.spans", {})),
+    getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);

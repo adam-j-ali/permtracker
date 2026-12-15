@@ -5,8 +5,10 @@ import { cache } from "react";
 import { easternDay, MS_PER_DAY } from "@convex/lib/time";
 import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
+import type { BlockFigures } from "@/lib/uscisSample";
 
 import { rows } from "./client";
+import { getBlockReceivedSpans } from "./uscisSample";
 
 /**
  * The reads behind /uscis-decisions: the days decisions fall on, and one day's decisions, from the sample's moves
@@ -19,25 +21,53 @@ import { rows } from "./client";
  * a day 0.03 s, the days 0.23 s). A day's rows are read
  * once and kept in this copy of the site for half an hour, so paging and filtering cost no more reads. Joining each
  * move to its case for the receipt month took 15 s for one day on the live database (Dec 7 2026); the month comes from
- * the block's received days instead (getBlockReceivedSpans), already cached.
+ * the block's received days instead (getDecisionSpans), kept in the copy too.
  */
 
 /** The newest days listed. */
 export const DECISION_DAYS = 7;
 
-export const getDecisionDays = cache(async (): Promise<string[]> => {
+/*
+ * The page is rendered per request, and crawlers walk every filter, order and page address it links (Dec 14 2026:
+ * 209,578 requests in 38 hours, a fifth of the site's app time). Read per request, the days list (60 ms alone on the
+ * live database, Dec 15 2026, and many times that under load) and the blocks' received days ran once for every
+ * visit on the copy's two main-database readers, and the employer pages' reads queued behind them past their 20 s
+ * deadline (from Dec 13 to 15 the days list and a day's rows held a reader longest before those queues, 38% of it).
+ * So each is read once per copy per window and shared, concurrent visits included. The days list is keyed by its first day (Eastern), so a new day lists
+ * as soon as the day turns; the day's own rows keep every listed day, so a walk across the days reads each one once.
+ */
+const DAY_LIST = new ListCache<string[]>(10 * 60_000, 2);
+
+export const getDecisionDays = cache((): Promise<string[]> => {
   const since = easternDay(Date.now() - 21 * MS_PER_DAY);
-  const got = await rows<{ d: string }>(
-    `SELECT d FROM (
-       SELECT decided_on AS d FROM uscis_sample_events WHERE decided_on >= ? GROUP BY decided_on
-       UNION SELECT on_day AS d FROM uscis_sample_events WHERE on_day >= ? AND decided_on IS NULL GROUP BY on_day
-     ) ORDER BY d DESC LIMIT ?`,
-    [since, since, DECISION_DAYS],
-  );
-  return got.map((r) => String(r.d));
+  return DAY_LIST.get(since, async () => {
+    const got = await rows<{ d: string }>(
+      `SELECT d FROM (
+         SELECT decided_on AS d FROM uscis_sample_events WHERE decided_on >= ? GROUP BY decided_on
+         UNION SELECT on_day AS d FROM uscis_sample_events WHERE on_day >= ? AND decided_on IS NULL GROUP BY on_day
+       ) ORDER BY d DESC LIMIT ?`,
+      [since, since, DECISION_DAYS],
+    );
+    return got.map((r) => String(r.d));
+  });
 });
 
-const DAYS = new ListCache<DecisionRow[]>(30 * 60_000, 4);
+const SPANS = new ListCache<Record<string, BlockFigures>>(30 * 60_000, 1);
+
+/** Each block's received days for the month filter and order, read once per copy per half hour. */
+export function getDecisionSpans(): Promise<Record<string, BlockFigures>> {
+  return SPANS.get("spans", () => getBlockReceivedSpans());
+}
+
+// Every listed day, and one more for a shared link to an older day.
+const DAYS = new ListCache<DecisionRow[]>(30 * 60_000, DECISION_DAYS + 1);
+
+/** Test hook: forget what this copy keeps. */
+export function resetDecisionReadsForTests(): void {
+  DAY_LIST.clear();
+  SPANS.clear();
+  DAYS.clear();
+}
 
 export function getDayDecisions(day: string): Promise<DecisionRow[]> {
   const marks = DECISION_GROUPS.map(() => "?").join(", ");

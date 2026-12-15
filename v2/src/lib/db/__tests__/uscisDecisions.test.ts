@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * A decision's day is the one USCIS's own notice gives (decided_on). Rows loaded before that column was filled have
@@ -9,8 +9,20 @@ vi.mock("server-only", () => ({}));
 vi.mock("react", async (orig) => ({ ...(await orig<object>()), cache: <T>(f: T) => f }));
 const rows = vi.fn();
 vi.mock("../client", () => ({ rows }));
+const getBlockReceivedSpans = vi.fn();
+vi.mock("../uscisSample", () => ({ getBlockReceivedSpans }));
 
-const { getDayDecisions, getDecisionDays } = await import("../uscisDecisions");
+const decisions = await import("../uscisDecisions");
+const { getDayDecisions, getDecisionDays } = decisions;
+
+beforeEach(() => {
+  rows.mockReset();
+  getBlockReceivedSpans.mockReset();
+  (decisions as { resetDecisionReadsForTests?: () => void }).resetDecisionReadsForTests?.();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("getDayDecisions", () => {
   it("reads a day's decisions by USCIS's own date, and by the day seen where no date is stored yet", async () => {
@@ -34,5 +46,47 @@ describe("getDecisionDays", () => {
     expect(sql).toMatch(/UNION/);
     expect(sql).toMatch(/on_day >= \? AND decided_on IS NULL/);
     expect(got).toEqual(["2026-12-06", "2026-12-05"]);
+  });
+});
+
+/**
+ * The page is rendered per request and crawlers walk every filter address (Dec 14 2026: 209,578 requests in 38 hours),
+ * so its reads are kept in the copy: read per request, they held the main database's two readers while the employer
+ * pages' reads queued past their deadline. A new Eastern day still lists at once.
+ */
+describe("the page's reads, kept in this copy", () => {
+  it("reads the listed days once, and again as soon as the Eastern day turns", async () => {
+    // Arrange: 11:55 PM Eastern on Dec 15
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T04:55:00Z"));
+    rows.mockResolvedValue([{ d: "2026-12-15" }]);
+    // Act
+    await getDecisionDays();
+    await getDecisionDays();
+    const sameDay = rows.mock.calls.length;
+    vi.setSystemTime(new Date("2026-12-16T05:01:00Z")); // 12:01 AM Eastern on Dec 16, six minutes on
+    await getDecisionDays();
+    // Assert
+    expect(sameDay).toBe(1);
+    expect(rows).toHaveBeenCalledTimes(2);
+    expect(rows.mock.calls[1]![1]!.slice(0, 2)).toEqual(["2026-11-25", "2026-11-25"]);
+  });
+
+  it("keeps every listed day's decisions, so a walk across the days reads each once", async () => {
+    rows.mockResolvedValue([]);
+    const days = ["2026-12-15", "2026-12-14", "2026-12-12", "2026-12-11", "2026-12-10", "2026-12-09", "2026-12-08"];
+    for (const d of days) await getDayDecisions(d);
+    for (const d of days) await getDayDecisions(d);
+    expect(rows).toHaveBeenCalledTimes(days.length);
+  });
+
+  it("reads the blocks' received days once for many requests", async () => {
+    getBlockReceivedSpans.mockResolvedValue({ IOE09: { _received_from: "2026-01-02", _received_to: "2026-01-09" } });
+    const spans = (decisions as { getDecisionSpans?: () => Promise<unknown> }).getDecisionSpans;
+    expect(spans).toBeTypeOf("function");
+    const [a, b] = await Promise.all([spans!(), spans!()]);
+    await spans!();
+    expect(getBlockReceivedSpans).toHaveBeenCalledTimes(1);
+    expect(a).toEqual(b);
   });
 });
