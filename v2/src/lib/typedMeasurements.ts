@@ -54,16 +54,16 @@ export const TYPED_MEASUREMENTS: readonly TypedMeasurement[] = [
   {
     name: "I140_PREP_DAYS_ASSUMED",
     file: "convex/lib/perm/calculators/greenCardPlan.ts",
-    source: "a fallback (30 days): the planner uses the reported step cert-to-i140 whenever it holds a median",
-    recheckBy: "2026-12-14",
-    next: "check the reported step still holds a median; if it does, the fallback can go (Batch 2b)",
+    source: "a fallback (30 days): the planner uses the reported step cert-to-i140 whenever it holds a median (Dec 15 2026: 24 people, median 32 days, middle half 19 to 50, last 183 days)",
+    recheckBy: "2027-03-15",
+    next: "kept as the fallback for an unreadable summary; check the reported step still holds a median",
   },
   {
     name: "CONSULAR_INTERVIEW_DAYS_ASSUMED",
     file: "convex/lib/perm/calculators/greenCardPlan.ts",
-    source: "an assumption (30, 90 and 180 days), stated on the planner",
-    recheckBy: "2026-12-14",
-    next: "measure it from employment cases only: the reports' nvc-interview step is mostly family visas (Batch 2b)",
+    source: "an assumption (30, 90 and 180 days), stated on the planner; the planner uses nvc-interview-eb once it holds a median (Dec 15 2026: 2 employment reports, no median; the plain step's 59 are Ciudad Juarez family cases)",
+    recheckBy: "2027-03-15",
+    next: "measure it from employment cases only once nvc-interview-eb holds a median",
   },
   {
     name: "COHORT_SHARE",
