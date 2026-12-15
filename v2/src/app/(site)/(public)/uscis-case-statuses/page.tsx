@@ -106,7 +106,7 @@ export default async function UscisCaseStatusesPage() {
             <p className="mt-2 max-w-2xl text-base text-soft">
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
             </p>{" "}
-            <StatusKindNext doc={nextDoc} kind={g.key} titles={g.titles} />{" "}
+            <StatusKindNext doc={nextDoc} kind={g.key} name={g.name} titles={g.titles} />{" "}
             <details className="mt-3">
               <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
                 {`USCIS's ${g.titles.length === 1 ? "wording" : `${g.titles.length} wordings`}`}

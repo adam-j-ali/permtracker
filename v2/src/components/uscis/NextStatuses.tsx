@@ -146,8 +146,20 @@ const FOLD_MAX = 60;
 /**
  * One kind of status on /uscis-case-statuses: the next statuses for its commonest forms and statuses in sentences,
  * then every form and status the sample saw move, folded. Nothing when the sample saw none of the kind's statuses move.
+ * Its heading names the kind for a screen reader's list of headings, where ten alike would each read the same.
  */
-export function StatusKindNext({ doc, kind, titles }: { doc: NextStatusesDoc | null; kind: string; titles: readonly string[] }) {
+export function StatusKindNext({
+  doc,
+  kind,
+  name,
+  titles,
+}: {
+  doc: NextStatusesDoc | null;
+  kind: string;
+  /** The kind's name, its section's heading. */
+  name: string;
+  titles: readonly string[];
+}) {
   const entries = entriesFor(doc, titles);
   if (!doc || entries.length === 0) return null;
   const leads = entries.map((e) => nextSentence(e, false)).filter((s): s is string => s !== null).slice(0, LEADS);
@@ -155,7 +167,9 @@ export function StatusKindNext({ doc, kind, titles }: { doc: NextStatusesDoc | n
   const listed = entries.slice(0, FOLD_MAX);
   return (
     <div className="mt-4">
-      <h3 className="font-heading text-lg font-bold">What usually comes next</h3>{" "}
+      <h3 className="font-heading text-lg font-bold">
+        What usually comes next<span className="sr-only">{`: ${name}`}</span>
+      </h3>{" "}
       {leads.length ? (
         <ul className="mt-2 grid grid-cols-1 gap-2">
           {leads.map((s) => (
