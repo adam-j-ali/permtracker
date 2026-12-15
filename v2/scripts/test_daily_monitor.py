@@ -442,13 +442,18 @@ def main() -> int:
     _no_timers = doc(); _no_timers.pop("timers")
     check(v(_no_timers, now_ms)["status"] == "fail", "so does a report with no timer list")
     check(v(doc(timers=dm.expected_timers()[1:]), now_ms)["status"] == "fail", "a timer missing from the list fails")
-    held = sorted(dm.HELD_TIMERS)
     text = lambda sec: " ".join([sec["summary"], *sec["lines"]])
+    saved = dict(dm.HELD_TIMERS)
+    planted = dm.expected_timers()[0]
+    dm.HELD_TIMERS.clear()
+    dm.HELD_TIMERS[planted] = "a planted reason"
     off = v(doc(timers=dm.expected_timers()), now_ms)
     check("timers not enabled" not in text(off) and "Held on purpose" in text(off),
           "a held timer that's off isn't reported missing, and the report says why it's off")
-    on = v(doc(timers=dm.expected_timers() + held), now_ms)
+    on = v(doc(timers=dm.expected_timers() + [planted]), now_ms)
     check(on["status"] == "fail" and "held timers are on" in text(on), "a held timer found on fails, so its entry gets removed")
+    dm.HELD_TIMERS.clear()
+    dm.HELD_TIMERS.update(saved)
     check(v(doc(at="2026-09-28T09:00:00Z"), now_ms)["status"] == "fail", "a server silent for 2.5 h fails")
     check(v(doc(services={"nginx": "failed"}), now_ms)["status"] == "fail", "nginx down fails")
     check(v(doc(services={"permtracker-web@blue": "failed"}), now_ms)["status"] == "fail",
