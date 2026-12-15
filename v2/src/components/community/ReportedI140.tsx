@@ -8,6 +8,7 @@ import { PREMIUM_LABELS } from "@/lib/reportedI140";
 import type { I140Summary, StepFigure } from "@/lib/reportedSummary";
 import { StepFigures } from "./StepFigures";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 /**
  * The I-140s people reported themselves, beside USCIS's own figures on the I-140 page: each step's days (the shared
@@ -103,7 +104,7 @@ export function ReportedI140({
       </ScrollBox>{" "}
       {share ? (
         <p className="mt-4 text-base">
-          <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
+          <Link href={shareTimelineHref({ basis: "employment", route: null })} className="link inline-flex min-h-11 items-center font-bold">
             <KeepWhole>{"Add your own I-140 dates"}</KeepWhole>
           </Link>
         </p>

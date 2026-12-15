@@ -40,6 +40,7 @@ import { longDate } from "./months";
 import { EASTERN_TIMEZONE, easternDay, MS_PER_DAY } from "./time";
 import { calculateETA9089Expiration } from "./perm/calculators/eta9089";
 import { calculateDenialReviewDeadline } from "./perm/calculators/denialReview";
+import { shareTimelineHref } from "./timelineShareRoads";
 import { isPermWageRequest, type FlagProgram } from "../../src/lib/flagCaseNumber";
 
 export interface NextLink {
@@ -117,7 +118,7 @@ export const NEXT_PATHS = {
   denialGuide: "/guides/perm-denied-what-happens-next",
   appealGuide: "/guides/perm-appeal-reconsideration-balca",
   rfiSteps: "/perm-rfi-audit#step-by-step",
-  shareTimeline: "/green-card-timelines#share",
+  shareTimeline: shareTimelineHref(),
   deadlineTool: "/tools/perm-deadline-calculator",
   pwdValidity: "/tools/pwd-validity",
   lcaGuide: "/guides/what-an-lca-is",
@@ -295,7 +296,8 @@ function permCertified(input: NextStepInput): NextSteps {
     links: [
       { href: at(NEXT_PATHS.certifiedGuide), text: "What happens after a PERM is certified, step by step" },
       { href: at(NEXT_PATHS.greenCardLine), text: "Your place in the green card line: everyone ahead of your priority date" },
-      { href: at(NEXT_PATHS.shareTimeline), text: "Add your dates to the green card timelines as your case moves" },
+      // A certified PERM is an employment road; the form asks the path.
+      { href: at(shareTimelineHref({ basis: "employment", route: null })), text: "Add your dates to the green card timelines as your case moves" },
     ],
   };
 }
@@ -594,7 +596,8 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
       {
         title: "Your timeline",
         body: "Your dates help people at your office see how long each step takes. It's anonymous and takes a minute.",
-        link: { href: at(NEXT_PATHS.shareTimeline), text: "Add your dates to the green card timelines" },
+        // An approved I-485 adjusted status in the US; the receipt doesn't say its basis, so the form asks it.
+        link: { href: at(shareTimelineHref({ basis: null, route: "adjustment" })), text: "Add your dates to the green card timelines" },
       },
     ];
   }

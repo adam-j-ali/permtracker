@@ -41,17 +41,17 @@ import {
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import type { TimelineRoad } from "@/lib/caseTimelinePrefill";
+import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 /**
- * The boxes of a shared timeline, used by both forms: the one on a case's page (`variant="case"`) and the one on
- * a USCIS office's page and the timelines page (`variant="open"`).
+ * The boxes of a shared timeline: ONE field list, drawn only by the one share form (ShareTimeline), wherever it sits.
  *
  * Every box is a date or a pick from a fixed list (convex/lib/communityTimeline.ts); there's no free text.
- * - "case": the case has a PERM, so only the PERM categories are offered, and every date sits in one list.
- * - "open": the I-485's own boxes come first (the office, the filing, biometrics, the interview, the green card),
- *   with the rest behind one fold, so the short form is six or seven boxes. A PERM case number is optional there.
- *   Shared from a saved case (`road`), it shows that case's road alone: a case abroad never sees an I-485 box.
+ * - The I-485's own boxes come first (the office, the filing, biometrics, the interview, the green card), with the
+ *   rest behind one fold, so the short form is six or seven boxes. A PERM case number is optional there.
+ * - A known road (`road`, convex/lib/timelineShareRoads.ts) shows that road alone: a case abroad never sees an I-485
+ *   box, a family case never an I-140. A PERM case's road (`road.perm`) offers only the PERM categories and asks every
+ *   date up front.
  */
 
 type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
@@ -683,7 +683,6 @@ export interface TimelineSteps {
 
 export function TimelineFormFields({
   uid,
-  variant,
   form,
   set,
   caseNumber,
@@ -692,27 +691,32 @@ export function TimelineFormFields({
   road = null,
 }: {
   uid: string;
-  variant: "case" | "open";
   form: TimelineInput;
   set: Set;
-  /** "open" only: the optional PERM case number, as typed. */
+  /** The optional PERM case number, as typed. Without `onCaseNumber` (a case's own page) it isn't asked. */
   caseNumber?: string;
   onCaseNumber?: (v: string) => void;
   /** Show the form one group at a time, with the caller's save on the last step. */
   steps?: TimelineSteps;
   /**
-   * "open" only: a saved case's own road. Its basis sets the categories offered and the petition asked; its path, once
-   * the case has one, takes the place of the path question.
+   * The road the timeline follows, when known. Its basis sets the categories offered and the petition asked; its path,
+   * once known, takes the place of the path question.
    */
   road?: TimelineRoad | null;
 }) {
   const route = form.route === "consular" ? "consular" : "adjustment";
-  // A family-based case asks for the I-130 and has no I-140, premium processing, PERM number or H-4 papers.
-  const family = (road?.basis ?? basisOf(form.category)) === "family";
+  // A family-based case asks for the I-130 and has no I-140, premium processing, PERM number or H-4 papers. A known
+  // road's basis decides before any category is picked.
+  const basis = road?.basis ?? basisOf(form.category);
+  const family = basis === "family";
   // The path question stays while the case hasn't one, or the form holds another (a timeline saved before).
   const askRoute = !road?.route || road.route !== route;
-  const categories = road ? CATEGORIES.filter((c) => c.basis === road.basis) : CATEGORIES;
-  const forRoute = stepsFor(route, basisOf(form.category)).map((f) => f.id);
+  const categories = road?.perm
+    ? CATEGORIES.filter((c) => c.perm)
+    : road?.basis
+      ? CATEGORIES.filter((c) => c.basis === road.basis)
+      : CATEGORIES;
+  const forRoute = stepsFor(route, basis).map((f) => f.id);
   const kept = "This browser keeps a key for it so you can edit or remove it later.";
   // The National Visa Center's steps, asked abroad once the Privacy Policy names them.
   const nvc = NVC_TIMELINE_OPEN && route === "consular";
@@ -746,72 +750,45 @@ export function TimelineFormFields({
       </>
     );
 
-  if (variant === "case") {
-    return show(
-      <fieldset className={fieldGridCls}>
-          <legend className={legendCls}>About the case</legend>
-          <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES.filter((c) => c.perm)} onChange={(v) => set("category", v || null)} />{" "}
-          <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
-          <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
-          <Pick id={`${uid}-route`} label="After the I-140" value={route} options={ROUTES} onChange={pickRoute} />{" "}
-          <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />{" "}
-          {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
-          {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
-          <Premium uid={uid} form={form} set={set} />
-        </fieldset>,
-      <fieldset className={fieldGridCls}>
-          <legend className={legendCls}>Dates, only the ones that have happened</legend>
-          {nvc ? (
-            <>
-              <Dates uid={uid} ids={forRoute.filter((id) => !ABROAD_LAST.includes(id))} form={form} set={set} />
-              <NvcDates uid={uid} form={form} set={set} />
-              <Dates uid={uid} ids={forRoute.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} />
-            </>
-          ) : (
-            <Dates uid={uid} ids={forRoute} form={form} set={set} />
-          )}{" "}
-          <Details uid={uid} form={form} set={set} route={route} />
-        </fieldset>,
-      <>
-        <AccountUpdates uid={uid} form={form} set={set} />{" "}
-        <Contacts uid={uid} form={form} set={set} />{" "}
-        <H4 uid={uid} form={form} set={set} />{" "}
-        <Rfe uid={uid} form={form} set={set} />
-      </>,
-      <>
-        <Hints form={form} />{" "}
-        <ShowOnBoard form={form} set={set} kept={kept} />
-      </>,
-    );
-  }
-
-  const first = I485_FIRST.filter((id) => forRoute.includes(id));
+  // A PERM case's page asks every date up front, its I-140 first; elsewhere the I-485's own come first.
+  const permRoad = road?.perm === true;
+  const first = permRoad ? forRoute : I485_FIRST.filter((id) => forRoute.includes(id));
   const rest = forRoute.filter((id) => !first.includes(id));
+  const i140Center = (
+    <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />
+  );
   return show(
     <fieldset className={fieldGridCls}>
         <legend className={legendCls}>About the case</legend>
         <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={categories} onChange={(v) => set("category", v || null)} />{" "}
         <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
         <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
-        {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} /> : null}
+        {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} /> : null}{" "}
+        {permRoad ? i140Center : null}{" "}
+        {permRoad ? <Premium uid={uid} form={form} set={set} /> : null}
       </fieldset>,
     <>
       <fieldset className={fieldGridCls}>
         <legend className={legendCls}>
           {keepWhole(
-            route === "adjustment"
-              ? "Your I-485, only the dates that have happened"
-              : nvc
-                ? "Your case abroad, only the dates that have happened"
-                : "Your interview abroad, only the dates that have happened",
+            permRoad
+              ? "Dates, only the ones that have happened"
+              : route === "adjustment"
+                ? "Your I-485, only the dates that have happened"
+                : nvc
+                  ? "Your case abroad, only the dates that have happened"
+                  : "Your interview abroad, only the dates that have happened",
           )}
         </legend>
         {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
         {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
-        {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}
-        <Dates uid={uid} ids={first} form={form} set={set} />{" "}
+        {/* Abroad, the National Visa Center's steps sit between the petition and the interview. */}
+        <Dates uid={uid} ids={nvc ? first.filter((id) => !ABROAD_LAST.includes(id)) : first} form={form} set={set} />{" "}
+        {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}{" "}
+        {nvc ? <Dates uid={uid} ids={first.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} /> : null}{" "}
         <Details uid={uid} form={form} set={set} route={route} />
       </fieldset>{" "}
+      {permRoad ? null : (
       <details className="group/more border-2 border-border p-2">
         <summary className={foldCls}>
           <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" />
@@ -819,11 +796,10 @@ export function TimelineFormFields({
           <KeepWhole>{` More, if you have it: the ${family ? "I-130" : "I-140"}${route === "adjustment" ? ", the work permit, the travel document" : ""}`}</KeepWhole>
         </summary>
         <div className={`mt-3 ${gridCls}`}>
-          
-          {family ? null : <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />}{" "}
+          {family ? null : i140Center}{" "}
           <Dates uid={uid} ids={rest} form={form} set={set} />{" "}
           {family ? null : <Premium uid={uid} form={form} set={set} />}{" "}
-          {family ? null : (
+          {family || !onCaseNumber ? null : (
           <div className="sm:col-span-2">
             <Label htmlFor={`${uid}-case`}>PERM case number, if the case has one</Label>
             <Input
@@ -847,6 +823,7 @@ export function TimelineFormFields({
           )}
         </div>
       </details>
+      )}
     </>,
     <>
       <AccountUpdates uid={uid} form={form} set={set} />{" "}

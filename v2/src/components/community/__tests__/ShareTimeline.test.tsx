@@ -315,4 +315,30 @@ describe("ShareTimeline", () => {
     await screen.findByText("Add your dates");
     expect(screen.queryByRole("button", { name: "Make a picture" })).toBeNull();
   });
+
+  it("opens on the road a link names (an alert or Telegram), and asks only that road's boxes", async () => {
+    window.history.replaceState(null, "", "/green-card-timelines?road=family-consular#share");
+    try {
+      render(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" />);
+      await waitFor(() => expect(screen.getByLabelText("I-130 filed")).toBeInTheDocument());
+      expect(screen.queryByLabelText("I-140 filed")).toBeNull();
+      expect(screen.queryByLabelText("I-485 filed")).toBeNull();
+      const categories = Array.from((screen.getByLabelText("Category") as HTMLSelectElement).options).map((o) => o.value);
+      expect(categories.filter(Boolean).every((c) => c.startsWith("f") || c === "family-ir"), categories.join()).toBe(true);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("asks the road when a link's road isn't one it knows", async () => {
+    window.history.replaceState(null, "", "/green-card-timelines?road=G-100-25324-425560#share");
+    try {
+      render(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" />);
+      await screen.findByText("Add your dates");
+      expect(screen.getByLabelText("After the I-140")).toBeInTheDocument();
+      expect(screen.getByLabelText("I-485 filed")).toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
 });

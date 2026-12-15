@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { windowText, type StepFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 /**
  * Live figures from every case people reported, for an article: the step cards for the steps it names, or one
@@ -69,7 +70,7 @@ export async function ReportedStepsNow({
           Every step, from every source
         </Link>
         {" or "}
-        <Link href="/green-card-timelines#share" className="link">
+        <Link href={shareTimelineHref()} className="link">
           add your own dates
         </Link>
         .

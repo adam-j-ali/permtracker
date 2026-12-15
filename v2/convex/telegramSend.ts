@@ -35,6 +35,7 @@ import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMat
 import { easternDay } from "./lib/time";
 import { SITE_URL } from "./lib/links";
 import { longDate, weekdayName } from "./lib/months";
+import { shareTimelineHref } from "./lib/timelineShareRoads";
 import {
   DAILY_EVENING_HELP,
   DAILY_NOW_HELP,
@@ -688,7 +689,8 @@ async function dayParts(ctx: ActionCtx): Promise<DayParts | null> {
     lines,
     links: [
       { label: "Green card timelines", url: `${SITE_URL}/green-card-timelines` },
-      { label: "Share yours", url: `${SITE_URL}/green-card-timelines#share` },
+      // The day's figures follow no one case, so the form asks the road.
+      { label: "Share yours", url: `${SITE_URL}${shareTimelineHref()}` },
     ],
     empty: bits.length === 0,
     text: `From people waiting: ${lines[0]}`,

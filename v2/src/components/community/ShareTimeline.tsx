@@ -8,15 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { PERM_CASE, mergeIntoTimeline, validateTimeline, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
+import { PERM_CASE, isPermCategory, mergeIntoTimeline, validateTimeline, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
-import type { TimelineRoad } from "@/lib/caseTimelinePrefill";
+import { shortDate } from "@convex/lib/months";
+import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 import { TimelineFormFields } from "./TimelineFormFields";
 import { TimelineStanding } from "./TimelineStanding";
 import {
   adoptKey,
   canShare,
+  caseKey,
   forgetKey,
   isEditKey,
   loadMine,
@@ -26,11 +28,19 @@ import {
   removeTimeline,
   saveTimeline,
   statusNote,
+  type Mine,
 } from "./timelineClient";
 
 /**
- * Share your own dates, from a USCIS office's page or the timelines page. No account and no case number needed:
- * the short form is the office, four dates, a category and a country, with the rest behind one fold.
+ * THE share form: every way to share a timeline (a USCIS office's page, the timelines page, a PERM case's page, a
+ * saved case in the app, the USCIS account reader, a link from an alert or Telegram) is this component, with one save
+ * (timelineClient's saveTimeline, convex/http.ts "/timeline/save"). No account and no case number needed: the short
+ * form is the office, four dates, a category and a country, with the rest behind one fold.
+ *
+ * - `road` shows one road's boxes (convex/lib/timelineShareRoads.ts). Without it, a link's `?road=` value sets it, read
+ *   in the browser so the page stays prerendered; the link carries the road kind alone.
+ * - `caseNumber` ties the timeline to one PERM case (that case's page): the number isn't asked, DOL's own dates for it
+ *   show once saved, and a timeline this browser saved for another case stays where it is.
  *
  * - `office` prefills the office (USCIS's code) on that office's page; the person can change it.
  * - A saved timeline that passes the automatic checks shows and counts at once (TIMELINE_AUTO_COUNT); one they flag waits
@@ -65,20 +75,31 @@ const copy = async (text: string): Promise<boolean> => {
   }
 };
 
+const fullDay = (iso: string) => shortDate(iso) ?? iso;
+
 export function ShareTimeline({
   id = "share",
+  opensOn,
   office,
   sharePath,
   shareLabel,
   progress,
   prefill = null,
-  road = null,
+  road: givenRoad = null,
+  caseNumber: fixedCase,
+  onSaved,
   picture = true,
   consent = null,
   className,
 }: {
   /** The form's anchor: "share" on most pages; a page with two forms gives the second its own (ids are global). */
   id?: string;
+  /** The address anchor that opens the form, when it isn't `id` (a section's own id, an alert email's link). */
+  opensOn?: string;
+  /** A PERM case's page: the case this timeline is tied to. Not asked, and a timeline for another case isn't opened. */
+  caseNumber?: string;
+  /** After a save or a removal, for a page that shows counts of its own. */
+  onSaved?: () => void;
   /** USCIS's code for the office whose page this is; prefilled in the form. */
   office?: string;
   /** The page whose list this timeline joins, for the copy-link button ("/i485-by-field-office/hartford-connecticut#timelines"). */
@@ -107,6 +128,9 @@ export function ShareTimeline({
   className?: string;
 }) {
   const uid = useId();
+  // A link's road (`?road=`), read once in the browser, stands in for a page that names none.
+  const [linkRoad, setLinkRoad] = useState<TimelineRoad | null>(null);
+  const road = givenRoad ?? linkRoad;
   // A case's own path starts the form, so its answers merged in never sit under the other path's boxes.
   const startRoute = road?.route ?? "adjustment";
   const empty = useMemo<TimelineInput>(
@@ -125,6 +149,8 @@ export function ShareTimeline({
   const [code, setCode] = useState("");
   const [codeNote, setCodeNote] = useState("");
   const [pictureOpen, setPictureOpen] = useState(false);
+  // DOL's own dates for the fixed case, from the saved timeline.
+  const [dol, setDol] = useState<Pick<Mine, "permFiledOn" | "permCertifiedOn"> | null>(null);
   // When the reader's save box was ticked, null while it isn't: the save sends it, and the row keeps it with the
   // policy version (communityTimelines.save).
   const [tickedAt, setTickedAt] = useState<number | null>(null);
@@ -135,32 +161,50 @@ export function ShareTimeline({
   // page it sits under the lede, and a form that appeared only after the scripts ran pushed the figures down.
   const [usable] = useState(canShare);
 
-  const adopt = async (k: string, fromCode: boolean) => {
+  /**
+   * Open the timeline a key holds. On a fixed case's page, its own key is read for that case; a timeline from
+   * elsewhere opens only when it names no case or this one, in a PERM category, and saving it ties it to this case.
+   */
+  const adopt = async (k: string, fromCode: boolean, forThisCase = false) => {
     setLoading(true);
-    const mine = await loadMine(k);
+    const mine = await loadMine(k, forThisCase ? fixedCase : undefined);
     setLoading(false);
-    if (!mine) {
-      if (fromCode) setCodeNote("That code doesn't open a timeline. Check that all of it was copied.");
+    const fits =
+      !fixedCase ||
+      forThisCase ||
+      (mine !== null && (mine.caseNumber == null || mine.caseNumber === fixedCase) && (!mine.input.category || isPermCategory(mine.input.category)));
+    if (!mine || !fits) {
+      if (fromCode) setCodeNote(mine ? "That code opens a timeline for another case." : "That code doesn't open a timeline. Check that all of it was copied.");
       return;
     }
     if (fromCode) adoptKey(k);
     setKey(k);
     setSaved(true);
     setStatus(mine.status);
+    setDol({ permFiledOn: mine.permFiledOn, permCertifiedOn: mine.permCertifiedOn });
     // A saved timeline loads after the form drew: what the reader found joins it rather than being lost.
     const loaded = { ...empty, ...mine.input };
     setForm(prefill ? mergeIntoTimeline(loaded, prefill) : loaded);
     setCaseNumber(mine.caseNumber ?? "");
-    // A returning author's form stays folded, so the page's own figures stay in view; a pasted code opens it.
-    if (fromCode) setOpen(true);
+    // A returning author's form stays folded, so the page's own figures stay in view; a pasted code opens it, and so
+    // does a case's own page, which is about that timeline.
+    if (fromCode || fixedCase) setOpen(true);
     setCode("");
     setCodeNote("");
   };
 
   useEffect(() => {
-    if (window.location.hash === `#${id}`) setOpen(true);
-    const k = ownKey();
-    if (k) void adopt(k, false);
+    if (window.location.hash === `#${opensOn ?? id}`) setOpen(true);
+    if (!givenRoad) {
+      const fromLink = roadFromParam(new URLSearchParams(window.location.search).get("road"));
+      if (fromLink) {
+        setLinkRoad(fromLink);
+        if (fromLink.route) setForm((f) => ({ ...f, route: fromLink.route }));
+      }
+    }
+    const forThisCase = fixedCase ? caseKey(fixedCase) : null;
+    const k = forThisCase ?? ownKey();
+    if (k) void adopt(k, false, forThisCase !== null);
     // Runs once: the key is this browser's, whatever page the form sits on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -192,7 +236,7 @@ export function ShareTimeline({
       setState({ kind: "refused", message: check.message });
       return;
     }
-    const typed = caseNumber.trim().toUpperCase();
+    const typed = fixedCase ?? caseNumber.trim().toUpperCase();
     if (typed !== "" && !PERM_CASE.test(typed)) {
       setState({ kind: "refused", message: "That isn't a PERM case number. Leave the box empty if the case has none." });
       return;
@@ -205,6 +249,7 @@ export function ShareTimeline({
       setKey(k);
       setSaved(true);
       setStatus(reply.status);
+      onSaved?.();
     }
     setState({ kind: reply.ok ? "done" : "refused", message: reply.message });
   }
@@ -218,8 +263,10 @@ export function ShareTimeline({
       setKey(null);
       setSaved(false);
       setStatus(undefined);
+      setDol(null);
       setForm(empty);
       setCaseNumber("");
+      onSaved?.();
     }
     setState({ kind: reply.ok ? "done" : "refused", message: reply.message });
   }
@@ -253,17 +300,27 @@ export function ShareTimeline({
       <details className="group border-t-2 border-border" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <CaretRightIcon className="size-4 shrink-0 transition-transform group-open:rotate-90" weight="bold" aria-hidden="true" />{" "}
-          {saved ? "Your timeline" : loading ? "Loading your timeline…" : "Add your dates"}
+          {saved ? (fixedCase ? "Your timeline for this case" : "Your timeline") : loading ? "Loading your timeline…" : "Add your dates"}
         </summary>
+
+        {fixedCase && dol?.permCertifiedOn ? (
+          <p className="mt-3 flex items-start gap-2 text-sm text-soft">
+            <CheckIcon size={18} weight="bold" className="mt-0.5 shrink-0 text-primary-text" aria-hidden="true" />{" "}
+            <span>
+              DOL&apos;s record for this case: filed{" "}
+              {dol.permFiledOn ? <b translate="no">{fullDay(dol.permFiledOn)}</b> : "on a date DOL doesn't show"}, certified{" "}
+              <b translate="no">{fullDay(dol.permCertifiedOn)}</b>.
+            </span>
+          </p>
+        ) : null}
 
         <form onSubmit={save} aria-label="Your timeline" className="mt-4 space-y-6" noValidate>
           <TimelineFormFields
             uid={uid}
-            variant="open"
             form={form}
             set={set}
             caseNumber={caseNumber}
-            onCaseNumber={setCaseNumber}
+            onCaseNumber={fixedCase ? undefined : setCaseNumber}
             road={road}
             steps={{
               saved,
