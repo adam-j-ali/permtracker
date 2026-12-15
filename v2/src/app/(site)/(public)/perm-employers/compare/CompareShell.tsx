@@ -1,8 +1,8 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * The parts of /perm-employers/compare that draw before the two employers are read: the frame, the heading and its
- * line, the two pickers and the comparison's rows. The page renders the heading from here and the route's loading.tsx
+ * The parts of /perm-employers/compare that draw before the employers are read: the frame, the heading and its
+ * line, the pickers and the comparison's rows. The page renders the heading from here and the route's loading.tsx
  * renders all of it, so picking a pair shows this page's outline at once (the owner, Dec 7 2026).
  */
 export const COMPARE_FRAME = "mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14";
@@ -12,10 +12,10 @@ export function CompareHead({ loading = false }: { loading?: boolean } = {}) {
   const Title = loading ? "p" : "h1";
   return (
     <>
-      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Compare two employers</Title>{" "}
+      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Compare employers</Title>{" "}
       <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-        Two PERM sponsors next to each other, every figure from DOL&apos;s own files. No score: which one is the safer bet
-        depends on your own case, and the numbers are here so you can weigh it.
+        Two to four PERM sponsors next to each other, every figure from DOL&apos;s own files. No score: which one is the
+        safer bet depends on your own case, and the numbers are here so you can weigh it.
       </p>
     </>
   );

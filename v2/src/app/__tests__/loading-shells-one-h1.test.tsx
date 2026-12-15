@@ -24,7 +24,7 @@ const cases = [
   ["Check your USCIS case status", () => <UscisStatusHeading />, () => <UscisStatusLoading live={true} />],
   ["Find a green card sponsor", () => <SponsorFinderHead />, () => <SponsorFinderLoading />],
   ["Prevailing wage levels", () => <WageLevelsHead />, () => <WageLevelsLoading />],
-  ["Compare two employers", () => <CompareHead />, () => <CompareLoading />],
+  ["Compare employers", () => <CompareHead />, () => <CompareLoading />],
 ] as const;
 
 describe("loading pictures leave the <h1> to the page", () => {

@@ -380,7 +380,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     about:
       "Rules in the pipeline (OIRA review, public inspection, the Federal Register, and the Unified Agenda), documents filed for public inspection the day before they publish, the White House's presidential actions the day they're posted, every Federal Register rule, notice and presidential document on PERM, prevailing wages, H-1B, H-2A, H-2B, CW-1, I-140, adjustment of status, the visa bulletin and EB-5, and the announcements of USCIS (newsroom and Policy Manual), DOL and OFLC, each read from its source every 30 minutes or every weekday hour. The agencies' own words and dates, linked. No summaries, no predictions.",
   },
-  // Out of the sitemap on purpose: the page asks not to be indexed (it renders whatever two employers its query names,
+  // Out of the sitemap on purpose: the page asks not to be indexed (it renders whatever employers its query names,
   // so there's nothing stable to index), and listing it would ask search engines to index a page that refuses
   // (sitemap-excludes-noindex.test.ts). robots.txt disallows its query form.
   {
@@ -388,7 +388,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     known: true,
     llms: "data",
     about:
-      "Two PERM sponsors side by side from DOL's own files: filings, certification and denial counts with their interval, median days, median wage, what's pending now, and the occupations and states each files for.",
+      "Two to four PERM sponsors side by side from DOL's own files: filings, certification and denial counts with their interval, median days, median wage, what's pending now, and the occupations and states each files for.",
   },
   {
     path: "/tools/compare-my-offer",
