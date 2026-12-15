@@ -52,6 +52,53 @@ export function lineKeyOf(c: object): string | null {
   return line ? `${line.set}|${line.category}|${line.country}` : null;
 }
 
+/**
+ * What this month's bulletin means for the case, in one sentence, by the agency that finishes it:
+ *
+ * - a consular case, in State's frame: its Final Action chart says when a visa can be issued ("Numbers are authorized
+ *   for issuance only for applicants whose priority date is earlier than the final action date"), its Dates for Filing
+ *   chart when NVC takes the documents ("may assemble and submit required documents to the Department of State's
+ *   National Visa Center, following receipt of notification from the National Visa Center"). Never the I-485.
+ * - an I-485 already filed: whether USCIS can approve it, which takes a visa number, so the Final Action chart.
+ * - an I-485 not yet filed: whether it can be filed now, by the chart USCIS takes filings by this month; null when
+ *   USCIS's notice couldn't be read.
+ *
+ * `month` is the bulletin month in words ("November 2026"); `current` each chart's reading of the priority date.
+ */
+export function bulletinSentence({
+  path,
+  i485Filed,
+  month,
+  current,
+  uscisChart,
+}: {
+  path: "adjustment" | "consular" | undefined;
+  i485Filed: boolean;
+  month: string;
+  current: Record<ChartKind, boolean>;
+  uscisChart: UscisChart | null;
+}): string | null {
+  if (path === "consular") {
+    if (current.finalAction) {
+      return `For ${month}, your priority date is current on the Final Action chart, the one the State Department issues immigrant visas by, so a visa can be issued for it.`;
+    }
+    if (current.datesForFiling) {
+      return `For ${month}, your priority date is current on the Dates for Filing chart, so you can send NVC your documents once it sends you its instructions. A visa can be issued only once it's current on the Final Action chart too.`;
+    }
+    return `For ${month}, your priority date isn't current on either chart yet. NVC takes your documents once it's current on the Dates for Filing chart, and a visa can be issued once it's current on the Final Action chart.`;
+  }
+  if (i485Filed) {
+    return current.finalAction
+      ? `Your I-485 is filed, and for ${month} your priority date is current on the Final Action chart, the one USCIS approves I-485s by.`
+      : `Your I-485 is filed. For ${month}, your priority date isn't current on the Final Action chart, the one USCIS approves I-485s by, so it can't be approved until it is.`;
+  }
+  if (!uscisChart) return null;
+  const on = uscisChart === "Dates for Filing" ? current.datesForFiling : current.finalAction;
+  return on
+    ? `You can file your I-485 now: for ${month}, USCIS takes filings by the ${uscisChart} chart, and your priority date is current on it.`
+    : `Not yet for the I-485: for ${month}, USCIS takes filings by the ${uscisChart} chart, and your priority date isn't current on it.`;
+}
+
 /** The case with its reading on it for the road (`visaCurrent`), or the case as it was when there's nothing to say. */
 export function withVisaCurrent<T extends object>(c: T, reading: LineReading | null): T {
   const v = visaCurrentOf(c, reading);

@@ -47,6 +47,7 @@ import { PublicNumber } from "./PublicNumber";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { useBulletinLine } from "./useBulletinLine";
+import { bulletinSentence } from "@/lib/visaAvailability";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
@@ -165,13 +166,6 @@ function chartSentence(chart: ChartKind, e: PriorityDateEstimate): string {
   return `Not current yet on the ${name} chart.`;
 }
 
-/** Whether an I-485 can be filed now: USCIS's chart for the month, and the priority date against it. */
-function filingSentence(chart: "Final Action Dates" | "Dates for Filing", e: PriorityDateEstimate, month: string): string {
-  const when = bulletinMonthWords(month);
-  if (e.isCurrent) return `You can file your I-485 now: for ${when}, USCIS takes filings by the ${chart} chart, and your priority date is current on it.`;
-  return `Not yet for the I-485: for ${when}, USCIS takes filings by the ${chart} chart, and your priority date isn't current on it.`;
-}
-
 /** What the line card says before it can name a line: the step the case is missing. */
 function missingLineWords(caseData: CaseDetailData): string {
   if (isFamilyBased(caseData)) {
@@ -198,6 +192,22 @@ export function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
       : null;
   const finalAction = reading("finalAction");
   const datesForFiling = reading("datesForFiling");
+  // What the month means for the case, by the agency that finishes it: State's two charts on a consular case, never
+  // the I-485 (bulletinSentence).
+  const path = greenCardPathOf(caseData);
+  const consular = path === "consular";
+  const i485Filed = !!(caseData.i485FilingDate || caseData.i485ReceiptDate || caseData.i485ReceiptNumber);
+  const sentence =
+    finalAction && datesForFiling
+      ? bulletinSentence({
+          path,
+          i485Filed,
+          // USCIS's chart is for the month it names; State's charts are the bulletin's own.
+          month: bulletinMonthWords(consular || i485Filed ? finalAction.asOfBulletin : (uscisChart?.month ?? null)),
+          current: { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent },
+          uscisChart: uscisChart?.chart ?? null,
+        })
+      : null;
 
   return (
     <section aria-label="Visa bulletin line" className="detail-card">
@@ -230,14 +240,12 @@ export function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
               <ul className="space-y-1.5">
                 <li>{keepWhole(chartSentence("finalAction", finalAction))}</li>{" "}
                 <li>{keepWhole(chartSentence("datesForFiling", datesForFiling))}</li>{" "}
-                {uscisChart?.chart ? (
-                  <li className="font-semibold">
-                    {keepWhole(filingSentence(uscisChart.chart, uscisChart.chart === "Dates for Filing" ? datesForFiling : finalAction, uscisChart.month))}
-                  </li>
-                ) : null}{" "}
+                {sentence ? <li className="font-semibold">{keepWhole(sentence)}</li> : null}{" "}
                 <li className="text-soft">
                   {keepWhole(
-                    `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The Final Action chart says when a green card can be approved. ${uscisChart?.chart ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
+                    consular
+                      ? `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The State Department issues a visa by the Final Action chart, and NVC takes the documents by the Dates for Filing chart.`
+                      : `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The Final Action chart says when a green card can be approved. ${uscisChart?.chart ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
                   )}
                 </li>
               </ul>

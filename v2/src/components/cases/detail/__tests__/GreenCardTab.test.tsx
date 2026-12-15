@@ -186,6 +186,15 @@ describe("GreenCardTab", () => {
     expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /Not yet for the I-485: for November 2026, USCIS takes filings by the Final Action Dates chart/.test(el.textContent ?? ""))).toBeInTheDocument();
   });
 
+  it("never tells a consular case it can file an I-485: it reads State's two charts in State's frame", async () => {
+    // Current on both charts for USCIS's month, and a consular case all the same.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...LINE, uscisChart: { month: "2026-11", chart: "Dates for Filing" } }), { status: 200 })));
+    render(<GreenCardTab caseData={caseData({ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "consular", eta9089FilingDate: "2012-08-01" })} />);
+    const card = await screen.findByRole("region", { name: "Visa bulletin line" });
+    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /current on the Final Action chart, the one the State Department issues immigrant visas by/.test(el.textContent ?? ""))).toBeInTheDocument();
+    expect(card.textContent).not.toMatch(/file your I-485|Not yet for the I-485/);
+  });
+
   it("asks for what the line needs when the category or country is missing", () => {
     render(<GreenCardTab caseData={caseData({ greenCardPath: "adjustment" })} />);
     expect(screen.getByText(/Add the preference category and the country of birth/)).toBeInTheDocument();
