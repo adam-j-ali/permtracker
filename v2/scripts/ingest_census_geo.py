@@ -82,6 +82,20 @@ ABBREV = [(re.compile(r"\bST\b"), "SAINT"), (re.compile(r"\bSTE\b"), "SAINTE"),
 COUNTY_WORDS = re.compile(r"\s+(COUNTY|PARISH|BOROUGH|CENSUS AREA|MUNICIPIO|MUNICIPALITY|CITY AND BOROUGH)$")
 
 
+# The guard against a Census file that changed shape, read on PERM's cities. The H-1B list from DOL's FY2008 to
+# FY2019 files (added Nov 21 2026) brings thousands of rare spellings and metro codes, so its long tail took the
+# whole list's share to 84.5% on Dec 14 2026 while the cities placed rose from 4,396 (Nov 14) to 6,359.
+MIN_PERM_MATCH = 0.85
+
+
+def matched_share(perm_keys: list[str], unmatched: list[str]) -> float:
+    """The share of PERM's own cities (each once) that matched a Census place."""
+    perm = set(perm_keys)
+    if not perm:
+        return 0.0
+    return 1 - len(perm & set(unmatched)) / len(perm)
+
+
 class Refusal(Exception):
     """A match too poor to write, with the reason."""
 
@@ -336,8 +350,8 @@ def main() -> int:
     log(f"gazetteer {gaz_year}, {by_county_name}, {list1}")
 
     db = Database()
-    keys = [r[0] for r in query_rows(db, "SELECT key FROM perm_groups WHERE kind = 'city'")]
-    keys += [r[0] for r in query_rows(db, "SELECT key FROM lca_cities")]
+    perm_keys = [r[0] for r in query_rows(db, "SELECT key FROM perm_groups WHERE kind = 'city'")]
+    keys = perm_keys + [r[0] for r in query_rows(db, "SELECT key FROM lca_cities")]
     wage_geo = []
     years = query_rows(db, "SELECT max(wage_year) FROM oflc_wage_geography")
     if years and years[0][0]:
@@ -347,11 +361,12 @@ def main() -> int:
     county_rows, city_rows, report = build(files["place"], files["counties"], by_county, delineation, wage_geo, keys,
                                            files["cousubs"])
     share = report["matched"] / max(report["cities"], 1)
-    log(f"  {report['matched']} of {report['cities']} cities placed ({share:.1%}); {report['multiCounty']} span "
-        f"several counties, {report['splitWageArea']} of them across DOL wage areas; {report['noWageArea']} without "
-        f"a wage area; e.g. unmatched {report['unmatched'][:12]}")
-    if share < 0.85:
-        raise Refusal(f"only {share:.1%} of cities matched a Census place")
+    perm_share = matched_share(perm_keys, report["unmatched"])
+    log(f"  {report['matched']} of {report['cities']} cities placed ({share:.1%}; PERM's cities {perm_share:.1%}); "
+        f"{report['multiCounty']} span several counties, {report['splitWageArea']} of them across DOL wage areas; "
+        f"{report['noWageArea']} without a wage area; e.g. unmatched {report['unmatched'][:12]}")
+    if perm_share < MIN_PERM_MATCH:
+        raise Refusal(f"only {perm_share:.1%} of PERM's cities matched a Census place")
     if args.dry_run:
         return 0
     db.script(DDL)

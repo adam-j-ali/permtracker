@@ -104,6 +104,9 @@ KEYS = ["SAN JOSE|CA", "BOISE|ID", "HONOLULU|HI", "CARSON CITY|NV", "NEW YORK|NY
 def main() -> int:
     counties, cities, rep = g.build(PLACES, COUNTIES, BY_COUNTY, DELINEATION, WAGE, KEYS + KEYS[:3], COUSUBS)
     check("a city on both lists counts once", rep["cities"], len(set(KEYS)))
+    check("the guard reads PERM's cities, each once, so the H-1B list's long tail can't trip it",
+          g.matched_share(["A|CA", "B|CA", "B|CA", "C|CA", "D|CA"], ["D|CA", "#19820 DETROIT MSA|MI", "X|TX"]), 0.75)
+    check("no PERM cities is no match", g.matched_share([], ["A|CA"]), 0.0)
     by = {r[0]: r for r in cities}
     check("an incorporated place beats a CDP of the same name", by["SAN JOSE|CA"][2], "San Jose city")
     check("its one county, metro and wage area",
