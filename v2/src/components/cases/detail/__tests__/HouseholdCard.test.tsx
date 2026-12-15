@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /** The household card on a case page: the family's cases with their stages and receipts, from either end. */
 const view = vi.hoisted(() => ({ value: null as unknown }));
-vi.mock("convex/react", () => ({
-  useConvex: () => ({ query: async () => null }),
-
-  useQuery: vi.fn(() => view.value),
-  useMutation: vi.fn(() => async () => ({ ok: true })),
-}));
+const start = vi.hoisted(() => vi.fn(async (_args: Record<string, unknown>) => ({ caseId: "c4" })));
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  return {
+    useConvex: () => ({ query: async () => null }),
+    useQuery: vi.fn(() => view.value),
+    useMutation: vi.fn((ref: Parameters<typeof getFunctionName>[0]) => (getFunctionName(ref) === "myRoad:start" ? start : async () => ({ ok: true }))),
+  };
+});
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { HouseholdCard } from "../HouseholdCard";
@@ -36,6 +39,20 @@ describe("HouseholdCard", () => {
     render(<HouseholdCard caseId={"c2" as never} />);
     for (const a of screen.getAllByRole("link", { name: "Main" })) expect(a).toHaveAttribute("href", "/cases/c1");
     expect(screen.queryByRole("button", { name: "Link to this household" })).not.toBeInTheDocument();
+  });
+
+  it("starts a spouse's or child's case from the main applicant's case when there's none to link, linked to it", async () => {
+    view.value = { isMain: true, main: { ...main, name: "A case", receipts: [] }, members: [], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} own />);
+    expect(screen.getByText("Link derivative applications to the main applicant's case. Linking changes nothing in any case.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add your child’s case" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "child", mainCaseId: "c1" }));
+  });
+
+  it("sends a case manager to the case form for a spouse's or child's case", () => {
+    view.value = { isMain: true, main, members: [], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} />);
+    expect(screen.getByRole("link", { name: "Add a spouse's or child's case" })).toHaveAttribute("href", "/cases/new");
   });
 
   it("shows nothing for a case that isn't yours", () => {

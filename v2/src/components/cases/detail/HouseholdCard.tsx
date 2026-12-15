@@ -2,18 +2,22 @@
 
 import { useId, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { UsersThreeIcon } from "@phosphor-icons/react";
+import { PlusIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { CASE_STATUS_LABELS } from "@convex/lib/notificationHelpers";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { plainError } from "@/lib/caseWriteErrors";
+import { pushWithProgress } from "@/lib/navigationProgress";
 import { toast } from "@/lib/toast";
 
 const ROLE_LABEL = { spouse: "Spouse", child: "Child" } as const;
+type HouseholdRole = keyof typeof ROLE_LABEL;
 
 type Summary = {
   caseId: Id<"cases">;
@@ -61,17 +65,67 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
   );
 }
 
+/** The name a household row shows: a case with no name of its own is named for whose it is, on the person's own side. */
+function rowName(s: Summary, own: boolean): string {
+  if (!own || s.name !== UNNAMED) return s.name;
+  return s.role === "spouse" ? "Your spouse's case" : s.role === "child" ? "Your child's case" : "Your case";
+}
+
+/** householdSummary's name for a case with no beneficiary and no employer (convex/households.ts). */
+const UNNAMED = "A case";
+
+/**
+ * Starts a spouse's or child's case. On the person's own side (`own`) it's made at once, linked to the main applicant's
+ * case (myRoad.start), and its page opens to fill in; on a case manager's side it's the case form, then linked here.
+ */
+function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"cases"> }) {
+  const start = useMutation(api.myRoad.start);
+  const router = useRouter();
+  const [busy, setBusy] = useState<HouseholdRole | null>(null);
+  if (!own) {
+    return (
+      <p className="text-base">
+        <Link href="/cases/new" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+          <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add a spouse&apos;s or child&apos;s case
+        </Link>{" "}
+        <span className="text-muted-foreground">Then link it here.</span>
+      </p>
+    );
+  }
+  const add = async (whose: HouseholdRole) => {
+    setBusy(whose);
+    try {
+      const { caseId } = await start({ whose, mainCaseId });
+      pushWithProgress(router, `/cases/${caseId}`);
+    } catch (e) {
+      toast.error(plainError(e, "That case couldn’t be started just now. Try again in a minute."));
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="flex flex-wrap gap-3">
+      {(["spouse", "child"] as const).map((r) => (
+        <Button key={r} variant="outline" className="min-h-11" onClick={() => void add(r)} disabled={busy !== null} loading={busy === r}>
+          <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {r === "spouse" ? "Add your spouse’s case" : "Add your child’s case"}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The household view on a case's page (convex/households.ts): the main applicant's case and the spouse's and children's
- * cases linked to it, each with its stage and receipt numbers, and a way to link another of your cases or unlink one.
+ * cases linked to it, each with its stage and receipt numbers, a way to link another of your cases or unlink one, and,
+ * from the main applicant's case, a way to start a spouse's or child's case. `own`: the person's own side, where that
+ * case is made and linked in one tap.
  */
-export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
+export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; own?: boolean }) {
   const id = useId();
   const view = useQuery(api.households.forCase, { caseId });
   const link = useMutation(api.households.link);
   const unlink = useMutation(api.households.unlink);
   const [pick, setPick] = useState("");
-  const [role, setRole] = useState<"spouse" | "child">("spouse");
+  const [role, setRole] = useState<HouseholdRole>("spouse");
   const [busy, setBusy] = useState(false);
 
   if (!view) return null;
@@ -118,15 +172,14 @@ export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
       </div>
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground">
-          Link the cases you keep for a spouse or children to the main applicant&apos;s case, and read them together
-          here. Linking changes nothing in any case.
+          Link derivative applications to the main applicant&apos;s case. Linking changes nothing in any case.
         </p>{" "}
         {view.members.length > 0 ? (
           <ul className="divide-y-2 divide-border border-y-2 border-border">
             {everyone.map((s) => (
               <Row
                 key={s.caseId}
-                s={s}
+                s={{ ...s, name: rowName(s, own) }}
                 current={s.caseId === caseId}
                 busy={busy}
                 onUnlink={s.role && (view.isMain || s.caseId === caseId) ? () => void doUnlink(s.caseId) : undefined}
@@ -177,13 +230,14 @@ export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
           <p className="text-base text-muted-foreground">
             This case is linked to the main applicant&apos;s case,{" "}
             <Link href={`/cases/${view.main.caseId}`} className="font-bold underline underline-offset-2" data-private>
-              {view.main.name}
+              {rowName(view.main, own)}
             </Link>
             . Link more family cases from there.
           </p>
-        ) : view.candidates.length === 0 && view.members.length === 0 ? (
-          <p className="text-base text-muted-foreground">Save a spouse&apos;s or child&apos;s case, and it can be linked here.</p>
-        ) : null}
+        ) : (
+          // From the main applicant's case, with or without a case to link: a spouse's or child's case is one tap away.
+          <AddFamilyCase own={own} mainCaseId={view.main.caseId} />
+        )}
       </div>
     </section>
   );
