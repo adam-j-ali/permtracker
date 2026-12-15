@@ -186,11 +186,20 @@ describe("people like you, from the PERM filing month", () => {
     });
   });
 
-  it("puts a certified PERM case ahead of the ones still waiting", () => {
-    expect(home([permCase]).peers).toMatchObject({
+  it("puts a PERM case DOL shows as certified ahead of the ones still waiting, while the PERM is the step it's on", () => {
+    expect(home([{ ...pending, liveStatus: "CERTIFIED" }]).peers).toMatchObject({
       line: "65% of the PERM applications filed in September 2025 are decided. Yours is among them, ahead of the 35% still waiting.",
       standing: "ahead",
     });
+  });
+
+  it("follows the case past PERM: an I-140 filed is never placed among its PERM month", () => {
+    // Arrange: the Dec 14 report, a PERM filed in a month the count holds and the I-140 filed since
+    const atI140 = { ...permCase, eta9089CertificationDate: undefined };
+    // Act
+    const peers = home([atI140]).peers;
+    // Assert
+    expect(peers?.line ?? "").not.toMatch(/PERM applications/);
   });
 
   it("never calls a denied PERM case ahead of anyone", () => {
@@ -205,16 +214,30 @@ describe("people like you, from the PERM filing month", () => {
     expect(home([pending], all).peers!.line).toBe("100% of the PERM applications filed in September 2025 are decided. Yours is still waiting.");
   });
 
-  it("lets the furthest receipt speak when there is one", () => {
+  it("lets the receipt of the step the case is on speak, never one of a step it isn't on", () => {
+    const cohort = (r: string, form: string) => ({ ...figure(r, form), reached: null, cohort: { month: "2026-05", decided: 0.38, counted: 45720, full: true } });
+    const at = (receipts: HomeReceiptInput[], figures: Record<string, ReceiptFigures>) =>
+      buildGreenCardHome({ cases: [permCase], receipts, figures, alerts: [], corpus, today: TODAY })!.peers;
+    // The case is at its I-140: the I-140's month speaks.
+    expect(at([receipt(I140, "I-140", watched)], { [I140]: cohort(I140, "I-140") })!.line).toMatch(/^38% of the I-140s/);
+    // An I-485 receipt the case isn't on (followed, or a family member's) never speaks for it, nor does the PERM month.
+    expect(at([receipt(I485, "I-485", watched)], { [I485]: cohort(I485, "I-485") })?.line ?? "").not.toMatch(/I-485s|PERM applications/);
+  });
+
+  it("drops an earlier step's receipt once the case has moved past it", () => {
+    const atI485 = { ...permCase, i140ApprovalDate: "2026-10-01", i485FilingDate: "2026-11-02", greenCardPath: "adjustment" as const };
+    const cohort = (r: string, form: string, decided: number) => ({ ...figure(r, form), reached: null, cohort: { month: "2026-05", decided, counted: 45720, full: true } });
     const h = buildGreenCardHome({
-      cases: [permCase],
-      receipts: [receipt(I485, "I-485", watched)],
-      figures: { [I485]: { ...figure(I485, "I-485"), reached: null, cohort: { month: "2026-05", decided: 0.38, counted: 45720, full: true } } },
+      cases: [atI485],
+      receipts: [receipt(I140, "I-140", watched), receipt(I485, "I-485", watched)],
+      figures: { [I140]: cohort(I140, "I-140", 0.9), [I485]: cohort(I485, "I-485", 0.38) },
       alerts: [],
       corpus,
       today: TODAY,
     })!;
     expect(h.peers!.line).toMatch(/^38% of the I-485s/);
+    const onlyI140 = buildGreenCardHome({ cases: [atI485], receipts: [receipt(I140, "I-140", watched)], figures: { [I140]: cohort(I140, "I-140", 0.9) }, alerts: [], corpus, today: TODAY })!;
+    expect(onlyI140.peers?.line ?? "").not.toMatch(/I-140s|PERM applications/);
   });
 
   it("is nothing without the month in DOL's record, an empty month, a road with no PERM, or the sample", () => {

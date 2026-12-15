@@ -200,10 +200,15 @@ function yoursClause(standing: PeerStanding | null, waiting: number, counted: nu
 
 const standingOfGroup = (grp: string): PeerStanding => (grp === "approved" ? "ahead" : DECIDED_GROUPS.has(grp) ? "decided" : "waiting");
 
+/** The road step a receipt's form is on. */
+const FORM_STEP: Record<string, string> = { "I-130": "i130", "I-140": "i140", "I-485": "i485", "I-765": "i485", "I-131": "i485" };
+
 /**
  * The cases like the person's: those filed online the same month as their furthest receipt, and the share USCIS has
  * decided (our own daily count, src/lib/myReceipts.ts `cohort`), with where their own receipt stands among them.
- * With no receipt month on record, their PERM application among those filed the same month (permPeers).
+ * On the person's own road the group follows the step the case is on: only a receipt of a step under way speaks for
+ * it, and the PERM month only while the PERM is under way, never an earlier step's group once the case has moved on
+ * (Dec 14 2026: an I-140 filed, and the home still placed the person among their PERM month).
  */
 function peersFrom(
   receipts: readonly HomeReceiptInput[],
@@ -211,10 +216,13 @@ function peersFrom(
   main: { c: HomeCaseInput; road: RoadViewStep[] } | null,
   corpus: AppCaseCorpus | null,
 ): HomePeers | null {
+  // The steps the case is on: each under way, or the one a denial stopped it at.
+  const underWay = main ? new Set<string>(main.road.filter((s) => s.state === "now" || s.state === "stopped").map((s) => s.id)) : null;
   const placed = receipts
     .map((r) => ({ r, f: figures[r.receipt] }))
-    .filter((x): x is { r: HomeReceiptInput; f: ReceiptFigures & { cohort: NonNullable<ReceiptFigures["cohort"]> } } => !!x.f?.cohort);
-  if (placed.length === 0) return main ? permPeers(main.c, main.road, corpus) : null;
+    .filter((x): x is { r: HomeReceiptInput; f: ReceiptFigures & { cohort: NonNullable<ReceiptFigures["cohort"]> } } => !!x.f?.cohort)
+    .filter((x) => !underWay || underWay.has(FORM_STEP[x.r.form] ?? ""));
+  if (placed.length === 0) return main && underWay?.has("perm") ? permPeers(main.c, main.road, corpus) : null;
   const pick = placed.reduce((a, b) => ((PEER_RANK[b.r.form] ?? 0) > (PEER_RANK[a.r.form] ?? 0) ? b : a));
   const c = pick.f.cohort;
   const month = monthYear(c.month) ?? c.month;
