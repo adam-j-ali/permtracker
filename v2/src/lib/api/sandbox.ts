@@ -381,6 +381,40 @@ const SAMPLE_RECEIPT_BLOCK = {
   unreadable: [],
 };
 
+const SAMPLE_PROCESSING_TIMES = {
+  form: "I-485",
+  office: "NBC",
+  postedOn: "2026-09-25",
+  firstPosting: "2022-03-01",
+  postings: 160,
+  forms: ["I-130", "I-140", "I-485", "I-765"],
+  times: [
+    {
+      form: "I-485",
+      subtype: "Sample category",
+      label: "Sample category",
+      office: "NBC",
+      officeLabel: "Sample Service Center",
+      months: 10.5,
+      asPrinted: "10.5 Months",
+      inquiryFrom: "2025-10-01",
+      history: [
+        { postedOn: "2026-08-25", months: 11 },
+        { postedOn: "2026-09-25", months: 10.5 },
+      ],
+    },
+  ],
+};
+
+const SAMPLE_FILING_CHARTS = {
+  newest: "2026-11",
+  months: [
+    { month: "2026-11", employment: "Dates for Filing", family: "Dates for Filing", bulletin: `${SITE}/visa-bulletin/2026-11` },
+    { month: "2026-10", employment: "Final Action Dates", family: "Dates for Filing", bulletin: `${SITE}/visa-bulletin/2026-10` },
+  ],
+  notice: "https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates/adjustment-of-status-filing-charts-from-the-visa-bulletin",
+};
+
 const SAMPLE_STEP_TIMES = {
   form: null,
   office: null,
@@ -524,6 +558,9 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   }
   if (head === "uscis" && second === "receipt-months") return { ok: true, data: SAMPLE_RECEIPT_MONTHS, meta: meta("/uscis-receipt-blocks") };
   if (head === "uscis" && second === "step-times") return { ok: true, data: SAMPLE_STEP_TIMES, meta: meta("/green-card-timelines") };
+  if (head === "uscis" && second === "processing-times") {
+    return { ok: true, data: SAMPLE_PROCESSING_TIMES, meta: meta("/uscis-processing-times/i-485", SAMPLE_PROCESSING_TIMES.postedOn) };
+  }
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
   if (head === "consulates" && !params.slug) {
@@ -559,6 +596,7 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   }
   if (head === "cases") return { ok: true, data: SAMPLE_FOUND, meta: meta("/perm-queue/2026-02/10") };
   if (head === "queue") return { ok: true, data: SAMPLE_QUEUE, meta: meta("/perm-queue") };
+  if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };
   const figures = sandboxFigures(head, second, params);

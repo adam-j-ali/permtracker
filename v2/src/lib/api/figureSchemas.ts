@@ -264,6 +264,68 @@ const postedTimes = z
   })
   .describe("The form's times as posted on USCIS's processing times page.");
 
+export const UscisProcessingTimesSchema = z
+  .looseObject({
+    form: z.string().nullable().describe("The form asked for, or null for every form."),
+    office: z.string().nullable().describe("The office asked for, or null for every office."),
+    postedOn: day("The day USCIS posted its newest times"),
+    firstPosting: z.string().regex(DAY_RE).nullable().describe("The earliest posting held (March 2022), as YYYY-MM-DD."),
+    postings: count("How many postings are held since then."),
+    forms: z.array(z.string()).describe("Every form USCIS's newest posting has a time for."),
+    times: z
+      .array(
+        z
+          .looseObject({
+            form: z.string().describe("The form, e.g. I-485."),
+            subtype: z.string().describe("The kind of filing, as USCIS's page names it."),
+            label: z.string().nullable().describe("The subtype in words."),
+            office: z.string().describe("The office code USCIS posts the time under."),
+            officeLabel: z.string().nullable().describe("The office in words."),
+            months: z.number().nullable().describe("USCIS's posted time in months. Null where USCIS prints a note instead."),
+            asPrinted: z.string().nullable().describe("The time as USCIS printed it."),
+            inquiryFrom: z.string().nullable().describe("The receipt date before which USCIS lets a case ask about itself, as posted."),
+            history: z
+              .array(
+                z
+                  .looseObject({
+                    postedOn: day("The day USCIS posted it"),
+                    months: z.number().describe("The time USCIS posted that day, in months."),
+                  })
+                  .describe("One posting of this time."),
+              )
+              .nullable()
+              .describe("Every posting of this time since March 2022, oldest first, when the call names an office. Null without one."),
+          })
+          .describe("One time USCIS posts: a form's kind of filing at one office."),
+      )
+      .describe("Each time USCIS's newest posting has for the form and office asked for."),
+  })
+  .describe("USCIS's processing times as its page posts them, by form, kind of filing and office: USCIS's figures, never an estimate of ours.");
+
+const uscisChart = z
+  .enum(["Final Action Dates", "Dates for Filing"])
+  .nullable()
+  .describe("The chart USCIS says to use. Null when its notice for that month couldn't be read.");
+
+export const UscisFilingChartsSchema = z
+  .looseObject({
+    newest: month("The newest month USCIS's notice gives charts for"),
+    months: z
+      .array(
+        z
+          .looseObject({
+            month: month("The visa bulletin's month"),
+            employment: uscisChart,
+            family: uscisChart,
+            bulletin: z.string().describe("That month's bulletin on PERM Tracker."),
+          })
+          .describe("The charts USCIS accepts an adjustment of status filing by, for one bulletin month."),
+      )
+      .describe("Every month USCIS's notice states, newest first: the month in force and, once USCIS has posted it, the next."),
+    notice: z.string().describe("USCIS's own page."),
+  })
+  .describe("Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, employment-based and family-sponsored, as its own notice states.");
+
 const i140Counts = {
   received: count("Petitions USCIS received in the quarter."),
   approved: count("Petitions USCIS approved in the quarter."),

@@ -83,6 +83,8 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'uscisFigures':
       case 'receiptSample':
       case 'uscisStepTimes':
+      case 'uscisProcessingTimes':
+      case 'uscisFilingCharts':
       case 'consulates':
       case 'reportedTimelines':
       case 'estimateAccuracy': {

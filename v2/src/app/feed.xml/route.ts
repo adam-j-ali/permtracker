@@ -7,17 +7,9 @@
 
 import { getAllPosts } from "@/lib/content";
 import { SITE_URL } from "@/lib/constants/site";
+import { escapeXml } from "@/lib/xml";
 
 const BASE_URL = SITE_URL;
-
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
 
 export function GET() {
   const posts = getAllPosts().filter((p) => p.type !== "changelog");

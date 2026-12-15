@@ -205,6 +205,11 @@ function when(r: DatasetFreshness, through = "through"): string {
   return ` checked ${fmt(checked)}${newest}`;
 }
 
+/** A registry date as its source lines print it, for a page that lists datasets in its own layout (/methodology). */
+export function asOfLabel(iso: string): string {
+  return fmt(iso);
+}
+
 function fmt(iso: string): string {
   // "2026-06-30" -> "Jun 30, 2026"; "2026-09" -> "Sep 2026"; else verbatim.
   // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the fixed {2} inside the optional part as nesting; the match is linear

@@ -63,6 +63,13 @@ keys, webhooks and the rest each live in their own modules and aren't described 
 > address in the body. The OpenAPI document describes every event's body under `webhooks`. The one-click start the app holds behind `RECEIPT_ALERT_ONE_CLICK` doesn't apply to
 > the API. The block endpoint reads paper blocks by `convex/lib/receiptBlocks.ts`, `/v1/uscis/step-times` reads
 > perm_docs `uscis_sample_steps`, and `/v1/timelines?basis=family` reads the build's `family` (with `office=`, its `office-family:<code>`); without it, the figures are employment-based cases but for the consulate steps.
+>
+> **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
+> `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
+> `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart
+> notice through `getUscisChartMonths` (`src/lib/uscisChartsFetch.ts`, the same daily read the visa bulletin pages
+> use), so it holds the months the notice states now: the month in force and, once posted, the next. No older month
+> is stored yet.
 
 ### Function Summary
 

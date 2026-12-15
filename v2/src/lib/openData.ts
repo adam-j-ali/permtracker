@@ -129,6 +129,12 @@ export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: s
   },
 ];
 
+/** The freshness registry's datasets the two open files are built from: the visa bulletins and DOL's readings. */
+export const OPEN_DATA_DATASETS: readonly string[] = ["visa-bulletin", "processing-times"];
+
+/** Where /open-data states the licence (its Credit section). */
+export const OPEN_DATA_LICENCE_HREF = "/open-data#credit";
+
 export const OPEN_DATA_PATHS = {
   bulletinCsv: "/open-data/visa-bulletins.csv",
   bulletinJson: "/open-data/visa-bulletins.json",

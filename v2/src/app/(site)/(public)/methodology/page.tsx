@@ -26,7 +26,9 @@ import { FinePrint } from "@/components/data/FinePrint";
 
 import { openGraphBase } from "@/lib/openGraphBase";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { getDisclosureStats } from "@/lib/db/publicData";
+import { getDisclosureStats, getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
+import { SourceStatusTable } from "@/components/data/SourceStatusTable";
+import { softFail } from "@/lib/softRead";
 import { MoreText } from "@/components/data/MoreText";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { buttonVariants } from "@/components/ui/button";
@@ -64,14 +66,11 @@ export const metadata: Metadata = withSocialCard({
  * can check was wrong. Every count here now comes from the same aggregate the
  * pages it describes read from.
  */
-// QUARTERLY DATA, WEEKLY WINDOW, AND A TRIGGER. This reads DOL's quarterly
-// disclosure files, which change four times a year; a one-day window meant
-// ~364 expiries a year to express four real changes, and every expiry a
-// visitor walks into is a paid ISR render of an identical page.
-// `POST /api/revalidate-disclosure` expires this the moment a file lands, so
-// the long window costs no freshness. It stays a WEEK rather than a month so a
-// trigger that never fires bounds the staleness instead of stranding the page.
-export const revalidate = 604800;
+// A DAY'S WINDOW, AND A TRIGGER. The source status table prints when each source was last read and whether it's
+// current, which a render a week old would misstate, so the page is read again daily and says when it was read (it
+// was a week, for DOL's quarterly files alone, until Dec 14 2026). `POST /api/revalidate-disclosure` still expires it
+// the moment a quarterly file lands.
+export const revalidate = 86400;
 
 /**
  * Readings of the same headline number across the public tools, taken on one
@@ -260,7 +259,11 @@ const SOURCES = [
 ] as const;
 
 export default async function MethodologyPage() {
-  const stats = await getDisclosureStats();
+  // The status table is a section the page can live without: a failed read leaves it out.
+  const [stats, freshness] = await Promise.all([
+    getDisclosureStats(),
+    getFreshness().catch(softFail<Record<string, DatasetFreshness>>("methodology.getFreshness", {})),
+  ]);
   const corpus = stats?.uniqueCases ?? null;
   const window = stats?.sourceFiles?.length
     ? `DOL's disclosure files for ${describeDisclosureFiles(stats.sourceFiles)}`
@@ -368,6 +371,23 @@ export default async function MethodologyPage() {
           ))}
         </ul>
       </section>
+
+      {Object.keys(freshness).length > 0 ? (
+        <section className="mt-12 scroll-mt-24" id="source-status" aria-labelledby="source-status-title">
+          <h2 id="source-status-title" className="font-heading text-2xl font-bold">
+            Is each source current?
+          </h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            Every source this site reads, when we last read it, the newest data it holds, and whether that&apos;s as new
+            as the source&apos;s own schedule says it should be. A source past its schedule that we read in the last day
+            has posted nothing newer; one we haven&apos;t read is overdue. Each page names the same status under its
+            figures.
+          </p>{" "}
+          <div className="mt-5">
+            <SourceStatusTable freshness={freshness} />
+          </div>
+        </section>
+      ) : null}
 
       {/* The page's own claim, made checkable. A source list says where a
           number came from; it does not say what was counted, and the

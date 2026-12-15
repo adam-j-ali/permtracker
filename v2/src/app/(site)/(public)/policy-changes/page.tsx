@@ -14,6 +14,7 @@ import { RulePipeline } from "@/components/policy/RulePipeline";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { buildFeed, buildStrip, feedLedger } from "@/lib/policyFeed";
+import { POLICY_ATOM, POLICY_RSS } from "@/lib/policyFeedXml";
 import { policyFacets, policySearchItems } from "@/lib/policySearch";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { withSocialCard } from "@/lib/socialCard";
@@ -58,7 +59,10 @@ const DESCRIPTION =
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/policy-changes" },
+  alternates: {
+    canonical: "/policy-changes",
+    types: { "application/rss+xml": POLICY_RSS, "application/atom+xml": POLICY_ATOM },
+  },
   openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: "/policy-changes" },
 }, "policy-changes");
 
@@ -122,7 +126,15 @@ export default async function PolicyChangesPage() {
       </p>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
         They come from the White House, the Federal Register, Congress, the courts, USCIS, DOL, OFLC and the State
-        Department, each read as often as it allows.
+        Department, each read as often as it allows. Follow them in a feed reader:{" "}
+        <a href={POLICY_RSS} className={LINK}>
+          RSS
+        </a>{" "}
+        or{" "}
+        <a href={POLICY_ATOM} className={LINK}>
+          Atom
+        </a>
+        .
       </p>{" "}
 
       {empty ? (

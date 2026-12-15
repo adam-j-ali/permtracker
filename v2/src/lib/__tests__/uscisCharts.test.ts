@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { pageText, parseUscisCharts } from "../uscisCharts";
+import { pageText, parseUscisChartMonths, parseUscisCharts } from "../uscisCharts";
 
 // USCIS's own page, read Oct 31 2026 and trimmed to its two months' notices.
 const PAGE = readFileSync(join(__dirname, "../__fixtures__/uscis-aos-filing-charts-2026-10-31.html"), "utf8");
@@ -32,5 +32,13 @@ describe("parseUscisCharts on USCIS's own page", () => {
 
   it("is null for a page that names no month", () => {
     expect(parseUscisCharts("<p>Page not found</p>")).toBeNull();
+    expect(parseUscisChartMonths("<p>Page not found</p>")).toEqual([]);
+  });
+
+  it("reads every month the page gives charts for, newest first, never an archive link", () => {
+    expect(parseUscisChartMonths(PAGE)).toEqual([
+      { month: "2026-11", employment: "Dates for Filing", family: "Dates for Filing" },
+      { month: "2026-10", employment: "Dates for Filing", family: "Dates for Filing" },
+    ]);
   });
 });

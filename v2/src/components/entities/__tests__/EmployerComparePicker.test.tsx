@@ -20,14 +20,14 @@ afterEach(() => {
 describe("EmployerComparePicker", () => {
   it("says no employer matches when the search found none", async () => {
     searchEntities.mockResolvedValue({ rows: [] });
-    render(<EmployerComparePicker a={null} b={null} />);
+    render(<EmployerComparePicker picked={[]} />);
     fireEvent.change(screen.getAllByRole("textbox")[0]!, { target: { value: "zzqx corp" } });
     expect(await screen.findByText("No employer matches that spelling.", {}, { timeout: 2000 })).toBeInTheDocument();
   });
 
   it("says the search failed, never that nothing matched", async () => {
     searchEntities.mockRejectedValue(new Error("503"));
-    render(<EmployerComparePicker a={null} b={null} />);
+    render(<EmployerComparePicker picked={[]} />);
     fireEvent.change(screen.getAllByRole("textbox")[0]!, { target: { value: "acme" } });
     expect(await screen.findByText(/couldn't be searched just now/, {}, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.queryByText("No employer matches that spelling.")).toBeNull();
@@ -40,7 +40,7 @@ describe("EmployerComparePicker", () => {
     const answers = new Map<string, (v: unknown) => void>();
     searchEntities.mockImplementation((_kind: string, q: string) => new Promise((r) => answers.set(q, r)));
     const row = (slug: string, name: string) => ({ slug, name, total: 10, state: "WA" });
-    render(<EmployerComparePicker a={null} b={null} />);
+    render(<EmployerComparePicker picked={[]} />);
     const box = screen.getAllByRole("textbox")[0]!;
     fireEvent.change(box, { target: { value: "ac" } });
     await waitFor(() => expect(answers.has("ac")).toBe(true));

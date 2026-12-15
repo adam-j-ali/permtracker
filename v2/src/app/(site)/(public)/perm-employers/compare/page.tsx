@@ -7,6 +7,7 @@ import { EmployerComparePicker } from "@/components/entities/EmployerComparePick
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { COMPARE_PATH, compareHref, compareSlugs } from "@/lib/employerCompare";
 import { approvalRate, entityHref } from "@/lib/entityPayload";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { stateName } from "@/lib/usStateNames";
@@ -18,34 +19,36 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * Two employers side by side.
+ * Two to four employers side by side (four since Dec 14 2026; the address is src/lib/employerCompare.ts, and a link
+ * naming two reads as it did).
  *
- * The honest version of a "transfer risk calculator": the two records next
- * to each other, every figure from DOL's files with its floor and interval,
+ * The honest version of a "transfer risk calculator": the records next to
+ * each other, every figure from DOL's files with its floor and interval,
  * and no score. Which one is the safer sponsor depends on the reader's own
  * facts (the I-140 stage, the priority date, the role), and the page says
  * that instead of pretending to know it.
  *
- * Reads `searchParams`, so it is rendered per request: two indexed entity
- * reads, two pending rows and two facet sets. robots.txt keeps crawlers off
- * the query form, because the number of pairs is the square of the employer
- * count.
+ * Reads `searchParams`, so it is rendered per request: an indexed entity
+ * read, a pending row and a facet set for each employer, four at most.
+ * robots.txt keeps crawlers off the query form, because the number of sets
+ * grows with the employer count to the fourth.
  */
 
-const TITLE = "Compare Two Employers";
+const TITLE = "Compare Employers";
 const DESCRIPTION =
-  "Two PERM sponsors side by side, from DOL's files: filings, approval rate, median days and wage, and the occupations and states each files for.";
+  "Up to four PERM sponsors side by side, from DOL's files: filings, approval rate, median days and wage, and the occupations and states each files for.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/perm-employers/compare" },
+  alternates: { canonical: COMPARE_PATH },
   robots: { index: false, follow: true },
-  openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: "/perm-employers/compare" },
+  openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: COMPARE_PATH },
 }, "employer-compare");
 
-const SLUG_RE = /^[a-z0-9-]{1,120}$/;
 const MIN_FOR_RATE = 30;
+/** The table's least width by how many employers it holds, so each column keeps room for its figures. */
+const TABLE_WIDTH: Record<number, string> = { 2: "min-w-[640px]", 3: "min-w-[820px]", 4: "min-w-[1000px]" };
 
 interface Side {
   entity: ResolvedEntity;
@@ -86,28 +89,27 @@ function rateCell(certified: number, denied: number): string {
 }
 
 /**
- * Pairs to start from when nothing is picked yet: three of the busiest sponsors
+ * Sets to start from when nothing is picked yet: some of the busiest sponsors
  * in DOL's files. Their slugs are kept across rebuilds, so the links stay good.
  */
 const EXAMPLES = [
-  { label: "Microsoft and Apple", a: "microsoft-corporation", b: "apple-inc" },
-  { label: "Intel and Microsoft", a: "intel-corporation", b: "microsoft-corporation" },
-  { label: "FPL Food and JCG Foods of Georgia", a: "fpl-food-llc", b: "jcg-foods-of-georgia-llc" },
+  { label: "Microsoft and Apple", slugs: ["microsoft-corporation", "apple-inc"] },
+  { label: "Microsoft, Apple and Intel", slugs: ["microsoft-corporation", "apple-inc", "intel-corporation"] },
+  { label: "FPL Food and JCG Foods of Georgia", slugs: ["fpl-food-llc", "jcg-foods-of-georgia-llc"] },
 ] as const;
 
 export default async function CompareEmployersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ a?: string; b?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { a, b } = await searchParams;
-  const slugA = a && SLUG_RE.test(a) ? a : null;
-  const slugB = b && SLUG_RE.test(b) ? b : null;
-  const [left, right] = await Promise.all([
-    slugA ? loadSide(slugA) : Promise.resolve(null),
-    slugB && slugB !== slugA ? loadSide(slugB) : Promise.resolve(null),
-  ]);
-  const both = left && right;
+  const slugs = compareSlugs(await searchParams);
+  const loaded = await Promise.all(slugs.map((slug) => loadSide(slug)));
+  // Two names for one employer (an old slug and its canonical one) are one column.
+  const sides: Side[] = [];
+  for (const s of loaded) if (s && !sides.some((x) => x.entity.canonicalSlug === s.entity.canonicalSlug)) sides.push(s);
+  const missing = loaded.filter((s) => s === null).length;
+  const ready = sides.length >= 2;
 
   const rows: { label: string; value: (s: Side) => string; note?: string }[] = [
     { label: "Rank by volume", value: (s) => `#${int(s.entity.row.rank)}` },
@@ -136,10 +138,7 @@ export default async function CompareEmployersPage({
       <CompareHead />{" "}
 
       <div className="mt-8">
-        <EmployerComparePicker
-          a={left ? { slug: left.entity.canonicalSlug, name: left.entity.row.name } : null}
-          b={right ? { slug: right.entity.canonicalSlug, name: right.entity.row.name } : null}
-        />
+        <EmployerComparePicker picked={sides.map((s) => ({ slug: s.entity.canonicalSlug, name: s.entity.row.name }))} />
       </div>{" "}
 
       {/* BEFORE A PAIR, THE PAIRS AND THE SHAPE OF THE ANSWER: three
@@ -148,14 +147,14 @@ export default async function CompareEmployersPage({
           Plain links: robots.txt closes the pairs' addresses and this page is
           noindex, and a nofollow on a link to our own page read as the site
           not vouching for it (internal-nofollow.test.ts). */}
-      {!both ? (
+      {!ready ? (
         <section aria-label="Start a comparison" className="mt-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold">Try a pair</span>{" "}
+            <span className="text-sm font-bold">Try one</span>{" "}
             {EXAMPLES.map((e) => (
               <Fragment key={e.label}>
                 <Link
-                  href={`/perm-employers/compare?a=${e.a}&b=${e.b}`}
+                  href={compareHref(e.slugs)}
                   className="inline-flex min-h-11 items-center border-2 border-dashed border-foreground/50 bg-background px-3 text-sm font-bold hover:border-solid hover:bg-sage"
                 >
                   {keepWhole(e.label)}
@@ -181,19 +180,21 @@ export default async function CompareEmployersPage({
         </section>
       ) : null}{" "}
 
-      {(slugA && !left) || (slugB && !right) ? (
+      {missing > 0 ? (
         <p role="alert" className="mt-6 border-2 border-data-bad bg-soft-bad p-4 text-sm font-bold">
-          One of those employers isn&apos;t in the index. Pick it again from the search.
+          {missing === 1
+            ? "One of those employers isn't in the index. Pick it again from the search."
+            : `${missing} of those employers aren't in the index. Pick them again from the search.`}
         </p>
       ) : null}{" "}
 
-      {both ? (
+      {ready ? (
         <div className="mt-10 relative overflow-x-auto overscroll-x-none border-t-2 border-[var(--object-border)] bg-card">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
+          <table className={`w-full ${TABLE_WIDTH[sides.length] ?? TABLE_WIDTH[4]} border-collapse text-sm`}>
             <thead className="dark border-b border-black bg-[#141414] text-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 text-left text-sm font-bold">Measure{" "} </th>
-                {[left, right].map((s) => (
+                {sides.map((s) => (
                   <Fragment key={s.entity.canonicalSlug}>
                     <th scope="col" className="px-4 py-3 text-left">
                       <Link href={entityHref("employer", s.entity.canonicalSlug)} className="link font-heading text-base">
@@ -212,27 +213,36 @@ export default async function CompareEmployersPage({
                       {keepWhole(r.label)}{" "}
                       {r.note ? <span className="block text-sm font-normal text-muted-foreground">{keepWhole(r.note)}</span> : null}{" "}
                     </th>
-                    <td className="px-4 py-3 font-heading font-bold">{r.value(left)}{" "} </td>
-                    <td className="px-4 py-3 font-heading font-bold">{r.value(right)}{" "} </td>
+                    {sides.map((s) => (
+                      <td key={s.entity.canonicalSlug} className="px-4 py-3 font-heading font-bold">
+                        {r.value(s)}{" "}
+                      </td>
+                    ))}
                   </tr>
                 </Fragment>
               ))}
               <tr className="border-t-2 border-border align-top">
                 <th scope="row" className="px-4 py-3 text-left font-semibold">Top occupations filed{" "} </th>
-                <td className="px-4 py-3">{facetList(left, "occupation")}{" "} </td>
-                <td className="px-4 py-3">{facetList(right, "occupation")}{" "} </td>
+                {sides.map((s) => (
+                  <td key={s.entity.canonicalSlug} className="px-4 py-3">
+                    {facetList(s, "occupation")}{" "}
+                  </td>
+                ))}
               </tr>
               <tr className="border-t-2 border-border align-top">
                 <th scope="row" className="px-4 py-3 text-left font-semibold">Top worksite states{" "} </th>
-                <td className="px-4 py-3">{facetList(left, "state")}{" "} </td>
-                <td className="px-4 py-3">{facetList(right, "state")}{" "} </td>
+                {sides.map((s) => (
+                  <td key={s.entity.canonicalSlug} className="px-4 py-3">
+                    {facetList(s, "state")}{" "}
+                  </td>
+                ))}
               </tr>
             </tbody>
           </table>
         </div>
       ) : null}{" "}
 
-      {both ? (
+      {ready ? (
         <section className="mt-8 max-w-3xl border-2 p-5 sm:p-6 bg-card border-border" aria-labelledby="switching">
           <h2 id="switching" className="font-heading text-xl font-bold">
             If you&apos;re moving from one to the other

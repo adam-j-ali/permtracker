@@ -8,6 +8,8 @@ export interface CourtRef {
    * under the loader's smallest count), and its asylum decisions and grants (null when it has none counted). */
   pending?: number;
   medianDays?: number | null;
+  /** The fiscal year the median covers: the newest full one in EOIR's file. */
+  medianFy?: number;
   asylum?: { decided: number; granted: number } | null;
 }
 

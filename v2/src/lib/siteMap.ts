@@ -274,7 +274,7 @@ export const SECTIONS: DataNavSection[] = [
   s("attorneys", "Employers and firms", "Find a PERM law firm", "/perm-attorneys"),
   s("firm-rankings", "Employers and firms", "Law firm rankings", "/law-firm-rankings"),
   s("sponsor-finder", "Employers and firms", "Find a green card sponsor", "/sponsor-finder"),
-  s("compare-employers", "Employers and firms", "Compare two employers", "/perm-employers/compare"),
+  s("compare-employers", "Employers and firms", "Compare employers", "/perm-employers/compare"),
   s("employers-under-review", "Employers and firms", "Employers under review", "/perm-employers/under-review"),
   s("h1b-employers", "Employers and firms", "Top H-1B employers", "/h1b-employers"),
   s("layoffs", "Employers and firms", "Layoff notices", "/layoffs"),

@@ -9,6 +9,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
+import { CourtClock } from "@/components/courts/CourtClock";
+import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -17,6 +19,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { courtNames } from "@/lib/db/eoirDecisions";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
@@ -84,10 +87,11 @@ const months = (days: number) => Math.round(days / 30.44);
 export default async function ImmigrationCourtPage({ params }: { params: Promise<{ court: string }> }) {
   const { court: slug } = await params;
   // The judges are a section the page can live without: a failed read leaves it out and keeps the court's figures.
-  const [found, doc, judgesDoc] = await Promise.all([
+  const [found, doc, judgesDoc, named] = await Promise.all([
     findCourt(slug),
     getEoirCourts(),
     getEoirJudges().catch(softFail("immigrationCourt.judges", null)),
+    courtNames().catch(softFail("immigrationCourt.courtNames", null)),
   ]);
   if (!found || !doc) notFound();
   const { court: c, courts } = found;
@@ -106,6 +110,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
   const name = heading(c);
   const atCourt = judgesDoc ? judgesAt(shownJudges(judgesDoc), c.code) : [];
+  const nationalities = named ? nationalityChoices(named.names) : [];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -164,6 +169,19 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           />
         ) : null}
       </FigureRow>{" "}
+      {c.median_days !== null ? (
+        <section aria-labelledby="clock-title" className="mt-10 max-w-3xl">
+          <h2 id="clock-title" className="font-heading text-2xl font-bold">
+            How long a case here has been open
+          </h2>{" "}
+          <p className="mt-2 text-base leading-relaxed text-soft">
+            {`Enter the day this court received a case. The clock counts the days since, beside the middle wait of the cases it decided in FY${fy}.`}
+          </p>{" "}
+          <div className="mt-4">
+            <CourtClock courts={[{ slug: c.slug, title: c.title, median: c.median_days }]} fy={doc.fy} fixed={c.slug} />
+          </div>
+        </section>
+      ) : null}{" "}
       {decisions > 0 ? (
         <FigurePlate
           title={`How its FY${fy} decisions ended`}
@@ -220,7 +238,22 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
               </li>
             ))}
           </ul>{" "}
-          <ListPages listId="court-judges" total={atCourt.length} perPage={20} phonePerPage={10} noun="judges" />
+          <ListPages listId="court-judges" total={atCourt.length} perPage={20} phonePerPage={10} noun="judges" />{" "}
+          {nationalities.length > 0 ? (
+            <>
+              <h3 className="mt-8 font-heading text-lg font-bold">Judges here by nationality and representation</h3>{" "}
+              <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
+                Each judge&apos;s decisions at this court in just the cases you pick, with how they ended.
+              </p>{" "}
+              <JudgesFilter
+                nationalities={nationalities}
+                years={fiscalYears(doc.national)}
+                fy={doc.fy}
+                court={c.code}
+                className="mt-4"
+              />
+            </>
+          ) : null}
         </section>
       ) : null}{" "}
       <nav aria-label="More courts" className="mt-12">

@@ -270,7 +270,7 @@ export default async function OpenDataPage() {
         </ul>
       </section>{" "}
 
-      <section className="mt-12 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">
+      <section id="credit" className="mt-12 scroll-mt-24 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">
         <h2 className="font-heading text-2xl font-bold">Credit</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Free to copy, change and publish for non-commercial use under{" "}
