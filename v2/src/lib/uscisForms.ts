@@ -71,7 +71,7 @@ export interface FormPage {
 const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole green card, step by step" };
 const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
 // The forms a marriage to a citizen runs through: the three roads, their forms in order and their fees.
-const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: the K-1, the spouse visa or a green card inside the US" };
+const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: K-1, spouse visa or green card in the US" };
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
