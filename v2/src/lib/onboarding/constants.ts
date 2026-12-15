@@ -190,7 +190,7 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
         element: "[data-tour='gc-numbers']",
         title: "Your numbers",
         description:
-          "Your PERM case and your USCIS receipts, each with its status and the day it began. Open one for its own page.",
+          "Your PERM case and your USCIS receipts, each with its status and the day it was filed. Open one for its own page.",
       },
       {
         element: "[data-tour='add-receipt']",
