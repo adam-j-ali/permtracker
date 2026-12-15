@@ -1742,9 +1742,17 @@ RETIRED_TIMERS = frozenset({
 })
 
 
+# Timers built but waiting on something named here, so they're off on purpose: the report says why instead of failing.
+# A held timer found enabled fails, so the entry is removed once it's on.
+HELD_TIMERS = {
+    "permtracker-uscis@search-receipts.timer":
+        "the receipt search keeps itself current once its index is built, which waits for about 17 GB of server disk",
+}
+
+
 def expected_timers() -> list[str]:
     """The repo's timers that must be enabled on the server."""
-    return [t for t in repo_timers() if t not in RETIRED_TIMERS]
+    return [t for t in repo_timers() if t not in RETIRED_TIMERS and t not in HELD_TIMERS]
 
 
 HOUR_MS = 3_600_000
@@ -2116,6 +2124,11 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
         back_on = sorted(RETIRED_TIMERS & set(listed))
         if back_on:
             fails.append("retired timers enabled again, so their sweeps run twice: " + ", ".join(back_on))
+        held_on = sorted(set(HELD_TIMERS) & set(listed))
+        if held_on:
+            fails.append("held timers are on, so take them off the held list in daily_monitor.py: " + ", ".join(held_on))
+        for name in sorted(set(HELD_TIMERS) - set(listed)):
+            lines.append(f"Held on purpose: {name} ({HELD_TIMERS[name]})")
     pc = doc.get("pageCache")
     if not pc:
         warns.append("the page-cache cap has no result on record (permtracker-prune)")
