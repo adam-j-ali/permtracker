@@ -50,6 +50,17 @@ SCHEMA = [
          -- readers select it: without it every entity page rendered between
          -- this load and the next refresh failed (found Sep 26 2026).
          recent_12m         INTEGER,
+         -- Filled by build_wait_trends.entity_times each night (TIME_COLUMNS there): the last 12 months' PERM and
+         -- wage request waits, a count and, from its floor on, the median and middle half. Declared here for the
+         -- same reason as recent_12m; empty from this load to that build's next run.
+         perm_12m_n         INTEGER,
+         perm_12m_p25       INTEGER,
+         perm_12m_p50       INTEGER,
+         perm_12m_p75       INTEGER,
+         pwd_12m_n          INTEGER,
+         pwd_12m_p25        INTEGER,
+         pwd_12m_p50        INTEGER,
+         pwd_12m_p75        INTEGER,
          PRIMARY KEY (kind, slug)
        )""",
     """CREATE TABLE perm_wage_stats_next (
