@@ -41,6 +41,7 @@ import {
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import type { TimelineRoad } from "@/lib/caseTimelinePrefill";
 
 /**
  * The boxes of a shared timeline, used by both forms: the one on a case's page (`variant="case"`) and the one on
@@ -50,6 +51,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  * - "case": the case has a PERM, so only the PERM categories are offered, and every date sits in one list.
  * - "open": the I-485's own boxes come first (the office, the filing, biometrics, the interview, the green card),
  *   with the rest behind one fold, so the short form is six or seven boxes. A PERM case number is optional there.
+ *   Shared from a saved case (`road`), it shows that case's road alone: a case abroad never sees an I-485 box.
  */
 
 type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
@@ -687,6 +689,7 @@ export function TimelineFormFields({
   caseNumber,
   onCaseNumber,
   steps,
+  road = null,
 }: {
   uid: string;
   variant: "case" | "open";
@@ -697,10 +700,18 @@ export function TimelineFormFields({
   onCaseNumber?: (v: string) => void;
   /** Show the form one group at a time, with the caller's save on the last step. */
   steps?: TimelineSteps;
+  /**
+   * "open" only: a saved case's own road. Its basis sets the categories offered and the petition asked; its path, once
+   * the case has one, takes the place of the path question.
+   */
+  road?: TimelineRoad | null;
 }) {
   const route = form.route === "consular" ? "consular" : "adjustment";
   // A family-based case asks for the I-130 and has no I-140, premium processing, PERM number or H-4 papers.
-  const family = basisOf(form.category) === "family";
+  const family = (road?.basis ?? basisOf(form.category)) === "family";
+  // The path question stays while the case hasn't one, or the form holds another (a timeline saved before).
+  const askRoute = !road?.route || road.route !== route;
+  const categories = road ? CATEGORIES.filter((c) => c.basis === road.basis) : CATEGORIES;
   const forRoute = stepsFor(route, basisOf(form.category)).map((f) => f.id);
   const kept = "This browser keeps a key for it so you can edit or remove it later.";
   // The National Visa Center's steps, asked abroad once the Privacy Policy names them.
@@ -779,10 +790,10 @@ export function TimelineFormFields({
   return show(
     <fieldset className={fieldGridCls}>
         <legend className={legendCls}>About the case</legend>
-        <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES} onChange={(v) => set("category", v || null)} />{" "}
+        <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={categories} onChange={(v) => set("category", v || null)} />{" "}
         <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
-        <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />
-        <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} />
+        <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
+        {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} /> : null}
       </fieldset>,
     <>
       <fieldset className={fieldGridCls}>
@@ -803,7 +814,9 @@ export function TimelineFormFields({
       </fieldset>{" "}
       <details className="group/more border-2 border-border p-2">
         <summary className={foldCls}>
-          <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" /><KeepWhole>{family ? " More, if you have it: the I-130, the work permit, the travel document" : " More, if you have it: the I-140, the work permit, the travel document"}</KeepWhole>
+          <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" />
+          {/* The work permit and the travel document are an adjustment's alone: a case abroad is asked its petition only. */}
+          <KeepWhole>{` More, if you have it: the ${family ? "I-130" : "I-140"}${route === "adjustment" ? ", the work permit, the travel document" : ""}`}</KeepWhole>
         </summary>
         <div className={`mt-3 ${gridCls}`}>
           

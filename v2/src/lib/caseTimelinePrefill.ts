@@ -7,7 +7,8 @@
  * one person when their dates agree (scripts/build_reported_cases.py).
  */
 
-import { NVC_DATES, NVC_TIMELINE_OPEN, type TimelineInput } from "@convex/lib/communityTimeline";
+import { DATE_FIELDS, DETAIL_DATES, NVC_DATES, NVC_TIMELINE_OPEN, type Basis, type RouteId, type TimelineInput } from "@convex/lib/communityTimeline";
+import { hasNoGreenCard, isAsylum } from "@convex/lib/perm/greenCard";
 import {
   bulletinCountryOf,
   chargeabilityOf,
@@ -39,11 +40,37 @@ export type CaseForTimeline = GreenCardFields & {
   i140I907ReceivedDate?: string | null;
   i140FilingDate?: string | null;
   i140ApprovalDate?: string | null;
+  /** A spouse's or child's case in the household: a dependent's timeline. */
+  householdRole?: unknown;
 };
 
 /**
+ * The road a case's shared timeline follows: where it finishes (null while the case hasn't said) and what it rests on.
+ * The share form shows only that road's boxes: a consular case gets the National Visa Center and the interview abroad
+ * and no I-485, an adjustment no consulate, a family case the I-130 and no I-140.
+ */
+export interface TimelineRoad {
+  route: RouteId | null;
+  basis: Basis;
+}
+
+/**
+ * The case's road for the green card timelines, or null for a case they don't hold: an asylum case (its I-485 rests on
+ * the asylum grant, no category the timelines count) and every road with no green card at its end.
+ */
+export function timelineRoadOf(c: CaseForTimeline): TimelineRoad | null {
+  if (isAsylum(c) || hasNoGreenCard(c)) return null;
+  return { route: greenCardPathOf(c) ?? null, basis: isFamilyBased(c) ? "family" : "employment" };
+}
+
+/** The dates a timeline on `route` can't keep (DATE_FIELDS and DETAIL_DATES name each one's routes). */
+const offRoute = (route: RouteId): Set<string> =>
+  new Set([...DATE_FIELDS, ...DETAIL_DATES].filter((f) => !(f.routes as readonly string[]).includes(route)).map((f) => f.id));
+
+/**
  * The case's answers, each left out when the case doesn't hold it or the day is still ahead of `today`. A consular
- * case's National Visa Center steps come only once the share form takes them (`nvcOpen`, NVC_TIMELINE_OPEN).
+ * case's National Visa Center steps come only once the share form takes them (`nvcOpen`, NVC_TIMELINE_OPEN). A day
+ * from the other path is never filled in: the form doesn't show it, and a save would refuse it.
  */
 export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boolean = NVC_TIMELINE_OPEN): TimelineInput {
   const past = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : undefined);
@@ -55,6 +82,7 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
     category: family ? (c.familyCategory ? FROM_FAMILY[c.familyCategory] : undefined) : employmentCategory,
     country: column ? (column === "worldwide" ? "row" : column) : undefined,
     route,
+    applicant: c.householdRole === "spouse" || c.householdRole === "child" ? "dependent" : undefined,
     // A family case has no I-140, so neither its dates nor its premium processing.
     premium: !family && typeof c.i140PremiumProcessing === "boolean" ? c.i140PremiumProcessing : undefined,
     // Premium asked for after filing: the day USCIS received the I-907 is the timeline's "requested" day.
@@ -68,9 +96,11 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
     interviewOn: route === "consular" ? past(c.consularInterviewDate) : past(c.i485InterviewDate),
     eadOn: past(c.eadApprovalDate),
     apOn: past(c.apApprovalDate),
-    greenCardOn: route === "consular" ? undefined : past(c.i485ApprovalDate),
+    // Abroad, the timeline's green card day is the day the immigrant visa was issued.
+    greenCardOn: route === "consular" ? past(c.visaIssuedDate) : past(c.i485ApprovalDate),
     cardArrivedOn: past(c.cardReceivedDate),
     ...(nvcOpen && route === "consular" ? Object.fromEntries(NVC_DATES.map((f) => [f.id, past(c[f.caseField])])) : {}),
   };
-  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as TimelineInput;
+  const drop = route ? offRoute(route) : new Set<string>();
+  return Object.fromEntries(Object.entries(out).filter(([k, v]) => v !== undefined && !drop.has(k))) as TimelineInput;
 }

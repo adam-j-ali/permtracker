@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { timelineFromCase } from "@/lib/caseTimelinePrefill";
+import { timelineFromCase, timelineRoadOf } from "@/lib/caseTimelinePrefill";
 
 const TODAY = "2026-11-29";
 
@@ -136,5 +136,39 @@ describe("timelineFromCase: the National Visa Center's steps (NVC_TIMELINE_OPEN)
     });
     const home = timelineFromCase({ ...abroad, greenCardPath: "adjustment" }, TODAY, true);
     expect(Object.keys(home).filter((k) => k.startsWith("nvc") || k.startsWith("ds260"))).toEqual([]);
+  });
+});
+
+describe("the case's road, for the share form", () => {
+  it("never fills a consular case with an adjustment's dates, which a save would refuse, and takes the visa as its green card day", () => {
+    const got = timelineFromCase(
+      {
+        greenCardPath: "consular",
+        i485FilingDate: "2025-01-02",
+        i485BiometricsDate: "2025-02-02",
+        eadApprovalDate: "2025-03-02",
+        apApprovalDate: "2025-03-03",
+        cardReceivedDate: "2026-07-01",
+        consularInterviewDate: "2026-05-05",
+        visaIssuedDate: "2026-05-12",
+      },
+      TODAY,
+    );
+    expect(got).toEqual({ route: "consular", interviewOn: "2026-05-05", greenCardOn: "2026-05-12" });
+  });
+
+  it("names a spouse's or child's case a dependent's", () => {
+    expect(timelineFromCase({ householdRole: "child" }, TODAY).applicant).toBe("dependent");
+    expect(timelineFromCase({}, TODAY).applicant).toBeUndefined();
+  });
+
+  it("reads each green card road's path and basis, and none for a road the timelines don't hold", () => {
+    expect(timelineRoadOf({ ebCategory: "EB-2", greenCardPath: "consular" })).toEqual({ route: "consular", basis: "employment" });
+    expect(timelineRoadOf({ i485FilingDate: "2025-01-02" })).toEqual({ route: "adjustment", basis: "employment" });
+    expect(timelineRoadOf({ caseBasis: "family", nvcReceivedDate: "2025-01-02" })).toEqual({ route: "consular", basis: "family" });
+    expect(timelineRoadOf({ caseBasis: "family" })).toEqual({ route: null, basis: "family" });
+    for (const caseBasis of ["asylum", "tps", "daca", "n400", "o1", "opt", "i751"] as const) {
+      expect(timelineRoadOf({ caseBasis }), caseBasis).toBeNull();
+    }
   });
 });

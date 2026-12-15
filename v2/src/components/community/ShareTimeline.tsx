@@ -10,6 +10,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { PERM_CASE, mergeIntoTimeline, validateTimeline, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
+import type { TimelineRoad } from "@/lib/caseTimelinePrefill";
 
 import { TimelineFormFields } from "./TimelineFormFields";
 import { TimelineStanding } from "./TimelineStanding";
@@ -71,6 +72,7 @@ export function ShareTimeline({
   shareLabel,
   progress,
   prefill = null,
+  road = null,
   picture = true,
   consent = null,
   className,
@@ -90,6 +92,11 @@ export function ShareTimeline({
    * Nothing is sent until they press Save.
    */
   prefill?: TimelineInput | null;
+  /**
+   * The saved case's own road (a case's page): the form starts on its path and shows only that road's boxes and its
+   * basis's categories. Null on the public pages, where the person picks.
+   */
+  road?: TimelineRoad | null;
   /** Offer "Make a picture" once the timeline is saved. */
   picture?: boolean;
   /**
@@ -100,7 +107,12 @@ export function ShareTimeline({
   className?: string;
 }) {
   const uid = useId();
-  const empty = useMemo<TimelineInput>(() => ({ route: "adjustment", public: false, ...(office ? { fieldOffice: office } : {}) }), [office]);
+  // A case's own path starts the form, so its answers merged in never sit under the other path's boxes.
+  const startRoute = road?.route ?? "adjustment";
+  const empty = useMemo<TimelineInput>(
+    () => ({ route: startRoute, public: false, ...(office ? { fieldOffice: office } : {}) }),
+    [office, startRoute],
+  );
   const [form, setForm] = useState<TimelineInput>(empty);
   const [caseNumber, setCaseNumber] = useState("");
   const [key, setKey] = useState<string | null>(null);
@@ -252,6 +264,7 @@ export function ShareTimeline({
             set={set}
             caseNumber={caseNumber}
             onCaseNumber={setCaseNumber}
+            road={road}
             steps={{
               saved,
               beforeFinish: asked !== null ? (
