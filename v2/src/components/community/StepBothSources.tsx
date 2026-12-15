@@ -14,6 +14,7 @@ import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSum
 import { kindsOf, type SourceKind } from "@/lib/sourceKind";
 import { STEP_GROUP_NAMES, figuresLinkText, sourcesLede } from "@/lib/stepSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 /**
  * Both sources for a step, on every page about it: the step's headline figure (the agency's own, or our daily count
@@ -184,7 +185,7 @@ export async function StepBothSources({
                     ) : null}{" "}
                     {measured.length ? null : (
                       <p className="mt-3 text-base">
-                        <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
+                        <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
                           Add your own dates
                         </Link>
                       </p>
@@ -199,7 +200,7 @@ export async function StepBothSources({
             <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
               Every step, from every source
             </Link>{" "}
-            <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
+            <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
               Add your own dates
             </Link>
           </p>

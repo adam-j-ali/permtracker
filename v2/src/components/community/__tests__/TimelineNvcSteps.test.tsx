@@ -25,12 +25,13 @@ import { TimelineFormFields } from "../TimelineFormFields";
 const LABELS = ["National Visa Center case created", "NVC welcome letter", "NVC fees paid", "DS-260 submitted", "Documentarily complete (DQ)"];
 
 let last: TimelineInput = {};
+/** "case": the PERM case page's road; "open": no road known. */
 function Form({ start, variant }: { start: TimelineInput; variant: "open" | "case" }) {
   const [form, setForm] = useState<TimelineInput>(start);
   return (
     <TimelineFormFields
       uid="t"
-      variant={variant}
+      road={variant === "case" ? { route: null, basis: "employment", perm: true } : null}
       form={form}
       set={(k, v) =>
         setForm((f) => {

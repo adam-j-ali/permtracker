@@ -7,8 +7,17 @@
  * one person when their dates agree (scripts/build_reported_cases.py).
  */
 
-import { DATE_FIELDS, DETAIL_DATES, NVC_DATES, NVC_TIMELINE_OPEN, type Basis, type RouteId, type TimelineInput } from "@convex/lib/communityTimeline";
-import { hasNoGreenCard, isAsylum } from "@convex/lib/perm/greenCard";
+import {
+  DATE_FIELDS,
+  DETAIL_DATES,
+  NVC_DATES,
+  NVC_TIMELINE_OPEN,
+  type Basis,
+  type DateFieldId,
+  type DetailDateId,
+  type RouteId,
+  type TimelineInput,
+} from "@convex/lib/communityTimeline";
 import {
   bulletinCountryOf,
   chargeabilityOf,
@@ -42,26 +51,35 @@ export type CaseForTimeline = GreenCardFields & {
   i140ApprovalDate?: string | null;
   /** A spouse's or child's case in the household: a dependent's timeline. */
   householdRole?: unknown;
+  /** A work visa case (H-1B, H-2) has no green card road (SHARE_ROADS). */
+  caseType?: unknown;
 };
 
-/**
- * The road a case's shared timeline follows: where it finishes (null while the case hasn't said) and what it rests on.
- * The share form shows only that road's boxes: a consular case gets the National Visa Center and the interview abroad
- * and no I-485, an adjustment no consulate, a family case the I-130 and no I-140.
- */
-export interface TimelineRoad {
-  route: RouteId | null;
-  basis: Basis;
-}
+/** The road each kind of case shares on is one table (convex/lib/timelineShareRoads.ts, SHARE_ROADS). */
+export { timelineRoadOf, type TimelineRoad } from "@convex/lib/timelineShareRoads";
+
+/** A case date field, by name. */
+type CaseDate = Extract<keyof CaseForTimeline, `${string}Date`>;
 
 /**
- * The case's road for the green card timelines, or null for a case they don't hold: an asylum case (its I-485 rests on
- * the asylum grant, no category the timelines count) and every road with no green card at its end.
+ * Each shared timeline date and the case field it's read from, by path where the two paths keep it in different
+ * fields. ONE table: a date the timelines take from a case is one row here. Which of them a road asks follows from
+ * DATE_FIELDS and DETAIL_DATES (their basis and routes), so a family case is never filled an I-140 day.
  */
-export function timelineRoadOf(c: CaseForTimeline): TimelineRoad | null {
-  if (isAsylum(c) || hasNoGreenCard(c)) return null;
-  return { route: greenCardPathOf(c) ?? null, basis: isFamilyBased(c) ? "family" : "employment" };
-}
+const FROM_CASE: Partial<Record<DateFieldId | DetailDateId, CaseDate | Record<RouteId, CaseDate>>> = {
+  i130FiledOn: "i130FilingDate",
+  i130ApprovedOn: "i130ApprovalDate",
+  i140FiledOn: "i140FilingDate",
+  i140ApprovedOn: "i140ApprovalDate",
+  i485FiledOn: "i485FilingDate",
+  biometricsOn: "i485BiometricsDate",
+  interviewOn: { adjustment: "i485InterviewDate", consular: "consularInterviewDate" },
+  eadOn: "eadApprovalDate",
+  apOn: "apApprovalDate",
+  // Abroad, the timeline's green card day is the day the immigrant visa was issued.
+  greenCardOn: { adjustment: "i485ApprovalDate", consular: "visaIssuedDate" },
+  cardArrivedOn: "cardReceivedDate",
+};
 
 /** The dates a timeline on `route` can't keep (DATE_FIELDS and DETAIL_DATES name each one's routes). */
 const offRoute = (route: RouteId): Set<string> =>
@@ -78,7 +96,19 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
   const column = bulletinCountryOf(chargeabilityOf(c));
   const family = isFamilyBased(c);
   const employmentCategory = c.ebCategory ? FROM_EB[c.ebCategory] : c.i140Category ? FROM_I140[c.i140Category] : undefined;
+  const basis: Basis = family ? "family" : "employment";
+  const path: RouteId = route === "consular" ? "consular" : "adjustment";
+  const dates = Object.fromEntries(
+    [...DATE_FIELDS, ...DETAIL_DATES]
+      .filter((f) => !("basis" in f) || f.basis === basis)
+      .map((f) => {
+        const from = FROM_CASE[f.id];
+        const field = typeof from === "object" ? from[path] : from;
+        return [f.id, field ? past(c[field] as string | null | undefined) : undefined];
+      }),
+  );
   const out: TimelineInput = {
+    ...dates,
     category: family ? (c.familyCategory ? FROM_FAMILY[c.familyCategory] : undefined) : employmentCategory,
     country: column ? (column === "worldwide" ? "row" : column) : undefined,
     route,
@@ -87,18 +117,6 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
     premium: !family && typeof c.i140PremiumProcessing === "boolean" ? c.i140PremiumProcessing : undefined,
     // Premium asked for after filing: the day USCIS received the I-907 is the timeline's "requested" day.
     premiumOn: family || c.i140PremiumProcessing !== true ? undefined : past(c.i140I907ReceivedDate),
-    i130FiledOn: family ? past(c.i130FilingDate) : undefined,
-    i130ApprovedOn: family ? past(c.i130ApprovalDate) : undefined,
-    i140FiledOn: family ? undefined : past(c.i140FilingDate),
-    i140ApprovedOn: family ? undefined : past(c.i140ApprovalDate),
-    i485FiledOn: past(c.i485FilingDate),
-    biometricsOn: past(c.i485BiometricsDate),
-    interviewOn: route === "consular" ? past(c.consularInterviewDate) : past(c.i485InterviewDate),
-    eadOn: past(c.eadApprovalDate),
-    apOn: past(c.apApprovalDate),
-    // Abroad, the timeline's green card day is the day the immigrant visa was issued.
-    greenCardOn: route === "consular" ? past(c.visaIssuedDate) : past(c.i485ApprovalDate),
-    cardArrivedOn: past(c.cardReceivedDate),
     ...(nvcOpen && route === "consular" ? Object.fromEntries(NVC_DATES.map((f) => [f.id, past(c[f.caseField])])) : {}),
   };
   const drop = route ? offRoute(route) : new Set<string>();

@@ -284,7 +284,8 @@ describe("the review stages in a case alert", () => {
     const denied = words(nextStepsFor({ ...base, status: "DENIED", approved: false }));
     expect(denied).toContain("https://permtracker.app/perm-rfi-audit/reconsideration-appeals");
     const certified = words(nextStepsFor(base));
-    expect(certified).toContain("https://permtracker.app/green-card-timelines#share");
+    // The link opens the share form on the employment road, and carries nothing about the case.
+    expect(certified).toContain("https://permtracker.app/green-card-timelines?road=employment#share");
   });
 });
 
@@ -330,7 +331,7 @@ describe("what comes next after a USCIS receipt moves", () => {
     expect(next.steps.map((s) => s.title)).toEqual(["Your green card in the mail", "Your work permit and travel document", "Your timeline"]);
     expect(allLinks(next).map((l) => l.href)).toEqual([
       "https://permtracker.app/uscis-case-statuses",
-      "https://permtracker.app/green-card-timelines#share",
+      "https://permtracker.app/green-card-timelines?road=adjustment#share",
     ]);
     expect(one("I-765", "good", true)!.steps.map((s) => s.title)).toEqual(["Your card or document in the mail"]);
   });

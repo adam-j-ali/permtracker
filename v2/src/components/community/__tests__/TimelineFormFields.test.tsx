@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ACCOUNT_CODES, I485_CENTERS, type TimelineInput } from "@/lib/communityTimeline";
+import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 import { TimelineFormFields } from "../TimelineFormFields";
 import { textContent } from "../../../../test-utils/text-content";
@@ -19,12 +20,15 @@ const record = (f: TimelineInput): TimelineInput => {
   return f;
 };
 
+/** "case": the PERM case page's road (only the PERM categories, every date up front); "open": no road known. */
+const PERM_ROAD: TimelineRoad = { route: null, basis: "employment", perm: true };
+
 function Form({ start = { route: "adjustment" } as TimelineInput, variant = "open" as "open" | "case" }) {
   const [form, setForm] = useState<TimelineInput>(start);
   return (
     <TimelineFormFields
       uid="t"
-      variant={variant}
+      road={variant === "case" ? PERM_ROAD : null}
       form={form}
       set={(k, v) => setForm((f) => record({ ...f, [k]: v }))}
     />
