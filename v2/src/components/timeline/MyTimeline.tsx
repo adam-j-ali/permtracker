@@ -67,7 +67,7 @@ export function MyTimeline({
   const windowRow = window ? (WINDOW_ROW[window.step] ?? null) : null;
   const path = timelinePath(t, today, { until: window?.to });
   const glance = roadGlance(
-    path.steps.map((s) => ({ name: s.title, state: s.state, events: s.events.map((e) => ({ label: e.phrase, date: e.date })) })),
+    path.steps.map((s) => ({ id: s.key, name: s.title, state: s.state, events: s.events.map((e) => ({ label: e.phrase, date: e.date })) })),
     today,
   );
   const H = heading;

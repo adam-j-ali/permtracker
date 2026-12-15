@@ -26,7 +26,7 @@ import { formatDeadlineType } from "./digestHelpers";
 import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
 import { extractReminderDeadlines } from "./perm/deadlines";
 import type { LooseDeadlineCaseData } from "./perm/deadlines/buildDeadlineInput";
-import { caseRoadView } from "./road/caseRoadView";
+import { caseRoadView, stepAt } from "./road/caseRoadView";
 import { ROAD } from "./road/steps";
 import { dayFromNumber, dayNumber, formatWeekdayDay } from "./time";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
@@ -133,7 +133,7 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
   if (!road) return null;
   const c = cases.find((x) => `/cases/${String(x._id)}` === road.href);
   if (!c) return null;
-  const now = caseRoadView(c).find((s) => s.state === "now");
+  const now = stepAt(caseRoadView(c));
   const watch: string[] = [];
   if (dolChecked(c, prefs)) {
     watch.push(

@@ -30,7 +30,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeAlert, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
-import type { RoadViewStep } from "@/lib/caseRoadView";
+import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 
 /**
- * "Your green card": the home for a person waiting on their own case. One answer first, in a card of its own: which
+ * "Your case": the home for a person waiting on their own case. One answer first, in a card of its own: which
  * step they're at, when it's likely decided and what comes next, with the two figures that place them (days in, cases
  * ahead). Then the road as a row of steps to tap through, each opening its dates; their place in each line, as large
  * figures; their numbers, each a tile with its status; and beside them what's next, people like them and their alerts.
@@ -92,7 +92,7 @@ export function YourGreenCard({
       <div className="space-y-5">
       <header>
         <div className="flex flex-wrap items-center gap-3">
-          <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
+          <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your case</Top>{" "}
           {sample ? (
             <Badge variant="outline" className="border-dashed font-normal">
               Sample
@@ -161,9 +161,9 @@ export function YourGreenCard({
                 <KeepWhole>
                   {dolRoad
                     ? "Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
-                      "shows here with its status and the day it began."
+                      "shows here with its status and the day it was filed."
                     : "Nothing of yours here yet. Add the receipt number on a USCIS notice, and it shows here with its status " +
-                      "and the day it began."}
+                      "and the day it was filed."}
                 </KeepWhole>
               </p>
             )}{" "}
@@ -285,7 +285,9 @@ export function Hero({
   withRoad?: boolean;
   mapAbove?: boolean;
 }) {
-  const at = data.road.findIndex((s) => s.state === "now");
+  // The step the road is at: the furthest of several under way (stepAt).
+  const atStep = stepAt(data.road);
+  const at = atStep ? data.road.indexOf(atStep) : -1;
   const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
   const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
   // What the line and the month did since the person last looked, kept in this browser (never on a sample road).
@@ -319,10 +321,10 @@ export function Hero({
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>{" "}
           <span aria-hidden="true" className="flex h-2 w-40 max-w-full gap-0.5">
-            {data.road.map((r, i) => (
+            {data.road.map((r) => (
               <span
                 key={r.id}
-                className={cn("h-full flex-1", i < at ? "bg-[var(--chart-green)]" : i === at ? "bg-primary" : "bg-foreground/15")}
+                className={cn("h-full flex-1", r.state === "done" ? "bg-[var(--chart-green)]" : r.state === "now" ? "bg-primary" : "bg-foreground/15")}
               />
             ))}
           </span>
@@ -431,10 +433,14 @@ function RoadStepper({
   next: GreenCardHomeData["next"];
   inquiries?: readonly StepInquiry[];
 }) {
-  const nowId = road.find((s) => s.state === "now")?.id ?? road[0]?.id ?? null;
+  const at = stepAt(road);
+  const nowId = at?.id ?? road[0]?.id ?? null;
   const [open, setOpen] = useState<string | null>(nowId);
   const picked = road.find((s) => s.id === open) ?? null;
-  const word = (state: RoadViewStep["state"]) => (sample && state === "now" ? "Where the sample case is" : STATE_WORD[state]);
+  // Several steps can be under way at once (an I-140 filed with the I-485): the one the road is at (stepAt) is where
+  // the case is, the others are in progress.
+  const word = (s: RoadViewStep) =>
+    s.state === "now" && s !== at ? "In progress" : sample && s.state === "now" ? "Where the sample case is" : STATE_WORD[s.state];
   const windowOf = (s: RoadViewStep) => next.find((n) => n.label.toLowerCase() === s.name.toLowerCase())?.window ?? null;
   return (
     <div className="mt-5">
@@ -446,7 +452,7 @@ function RoadStepper({
         {road.map((s, i) => {
           const isOpen = s.id === open;
           return (
-            <li key={s.id} aria-current={s.state === "now" ? "step" : undefined} className="relative flex md:block">
+            <li key={s.id} aria-current={s === at ? "step" : undefined} className="relative flex md:block">
               {i > 0 ? (
                 <span
                   aria-hidden="true"
@@ -487,7 +493,7 @@ function RoadStepper({
                     <KeepWhole>{s.name}</KeepWhole>
                   </span>{" "}
                   <span className={cn("block text-sm", s.state === "now" ? "font-semibold" : "text-muted-foreground")}>
-                    {s.state === "ahead" && windowOf(s) ? windowOf(s) : word(s.state)}
+                    {s.state === "ahead" && windowOf(s) ? windowOf(s) : word(s)}
                   </span>
                 </span>
               </button>
@@ -496,7 +502,7 @@ function RoadStepper({
         })}
       </ol>{" "}
       {picked ? (
-        <StepPanel step={picked} word={word(picked.state)} window={windowOf(picked)} inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === picked.id)} />
+        <StepPanel step={picked} word={word(picked)} window={windowOf(picked)} inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === picked.id)} />
       ) : null}
     </div>
   );
@@ -526,11 +532,12 @@ function StepPanel({ step, word, window, inquiries }: { step: RoadViewStep; word
             </div>
           ))}
         </dl>
-      ) : (
+      ) : step.note || window || step.id !== "visa" ? (
+        // The visa step has no dates of its own: it says what it needs, or its window, or nothing.
         <p className="mt-2 text-base text-muted-foreground">
-          {window ? `Likely ${window}.` : step.state === "ahead" ? "Not started yet." : "No dates saved for this step yet."}
+          <KeepWhole>{step.note ?? (window ? `Likely ${window}.` : step.state === "ahead" ? "Not started yet." : "No dates saved for this step yet.")}</KeepWhole>
         </p>
-      )}{" "}
+      ) : null}{" "}
       <StepInquiryLines inquiries={inquiries} className="mt-4" />
     </div>
   );

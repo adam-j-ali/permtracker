@@ -49,6 +49,11 @@ describe("To do now: the one thing to do on the person's own road", () => {
     expect(doNowOf({ _id: "c1", i485FilingDate: "2026-11-01" }, TODAY, [ask("later")], true)).toBeNull();
   });
 
+  it("never tells a consular case to file an I-485, whether it chose the path or holds NVC's dates", () => {
+    expect(doNowOf({ _id: "c1", greenCardPath: "consular" }, TODAY, [], true)).toBeNull();
+    expect(doNowOf({ _id: "c1", nvcReceivedDate: "2026-10-01" } as never, TODAY, [], true)).toBeNull();
+  });
+
   it("gives a denied PERM its 30 days to ask for review, the 30th day kept as it falls, and nothing once that day has passed", () => {
     // Arrange: denied Nov 30 2026, so the 30th day is Dec 30 2026 (a Wednesday, never moved)
     const denied = { _id: "c1", eta9089FilingDate: "2025-07-19", eta9089DenialDate: "2026-11-30" };

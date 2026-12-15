@@ -146,7 +146,7 @@ export const monthsInDays = (months: number) => Math.round(months * DAYS_PER_MON
 
 /**
  * Where one number's own days sit against the usual, in one sentence: "328 days in, short of the 430 to 520 days that
- * 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited." `days` is a range when the day it began is only
+ * 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited." `days` is a range when the day it was filed is only
  * known within a few (a receipt block's received days); its middle places it.
  */
 export function compareLine(own: { days: [number, number]; decided: boolean }, usual: UsualTime): string {

@@ -296,6 +296,12 @@ export function timelinePath(t: MyTimeline, today: string, { until }: { until?: 
     const wait = before && first ? daysBetween(before, first) : 0;
     known.push(...events.filter((e) => !e.ahead).map((e) => e.date));
     if (span?.derived) known.push(span.start, span.end);
+    // A wait in line still running beside a later step (an I-485 filed while the date isn't read as current) already
+    // covers the days before that step: its first date is known, so no second wait is counted before it.
+    if (span?.derived && span.open) {
+      const next = firstAfter(t.rows.slice(i + 1), span.start);
+      if (next) known.push(next);
+    }
     return { key: r.key, title: r.title, state: r.state, span, events, gap: wait > 0 ? wait : null };
   });
 

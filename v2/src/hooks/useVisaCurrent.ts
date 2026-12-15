@@ -1,0 +1,51 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { BulletinLine } from "@/lib/bulletinLineHistory";
+import { dataFetch } from "@/lib/net/dataFetch";
+import type { UscisChart } from "@/lib/uscisCharts";
+import { lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
+
+/**
+ * The visa bulletin read for each line the given cases stand in (/api/bulletin-line, the route the public bulletin
+ * pages and the case page's line card read), once per line. It returns the one way to put the reading on a case for
+ * the road (`visaCurrent`, src/lib/visaAvailability.ts): a case whose line hasn't come, or failed, goes as it was, so
+ * the visa step is never ticked without the bulletin read.
+ */
+export function useVisaCurrent(cases: readonly object[] | null | undefined): <T extends object>(c: T) => T {
+  const keys = [...new Set((cases ?? []).map((c) => lineKeyOf(c)).filter((k): k is string => k !== null))].sort().join(",");
+  const [read, setRead] = useState<Readonly<Record<string, LineReading>>>({});
+  const asked = useRef(new Set<string>());
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    for (const key of keys ? keys.split(",") : []) {
+      if (asked.current.has(key)) continue;
+      asked.current.add(key);
+      const [set, category, country] = key.split("|");
+      dataFetch(`/api/bulletin-line?set=${set}&category=${category}&country=${country}`)
+        .then(async (r) => {
+          if (!r.ok) throw new Error(`bulletin line ${r.status}`);
+          const body = (await r.json()) as { line?: BulletinLine; uscisChart?: { month: string; chart: UscisChart | null } | null };
+          if (mounted.current) setRead((prev) => ({ ...prev, [key]: { line: body.line ?? null, uscisChart: body.uscisChart ?? null } }));
+        })
+        .catch(() => {
+          // Unread, the step stays unticked; a later render asks again.
+          asked.current.delete(key);
+        });
+    }
+  }, [keys]);
+
+  return useCallback(<T extends object>(c: T): T => {
+    const key = lineKeyOf(c);
+    return key && read[key] ? withVisaCurrent(c, read[key]!) : c;
+  }, [read]);
+}

@@ -67,8 +67,8 @@ describe("a no-PERM case's overview", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("I-140 filed");
     // The road lists the dates entered, then the steps ahead to the card.
-    expect(text).toContain("Green card line");
-    expect(text.indexOf("I-140")).toBeLessThan(text.indexOf("Green card line"));
+    expect(text).toContain("Visa availability");
+    expect(text.indexOf("I-140")).toBeLessThan(text.indexOf("Visa availability"));
     expect(text).not.toContain("Wage request");
     expect(text).not.toContain("PERM certified");
   });

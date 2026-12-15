@@ -11,7 +11,7 @@ import {
   roadNewsLines,
   withDecisionLine,
 } from "./digestRoads";
-import { caseRoadView } from "./road/caseRoadView";
+import { caseRoadView, stepAt } from "./road/caseRoadView";
 import { shortDate } from "./months";
 import type { EmployerMove } from "../../src/lib/employerStages";
 import { roadStepLines } from "../../src/lib/caseRoadView";
@@ -67,7 +67,7 @@ describe("roadMovesThisWeek: the road's own dates from this week, in plain words
 describe("digestRoadsOf: one road per green card the account keeps", () => {
   it("names a person's only road \"Your green card\", with its step and its page", () => {
     expect(roads([approvedThisWeek], ["mine"])).toEqual([
-      { title: "Your green card", step: "Now: Green card line", moves: ["I-140 approved on Tuesday, December 8."], href: "/cases/mine" },
+      { title: "Your green card", step: "Now: Visa availability", moves: ["I-140 approved on Tuesday, December 8."], href: "/cases/mine" },
     ]);
   });
 
@@ -251,7 +251,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
   };
   /** The line the home and the case page's road show under the step the case is on. */
   const onScreen = (c: Row) => {
-    const now = caseRoadView(c as never).find((s) => s.state === "now")!.id;
+    const now = stepAt(caseRoadView(c as never))!.id;
     return roadStepLines(figuresFor(c), c as unknown as EstimateCaseDates, (d) => shortDate(d) ?? d, TODAY)[now] ?? null;
   };
 
@@ -274,7 +274,8 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
 
   it("names the same sentence and the same days as the case page's road (the home's: src/lib/greenCard/__tests__/forecast.test.ts)", () => {
     const { road, line } = emailed(i485);
-    expect(road.step).toBe("Now: I-485");
+    // The bulletin isn't read for the email, so the visa step stays under way beside the I-485 (never ticked unread).
+    expect(road.step).toBe("Now: Visa availability and I-485");
     expect(line).toBe("Likely decided between Jul 10, 2027 and Oct 28, 2027, from the middle half of 37 people's reported cases, counted from your I-485 filing.");
     expect(line).toBe(onScreen(i485));
   });

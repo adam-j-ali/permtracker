@@ -59,7 +59,7 @@ export const AFTER_PERM_STEPS: readonly AfterPermStep[] = [
   {
     id: "visa-bulletin",
     n: 5,
-    group: "Green card line",
+    group: "Visa availability",
     name: "The visa bulletin",
     lede: "Your priority date is the day your PERM was filed. You wait until the bulletin reaches it.",
     short: "You wait for your priority date.",

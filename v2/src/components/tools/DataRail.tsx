@@ -116,7 +116,7 @@ export const GROUP_ICONS: Record<DataGroup, Icon> = {
   Recruitment: MegaphoneIcon,
   PERM: SealCheckIcon,
   "I-140": FileTextIcon,
-  "Green card line": CalendarDotsIcon,
+  "Visa availability": CalendarDotsIcon,
   "I-485": StampIcon,
   Consulate: GlobeHemisphereWestIcon,
   "After the green card": IdentificationCardIcon,

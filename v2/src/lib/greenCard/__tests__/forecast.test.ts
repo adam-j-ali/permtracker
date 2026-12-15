@@ -76,7 +76,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     // The I-140, filed Sep 15: 120 to 180 days on.
     expect(h.nowLine).toBe("Likely decided January to March 2027.");
     expect(h.next.map((s) => [s.label, s.window])).toEqual([
-      ["Green card line", "December 2028"],
+      ["Visa availability", "December 2028"],
       ["I-485 or consulate", "June to November 2029"],
       ["Green card", "June to November 2029"],
     ]);
@@ -86,7 +86,7 @@ describe("a window for the step the person is at and every step ahead", () => {
 
   it("says a line that's current has no wait", () => {
     const h = home({ cases: [{ ...I140_CASE, countryOfBirth: "DE" }], plan: PLAN });
-    expect(h.next[0]).toMatchObject({ label: "Green card line", note: "Current in the newest bulletin: no wait" });
+    expect(h.next[0]).toMatchObject({ label: "Visa availability", note: "Current in the newest bulletin: no wait" });
   });
 
   it("says what to add when a step can't be dated from what the case holds, never a made-up range", () => {

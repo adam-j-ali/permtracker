@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+
+import { caseRoadView, nowStepLabel, PROOFS, type RoadCase } from "../caseRoadView";
+import { myCaseRoad } from "../myCase/road";
+import { bulletinSentence, visaChartOf, visaCurrentOf, type LineReading } from "../visaAvailability";
+
+// A step is ticked done only with evidence: its own decision (an approval date, or an approved status read from its
+// receipt), or a later recorded step that can't exist without it. Filed or received is under way; nothing is ahead.
+const stateOf = (c: RoadCase) => Object.fromEntries(caseRoadView(c).map((s) => [s.id, s.state]));
+const received = (receipt: string) => ({ receipt, checkedAt: 0, status: "Case Was Received and A Receipt Notice Was Sent" });
+const approved = (receipt: string) => ({ receipt, checkedAt: 0, status: "Case Was Approved" });
+const I130 = "IOE0000000101";
+
+describe("a family road through the consulate", () => {
+  const consular: RoadCase = { caseStatus: "i130", caseBasis: "family", familyCategory: "F2A", greenCardPath: "consular", countryOfBirth: "MX" };
+
+  it("ticks nothing while the I-130 receipt reads Case Was Received", () => {
+    // Arrange: the Dec 11 report, a stored stage ahead of the facts included
+    const c = { ...consular, caseStatus: "consular" as const, i130ReceiptNumber: I130, i130FilingDate: "2026-11-20", receiptChecks: { i130ReceiptNumber: received(I130) } };
+    // Act
+    const s = stateOf(c);
+    // Assert
+    expect(s).toEqual({ i130: "now", visa: "ahead", consular: "ahead", card: "ahead" });
+  });
+
+  it("ticks the I-130 on an approved status read from its own receipt, and puts the person in line", () => {
+    const s = stateOf({ ...consular, i130ReceiptNumber: I130, receiptChecks: { i130ReceiptNumber: approved(I130) } });
+    expect(s).toMatchObject({ i130: "done", visa: "now", consular: "ahead" });
+  });
+
+  it("never reads an approval checked for a receipt the case no longer holds", () => {
+    const s = stateOf({ ...consular, i130ReceiptNumber: "IOE0000000102", receiptChecks: { i130ReceiptNumber: approved(I130) } });
+    expect(s.i130).toBe("now");
+  });
+
+  it("ticks the visa step only once the priority date is current on this month's chart", () => {
+    const at = { ...consular, i130FilingDate: "2021-01-05", i130ApprovalDate: "2023-02-01" };
+    expect(stateOf(at).visa).toBe("now");
+    expect(stateOf({ ...at, visaCurrent: false }).visa).toBe("now");
+    expect(stateOf({ ...at, visaCurrent: true })).toMatchObject({ visa: "done", consular: "now" });
+  });
+
+  it("reads NVC's case as the petition's approval, and a consulate's interview as a visa that's available", () => {
+    expect(stateOf({ ...consular, i130FilingDate: "2021-01-05", nvcReceivedDate: "2024-03-01" })).toMatchObject({ i130: "done", visa: "now", consular: "now" });
+    expect(stateOf({ ...consular, i130FilingDate: "2021-01-05", consularInterviewDate: "2026-02-10" })).toMatchObject({ i130: "done", visa: "done", consular: "now" });
+  });
+});
+
+describe("filings that run at the same time never prove each other's decision", () => {
+  it("keeps a family I-130 filed with the I-485 under way beside it", () => {
+    const c: RoadCase = { caseStatus: "i485", caseBasis: "family", familyCategory: "F2A", countryOfBirth: "MX", greenCardPath: "adjustment", i130FilingDate: "2026-01-05", i485FilingDate: "2026-01-05" };
+    expect(stateOf(c)).toEqual({ i130: "now", visa: "now", i485: "now", card: "ahead" });
+    expect(nowStepLabel(c)).toBe("Now: I-130, visa availability and I-485");
+  });
+
+  it("ticks an immediate relative's visa step, whose visa is always available, and nothing else it can't prove", () => {
+    const c: RoadCase = { caseStatus: "i485", caseBasis: "family", familyCategory: "IR", greenCardPath: "adjustment", i130FilingDate: "2026-01-05", i485FilingDate: "2026-01-05" };
+    expect(stateOf(c)).toEqual({ i130: "now", visa: "done", i485: "now", card: "ahead" });
+  });
+
+  it("keeps an I-140 filed with the I-485 under way, and the PERM it rests on ticked", () => {
+    const c: RoadCase = { caseStatus: "i485", ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", i140FilingDate: "2026-04-01", i485FilingDate: "2026-04-01" };
+    expect(stateOf(c)).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "now", visa: "now", i485: "now" });
+  });
+});
+
+describe("a later recorded step proves what came before it", () => {
+  it("keeps an I-485-only PERM case's PERM and I-140 ticked, with no date made up for them", () => {
+    const steps = caseRoadView({ caseStatus: "i485", ebCategory: "EB-3-professional", greenCardPath: "adjustment", i485FilingDate: "2026-05-12" });
+    expect(Object.fromEntries(steps.map((s) => [s.id, s.state]))).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done", visa: "now", i485: "now" });
+    expect(steps.find((s) => s.id === "i140")).toMatchObject({ events: [], started: null, ended: null });
+  });
+
+  it("reads an I-485's approval as the petition's and the visa's", () => {
+    const s = stateOf({ caseStatus: "i485", ebCategory: "EB-2", greenCardPath: "adjustment", i140FilingDate: "2025-01-02", i485FilingDate: "2025-01-02", i485ApprovalDate: "2026-03-01" });
+    expect(s).toMatchObject({ i140: "done", visa: "done", i485: "done", card: "now" });
+  });
+
+  it("holds every proof in one table, each with its reason", () => {
+    expect(PROOFS.length).toBeGreaterThan(0);
+    for (const p of PROOFS) expect(p.why.length).toBeGreaterThan(10);
+  });
+});
+
+describe("the visa step with nothing to read it by", () => {
+  it("isn't ticked and says what to add", () => {
+    const step = caseRoadView({ caseStatus: "i140", caseBasis: "employment", i140ApprovalDate: "2026-02-01" }).find((s) => s.id === "visa")!;
+    expect(step.state).toBe("now");
+    expect(step.note).toBe("Add your preference category, your country of birth and your priority date (the day your PERM was filed), and we'll check this step against the visa bulletin.");
+    const family = caseRoadView({ caseStatus: "i130", caseBasis: "family", i130ApprovalDate: "2026-02-01", countryOfBirth: "MX", i130FilingDate: "2021-01-05" }).find((s) => s.id === "visa")!;
+    expect(family.note).toBe("Add your family category, and we'll check this step against the visa bulletin.");
+  });
+
+  it("says nothing once it's done", () => {
+    const step = caseRoadView({ caseStatus: "i140", caseBasis: "employment", i140ApprovalDate: "2026-02-01", visaCurrent: true }).find((s) => s.id === "visa")!;
+    expect(step.state).toBe("done");
+    expect(step.note).toBeUndefined();
+  });
+});
+
+describe("the person's own case page reads the same rule", () => {
+  it("leaves the I-130 under way and the line unticked on the Dec 11 consular road", () => {
+    const r = myCaseRoad({ caseBasis: "family", familyCategory: "F2A", greenCardPath: "consular", i130ReceiptNumber: I130, i130FilingDate: "2026-11-20", receiptChecks: { i130ReceiptNumber: received(I130) } });
+    expect(r.steps.map((s) => [s.key, s.state])).toEqual([
+      ["petition", "now"],
+      ["line", "ahead"],
+      ["consulate", "ahead"],
+      ["card", "ahead"],
+    ]);
+  });
+
+  it("ticks the line on the bulletin's reading, as the home does", () => {
+    const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", i140ApprovalDate: "2026-06-01" };
+    expect(myCaseRoad(base).steps.find((s) => s.key === "line")?.state).toBe("now");
+    expect(myCaseRoad({ ...base, visaCurrent: true }).steps.find((s) => s.key === "line")?.state).toBe("done");
+  });
+});
+
+describe("which chart decides the visa step", () => {
+  const line = (finalAction: string, datesForFiling: string): LineReading["line"] => ({
+    set: "employment",
+    category: "EB2",
+    country: "india",
+    months: [{ month: "2026-12", finalAction, datesForFiling }],
+  }) as never;
+  const c = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2014-06-01" };
+
+  it("reads an adjustment by the chart USCIS names for the month, and the Final Action chart when it names none", () => {
+    const reading = { line: line("01JAN13", "01JAN15"), uscisChart: { month: "2026-12", chart: "Dates for Filing" as const } };
+    expect(visaCurrentOf({ ...c, greenCardPath: "adjustment" }, reading)).toBe(true);
+    expect(visaCurrentOf({ ...c, greenCardPath: "adjustment" }, { ...reading, uscisChart: null })).toBe(false);
+    // USCIS's notice for another month than the bulletin's newest says nothing about this one.
+    expect(visaChartOf("adjustment", "2026-12", { month: "2026-11", chart: "Dates for Filing" })).toBe("finalAction");
+  });
+
+  it("reads a consular case by the Final Action chart, the one State issues visas by", () => {
+    const reading = { line: line("01JAN13", "01JAN15"), uscisChart: { month: "2026-12", chart: "Dates for Filing" as const } };
+    expect(visaCurrentOf({ ...c, greenCardPath: "consular" }, reading)).toBe(false);
+    expect(visaCurrentOf({ ...c, greenCardPath: "consular", eta9089FilingDate: "2012-06-01" }, reading)).toBe(true);
+  });
+
+  it("can't read a case with no priority date or no line", () => {
+    const reading = { line: line("C", "C"), uscisChart: null };
+    expect(visaCurrentOf({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN" }, reading)).toBeNull();
+    expect(visaCurrentOf({ ...c, countryOfBirth: undefined }, reading)).toBeNull();
+  });
+});
+
+describe("what the month's bulletin means for the case", () => {
+  const month = "December 2026";
+  const both = { finalAction: true, datesForFiling: true };
+  const filing = { finalAction: false, datesForFiling: true };
+  const neither = { finalAction: false, datesForFiling: false };
+
+  it("reads a consular case in State's frame, and never as an I-485, whatever chart USCIS names", () => {
+    const at = (current: typeof both) => bulletinSentence({ path: "consular", i485Filed: false, month, current, uscisChart: "Dates for Filing" })!;
+    expect(at(both)).toMatch(/^For December 2026, your priority date is current on the Final Action chart, the one the State Department issues immigrant visas by/);
+    expect(at(filing)).toMatch(/current on the Dates for Filing chart, so you can send NVC your documents once it sends you its instructions\. A visa can be issued only once it's current on the Final Action chart too\.$/);
+    expect(at(neither)).toMatch(/isn't current on either chart yet/);
+    for (const c of [both, filing, neither]) expect(at(c)).not.toMatch(/I-485/);
+  });
+
+  it("tells an adjustment whether it can file, by USCIS's chart, and once filed whether it can be approved", () => {
+    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: filing, uscisChart: "Dates for Filing" })).toMatch(/^You can file your I-485 now/);
+    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: filing, uscisChart: "Final Action Dates" })).toMatch(/^Not yet for the I-485/);
+    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: both, uscisChart: null })).toBeNull();
+    expect(bulletinSentence({ path: "adjustment", i485Filed: true, month, current: filing, uscisChart: "Dates for Filing" })).toMatch(/^Your I-485 is filed\. .*isn't current on the Final Action chart, the one USCIS approves I-485s by/);
+  });
+});

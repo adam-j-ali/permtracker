@@ -231,7 +231,7 @@ export function officesTile(read: Read<{ quarterEnd: string; offices: OfficeRow[
 
 /** Approved petitions waiting for a visa number, every category (the awaiting-visa page's first figure). */
 export function awaitingTile(read: Read<{ asOf: string; total: number | null; india: number | null } | null>): GlanceTile | null {
-  return glanceTile(read, { id: "glance-awaiting", program: "Green card line", claim: "approved petitions waiting for a visa number", href: "/i140-awaiting-visa", label: "I-140s awaiting a visa" }, (d) =>
+  return glanceTile(read, { id: "glance-awaiting", program: "Visa availability", claim: "approved petitions waiting for a visa number", href: "/i140-awaiting-visa", label: "I-140s awaiting a visa" }, (d) =>
     d && d.total !== null
       ? {
           figure: formatInt(d.total),

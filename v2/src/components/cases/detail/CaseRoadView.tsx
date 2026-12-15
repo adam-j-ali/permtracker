@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import type { RoadStepState, RoadViewStep } from "@/lib/caseRoadView";
+import { stepAt, type RoadStepState, type RoadViewStep } from "@/lib/caseRoadView";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
 
@@ -41,8 +41,11 @@ export function CaseRoadView({
   /** The road is a case the reader keeps for someone else (the case manager's page): "the case", never "your case". */
   client?: boolean;
 }) {
-  const word = (state: RoadStepState) =>
-    state !== "now" ? WORD[state] : sample ? "Where the sample case is" : client ? "Where the case is" : WORD[state];
+  // Several steps can be under way at once (an I-140 filed with the I-485): the one the road is at (stepAt) is where
+  // the case is, the others are in progress.
+  const at = stepAt(steps);
+  const word = (s: RoadViewStep) =>
+    s.state !== "now" ? WORD[s.state] : s !== at ? "In progress" : sample ? "Where the sample case is" : client ? "Where the case is" : WORD[s.state];
   return (
     <ol
       aria-label={sample ? "The sample case, step by step" : client ? "The case, step by step" : "Your case, step by step"}
@@ -51,7 +54,7 @@ export function CaseRoadView({
       {steps.map((s, i) => (
         <li
           key={s.id}
-          aria-current={s.state === "now" ? "step" : undefined}
+          aria-current={s === at ? "step" : undefined}
           className="relative flex min-w-0 gap-3 md:flex-col md:gap-0"
         >
           <div className="flex shrink-0 flex-col items-center md:flex-row">
@@ -67,7 +70,7 @@ export function CaseRoadView({
             <p className="font-heading text-base font-bold leading-tight">
               <KeepWhole>{s.name}</KeepWhole>{" "}
             </p>{" "}
-            <p className={cn("mt-0.5 text-sm font-semibold", s.state === "ahead" ? "text-muted-foreground" : "text-foreground")}>{word(s.state)}{" "}</p>{" "}
+            <p className={cn("mt-0.5 text-sm font-semibold", s.state === "ahead" ? "text-muted-foreground" : "text-foreground")}>{word(s)}{" "}</p>{" "}
             {s.events.length ? (
               <ul className="mt-1.5 space-y-0.5 text-sm text-muted-foreground">
                 {s.events.map((e) => (

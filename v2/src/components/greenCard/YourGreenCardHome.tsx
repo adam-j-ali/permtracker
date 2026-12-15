@@ -1,6 +1,6 @@
 "use client";
 
-import { needsStepFigures } from "@/lib/caseRoadView";
+import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useQuery } from "convex/react";
 
@@ -16,6 +16,7 @@ import { useConsularScheduling } from "@/hooks/useConsularScheduling";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
@@ -26,7 +27,7 @@ import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 
 /**
- * "Your green card" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
+ * "Your case" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
  * cases, their receipts with the figures /api/my-receipts gives, and what they follow, through the one builder the
  * stories use (src/lib/greenCard/build.ts). Its windows and its place in line come from the figures the dashboard's
  * server reads (HomeFiguresProvider), USCIS's posted times, the people ahead in the case's green card line (/api/plan)
@@ -37,7 +38,7 @@ import { withAccountNotices } from "@/lib/uscis/accountNotices";
 /** What the home showed, for the view event: the step and how many of each kind, never a number itself. */
 function viewProps(h: GreenCardHomeData) {
   return {
-    step: h.road.find((s) => s.state === "now")?.id ?? "none",
+    step: stepAt(h.road)?.id ?? "none",
     cases: h.numbers.filter((n) => n.kind === "case").length,
     receipts: h.numbers.filter((n) => n.kind === "receipt").length,
     alerts: h.alerts.length,
@@ -97,6 +98,8 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   // about yet, from USCIS's posted cutoff.
   const roadCase = cases ? mainCaseOf(cases.filter((c) => (c.caseType ?? "green-card") === "green-card")) : null;
   const inquiries = useCaseInquiries(roadCase as unknown as Record<string, unknown> | null);
+  // The visa bulletin read for each case's line: the road's visa step ticks only once its priority date is current.
+  const withVisa = useVisaCurrent(ownCases);
   // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
   const onboarding = useOnboardingOptional();
   // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
@@ -112,7 +115,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
         ? { figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) }, asOf: server.plan.asOf ?? {} }
         : null;
   const home = buildGreenCardHome({
-    cases: cases.map((c) => withAccountNotices(c, accountNotices)),
+    cases: cases.map((c) => withVisa(withAccountNotices(c, accountNotices))),
     receipts,
     figures: data?.figures ?? {},
     roads: data?.roads,
@@ -167,13 +170,13 @@ function Tracked({
   if (!home) {
     return headingAs === "h1" ? (
       <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</h1>{" "}
+        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your case</h1>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p>
       </header>
     ) : null;
   }
   return (
-    <section aria-label="Your green card" onClickCapture={trackClick}>
+    <section aria-label="Your case" onClickCapture={trackClick}>
       <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} roadKey={roadKey} />
     </section>
   );

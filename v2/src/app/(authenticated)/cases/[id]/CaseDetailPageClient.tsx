@@ -57,6 +57,7 @@ import { toast } from "@/lib/toast";
 import { handleOperationError } from "@/lib/errors";
 import { validateDocumentFile } from "@/lib/documents/validation";
 import { useDerivedDates } from "@/hooks/useDerivedDates";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
@@ -297,6 +298,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   // The employer's public page and record, when DOL's files hold an employer by exactly this name.
   const employerPage = useEmployerPage(caseData.employerName);
+  // The visa bulletin read for the case's line, so the header's step is the road's (the visa step ticks only once read).
+  const withVisa = useVisaCurrent(onboardingSide === "waiting" && caseData.isSample !== true ? [caseData] : null);
 
   // Document mutations
   const generateUploadUrlMutation = useMutation(api.documents.generateUploadUrl);
@@ -683,7 +686,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           {kind !== "green-card" ? null : mine ? (
             // The person's own case: the step their road is on, never the case manager's stored stage (nowStepLabel).
             (() => {
-              const label = nowStepLabel(caseData as never);
+              const label = nowStepLabel(withVisa(caseData) as never);
               if (!label) return null;
               // Lime marks where the person is now; a road at rest takes its outcome's colour (the card received is
               // good, a TPS denial bad).

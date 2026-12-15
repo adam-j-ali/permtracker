@@ -7,7 +7,7 @@
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
  */
-import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, rfeFormOf } from "@convex/lib/perm";
+import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, rfeFormOf } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
@@ -32,6 +32,7 @@ export interface DoNowCase {
   i140FilingDate?: string | null;
   i485FilingDate?: string | null;
   i485ReceiptDate?: string | null;
+  greenCardPath?: "adjustment" | "consular" | null;
   rfiEntries?: readonly Entry[] | null;
   rfeEntries?: readonly Entry[] | null;
 }
@@ -99,7 +100,8 @@ export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInq
   );
   if (askable) return { label: `You can ask USCIS about your ${askable.form} now`, href: "/tools/uscis-case-inquiry" };
 
-  if (lineCurrent && !iso(c.i485FilingDate) && !iso(c.i485ReceiptDate)) {
+  // A consular case never files an I-485: its documents go to NVC, and the consulate issues the visa.
+  if (lineCurrent && greenCardPathOf(c as never) !== "consular" && !iso(c.i485FilingDate) && !iso(c.i485ReceiptDate)) {
     return { label: "Your priority date is current: you can file your I-485", href };
   }
   return null;

@@ -958,7 +958,7 @@ describe("Scheduled Jobs", () => {
       expect(job!.digestContent.roads).toEqual([
         {
           title: "Your green card",
-          step: "Now: Green card line",
+          step: "Now: Visa availability",
           moves: [`I-140 approved on ${formatWeekdayDay(daysAgo(2))}.`],
           href: `/cases/${mine}`,
         },

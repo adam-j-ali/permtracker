@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import { daysBetween } from "@convex/lib/time";
+import { stepAt } from "@convex/lib/road/caseRoadView";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,8 @@ export interface JourneyLane {
   title: string;
   /** The title is the name the person gave the road: theirs, so it's masked when the screen-sharing mask is on. */
   named?: boolean;
+  /** What the link to its page calls the road after "Every date of your" ("case"); the title when left out. */
+  datesOf?: string;
   href: string;
   /** `ended`: the step's last date once it's done or stopped (caseRoadView), so a stopped step's days stop with it. */
   steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
@@ -61,14 +64,18 @@ export function RoadStations({
     <ol aria-label={label} className={cn("flex items-start", mine ? "pt-9" : "pt-2", className)}>
       {steps.map((s, i) => {
         const before = i > 0 ? steps[i - 1]! : null;
+        // Several steps can be under way at once (an I-140 filed with the I-485): each is lime, the one the road is at
+        // (stepAt) flagged.
+        const here = s.state === "now" && i === atIndex(steps);
+        const flagged = here && mine;
         return (
           <li
             key={s.key}
-            aria-current={s.state === "now" ? "step" : undefined}
+            aria-current={here ? "step" : undefined}
             className="relative flex min-w-0 flex-1 flex-col items-center text-center"
           >
             {" "}
-            {s.state === "now" && mine ? (
+            {flagged ? (
               <span
                 aria-hidden="true"
                 className={cn(
@@ -121,8 +128,17 @@ export function RoadStations({
   );
 }
 
+/** Where a road is: the step a denial stopped it at, else the step it's at (stepAt: the furthest of several under way). */
+function atIndex(steps: readonly { key: string; state: LaneState }[]): number {
+  const stopped = steps.findIndex((s) => s.state === "stopped");
+  if (stopped >= 0) return stopped;
+  const keyed = steps.map((s) => ({ id: s.key, state: s.state }));
+  const at = stepAt(keyed);
+  return at ? keyed.indexOf(at) : -1;
+}
+
 function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first: boolean }) {
-  const at = lane.steps.findIndex((s) => s.state === "now" || s.state === "stopped");
+  const at = atIndex(lane.steps);
   const here = at >= 0 ? lane.steps[at]! : null;
   const done = lane.steps.filter((s) => s.state === "done").length;
   const next = here && here.state === "now" ? (lane.steps.slice(at + 1).find((s) => s.state === "ahead") ?? null) : null;
@@ -183,7 +199,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
                   </span>
                 </span>
               ) : (
-                <KeepWhole>{`Every date of your ${/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>
+                <KeepWhole>{`Every date of your ${lane.datesOf ?? (/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1))}`}</KeepWhole>
               )}{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
             </Link>

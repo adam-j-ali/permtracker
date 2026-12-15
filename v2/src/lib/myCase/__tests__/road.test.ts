@@ -65,7 +65,8 @@ describe("a person's own case as their road", () => {
   it("keeps a pending I-140 open beside an I-485 filed at the same time", () => {
     const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3-professional", countryOfBirth: "MX", greenCardPath: "adjustment", eta9089CertificationDate: "2026-03-01", i140FilingDate: "2026-04-01", i485FilingDate: "2026-04-01" });
     const state = Object.fromEntries(r.steps.map((s) => [s.key, s.state]));
-    expect(state).toMatchObject({ pwd: "done", perm: "done", petition: "now", line: "done", adjustment: "now", card: "ahead" });
+    // The line is ticked only by the bulletin's reading: unread, it's under way beside the I-485.
+    expect(state).toMatchObject({ pwd: "done", perm: "done", petition: "now", line: "now", adjustment: "now", card: "ahead" });
   });
 });
 
@@ -115,12 +116,12 @@ describe("a family road's petition and its line", () => {
     expect(road.steps.find((s) => s.key === "petition")!.state).toBe("done");
   });
 
-  it("gives a preference category its place in line, and an immediate relative none", () => {
+  it("gives a preference category its place in line, and an immediate relative's visa as always available", () => {
     const pref = myCaseRoad({ ownRoad: true, caseBasis: "family", familyCategory: "F2A", i130ApprovalDate: "2026-04-23" });
     expect(pref.steps.map((s) => s.key)).toContain("line");
     expect(pref.steps.find((s) => s.key === "line")!.state).toBe("now");
     const ir = myCaseRoad({ ownRoad: true, caseBasis: "family", familyCategory: "IR", i130ApprovalDate: "2026-04-23" });
-    expect(ir.steps.map((s) => s.key)).not.toContain("line");
+    expect(ir.steps.find((s) => s.key === "line")!.state).toBe("done");
   });
 });
 
@@ -168,7 +169,8 @@ describe("a spouse's case that keeps only its own I-485", () => {
       ["pwd", "done"],
       ["perm", "done"],
       ["petition", "done"],
-      ["line", "done"],
+      // The bulletin wasn't read: the line is under way beside the I-485, never ticked unread.
+      ["line", "now"],
       ["adjustment", "now"],
       ["card", "ahead"],
     ]);

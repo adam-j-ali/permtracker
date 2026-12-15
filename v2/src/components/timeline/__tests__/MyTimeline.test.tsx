@@ -55,7 +55,7 @@ describe("the waiting side's timeline", () => {
         caseData={{ caseBasis: "employment", ebCategory: "EB-2", eta9089CertificationDate: "2026-08-19", i140FilingDate: "2026-08-28", i140ApprovalDate: "2026-09-11" }}
       />,
     );
-    const line = screen.getByRole("heading", { level: 2, name: "Green card line" }).closest("li")!;
+    const line = screen.getByRole("heading", { level: 2, name: "Visa availability" }).closest("li")!;
     expect(line).toHaveAttribute("aria-current", "step");
     expect(line.textContent).toMatch(/93 days so far/);
     expect(screen.getByRole("region", { name: "Where you are" }).textContent).toMatch(/93 days so far\. I-140: approved\s*Sep 11, 2026\./);
