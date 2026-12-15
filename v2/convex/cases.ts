@@ -21,7 +21,8 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
-import { calculateDerivedDates, resolveEta9089ExpirationDate } from "./lib/derivedCalculations";
+import { calculateDerivedDates, resolveEta9089ExpirationDate, resolvePwdExpirationDate } from "./lib/derivedCalculations";
+import { addsRefusals } from "./lib/fillGuard";
 import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen } from "./lib/perm";
 import {
   GREEN_CARD_TEXT_FIELDS,
@@ -654,6 +655,18 @@ export type CaseCreatePlan = ReturnType<typeof planCaseCreate>;
 export const CASE_CREATE_FIELDS: readonly string[] = Object.keys(caseCreateArgs);
 
 /**
+ * The wage determination's expiration a save stores: the day entered, or the one rule's day for a determination date
+ * without one, but only where that day adds no refusal (lib/fillGuard.ts). A case whose older dates fall outside the
+ * derived day keeps saving as before; the dashboard, cards, calendar and the filing window's cap read the field.
+ */
+function storedPwdExpiration(c: { pwdDeterminationDate?: string | null; pwdExpirationDate?: string | null }): string | undefined {
+  if (c.pwdExpirationDate) return c.pwdExpirationDate;
+  const derived = resolvePwdExpirationDate(c.pwdDeterminationDate, undefined);
+  if (!derived) return undefined;
+  return addsRefusals(c, { pwdExpirationDate: derived }, easternDay()) ? undefined : derived;
+}
+
+/**
  * Stores a new case by create's rules and returns its id: the derived recruitment dates and deadlines, the ETA 9089's
  * expiration and the stage from `plan`, the DOL case number a step's box carries, the timeline switch, the defaults,
  * the change log's creation row and the calendar sync. `create` writes through it, and so does a restored case
@@ -701,7 +714,7 @@ export async function insertCaseByCreateRules(
     // Optional dates
     pwdFilingDate: args.pwdFilingDate,
     pwdDeterminationDate: args.pwdDeterminationDate,
-    pwdExpirationDate: args.pwdExpirationDate,
+    pwdExpirationDate: storedPwdExpiration(args),
     pwdCaseNumber: args.pwdCaseNumber,
     pwdWageAmount: args.pwdWageAmount,
     pwdWageLevel: args.pwdWageLevel,
@@ -1260,6 +1273,8 @@ export const update = mutation({
         : {}),
       // A certified case always carries its expiration (see the helper).
       eta9089ExpirationDate: fullCaseData.eta9089ExpirationDate,
+      // So does a determined wage request, where its day adds no refusal (storedPwdExpiration).
+      pwdExpirationDate: storedPwdExpiration(fullCaseData),
       // Always recalculate derived dates on update
       recruitmentStartDate: derivedDates.recruitmentStartDate ?? undefined,
       recruitmentEndDate: derivedDates.recruitmentEndDate ?? undefined,
