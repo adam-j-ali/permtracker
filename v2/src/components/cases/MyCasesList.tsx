@@ -18,6 +18,7 @@ import { roadDeadlines } from "@/lib/greenCard/doNow";
 import { daysBetween } from "@convex/lib/time";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
+import { DeleteBar, PickBox, SelectToDeleteProvider, SelectToggle, useSelectToDelete } from "./SelectToDelete";
 
 export interface MyCaseCard {
   _id: string;
@@ -37,7 +38,11 @@ const WHOSE = { own: "Your case", spouse: "Your spouse's case", child: "Your chi
 export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases: MyCaseCard[]; onShowAll: () => void; today?: string }): ReactNode {
   // A person keeping two green card roads of their own (a job and a family petition) sees each road's kind.
   const ownRoads = cases.filter((c) => !c.householdRole && (c as { ownVisa?: boolean }).ownVisa !== true).length;
+  const picking = useSelectToDelete();
+  const pickName = (c: MyCaseCard) =>
+    roadNameOf(c, c.householdRole === "spouse" ? "your spouse's case" : c.householdRole === "child" ? "your child's case" : "your case");
   return (
+    <SelectToDeleteProvider value={picking}>
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -46,29 +51,34 @@ export function MyCasesList({ cases, onShowAll, today = readerToday() }: { cases
         </div>{" "}
         <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
           <ListBulletsIcon className="size-5" weight="bold" aria-hidden="true" /> Every case in a list
-        </button>
+        </button>{" "}
+        <SelectToggle on={picking.on} start={picking.start} stop={picking.stop} />
       </div>{" "}
       <ul className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 [&>*]:min-w-0">
         {cases.map((c) => {
           // The person's own H-1B is its own card, never a green card road read from its empty steps.
           if ((c as { ownVisa?: boolean }).ownVisa === true) {
             return (
-              <li key={c._id} className="md:col-span-2">
+              <li key={c._id} className="relative md:col-span-2">
+                <PickBox id={c._id} name={pickName(c)} />
                 <H1bCard c={c as unknown as Parameters<typeof H1bCard>[0]["c"]} titled />
               </li>
             );
           }
           const family = !!c.householdRole;
           return (
-            <li key={c._id} className={family ? undefined : "md:col-span-2"}>
+            <li key={c._id} className={family ? "relative" : "relative md:col-span-2"}>
+              <PickBox id={c._id} name={pickName(c)} />
               <RoadCard c={c} today={today} compact={family} kind={!family && (ownRoads > 1 || hasNoGreenCard(c)) ? greenCardKindName(c.caseBasis) : null} />
             </li>
           );
         })}
       </ul>{" "}
+      <DeleteBar picked={picking.picked} done={picking.stop} />
       {/* Quieter than on an empty home: here the person's own cards lead and adding one more is secondary. */}
       <AddToMyRoad quiet />
     </div>
+    </SelectToDeleteProvider>
   );
 }
 
