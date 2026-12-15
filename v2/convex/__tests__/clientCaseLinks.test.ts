@@ -782,7 +782,7 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
   const sharing = (on: boolean) => vi.stubEnv("OWN_CASE_SHARING_OPEN", on ? "on" : "");
 
   /** What a person's own road keeps for their own use alone: none of it may reach the person they invite. */
-  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE"];
+  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE", "CITIZEN-PRIVATE"];
 
   /** The setup's owner on the waiting side, sharing their own road, which holds what stays theirs. */
   async function waiting() {
@@ -797,6 +797,7 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
         consularPost: "POST-PRIVATE",
         passportExpirationDate: "2029-06-30",
         countryOfBirth: "COUNTRY-PRIVATE",
+        citizenshipCountry: "CITIZEN-PRIVATE",
       });
     });
     return s;

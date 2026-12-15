@@ -616,6 +616,9 @@ export default defineSchema({
     /** Two-letter country codes. Chargeability is set only when it differs from the country of birth. */
     countryOfBirth: v.optional(v.string()),
     chargeabilityCountry: v.optional(v.string()),
+    // The person's country of citizenship, a two-letter code (convex/lib/citizenship.ts), read only for the travel
+    // caution on a case through a consulate, never for the bulletin line. Kept only while CITIZENSHIP_OPEN is on.
+    citizenshipCountry: v.optional(v.string()),
     // Adjustment of status: the I-485, and the work permit (I-765) and travel document (I-131) filed with it
     i485FilingDate: v.optional(v.string()),
     i485ReceiptDate: v.optional(v.string()),

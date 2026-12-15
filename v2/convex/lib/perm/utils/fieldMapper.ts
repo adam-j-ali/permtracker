@@ -92,6 +92,8 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   passportExpirationDate?: string | null;
   i94ExpirationDate?: string | null;
   visaStampExpirationDate?: string | null;
+  // The person's country of citizenship (../../citizenship.ts)
+  citizenshipCountry?: string | null;
   // A TPS case's own dates (greenCard.ts TPS_DATE_FIELDS) and its country
   i821FilingDate?: string | null;
   i821BiometricsDate?: string | null;
@@ -362,6 +364,7 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     conditional_card_end_date: fields.conditionalCardEndDate || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,
+    citizenship_country: fields.citizenshipCountry || null,
 
     // Status fields with defaults
     case_status: fields.caseStatus || 'pwd',

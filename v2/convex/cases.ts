@@ -39,6 +39,7 @@ import {
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
+import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
@@ -556,6 +557,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // So do the days a passport, an I-94 and a visa stamp end (PERSONAL_DOC_DATES_OPEN: lib/personalDocDates.ts).
   const docRefusal = personalDocDatesRefused(args, personalDocDatesOpen());
   if (docRefusal) validationErrors.push(`[V-DOC-01] personal_doc_dates: ${docRefusal}`);
+  // And the country of citizenship (CITIZENSHIP_OPEN: lib/citizenship.ts).
+  const citizenshipRefusal = citizenshipRefused(args, citizenshipOpen());
+  if (citizenshipRefusal) validationErrors.push(`[V-CIT-01] citizenship_country: ${citizenshipRefusal}`);
   // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN: lib/i485jReceipts.ts).
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
@@ -762,6 +766,8 @@ export async function insertCaseByCreateRules(
     ...pickWorkVisaFields(args),
     // The days the person's passport, I-94 and visa stamp end (planCaseCreate refused them while their switch is off).
     ...personalDocDatesOf(args),
+    // The country of citizenship (planCaseCreate refused it while its switch is off).
+    ...citizenshipOf(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -965,6 +971,11 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) (greenCardText as Record<string, string>)[f] = value;
   }
+  // The country of citizenship, so it's checked as a country code on every save (V-GC-07).
+  for (const f of CITIZENSHIP_FIELDS) {
+    const value = resolve(args[f], caseDoc[f]);
+    if (value) (greenCardText as Record<string, string>)[f] = value;
+  }
   const greenCard = {
     ...greenCardText,
     // Chosen once: the stored basis stands (an update that tries to change it is refused before this).
@@ -1034,6 +1045,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // So do the days a passport, an I-94 and a visa stamp end (lib/personalDocDates.ts); a clear is taken.
   const docRefusal = personalDocDatesRefused(args, personalDocDatesOpen());
   if (docRefusal) validationErrors.push(`[V-DOC-01] personal_doc_dates: ${docRefusal}`);
+  // And the country of citizenship (lib/citizenship.ts); a clear, or the value the case already holds, is taken.
+  const citizenshipRefusal = citizenshipRefused(args, citizenshipOpen(), caseDoc);
+  if (citizenshipRefusal) validationErrors.push(`[V-CIT-01] citizenship_country: ${citizenshipRefusal}`);
   // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear is taken.
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);

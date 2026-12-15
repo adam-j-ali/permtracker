@@ -115,6 +115,8 @@ const KEPT_FROM_CLIENT = [
   "premiumRemindersSent",
   "countryOfBirth",
   "chargeabilityCountry",
+  // The person's country of citizenship (convex/lib/citizenship.ts): its Privacy Policy line names their own case alone.
+  "citizenshipCountry",
   "i140ServiceCenter",
   "consularPost",
   "immigrationCourt",
