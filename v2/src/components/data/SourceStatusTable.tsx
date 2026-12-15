@@ -97,15 +97,15 @@ export function SourceStatusTable({ freshness }: { freshness: Readonly<Record<st
                 <Link href={OPEN_DATA_LICENCE_HREF} className="link inline-flex min-h-11 items-center text-sm font-normal">
                   {`Open data, ${OPEN_DATA_LICENSE.short}`}
                 </Link>
-              ) : null}
+              ) : null}{" "}
             </th>
-            <td className={`${CELL} tabular-nums`}>{r.checkedAt > 0 ? asOfLabel(easternDay(r.checkedAt)) : "Not recorded"}</td>
-            <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfLabel(r.asOf) : "Undated"}</td>
+            <td className={`${CELL} tabular-nums`}>{r.checkedAt > 0 ? asOfLabel(easternDay(r.checkedAt)) : "Not recorded"}{" "}</td>
+            <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfLabel(r.asOf) : "Undated"}{" "}</td>
             <td className={CELL}>
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className={`inline-block size-3 shrink-0 ${STATE_TONE[r.state]}`} />{" "}
                 {SOURCE_STATE_LABEL[r.state]}
-              </span>
+              </span>{" "}
             </td>
           </tr>
         ))}
