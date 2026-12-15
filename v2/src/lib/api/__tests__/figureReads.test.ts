@@ -84,8 +84,7 @@ import {
   readStepTimes,
   readTimelines,
   readUscisI140,
-  readUscisI485,
-} from "../figureReads";
+  readUscisI485, readUscisProcessingTimes } from "../figureReads";
 import type { ReadResult } from "../reads";
 
 /* ---------------------------------------------------------------- the fixtures */
@@ -647,6 +646,7 @@ describe("no answer holds a receipt number", () => {
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],
     ["getAccuracy", () => readAccuracy()],
+    ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
   ];
 
   it("covers every figure operation in the registry", () => {

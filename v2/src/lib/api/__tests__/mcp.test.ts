@@ -44,6 +44,8 @@ const figures = vi.hoisted(() => ({
   readTimelines: vi.fn(),
   readStepTimes: vi.fn(),
   readAccuracy: vi.fn(),
+  readUscisProcessingTimes: vi.fn(),
+  readUscisFilingCharts: vi.fn(),
 }));
 vi.mock("../figureReads", () =>
   Object.fromEntries(Object.entries(figures).map(([name, f]) => [name, (...a: unknown[]) => f(...a)])),

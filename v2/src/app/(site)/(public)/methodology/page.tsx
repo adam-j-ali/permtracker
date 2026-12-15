@@ -66,10 +66,10 @@ export const metadata: Metadata = withSocialCard({
  * can check was wrong. Every count here now comes from the same aggregate the
  * pages it describes read from.
  */
-// A DAY'S WINDOW, AND A TRIGGER. The source status table prints when each source was last read and whether it's
-// current, which a render a week old would misstate, so the page is read again daily and says when it was read (it
-// was a week, for DOL's quarterly files alone, until Dec 14 2026). `POST /api/revalidate-disclosure` still expires it
-// the moment a quarterly file lands.
+// A DAY'S WINDOW. The source status table prints when each source was last read and whether it's current, which a
+// render a week old would misstate, so the page is read again daily and says when it was read (it was a week, for
+// DOL's quarterly files alone, until Dec 14 2026). A day is short enough that the quarterly trigger
+// (`POST /api/revalidate-disclosure`) no longer lists it.
 export const revalidate = 86400;
 
 /**
