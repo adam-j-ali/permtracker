@@ -124,7 +124,7 @@ describe("the Monday email's decision line", () => {
     expect(roads).toHaveLength(1);
     const road = roads![0]!;
     // No family category, so the visa step can't be read: it stays under way beside the I-485.
-    expect(road.step).toBe("Now: Green card line and I-485");
+    expect(road.step).toBe("Now: Visa availability and I-485");
     // The case page's road, from the figures /api/step-estimates builds for ?office=PHI&basis=family.
     const figures = buildStepFigures({
       posted: parseUscisPosted(POSTED_JSON),
@@ -152,7 +152,7 @@ describe("the Monday email's decision line", () => {
     await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
     const [roads] = await scheduledRoads(t);
     expect(roads).toHaveLength(1);
-    expect(roads![0]!.step).toBe("Now: Green card line and I-485");
+    expect(roads![0]!.step).toBe("Now: Visa availability and I-485");
     expect(roads![0]).not.toHaveProperty("notes");
     expect(roads![0]).not.toHaveProperty("decision");
   });

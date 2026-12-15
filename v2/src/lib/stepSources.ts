@@ -76,7 +76,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/tools/priority-date-retention": { exempt: "a rule about keeping a priority date, not a wait" },
   "/tools/job-change-check": { exempt: "the rules for changing jobs or a layoff, not a wait" },
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
-  // The green card line
+  // Visa availability
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },
   "/tools/eb2-vs-eb3": { groups: ["i485"], reported: true },
   "/i485-by-field-office": { groups: ["i485"], reported: true },

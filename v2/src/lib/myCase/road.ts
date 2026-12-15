@@ -249,7 +249,7 @@ export function myCaseRoad(
     // An employment case may keep the priority date of an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)):
     // its line is counted from that day when it's earlier (casePriorityDate).
     const kept = road === "family" ? [] : [one("retainedPriorityDate", "date", "Priority date kept from an earlier I-140")];
-    steps.push({ key: "line", title: "Green card line", numbers: [], dates: kept });
+    steps.push({ key: "line", title: "Visa availability", numbers: [], dates: kept });
   }
   if (showAdjustment) {
     steps.push({

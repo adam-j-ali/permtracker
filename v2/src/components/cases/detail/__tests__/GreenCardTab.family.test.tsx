@@ -110,8 +110,8 @@ describe("a family case's overview", () => {
     const { container } = render(<CaseRoadView steps={caseRoadView(family({ createdAt: 1 } as Partial<CaseDetailData>))} />);
     const text = container.textContent ?? "";
     expect(text).toContain("I-130 filed");
-    expect(text).toContain("Green card line");
-    expect(text.indexOf("I-130")).toBeLessThan(text.indexOf("Green card line"));
+    expect(text).toContain("Visa availability");
+    expect(text.indexOf("I-130")).toBeLessThan(text.indexOf("Visa availability"));
     expect(text).not.toContain("Wage request");
     expect(text).not.toContain("PERM");
   });

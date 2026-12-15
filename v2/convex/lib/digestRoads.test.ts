@@ -67,7 +67,7 @@ describe("roadMovesThisWeek: the road's own dates from this week, in plain words
 describe("digestRoadsOf: one road per green card the account keeps", () => {
   it("names a person's only road \"Your green card\", with its step and its page", () => {
     expect(roads([approvedThisWeek], ["mine"])).toEqual([
-      { title: "Your green card", step: "Now: Green card line", moves: ["I-140 approved on Tuesday, December 8."], href: "/cases/mine" },
+      { title: "Your green card", step: "Now: Visa availability", moves: ["I-140 approved on Tuesday, December 8."], href: "/cases/mine" },
     ]);
   });
 
@@ -275,7 +275,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
   it("names the same sentence and the same days as the case page's road (the home's: src/lib/greenCard/__tests__/forecast.test.ts)", () => {
     const { road, line } = emailed(i485);
     // The bulletin isn't read for the email, so the visa step stays under way beside the I-485 (never ticked unread).
-    expect(road.step).toBe("Now: Green card line and I-485");
+    expect(road.step).toBe("Now: Visa availability and I-485");
     expect(line).toBe("Likely decided between Jul 10, 2027 and Oct 28, 2027, from the middle half of 37 people's reported cases, counted from your I-485 filing.");
     expect(line).toBe(onScreen(i485));
   });

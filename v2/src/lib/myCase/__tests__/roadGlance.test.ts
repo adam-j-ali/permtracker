@@ -40,7 +40,7 @@ describe("a road read at a glance", () => {
       i140ApprovalDate: "2026-09-11",
     });
     const g = roadGlance(steps, TODAY);
-    expect(g.here?.name).toBe("Green card line");
+    expect(g.here?.name).toBe("Visa availability");
     expect(g.since).toMatchObject({ label: "I-140 approved", step: "I-140", days: 93, own: false });
   });
 

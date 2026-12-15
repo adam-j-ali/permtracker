@@ -42,7 +42,7 @@ const BANDS: Record<DataGroup, { lead: string; shot: DataShot; url: string }> = 
     shot: "i140",
     url: "permtracker.app/uscis-processing-times",
   },
-  "Green card line": {
+  "Visa availability": {
     lead: "The visa bulletin since 2005, who's ahead of a priority date, and whether EB-2 or EB-3 gets there first.",
     shot: "line",
     url: "permtracker.app/visa-bulletin",

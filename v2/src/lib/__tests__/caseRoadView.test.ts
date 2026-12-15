@@ -70,7 +70,7 @@ describe("caseRoadView: where the case is", () => {
     expect(stateOf(r, "i140")).toBe("ahead");
   });
 
-  it("puts an approved I-140 waiting on its date in the green card line", () => {
+  it("puts an approved I-140 waiting on its date at visa availability", () => {
     const r = caseRoadView({ caseStatus: "i140", greenCardPath: "adjustment", i140ApprovalDate: "2026-02-01" });
     expect(stateOf(r, "i140")).toBe("done");
     expect(stateOf(r, "visa")).toBe("now");
@@ -205,7 +205,7 @@ describe("the road is never behind what the case holds", () => {
   it("moves past a step once its closing date is in, and names the I-485 the case holds", () => {
     expect(nowStepLabel({ caseStatus: "pwd", ebCategory: "EB-3", i140ApprovalDate: "2026-05-02" })).not.toMatch(/I-140|Wage/);
     // The bulletin isn't read here, so the visa step is under way beside the I-485, never ticked.
-    expect(nowStepLabel({ caseStatus: "pwd", i485ReceiptNumber: "IOE0000000005", i485FilingDate: "2026-01-05" })).toBe("Now: Green card line and I-485");
+    expect(nowStepLabel({ caseStatus: "pwd", i485ReceiptNumber: "IOE0000000005", i485FilingDate: "2026-01-05" })).toBe("Now: Visa availability and I-485");
   });
 
   it("leaves an empty road at its first step", () => {

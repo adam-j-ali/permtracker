@@ -238,14 +238,14 @@ export const SECTIONS: DataNavSection[] = [
   // The age-out rule subtracts the time the I-140 was pending, so it sits with the I-140 tools.
   t("cspa-age", "I-140", "Will my child age out?", "/tools/cspa-age-calculator", "Whether a child still counts as under 21."),
 
-  s("visa-bulletin", "Green card line", "Visa bulletin", "/visa-bulletin"),
+  s("visa-bulletin", "Visa availability", "Visa bulletin", "/visa-bulletin"),
   // One page for "where am I in the line?" (Dec 13 2026): the priority date calculator, the green card line and the
   // I-485 queue position answer 308 to it, each to its own part, at the address readers used most.
-  t("green-card-line", "Green card line", "Your place in the green card line", "/tools/i485-queue-position", "Your date against both charts, and everyone ahead of it."),
-  t("eb2-vs-eb3", "Green card line", "EB-2 or EB-3", "/tools/eb2-vs-eb3", "Which line has fewer people ahead of your date."),
+  t("green-card-line", "Visa availability", "Your place in the green card line", "/tools/i485-queue-position", "Your date against both charts, and everyone ahead of it."),
+  t("eb2-vs-eb3", "Visa availability", "EB-2 or EB-3", "/tools/eb2-vs-eb3", "Which line has fewer people ahead of your date."),
   // Approved I-140s waiting for a visa number are the line itself (moved Dec 9 2026, when the I-140 group took the NIW
   // page at its ten).
-  s("awaiting-visa", "Green card line", "I-140s awaiting a visa", "/i140-awaiting-visa"),
+  s("awaiting-visa", "Visa availability", "I-140s awaiting a visa", "/i140-awaiting-visa"),
   s("i485-offices", "I-485", "I-485 by field office", "/i485-by-field-office"),
   s("i485-time", "I-485", "I-485 processing time", "/uscis-processing-times/i-485"),
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),
@@ -387,7 +387,7 @@ export const ROAD_STEP: Readonly<Partial<Record<DataGroup, number>>> = {
   Recruitment: 2,
   PERM: 3,
   "I-140": 4,
-  "Green card line": 5,
+  "Visa availability": 5,
   "I-485": 6,
   Consulate: 6,
   "After the green card": 7,
@@ -398,7 +398,7 @@ export const MENU_ROAD: readonly DataGroup[] = [...ROAD_MENU_GROUPS, "After the 
 export const MENU_BESIDE: readonly DataGroup[] = GROUPS.filter((g) => g !== "Your case" && !MENU_ROAD.includes(g));
 
 /** The steps past PERM: their pages sit under the After PERM page in the trail, and the hub lists them. */
-export const AFTER_PERM_GROUPS: ReadonlySet<DataGroup> = new Set<DataGroup>(["I-140", "Green card line", "I-485", "Consulate", "After the green card"]);
+export const AFTER_PERM_GROUPS: ReadonlySet<DataGroup> = new Set<DataGroup>(["I-140", "Visa availability", "I-485", "Consulate", "After the green card"]);
 
 /** The USCIS pages a reader past PERM starts from, filed under "Your case" for the lookup: the hub leads with them. */
 export const AFTER_PERM_LOOKUPS: readonly string[] = ["/uscis-case-status", "/uscis-receipt-blocks", "/green-card-timelines"];

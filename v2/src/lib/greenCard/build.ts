@@ -127,7 +127,7 @@ function withReceiptReadings(c: HomeCaseInput, receipts: readonly HomeReceiptInp
 
 /** The step in the page's first sentence: "You're at the I-140". */
 function inSentence(step: RoadViewStep): string {
-  if (step.id === "visa") return "the green card line";
+  if (step.id === "visa") return "the visa availability step";
   if (step.id === "recruitment") return "recruitment";
   if (step.id === "card") return "your card";
   if (step.id === "consular") return "the consulate";

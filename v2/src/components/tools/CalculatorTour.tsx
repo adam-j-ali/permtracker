@@ -60,7 +60,7 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
     url: "permtracker.app/tools/i140-calculator",
     caption: "Captured October 21, 2026, from USCIS's own quarterly counts.",
   },
-  "Green card line": {
+  "Visa availability": {
     lead: "The visa bulletin decides when a priority date can move to a green card. These show who's ahead of yours and how the cutoff has moved.",
     picture: CALCULATOR_SHOTS.line,
     url: "permtracker.app/tools/i485-queue-position",

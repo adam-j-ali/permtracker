@@ -57,7 +57,7 @@ describe("the green card home, from what the account holds", () => {
     const r = h.numbers[1]!;
     expect(r).toMatchObject({ status: "Case Was Received", grp: "waiting", since: "2026-09-20", alert: "on" });
     expect(r.insight).toBe("USCIS has decided at least half the I-140s filed through August 2026 (50%, premium cases included)");
-    expect(h.next.map((s) => s.label).slice(0, 2)).toEqual(["Green card line", "I-485 or consulate"]);
+    expect(h.next.map((s) => s.label).slice(0, 2)).toEqual(["Visa availability", "I-485 or consulate"]);
   });
 
   it("leaves a sample case out, and gives an account with receipts alone the road at its furthest form", () => {

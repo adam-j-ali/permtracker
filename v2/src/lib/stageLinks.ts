@@ -25,7 +25,7 @@ export type Stage =
   | "employers"
   | "wages"
   | "i140"
-  /** The green card line: the visa bulletin and the priority date. */
+  /** Visa availability: the visa bulletin and the priority date. */
   | "visa"
   | "i485"
   | "consular"
@@ -95,7 +95,7 @@ const ENTRIES: Record<Stage, Entry> = {
   employers: { name: "Sponsors and firms", box: "perm", before: null, next: ["/perm-queue"], tool: "/sponsor-finder", alert: ALERT.employer },
   wages: { name: "Wages", box: "wage", before: null, next: ["/pwd-cases"], tool: "/tools/compare-my-offer", alert: ALERT.wage, also: ["/tools/wage-levels", "/perm-recruitment"] },
   i140: { name: "I-140", box: "receipt", before: null, next: ["/visa-bulletin"], tool: "/tools/uscis-case-inquiry", alert: ALERT.receipt, also: ["/uscis-case-status"] },
-  visa: { name: "Green card line", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/i485-queue-position", alert: ALERT.bulletin, also: ["/green-card-timelines"] },
+  visa: { name: "Visa availability", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/i485-queue-position", alert: ALERT.bulletin, also: ["/green-card-timelines"] },
   i485: { name: "I-485", box: "receipt", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status", "/i485-by-field-office", "/green-card-timelines"] },
   consular: { name: "Consulate", box: "consulate", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/visa-wait-times", alert: ALERT.bulletin, also: ["/nvc-waiting-list", "/consular-posts"] },
   after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/tools/i751-filing-window"] },
@@ -168,7 +168,7 @@ const BY_GROUP: Record<DataGroup | "Calculators", Stage> = {
   Recruitment: "recruitment",
   PERM: "perm",
   "I-140": "i140",
-  "Green card line": "visa",
+  "Visa availability": "visa",
   "I-485": "i485",
   Consulate: "consular",
   "After the green card": "after",

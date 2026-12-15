@@ -50,7 +50,7 @@ describe("filings that run at the same time never prove each other's decision", 
   it("keeps a family I-130 filed with the I-485 under way beside it", () => {
     const c: RoadCase = { caseStatus: "i485", caseBasis: "family", familyCategory: "F2A", countryOfBirth: "MX", greenCardPath: "adjustment", i130FilingDate: "2026-01-05", i485FilingDate: "2026-01-05" };
     expect(stateOf(c)).toEqual({ i130: "now", visa: "now", i485: "now", card: "ahead" });
-    expect(nowStepLabel(c)).toBe("Now: I-130, green card line and I-485");
+    expect(nowStepLabel(c)).toBe("Now: I-130, visa availability and I-485");
   });
 
   it("ticks an immediate relative's visa step, whose visa is always available, and nothing else it can't prove", () => {
