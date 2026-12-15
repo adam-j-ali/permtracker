@@ -88,7 +88,7 @@ from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_db import Database, et_today, query_dicts, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
-from lib_gov_data import robots_allowed  # noqa: E402
+from lib_gov_data import robots_allowed, state_refused  # noqa: E402
 from lib_policy_feed import (  # noqa: E402
     eastern_day, ensure_table, expire_policy_page, record_quiet_run, topics_of, write_notices,
 )
@@ -177,7 +177,10 @@ def _old_site(exc: BaseException) -> bool:
         return True
     if isinstance(exc, urllib.error.HTTPError):
         if exc.code in (301, 302, 303, 307, 308):
-            return "404" in str(exc.headers.get("Location", "") if exc.headers else "")
+            # Its 404 page, or travel.state.gov itself: the redirect target changed from the first to
+            # travel.state.gov/en.html on Dec 14 2026, and both mean no server on the new site answered.
+            where = str(exc.headers.get("Location", "") if exc.headers else "")
+            return "404" in where or state_refused(exc)
         return exc.code == 404
     return False
 

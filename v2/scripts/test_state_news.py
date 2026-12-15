@@ -214,6 +214,11 @@ def main() -> int:
     check("the run is ok and names what came back", r and r[-1]["status"] == "ok" and "redirected to travel.state.gov" in r[-1]["note"], str(r))
     check("no freshness is stamped on a refusal",
           not fresh(db))
+    # Since Dec 14 2026 the redirect goes to travel.state.gov's home page, with no 404 in it: still a refusal.
+    db = SqliteTurso()
+    rc = s.run(db, fetch=fetcher({s.LISTING_URL: http(301, "https://travel.state.gov/en.html")}), sleep=no_sleep, robots=allow)
+    check("a redirect to travel.state.gov's home page is a refusal too, never a crash",
+          rc == 0 and runs(db)[-1]["status"] == "ok" and "redirected to travel.state.gov" in runs(db)[-1]["note"], str(runs(db)))
 
     db = SqliteTurso()
     rc = s.run(db, fetch=fetcher({s.LISTING_URL: http(503)}), sleep=no_sleep, robots=allow)
