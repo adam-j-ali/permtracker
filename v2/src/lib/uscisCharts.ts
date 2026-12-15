@@ -46,24 +46,24 @@ export function pageText(html: string): string {
 }
 
 /**
- * The newest month USCIS names, and the chart each kind of filing uses that
- * month. A chart is reported only for the month its own sentence names, so an
- * older month's notice can't stand in for the newest one. Null when the page
- * names no month at all.
+ * Every month the page gives charts for (the month in force and, once USCIS
+ * has posted it, the next), newest first, with the chart each kind of filing
+ * uses that month. A chart is reported only for the month its own sentence
+ * names, so one month's notice can't stand in for another's. Empty when the
+ * page names no month at all.
  */
-export function parseUscisCharts(html: string): UscisCharts | null {
+export function parseUscisChartMonths(html: string): UscisCharts[] {
   const text = pageText(html);
   // Anchored on USCIS's heading, never a bare "<Month> <Year>": the page lists
   // a dozen archive months, and the first bare match is the month in force.
   /* eslint-disable security/detect-non-literal-regexp -- both patterns are built only from MONTHS and fixed words, never from the page */
-  const months =[...text.matchAll(new RegExp(`USCIS (${MONTHS}) (\\d{4}) Adjustment of Status Filing Charts`, "g"))]
-    .map((m) => iso(m[1]!, m[2]!))
-    .sort();
-  const month = months[months.length - 1];
-  if (!month) return null;
+  const months = [...new Set([...text.matchAll(new RegExp(`USCIS (${MONTHS}) (\\d{4}) Adjustment of Status Filing Charts`, "g"))]
+    .map((m) => iso(m[1]!, m[2]!)))]
+    .sort()
+    .reverse();
   // "employment-based" and "family-sponsored" are load-bearing: the page
   // carries both sentences for every month, and they can name different charts.
-  const chartFor = (kind: "employment-based" | "family-sponsored"): UscisChart | null => {
+  const chartFor = (kind: "employment-based" | "family-sponsored", month: string): UscisChart | null => {
     // Built only from the two fixed words above and the month names, never from input.
     // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const re = new RegExp(
@@ -75,5 +75,13 @@ export function parseUscisCharts(html: string): UscisCharts | null {
     return null;
   };
   /* eslint-enable security/detect-non-literal-regexp */
-  return { month, employment: chartFor("employment-based"), family: chartFor("family-sponsored") };
+  return months.map((month) => ({ month, employment: chartFor("employment-based", month), family: chartFor("family-sponsored", month) }));
+}
+
+/**
+ * The newest month USCIS names, and the chart each kind of filing uses that
+ * month. Null when the page names no month at all.
+ */
+export function parseUscisCharts(html: string): UscisCharts | null {
+  return parseUscisChartMonths(html)[0] ?? null;
 }

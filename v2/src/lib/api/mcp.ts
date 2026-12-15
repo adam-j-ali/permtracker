@@ -30,8 +30,10 @@ import {
   readReceiptMonths,
   readStepTimes,
   readTimelines,
+  readUscisFilingCharts,
   readUscisI140,
   readUscisI485,
+  readUscisProcessingTimes,
 } from "./figureReads";
 import { logShapeMiss } from "./mcpLog";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc } from "./openapi";
@@ -126,6 +128,7 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   estimateDecision: (a) => readEstimate({ caseNumber: str(a.case), filed: str(a.filed) }),
   getQueue: () => readQueue(),
   getVisaBulletin: (a) => readBulletin(str(a.month)),
+  getUscisFilingCharts: () => readUscisFilingCharts(),
   searchEmployers: (a) => searchEntities("employer", String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
   getEmployer: (a) => readEntity("employer", String(a.slug ?? "")),
   searchLawFirms: (a) => searchEntities("attorney", String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
@@ -142,6 +145,7 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   listConsulates: () => readConsulates(),
   getConsulate: (a) => readConsulate(String(a.slug ?? "")),
   getUscisStepTimes: (a) => readStepTimes({ form: str(a.form), office: str(a.office) }),
+  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
   getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), basis: str(a.basis) }),
   getAccuracy: () => readAccuracy(),
 };

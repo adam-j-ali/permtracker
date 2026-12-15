@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-14",
+    changes: [
+      "A new endpoint, /uscis/processing-times: USCIS's processing times as its page posts them, by form, kind of filing and office, with the receipt date before which a case may ask about itself. Send office for every posting of each time since March 2022. Assistants get it as get_uscis_processing_times.",
+      "A new endpoint, /visa-bulletin/uscis-charts: which visa bulletin chart USCIS accepts I-485 filings by, employment-based and family-sponsored, for each month its notice states. Assistants get it as get_uscis_filing_charts.",
+    ],
+  },
+  {
     version: "1.3.0",
     date: "2026-11-30",
     changes: [

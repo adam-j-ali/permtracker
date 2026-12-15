@@ -2224,6 +2224,15 @@ export const UscisStepTimesInputSchema = z.object({
   form: z.string().max(12).optional().describe('A USCIS form, like I-485 or I-765. Every form when left out.'),
   office: z.string().max(3).optional().describe("A USCIS office's three-letter code, like NBC. Every office together when left out."),
 });
+export const UscisProcessingTimesInputSchema = z.object({
+  form: z.string().max(12).optional().describe('A USCIS form, like I-485, I-765 or I-130. Every form when left out.'),
+  office: z
+    .string()
+    .max(6)
+    .optional()
+    .describe('The code USCIS posts an office\'s times under, like NBC or SCD. With it, each time\'s history since March 2022 comes too.'),
+});
+export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
 
 export const lookupDolCaseTool = tool({
@@ -2278,6 +2287,16 @@ export const uscisStepTimesTool = tool({
 Use for: "how long after biometrics does a decision take?". It sits beside reportedTimelines, which is self-reported.`,
   inputSchema: UscisStepTimesInputSchema,
 });
+export const uscisProcessingTimesTool = tool({
+  description: `USCIS's processing times as its own page posts them, for any form, kind of filing and office, with the receipt date before which a case may ask USCIS about itself. With an office, every posting of each time since March 2022.
+Use for: "what's USCIS's posted time for an I-130 at my office?". These are USCIS's figures; uscisStepTimes is what the sample measured.`,
+  inputSchema: UscisProcessingTimesInputSchema,
+});
+export const uscisFilingChartsTool = tool({
+  description: `Which visa bulletin chart (final action dates or dates for filing) USCIS accepts I-485 filings by this month and, once posted, next month, employment-based and family-sponsored apart, from USCIS's own notice.
+Use for: "can I file my I-485 this month?" beside visaBulletin's dates.`,
+  inputSchema: UscisFilingChartsInputSchema,
+});
 export const consulatesTool = tool({
   description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug.`,
   inputSchema: ConsulatesInputSchema,
@@ -2309,6 +2328,8 @@ export const chatTools = {
   uscisFigures: uscisFiguresTool,
   receiptSample: receiptSampleTool,
   uscisStepTimes: uscisStepTimesTool,
+  uscisProcessingTimes: uscisProcessingTimesTool,
+  uscisFilingCharts: uscisFilingChartsTool,
   consulates: consulatesTool,
   reportedTimelines: reportedTimelinesTool,
   estimateAccuracy: estimateAccuracyTool,

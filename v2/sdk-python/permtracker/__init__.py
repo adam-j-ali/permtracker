@@ -216,6 +216,11 @@ class PermTracker:
     def visa_bulletin(self, month: Optional[str] = None) -> Answer:
         return self.get("/visa-bulletin", {"month": month})
 
+    def uscis_charts(self) -> Answer:
+        """Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice
+        states."""
+        return self.get("/visa-bulletin/uscis-charts")
+
     def employers(self, q: str, limit: Optional[int] = None) -> Answer:
         return self.get("/employers", {"q": q, "limit": limit})
 
@@ -261,6 +266,11 @@ class PermTracker:
         """How long each USCIS step takes, from the receipts the sample watched move: every form unless form, every
         office unless office."""
         return self.get("/uscis/step-times", {"form": form, "office": office})
+
+    def processing_times(self, form: Optional[str] = None, office: Optional[str] = None) -> Answer:
+        """USCIS's posted processing times: every form unless form, every office unless office (with one, each time's
+        history)."""
+        return self.get("/uscis/processing-times", {"form": form, "office": office})
 
     def receipt_months(self, form: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless form says."""

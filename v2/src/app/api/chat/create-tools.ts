@@ -71,6 +71,8 @@ import {
   ConsulatesInputSchema,
   ReportedTimelinesInputSchema,
   UscisStepTimesInputSchema,
+  UscisProcessingTimesInputSchema,
+  UscisFilingChartsInputSchema,
   EstimateAccuracyInputSchema,
 } from '@/lib/ai/tools';
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
@@ -84,8 +86,10 @@ import {
   readReceiptMonths,
   readStepTimes,
   readTimelines,
+  readUscisFilingCharts,
   readUscisI140,
   readUscisI485,
+  readUscisProcessingTimes,
 } from '@/lib/api/figureReads';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
@@ -188,6 +192,8 @@ export const PUBLIC_RECORD_TOOLS = {
   get_receipt_block: 'receiptSample',
   get_receipt_months: 'receiptSample',
   get_uscis_step_times: 'uscisStepTimes',
+  get_uscis_processing_times: 'uscisProcessingTimes',
+  get_uscis_filing_charts: 'uscisFilingCharts',
   list_consulates: 'consulates',
   get_consulate: 'consulates',
   get_timelines: 'reportedTimelines',
@@ -718,6 +724,19 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: UscisStepTimesInputSchema,
       execute: async ({ form, office }: { form?: string; office?: string }) =>
         publicRecord(() => readStepTimes({ form: form ?? null, office: office ?? null })),
+    },
+
+    uscisProcessingTimes: {
+      description: "USCIS's posted processing times by form and office; with an office, each time's history since March 2022.",
+      inputSchema: UscisProcessingTimesInputSchema,
+      execute: async ({ form, office }: { form?: string; office?: string }) =>
+        publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null })),
+    },
+
+    uscisFilingCharts: {
+      description: 'Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice states.',
+      inputSchema: UscisFilingChartsInputSchema,
+      execute: async () => publicRecord(() => readUscisFilingCharts()),
     },
 
     consulates: {

@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { parseUscisCharts, USCIS_CHARTS_URL, type UscisCharts } from "@/lib/uscisCharts";
+import { parseUscisChartMonths, USCIS_CHARTS_URL, type UscisCharts } from "@/lib/uscisCharts";
 
 /**
  * USCIS's monthly chart notice, read on the server once a day (the fetch's
@@ -12,6 +12,15 @@ import { parseUscisCharts, USCIS_CHARTS_URL, type UscisCharts } from "@/lib/usci
  * server's journal instead of passing in silence.
  */
 export const getUscisCharts = cache(async (): Promise<UscisCharts | null> => {
+  const months = await getUscisChartMonths();
+  return months?.[0] ?? null;
+});
+
+/**
+ * Every month USCIS's notice gives charts for, newest first (the month in force and, once posted, the next): the
+ * API's /v1/visa-bulletin/uscis-charts. The same one read a day as getUscisCharts; null when it couldn't be read.
+ */
+export const getUscisChartMonths = cache(async (): Promise<UscisCharts[] | null> => {
   try {
     const res = await fetch(USCIS_CHARTS_URL, {
       headers: {
@@ -30,9 +39,10 @@ export const getUscisCharts = cache(async (): Promise<UscisCharts | null> => {
       console.warn("[uscisCharts] USCIS answered", res.status);
       return null;
     }
-    const charts = parseUscisCharts(await res.text());
+    const months = parseUscisChartMonths(await res.text());
+    const charts = months[0];
     if (!charts?.employment) console.warn("[uscisCharts] the page loaded but no employment-based chart was read", charts?.month ?? "no month");
-    return charts;
+    return months.length > 0 ? months : null;
   } catch (e) {
     console.warn("[uscisCharts] read failed", e instanceof Error ? e.message : e);
     return null;

@@ -512,6 +512,11 @@ export class PermTracker {
     return this.get("/visa-bulletin", { month });
   }
 
+  /** Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice states. */
+  uscisCharts(): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/visa-bulletin/uscis-charts");
+  }
+
   employers(q: string, limit?: number): Promise<Answer<SearchHit[]>> {
     return this.get("/employers", { q, limit });
   }
@@ -572,6 +577,11 @@ export class PermTracker {
   /** How long each USCIS step takes, from the receipts the sample watched move: every form unless `form`, every office unless `office`. */
   stepTimes(by: { form?: string; office?: string } = {}): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/step-times", { form: by.form, office: by.office });
+  }
+
+  /** USCIS's posted processing times: every form unless `form`, every office unless `office` (with one, each time's history). */
+  processingTimes(by: { form?: string; office?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/processing-times", { form: by.form, office: by.office });
   }
 
   /** One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless `form` says. */

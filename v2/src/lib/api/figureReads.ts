@@ -24,7 +24,10 @@ import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions"
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
-import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
+import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
+import { FORM_PAGES } from "@/lib/uscisForms";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
 import {
   getBlockMix,
@@ -550,6 +553,92 @@ export async function readUscisI485(): Promise<ReadResult<Record<string, unknown
         source: `${USCIS}: the quarterly I-485 counts by office, the pending employment-based inventory, and the processing times page. Each part carries its own date.`,
         asOf: null,
         url: `${SITE_URL}/i485-by-field-office`,
+      },
+    };
+  });
+}
+
+/** USCIS's office codes as its processing times page posts them: NBC, SCD, a field office's three letters. */
+const OFFICE_RE = /^[A-Z0-9]{2,6}$/;
+
+/**
+ * USCIS's processing times as its page posts them, every form or one, every office or one (perm_docs
+ * 'uscis_posted_times', written twice a day by scripts/ingest_uscis_posted_times.py). With an office, each time comes
+ * with every posting of it since March 2022 (uscis_posted_times, one key seek a row). USCIS's figures, never ours.
+ */
+export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+  const asked = args.form ? formName(args.form) : null;
+  if (args.form && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
+  const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
+  if (office && !OFFICE_RE.test(office)) return bad("office must be the code USCIS posts an office's times under, like NBC or SCD.");
+  return keep(`posted:${asked ?? ""}:${office}`, async () => {
+    const posted = await getUscisPosted();
+    if (!posted) return notLoaded("USCIS's posted processing times");
+    const forms = [...new Set(posted.newest.map((r) => r.form))].sort();
+    const rows = posted.newest.filter((r) => (!asked || r.form === asked) && (!office || r.office === office));
+    if (rows.length === 0) {
+      return {
+        ok: false,
+        status: 404,
+        code: "not_found",
+        message: `USCIS's newest posting has no time ${asked ? `for ${asked} ` : ""}${office ? `at ${office} ` : ""}. The forms it posts: ${forms.join(", ")}.`,
+        url: `${SITE_URL}/uscis-processing-times`,
+      };
+    }
+    const history = office
+      ? await Promise.all(rows.map((r) => getPostedHistory(r.form, r.subtype, r.office)))
+      : null;
+    const page = asked ? FORM_PAGES.find((p) => p.form === asked) : undefined;
+    return {
+      ok: true,
+      data: {
+        form: asked,
+        office: office || null,
+        postedOn: posted.published,
+        firstPosting: posted.postings[0] ?? null,
+        postings: posted.postings.length,
+        forms,
+        times: rows.map((r, i) => ({
+          form: r.form,
+          subtype: r.subtype,
+          label: r.label,
+          office: r.office,
+          officeLabel: r.officeLabel,
+          months: r.posted,
+          asPrinted: r.postedText,
+          inquiryFrom: r.requestDate,
+          history: history ? history[i]!.map(([postedOn, months]) => ({ postedOn, months })) : null,
+        })),
+      },
+      meta: {
+        source: `${USCIS}: the processing times page as posted, from the daily copies an open-source project keeps (github.com/jzebedee/uscis).`,
+        asOf: posted.published,
+        url: `${SITE_URL}/uscis-processing-times${page ? `/${page.slug}` : ""}`,
+      },
+    };
+  });
+}
+
+/**
+ * Which visa bulletin chart USCIS accepts for an adjustment of status filing, employment-based and family-sponsored,
+ * for every month its notice states: the month in force and, once posted, the next. Read from USCIS's own page at
+ * most a day before (src/lib/uscisChartsFetch.ts), the read every visa bulletin page shows it from.
+ */
+export async function readUscisFilingCharts(): Promise<ReadResult<Record<string, unknown>>> {
+  return keep("uscis-charts", async () => {
+    const months = await getUscisChartMonths();
+    if (!months?.length) return notLoaded("USCIS's filing charts");
+    return {
+      ok: true,
+      data: {
+        newest: months[0]!.month,
+        months: months.map((m) => ({ month: m.month, employment: m.employment, family: m.family, bulletin: `${SITE_URL}/visa-bulletin/${m.month}` })),
+        notice: USCIS_CHARTS_URL,
+      },
+      meta: {
+        source: `${USCIS}: Adjustment of Status Filing Charts from the Visa Bulletin, read from USCIS's page at most a day ago.`,
+        asOf: null,
+        url: `${SITE_URL}/visa-bulletin`,
       },
     };
   });

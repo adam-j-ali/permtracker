@@ -33,8 +33,10 @@ import {
   ReceiptMonthsSchema,
   StepTimesSchema,
   TimelinesSchema,
+  UscisFilingChartsSchema,
   UscisI140Schema,
   UscisI485Schema,
+  UscisProcessingTimesSchema,
 } from "./figureSchemas";
 import { sandboxAnswer } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -60,7 +62,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.3.0";
+export const API_VERSION = "1.4.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -461,6 +463,18 @@ export const ENDPOINTS: EndpointDoc[] = [
     tool: { title: "Get a visa bulletin" },
   },
   {
+    id: "getUscisFilingCharts",
+    tag: "Visa bulletin",
+    path: "/visa-bulletin/uscis-charts",
+    summary: "Get the chart USCIS accepts I-485 filings by",
+    description:
+      "Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, final action dates or dates for filing, employment-based and family-sponsored apart, for each month USCIS's own notice states: the month in force and, once USCIS has posted it, the next. Read from USCIS's page at most a day before. The bulletin's own dates are at /visa-bulletin.",
+    example: "/visa-bulletin/uscis-charts",
+    counted: true,
+    response: { schema: UscisFilingChartsSchema, schemaName: "UscisFilingCharts", ...sample("/visa-bulletin/uscis-charts") },
+    tool: { title: "Get the chart USCIS accepts I-485 filings by" },
+  },
+  {
     id: "searchEmployers",
     tag: "Employers, law firms and occupations",
     path: "/employers",
@@ -587,6 +601,22 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: StepTimesSchema, schemaName: "StepTimes", ...sample("/uscis/step-times") },
     tool: { title: "Get how long each USCIS step takes" },
+  },
+  {
+    id: "getUscisProcessingTimes",
+    tag: "USCIS",
+    path: "/uscis/processing-times",
+    summary: "Get USCIS's posted processing times by form and office",
+    description:
+      "USCIS's processing times as its own page posts them: for each form, kind of filing and office, the time in months, the time as printed, and the receipt date before which a case may ask USCIS about itself. Send form for one form and office for one office; with an office, each time carries every posting of it since March 2022. USCIS's figures, never an estimate of ours.",
+    example: "/uscis/processing-times?form=I-485&office=NBC",
+    params: [
+      { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765, I-130 or I-140. Every form when left out.", example: "I-485", minLength: 4, maxLength: 12 },
+      { name: "office", in: "query", required: false, description: "The code USCIS posts an office's times under, like NBC, SCD or a field office's three letters. With it, each time's history comes too. Every office when left out.", example: "NBC", minLength: 2, maxLength: 6 },
+    ],
+    counted: true,
+    response: { schema: UscisProcessingTimesSchema, schemaName: "UscisProcessingTimes", ...sample("/uscis/processing-times?form=I-485&office=NBC") },
+    tool: { title: "Get USCIS's posted processing times" },
   },
   {
     id: "getReceiptMonths",
@@ -1095,7 +1125,7 @@ export function openApiDocument(): Record<string, unknown> {
       summary: "Federal PERM, prevailing wage, H-1B, USCIS, consulate and visa bulletin records, as JSON.",
       version: API_VERSION,
       description:
-        `U.S. employment-based immigration records from the Department of Labor, USCIS and the State Department, as JSON: a case by its number, cases found without one, DOL's processing times and the pending queue, an estimate of a PERM decision date, the visa bulletin, each employer's, law firm's and occupation's PERM record, USCIS's I-140 and I-485 figures, the approval shares in PERM Tracker's sample of USCIS receipt numbers, each consulate's interview line, the timelines people reported, and how close the estimates land.\n\n` +
+        `U.S. employment-based immigration records from the Department of Labor, USCIS and the State Department, as JSON: a case by its number, cases found without one, DOL's processing times and the pending queue, an estimate of a PERM decision date, the visa bulletin and the chart USCIS accepts I-485 filings by, each employer's, law firm's and occupation's PERM record, USCIS's I-140 and I-485 figures, USCIS's posted processing times by form and office, the approval shares in PERM Tracker's sample of USCIS receipt numbers, each consulate's interview line, the timelines people reported, and how close the estimates land.\n\n` +
         `Every answer names its source, the date it's true for and the page that shows it. The same reads are offered to AI assistants as tools at ${MCP_URL}.\n\n` +
         `Free plan: ${free.perMinute} calls a minute, ${free.perDay} a day, ${free.perMonth.toLocaleString("en-US")} a month. A sandbox key (pt_test_) answers fixed sample data and is never counted.\n\n` +
         `Errors are RFC 9457 problem documents that also carry the \`error\` object version 1 has always sent. The codes: ${API_ERRORS.map((x) => x.code).join(", ")}.`,
