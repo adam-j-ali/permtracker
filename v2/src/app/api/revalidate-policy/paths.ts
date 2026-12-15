@@ -10,10 +10,16 @@
  * pipeline can't quietly show yesterday's stage for six hours.
  */
 /**
- * The page, the documents its search box loads (`policy-changes/search.json`) and the lines of its folded years
- * (`policy-changes/archive.json`).
+ * The page, the documents its search box loads (`policy-changes/search.json`), the lines of its folded years
+ * (`policy-changes/archive.json`) and its RSS and Atom feeds.
  */
-export const POLICY_PAGES = ["/policy-changes", "/policy-changes/search.json", "/policy-changes/archive.json"] as const;
+export const POLICY_PAGES = [
+  "/policy-changes",
+  "/policy-changes/search.json",
+  "/policy-changes/archive.json",
+  "/policy-changes/feed.xml",
+  "/policy-changes/atom.xml",
+] as const;
 
 /**
  * The article parts that read the rule watch's record. Every article using one is expired too,
