@@ -42,12 +42,14 @@ export const CLICKS_ONE_IN = 5;
 export const SEEN_ONE_IN = 5;
 
 /**
- * Until PostHog's period resets (Dec 21 2026, midnight Eastern), page views come from one page load in three and web
- * vitals aren't sent: the period would otherwise pass the free million about Dec 15 (owner, Dec 14 2026). Both come
- * back on their own at the reset; the same draw, so a load that sends its clicks sends its page view too.
+ * Until PostHog's period resets (its billing period ends Dec 21 2026 at 12:39 UTC, 7:39 AM Eastern; this switch ends at
+ * 8 AM), page views come from one page load in ten and web vitals aren't sent. Dec 14 morning: one in three, for a
+ * period that would otherwise pass the free million about Dec 15; Dec 14 evening: one in ten, since weekdays still
+ * ran about 30,000 events against about 150,000 left. Both come back on their own at the reset;
+ * the same draw, so a load that sends its clicks sends its page view too.
  */
-export const QUOTA_RESET_AT = Date.UTC(2026, 11, 21, 5);
-export const PAGEVIEWS_ONE_IN = 3;
+export const QUOTA_RESET_AT = Date.UTC(2026, 11, 21, 13);
+export const PAGEVIEWS_ONE_IN = 10;
 const beforeReset = (now: number) => now < QUOTA_RESET_AT;
 
 /** The site's own events that only say something came into view; the funnel's later steps are sent whole. */

@@ -119,17 +119,19 @@ describe("a sampled event says how far it was sampled", () => {
 
 describe("until PostHog's period resets on Dec 21 2026", () => {
   const before = Date.UTC(2026, 11, 15, 12);
-  const after = Date.UTC(2026, 11, 21, 6);
+  const after = Date.UTC(2026, 11, 21, 14);
 
-  it("sends page views from one load in three, tagged, and no web vitals; both whole again after the reset", () => {
-    expect(droppedForAllowance({ event: "$pageview" }, 0.2, before)).toBe(false);
-    expect(droppedForAllowance({ event: "$pageview" }, 0.5, before)).toBe(true);
+  it("sends page views from one load in ten, tagged, and no web vitals; both whole again after the reset", () => {
+    expect(droppedForAllowance({ event: "$pageview" }, 0.05, before)).toBe(false);
+    expect(droppedForAllowance({ event: "$pageview" }, 0.2, before)).toBe(true);
+    // PostHog's period runs to 12:39 UTC on Dec 21, so the small hours of that day still count against it.
+    expect(droppedForAllowance({ event: "$pageview" }, 0.2, Date.UTC(2026, 11, 21, 10))).toBe(true);
     expect(droppedForAllowance({ event: "$pageview" }, 0.5, after)).toBe(false);
     expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.01, before)).toBe(true);
     expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.01, after)).toBe(false);
     const view: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
     tagSampleRate(view, before);
-    expect(view.properties?.sampled_one_in).toBe(3);
+    expect(view.properties?.sampled_one_in).toBe(10);
     const later: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
     tagSampleRate(later, after);
     expect(later.properties).toBeUndefined();
