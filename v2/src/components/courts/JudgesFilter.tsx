@@ -54,7 +54,7 @@ export function JudgesFilter({
         <label className="block text-sm font-bold">
           Representation
           <select name={COURT_PARAM.represented} defaultValue="" className={FIELD}>
-            <option value="">With or without a representative</option>
+            <option value="">Either way</option>
             <option value="yes">With a representative</option>
             <option value="no">Without a representative</option>
           </select>
