@@ -43,6 +43,9 @@ import {
   entityStanding,
   medianDaysCard,
   volumeCard,
+  EntityWaits,
+  waitCard,
+  waitNote,
   wageIsTheJobLimit,
 } from "@/components/entities/EntityPageParts";
 import {
@@ -60,6 +63,8 @@ import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { LiveQueueBand } from "@/components/entities/LiveQueueBand";
 import { EmployerWait } from "@/components/entities/EmployerWait";
 import { getEmployerWait, getFieldWait, getFiledTodayEstimate } from "@/lib/db/employerWait";
+import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
+import { waitLines } from "@/lib/entityTimes";
 import { getPwdLinks } from "@/lib/db/pwdLinks";
 import { getEmployerSize } from "@/lib/db/decidedTimeline";
 import { sizeNote } from "@/lib/employerSize";
@@ -865,6 +870,14 @@ export default async function EmployerPage({
       // the map.
       stateFacetCoverage().catch(softFail("perm-employers/[slug]/page.stateFacetCoverage", NO_COVERAGE)),
     ]);
+  // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
+  // failure only drops them: the figure row then shows the all-years median as before.
+  const [ownTimes, timesDoc] = await Promise.all([
+    getEntityTimes(KIND, canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEntityTimes", null)),
+    getTimesDoc().catch(softFail("perm-employers/[slug]/page.getTimesDoc", null)),
+  ]);
+  const waits = waitLines(KIND, ownTimes, timesDoc);
+  const waitsNote = waitNote(waits);
   const wageReqs = unifiedRows(wageLive, wageDets, 5);
   const lcas = unifiedRows(lcaLive, lcaDets, 5);
   const band = await sizeBand(KIND, row.rank);
@@ -897,6 +910,8 @@ export default async function EmployerPage({
 
   const standing = entityStanding(row, dist, baselineDenialPct);
   const { reliability, thinMedian } = standing;
+  // How long: the PERM wait over the last 12 months against everyone's, or the all-years median until it's built.
+  const daysCard = waits.perm ? waitCard("perm", waits.perm) : medianDaysCard(row.medianDays, standing);
   // Each caveat leads with THIS sponsor's own figure. See the note on the
   // attorney page: 721 words of every entity page were byte-identical, and the
   // entity long tail is what GSC has discovered and never crawled.
@@ -1096,14 +1111,15 @@ export default async function EmployerPage({
               unit="filings"
               className="mb-6"
             />{" "}
-            {/* Three figures: how many, how they were decided, how long. The certified and denied counts are the
-                approval figure's note, and the median wage leads "The work". */}
+            {/* Three figures: how many, how they were decided, how long (the PERM wait over the last 12 months against
+                everyone's; the all-years median until the nightly build has it). The certified and denied counts are
+                the approval figure's note, and the median wage leads "The work". */}
             <section aria-label="Its record in three figures">
             <EntityStatCards
               cards={[
                 { ...volumeCard("Filings", row, kindTotal), trend: yearTrend(years, partialFy) },
                 approvalCard(reliability, baselineDenialPct, row),
-                medianDaysCard(row.medianDays, standing),
+                daysCard,
               ]}
             />
             </section>{" "}
@@ -1188,6 +1204,7 @@ export default async function EmployerPage({
       ) : null}
 
       <Chapter id="wait" title="How long it takes">
+        <EntityWaits waits={waits} className="mb-6" />{" "}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
           <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} level={3} className={CARD} />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className={CARD} />
@@ -1451,8 +1468,11 @@ export default async function EmployerPage({
                 </>
               ),
             },
-            // Nothing decided: no median to speak of, so no note about it.
-            ...(reliability.decided > 0
+            // The 12-month waits' note where the figure row shows them; else the all-years median's, and none when
+            // nothing was decided.
+            ...(waitsNote
+              ? [waitsNote]
+              : reliability.decided > 0
               ? [
                   {
                     head: `A median over ${formatInt(reliability.decided)} decided cases`,

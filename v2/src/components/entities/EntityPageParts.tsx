@@ -27,6 +27,8 @@ import {
   type RateReliability,
 } from "@/components/tools/EntityContext";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
+import { shownWait, type WaitLine } from "@/lib/entityTimes";
+import { shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 
@@ -193,6 +195,19 @@ export function approvalCard(
   };
 }
 
+/**
+ * Days against a yardstick, the one rule for every wait a figure compares: within 5% of the yardstick is level;
+ * slower is bad, faster good. `delta` is the subject's days minus the yardstick's.
+ */
+function daysAgainst(delta: number, yardstick: number | null, mine: number | null, name: string): FigureTrend {
+  const d = Math.round(delta);
+  const base = yardstick && yardstick > 0 ? yardstick : mine ?? 0;
+  const level = d === 0 || (base > 0 && Math.abs(d) / base < 0.05);
+  return level
+    ? { text: `Near ${name}`, dir: "level", tone: "neutral" }
+    : { text: `${formatInt(Math.abs(d))} ${d > 0 ? "slower" : "faster"} than ${name}`, dir: d > 0 ? "up" : "down", tone: d > 0 ? "bad" : "good" };
+}
+
 /** Median days to decision, against the field's when the sample can carry it. */
 export function medianDaysCard(medianDays: number | null, standing: EntityStanding): StatCard {
   const { reliability, daysDelta, thinMedian, fieldDays } = standing;
@@ -205,15 +220,72 @@ export function medianDaysCard(medianDays: number | null, standing: EntityStandi
     icon: "days",
   };
   if (thinMedian || daysDelta == null) return card;
-  // Days against the field's median: within 5% of it is level; slower is bad, faster good.
-  const d = Math.round(daysDelta);
-  const base = fieldDays && fieldDays > 0 ? fieldDays : medianDays ?? 0;
-  const level = d === 0 || (base > 0 && Math.abs(d) / base < 0.05);
-  const field = fieldDays ? `the field's ${formatInt(Math.round(fieldDays))}` : "the field";
-  card.trend = level
-    ? { text: `Near ${field}`, dir: "level", tone: "neutral" }
-    : { text: `${formatInt(Math.abs(d))} ${d > 0 ? "slower" : "faster"} than ${field}`, dir: d > 0 ? "up" : "down", tone: d > 0 ? "bad" : "good" };
+  card.trend = daysAgainst(daysDelta, fieldDays, medianDays, fieldDays ? `the field's ${formatInt(Math.round(fieldDays))}` : "the field");
   return card;
+}
+
+/** The two 12-month waits a page shows, PERM and the wage request (src/lib/entityTimes.ts). */
+export const WAIT_LABELS = {
+  perm: { k: "Days to a PERM decision", counted: "decided" },
+  pwd: { k: "Days to a wage determination", counted: "issued" },
+} as const;
+
+/**
+ * A 12-month wait as a figure: the median with its middle half, the count it rests on and the window's last day, and
+ * against everyone's median over the same window. Under MIN_DECIDED_FOR_MEDIAN decisions, the count alone.
+ */
+export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine): StatCard {
+  const { k, counted } = WAIT_LABELS[which];
+  const window = `in the 12 months to ${shortDate(w.through) ?? w.through}`;
+  const median = shownWait(w.own);
+  if (w.own.n === 0) return { k, v: "—", sub: `None ${counted} ${window}`, icon: "days" };
+  if (median === null) {
+    return { k, v: "—", sub: `${formatInt(w.own.n)} ${counted} ${window}, too few for a median`, icon: "days" };
+  }
+  const mid = w.own.p25 !== null && w.own.p75 !== null ? `, middle half ${formatInt(w.own.p25)} to ${formatInt(w.own.p75)}` : "";
+  const card: StatCard = { k, v: formatInt(median), sub: `median${mid}; ${formatInt(w.own.n)} ${counted} ${window}`, icon: "days" };
+  const theirs = shownWait(w.everyone);
+  if (theirs !== null) card.trend = daysAgainst(median - theirs, theirs, median, `everyone's ${formatInt(theirs)}`);
+  return card;
+}
+
+/**
+ * An entity page's two waits over the last 12 months, PERM and the wage request, each against everyone's over the same
+ * days, as one compact figure row. Nothing when the page has neither.
+ */
+export function EntityWaits({ waits, className }: { waits: { perm: WaitLine | null; pwd: WaitLine | null }; className?: string }) {
+  if (!waits.perm && !waits.pwd) return null;
+  return (
+    <section aria-label="How long its cases take, over the last 12 months" className={className}>
+      <EntityStatCards cards={[waits.perm ? waitCard("perm", waits.perm) : null, waits.pwd ? waitCard("pwd", waits.pwd) : null]} />
+    </section>
+  );
+}
+
+/**
+ * The note under a page's 12-month waits: where each comes from and over which days, in two or three sentences. Null
+ * when the page shows neither.
+ */
+export function waitNote(lines: { perm: WaitLine | null; pwd: WaitLine | null }): { head: string; body: ReactNode } | null {
+  const { perm, pwd } = lines;
+  if (!perm && !pwd) return null;
+  const day = (iso: string) => shortDate(iso) ?? iso;
+  return {
+    head: "Days over the last 12 months",
+    body: (
+      <>
+        Each wait is the middle case&apos;s days from filing, with the middle half of cases beside it, and everyone&apos;s
+        is every case over the same days, so a gap belongs to this page and not to the queue.{" "}
+        {perm
+          ? perm.sweep
+            ? `PERM: decided ${day(perm.from)} to ${day(perm.through)}, from DOL's files and then the decisions this site watched DOL make.`
+            : `PERM: decided ${day(perm.from)} to ${day(perm.through)}, from DOL's files alone, since DOL's live record names no law firm or job.`
+          : null}{" "}
+        {pwd ? `Wage requests: determined ${day(pwd.from)} to ${day(pwd.through)}, from DOL's file, withdrawals left out.` : null}{" "}
+        Under {MIN_DECIDED_FOR_MEDIAN} cases there&apos;s only the count.
+      </>
+    ),
+  };
 }
 
 // ============================================================================

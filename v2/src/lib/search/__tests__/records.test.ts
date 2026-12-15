@@ -45,7 +45,10 @@ describe("PERM employers as rows", () => {
     expect(names(got)).toEqual(["Acme Corp", "Acme Labs, Inc.", "Zenith Health", "Solo Cafe"]);
     expect(got.groups).toBe(4);
     // The law firm in the same table is never an employer row.
-    expect(got.total).toEqual({ n: 4, sums: { total: 1250, certified: 1139, denied: 26, recent_12m: 312 } });
+    expect(got.total).toEqual({
+      n: 4,
+      sums: { total: 1250, certified: 1139, denied: 26, recent_12m: 312, perm_12m_n: 291, pwd_12m_n: 159 },
+    });
     expect(got.rows[0]!.values.slug).toBe("acme-corp");
   });
 

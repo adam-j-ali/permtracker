@@ -42,10 +42,11 @@ describe("the employer page", () => {
     const src = employerPage();
     expect(increasing(positions(src, ["<ProfileHeader", "answer={profileLine(", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
-    expect(figures.match(/Card\(/g)).toHaveLength(3);
+    expect(figures.match(/Card\(|\bdaysCard,/g)).toHaveLength(3);
     expect(figures).toMatch(/volumeCard\("Filings"/);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
-    expect(figures).toMatch(/medianDaysCard\(/);
+    // How long: the PERM wait over the last 12 months, or the all-years median until the nightly build has it.
+    expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm\) : medianDaysCard\(/);
     expect(src).toContain('aria-label="Its record in three figures"');
   });
 
@@ -124,8 +125,9 @@ describe("the law firm page", () => {
   it("opens on the name and the case box, then three figures", () => {
     expect(increasing(positions(src, ["<ProfileHeader", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
-    expect(figures.match(/Card\(/g)).toHaveLength(3);
+    expect(figures.match(/Card\(|\bdaysCard,/g)).toHaveLength(3);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
+    expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm\) : medianDaysCard\(/);
     expect(src).toContain('aria-label="Its record in three figures"');
     // The median wage leads The practice instead.
     expect(block(src, 'id="practice"', "</Chapter>")).toMatch(/formatDollars\(row\.medianAnnualWage\)/);
