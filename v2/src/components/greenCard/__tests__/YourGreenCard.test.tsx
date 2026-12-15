@@ -26,7 +26,7 @@ const whole = (text: string, root: HTMLElement = document.body) =>
 describe("Your green card", () => {
   it("opens with the step and how long, and lights it on the road with what's next", () => {
     render(<I485AtFieldOffice />);
-    expect(screen.getByRole("heading", { level: 1, name: "Your green card" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Your case" })).toBeInTheDocument();
     expect(whole("You're at the I-485, 210 days in.")).toBeInTheDocument();
     expect(whole("Next: your interview or approval, likely February to May 2027.")).toBeInTheDocument();
   });
@@ -192,7 +192,7 @@ describe("Your green card, dated", () => {
 describe("Your green card, for a new account holding only the sample case", () => {
   it("marks the home as a sample and says whose road it is", () => {
     render(<SampleOnly />);
-    expect(screen.getByRole("heading", { level: 1, name: "Your green card" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Your case" })).toBeInTheDocument();
     expect(screen.getByText("Sample")).toBeInTheDocument();
     expect(whole("The sample case is at recruitment, 40 days in.")).toBeInTheDocument();
     expect(screen.queryByText(/You're at/)).not.toBeInTheDocument();

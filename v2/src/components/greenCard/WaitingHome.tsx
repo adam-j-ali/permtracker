@@ -3,7 +3,7 @@
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
-import { caseRoadView, greenCardKindName, ownRoadShortName, roadNameOf } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardRoadTitle, ownRoadShortName, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import type { ReactNode } from "react";
@@ -33,7 +33,7 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
  * The waiting side's home, "Your journey" everywhere it's named (the heading, the menu, the browser tab, the
  * breadcrumbs, the welcome email's button), whatever the person is working toward. Their own H-1B
  * (myRoad.ensureVisa) is its own card; the green card road is the green card home (YourGreenCardHome, its section
- * headed "Your green card"), which never reads the H-1B as a green card step.
+ * headed "Your case"), which never reads the H-1B as a green card step.
  */
 export function WaitingHome(): ReactNode {
   const cases = useQuery(api.cases.list, {}) as CaseRow[] | undefined;
@@ -60,8 +60,8 @@ export function WaitingHome(): ReactNode {
   // The household's roads (a spouse's, then each child's), each its own lane after the person's own.
   const household = familyRoads(rows.filter((c) => c.isSample !== true && !c.duplicateOf) as never) as unknown as CaseRow[];
   const lanes: JourneyLane[] = [
-    ...(road ? [laneOf(road, others.length > 0)] : []),
-    ...others.map((c) => laneOf(c, true)),
+    ...(road ? [laneOf(road)] : []),
+    ...others.map((c) => laneOf(c)),
     ...household.map((c) => familyLaneOf(c)),
     ...(visa
       ? [
@@ -93,22 +93,24 @@ export function WaitingHome(): ReactNode {
   );
 }
 
-/** A spouse's or child's road: its own lane, named for them ("Your spouse's green card"), their own name for it first. */
+/** A spouse's or child's road: its own lane, named for them ("Your spouse's case"), their own name for it first. */
 function familyLaneOf(c: CaseRow): JourneyLane {
-  const lane = laneOf(c, false);
-  const kind = ownRoadShortName(c.caseBasis) ?? "green card";
-  const whose = c.householdRole === "spouse" ? `Your spouse's ${kind}` : `Your child's ${kind}`;
-  return { ...lane, title: roadNameOf(c, whose) };
+  const lane = laneOf(c);
+  const kind = ownRoadShortName(c.caseBasis) ?? "case";
+  const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
+  return { ...lane, title: roadNameOf(c, `Your ${whose}`), datesOf: whose };
 }
 
-/** A green card case's lane: its road's steps (caseRoadView), named by its kind when there's more than one. */
-function laneOf(c: CaseRow, named: boolean): JourneyLane {
+/**
+ * A case's lane: its road's steps (caseRoadView), named by the road itself: a green card road by what it rests on and
+ * how it finishes ("Employment (PERM)", "Family, consular processing"), and every date of it is "your case"; a TPS,
+ * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
+ */
+function laneOf(c: CaseRow): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
-  // A TPS, DACA or naturalization road is named for itself: it has no green card at its end. The person's own name for
-  // a case wins.
   const short = ownRoadShortName(c.caseBasis);
-  const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : named ? greenCardKindName(c.caseBasis) : "Green card");
-  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps };
+  const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
+  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps, ...(short ? {} : { datesOf: "case" }) };
 }
 
 /**

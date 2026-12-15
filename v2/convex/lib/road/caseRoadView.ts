@@ -5,7 +5,7 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
+import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
@@ -990,6 +990,24 @@ export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "opt") return "Optional Practical Training";
   if (caseBasis === "i751") return "Removing the conditions on a green card";
   return "Green card through a job";
+}
+
+/**
+ * A green card road's own name on the person's pages, its lane's title on the home: what it rests on and, for a family
+ * case, how it finishes ("Employment (PERM)", "Employment (NIW)", "Family, adjusting in the US", "Family, consular
+ * processing", "Asylum"). Null for a road with no green card at its end, which is named for itself (ownRoadShortName).
+ */
+export function greenCardRoadTitle(c: RoadCase): string | null {
+  if (ownRoadShortName(c.caseBasis) !== null) return null;
+  const ebCategory = isEbCategory(c.ebCategory) ? c.ebCategory : undefined;
+  const road = caseRoadShown({ ...(c as Record<string, unknown>), caseBasis: c.caseBasis ?? undefined, ebCategory });
+  if (road === "asylum") return "Asylum";
+  if (road === "family") {
+    const path = greenCardPathOf(c as never);
+    return path === "consular" ? "Family, consular processing" : path === "adjustment" ? "Family, adjusting in the US" : "Family";
+  }
+  if (road === "petition") return ebCategory ? `Employment (${ebCategory === "EB-2-NIW" ? "NIW" : ebCategory})` : "Employment";
+  return "Employment (PERM)";
 }
 
 /**

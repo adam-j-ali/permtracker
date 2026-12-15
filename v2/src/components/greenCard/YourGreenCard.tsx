@@ -39,7 +39,7 @@ import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 
 /**
- * "Your green card": the home for a person waiting on their own case. One answer first, in a card of its own: which
+ * "Your case": the home for a person waiting on their own case. One answer first, in a card of its own: which
  * step they're at, when it's likely decided and what comes next, with the two figures that place them (days in, cases
  * ahead). Then the road as a row of steps to tap through, each opening its dates; their place in each line, as large
  * figures; their numbers, each a tile with its status; and beside them what's next, people like them and their alerts.
@@ -92,7 +92,7 @@ export function YourGreenCard({
       <div className="space-y-5">
       <header>
         <div className="flex flex-wrap items-center gap-3">
-          <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
+          <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your case</Top>{" "}
           {sample ? (
             <Badge variant="outline" className="border-dashed font-normal">
               Sample

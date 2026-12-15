@@ -52,7 +52,7 @@ describe("the green card home on the dashboard", () => {
     answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [{ caseId: "case1", caseLabel: "x", field: "i140ReceiptNumber", form: "I-140", receipt: EXAMPLE_ONLINE_RECEIPT, watch: WATCH }], followed: [] });
     answers.set("emailPrefs.mine", null);
     render(<YourGreenCardHome />);
-    expect(screen.getByRole("heading", { level: 2, name: "Your green card" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your case" })).toBeInTheDocument();
     expect(capture).toHaveBeenCalledWith("green_card_home_viewed", { step: "i140", cases: 1, receipts: 1, alerts: 0, next: 3, sample: false });
     expect(JSON.stringify(capture.mock.calls)).not.toMatch(/G-100|IOE|EAC|WAC|LIN|SRC/);
   });
@@ -69,7 +69,7 @@ describe("the green card home on the dashboard", () => {
     answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
     answers.set("emailPrefs.mine", null);
     render(<YourGreenCardHome />);
-    expect(screen.getByRole("heading", { level: 2, name: "Your green card" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your case" })).toBeInTheDocument();
     expect(screen.getByText("Sample")).toBeInTheDocument();
     expect(screen.queryByText("P-100-00000-000000")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Take a short tour" }));

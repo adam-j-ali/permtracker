@@ -15,6 +15,8 @@ export interface JourneyLane {
   title: string;
   /** The title is the name the person gave the road: theirs, so it's masked when the screen-sharing mask is on. */
   named?: boolean;
+  /** What the link to its page calls the road after "Every date of your" ("case"); the title when left out. */
+  datesOf?: string;
   href: string;
   /** `ended`: the step's last date once it's done or stopped (caseRoadView), so a stopped step's days stop with it. */
   steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
@@ -197,7 +199,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
                   </span>
                 </span>
               ) : (
-                <KeepWhole>{`Every date of your ${/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>
+                <KeepWhole>{`Every date of your ${lane.datesOf ?? (/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1))}`}</KeepWhole>
               )}{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
             </Link>

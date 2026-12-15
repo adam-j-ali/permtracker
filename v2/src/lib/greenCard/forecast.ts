@@ -234,7 +234,8 @@ function cardNote(route: "aos" | "cp", figures: StepFiguresPayload | null): stri
 }
 
 const NO_CATEGORY = "Add your preference category to the case to date this step.";
-const OTHER_CATEGORY = "No estimate for this category here yet.";
+// A category the planner has no figures for: nothing to say, so the step says nothing.
+const OTHER_CATEGORY = null;
 const NO_COUNTRY = "Add your country of birth to the case to date this step.";
 const PERM_UNDATED = "Waits on DOL's decision on your PERM, which has no date yet.";
 

@@ -27,7 +27,7 @@ import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 
 /**
- * "Your green card" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
+ * "Your case" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
  * cases, their receipts with the figures /api/my-receipts gives, and what they follow, through the one builder the
  * stories use (src/lib/greenCard/build.ts). Its windows and its place in line come from the figures the dashboard's
  * server reads (HomeFiguresProvider), USCIS's posted times, the people ahead in the case's green card line (/api/plan)
@@ -170,13 +170,13 @@ function Tracked({
   if (!home) {
     return headingAs === "h1" ? (
       <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</h1>{" "}
+        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your case</h1>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p>
       </header>
     ) : null;
   }
   return (
-    <section aria-label="Your green card" onClickCapture={trackClick}>
+    <section aria-label="Your case" onClickCapture={trackClick}>
       <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} roadKey={roadKey} />
     </section>
   );
