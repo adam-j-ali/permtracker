@@ -9,7 +9,8 @@ import { isBlock } from "./receiptBlocks";
  * A block the checker walks on request (convex/blockRequests.ts, the queue it reports): online ones only, until the
  * checker walks paper numbers by the same blocks. A paper block's request button stays off till then.
  */
-export const WALK_BLOCK_RE = /^IOE\d{5}$/;
+/** A block the checker walks when someone asks: every block the pages name, online and paper (receiptBlocks.ts). */
+export const isWalkBlock = (block: string): boolean => isBlock(block);
 /** A USCIS form's number as the sample writes it (I-765, I-485, N-400, I-129F). */
 export const FORM_RE = /^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$/;
 const MAX_BLOCKS = 2000;

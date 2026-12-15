@@ -13,6 +13,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ASKED_PREFIX, standingWords, type Standing } from "@/components/uscis/BlockCheckRequest";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { isBlock } from "@convex/lib/receiptBlocks";
 
 /** Blocks the list reads at most. */
 const MAX_LISTED = 20;
@@ -31,7 +32,7 @@ export function readAskedBlocks(): Asked[] {
       const key = window.localStorage.key(i);
       if (!key?.startsWith(ASKED_PREFIX)) continue;
       const block = key.slice(ASKED_PREFIX.length);
-      if (!/^IOE\d{5}$/.test(block)) continue;
+      if (!isBlock(block)) continue;
       out.push({ block, on: window.localStorage.getItem(key) ?? "" });
     }
     return out.sort((a, b) => a.block.localeCompare(b.block)).slice(0, MAX_LISTED);

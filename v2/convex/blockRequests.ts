@@ -14,7 +14,8 @@
 
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { WALK_BLOCK_RE } from "./lib/blockUpdate";
+import { isWalkBlock } from "./lib/blockUpdate";
+import { blockSize } from "./lib/receiptBlocks";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { connectionThrottleReply, siteThrottleReply } from "./lib/throttleReply";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
@@ -26,7 +27,6 @@ export const VOTES_PER_HOUR = 300;
 export const LINE_STALE_MS = 30 * MS_PER_MINUTE;
 /** A block checked in full can be asked for again once its pass is this old (Nov 26 2026, "Check again"). */
 export const AGAIN_AFTER_MS = 7 * MS_PER_DAY;
-const BLOCK_NUMBERS = 100_000;
 
 const voteReply = v.object({
   ok: v.boolean(),
@@ -41,7 +41,7 @@ export const vote = internalMutation({
   args: { block: v.string(), ip: v.optional(v.string()) },
   returns: voteReply,
   handler: async (ctx, args) => {
-    if (!WALK_BLOCK_RE.test(args.block)) return { ok: false as const, message: "That isn't a receipt block." };
+    if (!isWalkBlock(args.block)) return { ok: false as const, message: "That isn't a receipt block." };
     const row = await ctx.db
       .query("blockRequests")
       .withIndex("by_block", (q) => q.eq("block", args.block))
@@ -168,7 +168,7 @@ export function standingFor(
   const running = !!line && line.running && now - line.at <= LINE_STALE_MS;
   let etaMinutes: number | null = null;
   if (item && running && line?.perMinute && line.perMinute > 0) {
-    const left = items.slice(0, idx + 1).reduce((s, i) => s + Math.max(0, BLOCK_NUMBERS - i.handed), 0);
+    const left = items.slice(0, idx + 1).reduce((s, i) => s + Math.max(0, blockSize(i.block) - i.handed), 0);
     etaMinutes = Math.max(1, Math.round(left / line.perMinute));
   }
   const doneAt = row?.doneAt ?? walked?.at ?? null;
@@ -179,7 +179,7 @@ export function standingFor(
     joining: !!row && !row.doneAt && !item && !walked,
     position: item?.position ?? null,
     status: item?.status ?? null,
-    handed: item ? Math.min(1, item.handed / BLOCK_NUMBERS) : doneAt ? 1 : 0,
+    handed: item ? Math.min(1, item.handed / blockSize(block)) : doneAt ? 1 : 0,
     inLine: items.length,
     running,
     etaMinutes,

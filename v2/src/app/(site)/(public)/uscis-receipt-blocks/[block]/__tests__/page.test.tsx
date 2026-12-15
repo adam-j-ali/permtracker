@@ -80,13 +80,14 @@ describe("a paper receipt's block page", () => {
     expect(text).toContain("cases approved");
     expect(text).toContain("60%");
     expect(text).not.toContain("approval chart");
-    expect(text).not.toContain("ask us to check");
+    // Paper lockbox blocks are walked too (10,000 numbers each), so a paper page takes a check request.
+    expect(text).toContain("ask us to check");
   });
 
-  it("offers no estimate, no approval chart and no check request it can't back yet", async () => {
+  it("offers no estimate and no approval chart it can't back yet, and still takes a check request", async () => {
     const { container } = render(await Page(params("EAC359021")));
     const text = container.textContent ?? "";
-    expect(text).not.toContain("ask us to check");
+    expect(text).toContain("ask us to check");
     expect(text).not.toContain("approval chart");
     expect(text).not.toContain("likely between");
     expect(text).not.toContain("an estimate with its margin");

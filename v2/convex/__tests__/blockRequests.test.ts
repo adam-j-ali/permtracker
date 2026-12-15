@@ -75,11 +75,19 @@ describe("voting for a block", () => {
     expect(ok.status).toBe(200);
   });
 
-  it("refuses a paper block until the checker walks paper numbers by the same blocks", async () => {
+  it("takes a paper block and any online block: the checker walks every block a page names", async () => {
     const t = createTestContext();
-    expect((await ask(t, "EAC359021")).ok).toBe(false);
-    const res = await t.fetch("/block-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block: "EAC359021" }) });
-    expect(res.status).toBe(400);
+    expect((await ask(t, "EAC359021")).ok).toBe(true);
+    expect((await ask(t, "IOE98260")).ok).toBe(true);
+    const res = await t.fetch("/block-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block: "LIN26150" }) });
+    expect(res.status).toBe(200);
+  });
+
+  it("reads a paper lockbox block's progress over its own 10,000 numbers", () => {
+    const line = { at: 1, running: true, perMinute: 1000, items: [item("EAC359021", 1, 5_000, 1, "walking" as const)], walked: [] };
+    const s = standingFor("EAC359021", { votes: 1 }, line, 2);
+    expect(s.handed).toBe(0.5);
+    expect(s.etaMinutes).toBe(5);
   });
 });
 
@@ -155,7 +163,9 @@ describe("parseBlockQueue", () => {
     const good = { at: NOW, running: true, perMinute: 10, items: [item("IOE09360", 1)], walked: [] };
     expect(parseBlockQueue(good)?.items).toHaveLength(1);
     expect(parseBlockQueue({ ...good, items: [{ ...item("IOE09360", 1), handed: 100_001 }] })).toBeNull();
-    expect(parseBlockQueue({ ...good, items: [item("LIN09360", 1)] })).toBeNull();
+    // A service-center day block (LIN09360) is walked now; a name that is no block still fails the line.
+    expect(parseBlockQueue({ ...good, items: [item("LIN09360", 1)] })?.items).toHaveLength(1);
+    expect(parseBlockQueue({ ...good, items: [item("IOE0936", 1)] })).toBeNull();
     expect(parseBlockQueue({ ...good, walked: [{ block: "IOE09360", at: 5 }] })).toBeNull();
     expect(parseBlockQueue({ ...good, perMinute: -1 })).toBeNull();
     expect(parseBlockQueue({ ...good, items: Array.from({ length: 401 }, (_, i) => item("IOE09360", 1 + (i % 400))) })).toBeNull();

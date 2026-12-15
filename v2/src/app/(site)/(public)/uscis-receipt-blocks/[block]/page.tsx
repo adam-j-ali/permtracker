@@ -228,7 +228,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             blockNumbers={parsed.size}
             estimated={forms.length > 0}
           />{" "}
-          {online ? <BlockCheckRequest block={block} again={coverage.every} /> : null}{" "}
+          <BlockCheckRequest block={block} again={coverage.every} />{" "}
           <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
             <h2 className="font-heading text-xl font-bold">{`Email me when ${block} moves`}</h2>{" "}
             <div className="mt-2">
