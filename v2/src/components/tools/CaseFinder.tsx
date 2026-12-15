@@ -12,9 +12,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { FINDER_SHOWN, askedAnything, boxFilled, finderFacts, finderWindow, nearbyDaysFromCounts, type CloseName, type FoundCase } from "@/lib/caseFinder";
+import {
+  FINDER_NAMES,
+  FINDER_SHOWN,
+  askedAnything,
+  boxFilled,
+  dayListOf,
+  finderFacts,
+  finderWindow,
+  nearbyDaysFromCounts,
+  type CloseName,
+  type FinderProgram,
+  type FoundCase,
+} from "@/lib/caseFinder";
 import { FILINGS_FROM } from "@/lib/filingDay";
-import { PROGRAM_NAMES, dayHref, type FilingProgram } from "@/lib/filingsByDay";
+import { dayHref } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
 import { trackFinder } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
@@ -41,12 +53,16 @@ import { easternDay } from "@convex/lib/time";
  * `dayAlone`, its rows behind "Show all" so the host's own answer keeps its place).
  */
 
-const ALL_PROGRAMS: readonly FilingProgram[] = ["perm", "pwd", "lca", "seasonal"];
-const KIND_LABEL: Record<FilingProgram, string> = {
+/** Every DOL program the case index holds: the three seasonal programs together, then each alone (Dec 14 2026). */
+const ALL_PROGRAMS: readonly FinderProgram[] = ["perm", "pwd", "lca", "seasonal", "h2a", "h2b", "cw1"];
+const KIND_LABEL: Record<FinderProgram, string> = {
   perm: "PERM case",
   pwd: "Wage request",
   lca: "H-1B LCA",
   seasonal: "H-2A, H-2B or CW-1",
+  h2a: "H-2A only",
+  h2b: "H-2B only",
+  cw1: "CW-1 only",
 };
 /** Nearby days offered when the asked day holds no match. */
 const NEARBY_SHOWN = 6;
@@ -78,9 +94,9 @@ type NearbySearch = { days?: { day: string; n: number }[] };
 
 export interface CaseFinderProps {
   /** Which filings it looks through. One kind leaves the chooser off. */
-  programs?: readonly FilingProgram[];
+  programs?: readonly FinderProgram[];
   /** The kind the chooser opens on: a wage-request page's finder starts on wage requests. */
-  program?: FilingProgram;
+  program?: FinderProgram;
   /** The host's filing day, `YYYY-MM-DD` or empty. Left out, the finder asks for the days itself. */
   day?: string;
   /**
@@ -135,7 +151,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   const [firmTyped, setFirmTyped] = useState("");
   const [ownFrom, setOwnFrom] = useState("");
   const [ownTo, setOwnTo] = useState("");
-  const [picked, setPicked] = useState<FilingProgram | null>(opensOn ?? null);
+  const [picked, setPicked] = useState<FinderProgram | null>(opensOn ?? null);
   const [allFor, setAllFor] = useState("");
   // Read once, so a list open across midnight keeps one idea of today.
   const [today] = useState(() => easternDay());
@@ -150,7 +166,9 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
     (opensOnDay ? document.getElementById(fromId) : nameRef.current)?.focus();
   }, [autoFocus, opensOnDay, fromId]);
 
-  const program: FilingProgram = picked && programs.includes(picked) ? picked : (programs[0] ?? "perm");
+  const program: FinderProgram = picked && programs.includes(picked) ? picked : (programs[0] ?? "perm");
+  // The day lists count the three seasonal programs together: one of them alone links to their shared day list.
+  const dayList = dayListOf(program);
   const name = typed.trim();
   const title = job.trim();
   const firm = hosted ? "" : firmTyped.trim();
@@ -172,7 +190,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   const asked = hosted ? boxFilled(name) || (hostDayAlone && hostHasDay && w.ok) : askedAnything({ employer: name, title, firm, from, to });
   // Dates further apart than a quarter: with a name, its index; alone, the case index; with a job title alone, closer
   // dates are asked for.
-  const titleOnly = !named && boxFilled(title);
+  // One seasonal program alone is read through the case index over any dates, so only the day lists' kinds refuse.
+  const titleOnly = !named && boxFilled(title) && dayList === program;
   const refused: null | "too-early" | "not-yet" | "too-long" =
     w.ok || w.why === "bad-date" ? null : w.why === "too-long" ? (titleOnly ? "too-long" : null) : w.why;
   const ready = asked && refused === null && (w.ok || w.why === "too-long");
@@ -231,7 +250,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   // a form) stays where it was, and the count above says what the day holds.
   const dayAlone = hosted && !boxFilled(name);
   const shown = answer ? (allFor === key ? answer.cases : dayAlone ? [] : answer.cases.slice(0, FINDER_SHOWN)) : [];
-  const names = PROGRAM_NAMES[program];
+  const names = FINDER_NAMES[program];
   const pickDay = (d: string) => {
     if (hosted) onDay?.(d);
     else {
@@ -240,8 +259,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
     }
   };
   const searchHref = `/case-search?q=${encodeURIComponent(name)}`;
-  const wholeDayHref = oneDay ? `${dayHref(oneDay, program)}${boxFilled(name) ? `${program === "perm" ? "?" : "&"}q=${encodeURIComponent(name)}` : ""}` : null;
-  const firmLabel = program === "seasonal" ? "Law firm or agent" : "Law firm";
+  const wholeDayHref = oneDay ? `${dayHref(oneDay, dayList)}${boxFilled(name) ? `${dayList === "perm" ? "?" : "&"}q=${encodeURIComponent(name)}` : ""}` : null;
+  const firmLabel = dayList === "seasonal" ? "Law firm or agent" : "Law firm";
 
   return (
     <section
@@ -260,7 +279,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
         <div role="group" aria-label="Kind of filing" className={cn("flex flex-wrap gap-2", heading && "mt-3")}>
           {programs.map((p) => (
             <Fragment key={p}>
-              <button type="button" aria-pressed={program === p} onClick={() => setPicked(p)} className={choiceVariants({ on: program === p })}>
+              {/* One line each: a program name never breaks at its hyphen. */}
+              <button type="button" aria-pressed={program === p} onClick={() => setPicked(p)} className={cn(choiceVariants({ on: program === p }), "whitespace-nowrap")}>
                 {KIND_LABEL[p]}
               </button>{" "}
             </Fragment>
@@ -501,7 +521,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
                     suggestions={nearby.map((n) => ({
                       label: longDate(n.day) ?? n.day,
                       note: `${formatInt(n.cases)} ${n.cases === 1 ? "filing" : "filings"}`,
-                      ...(hosted && !onDay ? { href: dayHref(n.day, program) } : { onPick: () => pickDay(n.day) }),
+                      ...(hosted && !onDay ? { href: dayHref(n.day, dayList) } : { onPick: () => pickDay(n.day) }),
                     }))}
                   />
                 ) : null}

@@ -40,6 +40,19 @@ describe("GET /api/find-case", () => {
     expect("firm" in body).toBe(false);
   });
 
+  it("hands on each seasonal program alone and the filters beside the boxes, only those given", async () => {
+    await get("program=h2b&state=tx&city=Austin&dfrom=2026-01-01&dto=2026-02-01&wmin=30000&wmax=90000&sort=wage-desc");
+    expect(findCase).toHaveBeenCalledWith(
+      "h2b",
+      { employer: "", title: "", firm: "", from: "", to: "", state: "tx", city: "Austin", decidedFrom: "2026-01-01", decidedTo: "2026-02-01", wageMin: 30000, wageMax: 90000, sort: "wage-desc" },
+      "2026-11-10",
+    );
+    findCase.mockClear();
+    await get("program=cw1&employer=acme&wmin=lots");
+    expect(Number.isNaN((findCase.mock.calls[0]![1] as { wageMin: number }).wageMin)).toBe(true);
+    expect("state" in (findCase.mock.calls[0]![1] as object)).toBe(false);
+  });
+
   it("refuses an unknown program and an over-long box before any read", async () => {
     expect((await get("program=h1b&employer=acme")).status).toBe(400);
     expect((await get(`employer=${"a".repeat(121)}`)).status).toBe(400);

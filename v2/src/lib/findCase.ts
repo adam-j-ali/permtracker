@@ -8,16 +8,19 @@ import {
   closeNamesAmong,
   employerStem,
   finderWindow,
+  isDayList,
   matchFound,
   typedWords,
   windowDays,
   type CloseName,
   type FinderAsk,
+  type FinderProgram,
   type FoundCase,
 } from "@/lib/caseFinder";
 import { planCaseSearch } from "@/lib/caseSearchRequest";
 import { FILINGS_FROM } from "@/lib/filingDay";
 import { periodTotal, type FilingProgram } from "@/lib/filingsByDay";
+import { INDEX_PROGRAMS, finderSearchQuery, fitsAsk, readFilters, readThroughIndex, type FinderFilters } from "@/lib/finderQuery";
 import { softFail } from "@/lib/softRead";
 import { formatWage, looksYearly, LOOKS_YEARLY_SHORT } from "@/lib/wageFormat";
 
@@ -26,7 +29,7 @@ import { getFiledInWindow, getWindowEmployers } from "./db/filedWindow";
 import { getFilingsByDay } from "./db/filingsByDay";
 import { unifiedSearch, type UnifiedCase } from "./db/unifiedSearch";
 import { searchCases, type Reader, type SearchRow } from "./search/engine";
-import { EMPTY_QUERY, type Program, type SearchQuery } from "./search/query";
+import { EMPTY_QUERY, type SearchQuery } from "./search/query";
 import { searchOn } from "./search/switch";
 
 /**
@@ -46,12 +49,14 @@ import { searchOn } from "./search/switch";
  * Dates alone further apart than a quarter (Dec 9 2026) are read through the case index the one search reads
  * (src/lib/search), newest filing first, for every kind of filing. A job title with dates further apart, and no name to
  * lead with, is refused with what to add.
+ * A worksite state or city, decision days, a wage or an order, and any one seasonal program on its own (Dec 14 2026),
+ * are read through that same case index, each alone or with every other box (src/lib/finderQuery.ts).
  *
  * A failed read throws; nothing here answers a failure with "none".
  */
 
 export interface FindAnswer {
-  program: FilingProgram;
+  program: FinderProgram;
   /** What was asked, as it was read: an empty string for a box left empty. The words an answer is described in. */
   asked: { employer: string; title: string; firm: string };
   /** How it was read (see above). */
@@ -76,6 +81,8 @@ export interface FindAnswer {
   firmUnknown: boolean;
   /** Only decided cases can be listed, because a firm was asked for. */
   decidedOnly: boolean;
+  /** What the case index said it couldn't match, in words (a wage asked of cases still waiting). Absent when nothing. */
+  notes?: string[];
 }
 
 export type FindRefusal = {
@@ -85,7 +92,7 @@ export type FindRefusal = {
 };
 
 export const FIND_REFUSALS: Record<Exclude<FindRefusal["why"], "bad-ask">, string> = {
-  nothing: "Give at least one of the employer's name, the job title, the law firm or a filing date.",
+  nothing: "Give at least one of the employer's name, the job title, the law firm, a filing or decision date, the worksite's state or the wage.",
   "bad-date": "Dates must be real days, like 2026-01-30.",
   "too-early": `The filings listed start on ${FILINGS_FROM}.`,
   "not-yet": "That day hasn't come yet.",
@@ -118,8 +125,6 @@ const fromSearch = (c: UnifiedCase): FoundCase => ({
   firm: c.firmName,
 });
 
-/** The one search's programs for a finder's kind: the seasonal finder reads all three seasonal programs. */
-const INDEX_PROGRAMS: Record<FilingProgram, Program[]> = { perm: ["perm"], pwd: ["pwd"], lca: ["lca"], seasonal: ["h2a", "h2b", "cw1"] };
 /** The case index read through the site's client (its own database; a name withheld at its owner's request masked). */
 const readIndex: Reader = (sql, args) => rows(sql, args);
 
@@ -150,6 +155,39 @@ async function byFilingDates(program: FilingProgram, from: string, to: string): 
   return { cases: got.rows.map(fromIndex), matched: got.total };
 }
 
+/**
+ * An ask with a filter the day lists don't carry (a worksite, a decision day, a wage, an order), or for one seasonal
+ * program alone, read through the case index (src/lib/finderQuery.ts): any field alone or with the rest, over any
+ * dates, its rows held to each box by the finder's own rules. The index is the search's, so with it switched off the
+ * read fails, never answering "none".
+ */
+async function byIndexFilters(
+  program: FinderProgram,
+  ask: FinderAsk,
+  f: FinderFilters,
+  filed: { from: string; to: string } | null,
+  base: Pick<FindAnswer, "program" | "asked" | "close" | "firm" | "firmUnknown">,
+): Promise<FindAnswer> {
+  if (!searchOn()) throw new Error("the case index is switched off, so a filtered ask can't be read");
+  const got = await searchCases(finderSearchQuery(program, ask, f, filed), readIndex);
+  const fits = got.rows.filter((r) => fitsAsk(r, ask, f.city)).map(fromIndex);
+  // The day counts are kept for the day lists' kinds; one seasonal program's share of them isn't.
+  const period = filed && isDayList(program) ? await periodOf(program, filed.from, filed.to) : null;
+  return {
+    ...base,
+    by: "index",
+    window: filed ? { ...filed, assumed: false } : null,
+    cases: fits,
+    matched: fits.length,
+    ofEmployer: null,
+    // The read stopped at its page: a case past it can fit too.
+    capped: got.total > got.rows.length,
+    period,
+    decidedOnly: boxFilled(ask.firm),
+    ...(got.refused.length ? { notes: got.refused } : {}),
+  };
+}
+
 /** What DOL's record holds for a window, from the stored day counts. Left out when they can't be read. */
 async function periodOf(program: FilingProgram, from: string, to: string): Promise<FindAnswer["period"]> {
   const doc = await getFilingsByDay().catch(softFail("findCase.getFilingsByDay", null));
@@ -159,11 +197,13 @@ async function periodOf(program: FilingProgram, from: string, to: string): Promi
 }
 
 export async function findCase(
-  program: FilingProgram,
+  kind: FinderProgram,
   ask: FinderAsk,
   today: string,
 ): Promise<{ ok: true; answer: FindAnswer } | FindRefusal> {
   if (!askedAnything(ask)) return refuse("nothing");
+  const filtered = readFilters(ask, today);
+  if (!filtered.ok) return { ok: false, why: "bad-ask", message: filtered.message };
   const w = finderWindow(ask, today, FILINGS_FROM);
   if (!w.ok && w.why !== "too-long") return refuse(w.why);
   const byName = boxFilled(ask.employer);
@@ -174,6 +214,13 @@ export async function findCase(
     title: boxFilled(ask.title) ? ask.title.trim() : "",
     firm: byFirm ? ask.firm.trim() : "",
   };
+  // A worksite, a decision day, a wage, an order, or one seasonal program alone: the case index, over any dates.
+  if (readThroughIndex(kind, filtered.filters) || !isDayList(kind)) {
+    const filed = dated && (w.ok || w.why === "too-long") ? { from: w.from, to: w.to } : null;
+    const indexBase = { program: kind, asked, close: [] as CloseName[], firm: null, firmUnknown: false };
+    return { ok: true, answer: await byIndexFilters(kind, ask, filtered.filters, filed, indexBase) };
+  }
+  const program: FilingProgram = kind;
   const base = { program, asked, close: [] as CloseName[], firm: null, firmUnknown: false };
 
   // A name with no dates, or with dates too far apart for one read: the case search's indexes.

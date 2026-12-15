@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { findCase } from "@/lib/findCase";
-import { NEARBY_DAYS } from "@/lib/caseFinder";
-import { FILING_PROGRAMS, shiftDay, type FilingProgram } from "@/lib/filingsByDay";
+import { FINDER_PROGRAMS, NEARBY_DAYS, isFinderProgram, type FinderAsk, type FinderProgram } from "@/lib/caseFinder";
+import { CITY_MAX, INDEX_PROGRAMS } from "@/lib/finderQuery";
+import { shiftDay } from "@/lib/filingsByDay";
 import { rows } from "@/lib/db/client";
 import { HIDDEN } from "@/lib/db/records";
 import { withheldForBuiltIndexes } from "@/lib/search/withheldReady";
@@ -16,6 +17,9 @@ import { easternDay } from "@convex/lib/time";
  * it, for the finder under every case-number box (src/components/tools/CaseFinder.tsx). Each of the employer's
  * name, the job title, the law firm and the two filing dates is optional, and one of them is enough. How an ask is
  * read, and why dates more than a quarter apart need a name beside them, is in src/lib/findCase.ts.
+ * Any DOL program the case index holds (`program`: perm, pwd, lca, seasonal, or h2a, h2b, cw1 alone), and beside the
+ * boxes any of `state`, `city`, `dfrom` and `dto` (the days DOL decided it), `wmin` and `wmax` (the yearly wage) and
+ * `sort` (src/lib/finderQuery.ts FINDER_SORTS).
  *
  * A ROUTE, NOT A PAGE PARAM: the pages that carry the finder stay static, and the search is one JSON request.
  *
@@ -25,8 +29,6 @@ import { easternDay } from "@convex/lib/time";
  */
 export const revalidate = 0;
 
-/** The search's programs for a finder's kind: the seasonal finder reads all three seasonal programs. */
-const SEARCH_PROGRAMS: Record<FilingProgram, string> = { perm: "perm", pwd: "pwd", lca: "lca", seasonal: "h2a,h2b,cw1" };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const read: Reader = (sql, args) => rows(sql, args);
 const CACHED = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
@@ -37,7 +39,7 @@ const CACHED = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=
  * lives on this route, not the search's: the search sits behind Cloudflare's browser check, and the case box runs in
  * frames on other sites (scripts/data/data_routes.json). It carries one name's counts over fifteen days, no rows.
  */
-async function nearby(program: FilingProgram, employer: string, day: string): Promise<NextResponse> {
+async function nearby(program: FinderProgram, employer: string, day: string): Promise<NextResponse> {
   if (!employer || employer.length > 120 || !DAY.test(day)) {
     return NextResponse.json({ error: "nearby needs a name of up to 120 characters and a day as YYYY-MM-DD" }, { status: 400 });
   }
@@ -46,7 +48,7 @@ async function nearby(program: FilingProgram, employer: string, day: string): Pr
   const { query } = parseSearch(
     new URLSearchParams({
       q: employer,
-      programs: SEARCH_PROGRAMS[program],
+      programs: INDEX_PROGRAMS[program].join(","),
       filed_from: shiftDay(day, -NEARBY_DAYS),
       filed_to: shiftDay(day, NEARBY_DAYS),
     }),
@@ -63,6 +65,31 @@ async function nearby(program: FilingProgram, employer: string, day: string): Pr
 }
 
 const text = (p: URLSearchParams, key: string, max: number) => (p.get(key) ?? "").slice(0, max + 1).trim();
+/** A wage bound: whole dollars, or null when left out. Anything else reads as NaN, which the finder refuses in words. */
+const dollars = (p: URLSearchParams, key: string): number | null => {
+  const raw = text(p, key, 12);
+  return raw === "" ? null : /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+};
+
+/** The filters beside the boxes, each only when given, so an ask without them reads as it always did. */
+function filtersOf(p: URLSearchParams): Partial<FinderAsk> {
+  const out: Partial<FinderAsk> = {};
+  const state = text(p, "state", 2);
+  const city = text(p, "city", CITY_MAX);
+  const dfrom = text(p, "dfrom", 10);
+  const dto = text(p, "dto", 10);
+  const wmin = dollars(p, "wmin");
+  const wmax = dollars(p, "wmax");
+  const sort = text(p, "sort", 20);
+  if (state) out.state = state;
+  if (city) out.city = city;
+  if (dfrom) out.decidedFrom = dfrom;
+  if (dto) out.decidedTo = dto;
+  if (wmin !== null) out.wageMin = wmin;
+  if (wmax !== null) out.wageMax = wmax;
+  if (sort) out.sort = sort;
+  return out;
+}
 
 export async function GET(req: Request): Promise<NextResponse> {
   const p = new URL(req.url).searchParams;
@@ -72,15 +99,15 @@ export async function GET(req: Request): Promise<NextResponse> {
   const firm = text(p, "firm", 120);
   const from = text(p, "from", 10);
   const to = text(p, "to", 10);
-  if (!(FILING_PROGRAMS as readonly string[]).includes(program)) {
-    return NextResponse.json({ error: `program must be one of ${FILING_PROGRAMS.join(", ")}` }, { status: 400 });
+  if (!isFinderProgram(program)) {
+    return NextResponse.json({ error: `program must be one of ${FINDER_PROGRAMS.join(", ")}` }, { status: 400 });
   }
-  if (p.get("view") === "nearby") return nearby(program as FilingProgram, employer, text(p, "day", 10));
+  if (p.get("view") === "nearby") return nearby(program, employer, text(p, "day", 10));
   if (employer.length > 120 || firm.length > 120 || title.length > 80) {
     return NextResponse.json({ error: "employer and firm take up to 120 characters, title up to 80" }, { status: 400 });
   }
   try {
-    const got = await findCase(program as FilingProgram, { employer, title, firm, from, to }, easternDay());
+    const got = await findCase(program, { employer, title, firm, from, to, ...filtersOf(p) }, easternDay());
     if (!got.ok) return NextResponse.json({ error: got.message, why: got.why }, { status: 400 });
     // An empty field is left out, not spelled "null": a quarter of LCAs is a long list.
     const body = JSON.stringify(got.answer, (_k, v) => (v === null ? undefined : v));
