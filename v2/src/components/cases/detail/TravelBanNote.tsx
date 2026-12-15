@@ -7,18 +7,30 @@ import { greenCardPathOf, type GreenCardFields } from "@convex/lib/perm/greenCar
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { whoseOf } from "@/lib/myCase/road";
-import { TRAVEL_BAN, travelBanCaution } from "@/lib/travelBan";
+import { TRAVEL_BAN, travelBanCaution, type TravelBanSource } from "@/lib/travelBan";
 import { cn } from "@/lib/utils";
 
+/** What the caution says it read, by the country it read. */
+const READ_FROM: Record<TravelBanSource, string> = {
+  citizenship:
+    "We read it from the country of citizenship on this case. The proclamation lists exceptions, such as a dual national traveling on another country's passport.",
+  birth:
+    "We read it from the country of birth on this case. The proclamation turns on nationality, and it lists exceptions, such as a dual national traveling on another country's passport.",
+};
+
 /**
- * A caution, never advice, beside the facts a case finishing abroad is read by: when its country of birth is one the
- * travel proclamation lists (src/lib/travelBan.ts), it may apply, with the proclamation one tap away. A case stores no
- * nationality, so the line says the country of birth is what it read. Nothing for an adjustment, an undecided path or
- * a country not listed.
+ * A caution, never advice, beside the facts a case finishing abroad is read by: when its country of citizenship, or
+ * else its country of birth, is one the travel proclamation lists (src/lib/travelBan.ts), it may apply, with the
+ * proclamation one tap away. The line says which country it read. Nothing for an adjustment, an undecided path or a
+ * country not listed.
  */
 export function TravelBanNote({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
   const consular = greenCardPathOf(caseData as GreenCardFields) === "consular";
-  const caution = travelBanCaution({ countryOfBirth: caseData.countryOfBirth as string | null | undefined, consular });
+  const caution = travelBanCaution({
+    countryOfBirth: caseData.countryOfBirth as string | null | undefined,
+    citizenshipCountry: caseData.citizenshipCountry as string | null | undefined,
+    consular,
+  });
   if (!caution) return null;
   const w = whoseOf(caseData);
   return (
@@ -28,9 +40,7 @@ export function TravelBanNote({ caseData, className }: { caseData: Record<string
         <p className="font-semibold">
           <KeepWhole>{`This may apply to ${w.who}: ${caution.listed}`}</KeepWhole>
         </p>{" "}
-        <p className="text-muted-foreground">
-          {`We read it from the country of birth on this case. The proclamation turns on nationality, and it lists exceptions, such as a dual national traveling on another country's passport.`}
-        </p>{" "}
+        <p className="text-muted-foreground">{READ_FROM[caution.from]}</p>{" "}
         <p>
           <NewTabLink href={TRAVEL_BAN.url} className="min-h-11 font-semibold">
             {`${TRAVEL_BAN.name} on the Federal Register`}

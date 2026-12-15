@@ -47,6 +47,8 @@ export const NULLABLE_FIELDS = new Set([
   // A family case's I-130 and past the I-140 (convex/lib/perm/greenCard.ts). The basis is chosen once and never
   // cleared, so it isn't here.
   ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory', 'familyCategory',
+  // The person's country of citizenship (convex/lib/citizenship.ts); a clear is taken while its switch is off.
+  'citizenshipCountry',
   // An immigration court case's court (convex/lib/courtHearings.ts); its hearings are a list, cleared by an empty one.
   'immigrationCourt',
   // An H-1B or H-2 case's dates, numbers and days abroad (convex/lib/perm/workVisa.ts). Its kind is chosen once.

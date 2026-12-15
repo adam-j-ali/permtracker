@@ -126,6 +126,8 @@ export function initializeFormData(
     retainedPriorityDate: base.retainedPriorityDate,
     // Past the I-140: the choice, the category, the countries, the dates and receipts
     ...pickGreenCardFields(base),
+    // The person's country of citizenship (convex/lib/citizenship.ts), so a save never clears one it didn't show
+    citizenshipCountry: base.citizenshipCountry,
     // An H-1B or H-2 case's kind, dates and numbers (convex/lib/perm/workVisa.ts)
     ...pickWorkVisaFields(base),
     // Job description

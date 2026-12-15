@@ -95,6 +95,7 @@ export interface GreenCardValidationInput {
   conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
+  citizenship_country?: string | null;
 }
 
 /** An ISO day that parses, or null. */
@@ -363,6 +364,7 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   const countries = [
     ['country_of_birth', input.country_of_birth],
     ['chargeability_country', input.chargeability_country],
+    ['citizenship_country', input.citizenship_country],
     ['tps_country', input.tps_country],
   ] as const;
   for (const [field, value] of countries) {

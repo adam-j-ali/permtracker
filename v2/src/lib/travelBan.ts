@@ -1,7 +1,7 @@
 /**
  * The presidential proclamation that restricts entry by nationality, as a case finishing abroad reads it: a caution,
- * never advice, when the country of birth on the case is one the proclamation lists. Pure, with no browser or server
- * import, so Convex can read it too.
+ * never advice, when the country of citizenship on the case (else its country of birth) is one the proclamation lists.
+ * Pure, with no browser or server import, so Convex can read it too.
  *
  * The source, read from the Federal Register's own text (govinfo's PDF of 2025-23570) on Dec 14 2026:
  * Proclamation 10998 of December 16, 2025, "Restricting and Limiting the Entry of Foreign Nationals To Protect the
@@ -37,7 +37,7 @@ export const TRAVEL_BAN = {
 export type TravelBanScope = "full" | "partial";
 
 export interface TravelBanCountry {
-  /** The two-letter code a case stores its country of birth as (ISO 3166-1). */
+  /** The two-letter code a case stores its countries as (ISO 3166-1). */
   code: string;
   /** The country as the proclamation names it. */
   name: string;
@@ -110,28 +110,42 @@ export function travelBanCountry(code: string | null | undefined): TravelBanCoun
   return BY_CODE.get(code.trim().toUpperCase()) ?? null;
 }
 
-/** What the caution says, from the country of birth on a case finishing abroad; null when nothing listed applies. */
+/** Which of the case's countries the caution read: the country of citizenship, or the country of birth. */
+export type TravelBanSource = "citizenship" | "birth";
+
+/** What the caution says, from a country on a case finishing abroad; null when nothing listed applies. */
 export interface TravelBanCaution {
   /** The sentence that opens the caution, after "This may apply to <who>: ". */
   listed: string;
   code: string;
+  from: TravelBanSource;
 }
 
+const codeOf = (value: string | null | undefined): string => (typeof value === "string" ? value.trim().toUpperCase() : "");
+
 /**
- * The caution for a case finishing abroad (an immigrant visa at a consulate) whose country of birth the proclamation
- * lists, or null. Only the consular path: the proclamation restricts entry and visas abroad, and says nothing of an
- * adjustment in the US. A case stores no nationality, so the country of birth stands in, and the caution says so.
+ * The caution for a case finishing abroad (an immigrant visa at a consulate) whose country the proclamation lists, or
+ * null. Only the consular path: the proclamation restricts entry and visas abroad, and says nothing of an adjustment
+ * in the US. The proclamation turns on nationality, so the country of citizenship is read first when the case holds
+ * one (convex/lib/citizenship.ts); else the country of birth stands in. The caution says which it read.
  */
-export function travelBanCaution(c: { countryOfBirth?: string | null; consular: boolean }): TravelBanCaution | null {
+export function travelBanCaution(c: {
+  countryOfBirth?: string | null;
+  citizenshipCountry?: string | null;
+  consular: boolean;
+}): TravelBanCaution | null {
   if (!c.consular) return null;
-  const code = typeof c.countryOfBirth === "string" ? c.countryOfBirth.trim().toUpperCase() : "";
+  const citizenship = codeOf(c.citizenshipCountry);
+  const from: TravelBanSource = citizenship ? "citizenship" : "birth";
+  const code = citizenship || codeOf(c.countryOfBirth);
   if (code === PALESTINIAN_AUTHORITY_DOCUMENTS.code) {
     return {
       code,
+      from,
       listed: `${TRAVEL_BAN.name} restricts immigrant visas for people traveling on documents the Palestinian Authority issued or endorsed.`,
     };
   }
   const country = travelBanCountry(code);
   if (!country) return null;
-  return { code, listed: `${country.name} is listed in ${TRAVEL_BAN.name}, which restricts immigrant visas for its nationals.` };
+  return { code, from, listed: `${country.name} is listed in ${TRAVEL_BAN.name}, which restricts immigrant visas for its nationals.` };
 }

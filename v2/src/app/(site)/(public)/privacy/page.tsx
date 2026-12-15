@@ -193,6 +193,12 @@ export default function PrivacyPage() {
                 from that country, and nowhere else. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
+                If you enter it, your country of citizenship, stored as a two-letter country code. We use it only to
+                show a caution on a case through a consulate when a presidential proclamation restricts visas for
+                people from that country. It&apos;s deleted with the case or your account, and it never shows on any
+                public page
+              </li>{" "}
+              <li>
                 The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
                 US, if you enter them. We use the consulate only to estimate when your interview should be scheduled,
                 from the State Department&apos;s public scheduling figures for that consulate

@@ -24,6 +24,19 @@ describe("the travel proclamation's caution", () => {
     expect(link).toHaveAttribute("target", "_blank");
   });
 
+  it("reads the country of citizenship before the country of birth, and says which it read", () => {
+    const { unmount } = render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IN", citizenshipCountry: "IR" }} />);
+    expect(note()).toHaveTextContent("Iran is listed in Proclamation 10998");
+    expect(note()).toHaveTextContent("We read it from the country of citizenship on this case.");
+    unmount();
+    // A citizenship the proclamation doesn't list stands, even beside a listed country of birth.
+    const quiet = render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR", citizenshipCountry: "CA" }} />);
+    expect(quiet.container).toBeEmptyDOMElement();
+    quiet.unmount();
+    render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR", citizenshipCountry: "" }} />);
+    expect(note()).toHaveTextContent("We read it from the country of birth on this case.");
+  });
+
   it("shows for a partial-list country too, whose immigrant visas are suspended all the same", () => {
     for (const [code, name] of [["NG", "Nigeria"], ["TM", "Turkmenistan"], ["VE", "Venezuela"]] as const) {
       const { unmount } = render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: code }} />);

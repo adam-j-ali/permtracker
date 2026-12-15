@@ -617,10 +617,19 @@ describe("queryCases", () => {
       expect(asked).not.toHaveProperty("courtHearings");
     });
 
-    it("never hands an asylum case's details, the field office or the NVC case number to the assistant", async () => {
+    it("never hands an asylum case's details, the field office, the NVC case number or the citizenship to the assistant", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");
-      const PRIVATE = ["i589FilingDate", "i589ReceiptNumber", "asylumOffice", "asylumInterviewDate", "asylumDecisionDate", "i485FieldOffice", "nvcCaseNumber"];
+      const PRIVATE = [
+        "i589FilingDate",
+        "i589ReceiptNumber",
+        "asylumOffice",
+        "asylumInterviewDate",
+        "asylumDecisionDate",
+        "i485FieldOffice",
+        "nvcCaseNumber",
+        "citizenshipCountry",
+      ];
       await asUser.run(async (ctx) => {
         await ctx.db.insert("cases", {
           ...createCaseData({ employerName: "Road" }),
@@ -632,6 +641,7 @@ describe("queryCases", () => {
           asylumDecisionDate: "2026-12-20",
           i485FieldOffice: "NYC",
           nvcCaseNumber: "MBA2026123456",
+          citizenshipCountry: "IR",
           userId: asUser.userId,
         });
       });

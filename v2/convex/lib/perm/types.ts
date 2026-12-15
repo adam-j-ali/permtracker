@@ -292,6 +292,8 @@ export interface CaseData {
   conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
+  // The person's country of citizenship: a two-letter code, read only for the travel caution
+  citizenship_country?: string | null;
 
   // Status
   case_status: CaseStatus;

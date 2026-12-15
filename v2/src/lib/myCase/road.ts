@@ -148,10 +148,16 @@ const CONSULAR_FIELDS = [
 /**
  * `i485j`: whether a case may keep the I-485's Supplement J receipt yet (I485J_RECEIPTS_OPEN,
  * convex/lib/i485jReceipts.ts). Closed, the I-485 step shows it only when the case already holds one.
+ * `citizenship`: whether a case may keep the country of citizenship yet (CITIZENSHIP_OPEN, convex/lib/citizenship.ts).
+ * Closed, the facts about the person don't offer it.
  */
 export function myCaseRoad(
   c: CaseLike,
-  { skip = new Set<string>(), i485j = false }: { skip?: ReadonlySet<string>; i485j?: boolean } = {},
+  {
+    skip = new Set<string>(),
+    i485j = false,
+    citizenship = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
@@ -187,6 +193,8 @@ export function myCaseRoad(
     one("caseBasis", "basis", "Kind of case"),
     ...(road === "family" || asylum ? [] : [one("ebCategory", "category", "Category")]),
     one("countryOfBirth", "country", "Born in"),
+    // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
+    ...(citizenship ? [one("citizenshipCountry", "country", "Citizen of")] : []),
     // The country the case is charged to, when it isn't the country of birth (a spouse's, for example).
     ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), one("greenCardPath", "path", "Path")]),
   ];
@@ -318,9 +326,15 @@ export function myCaseRoad(
   const needsGoal = c.ownRoad === true && !basis && !pick.ebCategory && !steps.some(stepStarted);
   const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
-  // on, its number and the day it was filed.
+  // on, its number and the day it was filed. The country of citizenship moves none.
   const known = [
-    ...about.filter((f) => f.field !== "chargeabilityCountry" && f.field !== "caseBasis" && (f.field !== "greenCardPath" || petitionDone || !!path)),
+    ...about.filter(
+      (f) =>
+        f.field !== "chargeabilityCountry" &&
+        f.field !== "citizenshipCountry" &&
+        f.field !== "caseBasis" &&
+        (f.field !== "greenCardPath" || petitionDone || !!path),
+    ),
     ...placed.flatMap((s) => {
       if (s.state === "done") return s.dates.filter((d) => d.field === endOf(s.key));
       if (s.state === "now" || s.state === "stopped") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== endOf(s.key))];

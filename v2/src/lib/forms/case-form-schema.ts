@@ -318,6 +318,8 @@ export const caseFormSchema = z
     ebCategory: z.enum(EB_CATEGORIES).optional(),
     countryOfBirth: z.string().refine((c) => !c || isCountryCode(c), 'Pick a country from the list').optional(),
     chargeabilityCountry: z.string().refine((c) => !c || isCountryCode(c), 'Pick a country from the list').optional(),
+    // The person's country of citizenship, offered only while CITIZENSHIP_OPEN is on (convex/lib/citizenship.ts)
+    citizenshipCountry: z.string().refine((c) => !c || isCountryCode(c), 'Pick a country from the list').optional(),
     i485FilingDate: optionalIsoDateSchema,
     i485ReceiptDate: optionalIsoDateSchema,
     i485BiometricsDate: optionalIsoDateSchema,
@@ -881,6 +883,7 @@ const PERM_TO_FORM_FIELD_MAP: Record<string, string> = {
   card_received_date: 'cardReceivedDate',
   country_of_birth: 'countryOfBirth',
   chargeability_country: 'chargeabilityCountry',
+  citizenship_country: 'citizenshipCountry',
   is_professional_occupation: 'isProfessionalOccupation',
   recruitment_end_date: 'additionalRecruitmentEndDate', // General recruitment field
 };
@@ -1004,6 +1007,7 @@ function formDataToValidationData(data: CaseFormData) {
     card_received_date: data.cardReceivedDate || null,
     country_of_birth: data.countryOfBirth || null,
     chargeability_country: data.chargeabilityCountry || null,
+    citizenship_country: data.citizenshipCountry || null,
   };
 }
 

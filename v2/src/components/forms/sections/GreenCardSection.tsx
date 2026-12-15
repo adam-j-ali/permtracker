@@ -25,6 +25,7 @@ import type { CaseFormData, CourtHearingEntry } from "@/lib/forms/case-form-sche
 import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
 import { useHasRequestArrays } from "@/components/forms/CaseFormContext";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { CITIZENSHIP_LABEL } from "@convex/lib/citizenship";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
 import { lineName } from "@/lib/bulletinLines";
@@ -79,6 +80,11 @@ export interface GreenCardSectionProps {
    * Closed, the box shows only on a case that already holds one, so it can be read and cleared.
    */
   i485jOpen?: boolean;
+  /**
+   * Whether a case may keep the person's country of citizenship yet (CITIZENSHIP_OPEN, convex/lib/citizenship.ts).
+   * Closed, the form doesn't offer it.
+   */
+  citizenshipOpen?: boolean;
 }
 
 /**
@@ -216,8 +222,13 @@ export function GreenCardSection(props: GreenCardSectionProps) {
   const bulletin = bulletinLineOf(values);
   const line = bulletin ? lineName(bulletin.category, bulletin.country) : null;
 
-  const countrySelect = (field: "countryOfBirth" | "chargeabilityCountry", empty: string, hint: string) => (
-    <FormField label={GREEN_CARD_FIELD_LABELS[field]} name={field} error={errors?.[field]} hint={hint}>
+  const countrySelect = (field: "countryOfBirth" | "chargeabilityCountry" | "citizenshipCountry", empty: string, hint: string) => (
+    <FormField
+      label={field === "citizenshipCountry" ? CITIZENSHIP_LABEL : GREEN_CARD_FIELD_LABELS[field]}
+      name={field}
+      error={errors?.[field]}
+      hint={hint}
+    >
       <select
         id={field}
         name={field}
@@ -248,6 +259,10 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             "Same as country of birth",
             "Set only when the case is charged to another country, such as a spouse's",
           )}
+          {/* Read only for the travel caution on a case through a consulate, never the bulletin line. */}
+          {props.citizenshipOpen
+            ? countrySelect("citizenshipCountry", "Not set", "Used only for the travel caution on a case through a consulate (optional)")
+            : null}
         </div>{" "}
         <p className="text-sm">
           <span className="font-semibold">Visa bulletin line:</span>{" "}

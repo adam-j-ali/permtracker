@@ -3,6 +3,7 @@
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
+import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
@@ -445,8 +446,10 @@ export function MyCaseDetails({
   // month's chart (src/lib/visaAvailability.ts), never before the bulletin is read.
   const withVisa = useVisaCurrent([caseData]);
   const roadData = withVisa(caseData);
-  // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen() });
+  // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
+  // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
+  const citizenship = useCitizenshipOpen();
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -523,9 +526,9 @@ export function MyCaseDetails({
               </li>
             ))}
           </ul>{" "}
-          {/* Beside the country of birth it's read from: a case abroad whose country the travel proclamation lists. Closed
+          {/* Beside the countries it's read from: a case abroad whose country the travel proclamation lists. Closed
               until the Privacy Policy names that use of the country of birth (TRAVEL_CAUTION_OPEN). */}
-          <SwitchedTravelBanNote caseData={caseData} />
+          <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />
         </div>{" "}
         <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
@@ -1430,7 +1433,15 @@ function aboutHeading(c: { householdRole?: unknown }): string {
   return c.householdRole === "spouse" ? "About your spouse" : c.householdRole === "child" ? "About your child" : "About you";
 }
 
-function SwitchedTravelBanNote({ caseData }: { caseData: Parameters<typeof TravelBanNote>[0]["caseData"] }) {
+/** The caution reads the country of citizenship only while a case may keep it (CITIZENSHIP_OPEN). */
+function SwitchedTravelBanNote({
+  caseData,
+  citizenship,
+}: {
+  caseData: Parameters<typeof TravelBanNote>[0]["caseData"];
+  citizenship: boolean;
+}) {
   const open = useQuery(api.myRoad.travelCautionOpen, {}) === true;
-  return open ? <TravelBanNote caseData={caseData} className="mt-3" /> : null;
+  if (!open) return null;
+  return <TravelBanNote caseData={citizenship ? caseData : { ...caseData, citizenshipCountry: undefined }} className="mt-3" />;
 }
