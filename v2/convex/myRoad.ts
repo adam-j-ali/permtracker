@@ -17,7 +17,8 @@ import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { FORM_WORDS, OWN_ROAD_WORK_PERMIT, classifyRoadNumber, ownRoadOfForm } from "./lib/roadNumbers";
-import { ownRoadCandidates, pickOwnRoad } from "./lib/ownRoad";
+import { ownRoadCandidates, pickOwnRoad, roadUnderWay, UNDER_WAY } from "./lib/ownRoad";
+import { HOUSEHOLD_MAX, HOUSEHOLD_OPEN, membersOf, type HouseholdRole } from "./households";
 import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard";
 import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
@@ -85,30 +86,83 @@ async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string, bas
   return made;
 }
 
+const whoseArg = v.union(v.literal("own"), v.literal("spouse"), v.literal("child"));
+
+/**
+ * A spouse's or child's case with no number yet, linked to the main applicant's case in the household view
+ * (convex/households.ts): `mainCaseId`, else the person's road. A family main case hands on its kind and category (a
+ * derivative waits in the main applicant's line); a job-based one hands on nothing, so the new case starts at the
+ * petition and asks its category, never a wage request or PERM of its own.
+ */
+async function startHouseholdCase(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  role: HouseholdRole,
+  mainCaseId: Id<"cases"> | undefined,
+): Promise<Id<"cases">> {
+  if (!HOUSEHOLD_OPEN) throw new ConvexError("The household view isn't available yet.");
+  const main = mainCaseId ? await ctx.db.get(mainCaseId) : await ownRoad(ctx, userId);
+  if (!main || main.userId !== userId || main.deletedAt !== undefined) {
+    throw new ConvexError(mainCaseId ? "That case isn't one of yours." : "Start your own case first, then add theirs to it.");
+  }
+  if (main.householdOf) throw new ConvexError("Add it from the main applicant's case instead.");
+  if ((await membersOf(ctx, userId, main._id)).length >= HOUSEHOLD_MAX) {
+    throw new ConvexError(`A household holds up to ${HOUSEHOLD_MAX} linked cases.`);
+  }
+  await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+  const fields =
+    main.caseBasis === "family" ? { caseBasis: "family" as const, ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}) } : {};
+  return await insertCaseByCreateRules(
+    ctx,
+    userId,
+    fields,
+    { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, householdRole: role }) },
+    "myRoad.start",
+    { householdOf: main._id, householdRole: role },
+  );
+}
+
 /**
  * The road with no number yet: someone who hasn't got their case number to hand starts from what they know (the
  * filing dates, the employer, the category) on their own case page, and adds the number whenever they find it.
+ *
+ * `whose` says whose dates they are once the person's road is under way, so a second case is never sent back to the
+ * first: "own" makes a new green card case of their own beside the road, "spouse" or "child" makes that person's case,
+ * linked to the main applicant's (startHouseholdCase). An empty road, or no `whose` (a page opened before it was asked),
+ * opens the road as before.
  */
 export const start = mutation({
-  args: { basis: v.optional(caseBasisArg) },
+  args: { basis: v.optional(caseBasisArg), whose: v.optional(whoseArg), mainCaseId: v.optional(v.id("cases")) },
   returns: v.object({ caseId: v.id("cases") }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     const closed = closedFor(args.basis);
     if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    if (args.whose === "spouse" || args.whose === "child") {
+      return { caseId: await startHouseholdCase(ctx, userId, args.whose, args.mainCaseId) };
+    }
+    if (args.whose === "own") {
+      const found = await ownRoad(ctx, userId);
+      if (found && roadUnderWay(found)) {
+        await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+        const fields = args.basis && args.basis !== "employment" ? { caseBasis: args.basis } : {};
+        // A green card case of the person's own beside the road, as a number of another kind makes one (myRoad.add).
+        const id = await insertCaseByCreateRules(
+          ctx,
+          userId,
+          fields,
+          { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ownRoad: true }) },
+          "myRoad.start",
+          { ownCase: true },
+        );
+        return { caseId: id };
+      }
+    }
     const road = await ensureRoad(ctx, userId, "myRoad.start", args.basis);
     return { caseId: road._id };
   },
 });
-
-/** The facts that put a road under way: any of them saved and its kind can no longer change. */
-const UNDER_WAY = [
-  "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i485jReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
-  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "i751ReceiptNumber", "pwdFilingDate", "eta9089FilingDate",
-  "i130FilingDate", "i140FilingDate", "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate",
-  "optFilingDate", "i751FilingDate", "nvcReceivedDate",
-] as const;
 
 /**
  * The kind of case the road is (a job, family, asylum), picked on the person's own case page. A case's kind is fixed
