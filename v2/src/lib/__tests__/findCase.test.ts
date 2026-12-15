@@ -27,6 +27,10 @@ const switchedOn = { current: true };
 vi.mock("../db/client", () => ({ rows: vi.fn() }));
 vi.mock("../search/engine", () => ({ searchCases: (...a: unknown[]) => searchCases(...a) }));
 vi.mock("../search/switch", () => ({ searchOn: () => switchedOn.current }));
+// The search's protections, read beside it: the withheld lists and the built sort indexes (none built here).
+vi.mock("../search/withheldReady", () => ({ withheldForBuiltIndexes: async () => ({ names: [], slugs: [] }) }));
+vi.mock("../search/builtIndexes", () => ({ builtFor: async () => undefined }));
+vi.mock("../db/records", () => ({ HIDDEN: { names: [], slugs: [] } }));
 
 const { findCase, FIND_REFUSALS } = await import("../findCase");
 

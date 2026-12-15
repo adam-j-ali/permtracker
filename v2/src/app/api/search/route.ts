@@ -8,10 +8,10 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { bySortIndex, FACET_FIELDS, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
+import { FACET_FIELDS, letterLed, letterWindow, tablesFor, type FacetField, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
-import { receiptsBuilt, type IndexNames } from "@/lib/search/sortIndexes";
-import { tableIndexes } from "@/lib/db/tableColumns";
+import { receiptsBuilt } from "@/lib/search/sortIndexes";
+import { builtFor } from "@/lib/search/builtIndexes";
 import { indexUpdatedAt } from "@/lib/search/freshness";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
@@ -83,15 +83,6 @@ const receiptsBeingAdded = () =>
     { status: 503, headers: { "Cache-Control": "no-store" } },
   );
 
-/**
- * Each table's built index names (PRAGMA index_list, held ten minutes), read only when the search needs an index a
- * later build makes: the receipts' own, or a sort's own.
- */
-async function builtFor(query: SearchQuery, tables: readonly IndexTable[]): Promise<IndexNames | undefined> {
-  if (!tables.some((t) => bySortIndex(query, t))) return undefined;
-  const names = await Promise.all(tables.map((t) => tableIndexes(t)));
-  return Object.fromEntries(tables.map((t, i) => [t, names[i]!]));
-}
 
 const OCCUPATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 

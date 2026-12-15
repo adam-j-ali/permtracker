@@ -31,6 +31,10 @@ import { unifiedSearch, type UnifiedCase } from "./db/unifiedSearch";
 import { searchCases, type Reader, type SearchRow } from "./search/engine";
 import { EMPTY_QUERY, type SearchQuery } from "./search/query";
 import { searchOn } from "./search/switch";
+import { builtFor } from "./search/builtIndexes";
+import { tablesFor } from "./search/plan";
+import { withheldForBuiltIndexes } from "./search/withheldReady";
+import { HIDDEN } from "./db/records";
 
 /**
  * A case found from what a person knows about it: any of the employer's name, the job title and the law firm,
@@ -169,7 +173,10 @@ async function byIndexFilters(
   base: Pick<FindAnswer, "program" | "asked" | "close" | "firm" | "firmUnknown">,
 ): Promise<FindAnswer> {
   if (!searchOn()) throw new Error("the case index is switched off, so a filtered ask can't be read");
-  const got = await searchCases(finderSearchQuery(program, ask, f, filed), readIndex);
+  // The search's own protections: withheld names out of every row and count, and a sort whose index isn't built kept
+  // in the default order (src/app/api/search/route.ts reads the case index the same way).
+  const query = { ...finderSearchQuery(program, ask, f, filed), withheld: await withheldForBuiltIndexes(HIDDEN) };
+  const got = await searchCases(query, readIndex, await builtFor(query, tablesFor(query)));
   const fits = got.rows.filter((r) => fitsAsk(r, ask, f.city)).map(fromIndex);
   // The day counts are kept for the day lists' kinds; one seasonal program's share of them isn't.
   const period = filed && isDayList(program) ? await periodOf(program, filed.from, filed.to) : null;
