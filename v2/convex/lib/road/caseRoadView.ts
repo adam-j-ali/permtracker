@@ -345,6 +345,19 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
     why: "The case's stage moves to the ETA 9089 only once recruitment is done and its 30 days have passed.",
   },
   {
+    by: { stage: "i140" },
+    decides: ["pwd", "recruitment", "perm"],
+    on: ["perm"],
+    why: "The case's stage moves to the I-140 only once the PERM application is certified.",
+  },
+  {
+    by: { stage: "i485" },
+    decides: ["pwd", "recruitment", "perm"],
+    files: ["i140"],
+    on: ["perm"],
+    why: "The case's stage moves to the I-485 only once the PERM application is certified and the I-140 filed.",
+  },
+  {
     by: { step: "recruitment", is: "started" },
     files: ["pwd"],
     on: ["perm"],

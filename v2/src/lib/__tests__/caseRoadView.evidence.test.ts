@@ -167,3 +167,16 @@ describe("what the month's bulletin means for the case", () => {
     expect(bulletinSentence({ path: "adjustment", i485Filed: true, month, current: filing, uscisChart: "Dates for Filing" })).toMatch(/^Your I-485 is filed\. .*isn't current on the Final Action chart, the one USCIS approves I-485s by/);
   });
 });
+
+describe("a PERM case kept only as a stage, with no dates", () => {
+  // 4 of 315 sampled waiting-side cases on Dec 14 2026: stored at the I-140, nothing else typed.
+  it("keeps the PERM steps a stage at the I-140 proves, and puts the case at its I-140", () => {
+    const s = stateOf({ caseStatus: "i140", progressStatus: "working" } as RoadCase);
+    expect(s).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "now" });
+  });
+
+  it("keeps the PERM steps at the I-485 stage, and counts the I-140 as passed when nothing of it is kept", () => {
+    const s = stateOf({ caseStatus: "i485", progressStatus: "filed" } as RoadCase);
+    expect(s).toMatchObject({ pwd: "done", recruitment: "done", perm: "done", i140: "done" });
+  });
+});
