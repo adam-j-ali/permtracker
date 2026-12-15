@@ -331,7 +331,7 @@ export function pictureAlt(card: TimelineCard): string {
     card.office ? `At the ${card.office}` : null,
     `${n} ${pointsWord(card, n)}`,
     q ? `The longest stretch with no visible movement is ${q.days} days, from ${longDate(q.from)} to ${q.ongoing ? "today" : longDate(q.to)}` : null,
-    "permtracker.app",
+    "Track yours free at permtracker.app",
   ];
   return sentences.filter((s): s is string => s !== null).join(". ");
 }

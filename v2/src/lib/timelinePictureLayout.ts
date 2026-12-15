@@ -44,6 +44,8 @@ export const PICTURE_COLORS = {
 
 const C = PICTURE_COLORS;
 export const PICTURE_WIDTH = 1080;
+/** The picture's last line, also the last sentence of its description. */
+export const FOOT_LINE = "Track yours free at permtracker.app";
 const OUT = 48;
 const SHADOW = 10;
 const EDGE = 5;
@@ -227,9 +229,10 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
     { op: "rect", x: OUT + SHADOW, y: OUT + SHADOW, w: CARD_W, h: cardH, fill: C.ink },
     { op: "rect", x: OUT, y: OUT, w: CARD_W, h: cardH, fill: C.paper, stroke: C.ink, strokeWidth: EDGE },
     ...body,
-    // The foot: the site's address beside a lime square edged in ink.
+    // The foot: an invitation to track your own, with the address, beside a lime square edged in ink. Measured: 778 px
+    // at 44 in the 924 px beside the square.
     { op: "rect", x: OUT, y: footBase - 38, w: 40, h: 40, fill: C.lime, stroke: C.ink, strokeWidth: 3 },
-    { op: "text", x: OUT + 60, y: footBase, text: "permtracker.app", font: "heading", size: 52, fill: C.ink },
+    { op: "text", x: OUT + 60, y: footBase, text: FOOT_LINE, font: "heading", size: 44, fill: C.ink },
   ];
   return { width: PICTURE_WIDTH, height, ops };
 }
