@@ -18,7 +18,7 @@ const { getDayDecisions, getDecisionDays } = decisions;
 beforeEach(() => {
   rows.mockReset();
   getBlockReceivedSpans.mockReset();
-  (decisions as { resetDecisionReadsForTests?: () => void }).resetDecisionReadsForTests?.();
+  decisions.resetDecisionReadsForTests();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -82,11 +82,21 @@ describe("the page's reads, kept in this copy", () => {
 
   it("reads the blocks' received days once for many requests", async () => {
     getBlockReceivedSpans.mockResolvedValue({ IOE09: { _received_from: "2026-01-02", _received_to: "2026-01-09" } });
-    const spans = (decisions as { getDecisionSpans?: () => Promise<unknown> }).getDecisionSpans;
-    expect(spans).toBeTypeOf("function");
-    const [a, b] = await Promise.all([spans!(), spans!()]);
-    await spans!();
+    const spans = decisions.getDecisionSpans;
+    const [a, b] = await Promise.all([spans(), spans()]);
+    await spans();
     expect(getBlockReceivedSpans).toHaveBeenCalledTimes(1);
     expect(a).toEqual(b);
+  });
+
+  it("never keeps an empty answer", async () => {
+    rows.mockResolvedValue([]);
+    getBlockReceivedSpans.mockResolvedValue({});
+    await getDecisionDays();
+    await getDecisionDays();
+    await decisions.getDecisionSpans();
+    await decisions.getDecisionSpans();
+    expect(rows).toHaveBeenCalledTimes(2);
+    expect(getBlockReceivedSpans).toHaveBeenCalledTimes(2);
   });
 });

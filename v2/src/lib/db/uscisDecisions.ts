@@ -33,14 +33,15 @@ export const DECISION_DAYS = 7;
  * live database, Dec 15 2026, and many times that under load) and the blocks' received days ran once for every
  * visit on the copy's two main-database readers, and the employer pages' reads queued behind them past their 20 s
  * deadline (from Dec 13 to 15 the days list and a day's rows held a reader longest before those queues, 38% of it).
- * So each is read once per copy per window and shared, concurrent visits included. The days list is keyed by its first day (Eastern), so a new day lists
- * as soon as the day turns; the day's own rows keep every listed day, so a walk across the days reads each one once.
+ * So each is read once per copy per window and shared, concurrent visits included. The days list is keyed by its first
+ * day (Eastern), so a new day lists as soon as the day turns; the day's own rows keep every listed day, so a walk
+ * across the days reads each one once. An empty answer is never kept: the next visit reads again.
  */
 const DAY_LIST = new ListCache<string[]>(10 * 60_000, 2);
 
-export const getDecisionDays = cache((): Promise<string[]> => {
+export const getDecisionDays = cache(async (): Promise<string[]> => {
   const since = easternDay(Date.now() - 21 * MS_PER_DAY);
-  return DAY_LIST.get(since, async () => {
+  const days = await DAY_LIST.get(since, async () => {
     const got = await rows<{ d: string }>(
       `SELECT d FROM (
          SELECT decided_on AS d FROM uscis_sample_events WHERE decided_on >= ? GROUP BY decided_on
@@ -50,13 +51,17 @@ export const getDecisionDays = cache((): Promise<string[]> => {
     );
     return got.map((r) => String(r.d));
   });
+  if (days.length === 0) DAY_LIST.delete(since);
+  return days;
 });
 
 const SPANS = new ListCache<Record<string, BlockFigures>>(30 * 60_000, 1);
 
 /** Each block's received days for the month filter and order, read once per copy per half hour. */
-export function getDecisionSpans(): Promise<Record<string, BlockFigures>> {
-  return SPANS.get("spans", () => getBlockReceivedSpans());
+export async function getDecisionSpans(): Promise<Record<string, BlockFigures>> {
+  const spans = await SPANS.get("spans", () => getBlockReceivedSpans());
+  if (Object.keys(spans).length === 0) SPANS.delete("spans");
+  return spans;
 }
 
 // Every listed day, and one more for a shared link to an older day.
