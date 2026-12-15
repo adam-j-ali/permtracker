@@ -14,9 +14,30 @@
  *
  * Pure, so the sender, the case page and the tests share it.
  */
-import { i140PremiumClock, type PremiumI140Dates } from "./perm/calculators/premiumClock";
+import { i140PremiumClock, premiumEventKind, type PremiumI140Dates } from "./perm/calculators/premiumClock";
 import { petitionFormOf, type EbCategory } from "./perm/greenCard";
-import { daysBetween } from "./time";
+import { daysBetween, easternDay } from "./time";
+
+/** One read of the I-140's receipt on USCIS's Case Status page: the status title, its group, when it was read. */
+export interface UscisRead {
+  status: string;
+  group: string;
+  checkedAt: number;
+}
+
+/**
+ * The read of USCIS's own page that backs an "owed" email, or null. The dates saved on a case never do on their own:
+ * many people don't type in an approval or a request for evidence, so a case showing neither proves nothing, and an
+ * email saying a refund is owed when USCIS acted in time would be false. Only a read made after the period's last day
+ * (an Eastern day later) whose status is still plainly waiting, and isn't a premium stop or the refund itself, backs
+ * one. With none, no "owed" email goes: the day-of email already named the day.
+ */
+export function uscisShowsNoAction(reads: readonly UscisRead[], deadline: string): UscisRead | null {
+  const newest = reads.filter((r) => easternDay(r.checkedAt) > deadline).sort((a, b) => b.checkedAt - a.checkedAt)[0];
+  if (!newest || newest.group !== "waiting") return null;
+  const kind = premiumEventKind("I-140", newest.status, newest.group);
+  return kind === "stop" || kind === "refund" || kind === "decided" ? null : newest;
+}
 
 export type PremiumReminderKind = "due" | "owed";
 
@@ -73,6 +94,8 @@ export interface PremiumReminderContent extends PremiumReminderEvent {
   petition: string;
   /** The case's page, "/cases/<id>". */
   href: string;
+  /** "owed" only: the Eastern day we last read the receipt on USCIS's Case Status page, still waiting. */
+  readOn?: string;
 }
 
 /** The petition in a sentence: the person's own, or the case a manager keeps (caseInSentence's words). */

@@ -41,7 +41,18 @@ const PREMIUM_CASE = {
   i140PremiumProcessing: true,
   i140FilingDate: "2026-11-20",
   i140ReceiptDate: "2026-11-23",
+  i140ReceiptNumber: "IOE0000000034",
 };
+
+/** The checker's read of the I-140's receipt on USCIS's Case Status page, as a watched receipt keeps it. */
+async function uscisRead(t: Ctx, status: string, group: string, checkedAt: number) {
+  await t.run(async (ctx) => {
+    const old = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", "IOE0000000034")).first();
+    if (old) await ctx.db.delete(old._id);
+    await ctx.db.insert("uscisReceipts", { receipt: "IOE0000000034", watchers: 1, status, group, checkedAt });
+  });
+}
+const STILL_WAITING = "Case Was Received and A Receipt Notice Was Sent";
 
 /** An account with one case. */
 async function makeAccount(t: Ctx, name: string, opts: AccountOpts = {}): Promise<{ userId: Id<"users">; email: string; caseId: Id<"cases"> }> {
@@ -131,6 +142,31 @@ afterEach(() => {
 });
 
 describe("the premium processing reminders", () => {
+  it("never says a refund is owed without USCIS's own page, read after the day, still showing it waiting", async () => {
+    // Arrange: the day passed, and the case holds no decision or request for evidence
+    const t = createTestContext();
+    await makeAccount(t, "Sam Park");
+    const owedOn = async (day: string) =>
+      (await scheduledSends(t)).filter((j) => j.content.kind === "owed").length === 0 ? (await runOn(t, day), (await scheduledSends(t)).filter((j) => j.content.kind === "owed").length) : -1;
+
+    // Act + Assert: no read of USCIS's page at all, nothing
+    expect(await owedOn("2026-12-16")).toBe(0);
+    // A read from before the day passed proves nothing either
+    await uscisRead(t, STILL_WAITING, "waiting", Date.parse("2026-12-15T14:00:00Z"));
+    expect(await owedOn("2026-12-17")).toBe(0);
+    // USCIS approved it: nothing is owed, whatever the case's dates say
+    await uscisRead(t, "Case Was Approved", "approved", Date.parse("2026-12-18T12:00:00Z"));
+    expect(await owedOn("2026-12-18")).toBe(0);
+    // A request for evidence stops the clock: nothing is owed
+    await uscisRead(t, "Request for Additional Evidence Was Sent", "rfe", Date.parse("2026-12-19T12:00:00Z"));
+    expect(await owedOn("2026-12-19")).toBe(0);
+    // Still waiting on a read after the day: now it goes, naming the day of that read
+    await uscisRead(t, STILL_WAITING, "waiting", Date.parse("2026-12-21T12:00:00Z"));
+    expect(await owedOn("2026-12-21")).toBe(1);
+    const [owed] = (await scheduledSends(t)).filter((j) => j.content.kind === "owed");
+    expect(owed!.content).toMatchObject({ readOn: "2026-12-21", deadline: "2026-12-15" });
+  });
+
   it("remind on USCIS's last day and the day after it passed, each once", async () => {
     // Arrange
     const t = createTestContext();
@@ -143,7 +179,8 @@ describe("the premium processing reminders", () => {
     expect(await runOn(t, "2026-12-15")).toMatchObject({ scheduled: 1 });
     expect(await runOn(t, "2026-12-15")).toMatchObject({ scheduled: 0 });
 
-    // The day after, with nothing on the case: the refund, once
+    // The day after, with nothing on the case and USCIS's page read that morning still waiting: the refund, once
+    await uscisRead(t, STILL_WAITING, "waiting", Date.parse("2026-12-16T12:00:00Z"));
     expect(await runOn(t, "2026-12-16")).toMatchObject({ scheduled: 1 });
     expect(await runOn(t, "2026-12-17")).toMatchObject({ scheduled: 0 });
 

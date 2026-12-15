@@ -42,14 +42,17 @@ function lines(c: PremiumReminderContent): { lead: string; rest: string[]; previ
       preview: `USCIS's last day of premium processing is today, ${day}.`,
     };
   }
+  const read = c.readOn ? (formatWeekdayDay(c.readOn) ?? c.readOn) : null;
   return {
-    lead: `USCIS's ${c.days} business days of premium processing for ${c.petition} ended on ${day}, counted from ${from}, and the case shows no decision or request for evidence by then.`,
+    lead: `USCIS's ${c.days} business days of premium processing for ${c.petition} ended on ${day}, counted from ${from}.${
+      read ? ` When we checked the receipt on USCIS's Case Status page on ${read}, it still showed no decision or request for evidence.` : ""
+    }`,
     rest: [
-      "When USCIS doesn't act within the period, it refunds the premium fee and keeps working the case, unless it opened a fraud investigation (8 CFR 106.4(f)(4)).",
+      "If USCIS didn't approve, deny, or send a request for evidence by that day, it refunds the premium fee and keeps working the case, unless it opened a fraud investigation (8 CFR 106.4(f)(4)). Your USCIS account shows what it sent and when.",
       PREMIUM_REFUND_ASK,
       "If USCIS did act by then, add the day to the case and its steps stay right.",
     ],
-    preview: `Premium processing ended on ${day} with nothing on the case.`,
+    preview: `Premium processing ended on ${day}. USCIS's page still showed no decision.`,
   };
 }
 

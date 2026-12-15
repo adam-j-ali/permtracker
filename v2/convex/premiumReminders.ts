@@ -40,12 +40,14 @@ import {
   petitionWords,
   premiumReminderFor,
   premiumReminderSubject,
+  uscisShowsNoAction,
   type PremiumReminderContent,
 } from "./lib/premiumReminder";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
 import { easternDay } from "./lib/time";
+import { watchableReceipt } from "./lib/uscisWatch";
 import { PremiumReminder } from "../src/emails/PremiumReminder";
 
 const log = createLogger("premiumReminders");
@@ -70,6 +72,7 @@ const contentValidator = v.object({
   name: v.string(),
   petition: v.string(),
   href: v.string(),
+  readOn: v.optional(v.string()),
 });
 
 // The validator and the words' type are one shape: a field added to either fails the typecheck here.
@@ -112,6 +115,21 @@ export const claimFor = internalMutation({
     if (!c || c.deletedAt !== undefined || c.isSample === true || c.caseStatus === "closed") return "skipped";
     const event = premiumReminderFor(c, today);
     if (!event || c.premiumRemindersSent?.[event.kind] === event.deadline) return "skipped";
+    // "Owed" says USCIS missed its day, which the case's own dates can't show: only USCIS's page, read after it.
+    let readOn: string | undefined;
+    if (event.kind === "owed") {
+      const receipt = watchableReceipt(c.i140ReceiptNumber ?? "");
+      const row = receipt
+        ? await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", receipt)).first()
+        : null;
+      const reads =
+        row?.status !== undefined && row.group !== undefined && row.checkedAt !== undefined && row.notFound !== true
+          ? [{ status: row.status, group: row.group, checkedAt: row.checkedAt }]
+          : [];
+      const read = uscisShowsNoAction(reads, event.deadline);
+      if (!read) return "skipped";
+      readOn = easternDay(read.checkedAt);
+    }
 
     const user = await ctx.db.get(c.userId);
     if (!user?.email || user.deletedAt !== undefined) return "skipped";
@@ -130,6 +148,7 @@ export const claimFor = internalMutation({
       name: replyGreetingName(profile.fullName || user.name, user.email),
       petition: petitionWords(sideOf(profile), caseInSentence(c, "")),
       href: `/cases/${String(c._id)}`,
+      ...(readOn ? { readOn } : {}),
     };
     const pool = await checkAndRecordRateLimit(ctx, "all", BUDGETS.premiumReminder.key, windowFor("premiumReminder"));
     if (!pool.allowed) {
