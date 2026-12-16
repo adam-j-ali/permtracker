@@ -1744,10 +1744,7 @@ RETIRED_TIMERS = frozenset({
 
 # Timers built but waiting on something named here, so they're off on purpose: the report says why instead of failing.
 # A held timer found enabled fails, so the entry is removed once it's on.
-HELD_TIMERS = {
-    "permtracker-uscis@search-receipts.timer":
-        "the receipt search keeps itself current once its index is built, which waits for about 17 GB of server disk",
-}
+HELD_TIMERS: dict[str, str] = {}
 
 
 def expected_timers() -> list[str]:
