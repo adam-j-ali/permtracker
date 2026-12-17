@@ -80,6 +80,10 @@ describe("blockOfInput", () => {
     expect(blockOfInput("eac 359021")).toBe("EAC359021");
     expect(blockOfInput("EAC-35-902-12345")).toBe("EAC359021");
     expect(blockOfInput("SRC3530450001")).toBe("SRC35304");
+    expect(blockOfInput("IOE982605")).toBe("IOE98260");
+    expect(blockOfInput("IOE982605XXXX")).toBe("IOE98260");
+    expect(blockOfInput("EAC3590213")).toBe("EAC359021");
+    expect(blockOfInput("IOE091234567")).toBeNull();
   });
   it("is null for anything else, a masked receipt included", () => {
     expect(blockOfInput("EAC*359021234")).toBeNull();

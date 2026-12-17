@@ -76,7 +76,19 @@ export function receiptBlock(receipt: string): string | null {
 export function blockOfInput(input: string): string | null {
   const squeezed = input.toUpperCase().replace(/[\s\-‐-―.]+/g, "");
   if (isBlock(squeezed)) return squeezed;
-  return receiptBlock(squeezed);
+  const whole = receiptBlock(squeezed);
+  if (whole) return whole;
+  // Part of a receipt, or one with its end masked, the way people post it ("IOE982605", "IOE982605XXXX"): its block is
+  // the first 8 or 9 characters, whichever names one, as for a whole receipt.
+  // A receipt one digit short (12 characters, unmasked) is a typo the lookup names, never a block.
+  const masked = /[X*#_?]+$/.test(squeezed);
+  const part = squeezed.replace(/[X*#_?]+$/, "");
+  if (!(masked ? /^[A-Z]{3}\d{5,9}$/ : /^[A-Z]{3}\d{6,8}$/).test(part)) return null;
+  for (const n of [8, 9]) {
+    const head = part.slice(0, n);
+    if (part.length >= n && parseBlock(head)?.block.length === n) return head;
+  }
+  return null;
 }
 
 /** Whether two blocks sit in the same run of numbers (online; one center's lockbox year; one center's day-series year). */
