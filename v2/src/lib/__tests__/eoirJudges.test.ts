@@ -71,9 +71,14 @@ describe("shownJudges", () => {
     expect(judgeHref(shown[0]!)).toBe("/immigration-judges/arkesia-jenkins");
   });
 
-  it("leaves out EOIR's placeholder entries: its test judge and the unnamed visiting judges", () => {
+  it("leaves out EOIR's placeholder entries: its test judge, the unnamed visiting judges and <All Judges>", () => {
     const shown = shownJudges(
-      doc([judge("A", "Smith, John", 40), judge("T", "Test IJ for OIT YYY", 2), judge("V", "Visiting Judge 5", 8)]),
+      doc([
+        judge("A", "Smith, John", 40),
+        judge("T", "Test IJ for OIT YYY", 2),
+        judge("V", "Visiting Judge 5", 8),
+        judge("AAA", "<All Judges>", 1),
+      ]),
     );
     expect(shown.map((j) => j.code)).toEqual(["A"]);
   });

@@ -96,10 +96,10 @@ export function judgeName(raw: string): string {
   return name.replace(/\s+/g, " ");
 }
 
-/** EOIR's own placeholder entries, never a judge: its test judge ("Test IJ for OIT YYY") and the unnamed visiting
- *  judges ("Visiting Judge 5"). Their few decisions stay in every court's figures. */
+/** EOIR's own placeholder entries, never a judge: its test judge ("Test IJ for OIT YYY"), the unnamed visiting
+ *  judges ("Visiting Judge 5") and its catch-all "<All Judges>" code. Their few decisions stay in every court's figures. */
 export function isPlaceholderJudge(raw: string): boolean {
-  return /^(visiting judge\b|test\b)|\b(yyy|xxx)\b/i.test(raw.trim());
+  return /^(visiting judge\b|test\b|<?\s*all judges\b)|\b(yyy|xxx)\b/i.test(raw.trim());
 }
 
 /**
