@@ -945,25 +945,36 @@ def _mix_total(mix: dict | None) -> int:
     return sum(int(n) for rows in (mix or {}).values() for _g, _s, n in rows)
 
 
+# A read of every case in a day's blocks in one statement passed libSQL's response limit (Dec 18 2026: 1,257 blocks,
+# RESPONSE_TOO_LARGE), so block reads go in batches.
+BLOCK_READ_BATCH = 40
+
+
+def _block_batches(blocks: list[str]) -> list[list[str]]:
+    return [blocks[i:i + BLOCK_READ_BATCH] for i in range(0, len(blocks), BLOCK_READ_BATCH)]
+
+
 def _stored_rows(db, kind: str, blocks: list[str]) -> dict[str, dict]:
     from lib_db import query_rows
 
-    if not blocks:
-        return {}
-    got = query_rows(db, f"SELECT block, json FROM uscis_sample_block_rows WHERE kind = ? AND block IN "
-                         f"({', '.join('?' * len(blocks))})", [kind, *blocks])
-    return {str(b): json.loads(str(j)) for b, j in got}
+    out: dict[str, dict] = {}
+    for part in _block_batches(blocks):
+        got = query_rows(db, f"SELECT block, json FROM uscis_sample_block_rows WHERE kind = ? AND block IN "
+                             f"({', '.join('?' * len(part))})", [kind, *part])
+        out.update({str(b): json.loads(str(j)) for b, j in got})
+    return out
 
 
 def table_mix(db, blocks: list[str]) -> dict[str, dict[str, list[list]]]:
     """block_mix over the blocks' cases as the table holds them now: the night's load and the typed lane's rows since."""
     from lib_db import query_rows
 
-    if not blocks:
-        return {}
-    got = query_rows(db, f"SELECT receipt, form, grp, status FROM uscis_sample_cases WHERE block IN "
-                         f"({', '.join('?' * len(blocks))})", list(blocks))
-    return block_mix({str(r): {"form": f or "", "grp": str(g), "status": str(s)} for r, f, g, s in got})
+    cases: dict[str, dict] = {}
+    for part in _block_batches(blocks):
+        got = query_rows(db, f"SELECT receipt, form, grp, status FROM uscis_sample_cases WHERE block IN "
+                             f"({', '.join('?' * len(part))})", list(part))
+        cases.update({str(r): {"form": f or "", "grp": str(g), "status": str(s)} for r, f, g, s in got})
+    return block_mix(cases) if cases else {}
 
 
 def put_blocks(db, entries: dict[str, dict], as_of: dict[str, str], after_load: bool) -> tuple[dict, dict, list[str]]:
