@@ -14,7 +14,7 @@ import { internalMutation, internalAction, internalQuery, query, mutation, actio
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { Scrypt } from "lucia";
+import { hashPassword } from "./lib/passwordHash";
 import { requireAdmin, getAdminProfile, getAdminDashboardDataHelper, getAdminEmail } from "./lib/admin";
 import { getCurrentUserId, extractUserIdFromAction } from "./lib/auth";
 import { logUpdate, logDelete } from "./lib/audit";
@@ -406,9 +406,8 @@ export const createTestUserInternal = internalMutation({
       throw new Error("Password must be at least 8 characters");
     }
 
-    // Hash the password using Scrypt (same as Convex Auth Password provider)
-    const scrypt = new Scrypt();
-    const hashedPassword = await scrypt.hash(args.password);
+    // The Password provider's own hashing (convex/lib/passwordHash.ts): Scrypt ran past the 1-second mutation limit.
+    const hashedPassword = await hashPassword(args.password);
 
     // Create user
     const userId = await ctx.db.insert("users", {
@@ -835,5 +834,70 @@ export const sendAdminEmail = action({
     const queued = "queued" in result && result.queued === true;
     log.info(queued ? "Admin email queued for retry" : "Admin email sent", { toEmail: args.toEmail, subject: args.subject });
     return { success: true, queued };
+  },
+});
+
+
+/**
+ * Every live password account's address and name, for a one-time service notice (sendPasswordNotice). Deleted and
+ * suspended accounts are left out, and each address once.
+ */
+export const passwordAccountRecipients = internalQuery({
+  args: {},
+  returns: v.array(v.object({ email: v.string(), name: v.optional(v.string()) })),
+  handler: async (ctx) => {
+    const out: { email: string; name?: string }[] = [];
+    const seen = new Set<string>();
+    for await (const account of ctx.db.query("authAccounts")) {
+      if (account.provider !== "password") continue;
+      const user = await ctx.db.get(account.userId);
+      const email = user?.email?.trim().toLowerCase();
+      if (!user || user.deletedAt || !email || seen.has(email)) continue;
+      const profile = await ctx.db
+        .query("userProfiles")
+        .withIndex("by_user_id", (q) => q.eq("userId", user._id))
+        .first();
+      if (profile?.suspendedAt) continue;
+      seen.add(email);
+      out.push({ email, ...(user.name ? { name: user.name } : {}) });
+    }
+    return out;
+  },
+});
+
+/**
+ * A one-time service notice to every password account (Dec 19 2026: password sign-in had been timing out), through the
+ * admin email's template and sendOrQueue (the day's count, the blocklist, the ledger). Run by hand:
+ * npx convex run admin:sendPasswordNotice '{"subject":"...","body":"...","dryRun":true}' --prod
+ */
+export const sendPasswordNotice = internalAction({
+  args: { subject: v.string(), body: v.string(), skip: v.optional(v.array(v.string())), dryRun: v.optional(v.boolean()) },
+  returns: v.object({ recipients: v.number(), sent: v.number(), queued: v.number(), failed: v.number() }),
+  handler: async (ctx, args): Promise<{ recipients: number; sent: number; queued: number; failed: number }> => {
+    const skip = new Set((args.skip ?? []).map((e) => e.trim().toLowerCase()));
+    const all: { email: string; name?: string }[] = await ctx.runQuery(internal.admin.passwordAccountRecipients, {});
+    const recipients = all.filter((r) => !skip.has(r.email));
+    if (args.dryRun) return { recipients: recipients.length, sent: 0, queued: 0, failed: 0 };
+    const { getResend, FROM_EMAIL, sendOrQueue } = await import("./lib/email");
+    const resend = getResend();
+    let sent = 0;
+    let queued = 0;
+    let failed = 0;
+    for (const r of recipients) {
+      const first = r.name?.trim().split(/\s+/)[0];
+      const html = await render(AdminEmail({ recipientName: first || "there", subject: args.subject, body: args.body }));
+      const result = await sendOrQueue(ctx, "admin-email", resend, {
+        from: FROM_EMAIL,
+        to: [r.email],
+        subject: args.subject,
+        html,
+        text: `Hi ${first || "there"},\n\n${args.body}\n\nBest regards,\nThe PERM Tracker team\npermtracker.app`,
+      });
+      if (result.error) failed++;
+      else if ("queued" in result && result.queued === true) queued++;
+      else sent++;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return { recipients: recipients.length, sent, queued, failed };
   },
 });
