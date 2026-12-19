@@ -31,7 +31,9 @@ from ingest_uscis_sample import block_size, is_block  # noqa: E402
 FORM = re.compile(r"^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$")
 EVERY = 0.9995  # the site's own rule (blockCoverage in src/lib/uscisSample.ts)
 # Blocks per POST: each is one mutation in Convex, which reads and writes a few rows a block (convex/blockAlerts.ts).
-PER_SEND = 400
+# 400 blocks a request failed every send once each block carried its form counts (Dec 18-19 2026: HTTP 500 from
+# Convex, every request under 0.5 MB, so the mutation's own limits); 100 went through at once.
+PER_SEND = 100
 # The most-moved blocks the daily email names (B3, Dec 1 2026; POST /block-day-moves, at most 20).
 DAY_TOP = 10
 # The forms a filing month can be followed for: MONTH_FORMS in convex/lib/monthAlerts.ts (test_block_update.py holds
