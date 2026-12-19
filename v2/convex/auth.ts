@@ -15,6 +15,7 @@ import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
+import { hashPassword, verifyPassword } from "./lib/passwordHash";
 
 /**
  * Post-auth hook: ensure user profile exists and record login.
@@ -192,6 +193,8 @@ export function googleProfile(p: Record<string, unknown>) {
 const password = Password<DataModel>({
   verify: ResendOTP,
   reset: ResendPasswordReset,
+  // Native PBKDF2 instead of the library's Scrypt, which ran past the 1-second mutation limit (convex/lib/passwordHash.ts).
+  crypto: { hashSecret: hashPassword, verifySecret: verifyPassword },
   profile(params) {
     // Server-side name validation — rejects URLs, emojis, excessive length, etc.
     // Throws on violation → Convex Auth surfaces the error to the client
@@ -275,7 +278,7 @@ function guardPasswordProvider(provider: typeof password): GuardedPassword {
       // that, the one address every flow reads.
       authorize: countResetOutcomes(
         guardCodeFlows(
-          oneAddress(options.authorize),
+          oneAddress(upgradeLegacyPassword(options.authorize)),
           (ctx, pass): Promise<boolean> => ctx.runMutation(internal.turnstilePasses.consume, { pass }),
         ),
         (ctx, kind): Promise<void> => noteResetOutcome(ctx, kind),
@@ -298,6 +301,31 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
       await ctx.runMutation(internal.users.passwordForGoogleReset, { email: p.email });
     }
     return authorize(p, ctx);
+  };
+}
+
+/**
+ * A sign-in to an account whose hash is still Lucia's Scrypt checks the password here, in the action, and swaps the hash
+ * for the new one before the library checks it inside its 1-second mutation (convex/lib/passwordHash.ts). Each check
+ * uses up one of the account's sign-in attempts first, under the library's own limit; a wrong password keeps the hash
+ * and goes on to the library's refusal.
+ */
+function upgradeLegacyPassword(
+  authorize: GuardedPassword["options"]["authorize"],
+): GuardedPassword["options"]["authorize"] {
+  return async (params, ctx) => {
+    if (params.flow === "signIn" && typeof params.email === "string" && typeof params.password === "string") {
+      // The attempt is counted against the account's sign-in limit before the check (legacyPasswordAttempt).
+      const attempt = await ctx.runMutation(internal.users.legacyPasswordAttempt, { email: params.email });
+      if (attempt && (await verifyPassword(params.password, attempt.secret))) {
+        await ctx.runMutation(internal.users.upgradePasswordHash, {
+          email: params.email,
+          previous: attempt.secret,
+          secret: await hashPassword(params.password),
+        });
+      }
+    }
+    return authorize(params, ctx);
   };
 }
 

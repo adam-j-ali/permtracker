@@ -10,6 +10,7 @@ import { recordError } from "./lib/errorRecording";
 import { buildDefaultProfile } from "./lib/userDefaults";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
+import { isLegacyHash } from "./lib/passwordHash";
 import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
@@ -1110,5 +1111,63 @@ export const purgeOrphanProfiles = internalMutation({
       }
     }
     return { applied: args.apply === true, orphans };
+  },
+});
+
+/** Convex Auth's own sign-in limit (its default: 10 failed attempts an hour per account, refilling steadily). */
+const SIGN_IN_ATTEMPTS_PER_HOUR = 10;
+
+/**
+ * One attempt at an older Scrypt hash, for the sign-in action's upgrade (convex/auth.ts upgradeLegacyPassword), under
+ * the same per-account limit the library applies: an account over it gets null (the library then refuses it), and
+ * otherwise one attempt is used up now, in this transaction, before the action checks the password, so parallel
+ * guesses can't pass the limit. A right password gives the attempt back (upgradePasswordHash). Internal: a hash never
+ * leaves the server.
+ */
+export const legacyPasswordAttempt = internalMutation({
+  args: { email: v.string() },
+  returns: v.union(v.object({ secret: v.string() }), v.null()),
+  handler: async (ctx, { email }) => {
+    const account = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .unique();
+    if (!account?.secret || !isLegacyHash(account.secret)) return null;
+    const now = Date.now();
+    const limit = await ctx.db
+      .query("authRateLimits")
+      .withIndex("identifier", (q) => q.eq("identifier", account._id))
+      .unique();
+    const refill = SIGN_IN_ATTEMPTS_PER_HOUR / (60 * 60 * 1000);
+    const left = limit
+      ? Math.min(SIGN_IN_ATTEMPTS_PER_HOUR, limit.attemptsLeft + (now - limit.lastAttemptTime) * refill)
+      : SIGN_IN_ATTEMPTS_PER_HOUR;
+    if (left < 1) return null;
+    if (limit) await ctx.db.patch(limit._id, { attemptsLeft: left - 1, lastAttemptTime: now });
+    else await ctx.db.insert("authRateLimits", { identifier: account._id, attemptsLeft: left - 1, lastAttemptTime: now });
+    return { secret: account.secret };
+  },
+});
+
+/**
+ * Swaps an older Scrypt hash for the new one after the action checked the password, only while the stored hash is still
+ * the one it checked, and clears the attempt it used (as the library does after a right password).
+ */
+export const upgradePasswordHash = internalMutation({
+  args: { email: v.string(), previous: v.string(), secret: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { email, previous, secret }) => {
+    const account = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .unique();
+    if (!account || account.secret !== previous) return false;
+    await ctx.db.patch(account._id, { secret });
+    const limit = await ctx.db
+      .query("authRateLimits")
+      .withIndex("identifier", (q) => q.eq("identifier", account._id))
+      .unique();
+    if (limit) await ctx.db.delete(limit._id);
+    return true;
   },
 });
