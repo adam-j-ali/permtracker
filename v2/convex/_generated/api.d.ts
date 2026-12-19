@@ -219,6 +219,7 @@ import type * as lib_optRoad from "../lib/optRoad.js";
 import type * as lib_ownRoad from "../lib/ownRoad.js";
 import type * as lib_ownerMail from "../lib/ownerMail.js";
 import type * as lib_ownerWorker from "../lib/ownerWorker.js";
+import type * as lib_passwordHash from "../lib/passwordHash.js";
 import type * as lib_perm_ac21 from "../lib/perm/ac21.js";
 import type * as lib_perm_calculators_affidavitOfSupport from "../lib/perm/calculators/affidavitOfSupport.js";
 import type * as lib_perm_calculators_conditionalResidence from "../lib/perm/calculators/conditionalResidence.js";
@@ -667,6 +668,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ownRoad": typeof lib_ownRoad;
   "lib/ownerMail": typeof lib_ownerMail;
   "lib/ownerWorker": typeof lib_ownerWorker;
+  "lib/passwordHash": typeof lib_passwordHash;
   "lib/perm/ac21": typeof lib_perm_ac21;
   "lib/perm/calculators/affidavitOfSupport": typeof lib_perm_calculators_affidavitOfSupport;
   "lib/perm/calculators/conditionalResidence": typeof lib_perm_calculators_conditionalResidence;
