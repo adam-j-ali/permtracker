@@ -102,9 +102,12 @@ export function ReceiptStatusCard({
           <dd className="mt-1 font-mono text-base font-bold">{since}</dd>
         </div>
       </dl>{" "}
-      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Our sample checks each receipt every few days, so USCIS may have shown this status a little before we first saw
-        it. USCIS&apos;s own page always shows today&apos;s status.
+      <p className="mt-4 max-w-2xl text-base leading-relaxed">
+        We check each receipt about every 3 days, so USCIS may have shown this status a little before we saw it.{" "}
+        <Link href="#watch" className="font-bold underline underline-offset-2 hover:text-primary">
+          Follow this receipt
+        </Link>{" "}
+        and we check it every 4 hours and email you when it changes.
       </p>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
