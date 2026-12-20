@@ -296,8 +296,11 @@ def main() -> int:
           code == 1 and expired(calls) == ["revalidate-sweep"]
           and any("record_ingest_failure.py" in c and "--active" in c for c in calls), f"{code} {out[-300:]}")
     timer = (HERE / "systemd" / "permtracker-sweep@case-status-active.timer").read_text()
-    check("its timer runs every 15 minutes on weekdays, Eastern, and never catches up a missed run",
-          "OnCalendar=Mon..Fri *-*-* 07..19:00/15:00 America/New_York" in timer and "Persistent=false" in timer)
+    check("its timer runs every 15 minutes every day, Eastern, and never catches up a missed run",
+          "OnCalendar=*-*-* 07..19:00/15:00 America/New_York" in timer and "Persistent=false" in timer)
+    evening = (HERE / "systemd" / "permtracker-sweep@pwd-evening.timer").read_text()
+    check("the wage requests are read again at 8 PM Eastern, by the pending pass",
+          "OnCalendar=*-*-* 20:00:00 America/New_York" in evening and "Unit=permtracker-sweep@pwd-pending.service" in evening)
 
     # 5. A failure is red, and the pages are refreshed all the same.
     code, calls, out = run("case-status-docs", next_sweep_min=400, fail="ingest_case_status_direct.py --docs")

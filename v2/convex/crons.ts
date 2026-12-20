@@ -365,13 +365,11 @@ crons.cron(
 );
 
 // The Telegram bot's evening message (/daily, convex/telegramDaily.ts): the day's figures to each chat that asked, at
-// 7:40 PM Eastern in winter (8:40 PM in summer), after the evening sweeps. Its sends share TELEGRAM_BUDGETS.
-crons.cron(
-  "telegram-daily",
-  "40 0 * * *",
-  internal.telegramSend.sweepDaily,
-  {}
-);
+// 8:50 PM Eastern all year, after the 8 PM wage request and 8:10 PM PERM evening sweeps. Crons run on UTC, so it's
+// set at both 00:50 and 01:50 UTC and the run that isn't 8 PM Eastern returns at once (EVENING_HOUR). Its sends share
+// TELEGRAM_BUDGETS.
+crons.cron("telegram-daily", "50 0 * * *", internal.telegramSend.sweepDaily, { evening: true });
+crons.cron("telegram-daily-winter", "50 1 * * *", internal.telegramSend.sweepDaily, { evening: true });
 
 // Points the Telegram bot's webhook at this deployment and sets its command
 // menu, once a day (convex/telegramSetup.ts). Does nothing while TELEGRAM_ON

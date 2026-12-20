@@ -9,7 +9,7 @@
 # One run of a job at a time (flock), so a slow full pass and the next timer never overlap.
 # case-status-docs is started by permtracker-deploy after a release goes live: it rebuilds the stored
 # documents from the tables, asks DOL nothing, and gives way to any sweep that is about to run.
-# case-status-active (every 15 minutes, weekdays 7 AM to 7:45 PM Eastern, since Nov 19 2026) asks DOL only about the
+# case-status-active (every 15 minutes, 7 AM to 7:45 PM Eastern, since Nov 19 2026; every day since Dec 19) asks DOL only about the
 # pending cases it is deciding now, rebuilds nothing heavy and refreshes the pages that print the day's decisions. It
 # gives way to the four passes: it skips a run when one is due within ACTIVE_GIVE_WAY minutes, and the shared lock
 # skips it while one runs.

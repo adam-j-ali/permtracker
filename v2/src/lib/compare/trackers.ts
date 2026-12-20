@@ -147,7 +147,7 @@ export const PERM_TRACKER: Tracker = {
   price: "Free",
   group: "perm",
   checkedOn: "2026-12-14",
-  newestData: { day: null, note: `Read from DOL ${caseChecksPerDay()}, and every ${DAYTIME_CHECKS.everyMinutes} minutes on weekdays for the cases DOL is deciding. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise` },
+  newestData: { day: null, note: `Read from DOL ${caseChecksPerDay()}, and every ${DAYTIME_CHECKS.everyMinutes} minutes through the day for the cases DOL is deciding. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise` },
   cells: {
     lookup: { mark: "yes", note: "Any PERM, wage request, LCA, H-2A, H-2B or CW-1 number", evidence: { url: `${OURS}/perm-case-status` } },
     pending: { mark: "yes", note: "Every pending case DOL's case-status service returns", evidence: { url: `${OURS}/perm-queue` } },

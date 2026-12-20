@@ -33,6 +33,13 @@ const ISO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: EASTERN_TIMEZONE, y
 const CLOCK = new Intl.DateTimeFormat("en-US", { timeZone: EASTERN_TIMEZONE, hour: "numeric", minute: "2-digit" });
 const SHORT_DAY = new Intl.DateTimeFormat("en-US", { timeZone: EASTERN_TIMEZONE, month: "short", day: "numeric" });
 
+const HOUR = new Intl.DateTimeFormat("en-US", { timeZone: EASTERN_TIMEZONE, hour: "numeric", hourCycle: "h23" });
+
+/** The Eastern hour of an instant, 0 to 23. */
+export function easternHour(at: Date | number = new Date()): number {
+  return Number(HOUR.format(at));
+}
+
 /** The Eastern calendar day of an instant, "YYYY-MM-DD". */
 export function easternDay(at: Date | number = new Date()): string {
   return ISO_DAY.format(at);

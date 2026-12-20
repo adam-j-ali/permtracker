@@ -193,6 +193,9 @@ export const DAILY_NOW_RETRY_REPLY = "The figures can't be read just now. I'll s
  */
 export const DAILY_NOW_RETRY_MINUTES: readonly number[] = [5, 10, 15, 15];
 
+/** The Eastern hour the evening message goes in (8:50 PM, after the 8 PM and 8:10 PM evening sweeps). */
+export const EVENING_HOUR = 20;
+
 /** /today's answer once the day's pool for it is spent. */
 export const DAILY_NOW_PAUSED_REPLY = "Figures on request are paused for today. Try again tomorrow.";
 

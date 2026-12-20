@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule for permtracker-sweep@pwd-pending (the evening pass)
+# The wage requests DOL hasn't decided, read again at 8 PM Eastern (added Dec 19 2026). The only full pass ran at
+# 5:40 AM, so the bot's evening message counted a day's determinations only up to the hourly daytime pass. About 13
+# minutes; it finishes before the 8:50 PM message. The PERM evening pass holds its own lock, so the two can overlap.
+[Timer]
+OnCalendar=*-*-* 20:00:00 America/New_York
+Persistent=true
+Unit=permtracker-sweep@pwd-pending.service
+
+[Install]
+WantedBy=timers.target

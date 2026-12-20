@@ -5,7 +5,8 @@ Description=Schedule for permtracker-sweep@pwd-active
 # party showed them by evening (Nov 23 2026). A pass is about 170 requests to DOL and 90 seconds; the PERM daytime
 # pass runs every 15 minutes at :00, :15, :30 and :45, so this one keeps to :10.
 [Timer]
-OnCalendar=Mon..Fri *-*-* 08..19:10:00 America/New_York
+# Every day since Dec 19 2026: DOL issued determinations all that Saturday while this pass ran weekdays only.
+OnCalendar=*-*-* 08..19:10:00 America/New_York
 Persistent=true
 Unit=permtracker-sweep@pwd-active.service
 

@@ -32,7 +32,7 @@ import { ratingsOn } from "./alertRatings";
 import { reviewUrlWithRating } from "../src/lib/constants/externalLinks";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
-import { easternDay } from "./lib/time";
+import { easternDay, easternHour } from "./lib/time";
 import { SITE_URL } from "./lib/links";
 import { longDate, weekdayName } from "./lib/months";
 import { shareTimelineHref } from "./lib/timelineShareRoads";
@@ -42,6 +42,7 @@ import {
   DAILY_NOW_RETRY_MINUTES,
   DAILY_NOW_RETRY_REPLY,
   DAILY_NOW_UNREAD_REPLY,
+  EVENING_HOUR,
   DAILY_PART_TITLES,
   DAILY_PARTS,
   escapeHtml,
@@ -784,12 +785,14 @@ export const sendDailyNow = internalAction({
  * went without its message. A try sends only to chats not yet sent today.
  */
 export const sweepDaily = internalAction({
-  // `attempt`: which try this is, when the first couldn't read the figures.
-  args: { attempt: v.optional(v.number()) },
+  // `attempt`: which try this is, when the first couldn't read the figures. `evening`: a cron's run, which goes on
+  // only in the Eastern hour EVENING_HOUR (the crons are set in UTC at both of its winter and summer times).
+  args: { attempt: v.optional(v.number()), evening: v.optional(v.boolean()) },
   returns: sweepCounts,
   handler: async (ctx, a): Promise<SweepCounts> => {
     const out = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
     if (!TELEGRAM_ON || !TELEGRAM_DAILY_ON) return out;
+    if (a.evening && easternHour() !== EVENING_HOUR) return out;
     type DailyRow = { id: Id<"telegramDaily">; chatId: string; parts: string[]; lastSentDay: string | null; lastBulletin: string | null };
     const rows: DailyRow[] = [];
     let cursor: string | null = null;

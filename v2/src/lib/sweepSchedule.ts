@@ -84,14 +84,16 @@ export function nextCheckLabel(from: number): string | null {
 }
 
 /**
- * When the server reads the wage requests (permtracker-sweep@pwd-pending.timer, then pwd-active.timer): every open one
- * at 5:40 AM every day, and every open one through where DOL is deciding each weekday hour from 8:10 AM to 7:10 PM.
+ * When the server reads the wage requests (permtracker-sweep@pwd-pending.timer, pwd-active.timer, pwd-evening.timer):
+ * every open one at 5:40 AM every day, every open one through where DOL is deciding each hour from 8:10 AM to 7:10 PM
+ * every day (weekdays only until Dec 19 2026, when DOL worked a Saturday), and every open one again at 8 PM.
  * The weekly read of every one (Sundays 6:40 AM) is left out: Saturday's work has already arrived at 5:40.
  * sweepSchedule.test.ts holds this to the timer files.
  */
 export const WAGE_CHECKS: readonly CaseCheck[] = [
   { at: "05:40", weekdays: false },
-  ...Array.from({ length: 12 }, (_, i) => ({ at: `${String(8 + i).padStart(2, "0")}:10`, weekdays: true })),
+  ...Array.from({ length: 12 }, (_, i) => ({ at: `${String(8 + i).padStart(2, "0")}:10`, weekdays: false })),
+  { at: "20:00", weekdays: false },
 ];
 
 /** About how long after a read starts the pages show what it found. */
@@ -99,8 +101,7 @@ const READ_SHOWS_MS = 30 * 60_000;
 
 /**
  * The read that makes a DOL day's wage count whole: 5:40 AM the next morning, before DOL's day turns at 7 AM, so what
- * it finds is dated to the day before (src/lib/dolDay.ts). On a weekend it's the only read, so a Sunday's count
- * arrives with Monday's.
+ * it finds is dated to the day before (src/lib/dolDay.ts).
  */
 export function wageDayWholeAt(day: string): number | null {
   return easternInstant(nextDay(day), WAGE_CHECKS[0]!.at);
@@ -113,13 +114,13 @@ export function wageDayWhole(day: string, now: number): boolean {
 }
 
 /**
- * The daytime pass (permtracker-sweep@case-status-active.timer, since Nov 19 2026): every 15 minutes on weekdays from
- * 7 AM to 7:45 PM Eastern, it reads the pending cases DOL is deciding now, so the day's counts rise through the day
+ * The daytime pass (permtracker-sweep@case-status-active.timer, since Nov 19 2026): every 15 minutes every day (weekdays
+ * only until Dec 19 2026) from 7 AM to 7:45 PM Eastern, it reads the pending cases DOL is deciding now, so the day's counts rise through the day
  * between the full reads above. sweepSchedule.test.ts holds this to the timer file.
  */
-export const DAYTIME_CHECKS = { first: "07:00", last: "19:45", everyMinutes: 15, weekdays: true } as const;
+export const DAYTIME_CHECKS = { first: "07:00", last: "19:45", everyMinutes: 15, weekdays: false } as const;
 
-/** Whether a daytime read is due within the quarter hour at `ms`: a weekday between 7 AM and 8 PM Eastern. */
+/** Whether a daytime read is due within the quarter hour at `ms`: between 7 AM and 8 PM Eastern. */
 export function daytimeChecksRunning(ms: number): boolean {
   if (DAYTIME_CHECKS.weekdays && !isWeekday(easternDay(ms))) return false;
   const minutes = (hhmm: string) => {

@@ -78,9 +78,9 @@ describe("the case checks' clock", () => {
 });
 
 describe("the wage requests' reads", () => {
-  it("are the server's own timers: 5:40 AM every day and each weekday hour from 8:10 AM to 7:10 PM", () => {
+  it("are the server's own timers: 5:40 AM, each hour from 8:10 AM to 7:10 PM and 8 PM, every day", () => {
     const dir = resolve(process.cwd(), "scripts/oracle/systemd");
-    const onServer = ["permtracker-sweep@pwd-pending.timer", "permtracker-sweep@pwd-active.timer"].flatMap((f) => {
+    const onServer = ["permtracker-sweep@pwd-pending.timer", "permtracker-sweep@pwd-active.timer", "permtracker-sweep@pwd-evening.timer"].flatMap((f) => {
       // "05:40" or an hour range, "08..19:10".
       const m = readFileSync(resolve(dir, f), "utf8").match(
         /^OnCalendar=(Mon\.\.Fri )?\*-\*-\* (\d{2})(?:\.\.(\d{2}))?:(\d{2}):00 America\/New_York$/m,
@@ -108,17 +108,18 @@ describe("the daytime reads", () => {
     const timer = readFileSync(resolve(process.cwd(), "scripts/oracle/systemd/permtracker-sweep@case-status-active.timer"), "utf8");
     const [fh] = DAYTIME_CHECKS.first.split(":");
     const [lh] = DAYTIME_CHECKS.last.split(":");
-    expect(timer).toContain(`OnCalendar=Mon..Fri *-*-* ${fh}..${lh}:00/${DAYTIME_CHECKS.everyMinutes}:00 America/New_York`);
+    expect(timer).toContain(`OnCalendar=*-*-* ${fh}..${lh}:00/${DAYTIME_CHECKS.everyMinutes}:00 America/New_York`);
   });
 
-  it("run on a weekday from 7 AM until 8 PM Eastern, and never on a weekend", () => {
+  it("run every day from 7 AM until 8 PM Eastern", () => {
     // Thursday Nov 19 2026.
     expect(daytimeChecksRunning(est("2026-11-19", "14:58"))).toBe(true);
     expect(daytimeChecksRunning(est("2026-11-19", "07:00"))).toBe(true);
     expect(daytimeChecksRunning(est("2026-11-19", "19:59"))).toBe(true);
     expect(daytimeChecksRunning(est("2026-11-19", "20:00"))).toBe(false);
     expect(daytimeChecksRunning(est("2026-11-19", "06:59"))).toBe(false);
-    expect(daytimeChecksRunning(est("2026-11-21", "12:00"))).toBe(false);
+    // Saturday Nov 21 2026: DOL works Saturdays too.
+    expect(daytimeChecksRunning(est("2026-11-21", "12:00"))).toBe(true);
   });
 });
 
@@ -129,7 +130,7 @@ describe("the schedule in words, for the articles", () => {
     // Assert: the server's four reads, then the quarter-hour reads of the cases DOL is deciding now.
     expect(text).toBe(
       "up to four times a day: at 4:10 AM, 3:40 PM and 8:10 PM every day, and at 10:40 AM on weekdays, Eastern time. " +
-        "On weekdays it also reads the cases DOL is deciding now every 15 minutes from 7 AM to 7:45 PM.",
+        "It also reads the cases DOL is deciding now every 15 minutes from 7 AM to 7:45 PM.",
     );
   });
 });
