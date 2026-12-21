@@ -191,7 +191,7 @@ export function myCaseRoad(
   const about: MyCaseField[] = [
     // What the green card rests on: picked while the road is still empty (myRoad.setBasis), shown after.
     one("caseBasis", "basis", "Kind of case"),
-    ...(road === "family" || asylum ? [] : [one("ebCategory", "category", "Category")]),
+    ...(asylum ? [] : road === "family" ? [one("familyCategory", "choice", "Family category")] : [one("ebCategory", "category", "Category")]),
     one("countryOfBirth", "country", "Born in"),
     // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
     ...(citizenship ? [one("citizenshipCountry", "country", "Citizen of")] : []),
@@ -623,6 +623,16 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal, w = SELF }: { a
       kind: "category",
       question: `Which green card category ${w.are} ${w.who} in?`,
       help: w === SELF ? "It's on your PERM or petition papers, and it decides which line you wait in." : "The category of the main case they're on: it decides which line they wait in.",
+      step: null,
+    };
+  }
+  const family = about.find((f) => f.field === "familyCategory");
+  if (family && !family.value && !skip.has("familyCategory")) {
+    return {
+      field: "familyCategory",
+      kind: "choice",
+      question: `Which family category ${w.are} ${w.who} in?`,
+      help: "It's on the I-130's approval or receipt notice, and it decides which line in the visa bulletin applies.",
       step: null,
     };
   }

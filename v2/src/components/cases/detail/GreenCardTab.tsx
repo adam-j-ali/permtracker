@@ -166,19 +166,20 @@ function chartSentence(chart: ChartKind, e: PriorityDateEstimate): string {
   return `Not current yet on the ${name} chart.`;
 }
 
-/** What the line card says before it can name a line: the step the case is missing. */
-function missingLineWords(caseData: CaseDetailData): string {
+/** What the line card says before it can name a line: the step the case is missing, and where it's added. */
+function missingLineWords(caseData: CaseDetailData, where: string): string {
   if (isFamilyBased(caseData)) {
     if (caseData.familyCategory === "IR") {
       return "An immediate relative isn't in the visa bulletin: a visa is available as soon as the I-130 is approved.";
     }
-    return "Add the family category and the country of birth in the case form to name the line.";
+    return `Add the family category and the country of birth ${where} to name the line.`;
   }
-  return "Add the preference category and the country of birth in the case form to name the line.";
+  return `Add the preference category and the country of birth ${where} to name the line.`;
 }
 
 /** The line the case is in, the priority date against the newest bulletin, and the alert for it. */
-export function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
+/** `where`: where the missing facts are added ("in the case form", or "under About you" on the person's own page). */
+export function BulletinLineCard({ caseData, where = "in the case form" }: { caseData: CaseDetailData; where?: string }) {
   const bulletin = bulletinLineOf(caseData);
   const set = bulletin?.set;
   const category = bulletin?.category;
@@ -261,7 +262,7 @@ export function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
             ) : null}
           </>
         ) : (
-          <p className="text-soft">{keepWhole(missingLineWords(caseData))}</p>
+          <p className="text-soft">{keepWhole(missingLineWords(caseData, where))}</p>
         )}
       </div>
     </section>

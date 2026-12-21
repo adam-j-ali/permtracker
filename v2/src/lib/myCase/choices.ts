@@ -1,5 +1,6 @@
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
 import { TPS_COUNTRY_CHOICES } from "@convex/lib/tps";
+import { FAMILY_CATEGORIES, FAMILY_CATEGORY_LABELS } from "@convex/lib/perm/greenCard";
 import { SERVICE_CENTER_CHOICES, WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 
 /** The choices of each `choice` field on the person's own case page, from the lists the case form uses. */
@@ -9,6 +10,8 @@ export const MY_CASE_CHOICES: Record<string, readonly { value: string; label: st
   asylumOffice: ASYLUM_OFFICES.map((o) => ({ value: o.id, label: asylumOfficeLabel(o) })),
   // The countries with a TPS designation since 2025, by the Federal Register's names (convex/lib/tps.ts).
   tpsCountry: TPS_COUNTRY_CHOICES,
+  // A family case's line in the visa bulletin, as the case form names it (convex/lib/perm/greenCard.ts).
+  familyCategory: FAMILY_CATEGORIES.map((value) => ({ value, label: FAMILY_CATEGORY_LABELS[value] })),
   // The two kinds of I-821D, as its Part 1 asks (convex/lib/perm/greenCard.ts DACA_REQUEST_TYPES).
   dacaRequestType: [
     { value: "initial", label: "My first request" },
