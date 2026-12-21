@@ -27,14 +27,12 @@ export function StatusPath({ steps, label }: { steps: readonly PathStep[]; label
             </span>{" "}
             <div className={i < steps.length - 1 ? "pb-6" : ""}>
               {share ? (
-                <p className="text-sm text-soft">
-                  {`${share} of cases went on to`}
-                  {s.median !== null ? `, a median of ${days(s.median)} later` : ""}
-                </p>
+                <p className="text-sm text-soft">{`${share} of cases went on to`}</p>
               ) : (
                 <p className="text-sm text-soft">It starts with</p>
               )}{" "}
               <p className="font-heading text-lg font-bold leading-snug">{keepWhole(s.status)}</p>{" "}
+              {s.median !== null ? <p className="text-sm text-soft">{`A median of ${days(s.median)} later.`}</p> : null}{" "}
               {s.others.length > 0 && s.of ? (
                 <p className="mt-1 text-sm leading-relaxed text-soft">
                   {`Or: ${s.others
