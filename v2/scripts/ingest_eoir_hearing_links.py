@@ -65,6 +65,9 @@ HOME = "https://www.justice.gov/eoir"
 HOST = "https://www.justice.gov"
 # The words of the home page's link to the directory.
 LINK_WORDS = "access internet-based hearings"
+#: The same words in the link's own address: EOIR's home page names the link "Find an Immigration Court" (Dec 21 2026),
+#: and only its address says what it holds.
+LINK_SLUG = "access-internet-based-hearings"
 CRAWL_DELAY_S = 10
 # Read every day; three days without a good read is a source gone quiet.
 MAX_AGE_DAYS = 3
@@ -352,10 +355,10 @@ def parse(page: str) -> dict:
 
 
 def directory_url(home: str) -> str:
-    """The directory's address, from the link on EOIR's home page whose words say it."""
+    """The directory's address, from the link on EOIR's home page whose words, or whose own address, say it."""
     found = set()
     for href, words in re.findall(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', home, re.S):
-        if LINK_WORDS in clean(re.sub(r"<[^>]+>", " ", words)).lower():
+        if LINK_WORDS in clean(re.sub(r"<[^>]+>", " ", words)).lower() or LINK_SLUG in href.lower():
             href = urllib.parse.urljoin(HOME + "/", href.replace("&amp;", "&"))
             parts = urllib.parse.urlsplit(href)
             # Only an EOIR page on justice.gov over https is fetched or shown as the source: a home page that linked

@@ -160,6 +160,9 @@ def test_home_page() -> None:
     refuses("a home page with no such link", lambda: h.directory_url('<a href="/eoir/x">Courts</a>'), "not one")
     two = home + '<a href="/eoir/hearings-online">Access Internet-Based Hearings</a>'
     refuses("two different pages for it", lambda: h.directory_url(two), "not one")
+    live = ('<a href="/eoir/find-immigration-court-and-access-internet-based-hearings">Find an Immigration Court</a>'
+            '<a href="/eoir/eoir-immigration-court-listing">Find an Immigration Court</a>')
+    check("the home page as EOIR prints it on Dec 21 2026: the link named by its address", h.directory_url(live), SOURCE)
     off = '<a href="https://evil.example/eoir">Access Internet-Based Hearings</a>'
     refuses("a link off justice.gov is never fetched or shown", lambda: h.directory_url(off), "off justice.gov")
 
