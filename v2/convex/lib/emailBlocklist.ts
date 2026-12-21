@@ -85,12 +85,15 @@ export function isEmailBlocked(email: string | undefined | null): boolean {
 
 /** Our own domain: its mailboxes are support and the site's test and demo accounts. */
 const OWN_DOMAIN = "permtracker.app";
-/** Addresses on our own domain that do get mail: the support inbox (the contact form writes to it). */
-const OWN_ADDRESSES_THAT_GET_MAIL = new Set(["support"]);
+/**
+ * Addresses on our own domain that do get mail: the support inbox (the contact form writes to it), and the waiting
+ * side's walk-through account, which gets every email a real person would so each one can be read where it lands.
+ */
+const OWN_ADDRESSES_THAT_GET_MAIL = new Set(["support", "waiting-test"]);
 
 /**
  * True for the site's own test and demo accounts: any address at
- * permtracker.app except support@. They get no notification, reminder, digest
+ * permtracker.app except support@ and waiting-test@. They get no notification, reminder, digest
  * or alert mail, which only spent the shared 100-a-day allowance (Oct 12 2026).
  * Sign-in codes and password resets don't go through this check, so the
  * accounts can still be signed in to. Subdomains (press.permtracker.app) are

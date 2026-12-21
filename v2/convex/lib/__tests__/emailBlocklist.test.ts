@@ -3,6 +3,7 @@ import {
   isEmailBlocked,
   getBlockedEmails,
   assertBlocklistConfigured,
+  isOwnTestAddress,
 } from "../emailBlocklist";
 
 // Synthetic fixtures only. The real blocklist entries are real people's email
@@ -139,5 +140,16 @@ describe("assertBlocklistConfigured", () => {
   it("throws when BLOCKED_EMAILS holds only separators", () => {
     vi.stubEnv("BLOCKED_EMAILS", " , , ");
     expect(() => assertBlocklistConfigured()).toThrow(/inert/);
+  });
+});
+
+describe("isOwnTestAddress", () => {
+  it("holds back mail to our own test and demo addresses, never to support or the walk-through account", () => {
+    expect(isOwnTestAddress("demo@permtracker.app")).toBe(true);
+    expect(isOwnTestAddress("Someone@PermTracker.app")).toBe(true);
+    expect(isOwnTestAddress("support@permtracker.app")).toBe(false);
+    expect(isOwnTestAddress("waiting-test@permtracker.app")).toBe(false);
+    expect(isOwnTestAddress("adam@press.permtracker.app")).toBe(false);
+    expect(isOwnTestAddress("person@example.com")).toBe(false);
   });
 });
