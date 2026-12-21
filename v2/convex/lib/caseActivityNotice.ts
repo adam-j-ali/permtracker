@@ -50,6 +50,7 @@ export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Pro
     message: n.message,
     priority: n.priority,
     isRead: false,
+    own: true,
     emailSent: false,
     createdAt: now,
     updatedAt: now,

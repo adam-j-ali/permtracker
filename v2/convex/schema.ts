@@ -1161,6 +1161,8 @@ export default defineSchema({
     // Read status
     isRead: v.boolean(),
     readAt: v.optional(v.number()),
+    // The person's own change (convex/lib/caseActivityNotice.ts): kept in the bell, never toasted over the action's own toast.
+    own: v.optional(v.boolean()),
 
     // Email status
     emailSent: v.boolean(),

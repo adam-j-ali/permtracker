@@ -64,6 +64,8 @@ interface NotificationData {
   priority: NotificationPriority;
   caseId?: Id<"cases">;
   isRead: boolean;
+  /** The person's own change: in the bell, never toasted. */
+  own?: boolean;
   createdAt: number;
   caseInfo?: {
     employerName?: string;
@@ -136,7 +138,8 @@ export function useNotificationToasts(): void {
 
     // Find new notifications (not in seen set, and not already read)
     const newNotifications = notifications.filter(
-      (n) => !n.isRead && !seenNotificationIds.current.has(n._id)
+      // A notice of the person's own change is in the bell; the action already said it with its own toast.
+      (n) => !n.isRead && !n.own && !seenNotificationIds.current.has(n._id)
     );
 
     // Show toast for each new notification
