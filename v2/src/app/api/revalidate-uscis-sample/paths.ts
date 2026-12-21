@@ -34,6 +34,8 @@ export const USCIS_SAMPLE_PAGES = [
   "/uscis-receipt-blocks",
   // The badge catalogue prints each badge's figure from one read, the sample's among them (lib/badgeData).
   "/badges",
+  // llms.txt names the premium clock's figure (getSamplePremium).
+  "/llms.txt",
   // The embeds other sites carry.
   "/embed/reported-timelines",
   "/embed/uscis-receipt-blocks",

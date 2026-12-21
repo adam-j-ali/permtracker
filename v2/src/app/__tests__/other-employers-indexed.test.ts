@@ -44,8 +44,8 @@ describe("pages for employers with no PERM record", () => {
 
   it("render from the same table, after the published and live-only lookups miss, and never ask for noindex", () => {
     const page = source("app/(site)/(public)/perm-employers/[slug]/page.tsx");
-    const start = page.indexOf("const other = await otherEmployerRecord(slug);");
-    expect(start).toBeGreaterThan(page.indexOf("const record = await liveEmployerRecord(slug);"));
+    const start = page.indexOf("const other = await otherRecordOf(slug);");
+    expect(start).toBeGreaterThan(page.indexOf("const record = await liveRecordOf(slug);"));
     const branch = page.slice(start, page.indexOf("return otherEmployerMetadata(", start) + 60);
     expect(branch).toContain("if (!other) return redirectSpelling(slug);");
     const meta = fnBody(page.replace("function otherEmployerMetadata", "export async function otherEmployerMetadata"), "otherEmployerMetadata");
@@ -56,7 +56,7 @@ describe("pages for employers with no PERM record", () => {
   it("send a spelling with no page of its own to the page it belongs to, and 404 the rest", () => {
     const page = source("app/(site)/(public)/perm-employers/[slug]/page.tsx");
     const body = page.slice(page.indexOf("async function redirectSpelling("), page.indexOf("async function redirectSpelling(") + 400);
-    expect(body).toContain("await pageForSpelling(slug)");
+    expect(body).toContain("await spellingPageOf(slug)");
     expect(body).toContain("permanentRedirect(`${BASE}/${to.page}`)");
     expect(body.indexOf("permanentRedirect(")).toBeLessThan(body.indexOf("notFound()"));
   });

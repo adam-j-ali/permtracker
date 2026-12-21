@@ -65,7 +65,7 @@ describe("the sitemap reaches the live-only employers, and the page lets them in
 
   it("the live-only page emits no robots directive, so the sitemap never advertises a noindex page", () => {
     const page = source("app/(site)/(public)/perm-employers/[slug]/page.tsx");
-    const start = page.indexOf("const record = await liveEmployerRecord(slug);");
+    const start = page.indexOf("const record = await liveRecordOf(slug);");
     const end = page.indexOf("const row = found.subject;");
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
