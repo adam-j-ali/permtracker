@@ -362,7 +362,8 @@ export function Pagination({
       />
     ) : null;
   if (pageCount <= 1) {
-    return total && total > 0 ? (
+    // One row needs no count: "All 1 subscriptions" read as a slip.
+    return total && total > 1 ? (
       <div className={cn("flex flex-col items-center gap-3", className)}>
         <p className="text-sm text-muted-foreground">{`All ${total.toLocaleString("en-US")} ${noun}`}</p> {rowsChoice}
       </div>
