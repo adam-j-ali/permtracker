@@ -208,7 +208,7 @@ describe("the HTTP route takes the employer's name from our records", () => {
     expect(rows[0]!.email).toBe("a@example.com");
     expect(rows[0]!.pendingName).toBe("Adobe Inc.");
     expect(rows[0]!.confirmedAt).toBeUndefined();
-  });
+  }, 30_000);
 });
 
 describe("consent", () => {

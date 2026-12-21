@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import {
   WAGE_BAND_EDGES_FINE,
@@ -173,27 +173,30 @@ describe("DenialByWageBand", () => {
       expect(screen.getByText("FY2024, pooled")).toBeTruthy();
     });
 
-    it("puts the older files' years in their own block below, closed, on their own scale", () => {
+    it("puts the older files' years in their own block below, closed, on their own scale, one year at a time", () => {
       const { container } = render(
         <DenialByWageBand byYear={[older("2015", 6_000), older("2016", 3_000), ...RECENT]} pooled={POOLED} />,
       );
-      const block = container.querySelector("details[data-earlier-years]");
+      const block = container.querySelector("details[data-earlier-years]") as HTMLElement;
       expect(block).not.toBeNull();
-      expect(block!.hasAttribute("open")).toBe(false);
-      expect(within(block as HTMLElement).getByText(/FY2015 to FY2016/)).toBeTruthy();
-      expect(within(block as HTMLElement).getByText("FY2015")).toBeTruthy();
-      // The recent grid keeps the recent years and the pool only.
-      const grid = container.querySelector(".grid") as HTMLElement;
-      expect(within(grid).queryByText("FY2015")).toBeNull();
-      expect(within(grid).getByText("FY2026")).toBeTruthy();
+      expect(block.hasAttribute("open")).toBe(false);
+      expect(within(block).getByText(/FY2015 to FY2016/)).toBeTruthy();
+      // Each block's years are its own buttons; the newest is picked first.
+      const pick = (scope: HTMLElement, fy: string) => within(scope).getByRole("button", { name: fy });
+      expect(pick(block, "FY2016").getAttribute("aria-pressed")).toBe("true");
+      const recentBlock = [...container.querySelectorAll("[role=group]")].map((g) => g.parentElement as HTMLElement).find((g) => !block.contains(g))!;
+      expect(within(recentBlock).queryByRole("button", { name: "FY2015" })).toBeNull();
+      expect(within(recentBlock).getByRole("button", { name: "FY2026" }).getAttribute("aria-pressed")).toBe("true");
       // FY2015's 30% fills its block's scale; the recent panels' bars keep theirs.
       const bar = (scope: Element, title: string) => {
         const panel = [...scope.querySelectorAll("p")].find((p) => p.textContent === title)!.parentElement!;
         return (panel.querySelector(".bg-chart-red") as HTMLElement).style.width;
       };
-      expect(bar(block!, "FY2015")).toBe("100%");
-      expect(bar(block!, "FY2016")).toBe("50%");
-      expect(bar(grid, "FY2024")).not.toBe("100%");
+      expect(bar(block, "FY2016")).toBe("50%");
+      fireEvent.click(pick(block, "FY2015"));
+      expect(bar(block, "FY2015")).toBe("100%");
+      fireEvent.click(pick(recentBlock, "FY2024"));
+      expect(bar(recentBlock, "FY2024")).not.toBe("100%");
     });
 
     it("says their wages are as offered then", () => {

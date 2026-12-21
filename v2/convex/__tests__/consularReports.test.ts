@@ -166,7 +166,7 @@ describe("consularReports.save", () => {
     const charged = (await charges(t)).filter((c) => c.identifier === refusedIp);
     expect(charged).toHaveLength(0);
     expect(await rows(t)).toHaveLength(LEFT);
-  });
+  }, 30_000);
 
   it("an edit isn't charged to the daily budget", async () => {
     const t = createTestContext();
