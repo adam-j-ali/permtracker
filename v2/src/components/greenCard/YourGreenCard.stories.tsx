@@ -34,11 +34,11 @@ export const PeopleReported: Story = {
     data: {
       ...I485_FIELD_OFFICE,
       peers: {
-        line: "Yours is at day 210. Of 412 people's reported I-485s at Newark, half were decided by day 180 and three in four by day 260.",
+        line: "Yours is at day 210. Of 412 people's reported I-485s at Newark, counted from filing, half were decided by day 180 and three in four by day 260.",
         share: null,
         standing: "waiting",
         spread: { p25: 120, median: 180, p75: 260, days: 210 },
-        rows: [{ kind: "community", text: "People's reports: 412 I-485s at Newark decided in the last 6 months." }],
+        rows: [{ kind: "community", text: "Decided in the last 6 months." }],
         source: "People's reports",
         href: "/green-card-timelines",
       },

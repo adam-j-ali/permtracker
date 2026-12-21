@@ -377,12 +377,15 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
   if (!pick || !r || r.median === null || r.n < (office && step.id === "i485" ? OFFICE_MIN_PEOPLE : REPORTED_MIN_PEOPLE)) return null;
   const quarter = r.p75 !== null ? ` and three in four by day ${formatInt(r.p75)}` : "";
   return {
-    line: `Yours is at day ${formatInt(days)}. Of ${formatInt(r.n)} people's reported ${pick.who}, half were decided by day ${formatInt(r.median)}${quarter}.`,
+    // "Counted from filing" names this group apart from the step's estimate, which an office can count from the
+    // interview over other people (two counts at one office read as one group, Dec 15 2026).
+    line: `Yours is at day ${formatInt(days)}. Of ${formatInt(r.n)} people's reported ${pick.who}, counted from filing, half were decided by day ${formatInt(r.median)}${quarter}.`,
     share: null,
     standing: "waiting",
     // The same figures the sentence reads, drawn: only with both ends of the middle half.
     ...(r.p25 !== null && r.p75 !== null ? { spread: { p25: r.p25, median: r.median, p75: r.p75, days } } : {}),
-    rows: [{ kind: "community", text: `People's reports: ${formatInt(r.n)} ${pick.who} decided in ${windowText(r.windowDays)}.` }],
+    // Under its "People's reports" label the row adds only what the sentence above doesn't say: when they were decided.
+    rows: [{ kind: "community", text: `Decided in ${windowText(r.windowDays)}.` }],
     source: "People's reports",
     href: "/green-card-timelines",
   };
