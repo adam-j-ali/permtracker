@@ -1,11 +1,12 @@
 # Google Search Console's figures by page and by query, each page's by country and device, day by day, and the weekly
-# read of what lost or gained impressions (scripts/gsc_pull.py, perm_docs['gsc_weekly'] for the morning report). Read as
-# the service account gsc-reader, a verified owner of sc-domain:permtracker.app; systemd hands the job a private copy of
-# its key, so the file itself stays root 600. Started by permtracker-gsc.timer at 6:20 AM Eastern.
+# read of what lost or gained impressions (scripts/gsc_pull.py, perm_docs['gsc_weekly'] for the morning report), then
+# yesterday's Google Analytics 4 figures (scripts/ga4_pull.py, perm_docs['ga4_daily']). Read as the service account
+# gsc-reader, a verified owner of sc-domain:permtracker.app and an Administrator on the GA4 property; systemd hands the
+# job a private copy of its key, so the file itself stays root 600. Started by permtracker-gsc.timer at 6:20 AM Eastern.
 # Install: sudo install -m 600 -o root gsc-service-account.json /etc/permtracker/gsc-service-account.json, then the unit
 # and timer from this folder, daemon-reload, enable --now the timer.
 [Unit]
-Description=PERM Tracker Search Console pull: clicks and impressions by page and query, the weekly read, and the index check
+Description=PERM Tracker Search Console pull: clicks and impressions by page and query, the weekly read, Google Analytics' day, and the index check
 After=network-online.target permtracker-db.service
 
 [Service]
@@ -16,6 +17,10 @@ EnvironmentFile=/srv/permtracker/app/env/uscis.env
 # lib_gsc.py reads it from $CREDENTIALS_DIRECTORY/gsc.
 LoadCredential=gsc:/etc/permtracker/gsc-service-account.json
 ExecStart=/usr/bin/python3 scripts/gsc_pull.py
+# Then yesterday's GA4 figures with the same key, before the 7:30 AM report. The leading "-" keeps a GA4 failure from
+# stopping the index check below: the pull records every failure in ingest_runs with its reason, and the morning
+# report's ingest check turns that red.
+ExecStart=-/usr/bin/python3 scripts/ga4_pull.py
 # Then which of our pages Google has indexed, up to 1,900 a day (gsc_inspect.py, perm_docs['gsc_index']). That run stops
 # itself after its RUN_MINUTES (100), so this limit sits above both runs together.
 ExecStart=/usr/bin/python3 scripts/gsc_inspect.py
