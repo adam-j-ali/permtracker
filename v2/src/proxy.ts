@@ -137,6 +137,8 @@ export const config = {
     "/api/developer/:path*",
     // The green card tab and the dashboard read the sample's figures for the account's own receipts here.
     "/api/my-receipts",
+    // The public lookup boxes read the signed-in person's own numbers here, so the session is refreshed first.
+    "/api/my-numbers",
     // An H-1B or H-2 case page reads its employer's record here with the signed-in session.
     "/api/case-employer",
     { source: "/:path*", has: [{ type: "query", key: "code" }] },
