@@ -36,6 +36,7 @@ const fetchMock = vi.fn(async (url: string) => {
 
 describe("people with your priority date", () => {
   beforeEach(() => {
+    window.localStorage.removeItem("pt-cohort-detail-skip");
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockClear();
     window.history.replaceState(null, "", "/green-card-timelines");
@@ -48,6 +49,12 @@ describe("people with your priority date", () => {
     window.history.replaceState(null, "", "/green-card-timelines?category=EB-2&country=India&month=2024-11");
     render(<PriorityDateCohorts />);
     expect(await screen.findByText(/12 people reported a case with a priority date in November 2024/)).toBeInTheDocument();
+    // Each step's count shows at once; its days wait on sharing your dates or one tap on Skip, remembered after.
+    expect(screen.getByText("Share your dates to see how long each step took")).toBeInTheDocument();
+    expect(screen.queryByText((_, el) => el?.tagName === "P" && el.textContent === "Half within 98 days of filing the I-485")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Skip and show the days" }));
+    expect(window.localStorage.getItem("pt-cohort-detail-skip")).toBe("1");
+    expect(screen.queryByText("Share your dates to see how long each step took")).toBeNull();
     // The form name sits in a keep-whole span, so the line is matched on its whole text.
     expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Half within 98 days of filing the I-485")).toBeInTheDocument();
     expect(screen.getByText("Half had filed by March 2026")).toBeInTheDocument();
