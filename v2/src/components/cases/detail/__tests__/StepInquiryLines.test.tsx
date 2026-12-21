@@ -44,7 +44,7 @@ describe("StepInquiryLines", () => {
   it("dates a later one, in yellow, with no congressional link before a question is open", () => {
     render(<StepInquiryLines inquiries={[LATER]} />);
     const line = screen.getByTestId("inquiry-i140");
-    expect(textOf(line)).toContain("You can ask USCIS about your I-140 from about March 7, 2027,");
+    expect(textOf(line)).toContain("Your I-140 is under normal processing times. If you do not receive any correspondence by March 7, 2027,");
     expect(line.className).toContain("border-l-data-warn");
     expect(screen.queryByRole("link", { name: "How a congressional inquiry works" })).not.toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe("StepInquiryLines", () => {
 
   it("marks the client's office and dates on the case manager's side, and only there", () => {
     const { container, unmount } = render(<StepInquiryLines inquiries={[LATER]} whose="this" markPrivate />);
-    expect(textOf(screen.getByTestId("inquiry-i140"))).toContain("You can ask USCIS about this I-140 from about March 7, 2027,");
+    expect(textOf(screen.getByTestId("inquiry-i140"))).toContain("This I-140 is under normal processing times. If you do not receive any correspondence by March 7, 2027,");
     const marked = Array.from(container.querySelectorAll("[data-private]")).map((el) => el.textContent);
     expect(marked).toEqual(["March 7, 2027", "all field offices"]);
     unmount();

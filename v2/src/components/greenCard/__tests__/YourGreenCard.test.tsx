@@ -105,7 +105,7 @@ describe("Your green card: whether a pending USCIS step can be asked about yet",
     offices: [{ office: "FOD", label: "All Field Offices" }],
     published: "2026-12-09",
   };
-  const words = "You can ask USCIS about your I-485 from about December 4, 2027,";
+  const words = "Your I-485 is under normal processing times. If you do not receive any correspondence by December 4, 2027,";
 
   it("says it in the I-485's own panel under the road", () => {
     // Act: the person's own step, the I-485, opens on its own.

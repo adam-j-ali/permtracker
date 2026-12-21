@@ -245,7 +245,7 @@ describe("inquirySentence: the words each answer shows", () => {
 
   it("later, on the case manager's side", () => {
     expect(words({ ...ask, receipt: "2025-06-01" }, got([fod]), "this")).toBe(
-      "You can ask USCIS about this I-485 from about March 7, 2027, once it's past the time USCIS takes to finish 93% of similar cases (all field offices, posted December 9, 2026).",
+      "This I-485 is under normal processing times. If you do not receive any correspondence by March 7, 2027, you may inquire with USCIS. This date is subject to change, dependent on USCIS published processing times (all field offices, posted December 9, 2026).",
     );
   });
 

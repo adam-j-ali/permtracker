@@ -314,10 +314,12 @@ export function inquirySegments(s: StepInquiry, whose: "your" | "this"): Segment
     return [{ text: `You can ask USCIS about ${what} now: it's past the time USCIS takes to finish 93% of similar cases (` }, where, { text: `${posted}.` }];
   }
   if (a.kind === "later") {
+    // The reviewed wording (Dec 20 2026), with the form named and the posted time's source kept.
+    const subject = what.charAt(0).toUpperCase() + what.slice(1);
     return [
-      { text: `You can ask USCIS about ${what} from about ` },
+      { text: `${subject} is under normal processing times. If you do not receive any correspondence by ` },
       { text: day(a.from), private: true },
-      { text: ", once it's past the time USCIS takes to finish 93% of similar cases (" },
+      { text: ", you may inquire with USCIS. This date is subject to change, dependent on USCIS published processing times (" },
       where,
       { text: `${posted}.` },
     ];
