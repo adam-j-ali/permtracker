@@ -1,8 +1,9 @@
 [Unit]
 Description=Schedule for permtracker-uscis@i140
 [Timer]
-OnCalendar=*-01,04,07,10-09,11 10:45:00 America/New_York
-OnCalendar=*-*-21 10:45:00 America/New_York
+# Daily since Dec 21 2026, like the quarterly job: monthly on the 21st, USCIS's Dec 16 file waited five days and a
+# page showed the quarter before. One page read a day; the file is stored only when it changed.
+OnCalendar=*-*-* 10:45:00 America/New_York
 Persistent=true
 Unit=permtracker-uscis@i140.service
 [Install]
