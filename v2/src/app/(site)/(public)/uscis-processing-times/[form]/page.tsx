@@ -86,7 +86,10 @@ import { waitAnswers, waitFaqs } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
-import { getSampleMonths } from "@/lib/db/uscisSample";
+import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
+import type { PremiumClocksDoc } from "@/lib/premiumSample";
+import { premiumDatasetSchema } from "@/lib/premiumDataset";
+import { SITE_URL } from "@/lib/constants/site";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
@@ -304,7 +307,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -336,7 +339,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     isOfficeRankedForm(page.form)
       ? getOfficesByPending(page.form).catch(softFail<string[]>("uscis-processing-times/[form]/page.busiest", []))
       : Promise.resolve([] as string[]),
+    // The premium figures, for the page's structured data (the section reads the same cached doc). A failed read
+    // loses only the Dataset node.
+    isPremiumForm(page.form)
+      ? getSamplePremium().catch(softFail<PremiumClocksDoc | null>("uscis-processing-times/[form]/page.premium", null))
+      : Promise.resolve(null),
   ]);
+  const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
   // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
   const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
@@ -579,6 +588,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
           <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
           {waits.length > 0 ? <JsonLdScript schema={getFAQPageSchema(waits)} /> : null}
+          {premiumDataset ? <JsonLdScript schema={premiumDataset} /> : null}
         </>
       }
       title={`${page.form} processing time`}

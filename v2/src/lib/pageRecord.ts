@@ -9,6 +9,7 @@ import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { BROWSE_BUCKETS } from "@/lib/entityBrowse";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
+import { PREMIUM_FORMS } from "@convex/lib/perm";
 
 /**
  * Every public page the sitemap, llms.txt and scripts/known-routes.json list: one record each (Dec 9 2026).
@@ -894,7 +895,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS form",
     about:
-      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it.`,
+      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it. On the ${PREMIUM_FORMS.join(", ")} pages, premium processing in our USCIS case status sample: how many business days a premium case usually takes to be decided, how often USCIS met the premium clock (an approval counted apart from a request for evidence) and how often it missed, with DHS's own count of fees refunded for missing it.`,
   },
   {
     path: "/i485-by-field-office",

@@ -142,6 +142,26 @@ vi.mock("@/lib/db/uscisSample", () => ({
     },
   })),
   getMixBlockTotals: vi.fn(async () => ({ EAC26123: 40, EAC26124: 5, IOE09366: 3 })),
+  // One form the premium figures support, one they don't: llms.txt lists the first alone.
+  getSamplePremium: vi.fn(async () => {
+    const figures = (form: string, days: number) => ({
+      form, receipts: 0, clocks: 0, watched: 0, acted: 0, stopped_for_evidence: 0, refunded: 0, set_apart: 0, open: 0,
+      ever_stopped: 0, ever_restarted: 0, checks: [], refunds_now: { n: 0, oldest: null, median_days: null, over_a_year: 0 },
+      periods: [{ days, watched: 0, acted: 0, low: null, high: null, open_past: 0 }],
+    });
+    return {
+      as_of: "2026-12-08", window_from: "2026-11-25", floor: 30, slack: 5,
+      forms: [
+        {
+          ...figures("I-129", 15),
+          periods: [{ days: 15, watched: 100, acted: 96, low: 90, high: 98, open_past: 0, approved: 80, denied: 1, evidence: 15,
+            missed: { n: 4, refunded: 1, decided: 2, evidence: 0, closed: 0, waiting: 2, median_days_past: 3 } }],
+          decided_in: { cases: 400, decided: 300, days: 7, low: 6, high: 8 },
+        },
+        figures("I-765", 30),
+      ],
+    };
+  }),
 }));
 vi.mock("@/lib/db/eoirCourts", () => ({
   getEoirCourts: vi.fn(async () => ({

@@ -13,6 +13,7 @@ import {
   type SitePage,
 } from "@/lib/siteMap";
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { offersPremium } from "@/lib/uscisPremium";
 import { USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
 import questionMap from "../../../scripts/data/question_map.json";
@@ -128,6 +129,10 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/soc-codes/browse": "browse alphabetical index job titles soc codes occupation codes a to z",
 };
 
+/** The words for a form page's premium section: how fast premium cases are decided, the clock met and missed. */
+const PREMIUM_WORDS =
+  "premium processing premium i-907 i907 premium clock how long premium takes business days decided met missed refund refunded premium fee request for evidence rfe";
+
 /** Pages reached by name that no menu group holds. */
 const OTHER_GO_TO = [
   "/for-attorneys",
@@ -174,9 +179,11 @@ export function staticIndex(): SiteIndexEntry[] {
   for (const [href, name] of PAGE_NAMES) {
     if (href !== "/" && href !== "/login" && href !== "/signup") add({ href, name }, "Go to");
   }
-  // One page per USCIS form, under the name people search for ("i-485 processing time").
+  // One page per USCIS form, under the name people search for ("i-485 processing time"). A form USCIS sells premium
+  // for carries its premium section's words too ("i-129 premium processing", "premium refund").
   for (const f of FORM_PAGES) {
-    add({ href: `/uscis-processing-times/${f.slug}`, name: `${f.form} processing time` }, "USCIS processing times", f.terms);
+    const words = offersPremium(f.form) ? `${f.terms} ${PREMIUM_WORDS}` : f.terms;
+    add({ href: `/uscis-processing-times/${f.slug}`, name: `${f.form} processing time` }, "USCIS processing times", words);
   }
   // One page per USCIS office, under the words people type ("hartford field office", "nbc i-485").
   for (const o of USCIS_OFFICES) {

@@ -23,6 +23,9 @@ import type { ContentType } from "@/lib/content/types";
 import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { getDisclosureStats } from "@/lib/db/publicData";
 import { getPermLine } from "@/lib/db/permLine";
+import { getSamplePremium } from "@/lib/db/uscisSample";
+import { premiumLlmsLines } from "@/lib/premiumDataset";
+import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { DISAMBIGUATION, LIVE_SINCE, NOT_LEGAL_SERVICES, PRESS_EMAIL, SABRINA } from "@/lib/constants/about";
 import { SITE_URL } from "@/lib/constants/site";
 import { formatInt } from "@/lib/format";
@@ -86,11 +89,13 @@ function fmtMonth(iso: string | null): string {
 export async function GET() {
   const allPosts = getAllPosts();
 
-  const [disclosure, dol, line] = await Promise.all([
+  const [disclosure, dol, line, premium] = await Promise.all([
     getDisclosureStats().catch(softFail("llms.txt/route.getDisclosureStats", null)),
     queryStatic(api.dolProcessingTimes.getLatest, {}, revalidate).catch(softFail("llms.txt/route.queryStatic", null)),
     // Where DOL is by our own daily check: the month once DOL's page stopped printing one (Oct 31 2026).
     getPermLine().catch(softFail("llms.txt/route.getPermLine", null)),
+    // Premium processing in our USCIS sample, each form's lead figures with the window they cover.
+    getSamplePremium().catch(softFail<PremiumClocksDoc | null>("llms.txt/route.getSamplePremium", null)),
   ]);
 
   // The file changes when an article does and when DOL republishes.
@@ -176,13 +181,17 @@ export async function GET() {
       );
     }
   }
+  const premiumLines = premium ? premiumLlmsLines(premium, BASE_URL) : [];
+  figures.push(...premiumLines);
   if (figures.length > 0) {
     lines.push(
       "## Current figures",
       "",
       ...figures,
       "",
-      "These refresh when DOL publishes. Cite the date alongside the number.",
+      premiumLines.length > 0
+        ? "These refresh when DOL publishes, and the premium figures each night. Cite the date alongside the number."
+        : "These refresh when DOL publishes. Cite the date alongside the number.",
       "",
     );
   }
