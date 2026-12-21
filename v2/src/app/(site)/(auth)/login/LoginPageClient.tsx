@@ -3,7 +3,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation, useConvex } from "convex/react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -69,12 +69,9 @@ export function LoginPageClient() {
   const emailInvalid = emailValidation.state === "invalid";
   const canSubmit = emailValidation.state === "valid" && password.length > 0 && !isLoading && !isGoogleLoading;
 
-  const submitLabel = useMemo(() => {
-    if (isLoading) return "Signing in...";
-    if (emailValidation.state !== "valid") return "Enter your email";
-    if (!password) return "Enter your password";
-    return "Sign in";
-  }, [isLoading, emailValidation.state, password]);
+  // The button keeps its label and stays pressable, as on sign-up: what's missing is said under its field once a press
+  // shows it. "Enter your email" on a dead button read as an instruction.
+  const [passwordMissing, setPasswordMissing] = useState(false);
 
   // Reset signing-out state when arriving at login (after sign-out completes)
   // A Google attempt from this tab that came back without signing in says so once (src/lib/auth/googleAttempt.ts).
@@ -100,7 +97,10 @@ export function LoginPageClient() {
     authBreadcrumb("login_submit_attempt");
 
     if (!canSubmit) {
+      const emailMissing = emailValidation.state !== "valid";
       setEmailTouched(true);
+      setPasswordMissing(password.length === 0);
+      document.querySelector<HTMLInputElement>(emailMissing ? 'input[type="email"]' : "#password")?.focus();
       return;
     }
 
@@ -378,9 +378,18 @@ export function LoginPageClient() {
               required
               disabled={isLoading}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={emailInvalid && password.length === 0}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setPasswordMissing(false);
+              }}
+              aria-invalid={passwordMissing || (emailInvalid && password.length === 0)}
+              aria-describedby={passwordMissing ? "password-missing" : undefined}
             />
+            {passwordMissing ? (
+              <p id="password-missing" role="alert" className="text-sm font-semibold text-data-bad-ink">
+                Enter your password.
+              </p>
+            ) : null}
           </div>
 
           <div className="flex items-center justify-end">
@@ -398,9 +407,9 @@ export function LoginPageClient() {
             className="w-full"
             loading={isLoading}
             loadingText="Signing in..."
-            disabled={!canSubmit}
+            disabled={isLoading || isGoogleLoading}
           >
-            {submitLabel}
+            Sign in
           </Button>
         </form>
 

@@ -48,6 +48,23 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 
 type ResetStep = "email" | "reset";
 
+/** What a press says is still missing, in the order the form asks for it; an email's own field says its part. */
+const CHECK_UNFINISHED = "The security check above isn't finished. Give it a moment, then press again.";
+const RESET_MISSING = {
+  email: "Enter the email address of your account.",
+  code: "Enter the whole code from the email.",
+  password: "Choose a new password that meets the rules above.",
+  confirm: "Type the new password again, the same way.",
+} as const;
+
+function StillMissing({ text }: { text: string | null }) {
+  return text ? (
+    <p role="alert" className="text-sm font-semibold text-data-bad-ink">
+      {text}
+    </p>
+  ) : null;
+}
+
 export function ResetPasswordPageClient() {
   const { signIn } = useAuthActions();
   const router = useRouter();
@@ -86,14 +103,9 @@ export function ResetPasswordPageClient() {
     return null;
   }, [emailValidation.state, turnstileToken]);
 
-  const emailStepLabel = useMemo(() => {
-    if (isLoading) return "Sending...";
-    switch (emailFirstMissing) {
-      case "email": return "Enter your email";
-      case "turnstile": return "Complete the security check";
-      default: return "Send reset code";
-    }
-  }, [isLoading, emailFirstMissing]);
+  // Each step's button keeps its label and stays pressable, as on sign-up and sign-in: a press says what's still missing.
+  const [emailStepPressed, setEmailStepPressed] = useState(false);
+  const [resetStepPressed, setResetStepPressed] = useState(false);
 
   const resetFirstMissing = useMemo<null | "email" | "code" | "password" | "confirm">(() => {
     if (codeFirst && validateEmailValue(email, true).state !== "valid") return "email";
@@ -103,22 +115,13 @@ export function ResetPasswordPageClient() {
     return null;
   }, [codeFirst, email, code, newPasswordValidation.state, confirmValidation.state]);
 
-  const resetStepLabel = useMemo(() => {
-    if (isLoading) return "Resetting...";
-    switch (resetFirstMissing) {
-      case "email": return "Enter your email";
-      case "code": return "Enter the code";
-      case "password": return "Enter a new password";
-      case "confirm": return "Confirm your password";
-      default: return "Reset password";
-    }
-  }, [isLoading, resetFirstMissing]);
 
   const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     authBreadcrumb("reset_email_submit_attempt");
 
     if (emailFirstMissing) {
+      setEmailStepPressed(true);
       setEmailTouched(true);
       trackSubmitBlocked("reset_password", emailFirstMissing);
       return;
@@ -198,6 +201,8 @@ export function ResetPasswordPageClient() {
     authBreadcrumb("reset_code_submit_attempt");
 
     if (resetFirstMissing) {
+      setResetStepPressed(true);
+      if (resetFirstMissing === "email") setEmailTouched(true);
       setNewPasswordTouched(true);
       setConfirmTouched(true);
       trackSubmitBlocked("reset_password", `code_step_${resetFirstMissing}`);
@@ -334,14 +339,15 @@ export function ResetPasswordPageClient() {
               required
             />
 
+            <StillMissing text={resetStepPressed && resetFirstMissing ? RESET_MISSING[resetFirstMissing] : null} />{" "}
             <Button
               type="submit"
               className="w-full"
               loading={isLoading}
               loadingText="Resetting..."
-              disabled={resetFirstMissing !== null && !isLoading}
+              disabled={isLoading}
             >
-              {resetStepLabel}
+              Reset password
             </Button>
           </form>
 
@@ -422,14 +428,15 @@ export function ResetPasswordPageClient() {
             )}
           </div>
 
+          <StillMissing text={emailStepPressed && emailFirstMissing === "turnstile" ? CHECK_UNFINISHED : null} />{" "}
           <Button
             type="submit"
             className="w-full"
             loading={isLoading}
             loadingText="Sending..."
-            disabled={emailFirstMissing !== null && !isLoading}
+            disabled={isLoading}
           >
-            {emailStepLabel}
+            Send reset code
           </Button>
         </form>
 
