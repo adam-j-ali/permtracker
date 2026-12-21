@@ -63,7 +63,7 @@ describe("OnboardingChecklist", () => {
     render(<OnboardingChecklist />);
     const list = shownList();
     expect(list.getByRole("link", { name: /Add your case/ })).toHaveAttribute("href", "/dashboard#add-receipt");
-    expect(list.getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings#notifications");
+    expect(list.getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings?tab=notifications");
     expect(list.getByText("1/3 complete")).toBeInTheDocument();
     expect(shownWords()).not.toMatch(/\bPERM\b|wage request|deadline calendar|Create your first case/i);
   });

@@ -97,8 +97,8 @@ export const PERM_WAITING: GreenCardHomeData = {
   ],
   doNow: null,
   alerts: [
-    { label: "Your PERM case", email: true, phone: true, telegram: false, href: "/settings#notifications" },
-    { label: "DOL reaching April 2026", email: true, phone: false, telegram: false, href: "/settings#notifications" },
+    { label: "Your PERM case", email: true, phone: true, telegram: false, href: "/settings?tab=notifications" },
+    { label: "DOL reaching April 2026", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" },
   ],
 };
 
@@ -176,8 +176,8 @@ export const I140_REGULAR: GreenCardHomeData = {
   ],
   doNow: null,
   alerts: [
-    { label: "Your I-140 receipt", email: true, phone: false, telegram: true, href: "/settings#notifications" },
-    { label: "The EB-2 India cutoff", email: true, phone: false, telegram: false, href: "/settings#notifications" },
+    { label: "Your I-140 receipt", email: true, phone: false, telegram: true, href: "/settings?tab=notifications" },
+    { label: "The EB-2 India cutoff", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" },
   ],
 };
 
@@ -254,8 +254,8 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
   ],
   doNow: null,
   alerts: [
-    { label: "Your I-485 receipt", email: true, phone: true, telegram: false, href: "/settings#notifications" },
-    { label: "Its receipt block, IOE00000", email: true, phone: false, telegram: false, href: "/settings#notifications" },
+    { label: "Your I-485 receipt", email: true, phone: true, telegram: false, href: "/settings?tab=notifications" },
+    { label: "Its receipt block, IOE00000", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" },
   ],
 };
 
@@ -310,7 +310,7 @@ export const CONSULATE_PAUSED: GreenCardHomeData = {
     { label: "Your visa, then entering the US", window: null },
   ],
   doNow: null,
-  alerts: [{ label: "Mumbai's interview schedule", email: true, phone: false, telegram: false, href: "/settings#notifications" }],
+  alerts: [{ label: "Mumbai's interview schedule", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" }],
 };
 
 /**

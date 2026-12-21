@@ -95,8 +95,8 @@ describe("waitingChecklist: each road's own steps", () => {
     const app = path.resolve(__dirname, "../../../app/(authenticated)");
     for (const c of [...Object.values(ROADS), null]) {
       for (const item of listFor(c)) {
-        expect(item.href).toMatch(/^\/(cases\/road|dashboard#add-receipt|settings#notifications)$/);
-        expect(existsSync(path.join(app, item.href.slice(1).split(/[/#]/)[0]!))).toBe(true);
+        expect(item.href).toMatch(/^\/(cases\/road|dashboard#add-receipt|settings\?tab=notifications)$/);
+        expect(existsSync(path.join(app, item.href.slice(1).split(/[/#?]/)[0]!))).toBe(true);
       }
     }
   });

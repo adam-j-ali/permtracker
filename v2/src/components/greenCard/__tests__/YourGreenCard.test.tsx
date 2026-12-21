@@ -92,7 +92,7 @@ describe("Your green card", () => {
   it("says how to turn alerts on when the person follows nothing yet", () => {
     render(<YourGreenCard data={{ ...I140_REGULAR, alerts: [] }} />);
     const alerts = screen.getByRole("region", { name: "Your alerts" });
-    expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings#notifications");
+    expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings?tab=notifications");
   });
 });
 
@@ -217,7 +217,7 @@ describe("Your green card, for a new account holding only the sample case", () =
   it("shows where alerts and people like them will be, and how to get there", () => {
     render(<SampleOnly />);
     const alerts = screen.getByRole("region", { name: "Your alerts" });
-    expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings#notifications");
+    expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings?tab=notifications");
     // People like you shows only with its figures: no empty card asking for a receipt.
     expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
   });

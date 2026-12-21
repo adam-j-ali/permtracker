@@ -473,7 +473,7 @@ export interface HomeFollowState {
  */
 export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeAlert[] {
   if (!state) return [];
-  const href = "/settings#notifications";
+  const href = "/settings?tab=notifications";
   const one = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href });
   return [
     ...state.caseAlerts.filter((a) => a.active).map((a) => {

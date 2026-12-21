@@ -268,7 +268,7 @@ export function YourGreenCard({
                   </KeepWhole>
                 </p>{" "}
                 <p className="mt-1 pl-8 text-sm">
-                  <Link href="/settings#notifications" className="link inline-flex min-h-11 items-center">
+                  <Link href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center">
                     Your alert settings
                   </Link>
                 </p>

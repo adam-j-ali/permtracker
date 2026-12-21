@@ -38,7 +38,7 @@ export interface WaitingChecklistInput {
 
 /** The green card home's box for any number, with "Start from your dates" under it (AddToMyRoad). */
 const ADD_BOX = "/dashboard#add-receipt";
-const ALERTS = "/settings#notifications";
+const ALERTS = "/settings?tab=notifications";
 
 const alertsStep = (description: string, done: boolean): WaitingChecklistItem => ({
   id: "turn_on_alerts",
