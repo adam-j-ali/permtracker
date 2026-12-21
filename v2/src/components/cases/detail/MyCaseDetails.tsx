@@ -80,6 +80,7 @@ import { StepInquiryLines } from "./StepInquiryLines";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
 import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
+import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import {
   I485_RFE_QUESTIONS,
   i485RfeOf,
@@ -1348,10 +1349,15 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   // scheduling table (the card the case manager sees too).
   if (step.key === "consulate" && step.state === "now" && caseData) {
     return (
-      <div className="mt-3">
+      <div className="mt-3 space-y-3">
+        {/* A consulate State says isn't holding immigrant visa interviews: where its cases go, and NVC's transfer form. */}
+        <PostStatusNote slug={typeof caseData.consularPost === "string" ? caseData.consularPost : null} forCase />
         <ConsularInterviewEstimateCard caseData={caseData as never} />
       </div>
     );
+  }
+  if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
+    return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
   // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm premiumClock).
   if (step.key === "petition" && caseData && caseData.i140PremiumProcessing === true) {

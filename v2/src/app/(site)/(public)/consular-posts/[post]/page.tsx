@@ -46,6 +46,7 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { longDate, monthTick, shiftMonth, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PostStatusNote } from "@/components/consular/PostStatusNote";
 
 export const revalidate = 86400;
 
@@ -197,7 +198,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       </header>
 
       <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
-      <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} className="mt-3 max-w-4xl" />
+      <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} className="mt-3 max-w-4xl" />{" "}
+      {/* State says this post isn't holding immigrant visa interviews: said before any figure from it. */}
+      <PostStatusNote slug={post.slug} className="mt-4 max-w-4xl" />
 
       {now && asOf ? (
         <FigureRow className="mt-8">
