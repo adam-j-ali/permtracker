@@ -321,6 +321,15 @@ case "$job" in
       [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
         -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
         http://127.0.0.1:8081/api/revalidate-uscis-times || true
+      # Then USCIS's newest posting goes to Convex, which emails the people following a form's or a field office's
+      # posted time when USCIS posted a different figure (scripts/posted_update.py, convex/postedAlerts.ts). Sent after
+      # every run: a posting Convex holds tells nobody twice, and the repeat sends what a spent pool held back. A failed
+      # post fails the unit with a failure row: every posted time alert waits on it.
+      if ( convex_export_env && timeout 3m python3 scripts/posted_update.py ); then
+        ok posted_update.py "the posted-times update to Convex"
+      else
+        rc=1; fail posted_update.py "the posted-times update to Convex failed; posted time alerts wait for the next run"
+      fi
     else
       rc=1; fail ingest_uscis_posted_times.py "exited non-zero or ran past 20m"
     fi ;;

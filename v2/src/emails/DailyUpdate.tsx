@@ -45,6 +45,7 @@ const KIND_LABEL: Record<DailyUpdateItem["kind"], string> = {
   uscis: "USCIS receipt",
   block: "Receipt block you follow",
   month: "Filing month you follow",
+  posted: "Posted time you follow",
 };
 
 export function DailyUpdate({ items, prefsUrl, stopUrl, moreWaiting = false }: DailyUpdateProps) {

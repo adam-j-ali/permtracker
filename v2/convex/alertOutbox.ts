@@ -103,6 +103,12 @@ async function liveAtMostTwo(ctx: QueryCtx, email: string): Promise<number> {
       if (++n >= 2) return n;
     }
   }
+  // A posted time followed (a form's or a field office's) is one too.
+  for await (const r of ctx.db.query("postedAlerts").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined) {
+      if (++n >= 2) return n;
+    }
+  }
   return n;
 }
 

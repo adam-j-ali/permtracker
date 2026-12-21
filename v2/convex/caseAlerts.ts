@@ -104,6 +104,8 @@
  *   premium processing reminders   30/day   (convex/premiumReminders.ts, one per case per event: USCIS's day, a refund owed)
  *   filing month confirmations     30/day   (convex/monthAlerts.ts)
  *   filing month alerts            60/day   (convex/monthAlerts.ts; one per follow, a spent pool waits for the next load)
+ *   posted time confirmations      30/day   (convex/postedAlerts.ts)
+ *   posted time alerts             60/day   (convex/postedAlerts.ts; one per address a posting, a spent pool waits for the next run)
  *   sign-in and reset codes        80/day   (convex/authMail.ts)
  *
  * They add up to more than 100 on purpose: the day's real count decides, and a

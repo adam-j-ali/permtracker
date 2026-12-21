@@ -34,6 +34,7 @@ import { confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/aler
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
 import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMonthForm, parseMonthUpdate } from "./lib/monthAlerts";
+import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
 import { MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
@@ -2087,6 +2088,115 @@ http.route({
 });
 
 // ============================================================================
+// Following USCIS's posted processing time: a form's, or a field office's I-485 time (convex/postedAlerts.ts)
+//
+// The month follow's posture: the form sends an address, a form and, from a field office's page, its office code. The
+// form must have a page and the office be a field office on the list, so nothing the caller types reaches an inbox.
+// GET pages only render; every change is a POST. /posted-update is the server's, after each posted-times load,
+// behind the checker's secret.
+// ============================================================================
+
+http.route({
+  path: "/posted-alert/subscribe",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/posted-alert/subscribe",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+    const raw = await req.text();
+    if (raw.length > 2000) return json({ ok: false, message: "Malformed request." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json({ ok: false, message: "Malformed request." }, 400);
+    }
+    if (typeof body !== "object" || body === null) return json({ ok: false, message: "Malformed request." }, 400);
+    const { email, form, office, source } = body as Record<string, unknown>;
+    if (typeof email !== "string" || typeof form !== "string" || (office !== undefined && office !== null && typeof office !== "string")) {
+      return json({ ok: false, message: "An email address and what to follow are both required." }, 400);
+    }
+    // Lengths cut before any pattern reads them.
+    const cleanForm = form.slice(0, 12).trim().toUpperCase();
+    const cleanOffice = typeof office === "string" && office.trim() !== "" ? office.slice(0, 8).trim().toUpperCase() : undefined;
+    if (!followTarget(cleanForm, cleanOffice)) return json({ ok: false, message: "Pick a form, or a field office." }, 400);
+    const result = await ctx.runMutation(internal.postedAlerts.subscribe, {
+      email: email.slice(0, 320),
+      form: cleanForm,
+      office: cleanOffice,
+      source: typeof source === "string" ? source.slice(0, 64) : undefined,
+      ip: callerIp(req),
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+http.route({
+  path: "/posted-alert/confirm",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    const staged = await ctx.runQuery(internal.postedAlerts.pendingForToken, { token });
+    const which = staged.length > 0 ? escapeHtml(staged.join(", ")) : "the processing time you asked about";
+    return messagePage(
+      "Get an email when USCIS posts a new time?",
+      `We'll email you when USCIS posts a new processing time for ${which}, until you stop following.`,
+      { post: `/posted-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
+    );
+  }),
+});
+
+http.route({
+  path: "/posted-alert/confirm",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    const result = await ctx.runMutation(internal.postedAlerts.confirmByToken, { token });
+    if (!result) return badLinkPage("This confirmation link is no longer valid.");
+    const which = escapeHtml(result.follows.join(", "));
+    return messagePage(
+      result.already ? "You're already following" : "You're following",
+      `${result.already ? "Nothing more to do: we'll" : "We'll"} email you when USCIS posts a new processing time for ${which}, until you stop following. Every email has a link to stop it.`,
+      undefined,
+      confirmOffers("posted"),
+    );
+  }),
+});
+
+/** USCIS's newest posting after a posted-times load, from the server (convex/postedAlerts.ts recordPosting). */
+http.route({
+  path: "/posted-update",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const gate = await uscisCheckerGate(req);
+    if (gate) return gate;
+    const raw = await req.text();
+    if (raw.length > 1_000_000) return serverJson({ ok: false, message: "Too large." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Malformed request." }, 400);
+    }
+    // The figures a follow hears about are made here, on the body, by the pages' own rule (convex/lib/postedAlerts.ts).
+    const parsed = parsePostedUpdate(body);
+    if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
+    const got = await ctx.runMutation(internal.postedAlerts.recordPosting, parsed);
+    return serverJson({ ok: true, ...got }, 200);
+  }),
+});
+
+// ============================================================================
 // The green card quiz left before its result: the screen it was left on, nothing else (convex/quizResults.ts
 // recordLeft). A tiny body, its value checked against the quiz's own screens there.
 const QUIZ_LEFT_BODY_MAX = 64;
@@ -2645,14 +2755,15 @@ const KIND_WORDS: Record<OneClickKind, string> = {
   employer: "alerts for this employer",
   block: "alerts for this receipt block",
   month: "the email for this filing month",
-  alerts: "every alert this address gets (case, USCIS receipt, receipt block, filing month, queue, bulletin and employer)",
+  posted: "emails about this posted processing time",
+  alerts: "every alert this address gets (case, USCIS receipt, receipt block, filing month, posted time, queue, bulletin and employer)",
   newsletter: `the ${MAIL_KINDS.newsletter.name.toLowerCase()}`,
   news: MAIL_KINDS.news.name.toLowerCase(),
   digest: `your ${MAIL_KINDS.digest.name.toLowerCase()}`,
 };
 
 /** The kinds whose link names one alert by its id. The others turn off a whole list for the address. */
-const ONE_ROW_KINDS: ReadonlySet<string> = new Set(["case", "uscis", "block", "month", "queue", "bulletin", "employer"]);
+const ONE_ROW_KINDS: ReadonlySet<string> = new Set(["case", "uscis", "block", "month", "posted", "queue", "bulletin", "employer"]);
 
 function oneClickParams(req: Request): { token: string; kind: OneClickKind; id?: string } | null {
   const url = new URL(req.url);

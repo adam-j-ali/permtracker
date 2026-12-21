@@ -82,6 +82,8 @@ export type TokenPurpose =
   | "block-unsubscribe"
   /** A USCIS form's filing month follow (convex/monthAlerts.ts): confirm it, nothing else. Its stop is the prefs link's. */
   | "month-confirm"
+  /** A form's or a field office's posted time follow (convex/postedAlerts.ts): confirm it, nothing else. Its stop is the prefs link's. */
+  | "posted-confirm"
   | "queue-confirm"
   | "queue-unsubscribe"
   | "case-confirm"

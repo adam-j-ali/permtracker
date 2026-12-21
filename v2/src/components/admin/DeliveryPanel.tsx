@@ -52,6 +52,7 @@ const KIND_LABEL = {
   uscis: "USCIS receipt",
   block: "Receipt block",
   month: "Filing month",
+  posted: "Posted time",
 } as const;
 
 const STATUS_CLASS: Record<string, string> = {

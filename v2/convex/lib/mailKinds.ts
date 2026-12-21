@@ -26,7 +26,7 @@ import type { CountryKey } from "./perm/calculators/priorityDate";
  */
 
 /** Kinds anyone can subscribe to, no account needed. Ids are in emailed links. */
-export const SUBSCRIBER_KINDS = ["case", "uscis", "block", "month", "queue", "bulletin", "employer", "newsletter", "news"] as const;
+export const SUBSCRIBER_KINDS = ["case", "uscis", "block", "month", "posted", "queue", "bulletin", "employer", "newsletter", "news"] as const;
 
 /** Kinds that come with a PERM Tracker account, controlled in Settings. */
 export const ACCOUNT_KINDS = ["reminders", "updates", "digest"] as const;
@@ -91,6 +91,13 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
     what: "One email when our sample shows USCIS has reached the month you filed a form online: at least half that month's cases decided. For anyone without a receipt number yet.",
     when: "Once",
     start: { label: "Which receipt month USCIS has reached", href: "/uscis-receipt-blocks#reached-title" },
+  },
+  posted: {
+    name: "Posted time alerts",
+    one: "Posted time you follow",
+    what: "When USCIS posts a processing time for a form, or for a field office's I-485s, that differs from the one it posted before.",
+    when: "When it changes",
+    start: { label: "Any form's processing times", href: "/uscis-processing-times" },
   },
   queue: {
     name: "Queue alerts",
@@ -212,6 +219,11 @@ export interface SubscriptionState {
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
   /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */
   monthAlerts?: { id: string; form: string; month: string; active: boolean }[];
+  /**
+   * USCIS posted times followed (a form's, or a field office's I-485 time), each with what it's about in words
+   * ("the I-485"); absent from callers built before them.
+   */
+  postedAlerts?: { id: string; what: string; active: boolean }[];
   news: boolean;
   newsletter: boolean;
   /** Null when no account exists for the address. */
@@ -270,6 +282,10 @@ export function subscriptionRows(state: SubscriptionState): {
     ...(state.monthAlerts ?? [])
       .filter((a) => a.active)
       .map((a) => ({ kind: "month" as const, id: a.id, detail: formMonthWords(a.form, a.month) })),
+    // A posted time is USCIS's too, so it follows the months.
+    ...(state.postedAlerts ?? [])
+      .filter((a) => a.active)
+      .map((a) => ({ kind: "posted" as const, id: a.id, detail: `Posted time for ${a.what}` })),
     ...state.queueAlerts
       .filter((a) => a.active)
       .map((a) => ({

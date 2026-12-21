@@ -55,6 +55,7 @@ import { basisOf } from "@/lib/communityTimeline";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedHistory } from "@/components/uscis/PostedHistory";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
@@ -821,7 +822,14 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                       },
                     ]}
                   />
-                </div>
+                </div>{" "}
+                {/* Beside its line: an email when USCIS posts a different time for this office (convex/postedAlerts.ts). */}
+                <PostedFollowForm
+                  form="I-485"
+                  office={{ code: office.code, name: office.name }}
+                  source="i485-field-office-page"
+                  className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+                />
               </section>
             ) : null}
           </OfficeGroupPanel>

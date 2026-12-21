@@ -3092,6 +3092,74 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_form", ["form"]),
 
+  /**
+   * Someone following USCIS's posted processing time by email (convex/postedAlerts.ts, Dec 21 2026): a form's, from
+   * its page, or a field office's family-based I-485 time, from the office's page. An email when USCIS posts a figure
+   * that differs from its last, until the follow is stopped. One row per address and target; double opt-in like the
+   * other follows, `pending` staged by the unauthenticated POST and made live only by a confirm click.
+   */
+  postedAlerts: defineTable({
+    email: v.string(),
+    /** The form, "I-485". A field office's follow is always the I-485. */
+    form: v.string(),
+    /** A field office's code, "HOU"; absent for the form's own follow. */
+    office: v.optional(v.string()),
+    confirmedAt: v.optional(v.number()),
+    /** Staged by an unauthenticated POST; a confirm click makes the row live (again, if it was stopped). */
+    pending: v.optional(v.boolean()),
+    lastConfirmationSentAt: v.optional(v.number()),
+    confirmationOwed: v.optional(v.boolean()),
+    /**
+     * The newest USCIS posting this follow has heard about, or the newest held when it was confirmed: a figure that
+     * changed in a later posting is owed. Absent until confirmed.
+     */
+    toldThrough: v.optional(v.string()),
+    /** A send's claim (postedAlerts.claimPostedSend), written before the send and cleared when it's recorded or fails. */
+    sendingAt: v.optional(v.number()),
+    /** The Eastern day its address was last sent this kind's email: one a day at most. */
+    lastSentDay: v.optional(v.string()),
+    unsubscribedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    source: v.optional(v.string()),
+  })
+    .index("by_email", ["email"])
+    .index("by_email_target", ["email", "form", "office"])
+    .index("by_target_told", ["form", "office", "unsubscribedAt", "toldThrough"])
+    .index("by_confirmed_created", ["confirmedAt", "createdAt"]),
+
+  /**
+   * USCIS's newest posted figure for each thing a follow can name (POST /posted-update, convex/postedAlerts.ts): a
+   * form's category at every office together, or one office's family-based I-485 row. One row a figure, overwritten
+   * by each posting, with the figure before its last change.
+   */
+  postedReadings: defineTable({
+    form: v.string(),
+    subtype: v.string(),
+    /** One office's row; absent for the category at every office together. */
+    office: v.optional(v.string()),
+    label: v.optional(v.string()),
+    officeLabel: v.optional(v.string()),
+    /** Months: the shortest and the longest across the offices posting it (equal where one does). */
+    low: v.number(),
+    high: v.number(),
+    offices: v.number(),
+    /** USCIS's own words for the figure, where one office posts it. */
+    text: v.optional(v.string()),
+    /** USCIS's posting date of the newest copy of this figure. */
+    published: v.string(),
+    /** The posting whose figure differed from the one before: what a follow told through an earlier posting is owed. */
+    changedOn: v.optional(v.string()),
+    wasLow: v.optional(v.number()),
+    wasHigh: v.optional(v.number()),
+    wasText: v.optional(v.string()),
+    /** The posting the figure before the change was from. */
+    wasPublished: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_form_office", ["form", "office", "subtype"])
+    .index("by_changed", ["changedOn"])
+    .index("by_published", ["published"]),
+
   /** Each block's newest counts from the server's sample load, and the Monday's for the week's summary (blockAlerts.ts). */
   /**
    * The newest whole days' moves across the receipt blocks (B3, Dec 1 2026), from the server after each sample load
@@ -3565,6 +3633,8 @@ export default defineSchema({
       v.literal("block"),
       /** A USCIS form's filing month follow (convex/monthAlerts.ts). */
       v.literal("month"),
+      /** A form's or a field office's posted processing time follow (convex/postedAlerts.ts). */
+      v.literal("posted"),
     ),
     pool: v.string(),
     email: v.string(),

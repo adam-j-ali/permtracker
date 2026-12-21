@@ -93,6 +93,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
 import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
 import { queryStatic } from "@/lib/convexStatic";
@@ -550,6 +551,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </ul>
           </FinePrint>
         ))}{" "}
+        {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
+        <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold">
             Put your own {keepWhole(page.form)} on the calendar

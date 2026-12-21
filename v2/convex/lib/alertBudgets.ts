@@ -125,6 +125,18 @@ export const BUDGETS = {
    */
   monthAlert: { key: "month_alert_global", limit: 60, label: "Filing month alerts" },
   /**
+   * Confirmations for following USCIS's posted processing time for a form or a field office (convex/postedAlerts.ts),
+   * a form anyone can post to with any address: the bound the address cooldown and the connection's hourly share
+   * can't give.
+   */
+  postedConfirm: { key: "posted_subscribe_global", limit: 30, label: "Posted time confirmations" },
+  /**
+   * The email a posted time follow gets when USCIS posts a different figure for it (convex/postedAlerts.ts): one per
+   * address per posting, naming every follow of the address that changed. USCIS posts about once a month, so one
+   * posting answers every follow at once; a spent pool leaves the rest owed, and the next run sends them.
+   */
+  postedAlert: { key: "posted_alert_global", limit: 60, label: "Posted time alerts" },
+  /**
    * Sign-in and password-reset codes (convex/authMail.ts). Not list mail: these
    * are the emails whose absence locks someone out, so the pool sits above the
    * busiest measured day instead of inside the list ledger's remainder. See the
@@ -157,6 +169,8 @@ export const LIST_MAIL_POOLS = [
   "premiumReminder",
   "monthConfirm",
   "monthAlert",
+  "postedConfirm",
+  "postedAlert",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];
 
 /**

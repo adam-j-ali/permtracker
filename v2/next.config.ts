@@ -303,6 +303,7 @@ const nextConfig: NextConfig = {
           { source: "/employer-alert/:path*", destination: `${convexSite}/employer-alert/:path*` },
           { source: "/block-alert/:path*", destination: `${convexSite}/block-alert/:path*` },
           { source: "/month-alert/:path*", destination: `${convexSite}/month-alert/:path*` },
+          { source: "/posted-alert/:path*", destination: `${convexSite}/posted-alert/:path*` },
           { source: "/digest/:path*", destination: `${convexSite}/digest/:path*` },
           { source: "/firm-claim/:path*", destination: `${convexSite}/firm-claim/:path*` },
         ]

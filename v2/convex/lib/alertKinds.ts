@@ -20,6 +20,8 @@ export const alertKindValidator = v.union(
   v.literal("block"),
   // USCIS reaching a followed form's filing month (convex/monthAlerts.ts).
   v.literal("month"),
+  // A new posted processing time for a followed form or field office (convex/postedAlerts.ts).
+  v.literal("posted"),
 );
 
 export type AlertKind = Infer<typeof alertKindValidator>;

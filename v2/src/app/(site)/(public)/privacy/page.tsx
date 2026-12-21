@@ -75,7 +75,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 14, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 21, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -570,6 +570,10 @@ export default function PrivacyPage() {
               <li>
                 If you follow a form and filing month without a receipt, we keep the form, the month and your email,
                 and email you when our sample shows USCIS deciding that month&apos;s cases
+              </li>{" "}
+              <li>
+                If you follow a USCIS form or field office&apos;s posted processing time, we keep your email address
+                and what you follow, and email you when USCIS posts a new time for it, until you stop following
               </li>{" "}
               <li>
                 A case alert keeps watching for a year after DOL decides the

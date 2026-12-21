@@ -55,6 +55,7 @@
  */
 
 import { followScope } from "../src/lib/employerCaseMoves";
+import { followWords } from "./lib/postedAlerts";
 import type { ReactElement } from "react";
 
 import { v } from "convex/values";
@@ -429,6 +430,18 @@ export const stateValidator = v.object({
       active: v.boolean(),
     }),
   ),
+  /** USCIS posted times followed (convex/postedAlerts.ts): a form's, or a field office's I-485 time. */
+  postedAlerts: v.array(
+    v.object({
+      id: v.id("postedAlerts"),
+      form: v.string(),
+      office: v.optional(v.string()),
+      /** What it's about, in words: "the I-485". */
+      what: v.string(),
+      confirmed: v.boolean(),
+      active: v.boolean(),
+    }),
+  ),
   news: v.boolean(),
   newsletter: v.boolean(),
   /** Null when no account exists for the address. */
@@ -437,7 +450,7 @@ export const stateValidator = v.object({
 
 /** Does any alert, digest, news or account row exist for this address? */
 async function holdsAnything(ctx: QueryCtx, email: string): Promise<boolean> {
-  for (const table of ["dolQueueAlerts", "caseStatusAlerts", "bulletinAlerts", "employerAlerts", "blockAlerts", "monthAlerts", "uscisWatches"] as const) {
+  for (const table of ["dolQueueAlerts", "caseStatusAlerts", "bulletinAlerts", "employerAlerts", "blockAlerts", "monthAlerts", "postedAlerts", "uscisWatches"] as const) {
     if (await ctx.db.query(table).withIndex("by_email", (q) => q.eq("email", email)).first()) return true;
   }
   for (const table of ["newsSubscribers", "newsletterSubscribers"] as const) {
@@ -470,6 +483,10 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
     .collect();
   const monthRows = await ctx.db
     .query("monthAlerts")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .collect();
+  const postedRows = await ctx.db
+    .query("postedAlerts")
     .withIndex("by_email", (q) => q.eq("email", email))
     .collect();
   const news = await ctx.db
@@ -542,6 +559,14 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
       answered: r.answeredAt !== undefined,
       active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined && r.answeredAt === undefined,
     })),
+    postedAlerts: postedRows.map((r) => ({
+      id: r._id,
+      form: r.form,
+      ...(r.office !== undefined ? { office: r.office } : {}),
+      what: followWords(r),
+      confirmed: r.confirmedAt !== undefined,
+      active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
+    })),
     news: news !== null && news.confirmedAt !== undefined && news.unsubscribedAt === undefined,
     newsletter:
       newsletter !== null && newsletter.confirmedAt !== undefined && newsletter.unsubscribedAt === undefined,
@@ -573,6 +598,7 @@ export const disableKind = v.union(
   v.literal("employer"),
   v.literal("block"),
   v.literal("month"),
+  v.literal("posted"),
   v.literal("news"),
   v.literal("newsletter"),
   v.literal("digest"),
@@ -673,6 +699,13 @@ export async function disableForEmail(
     if (row && row.email === email && row.unsubscribedAt === undefined) {
       await ctx.db.patch(row._id, { unsubscribedAt: now, pendingMonth: undefined, confirmationOwed: undefined });
       await dropQueued(ctx, email, `month:${row._id}`);
+    }
+  } else if (kind === "posted") {
+    const wanted = ctx.db.normalizeId("postedAlerts", id);
+    const row = wanted ? await ctx.db.get(wanted) : null;
+    if (row && row.email === email && row.unsubscribedAt === undefined) {
+      await ctx.db.patch(row._id, { unsubscribedAt: now, pending: undefined, confirmationOwed: undefined, sendingAt: undefined });
+      await dropQueued(ctx, email, `posted:${row._id}`);
     }
   } else {
     const wanted = ctx.db.normalizeId("employerAlerts", id);
