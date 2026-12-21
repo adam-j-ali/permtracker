@@ -3124,6 +3124,15 @@ export default defineSchema({
     .index("by_block", ["block"])
     .index("by_done", ["doneAt"]),
 
+  /** The green card quiz's anonymous count (convex/quizResults.ts): one row per Eastern day, result (the codes that
+   * fit, or "none") and the page that opened the quiz, with how many finished it so. Nothing about who took it. */
+  quizResults: defineTable({
+    day: v.string(),
+    fits: v.string(),
+    from: v.string(),
+    count: v.number(),
+  }).index("by_day_and_fits_and_from", ["day", "fits", "from"]),
+
   /** The checker's line of blocks (key "line"), replaced every 10 minutes by POST /block-queue-state. */
   blockQueue: defineTable({
     key: v.string(),

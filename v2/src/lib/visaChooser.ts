@@ -51,6 +51,9 @@ export interface Fit {
 
 const ORDER: CategoryCode[] = ["EB1A", "EB1B", "EB1C", "EB2", "EB2NIW", "EB3", "EW3"];
 
+/** Every code the quiz can name, in its order: the anonymous count of results accepts only these (convex/lib/quizResults.ts). */
+export const CATEGORY_CODES: readonly CategoryCode[] = ORDER;
+
 const QUAL_RANK: Record<Qualification, number> = { "under-two": 0, "two-years": 1, bachelors: 2, bachelors5: 3, advanced: 4 };
 /** The lowest qualification that meets each job requirement. */
 const JOB_NEEDS: Record<JobRequirement, number> = { "under-two": 0, "two-years": 1, bachelors: 2, advanced: 3 };
@@ -158,7 +161,8 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
 export function latestChooserBulletin(
   rows: readonly { bulletinMonth: string; finalAction: unknown }[],
 ): { month: string; finalAction: Record<string, Partial<Record<CountryKey, string>>> } | null {
-  const latest = rows.at(-1);
+  // Indexed, not `.at(-1)`: Convex typechecks this file too (its count reads CATEGORY_CODES), against ES2021.
+  const latest = rows[rows.length - 1];
   if (!latest?.finalAction || typeof latest.finalAction !== "object") return null;
   return { month: latest.bulletinMonth, finalAction: latest.finalAction as Record<string, Partial<Record<CountryKey, string>>> };
 }

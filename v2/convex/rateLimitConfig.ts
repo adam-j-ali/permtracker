@@ -33,6 +33,9 @@ import { components } from "./_generated/api";
  */
 export const SIGNUP_BURST_PER_HOUR = 20;
 
+/** Finished green card quizzes counted a day, from everyone together; past it a finish isn't counted until the window turns. */
+export const QUIZ_RESULTS_PER_DAY = 2000;
+
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // Writes on core case data (mutations)
   // Capacity 30: an import or one chat turn can write many cases at once.
@@ -93,6 +96,11 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // limits) with near-zero false positives. See recordMyLogin; the alarm email is
   // debounced by signupAlarmEmail below.
   signupBurst: { kind: "token bucket", rate: SIGNUP_BURST_PER_HOUR, period: HOUR, capacity: SIGNUP_BURST_PER_HOUR },
+
+  // GLOBAL daily budget for the green card quiz's anonymous count (convex/quizResults.ts): one token per finished
+  // quiz, from everyone together, charged before the count is written. The counters hold no address, so no
+  // per-connection limit can sit beside it; this is the one cap on writes.
+  quizResultDaily: { kind: "fixed window", rate: QUIZ_RESULTS_PER_DAY, period: DAY },
 
   // Debounce for the signup-burst ADMIN EMAIL — at most one alert per hour, so the
   // tripwire can never re-spam Resend even during a sustained flood.

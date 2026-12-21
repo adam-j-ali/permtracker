@@ -2087,6 +2087,51 @@ http.route({
 });
 
 // ============================================================================
+// The green card quiz's anonymous count (convex/quizResults.ts)
+//
+// A finished quiz POSTs its result (the codes that fit) and the page that opened it, nothing else. The body is capped
+// and its shape narrowed here; quizResults.record checks the values against the quiz's own lists and charges the daily
+// budget before it counts. No address is read or passed on.
+// ============================================================================
+
+/** A quiz result's body: at most seven short codes and a page name, so anything longer is refused unread. */
+const QUIZ_RESULT_BODY_MAX = 200;
+
+http.route({
+  path: "/quiz/result",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/quiz/result",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    if (Number(req.headers.get("content-length") ?? "0") > QUIZ_RESULT_BODY_MAX) return json({ ok: false }, 413);
+    const raw = await req.text();
+    if (raw.length > QUIZ_RESULT_BODY_MAX) return json({ ok: false }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json({ ok: false }, 400);
+    }
+    if (typeof body !== "object" || body === null || Array.isArray(body)) return json({ ok: false }, 400);
+    const { fits, from } = body as Record<string, unknown>;
+    if (!Array.isArray(fits) || !fits.every((c): c is string => typeof c === "string") || typeof from !== "string") {
+      return json({ ok: false }, 400);
+    }
+    const result = await ctx.runMutation(internal.quizResults.record, { fits, from });
+    return json({ ok: result.ok }, result.ok ? 200 : result.refused === "budget" ? 429 : 400);
+  }),
+});
+
+// ============================================================================
 // "Ask us to check this block" (convex/blockRequests.ts)
 //
 // The block page POSTs a block (nothing else) to vote for it, and GETs where it stands (only reads). The checker pulls

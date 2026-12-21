@@ -7,9 +7,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import type { QuizDoor } from "@convex/lib/quizResults";
 
-/** Where the door sits: the page's own wait it offers a way past. */
-export type SkipFrom = "perm" | "pwd" | "timeline" | "bulletin";
+/** Where the door sits: the page's own wait it offers a way past. One list with the quiz's count of where it was opened. */
+export type SkipFrom = QuizDoor;
 
 const COPY: Record<SkipFrom, { title: string; lead: (wait?: string) => string; body: string }> = {
   perm: {
