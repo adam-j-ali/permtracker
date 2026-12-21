@@ -16,6 +16,7 @@ import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
 import { hashPassword, verifyPassword } from "./lib/passwordHash";
+import { codeAsSent } from "./lib/crypto";
 
 /**
  * Post-auth hook: ensure user profile exists and record login.
@@ -292,11 +293,17 @@ function guardPasswordProvider(provider: typeof password): GuardedPassword {
  * is checked with to the account's own, so without this "Pat@Example.com" could never pass the code its own sign-up,
  * sign-in or reset sent. And a reset for an account that signs in only with Google first gives it a password account
  * (passwordForGoogleOnlyReset), so the code goes out and finishing the reset sets the account's first password; the page
- * says the same thing whether or not the address has an account.
+ * says the same thing whether or not the address has an account. An emailed code is read as it was sent (codeAsSent):
+ * the sign-up, sign-in and reset boxes send it as typed.
  */
 function oneAddress(authorize: GuardedPassword["options"]["authorize"]): GuardedPassword["options"]["authorize"] {
   return async (params, ctx) => {
-    const p = typeof params.email === "string" ? { ...params, email: accountAddress(params.email) } : params;
+    const addressed = typeof params.email === "string" ? { ...params, email: accountAddress(params.email) } : params;
+    // A code of only spaces stays as sent, so it's refused as the wrong code and never read as a request for one.
+    const p =
+      typeof addressed.code === "string" && addressed.code.trim()
+        ? { ...addressed, code: codeAsSent(addressed.code) }
+        : addressed;
     if (p.flow === "reset" && typeof p.email === "string" && isPlausibleEmail(p.email)) {
       await ctx.runMutation(internal.users.passwordForGoogleReset, { email: p.email });
     }

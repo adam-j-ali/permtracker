@@ -276,6 +276,17 @@ describe("the address typed another way", () => {
     expect((await signIn(t, "jo@example.com", PW2))?.userId).toBe(owner);
   });
 
+  it("takes the emailed code typed in small letters or with spaces, at sign-up and at a reset", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "lee@example.com", PW)).toBeNull();
+    const owner = (await verify(t, "lee@example.com", ` ${lastCode().toLowerCase()} `))!.userId as Id<"users">;
+
+    await askReset(t, "lee@example.com");
+    const typed = lastCode().toLowerCase().replace(/(.{4})/g, "$1 ").trim();
+    expect((await finishReset(t, "lee@example.com", PW2, typed))?.userId).toBe(owner);
+    expect((await signIn(t, "lee@example.com", PW2))?.userId).toBe(owner);
+  });
+
   it("keeps Gmail's dots and a +tag as typed: another spelling is another account, as at every sign-in", async () => {
     const t = createTestContext();
     const google1 = await google(t, "g-6", { email: "jane.doe@gmail.com", emailVerified: true });

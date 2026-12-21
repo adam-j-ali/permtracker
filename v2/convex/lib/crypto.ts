@@ -38,6 +38,16 @@ export function generateSecureOTP(): string {
   return generateRandomString(12, SECURE_ALPHABET);
 }
 
+/**
+ * An emailed code as a person typed it, read the way generateSecureOTP writes it: capital letters and no spaces. The
+ * library checks a code by its exact hash, and SECURE_ALPHABET holds no small letter, so a code typed in small letters
+ * (a phone's keyboard, after the first letter) or with spaces would otherwise be refused though every character is
+ * right.
+ */
+export function codeAsSent(typed: string): string {
+  return typed.replace(/\s+/g, "").toUpperCase();
+}
+
 // ============================================================================
 // Token Encryption for OAuth Tokens
 // Uses AES-256-GCM for authenticated encryption
