@@ -734,7 +734,7 @@ const freshnessUncached = async (): Promise<Record<string, DatasetFreshness>> =>
   for (const x of r) {
     const asOf = (x.as_of as string) ?? null;
     const cadence = (x.cadence as string) ?? "";
-    const maxAgeDays = budgetFor(cadence, x.max_age_days == null ? null : Number(x.max_age_days));
+    const maxAgeDays = budgetFor(cadence, x.max_age_days == null ? null : Number(x.max_age_days), x.dataset as string);
     // A bare "2026-08" is a month, and Date.parse reads it as the 1st, which
     // makes a fresh monthly dataset look up to 30 days older than it is.
     // Anchor a month to its END so the age is the smallest true value.

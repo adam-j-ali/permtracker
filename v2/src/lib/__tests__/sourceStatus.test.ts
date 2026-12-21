@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DatasetFreshness } from "@/lib/db/publicData";
-import { sourceState, sourceStateCounts, sourceStatusRows } from "@/lib/sourceStatus";
+import { SOURCE_STATE_LABEL, sourceState, sourceStateCounts, sourceStatusRows } from "@/lib/sourceStatus";
 
 const row = (dataset: string, over: Partial<DatasetFreshness> = {}): DatasetFreshness => ({
   dataset,
@@ -46,10 +46,11 @@ describe("sourceStatusRows", () => {
       ["processing-times", "overdue"],
       ["visa-bulletin", "current"],
     ]);
-    expect(sourceStateCounts(rows)).toEqual({ current: 1, quiet: 0, overdue: 1, undated: 0 });
+    expect(sourceStateCounts(rows)).toEqual({ current: 1, quiet: 0, overdue: 1, undated: 0, shared: 0 });
   });
 
-  it("makes sources sharing a name one row, at the worst state and the newest dates", () => {
+  it("makes sources sharing a name one row, at the newest dates", () => {
+    // The groups' shared sheets are the rows that share a name; each grows only when its group shares it.
     const rows = sourceStatusRows({
       "community-posts-whatsapp-sheet-aaa": row("community-posts-whatsapp-sheet-aaa", { asOf: "2026-12-01", fetchedAt: 5 }),
       "community-posts-whatsapp-sheet-bbb": row("community-posts-whatsapp-sheet-bbb", {
@@ -60,7 +61,24 @@ describe("sourceStatusRows", () => {
       }),
     });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ count: 2, asOf: "2026-12-09", checkedAt: 9, state: "overdue" });
+    expect(rows[0]).toMatchObject({ count: 2, asOf: "2026-12-09", checkedAt: 9, state: "shared" });
+  });
+});
+
+describe("a source that grows only when people share with us", () => {
+  it("reads When shared, never overdue, whatever budget its row carries, while a read source past its budget is overdue", () => {
+    const quietMonth = { asOf: "2026-11-21", ageDays: 30, maxAgeDays: 2, stale: true, readRecently: false };
+    const rows = sourceStatusRows({
+      "community-posts-facebook": row("community-posts-facebook", quietMonth),
+      "community-posts-tampa-whatsapp-sheet": row("community-posts-tampa-whatsapp-sheet", { ...quietMonth, maxAgeDays: null, stale: false }),
+      "community-posts-reddit": row("community-posts-reddit", quietMonth),
+    });
+    expect(rows.map((r) => [r.dataset, r.state])).toEqual([
+      ["community-posts-reddit", "overdue"],
+      ["community-posts-tampa-whatsapp-sheet", "shared"],
+      ["community-posts-facebook", "shared"],
+    ]);
+    expect(SOURCE_STATE_LABEL.shared).toBe("When shared");
   });
 });
 

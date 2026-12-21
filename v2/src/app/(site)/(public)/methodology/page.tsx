@@ -380,8 +380,9 @@ export default async function MethodologyPage() {
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Every source this site reads, when we last read it, the newest data it holds, and whether that&apos;s as new
             as the source&apos;s own schedule says it should be. A source past its schedule that we read in the last day
-            has posted nothing newer; one we haven&apos;t read is overdue. Each page names the same status under its
-            figures.
+            has posted nothing newer; one we haven&apos;t read is overdue. A source that grows only when people share
+            their posts or sheets with us keeps no schedule, so it&apos;s marked when shared. Each page names the same
+            status under its figures.
           </p>{" "}
           <div className="mt-5">
             <SourceStatusTable freshness={freshness} />

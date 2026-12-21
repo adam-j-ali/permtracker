@@ -7,11 +7,13 @@
  *   - current: the data is within its schedule (`stale` false, both the age and the schedule known);
  *   - quiet: past its schedule, but we read the source in the last day, so the source itself has posted nothing newer;
  *   - overdue: past its schedule and not read in the last day;
- *   - undated: no date or no schedule to hold it to. An unknown age isn't called current or overdue.
+ *   - undated: no date or no schedule to hold it to. An unknown age isn't called current or overdue;
+ *   - shared: a source that grows only when people share with us (fedWhenShared, a property of the source), whatever
+ *     its row says: it has no schedule to fall behind.
  *
  * Pure: the page passes the registry's rows.
  */
-import { datasetKind, datasetLabel } from "@/lib/datasetCoverage";
+import { datasetKind, datasetLabel, fedWhenShared } from "@/lib/datasetCoverage";
 import type { DatasetFreshness } from "@/lib/db/publicData";
 import { PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
 import type { SourceKind } from "@/lib/sourceKind";
@@ -33,21 +35,23 @@ function withHandRead(r: DatasetFreshness, today: string): DatasetFreshness {
   return { ...r, asOf: read, fetchedAt: Date.parse(`${read}T12:00:00Z`), ageDays, maxAgeDays: HAND_READ_WARN_DAYS, stale: ageDays > HAND_READ_WARN_DAYS, readRecently: false };
 }
 
-export type SourceState = "current" | "quiet" | "overdue" | "undated";
+export type SourceState = "current" | "quiet" | "overdue" | "undated" | "shared";
 
 export const SOURCE_STATE_LABEL: Record<SourceState, string> = {
   current: "Current",
   quiet: "Nothing newer at the source",
   overdue: "Overdue",
   undated: "No schedule to check",
+  shared: "When shared",
 };
 
 /** Worst first, the order the table lists them in. */
-const STATE_ORDER: readonly SourceState[] = ["overdue", "quiet", "undated", "current"];
+const STATE_ORDER: readonly SourceState[] = ["overdue", "quiet", "undated", "shared", "current"];
 
-type Freshness = Pick<DatasetFreshness, "stale" | "readRecently" | "ageDays" | "maxAgeDays">;
+type Freshness = Pick<DatasetFreshness, "dataset" | "stale" | "readRecently" | "ageDays" | "maxAgeDays">;
 
 export function sourceState(r: Freshness): SourceState {
+  if (fedWhenShared(r.dataset)) return "shared";
   if (r.stale) return r.readRecently ? "quiet" : "overdue";
   if (r.ageDays === null || r.maxAgeDays === null) return "undated";
   return "current";
@@ -106,7 +110,7 @@ export function sourceStatusRows(all: Readonly<Record<string, DatasetFreshness>>
 
 /** How many rows are in each state. */
 export function sourceStateCounts(rows: readonly SourceStatusRow[]): Record<SourceState, number> {
-  const out: Record<SourceState, number> = { current: 0, quiet: 0, overdue: 0, undated: 0 };
+  const out: Record<SourceState, number> = { current: 0, quiet: 0, overdue: 0, undated: 0, shared: 0 };
   for (const r of rows) out[r.state] += 1;
   return out;
 }

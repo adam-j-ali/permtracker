@@ -17,21 +17,26 @@ import { SOURCE_STATE_LABEL, sourceStateCounts, sourceStatusRows, type SourceSta
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import { checkedLabel, easternDay } from "@convex/lib/time";
 
-/** Each state's colour, by meaning: current green, a quiet source yellow, overdue red, undated blue. Never alone: the word sits beside it. */
+/**
+ * Each state's colour, by meaning: current green, a quiet source yellow, overdue red, undated blue, one fed when people
+ * share sage (the neutral series: neither good nor bad). Never alone: the word sits beside it.
+ */
 const STATE_TONE: Record<SourceState, string> = {
   current: "bg-chart-green",
   quiet: "bg-chart-yellow",
   overdue: "bg-chart-red",
   undated: "bg-chart-blue",
+  shared: "bg-chart-sage",
 };
-const STATES: readonly SourceState[] = ["current", "quiet", "overdue", "undated"];
-const STATE_RANK: Record<SourceState, number> = { overdue: 0, quiet: 1, undated: 2, current: 3 };
+const STATES: readonly SourceState[] = ["current", "quiet", "overdue", "undated", "shared"];
+const STATE_RANK: Record<SourceState, number> = { overdue: 0, quiet: 1, undated: 2, shared: 3, current: 4 };
 /** The summary's words for the rest, after a count. */
 const REST_WORDS: Record<SourceState, string> = {
   current: "current",
   overdue: "overdue",
   quiet: "with nothing newer at the source",
   undated: "with no schedule to check",
+  shared: "fed only when people share with us",
 };
 
 /** Each kind of source by the name the sources switch gives it. */

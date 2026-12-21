@@ -24,4 +24,10 @@ describe("a dataset's freshness budget", () => {
     expect(budgetFor("monthly", 100)).toBe(100);
     expect(budgetFor("Quarterly", null)).toBeNull();
   });
+
+  it("is none for a source that grows only when people share with us, so no page warns over a quiet month", () => {
+    expect(budgetFor("by hand", 2, "community-posts-facebook")).toBeNull();
+    expect(budgetFor("when the group shares it", 2, "community-posts-whatsapp-sheet-1a2b3c4d")).toBeNull();
+    expect(budgetFor("daily", 2, "community-posts-reddit")).toBe(2);
+  });
 });

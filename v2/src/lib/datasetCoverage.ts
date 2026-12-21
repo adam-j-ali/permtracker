@@ -25,11 +25,17 @@ import { officeByCode } from "./uscisOffices";
 export interface DatasetCoverage {
   kind: SourceKind;
   text: string;
+  /**
+   * "when-shared": the source grows only when people share with us (posts typed in by hand, a group's sheet loaded
+   * each time the group posts it), so no age makes it overdue; /methodology says "When shared" and no page warns.
+   */
+  fed?: "when-shared";
 }
 
 const official = (text: string): DatasetCoverage => ({ kind: "official", text });
 const measured = (text: string): DatasetCoverage => ({ kind: "measured", text });
 const community = (text: string): DatasetCoverage => ({ kind: "community", text });
+const communityWhenShared = (text: string): DatasetCoverage => ({ kind: "community", text, fed: "when-shared" });
 
 /**
  * Each community sheet's sentence and name, from its own entry in scripts/data/community_sheets.json, so a sheet added
@@ -203,9 +209,9 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "community-posts-discord":
     community("People's own case dates from Discord servers about green cards, read a few times a day: only the dates, categories and offices, never a name, a username or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
   "community-posts-facebook":
-    community("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
+    communityWhenShared("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
   "community-posts-tampa-whatsapp-sheet":
-    community("A Tampa WhatsApp group's shared sheet of its members' own USCIS cases at the Tampa field office, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
+    communityWhenShared("A Tampa WhatsApp group's shared sheet of its members' own USCIS cases at the Tampa field office, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
   "warn-notices-ak": official("Alaska WARN notices from the Department of Labor's list, since 2019."),
   "warn-notices-az":
     official("Arizona WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
@@ -347,7 +353,7 @@ export function isNewsFeed(dataset: string): boolean {
  * SHEET_PREFIX): one row per sheet, keyed by a salted code, so it's described by its kind, never by the code.
  */
 const SHARED_SHEET_ROW = /^community-posts-whatsapp-sheet-[a-z0-9]+$/;
-const SHARED_SHEET = community(
+const SHARED_SHEET = communityWhenShared(
   "A WhatsApp group's shared sheet of its members' own USCIS cases, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet.",
 );
 const rowFor = (dataset: string): DatasetCoverage | undefined =>
@@ -356,6 +362,11 @@ const rowFor = (dataset: string): DatasetCoverage | undefined =>
 /** The coverage sentence for a dataset, or null when nobody has written one. */
 export function coverageFor(dataset: string): string | null {
   return rowFor(dataset)?.text ?? null;
+}
+
+/** Whether a dataset grows only when people share with us, so it keeps no schedule (DatasetCoverage `fed`). */
+export function fedWhenShared(dataset: string): boolean {
+  return rowFor(dataset)?.fed === "when-shared";
 }
 
 /** The kind of source a dataset is, or null for a dataset with no row. */
