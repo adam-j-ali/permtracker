@@ -46,6 +46,18 @@ describe("the green card home, from what the account holds", () => {
     expect(buildGreenCardHome({ cases: [], receipts: [], figures: {}, alerts: [], today: TODAY })).toBeNull();
   });
 
+  it("says a DOL number emails only while its follow is on or the account emails case updates", () => {
+    // Dec 20 2026: a number whose follow was turned off still said "You get an email when it changes".
+    const alertOf = (caseMail: Parameters<typeof buildGreenCardHome>[0]["caseMail"]) =>
+      buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts: [], caseMail, today: TODAY })!.numbers[0]!.alert;
+    const follow = (confirmed: boolean, active: boolean) => [{ caseNumber: "G-100-00000-000000", confirmed, active }];
+    expect(alertOf({ follows: follow(true, true), statusEmails: false })).toBe("on");
+    expect(alertOf({ follows: follow(false, true), statusEmails: false })).toBe("pending");
+    expect(alertOf({ follows: follow(true, false), statusEmails: false })).toBe("off");
+    expect(alertOf({ follows: [], statusEmails: true })).toBe("on");
+    expect(alertOf({ follows: [], statusEmails: false })).toBe("off");
+  });
+
   it("draws the road from the saved case, opens on its step and how long it's been there, and lists its numbers", () => {
     const h = buildGreenCardHome({ cases: [permCase], receipts: [receipt(I140, "I-140", watched)], figures: { [I140]: figure(I140, "I-140") }, alerts: [], today: TODAY })!;
     expect(h.road.find((s) => s.state === "now")?.id).toBe("i140");

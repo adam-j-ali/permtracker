@@ -19,6 +19,7 @@ vi.mock("@convex/_generated/api", () => ({
     caseReceipts: { mine: "caseReceipts.mine" },
     emailPrefs: { mine: "emailPrefs.mine" },
     uscisAccountReads: { noticesMine: "uscisAccountReads.noticesMine" },
+    users: { currentUserProfile: "users.currentUserProfile" },
   },
 }));
 

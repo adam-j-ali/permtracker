@@ -60,6 +60,11 @@ export interface HomeInput {
   receipts: readonly HomeReceiptInput[];
   figures: Readonly<Record<string, ReceiptFigures>>;
   alerts: readonly HomeAlert[];
+  /**
+   * The account's DOL case follows (emailPrefs.mine) and whether its case updates are emailed (the profile's email and
+   * status-update switches): what a case number's "You get an email" line reads. Left out, the case's watch alone says.
+   */
+  caseMail?: { follows: HomeFollowState["caseAlerts"]; statusEmails?: boolean };
   /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the windows and each number's usual. */
   stepFigures?: StepFiguresPayload | null;
   /** This week's employer-wide moves from the daily sweep (src/lib/employerStages.ts employerMoves). */
@@ -151,16 +156,26 @@ const TINT_OF_DOL: [RegExp, string][] = [
   [/withdrawn/i, "withdrawn"],
 ];
 
-function caseNumbers(c: HomeCaseInput, ctx: CompareContext): HomeNumber[] {
+/**
+ * Whether a DOL number on a case emails its changes: its own follow (on once confirmed, pending before), else the case's
+ * watch when the account emails case updates. A number whose follow was turned off said "You get an email" (Dec 20 2026).
+ */
+function caseNumberAlert(c: HomeCaseInput, number: string, mail: HomeInput["caseMail"]): HomeNumber["alert"] {
+  const key = number.trim().toUpperCase();
+  const follow = mail?.follows.find((a) => a.active && a.caseNumber.trim().toUpperCase() === key);
+  if (follow) return follow.confirmed ? "on" : "pending";
+  return c.watchEnabled !== false && mail?.statusEmails !== false ? "on" : "off";
+}
+
+function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["caseMail"]): HomeNumber[] {
   const out: HomeNumber[] = [];
-  const alert = c.watchEnabled === false ? "off" : "on";
   const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
   const since = typeof c.liveStatusSeenAt === "number" ? easternDay(c.liveStatusSeenAt) : null;
   if (c.pwdCaseNumber) {
-    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: c.pwdCaseNumber, status: null, grp: null, since: null, insight: null, alert, href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: c.pwdCaseNumber, status: null, grp: null, since: null, insight: null, alert: caseNumberAlert(c, c.pwdCaseNumber, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
   }
   if (c.caseNumber) {
-    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert, href: `/cases/${c._id}`, compare: caseCompare(c, "perm", ctx) });
+    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "perm", ctx) });
   }
   return out;
 }
@@ -431,7 +446,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     numbers: sample
       ? []
       : [
-          ...own.flatMap((c) => caseNumbers(c, ctx).map((n) => withWhose(n, nameOf(c)))),
+          ...own.flatMap((c) => caseNumbers(c, ctx, input.caseMail).map((n) => withWhose(n, nameOf(c)))),
           ...receipts.map((r) => {
             const holder = holderOf(r.caseId);
             return withWhose(receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, holder), nameOf(holder));

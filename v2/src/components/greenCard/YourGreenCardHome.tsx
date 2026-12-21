@@ -75,6 +75,8 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   const cases = allCases?.filter((c) => !hasNoGreenCard(c));
   const list = useQuery(api.caseReceipts.mine);
   const prefs = useQuery(api.emailPrefs.mine);
+  // Whether case updates are emailed, for each DOL number's "You get an email" line (shared with the header's read).
+  const profile = useQuery(api.users.currentUserProfile);
   // The notices the person's own USCIS account lists, on each case's road beside its own dates.
   const accountNotices = useAccountNotices();
   const held = list?.receipts ?? [];
@@ -124,6 +126,9 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
     roads: data?.roads,
     stepFigures,
     alerts: homeAlertsFrom(prefs ?? null),
+    caseMail: prefs
+      ? { follows: prefs.caseAlerts, ...(profile ? { statusEmails: profile.emailNotificationsEnabled && profile.emailStatusUpdates } : {}) }
+      : undefined,
     corpus: server === undefined ? undefined : server.corpus,
     employerMoves: server?.employerMoves ?? null,
     plan,
