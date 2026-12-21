@@ -172,6 +172,7 @@ import type * as lib_digestHelpers from "../lib/digestHelpers.js";
 import type * as lib_digestRoads from "../lib/digestRoads.js";
 import type * as lib_documents from "../lib/documents.js";
 import type * as lib_dolCaseNumber from "../lib/dolCaseNumber.js";
+import type * as lib_dolFinal from "../lib/dolFinal.js";
 import type * as lib_dolProcessingTimes from "../lib/dolProcessingTimes.js";
 import type * as lib_email from "../lib/email.js";
 import type * as lib_emailAllowance from "../lib/emailAllowance.js";
@@ -621,6 +622,7 @@ declare const fullApi: ApiFromModules<{
   "lib/digestRoads": typeof lib_digestRoads;
   "lib/documents": typeof lib_documents;
   "lib/dolCaseNumber": typeof lib_dolCaseNumber;
+  "lib/dolFinal": typeof lib_dolFinal;
   "lib/dolProcessingTimes": typeof lib_dolProcessingTimes;
   "lib/email": typeof lib_email;
   "lib/emailAllowance": typeof lib_emailAllowance;
