@@ -17,6 +17,7 @@
  */
 
 import type { Metadata } from "next";
+import { cache } from "react";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import Link from "next/link";
 import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
@@ -216,6 +217,22 @@ interface Subject {
 }
 
 /**
+ * ONE READ PER REQUEST for what generateMetadata and the page both ask. A
+ * browser's metadata renders beside the page's body (Next streams it), so
+ * without React's request cache each of these reads was asked twice, and on a
+ * busy server both copies wait in the one local read queue. A copy that waits
+ * past its deadline fails the whole render: the browser then shows React
+ * error #441 ("an error occurred in the Server Components render") over a
+ * page it had already drawn. Every read generateMetadata makes goes through
+ * one of these, never the bare function.
+ */
+const loadSubject = cache(readSubject);
+const pendingOf = cache((slug: string) => entityPending(KIND, slug));
+const liveRecordOf = cache(liveEmployerRecord);
+const otherRecordOf = cache(otherEmployerRecord);
+const spellingPageOf = cache(pageForSpelling);
+
+/**
  * The subject, or `null` when this slug names nothing.
  *
  * A read that FAILS is deliberately not a third outcome any more. It used
@@ -224,7 +241,7 @@ interface Subject {
  * page and pass every status check. It throws now, and Next's error
  * boundary decides what the reader sees.
  */
-async function loadSubject(
+async function readSubject(
   slug: string,
 ): Promise<{ subject: Subject; canonicalSlug: string } | null> {
   const found = await resolveEntity(KIND, slug);
@@ -277,7 +294,7 @@ function nameSearch(slug: string, name: string, extra: Partial<Record<"occupatio
  * link and any search result carrying the spelling land on the one page.
  */
 async function redirectSpelling(slug: string): Promise<never> {
-  const to = await pageForSpelling(slug);
+  const to = await spellingPageOf(slug);
   if (to) permanentRedirect(`${BASE}/${to.page}`);
   notFound();
 }
@@ -318,7 +335,7 @@ function otherEmployerMetadata(slug: string, other: OtherEmployerRecord): Metada
  * outage - it could only turn a real employer into a 404.
  */
 async function loadLiveOnly(slug: string) {
-  const record = await liveEmployerRecord(slug);
+  const record = await liveRecordOf(slug);
   if (!record) return null;
   const cases = await recentLiveByEmployer(slug, LIVE_ONLY_CASE_LIMIT);
   return { record, cases };
@@ -474,13 +491,13 @@ export async function generateMetadata({
   // get a reduced page - see loadLiveOnly. A slug in NEITHER is still a real
   // 404, decided here, before the first byte.
   if (!found) {
-    const record = await liveEmployerRecord(slug);
+    const record = await liveRecordOf(slug);
     if (!record) {
       // Third: an employer with no PERM record, whose filings are H-1B LCAs,
       // wage requests, or H-2A, H-2B and CW-1 (employer_other_index, built
       // nightly). Indexable, and listed in the sitemap, by the owner's
       // decision (Oct 3 2026 for the seasonal ones, Oct 4 for the rest).
-      const other = await otherEmployerRecord(slug);
+      const other = await otherRecordOf(slug);
       if (!other) return redirectSpelling(slug);
       return otherEmployerMetadata(slug, other);
     }
@@ -563,7 +580,7 @@ export async function generateMetadata({
     // perm on hold" is from someone whose case is one of them
     // (lib/pendingSnippet). One indexed point read, the same one the page
     // makes for its live band.
-    entityPending(KIND, found.canonicalSlug).catch(softFail("perm-employers/[slug]/page.entityPending", null)),
+    pendingOf(found.canonicalSlug).catch(softFail("perm-employers/[slug]/page.entityPending", null)),
     getEmployerPrograms(found.canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerPrograms", null)),
   ]);
   const { title, absolute } = entityTitle(row.name, employerTitleQualifiers((programs?.lca.published ?? 0) > 0), {
@@ -666,7 +683,7 @@ export default async function EmployerPage({
     // sections switched off.
     const live = await loadLiveOnly(slug);
     if (!live) {
-      const other = await otherEmployerRecord(slug);
+      const other = await otherRecordOf(slug);
       if (!other) return redirectSpelling(slug);
       return <OtherEmployerPage slug={slug} record={other} />;
     }
@@ -798,7 +815,7 @@ export default async function EmployerPage({
         span: 60,
         limit: 6,
       }),
-      entityPending(KIND, canonicalSlug),
+      pendingOf(canonicalSlug),
       entityFacets(KIND, canonicalSlug),
       nameVariants(KIND, canonicalSlug),
       absorbedCount(KIND, canonicalSlug),
