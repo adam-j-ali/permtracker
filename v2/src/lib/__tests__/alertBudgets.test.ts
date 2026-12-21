@@ -65,6 +65,7 @@ describe("the daily email budget table", () => {
     expect(ledger).toMatch(new RegExp(`new Telegram links\\s+${TELEGRAM_BUDGETS.link.limit} a day`));
     expect(ledger).toMatch(new RegExp(`Telegram evening messages\\s+${TELEGRAM_BUDGETS.daily.limit} a day`));
     expect(ledger).toMatch(new RegExp(`Telegram figures on request\\s+${TELEGRAM_BUDGETS.dailyNow.limit} a day`));
+    expect(ledger).toMatch(new RegExp(`Telegram lookups\\s+${TELEGRAM_BUDGETS.lookup.limit} a day`));
     // Each Telegram pool has its own key, so one never spends another's.
     expect(new Set(Object.values(TELEGRAM_BUDGETS).map((b) => b.key)).size).toBe(Object.keys(TELEGRAM_BUDGETS).length);
     // A message spends no email, so no Telegram bound may sit among the email pools.

@@ -4,7 +4,7 @@
  * description (`setMyCommands` in convex/telegramSetup.ts). A command added to one and not the other fails the
  * typecheck and convex/__tests__/telegramCommands.test.ts.
  *
- * In menu order: the follows first, then the figures, then the rest. `menu: null` keeps a command off the menu:
+ * In menu order: the follows first, then the figures (the day's, then one place's), then the rest. `menu: null` keeps a command off the menu:
  * /start arrives with the one-time code when the site's link opens the chat, and /employer answers only with how to
  * follow an employer from its page, since the chat can't look an employer up.
  *
@@ -20,6 +20,9 @@ export const BOT_COMMANDS = [
   { command: "queue", menu: "Hear when DOL's queue reaches your month: /queue PERM 2025-11" },
   { command: "today", menu: "The day's figures now. Add parts: /today uscis perm" },
   { command: "daily", menu: "The day's figures each evening. /daily off, /daily +lca, /daily -pwd" },
+  { command: "office", menu: "A USCIS office's I-485 times: /office Hartford, or its code" },
+  { command: "nvc", menu: "Where the National Visa Center is this week" },
+  { command: "consulate", menu: "Where NVC is scheduling interviews at a consulate: /consulate Mumbai" },
   { command: "list", menu: "What this chat follows. Narrow or sort it: /list receipts approved, /list newest" },
   { command: "mine", menu: "Your account's road and alerts, once this chat is linked", account: true },
   { command: "link", menu: "Link this chat to your account: /link and the code from Settings", account: true },

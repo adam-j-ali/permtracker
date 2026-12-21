@@ -438,6 +438,7 @@ import type * as systemErrors from "../systemErrors.js";
 import type * as telegramAccount from "../telegramAccount.js";
 import type * as telegramAlerts from "../telegramAlerts.js";
 import type * as telegramDaily from "../telegramDaily.js";
+import type * as telegramLookup from "../telegramLookup.js";
 import type * as telegramSend from "../telegramSend.js";
 import type * as telegramSetup from "../telegramSetup.js";
 import type * as testData from "../testData.js";
@@ -897,6 +898,7 @@ declare const fullApi: ApiFromModules<{
   telegramAccount: typeof telegramAccount;
   telegramAlerts: typeof telegramAlerts;
   telegramDaily: typeof telegramDaily;
+  telegramLookup: typeof telegramLookup;
   telegramSend: typeof telegramSend;
   telegramSetup: typeof telegramSetup;
   testData: typeof testData;

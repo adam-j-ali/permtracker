@@ -84,7 +84,7 @@ afterEach(async () => {
 describe("one list of commands for the reader and the menu", () => {
   it("answers exactly the commands in the list, and shows all but /start and /employer in the menu, follows first", () => {
     expect([...ANSWERED_COMMANDS].sort()).toEqual(BOT_COMMANDS.map((c) => c.command).sort());
-    expect(MENU_COMMANDS.map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "list", "help", "stop"]);
+    expect(MENU_COMMANDS.map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "office", "nvc", "consulate", "list", "help", "stop"]);
     expect(BOT_COMMANDS.filter((c) => c.menu === null).map((c) => c.command)).toEqual(["start", "employer"]);
   });
 
@@ -113,7 +113,7 @@ describe("one list of commands for the reader and the menu", () => {
     expect(HELP_REPLY).toContain("/daily now");
     expect(HELP_REPLY).not.toContain("/mine");
     for (const { command } of menuCommands(true)) if (command !== "help") expect(helpReply(true), command).toContain(`/${command}`);
-    expect(menuCommands(true).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "list", "mine", "link", "unlink", "help", "stop"]);
+    expect(menuCommands(true).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "office", "nvc", "consulate", "list", "mine", "link", "unlink", "help", "stop"]);
   });
 
   it("keeps the old forms: /start with a code, a bot's name after a command, and the help for a command with words it takes none of", () => {
@@ -127,6 +127,9 @@ describe("one list of commands for the reader and the menu", () => {
     expect(ask("/daily +lca")).toMatchObject({ act: "daily", text: "+lca" });
     expect(ask("/today uscis perm")).toMatchObject({ act: "daily", text: "now uscis perm" });
     expect(ask("/today")).toMatchObject({ act: "daily", text: "now" });
+    expect(ask("/office Santa Ana")).toMatchObject({ act: "lookup", kind: "office", text: "Santa Ana" });
+    expect(ask("/nvc")).toMatchObject({ act: "lookup", kind: "nvc", text: "" });
+    expect(ask("/consulate@PermTrackerTestBot Ciudad Juarez")).toMatchObject({ act: "lookup", kind: "consulate", text: "Ciudad Juarez" });
   });
 
   it("reads the words after /list and /stop, and an account's code by Start or /link", () => {

@@ -198,9 +198,14 @@ export const TELEGRAM_BUDGETS = {
   // The day's figures asked for at once (/today, /daily now): each asks the site's /api/telegram-daily and sends one
   // message, so it has its own pool too, and a stranger asking from many chats can't spend the evening's.
   dailyNow: { key: "telegram-daily-now-global", limit: 500, label: "Telegram figures on request" },
+  // A place looked up (/office, /nvc, /consulate): each asks the site's /api/telegram-lookup and sends one message, so
+  // it has its own pool, and a stranger asking from many chats can't spend the alerts' or the day's figures'.
+  lookup: { key: "telegram-lookup-global", limit: 500, label: "Telegram lookups" },
 } as const;
 /** /today a chat may ask an hour: a spot check now and then, never a feed. */
 export const TELEGRAM_DAILY_NOW_CHAT_LIMIT = { limit: 6, windowMs: MS_PER_HOUR };
+/** Places a chat may look up an hour: a person checking a few offices or consulates, never a scrape of the list. */
+export const TELEGRAM_LOOKUP_CHAT_LIMIT = { limit: 12, windowMs: MS_PER_HOUR };
 /**
  * Taps on a decision message's rating buttons (convex/alertRatings.ts `saveTelegramRating`). A tap's answer is no
  * message, so it spends no send pool; these bound the writes instead: a chat's hourly share, then a day's ratings

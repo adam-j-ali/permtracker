@@ -53,6 +53,8 @@ import {
 } from "./lib/telegramDailyParts";
 import { employerUrl, freshMoves, groupMoveRows, readDoc, unheard } from "./employerAlerts";
 import { queueValidator } from "./queuePushAlerts";
+import { lookupKind } from "./telegramLookup";
+import { LOOKUP_UNREAD_REPLY, lookupMessage, readLookupAnswer, type LookupAnswer, type LookupKind } from "./lib/telegramLookup";
 
 /**
  * Every Telegram send (convex/telegramAlerts.ts holds the tables and the design), through the one sender
@@ -74,6 +76,9 @@ import { queueValidator } from "./queuePushAlerts";
  *   (convex/telegramDaily.ts), worded by the site (/api/telegram-daily).
  * - `sendDailyNow`: the same figures at once to one chat that sent /today (or /daily now), charged by `dailyChat`
  *   against the chat's hourly share and its own day's pool, changing nothing the evening message keeps.
+ * - `sendLookup`: a place's figures at once to one chat that sent /office, /nvc or /consulate, worded by the site
+ *   (/api/telegram-lookup), charged by `lookupChat` (convex/telegramLookup.ts) against the chat's hourly share and
+ *   the lookups' own day's pool.
  *
  * Every message is claimed and charged against the day's sends before it goes (`claimStatus`, `claimBlock`,
  * `claimBulletin`, `claimMatch`), and the claim is put back if the send fails, so overlapping runs send once and a failure is tried
@@ -774,6 +779,46 @@ export const sendDailyNow = internalAction({
     }
     const text = dailyNowMessage(got, a.parts);
     await new Run(ctx, token, "telegramSend.sendDailyNow.delivery").send(a.chatId, text === DAILY_NOW_UNREAD_REPLY ? text : { text, html: true });
+    return null;
+  },
+});
+
+/**
+ * A place looked up, as the site words it (/api/telegram-lookup, with the site's shared secret). Throws when the site
+ * doesn't answer or answers something that isn't one, so a failed read is never told as "no such place".
+ */
+async function lookupFromSite(kind: LookupKind, words: string): Promise<LookupAnswer> {
+  const secret = process.env.REVALIDATE_SECRET;
+  if (!secret) throw new Error("REVALIDATE_SECRET is not set");
+  const res = await fetch(`${SITE_URL}/api/telegram-lookup`, {
+    method: "POST",
+    headers: { "x-revalidate-secret": secret, "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, q: words }),
+  });
+  if (!res.ok) throw new Error(`the site's lookup answered ${res.status}`);
+  const answer = readLookupAnswer(await res.json());
+  if (!answer) throw new Error("the site's lookup answered something that isn't an answer");
+  return answer;
+}
+
+/**
+ * /office, /nvc or /consulate in a chat: the place's figures, or the names it could be. Charged already by
+ * `lookupChat`; a read that fails is recorded and told in a sentence, once (a person asks again; nothing is owed).
+ */
+export const sendLookup = internalAction({
+  args: { chatId: v.string(), kind: lookupKind, words: v.string() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const token = telegramToken();
+    if (!token) return null;
+    let message: TelegramHtml | string;
+    try {
+      message = { text: lookupMessage(a.kind, await lookupFromSite(a.kind, a.words)), html: true };
+    } catch (error) {
+      await recordError(ctx, "action", "telegramSend.sendLookup.read", error).catch(() => undefined);
+      message = LOOKUP_UNREAD_REPLY;
+    }
+    await new Run(ctx, token, "telegramSend.sendLookup.delivery").send(a.chatId, message);
     return null;
   },
 });

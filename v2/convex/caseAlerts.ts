@@ -149,6 +149,8 @@
  *   Telegram evening messages      1000 a day, apart from the alerts' 2000
  *   Telegram figures on request    500 a day, apart from the evening's 1000
  *                                  (and 6 an hour for one chat)
+ *   Telegram lookups               500 a day, apart from every pool above
+ *                                  (and 12 an hour for one chat)
  *
  * The weekly digest (convex/newsletter.ts) has its own cap,
  * NEWSLETTER_DAILY_CAP (default 30), and goes through `sendOrQueue` like the

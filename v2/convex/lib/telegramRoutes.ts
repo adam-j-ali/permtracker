@@ -10,7 +10,8 @@
  * - The bot's webhook: POST /telegram/webhook, which Telegram calls on the deployment's own .convex.site host (set by
  *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
  *   constant time; then reads a private chat's message as one of the commands in convex/lib/telegramCommands.ts
- *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, `/list ...`, `/help`,
+ *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, a lookup such as
+ *   `/office <place>` (convex/telegramLookup.ts), `/list ...`, `/help`,
  *   `/stop` alone or with what to stop, and an account's `/link <code>` (or `/start link_<code>`), `/mine`, `/unlink`:
  *   convex/telegramAccount.ts), the help for any other command, or text naming something to follow; and a tap on a decision's rating
  *   button (a callback_query, `rateTap`), answered without a message. A group's message, or anything not text, gets
@@ -30,6 +31,7 @@ import { ipHash } from "./ipHash";
 import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
 import type { BotCommandName } from "./telegramCommands";
 import type { TelegramKind } from "./telegramKinds";
+import type { LookupKind } from "./telegramLookup";
 import { readRatingData, type RatedKind } from "./telegramWords";
 import { ACCOUNT_CODE_SCOPE, ACCOUNT_START_PREFIX, readAccountCode } from "./telegramAccount";
 import { SITE_URL } from "./links";
@@ -70,6 +72,8 @@ type Ask =
   | { act: "unfollow"; text: string }
   | { act: "list"; text: string }
   | { act: "daily"; text: string }
+  /** A place's figures at once (convex/telegramLookup.ts), with the words naming it. */
+  | { act: "lookup"; kind: LookupKind; text: string }
   | { act: "help" }
   /** A code from Settings to link the chat to an account (convex/telegramAccount.ts); empty when none was given. */
   | { act: "account"; code: string }
@@ -126,6 +130,10 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   today: (rest) => ({ act: "daily", text: rest ? `now ${rest}` : "now" }),
   // /daily, with the words that change it after: "off", "+lca", "only uscis perm", "now".
   daily: (rest) => ({ act: "daily", text: rest }),
+  // A place's figures at once: a USCIS office, NVC, a consulate (convex/lib/telegramLookup.ts).
+  office: (rest) => ({ act: "lookup", kind: "office", text: rest }),
+  nvc: (rest) => ({ act: "lookup", kind: "nvc", text: rest }),
+  consulate: (rest) => ({ act: "lookup", kind: "consulate", text: rest }),
   // /list, with words that narrow or sort it: "receipts approved", "newest" (convex/lib/telegramList.ts).
   list: (rest) => ({ act: "list", text: rest }),
   help: () => ({ act: "help" }),
@@ -307,6 +315,9 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           break;
         case "daily":
           out = await ctx.runMutation(internal.telegramAlerts.dailyChat, { ...chat, text: asked.text });
+          break;
+        case "lookup":
+          out = await ctx.runMutation(internal.telegramLookup.lookupChat, { ...chat, kind: asked.kind, text: asked.text });
           break;
         case "help":
           out = await ctx.runMutation(internal.telegramAlerts.helpChat, chat);
