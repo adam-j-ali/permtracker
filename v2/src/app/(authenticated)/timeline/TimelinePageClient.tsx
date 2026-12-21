@@ -33,6 +33,8 @@ import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { handleOperationError } from "@/lib/errors";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import type { TimeRange } from "@convex/lib/timelineRange";
+import { extractMilestones } from "@/lib/timeline/milestones";
+import type { Stage } from "@/lib/timeline/types";
 
 /**
  * The timeline while it loads, in the page's own frame: the controls row and
@@ -276,6 +278,14 @@ function CaseManagerTimeline() {
     return Math.max(1, Math.min(96, adjustedRange));
   }, [timeRange, zoomLevel]);
 
+  // The legend names the steps the shown cases hold, in the road's order: a family case's I-130 and I-485 beside PERM's.
+  const legendStages = useMemo(() => {
+    const held = new Set(displayedCases.flatMap((c) => extractMilestones(c as never).map((m) => m.stage)));
+    const order: Stage[] = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular"];
+    const shown = order.filter((s) => held.has(s));
+    return shown.length > 0 ? shown : undefined;
+  }, [displayedCases]);
+
   // Calculate row height based on case count
   // Min: 48px, Max: 80px
   const rowHeight = useMemo(() => {
@@ -382,7 +392,7 @@ function CaseManagerTimeline() {
           frame, and two scroll containers competing for one swipe. */}
       {/* The key sits above the grid: below it, a phone reached it only after
           scrolling past every case. */}
-      <TimelineLegendCompact className="mb-3" />
+      <TimelineLegendCompact className="mb-3" stages={legendStages} />
       <div
         className={refreshing ? "flex-1 min-h-[160px] opacity-60 transition-opacity" : "flex-1 min-h-[160px]"}
         data-scroll-target="timeline"

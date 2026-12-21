@@ -17,7 +17,7 @@
 "use client";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { STAGE_COLORS as SHARED_STAGE_COLORS } from "@/lib/timeline/types";
+import { STAGE_COLORS as SHARED_STAGE_COLORS, type Stage } from "@/lib/timeline/types";
 
 interface StageColor {
   name: string;
@@ -25,21 +25,33 @@ interface StageColor {
   primary: string;
 }
 
-const STAGE_COLORS: StageColor[] = [
-  { name: "PWD", primary: SHARED_STAGE_COLORS.pwd },
-  { name: "Recruitment", primary: SHARED_STAGE_COLORS.recruitment },
-  { name: "ETA 9089", primary: SHARED_STAGE_COLORS.eta9089 },
-  { name: "I-140", primary: SHARED_STAGE_COLORS.i140 },
-];
+/** Each step's name in the legend. */
+const STAGE_NAMES: Partial<Record<Stage, string>> = {
+  pwd: "PWD",
+  recruitment: "Recruitment",
+  eta9089: "ETA 9089",
+  i130: "I-130",
+  i140: "I-140",
+  i485: "I-485",
+  consular: "Consular processing",
+};
+
+/** PERM's four, the legend a page names when it doesn't say which steps it draws. */
+const PERM_STAGES: readonly Stage[] = ["pwd", "recruitment", "eta9089", "i140"];
+
+const colorsFor = (stages: readonly Stage[]): StageColor[] =>
+  stages.flatMap((s) => (STAGE_NAMES[s] ? [{ name: STAGE_NAMES[s]!, primary: SHARED_STAGE_COLORS[s] }] : []));
 
 interface TimelineLegendProps {
   /** Additional className for the container */
   className?: string;
   /** Whether the legend is sticky at the bottom */
   sticky?: boolean;
+  /** The steps the timeline draws, in its order; PERM's four when left out. */
+  stages?: readonly Stage[];
 }
 
-export function TimelineLegend({ className = "", sticky = false }: TimelineLegendProps) {
+export function TimelineLegend({ className = "", sticky = false, stages = PERM_STAGES }: TimelineLegendProps) {
   return (
     <div
       className={`
@@ -48,7 +60,7 @@ export function TimelineLegend({ className = "", sticky = false }: TimelineLegen
     >
       {/* Legend items container - 2x2 grid on mobile, flex row on sm+ */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-6 md:gap-x-8">
-        {STAGE_COLORS.map((stage) => (
+        {colorsFor(stages).map((stage) => (
           <div
             key={stage.name}
             className="flex items-center gap-2 min-h-[36px]"
@@ -105,10 +117,19 @@ function GroupSwatch() {
  * TimelineLegendCompact - A more compact version for inline use. A page that draws more stages than the four (the
  * calendar's H-1B and H-2 dates) names them in `extraStages`, after the four.
  */
-export function TimelineLegendCompact({ className = "", extraStages = [] }: { className?: string; extraStages?: StageColor[] }) {
+export function TimelineLegendCompact({
+  className = "",
+  extraStages = [],
+  stages = PERM_STAGES,
+}: {
+  className?: string;
+  extraStages?: StageColor[];
+  /** The steps the timeline draws; PERM's four when left out. */
+  stages?: readonly Stage[];
+}) {
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${className}`}>
-      {[...STAGE_COLORS, ...extraStages].map((stage) => (
+      {[...colorsFor(stages), ...extraStages].map((stage) => (
         <div
           key={stage.name}
           className="flex items-center gap-1.5"

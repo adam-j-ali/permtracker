@@ -74,8 +74,18 @@ const GANTT_ROWS: Array<{
   { stage: "pwd", label: "PWD", color: STAGE_COLORS.pwd, textClass: "text-stage-pwd-ink" },
   { stage: "recruitment", label: "Recruitment", color: STAGE_COLORS.recruitment, textClass: "text-stage-recruitment-ink" },
   { stage: "eta9089", label: "ETA 9089", color: STAGE_COLORS.eta9089, textClass: "text-data-warn-ink", relatedStages: ["rfi"] },
+  { stage: "i130", label: "I-130", color: STAGE_COLORS.i130, textClass: "text-stage-i130-ink" },
   { stage: "i140", label: "I-140", color: STAGE_COLORS.i140, textClass: "text-primary", relatedStages: ["rfe"] },
+  { stage: "i485", label: "I-485", color: STAGE_COLORS.i485, textClass: "text-stage-i485-ink" },
+  { stage: "consular", label: "Consular processing", color: STAGE_COLORS.consular, textClass: "text-stage-consular-ink" },
 ];
+
+/** The rows a road always draws: PERM's four, a petition's I-140, a family case's I-130. */
+const BASE_ROWS: Partial<Record<string, readonly Stage[]>> = {
+  perm: ["pwd", "recruitment", "eta9089", "i140"],
+  petition: ["i140"],
+  family: ["i130"],
+};
 
 
 // ============================================================================
@@ -262,13 +272,15 @@ export function InlineCaseTimeline({
   }
 
   // Pre-compute row data for dynamic heights
-  // A case whose category needs no labor certification has the I-140's row alone (perm/greenCard.ts).
-  const rows = caseRoadOf(caseData) === "petition" ? GANTT_ROWS.filter((row) => row.stage === "i140") : GANTT_ROWS;
-  const rowData = rows.map((row) => {
+  // The road's own rows (a petition's I-140 alone, a family case's I-130), then any other step the case holds a date
+  // of: a family case drew PERM's four rows and none of its I-130 or I-485 (Dec 20 2026).
+  const base = BASE_ROWS[caseRoadOf(caseData)] ?? BASE_ROWS.perm!;
+  const rowData = GANTT_ROWS.map((row) => {
     const rowMilestones = getMilestonesForRow(milestones, row.stage, row.relatedStages);
     const rowRangeBars = getRangeBarsForRow(rangeBars, row.stage, row.relatedStages);
     return { ...row, milestones: rowMilestones, rangeBars: rowRangeBars };
-  });
+  }).filter((row) => base.includes(row.stage) || row.milestones.length > 0 || row.rangeBars.length > 0);
+  const legendStages = rowData.map((row) => row.stage);
 
   return (
     <div className={cn("w-full", className)} data-scroll-target="timeline">
@@ -386,7 +398,7 @@ export function InlineCaseTimeline({
           </div>
         </div>
 
-        <TimelineLegend />
+        <TimelineLegend stages={legendStages} />
       </div>
     </div>
   );
