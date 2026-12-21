@@ -87,14 +87,17 @@ describe("DataClearance", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("ends the wait when the person closes the panel or presses Escape, and Escape goes no further", async () => {
+  it("ends the wait when the person closes the panel", async () => {
     render(<DataClearance />);
     const first = afterChallenge();
     await waitFor(() => expect(widgets.length).toBeGreaterThan(0));
     act(() => latest().onBeforeInteractive?.());
     fireEvent.click(await screen.findByRole("button", { name: "Close" }));
     await expect(first).resolves.toBe(false);
+  });
 
+  it("ends the wait when the person presses Escape, and Escape goes no further", async () => {
+    render(<DataClearance />);
     const onWindow = vi.fn();
     window.addEventListener("keydown", onWindow);
     const second = afterChallenge();

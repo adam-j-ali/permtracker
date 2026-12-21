@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLEARANCE_KEPT_MS,
   CLEARANCE_WAIT_MS,
+  DISMISSED_QUIET_MS,
   afterChallenge,
   beforeCheckedRequest,
   hasClearance,
@@ -155,6 +156,23 @@ describe("after Cloudflare's challenge", () => {
     await Promise.resolve();
     runs[1]!.settle("dismissed");
     await expect(challenged).resolves.toBe(false);
+  });
+
+  it("doesn't reopen a panel the person just closed, and asks again once the quiet ends", async () => {
+    vi.useFakeTimers();
+    const { host, runs } = manualHost();
+    off = registerClearanceHost(host);
+    const first = afterChallenge();
+    await Promise.resolve();
+    runs[0]!.settle("dismissed");
+    await expect(first).resolves.toBe(false);
+    await expect(afterChallenge()).resolves.toBe(false);
+    expect(runs).toHaveLength(1);
+    vi.advanceTimersByTime(DISMISSED_QUIET_MS + 1);
+    void afterChallenge();
+    await Promise.resolve();
+    expect(runs).toHaveLength(2);
+    vi.useRealTimers();
   });
 });
 

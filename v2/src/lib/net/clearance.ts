@@ -30,6 +30,11 @@ export const CLEARANCE_PASSAGE_MS = 30 * 60_000;
 export const CLEARANCE_KEPT_MS = CLEARANCE_PASSAGE_MS - 2 * 60_000;
 /** The longest a checked request waits for the check running out of sight before it goes anyway. */
 export const CLEARANCE_WAIT_MS = 5_000;
+/**
+ * After a person closes the panel, how long a refused request fails without asking again. A page loading its parts one
+ * after another reopened the panel the moment it was closed (Dec 20 2026).
+ */
+export const DISMISSED_QUIET_MS = 2 * 60_000;
 
 const STORE_KEY = "pt:clearance-until";
 
@@ -49,6 +54,8 @@ let host: ClearanceHost | null = null;
 let clearedUntil = 0;
 let background: Promise<ClearanceRun> | null = null;
 let person: Promise<ClearanceRun> | null = null;
+/** Until when a closed panel keeps refused requests from asking again. */
+let dismissedUntil = 0;
 /** How the last run out of sight ended when it didn't clear: no other runs out of sight until a person passes. */
 let quiet: ClearanceRun | null = null;
 let holds = 0;
@@ -218,10 +225,12 @@ export async function beforeCheckedRequest(signal?: AbortSignal | null): Promise
 export async function afterChallenge(signal?: AbortSignal | null): Promise<boolean> {
   forget();
   if (!host) return false;
+  if (!person && Date.now() < dismissedUntil) return false;
   if (!person) {
     person = runHost("person").then((result) => {
       person = null;
       if (result === "cleared") noteCleared();
+      if (result === "dismissed") dismissedUntil = Date.now() + DISMISSED_QUIET_MS;
       return result;
     });
   }
@@ -235,6 +244,7 @@ export function resetClearanceForTests(opts: { keepStorage?: boolean } = {}): vo
   clearedUntil = 0;
   background = null;
   person = null;
+  dismissedUntil = 0;
   quiet = null;
   holds = 0;
   if (!opts.keepStorage && typeof window !== "undefined") store(0);
