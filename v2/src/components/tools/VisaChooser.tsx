@@ -169,6 +169,21 @@ function Radios<T extends string>({
 }
 
 /**
+ * Counts a quiz left before its result: only the screen it was left on (convex/quizResults.ts recordLeft), so the
+ * admin page shows where people stop. Sent as the page goes away, so it never waits; a count that can't be sent is lost.
+ */
+function countLeft(screen: Step) {
+  const url = convexSiteUrl("/quiz/left");
+  if (!url) return;
+  void fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ screen }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+/**
  * Counts a finished quiz, once a run: the analytics event (whether any fit skips PERM, and the page that sent the
  * visitor, SkipTheWait's ?from=), and the anonymous count by result and opening page (convex/quizResults.ts). A count
  * that can't be sent is lost; the quiz never waits on it.
@@ -224,6 +239,28 @@ export function VisaChooser({
   const [country, setCountry] = useState<CountryKey>("worldwide");
   const counted = useRef(false);
   const moved = useRef(false);
+  // Leaving is counted once a run, after the visitor picked an answer, and never once the quiz finished: a page
+  // passed by without an answer isn't a quiz left, and a finish already counts itself.
+  const engaged = useRef(false);
+  const leftSent = useRef(false);
+  const onScreen = useRef<Screen>("sponsor");
+  useEffect(() => {
+    onScreen.current = screen;
+  }, [screen]);
+  useEffect(() => {
+    const leave = () => {
+      const at = onScreen.current;
+      if (!engaged.current || counted.current || leftSent.current || at === "result") return;
+      leftSent.current = true;
+      countLeft(at);
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      // Going to another page inside the site unmounts the quiz without a pagehide.
+      leave();
+    };
+  }, []);
   const focusTarget = useRef<HTMLElement | null>(null);
   const setFocusTarget = (el: HTMLElement | null) => {
     focusTarget.current = el;
@@ -279,6 +316,8 @@ export function VisaChooser({
     setQualification(null);
     setTicks(NO_TICKS);
     counted.current = false;
+    leftSent.current = false;
+    engaged.current = false;
     go("sponsor");
   };
 
@@ -286,6 +325,7 @@ export function VisaChooser({
     <T,>(set: (v: T) => void) =>
     (v: T) => {
       setNudge(false);
+      engaged.current = true;
       set(v);
     };
 
@@ -316,7 +356,10 @@ export function VisaChooser({
                       <input
                         type="checkbox"
                         checked={ticks[s.key]}
-                        onChange={(e) => setTicks((prev) => ({ ...prev, [s.key]: e.target.checked }))}
+                        onChange={(e) => {
+                          engaged.current = true;
+                          setTicks((prev) => ({ ...prev, [s.key]: e.target.checked }));
+                        }}
                         className={INPUT_CLASS}
                       />{" "}
                       <span>{keepWhole(s.label)}</span>

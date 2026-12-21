@@ -96,3 +96,37 @@ describe("counting a finished quiz", () => {
     expect(got.map((r) => ({ fits: r.fits, count: r.count }))).toEqual([{ fits: "EB3", count: 1 }]);
   });
 });
+
+describe("counting a quiz left before its result", () => {
+  const left = (t: T) => t.run((ctx) => ctx.db.query("quizAnswers").take(100)).then((r) => r.filter((x) => x.step === "left"));
+  const leave = (t: T, body: string) =>
+    t.fetch("/quiz/left", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+
+  it("adds one to the day's row for the screen it was left on, and stores nothing else", async () => {
+    const t = createTestContext();
+    expect((await leave(t, JSON.stringify({ screen: "qualification" }))).status).toBe(200);
+    expect((await leave(t, JSON.stringify({ screen: "qualification" }))).status).toBe(200);
+    expect((await leave(t, JSON.stringify({ screen: "statements" }))).status).toBe(200);
+    const got = (await left(t)).map((r) => ({ choice: r.choice, count: r.count })).sort((a, b) => a.choice.localeCompare(b.choice));
+    expect(got).toEqual([{ choice: "qualification", count: 2 }, { choice: "statements", count: 1 }]);
+    expect(await rows(t)).toEqual([]);
+  });
+
+  it("refuses a screen the quiz doesn't have, a bad body and a long one, counting nothing", async () => {
+    const t = createTestContext();
+    expect((await leave(t, JSON.stringify({ screen: "result" }))).status).toBe(400);
+    expect((await leave(t, JSON.stringify({ screen: 3 }))).status).toBe(400);
+    expect((await leave(t, "not json")).status).toBe(400);
+    expect((await leave(t, JSON.stringify({ screen: "sponsor", pad: "x".repeat(80) }))).status).toBe(413);
+    expect(await left(t)).toEqual([]);
+  });
+
+  it("shares the finished quizzes' daily budget", async () => {
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      expect((await rateLimiter.limit(ctx as never, "quizResultDaily", { count: QUIZ_RESULTS_PER_DAY })).ok).toBe(true);
+    });
+    expect(await t.mutation(internal.quizResults.recordLeft, { screen: "job" })).toEqual({ ok: false, refused: "budget" });
+    expect(await left(t)).toEqual([]);
+  });
+});

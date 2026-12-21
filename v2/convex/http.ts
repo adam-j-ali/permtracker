@@ -2087,6 +2087,37 @@ http.route({
 });
 
 // ============================================================================
+// The green card quiz left before its result: the screen it was left on, nothing else (convex/quizResults.ts
+// recordLeft). A tiny body, its value checked against the quiz's own screens there.
+const QUIZ_LEFT_BODY_MAX = 64;
+http.route({
+  path: "/quiz/left",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+http.route({
+  path: "/quiz/left",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const raw = await req.text();
+    if (raw.length > QUIZ_LEFT_BODY_MAX) return json({ ok: false }, 413);
+    let screen: unknown;
+    try {
+      screen = (JSON.parse(raw) as { screen?: unknown } | null)?.screen;
+    } catch {
+      return json({ ok: false }, 400);
+    }
+    if (typeof screen !== "string") return json({ ok: false }, 400);
+    const result = await ctx.runMutation(internal.quizResults.recordLeft, { screen });
+    return json({ ok: result.ok }, result.ok ? 200 : result.refused === "budget" ? 429 : 400);
+  }),
+});
+
 // The green card quiz's anonymous count (convex/quizResults.ts)
 //
 // A finished quiz POSTs its result (the codes that fit) and the page that opened it, nothing else. The body is capped

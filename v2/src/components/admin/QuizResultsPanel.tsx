@@ -10,7 +10,18 @@ import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
-import { NO_FIT, QUIZ_ANSWER_CHOICES, QUIZ_FROMS, isQuizFrom, quizResultCodes, type QuizAnswerStep, type QuizFrom } from "@convex/lib/quizResults";
+import {
+  NO_FIT,
+  QUIZ_ANSWER_CHOICES,
+  QUIZ_FROMS,
+  QUIZ_LEFT_SCREENS,
+  QUIZ_LEFT_STEP,
+  isQuizFrom,
+  quizResultCodes,
+  type QuizAnswerStep,
+  type QuizFrom,
+  type QuizLeftScreen,
+} from "@convex/lib/quizResults";
 import { formatInt } from "@/lib/format";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -124,7 +135,8 @@ export function QuizResultsPanel({ data }: { data: QuizResults | undefined }) {
           </table>
         </ScrollBox>
       ) : null}{" "}
-      <QuizAnswers answers={data.answers ?? []} total={total} />
+      <QuizAnswers answers={data.answers ?? []} total={total} />{" "}
+      <QuizLeft answers={data.answers ?? []} finished={total} />
     </section>
   );
 }
@@ -196,6 +208,51 @@ function QuizAnswers({ answers, total }: { answers: { step: string; choice: stri
           </table>
         ))}
       </div>
+    </div>
+  );
+}
+
+const SCREEN_LABEL: Record<QuizLeftScreen, string> = {
+  sponsor: "Who would sponsor them",
+  job: "What the job requires",
+  qualification: "What they hold",
+  statements: "The statements",
+};
+
+/**
+ * Where quizzes were left before the result, after the visitor picked an answer (convex/quizResults.ts recordLeft),
+ * screen by screen in the quiz's order, beside the finished ones: the drop-off.
+ */
+function QuizLeft({ answers, finished }: { answers: { step: string; choice: string; count: number }[]; finished: number }) {
+  const rows = QUIZ_LEFT_SCREENS.map((screen) => ({
+    screen,
+    count: answers.find((a) => a.step === QUIZ_LEFT_STEP && a.choice === screen)?.count ?? 0,
+  }));
+  const left = rows.reduce((s, r) => s + r.count, 0);
+  if (left === 0) {
+    return <p className="mt-6 text-sm text-muted-foreground">No quiz left before its result yet: counted from Dec 21 on.</p>;
+  }
+  const started = left + finished;
+  return (
+    <div className="mt-6">
+      <h3 className="font-heading text-lg font-bold">Where people stopped</h3>{" "}
+      <p className="mt-1 text-sm text-muted-foreground">
+        {`${formatInt(started)} people answered at least one question: ${formatInt(finished)} finished, ${formatInt(left)} left on the screen below.`}
+      </p>{" "}
+      <table className="mt-3 w-full max-w-xl border-collapse text-left text-sm">
+        <caption className="sr-only">Quizzes left before the result, by the screen left on</caption>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.screen} className="border-b border-border/40">
+              <th scope="row" className="py-1.5 pr-3 font-normal">
+                {`${SCREEN_LABEL[r.screen]} `}
+              </th>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{`${formatInt(r.count)} `}</td>
+              <td className="py-1.5 text-right tabular-nums text-muted-foreground">{`${Math.round((r.count / started) * 100)}% `}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

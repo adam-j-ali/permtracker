@@ -126,6 +126,36 @@ describe("VisaChooser, one question a screen", () => {
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(expected.fits.map((f) => f.name));
   });
 
+  it("counts the screen a quiz was left on, once, only after an answer was picked and never after a finish", () => {
+    const { unmount } = render(<VisaChooser />);
+    // Passed by without an answer: leaving sends nothing.
+    window.dispatchEvent(new Event("pagehide"));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(SPONSOR.employer));
+    next();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/c/quiz/left");
+    expect(JSON.parse(String(init.body))).toEqual({ screen: "job" });
+    // Once a run: a second pagehide and the unmount send nothing more.
+    window.dispatchEvent(new Event("pagehide"));
+    unmount();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a quiz left by moving to another page of the site, and nothing once it finished", () => {
+    const first = render(<VisaChooser />);
+    fireEvent.click(screen.getByLabelText(SPONSOR.self));
+    first.unmount();
+    expect(JSON.parse(String((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ screen: "sponsor" });
+    fetchSpy.mockClear();
+    const second = render(<VisaChooser />);
+    walk(answers({ sponsor: "self", qualification: "advanced" }));
+    second.unmount();
+    expect(fetchSpy.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual(["/c/quiz/result"]);
+  });
+
   it("counts a finished quiz once a run, by its result and opening page, and again after Start again", () => {
     window.history.replaceState(null, "", "/tools/which-green-card?from=perm");
     render(<VisaChooser sponsor="self" />);

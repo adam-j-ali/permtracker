@@ -7,7 +7,11 @@
  * - where the quiz was opened from is one of the "skip the wait" doors (QUIZ_DOORS, the `?from=` each door's link
  *   carries), else "direct".
  *
- * Nothing else about a finished quiz is counted: no answer, no free text, nothing about who took it.
+ * - each answer of a finished quiz, counted on its own (QUIZ_ANSWER_CHOICES, quizAnswerRows);
+ * - the screen a visitor left on, once they'd picked an answer and before the result (QUIZ_LEFT_SCREENS), so the
+ *   admin page and the morning report show where people stop.
+ *
+ * No free text and nothing about who took it is ever counted.
  */
 
 import { CATEGORY_CODES, type CategoryCode } from "../../src/lib/visaChooser";
@@ -91,4 +95,15 @@ export function quizAnswerRows(a: QuizAnswersIn): { step: QuizAnswerStep; choice
     { step: "qualification", choice: a.qualification },
     ...statements.map((s) => ({ step: "statement" as const, choice: s })),
   ];
+}
+
+/** The screens a visitor can leave the quiz on, in the quiz's order (src/components/tools/VisaChooser.tsx's Step). */
+export const QUIZ_LEFT_SCREENS = ["sponsor", "job", "qualification", "statements"] as const;
+export type QuizLeftScreen = (typeof QUIZ_LEFT_SCREENS)[number];
+/** The answer counts' step for "left the quiz on this screen". */
+export const QUIZ_LEFT_STEP = "left";
+
+/** The row a left quiz adds to the answer counts, or null for a screen that isn't one of the quiz's. */
+export function quizLeftRow(screen: string): { step: typeof QUIZ_LEFT_STEP; choice: QuizLeftScreen } | null {
+  return (QUIZ_LEFT_SCREENS as readonly string[]).includes(screen) ? { step: QUIZ_LEFT_STEP, choice: screen as QuizLeftScreen } : null;
 }

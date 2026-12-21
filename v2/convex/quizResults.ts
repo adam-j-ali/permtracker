@@ -18,7 +18,7 @@ import { v } from "convex/values";
 
 import { internalMutation, query, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
-import { isQuizFrom, NO_FIT, quizAnswerRows, quizResultKey } from "./lib/quizResults";
+import { isQuizFrom, NO_FIT, QUIZ_LEFT_SCREENS, QUIZ_LEFT_STEP, quizAnswerRows, quizLeftRow, quizResultKey } from "./lib/quizResults";
 import { easternDay } from "./lib/time";
 import { rateLimiter } from "./rateLimitConfig";
 
@@ -58,6 +58,29 @@ export const record = internalMutation({
       if (had) await ctx.db.patch(had._id, { count: had.count + 1 });
       else await ctx.db.insert("quizAnswers", { day, step: a.step, choice: a.choice, count: 1 });
     }
+    return { ok: true };
+  },
+});
+
+/**
+ * A quiz left before its result, on the screen the visitor was on, once they'd picked an answer: one count a run,
+ * charged to the same daily budget as a finished one. Nothing else is stored.
+ */
+export const recordLeft = internalMutation({
+  args: { screen: v.string() },
+  returns: v.object({ ok: v.boolean(), refused: v.optional(v.union(v.literal("input"), v.literal("budget"))) }),
+  handler: async (ctx, args) => {
+    const row = quizLeftRow(args.screen);
+    if (!row) return { ok: false, refused: "input" as const };
+    const budget = await rateLimiter.limit(ctx, "quizResultDaily");
+    if (!budget.ok) return { ok: false, refused: "budget" as const };
+    const day = easternDay(Date.now());
+    const had = await ctx.db
+      .query("quizAnswers")
+      .withIndex("by_day_and_step_and_choice", (q) => q.eq("day", day).eq("step", row.step).eq("choice", row.choice))
+      .unique();
+    if (had) await ctx.db.patch(had._id, { count: had.count + 1 });
+    else await ctx.db.insert("quizAnswers", { day, step: row.step, choice: row.choice, count: 1 });
     return { ok: true };
   },
 });
@@ -116,17 +139,46 @@ export const forAdmin = query({
 export async function quizDays(
   ctx: QueryCtx,
   since: string,
-): Promise<Array<{ day: string; finished: number; qualified: number }>> {
+): Promise<Array<{ day: string; finished: number; qualified: number; left: number; leftAt: Record<string, number> }>> {
   const read = await ctx.db
     .query("quizResults")
     .withIndex("by_day_and_fits_and_from", (q) => q.gte("day", since))
     .take(ADMIN_READ);
-  const days = new Map<string, { day: string; finished: number; qualified: number }>();
+  type Day = { day: string; finished: number; qualified: number; left: number; leftAt: Record<string, number> };
+  const days = new Map<string, Day>();
+  const dayOf = (day: string): Day => {
+    const d = days.get(day) ?? { day, finished: 0, qualified: 0, left: 0, leftAt: {} };
+    days.set(day, d);
+    return d;
+  };
   for (const r of read) {
-    const d = days.get(r.day) ?? { day: r.day, finished: 0, qualified: 0 };
+    const d = dayOf(r.day);
     d.finished += r.count;
     if (r.fits !== NO_FIT) d.qualified += r.count;
-    days.set(r.day, d);
+  }
+  // Each day's quizzes left before the result, by the screen left on (one index range a day: step "left" only).
+  for (const day of lastDays(since)) {
+    const left = await ctx.db
+      .query("quizAnswers")
+      .withIndex("by_day_and_step_and_choice", (q) => q.eq("day", day).eq("step", QUIZ_LEFT_STEP))
+      .take(QUIZ_LEFT_SCREENS.length);
+    for (const r of left) {
+      const d = dayOf(day);
+      d.left += r.count;
+      d.leftAt[r.choice] = (d.leftAt[r.choice] ?? 0) + r.count;
+    }
   }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** The Eastern days from `since` through today, at most 31. */
+function lastDays(since: string): string[] {
+  const out: string[] = [];
+  const today = easternDay(Date.now());
+  for (let d = new Date(`${since}T12:00:00Z`); out.length < 31; d = new Date(d.getTime() + 86_400_000)) {
+    const day = d.toISOString().slice(0, 10);
+    if (day > today) break;
+    out.push(day);
+  }
+  return out;
 }

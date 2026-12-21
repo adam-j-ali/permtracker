@@ -189,7 +189,7 @@ export interface Facts {
   signupMethods?: SignupMethods;
   /** The green card quiz's finished runs per Eastern day for the last week, and how many fit a category
    *  (convex/quizResults.ts quizDays); absent in reports before Dec 21 2026. */
-  quiz?: { days: Array<{ day: string; finished: number; qualified: number }>; yesterday: string };
+  quiz?: { days: Array<{ day: string; finished: number; qualified: number; left?: number; leftAt?: Record<string, number> }>; yesterday: string };
   /** Single database misses the outside watch saw in the last day, each followed by an answer (convex/lib/serverWatch.ts). */
   serverBlips?: number[];
   /** Working API keys by scope (convex/lib/apiKeyStats.ts) and webhook health; absent in older reports. */
@@ -493,8 +493,32 @@ export function quizSection(f: Facts): ReportSection | null {
     summary: `Yesterday ${y.finished} finished, ${y.qualified} fit a category (${share(y.qualified, y.finished)})`,
     lines: [
       `Last 7 days: ${week.finished} finished, ${week.qualified} fit a category (${share(week.qualified, week.finished)}). Each answer's count is on the admin page.`,
+      ...leftLine(q.days),
     ],
   };
+}
+
+/** The quiz's screens in order, as the report names them (convex/lib/quizResults.ts QUIZ_LEFT_SCREENS). */
+const QUIZ_SCREEN_WORDS: Record<string, string> = {
+  sponsor: "who would sponsor them",
+  job: "what the job requires",
+  qualification: "what they hold",
+  statements: "the statements",
+};
+
+/** The week's quizzes left before the result, by the question left on, the most first; none when none were. */
+function leftLine(days: Array<{ left?: number; leftAt?: Record<string, number> }>): string[] {
+  const at: Record<string, number> = {};
+  let left = 0;
+  for (const d of days) {
+    left += d.left ?? 0;
+    for (const [k, n] of Object.entries(d.leftAt ?? {})) at[k] = (at[k] ?? 0) + n;
+  }
+  if (left === 0) return [];
+  const parts = Object.entries(at)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${n} at ${QUIZ_SCREEN_WORDS[k] ?? k}`);
+  return [`Left before the result after answering: ${left} (${parts.join(", ")}).`];
 }
 
 /**
