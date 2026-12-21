@@ -657,6 +657,18 @@ class Database:
             self._search_conn = open_search_file(self.search_path)
         return run_pipeline(self._search_conn, requests)
 
+    def checkpoint_search(self) -> str | None:
+        """Fold the case index file's write-ahead log back into the file and cut it to nothing, once a build is done
+        (it reached 1.9 GB beside a 29 GB index, Dec 20 2026). Readers in flight make it wait or come back busy, which
+        the next run retries. None when the index isn't a local file."""
+        if not self.search_path or self.search_url:
+            return None
+        from lib_local_db import open_search_file  # noqa: PLC0415 - lib_local_db imports this module
+        if self._search_conn is None:
+            self._search_conn = open_search_file(self.search_path)
+        busy, frames, moved = self._search_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        return f"write-ahead log {'busy, left for the next run' if busy else 'folded in and cut'} ({moved:,} of {frames:,} pages)"
+
     def url_for(self, requests: list[dict]) -> str:
         """The server a pipeline goes to (see LCA_TABLE_RE and SEARCH_TABLE_RE)."""
         home = pipeline_home(requests, strict=bool(self.lca_url or self.search_url))

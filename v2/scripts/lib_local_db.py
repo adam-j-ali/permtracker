@@ -66,12 +66,18 @@ class LocalDatabase(Database):
         return run_pipeline(self._conns[pipeline_home(requests, strict=True)], requests)
 
 
+#: The write-ahead log kept after a reset: 64 MB.
+WAL_KEEP_BYTES = 64 * 1024 * 1024
+
+
 def open_search_file(path: pathlib.Path | str) -> sqlite3.Connection:
     """The case index's file for reading and writing beside the site's own direct reads: WAL, so the pages read while
     a catch-up writes, and a writer that waits for another up to 30 seconds instead of failing."""
     conn = sqlite3.connect(str(path), isolation_level=None, timeout=30, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=30000")
+    # A reset write-ahead log is cut back to this size instead of keeping its largest (1.9 GB, Dec 20 2026).
+    conn.execute(f"PRAGMA journal_size_limit={WAL_KEEP_BYTES}")
     conn.execute(f"PRAGMA cache_size=-{CACHE_KIB}")
     conn.execute("PRAGMA temp_store=FILE")
     # ANALYZE reads a sample of each index (13 s for the whole index on the Mac), not all of it.

@@ -997,6 +997,10 @@ def main(argv: list[str] | None = None, db=None) -> int:
     if args.dry_run:
         return 0
     written = sum(t.written + t.deleted for t in tallies.values())
+    folded = db.checkpoint_search() if hasattr(db, "checkpoint_search") else None
+    if folded:
+        print(folded)
+        note += f"; {folded}"
     ok = record_run(db, script, status="error" if refused else "ok", rows_written=written, note=note[:2000],
                     started_at=started)
     return 1 if refused or not ok else 0
