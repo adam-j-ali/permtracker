@@ -91,6 +91,30 @@ def main() -> int:
         h.add_missing_columns = orig
     check(f"the prevailing wage is a number column, the rest text (got {added.get('pw_wage')}, {added.get('pw_level')})",
           added.get("pw_wage") == "REAL" and added.get("pw_level") == "TEXT")
+    # FY2014's header, as DOL's PERM_FY14_Q4.xlsx prints it (read Dec 21 2026): the offered unit spelled OFFERED.
+    fy14 = workbook([
+        ["CASE_NUMBER", "DECISION_DATE", "CASE_STATUS", "EMPLOYER_NAME", "PW_AMOUNT_9089", "PW_UNIT_OF_PAY_9089",
+         "WAGE_OFFERED_FROM_9089", "WAGE_OFFERED_TO_9089", "WAGE_OFFERED_UNIT_OF_PAY_9089"],
+        ["A-13001-00001", "2014-03-03", "Certified", "ACME INC", 98000, "Year", 117000, "", "Year"],
+    ])
+    d = h.parse_workbook(fy14, set())["rows"][0]
+    check(f"FY2014's offered wage reads with its OFFERED unit (got {d.get('wage')})", d.get("wage") == 117000)
+    # FY2013's, as PERM_FY2013.xlsx prints it: the offered wage has no unit column, only the prevailing wage's.
+    fy13 = workbook([
+        ["CASE_NUMBER", "DECISION_DATE", "CASE_STATUS", "EMPLOYER_NAME", "PW_AMOUNT_9089", "PW_Unit_of_Pay_9089",
+         "WAGE_OFFERED_FROM_9089", "WAGE_OFFERED_TO_9089"],
+        ["A-12001-00001", "2013-03-01", "Certified", "ACME INC", 26.5, "Hour", 28, ""],
+        ["A-12001-00002", "2013-03-01", "Certified", "ACME INC", 26.5, "Hour", 85000, ""],
+        ["A-12001-00003", "2013-03-01", "Denied", "ACME INC", 90000, "Year", 60000, ""],
+    ])
+    got13 = {r["caseNumber"]: r.get("wage") for r in h.parse_workbook(fy13, set())["rows"]}
+    check(f"FY2013's hourly offer reads in the prevailing wage's unit (got {got13.get('A-12001-00001')})",
+          got13.get("A-12001-00001") == 58240)
+    check(f"a yearly offer beside an hourly prevailing wage is left out (got {got13.get('A-12001-00002')})",
+          got13.get("A-12001-00002") is None)
+    check(f"an offer under the prevailing wage in its unit is left out (got {got13.get('A-12001-00003')})",
+          got13.get("A-12001-00003") is None)
+
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0
 

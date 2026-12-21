@@ -124,6 +124,24 @@ CANDIDATES["naics"] = CANDIDATES["naics"] + ["2007_NAICS_US_CODE", "2012_NAICS_U
 # parse_workbook falls back to the prevailing wage itself when a year has no offered-wage column, as it always did.
 CANDIDATES["wage"] = [n for n in CANDIDATES["wage"] if not n.startswith("PW_")]
 CANDIDATES["wage_unit"] = [n for n in CANDIDATES["wage_unit"] if not n.startswith("PW_")]
+# FY2014 (PERM_FY14_Q4.xlsx) spells the offered wage's unit WAGE_OFFERED_UNIT_OF_PAY_9089, read from the file Dec 21
+# 2026; without it a whole year's wages were stored empty.
+CANDIDATES["wage_unit"].append("WAGE_OFFERED_UNIT_OF_PAY_9089")
+# FY2013 (PERM_FY2013.xlsx) prints WAGE_OFFERED_FROM_9089 with no unit column for it, only the prevailing wage's. The
+# offer must meet the prevailing wage, so read in the prevailing wage's unit it lands at or above it when the two share
+# a unit; a result under it, or past this many times it, means the units differ and the wage is left out.
+BORROWED_UNIT_MAX_RATIO = 5.0
+
+
+def offered_in_pw_unit(raw: object, pw_unit: str, pw_wage: float | None) -> int | None:
+    """The offered wage of a year whose file gives it no unit, read in the prevailing wage's unit when that reading
+    agrees with the prevailing wage (at least 95% of it, at most BORROWED_UNIT_MAX_RATIO times it). Pure."""
+    if not pw_wage or not pw_unit:
+        return None
+    annual = ipd.annual_wage(str(raw or ""), pw_unit)
+    if annual is None or not (0.95 * pw_wage <= annual <= BORROWED_UNIT_MAX_RATIO * pw_wage):
+        return None
+    return annual
 CANDIDATES["pw_number"] = ["PW_TRACK_NUMBER", "PW_TRACK_NUM"]
 CANDIDATES["pw_wage"] = ["PW_WAGE", "PW_AMOUNT_9089", "PW_AMOUNT"]
 CANDIDATES["pw_unit"] = ["PW_UNIT_OF_PAY", "PW_UNIT_OF_PAY_9089"]
@@ -477,8 +495,12 @@ def parse_workbook(path: str, seen: set[str]) -> dict:
         pw_wage = ipd.annual_wage(rec.get("pw_wage") or "", rec.get("pw_unit") or "")
         # A year with no offered-wage column took the prevailing wage as its wage before the PW_ columns had their
         # own fields; it still does.
-        wage = (ipd.annual_wage(rec.get("wage") or "", rec.get("wage_unit") or "") if "wage" in rec
-                else pw_wage)
+        if "wage" not in rec:
+            wage = pw_wage
+        elif "wage_unit" in got:
+            wage = ipd.annual_wage(rec.get("wage") or "", rec.get("wage_unit") or "")
+        else:
+            wage = offered_in_pw_unit(rec.get("wage"), rec.get("pw_unit") or "", pw_wage)
         rows.append({
             "caseNumber": case_no, "status": outcome, "receivedDate": received,
             "decisionDate": decided, "days": days, "fiscalYear": str(fy),
