@@ -444,6 +444,27 @@ def changed_rows(current: dict[tuple[str, str], tuple], target: dict[tuple[str, 
                   if norm(current.get((k, s), (None,) * len(want))) != norm(want))
 
 
+#: Employers by how many PERM cases DOL decided for them in the window: the wait a case at a small employer can expect
+#: beside a big filer's ("is my case slower because my employer only ever filed this one?").
+SIZE_BUCKETS: tuple[tuple[int, int | None, str], ...] = (
+    (1, 1, "1"), (2, 4, "2 to 4"), (5, 24, "5 to 24"), (25, 99, "25 to 99"), (100, None, "100 or more"))
+
+
+def by_size(t: Tally) -> list[dict]:
+    """Pure: every employer's decided PERM cases in its window, pooled by the employer's count, each pool's figure."""
+    pools: dict[str, list[int]] = {b[2]: [] for b in SIZE_BUCKETS}
+    employers: dict[str, int] = {b[2]: 0 for b in SIZE_BUCKETS}
+    for (kind, _slug), days in t.perm.items():
+        if kind != "employer" or not days:
+            continue
+        n = len(days)
+        label = next(b[2] for b in SIZE_BUCKETS if n >= b[0] and (b[1] is None or n <= b[1]))
+        pools[label].extend(days)
+        employers[label] += 1
+    return [{"label": lab, "min": lo, "max": hi, "employers": employers[lab], **figure(pools[lab])}
+            for lo, hi, lab in SIZE_BUCKETS]
+
+
 def times_doc(t: Tally, w: Windows, today: str) -> dict:
     """Pure: perm_docs[ENTITY_DOC]: for each figure its window, what it was read from, and everyone's figure over it.
     `employers` is an employer page's PERM wait, `files` a firm's or a job's, `pwd` every page's wage request."""
@@ -452,7 +473,7 @@ def times_doc(t: Tally, w: Windows, today: str) -> dict:
     return {
         "asOf": today, "windowDays": ENTITY_WINDOW_DAYS, "floor": ENTITY_MEDIAN_FLOOR,
         "employers": {**span(w.perm_all), "filesThrough": w.files_end or None, "sweepThrough": t.sweep_through,
-                      "everyone": figure(t.everyone["perm"])},
+                      "everyone": figure(t.everyone["perm"]), "bySize": by_size(t)},
         "files": {**span(w.perm_files), "everyone": figure(t.everyone["perm_files"])},
         "pwd": {**span(w.pwd), "everyone": figure(t.everyone["pwd"])},
     }

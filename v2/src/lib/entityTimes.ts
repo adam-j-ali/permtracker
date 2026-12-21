@@ -34,6 +34,21 @@ export interface TimesSpan {
   /** An employer's PERM window only: the files' last day, and the sweep's last day counted after it. */
   filesThrough?: string | null;
   sweepThrough?: string | null;
+  /** An employer's PERM window only: every employer's decided cases pooled by how many it had (build_wait_trends by_size). */
+  bySize?: SizeWait[];
+}
+
+/** One pool of employers by how many PERM cases DOL decided for them in the window, and its wait. */
+export interface SizeWait extends WaitFigure {
+  label: string;
+  min: number;
+  max: number | null;
+  employers: number;
+}
+
+/** The pool an employer with `n` decided cases falls in, or null. */
+export function sizeOf(sizes: readonly SizeWait[] | undefined, n: number): SizeWait | null {
+  return sizes?.find((s) => n >= s.min && (s.max === null || n <= s.max)) ?? null;
 }
 
 export interface TimesDoc {
@@ -82,7 +97,16 @@ function span(v: unknown): TimesSpan | null {
   const everyone = waitFigure(e.n, e.p25, e.p50, e.p75);
   if (!everyone) return null;
   const day = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null);
-  return { from: day(s.from), through: day(s.through), everyone, filesThrough: day(s.filesThrough), sweepThrough: day(s.sweepThrough) };
+  const bySize = Array.isArray(s.bySize)
+    ? s.bySize.flatMap((b: Record<string, unknown>) => {
+        const f = waitFigure(b.n, b.p25, b.p50, b.p75);
+        const min = num(b.min);
+        return f && typeof b.label === "string" && min !== null
+          ? [{ ...f, label: b.label, min, max: num(b.max), employers: num(b.employers) ?? 0 }]
+          : [];
+      })
+    : undefined;
+  return { from: day(s.from), through: day(s.through), everyone, filesThrough: day(s.filesThrough), sweepThrough: day(s.sweepThrough), ...(bySize ? { bySize } : {}) };
 }
 
 /** perm_docs['entity_times'] read whole, or null when any part is missing (a page then shows no 12-month figure). */

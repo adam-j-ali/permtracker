@@ -10,6 +10,7 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { formatInt } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { FieldDistribution } from "@/lib/db/entities";
 import type { FacetRow } from "@/lib/db/entityDetail";
 import { FieldPosition } from "@/components/tools/FieldPosition";
@@ -27,7 +28,7 @@ import {
   type RateReliability,
 } from "@/components/tools/EntityContext";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
-import { shownWait, type WaitLine } from "@/lib/entityTimes";
+import { shownWait, sizeOf, type SizeWait, type WaitLine } from "@/lib/entityTimes";
 import { shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -259,6 +260,26 @@ export function EntityWaits({ waits, className }: { waits: { perm: WaitLine | nu
     <section aria-label="How long its cases take, over the last 12 months" className={className}>
       <EntityStatCards cards={[waits.perm ? waitCard("perm", waits.perm) : null, waits.pwd ? waitCard("pwd", waits.pwd) : null]} />
     </section>
+  );
+}
+
+/**
+ * Whether a case waits longer at an employer that files few: this employer's size against the biggest filers', over the
+ * same 12 months (every employer's decided cases pooled by how many it had). Nothing without both medians.
+ */
+export function EmployerSizeWait({ sizes, ownCount, className }: { sizes: readonly SizeWait[] | undefined; ownCount: number; className?: string }) {
+  const own = sizeOf(sizes, ownCount);
+  const biggest = sizes?.[sizes.length - 1] ?? null;
+  const ownDays = own ? shownWait(own) : null;
+  const bigDays = biggest ? shownWait(biggest) : null;
+  if (!own || !biggest || ownDays === null || bigDays === null) return null;
+  const cases = (label: string) => `${label} decided ${label === "1" ? "case" : "cases"}`;
+  return (
+    <p className={cn("text-base leading-relaxed text-soft", className)}>
+      {own === biggest
+        ? `Employers with ${cases(own.label)} in these 12 months waited a median of ${formatInt(ownDays)} days from filing.`
+        : `Employers this size (${cases(own.label)} in these 12 months) waited a median of ${formatInt(ownDays)} days from filing. Employers with ${cases(biggest.label)} waited ${formatInt(bigDays)}.`}
+    </p>
   );
 }
 

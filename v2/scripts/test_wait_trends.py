@@ -189,5 +189,20 @@ check(doc["employers"]["everyone"]["n"] == len(t.everyone["perm"])
       and doc["employers"]["sweepThrough"] == "2026-11-02" and doc["floor"] == w.ENTITY_MEDIAN_FLOOR,
       "the document carries each figure's window, the floor and everyone's figure over the same window")
 
+# Employers by size: each employer's decided cases pooled by how many it had (Dec 21 2026).
+sized = w.Tally()
+sized.perm[("employer", "solo")] = [300]
+sized.perm[("employer", "solo2")] = [320]
+sized.perm[("employer", "big")] = [200 + i for i in range(120)]
+sized.perm[("attorney", "law")] = [999] * 50
+pools = {b["label"]: b for b in w.by_size(sized)}
+check([b["label"] for b in w.by_size(sized)] == ["1", "2 to 4", "5 to 24", "25 to 99", "100 or more"], "every size, in order")
+check(pools["1"]["employers"] == 2 and pools["1"]["n"] == 2 and pools["1"]["p50"] is None,
+      f"two one-case employers pooled, no median under the floor: {pools['1']}")
+check(pools["100 or more"]["employers"] == 1 and pools["100 or more"]["n"] == 120 and pools["100 or more"]["p50"] is not None,
+      f"a big filer's cases in its own pool, with a median: {pools['100 or more']}")
+check(all(b["n"] != 50 for b in pools.values()), "a law firm's cases are never an employer's")
+check("bySize" in w.times_doc(sized, WIN, "2026-12-14")["employers"], "the document carries the pools")
+
 print(f"\n{failures} failure(s)")
 sys.exit(1 if failures else 0)
