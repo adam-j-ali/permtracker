@@ -255,8 +255,8 @@ export function channelSection(f: Facts): ReportSection | null {
 
 /** Block counts older than this mean the server's block update has stopped: a new day comes with every day's load. */
 const BLOCK_FEED_STALE_MS = 36 * 3_600_000;
-/** The receipt checker asks USCIS every 4 hours: three missed rounds, with receipts watched, is a checker that stopped. */
-const RECEIPT_FEED_STALE_MS = 12 * 3_600_000;
+/** The receipt checker asks USCIS every hour: six missed rounds, with receipts watched, is a checker that stopped. */
+const RECEIPT_FEED_STALE_MS = 6 * 3_600_000;
 
 /**
  * When the server last posted the figures block alerts and receipt alerts read. Every channel's block news and every

@@ -16,7 +16,7 @@ import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
  * case (convex/casePushAlerts.ts, whose design and public-endpoint checklist this follows).
  *
  * - An open row holds its receipt in `uscisReceipts` like a confirmed email watch, so the private checker asks USCIS
- *   about it every 4 hours; it counts against the beta's cap of receipts the same way.
+ *   about it every hour; it counts against the beta's cap of receipts the same way.
  * - The baseline is the status held when the browser subscribes, or the first one the checker finds after, and is
  *   told nothing: the person just looked it up.
  * - `uscisAlerts.recordResults` notes each move (lib/uscisPushStore.ts `pushOwed`) and schedules the send

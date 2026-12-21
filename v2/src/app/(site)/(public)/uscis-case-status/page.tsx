@@ -132,7 +132,7 @@ function faqsFor(enabled: boolean) {
     },
     {
       q: "Can you email me when my USCIS case changes?",
-      a: "Yes. Look up your receipt, then add your email under the answer. We check each watched receipt with USCIS every 4 hours and after USCIS's overnight updates, and email you when its status changes. You confirm by email first, every email says when we checked, and one click stops it.",
+      a: "Yes. Look up your receipt, then add your email under the answer. We check each watched receipt with USCIS every hour and after USCIS's overnight updates, and email you when its status changes. You confirm by email first, every email says when we checked, and one click stops it.",
     },
     {
       q: "Do you store the receipt number I type in?",

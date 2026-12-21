@@ -82,7 +82,7 @@ export function ReceiptStatusLine({
     );
   }
   if (item.watch.state === "on" && item.watch.checkedAt === null && state !== "failed" && !sampleUnreadable) {
-    return <p className="text-base">Your alert checks it within 4 hours. Its status shows here once it has.</p>;
+    return <p className="text-base">Your alert checks it within the hour. Its status shows here once it has.</p>;
   }
   if (state === "failed" || sampleUnreadable) {
     return <p className="text-base text-data-warn-ink">The status couldn&rsquo;t be read just now. Try again in a minute.</p>;

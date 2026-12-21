@@ -9,7 +9,7 @@
  * the page the link opens, never the GET a mail scanner makes) confirms it.
  *
  * A private checker does the checking. It reads the confirmed receipts through GET /uscis-watched, asks USCIS
- * about each every 4 hours and after USCIS's overnight updates, and posts what USCIS said to POST
+ * about each every hour and after USCIS's overnight updates, and posts what USCIS said to POST
  * /uscis-watched/results (the contract is in convex/lib/uscisWatch.ts). Neither route says who watches anything.
  *
  * ## Where each thing lives
@@ -384,7 +384,7 @@ export const sendConfirmation = internalAction({
           "",
           "Check the letters and digits against your I-797 notice. A typo watches someone else's receipt, or nothing.",
           "",
-          "We check each watched receipt with USCIS every 4 hours and after USCIS's overnight",
+          "We check each watched receipt with USCIS every hour and after USCIS's overnight",
           "updates, and email you when its status changes. Today's status isn't emailed: you already know it.",
           "",
           "Confirm here:",

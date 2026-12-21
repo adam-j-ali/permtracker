@@ -108,7 +108,7 @@ export interface ShownStatus {
 }
 
 /**
- * The newer of the two readings a receipt can have: the receipt alert's (every 4 hours, for a watched receipt) or the
+ * The newer of the two readings a receipt can have: the receipt alert's (every hour, for a watched receipt) or the
  * sample's (its weekly pass). On the same day the alert's wins, since it checks more often. A check that found no case
  * under the number isn't a status, so the sample's reading stands then.
  */

@@ -107,7 +107,7 @@ export function ReceiptStatusCard({
         <Link href="#watch" className="font-bold underline underline-offset-2 hover:text-primary">
           Follow this receipt
         </Link>{" "}
-        and we check it every 4 hours and email you when it changes.
+        and we check it every hour and email you when it changes.
       </p>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link

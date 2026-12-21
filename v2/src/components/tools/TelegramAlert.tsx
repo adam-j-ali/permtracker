@@ -138,7 +138,7 @@ export function ReceiptTelegramAlert({ receipt, className }: { receipt: string; 
     <TelegramAlert
       path="/uscis-alert/telegram"
       fields={{ receipt }}
-      explanation="We check the receipt with USCIS every 4 hours, and our Telegram bot sends one message when its status changes."
+      explanation="We check the receipt with USCIS every hour, and our Telegram bot sends one message when its status changes."
       className={className}
     />
   );

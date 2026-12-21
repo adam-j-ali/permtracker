@@ -47,7 +47,7 @@ export const WATCH_AFTER_FINAL_MS = 365 * MS_PER_DAY;
 export const SEND_SETTLE_MS = 5 * MS_PER_MINUTE;
 /**
  * Least time between two emails about one receipt: a valve against a status flapping between checks, never a
- * throttle on real news (the checker looks every 4 hours). A held email goes on the next retry run.
+ * throttle on real news (the checker looks every hour). A held email goes on the next retry run.
  */
 export const RECEIPT_ALERT_COOLDOWN_MS = MS_PER_HOUR;
 

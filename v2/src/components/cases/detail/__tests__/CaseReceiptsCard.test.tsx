@@ -108,7 +108,7 @@ describe("CaseReceiptsCard", () => {
 
   it("says a watched receipt's alert checks it soon when nothing has read it yet", async () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
-    expect(await screen.findByText(/Your alert checks it within 4 hours/)).toBeInTheDocument();
+    expect(await screen.findByText(/Your alert checks it within the hour/)).toBeInTheDocument();
   });
 
   it("says the status couldn't be read when the read fails, never that it wasn't checked", async () => {

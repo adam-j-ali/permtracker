@@ -45,7 +45,7 @@ describe("shownStatus", () => {
     expect(shownStatus({ status: null, group: null, checkedAt: null, changedAt: null, notFound: false }, seen)?.from).toBe("sample");
   });
 
-  it("prefers the alert on the same day: it checks every 4 hours", () => {
+  it("prefers the alert on the same day: it checks every hour", () => {
     expect(shownStatus({ ...watch, checkedAt: Date.UTC(2026, 10, 27, 15) }, seen)?.from).toBe("alert");
   });
 

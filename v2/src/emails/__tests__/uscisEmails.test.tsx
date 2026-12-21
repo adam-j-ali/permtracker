@@ -75,7 +75,7 @@ describe("the confirmation", () => {
     expect(text).toContain("USCIS online filing (ELIS)");
     expect(text).toContain("With DOL case G-100-00000-000000");
     expect(text).toContain("Confirm these alerts");
-    expect(text).toMatch(/every 4 hours and after USCIS.s overnight updates/);
+    expect(text).toMatch(/every hour and after USCIS.s overnight updates/);
     expect(html).toContain(`href="${CONFIRM_URL.replace(/&/g, "&amp;")}"`);
     // One job: no link but the button's, and no status (the beta hasn't checked an unconfirmed receipt).
     const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).filter((h) => !/\/(privacy|terms)$/.test(h!) && h !== "https://permtracker.app");

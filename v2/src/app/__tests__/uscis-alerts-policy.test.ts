@@ -81,7 +81,7 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
     expect(section).toContain(`deleted after ${UNCONFIRMED_WATCH_DAYS} days`);
     expect(WATCH_AFTER_FINAL_MS).toBe(365 * MS_PER_DAY);
     expect(section).toContain("a year after a final decision");
-    expect(section).toContain("every 4 hours");
+    expect(section).toContain("every hour");
   });
 
   it("says how to stop, and that a watched receipt is never published or shared as anyone's", () => {

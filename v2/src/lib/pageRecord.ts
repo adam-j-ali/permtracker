@@ -108,7 +108,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-status",
     llms: "data",
     about:
-      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert checks the receipt with USCIS every 4 hours and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
+      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert checks the receipt with USCIS every hour and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
     path: "/after-perm",

@@ -393,7 +393,7 @@ export function linkedReply(t: TelegramTarget): string {
           : `when DOL's status for ${t.caseNumber} changes.`;
       break;
     case "receipt":
-      what = `when USCIS changes the status of ${t.receipt}${t.form ? ` (${t.form})` : ""}. We check it every 4 hours.`;
+      what = `when USCIS changes the status of ${t.receipt}${t.form ? ` (${t.form})` : ""}. We check it every hour.`;
       break;
     case "block":
       what = `when there's news about ${t.form ? `the ${t.form} cases in ${t.block}` : `every form's cases in ${t.block}`}.`;
