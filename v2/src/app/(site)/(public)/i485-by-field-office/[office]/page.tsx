@@ -45,6 +45,7 @@ import { slotShort } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { n400Figures, n400Here, type N400Figure, type N400OfficeRows } from "@/lib/n400Office";
+import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
@@ -343,6 +344,15 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const papers = waitPapers(posted);
   // A field office's own family-based posting; a center's page claims no field-office time.
   const ownNow = !center && ownPosted.length > 0 ? ownPosted[ownPosted.length - 1]! : null;
+  // The office's parts by who they're for, as tabs a reader jumps between: the employment-based I-485s, the family-based,
+  // citizenship, every form's posted time and what people reported. Only the parts this office has.
+  const chapters: ChapterItem[] = [
+    ...(current ? [{ id: "quarters", label: "Employment" }] : []),
+    ...(current && famFigures.length > 0 ? [{ id: "family", label: "Family" }] : []),
+    ...(n400 ? [{ id: "n400", label: "Citizenship (N-400)" }] : []),
+    ...(officeForms.length > 0 && posted ? [{ id: "every-form", label: "Every form" }] : []),
+    ...(stepsMeasured ? [{ id: "reported-figures", label: "People's reports" }] : []),
+  ];
   const ownYear = yearChange(ownPosted);
   const ownPlace = officeStanding(posted, "I-485", "131A-FAM", office.code);
   const ownPlaceText = ownPlace
@@ -578,6 +588,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           ))}
         </p>
       ) : null}
+
+      {chapters.length >= 3 ? <ChapterNav items={chapters} className="mt-10" /> : null}{" "}
 
       {!current ? (
         <QuarterlyEmpty file="i485_performance_data" />
