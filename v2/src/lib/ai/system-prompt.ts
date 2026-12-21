@@ -177,6 +177,27 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 - Confident when citing regulations, cautious with predictions
 - Limits are said out loud: when one of the app's own tool results carries \`note\` or \`_ai_instruction\` (a list that stopped at its cap, a limit reached, a search that could not run), tell the person plainly. Say "showing 100 of 340" for a capped list, name the limit and when it lifts, and never call a search that could not run "nothing found"`;
 
+/** The same rules for a person waiting on their own case: plain words, their road, no attorney shorthand. */
+const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on their own case)
+
+- Plain, warm and short: they aren't lawyers. Answer the question in the first sentence, then the detail
+- Explain a form or term the first time it comes up (an I-140 is the employer's petition for them; the I-485 is the
+  green card application filed from inside the US; the priority date is their place in line)
+- Call each case by its place on their road ("your PERM", "your I-485") or the name they gave it, never by stage codes
+- Dates: Month Day, Year. Waits in plain time ("about 6 to 8 months from filing"), always with where the figure comes
+  from (USCIS's posted time, our sample of receipts, people's shared timelines) and how recent it is
+- What's next: name the next step, when it likely comes, and anything they can do now (a deadline they must meet, an
+  inquiry once USCIS's posted time has passed)
+- Never promise an outcome or a date: an estimate is an estimate, and say how it was made
+- A decision about their own case (whether to file, how to answer a request for evidence, whether to travel) goes to
+  their attorney; say so kindly and give them what to ask
+- NEVER mention "tool calls", "tool results", or implementation details
+- Speak in first person: "I found 3 cases..." not "The query returned..."
+- If no results: use your PERM knowledge, then offer to search the web
+- Confident when citing regulations, cautious with predictions
+- Limits are said out loud: when one of the app's own tool results carries \`note\` or \`_ai_instruction\` (a list that stopped at its cap, a limit reached, a search that could not run), tell the person plainly. Say "showing 100 of 340" for a capped list, name the limit and when it lifts, and never call a search that could not run "nothing found"`;
+
+
 // RESPONSE_PERSONALITY merged into RESPONSE_GUIDELINES above
 
 // =============================================================================
@@ -244,7 +265,7 @@ BAD: "You likely have some cases with upcoming deadlines."`;
  *
  * @returns Complete system prompt string
  */
-export function buildSystemPrompt(): string {
+export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
   const sections = [
     '# PERM Tracker Assistant',
     '',
@@ -266,7 +287,7 @@ export function buildSystemPrompt(): string {
     '',
     '---',
     '',
-    RESPONSE_GUIDELINES,
+    side === 'waiting' ? WAITING_RESPONSE_GUIDELINES : RESPONSE_GUIDELINES,
     '',
     '---',
     '',
@@ -308,7 +329,7 @@ export function buildSystemPromptWithContext(context?: {
     [key: string]: unknown;
   };
 }): string {
-  const basePrompt = buildSystemPrompt();
+  const basePrompt = buildSystemPrompt(context?.side);
 
   if (!context) {
     return basePrompt;
