@@ -665,17 +665,13 @@ export default function NotificationPreferencesSection({
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-0.5">
+              {/* The card's own title and line already say what this is; the switch says whether it's on here. */}
               <Label
                 htmlFor="push-notifications-enabled"
                 className={cn("text-sm font-medium", (!pushStatus?.supported || isUpdatingPush) && "text-muted-foreground")}
               >
-                Push notifications
+                Push notifications in this browser
               </Label>
-              <p className="text-sm text-muted-foreground">
-                {!pushStatus?.supported
-                  ? "Push notifications aren’t supported in this browser"
-                  : "Receive instant notifications in your browser"}
-              </p>
             </div>
             <Switch
               id="push-notifications-enabled"
