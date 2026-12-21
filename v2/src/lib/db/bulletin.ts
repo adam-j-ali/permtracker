@@ -25,8 +25,8 @@ import "server-only";
  */
 
 import { rows } from "./client";
-import { getVisaBulletins } from "./publicData";
-import { parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff } from "@/lib/perm";
+import { getFamilyBulletinSeries, getVisaBulletins } from "./publicData";
+import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff, type PaceBasis } from "@/lib/perm";
 import { DAYS_PER_MONTH, daysBetween } from "@/lib/time";
 
 export const BOARD_COUNTRIES: readonly CountryKey[] = [
@@ -261,6 +261,23 @@ export async function getNewestBulletin(): Promise<{ month: string; finalAction:
   if (!newest) return null;
   const finalAction = newest.final_action ? (JSON.parse(newest.final_action) as Record<string, Record<string, string>>) : {};
   return { month: String(newest.bulletin_month), finalAction };
+}
+
+/** Each family line's Final Action pace, keyed `F2A|mexico`, and the bulletin month every pace ends at. */
+export interface FamilyLinePace {
+  /** The newest bulletin month the family charts hold, `YYYY-MM`. */
+  month: string;
+  pace: Record<string, PaceBasis>;
+}
+
+/**
+ * The family charts' pace for every line, by the board's own measure (the movement /visa-bulletin/family prints), for
+ * the place-in-line card on a family road. Null when the archive holds no family chart. A failed read throws.
+ */
+export async function getFamilyLinePace(): Promise<FamilyLinePace | null> {
+  const board = summariseBulletins(await getFamilyBulletinSeries());
+  if (!board) return null;
+  return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`) };
 }
 
 /** The board, read from the archive. Null when the archive is empty. */

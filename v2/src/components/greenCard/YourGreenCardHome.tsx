@@ -116,7 +116,11 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
     server === undefined
       ? undefined
       : server.plan
-        ? { figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) }, asOf: server.plan.asOf ?? {} }
+        ? {
+            figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) },
+            asOf: server.plan.asOf ?? {},
+            family: server.plan.family ?? null,
+          }
         : null;
   const home = buildGreenCardHome({
     cases: cases.map((c) => withVisa(withAccountNotices(c, accountNotices))),

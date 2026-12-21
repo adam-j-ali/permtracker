@@ -687,7 +687,13 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
       ))}{" "}
       <p className="mt-auto pt-3 text-sm">
         <Link href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
-          {p.href.startsWith("/cases/") ? "Your case's estimate, in full" : p.href === "/visa-bulletin" ? "The visa bulletin" : "The green card line, in full"}
+          {p.href.startsWith("/cases/")
+            ? "Your case's estimate, in full"
+            : p.href === "/visa-bulletin"
+              ? "The visa bulletin"
+              : p.href === "/visa-bulletin/family"
+                ? "The family visa bulletin"
+                : "The green card line, in full"}
         </Link>
       </p>
     </article>

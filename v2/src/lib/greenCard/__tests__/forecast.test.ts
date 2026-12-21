@@ -251,6 +251,60 @@ describe("the person's place in line", () => {
     ]);
     expect(lineAsk({ ...I140_CASE, countryOfBirth: undefined })).toBeNull();
   });
+
+  /** An F2A case born in Mexico: its I-130 filed in March 2023 and approved, waiting on the family chart. */
+  const F2A_CASE: HomeCaseInput = {
+    _id: "cf2a",
+    caseStatus: "i130",
+    caseBasis: "family",
+    familyCategory: "F2A",
+    countryOfBirth: "MX",
+    i130FilingDate: "2023-03-01",
+    i130ApprovalDate: "2024-01-10",
+  };
+  /** The family charts' pace, made up: F2A Mexico's cutoff at Mar 1, 2022, moving 10 days a month. */
+  const FAMILY = {
+    month: "2026-12",
+    pace: { "F2A|mexico": { latest: { kind: "date" as const, iso: "2022-03-01" }, movedDays: 120, spanMonths: 12, retrogressions: [] } },
+  };
+  const familyPlace = (c: HomeCaseInput, family: HomePlanFigures["family"] = FAMILY) =>
+    home({ cases: [c], plan: { ...PLAN, family } }).places!.find((p) => p.key === "line");
+
+  it("places a family case in its own family line: its category, its I-130's date, the family chart's pace", () => {
+    const place = familyPlace(F2A_CASE)!;
+    expect(place.title).toBe("The green card line, F2A Mexico");
+    expect(place.href).toBe("/visa-bulletin/family");
+    // A year past the cutoff at 10 days a month, from the December bulletin; never widened by the employment backtest.
+    expect(place.lines).toEqual([
+      "At the cutoff's pace in the family bulletins to December 2026, the Final Action date should reach your priority date in December 2029.",
+      "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
+    ]);
+    // USCIS publishes no family inventory to count the people ahead.
+    expect(place.ahead).toBeNull();
+    expect(lineAsk(F2A_CASE)).toBeNull();
+    expect(familyPlace({ ...F2A_CASE, i130FilingDate: "2022-01-15" })!.lines).toEqual(["Your priority date is current in the December 2026 visa bulletin."]);
+  });
+
+  it("keeps an employment case's green card line as it was when the family figures come too", () => {
+    const line = { peopleAhead: { low: 41000, mid: 48000, high: 58000 }, perYear: 2800, fy: 2024 };
+    const withFamily = home({ plan: { ...PLAN, family: FAMILY }, line }).places!.find((p) => p.key === "line");
+    expect(withFamily).toEqual(home({ plan: PLAN, line }).places!.find((p) => p.key === "line"));
+    expect(withFamily!.href).not.toBe("/visa-bulletin/family");
+  });
+
+  it("says what a family case is missing to be placed, never an employment line or a guessed category", () => {
+    expect(familyPlace({ ...F2A_CASE, familyCategory: undefined })).toMatchObject({
+      title: "The green card line",
+      ahead: null,
+      lines: ["Add your family category to the case, and this shows your place in the green card line."],
+    });
+    expect(familyPlace({ ...F2A_CASE, i130FilingDate: undefined })!.lines).toEqual([
+      "Your priority date is the day your I-130 is filed. Once that date is on your case, this shows your place in the green card line.",
+    ]);
+    expect(familyPlace(F2A_CASE, null)!.lines).toEqual(["The green card line couldn't be read just now."]);
+    // An immediate relative never waits on the bulletin: no line to place them in.
+    expect(familyPlace({ ...F2A_CASE, familyCategory: "IR" })).toBeUndefined();
+  });
 });
 
 describe("each number against the usual for its form and step", () => {

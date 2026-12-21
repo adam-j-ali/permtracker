@@ -5,6 +5,7 @@ import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { estimateScheduling, ivKindOf, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import type { IvCategory } from "@/lib/consular/scheduling";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import type { FamilyLinePace } from "@/lib/db/bulletin";
 import { lineName } from "@/lib/bulletinLines";
 import { formatInt } from "@/lib/format";
 import {
@@ -25,7 +26,7 @@ import {
   type QueueDating,
 } from "@/lib/perm";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
-import { casePlaceHref } from "@/lib/placeInLine";
+import { casePlaceHref, reachOf } from "@/lib/placeInLine";
 import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
 import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
@@ -58,6 +59,11 @@ import type { StepWindow } from "./window";
 export interface HomePlanFigures {
   figures: PlanFigures;
   asOf: { pwd?: string | null; perm?: string | null; ap?: string | null };
+  /**
+   * The family charts' pace (getFamilyLinePace), for a family road's place in line: undefined when not given (nothing
+   * said), null when it couldn't be read.
+   */
+  family?: FamilyLinePace | null;
 }
 
 /** A consulate's scheduling for the case's kind (useConsularScheduling), when the case keeps its post. */
@@ -442,21 +448,31 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
     out.push(place);
   }
 
+  // A PERM case and a family case each wait on their own chart of the bulletin; an immediate relative's visa step is
+  // done (no line), so it never gets the card.
   const visa = road.find((s) => s.id === "visa");
-  const f = fieldsOf(main);
-  if (visa && visa.state !== "done" && input.plan !== undefined && !isFamilyBased(f) && caseRoadOf(f) === "perm") out.push(linePlace(input, run));
+  const lineRoad = caseRoadOf(fieldsOf(main));
+  if (visa && visa.state !== "done" && input.plan !== undefined && (lineRoad === "perm" || lineRoad === "family")) out.push(linePlace(input, run));
   return out;
 }
 
-/** The green card line: the people ahead of the case's priority date and when the bulletin should reach it. */
+/** The family bulletin's own page: the place-in-line page reads the employment charts only. */
+const FAMILY_BULLETIN_HREF = "/visa-bulletin/family";
+
+/**
+ * The green card line: the people ahead of the case's priority date and when the bulletin should reach it. A family
+ * case reads its own row of the family charts: its priority date is the I-130's filing day and its row its family
+ * category, never an employment line.
+ */
 function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const f = fieldsOf(input.main);
+  const family = isFamilyBased(f);
   // The place-in-line page, opened on the case's own line and date as far as the case holds them.
-  const place: HomePlace = { key: "line", title: "The green card line", ahead: null, lines: [], href: casePlaceHref(f) };
+  const place: HomePlace = { key: "line", title: "The green card line", ahead: null, lines: [], href: family ? FAMILY_BULLETIN_HREF : casePlaceHref(f) };
   const pd = casePriorityDate(f);
   const bl = bulletinLineOf(f);
   if (!pd) {
-    place.lines = ["Your priority date is the day your PERM is filed. Once that date is on your case, this shows your place in the green card line."];
+    place.lines = [`Your priority date is the day your ${family ? "I-130" : "PERM"} is filed. Once that date is on your case, this shows your place in the green card line.`];
     return place;
   }
   if (!chargeable(f)) {
@@ -464,7 +480,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     return place;
   }
   if (!bl) {
-    place.lines = ["Add your preference category to the case, and this shows your place in the green card line."];
+    place.lines = [`Add your ${family ? "family" : "preference"} category to the case, and this shows your place in the green card line.`];
     return place;
   }
   place.title = `The green card line, ${lineName(bl.category, bl.country)}`;
@@ -474,6 +490,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     place.lines = ["The green card line couldn't be read just now."];
     return place;
   }
+  if (bl.set === "family") return familyLinePlace(place, input.plan?.family, pd.date, `${bl.category}|${bl.country}`, input.today);
   if (run.kind !== "plan") {
     place.lines = [run.note ?? "No estimate for this line here yet."];
     return place;
@@ -488,9 +505,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const reach = plan.bulletin.reach;
   if (plan.current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
   else if (reach) {
-    const w = windowFromToday(reach.low, reach.high, input.today);
-    const when = w.startsWith("by ") ? w : `${w.includes(" to ") ? "from" : "in"} ${w}`;
-    place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${when}.`);
+    place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reachWords(reach, input.today)}.`);
   } else {
     const cell = input.plan?.figures.pace[`${run.category}|${run.country}`];
     place.lines.push(
@@ -504,6 +519,38 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     const { low, high } = people.peopleAhead;
     place.ahead = { figure: low === high ? formatInt(low) : `${formatInt(low)} to ${formatInt(high)}`, words: "people ahead of your priority date, families counted" };
     place.lines.push(`Counted from what USCIS and the State Department publish; the line got ${formatInt(people.perYear)} green cards in fiscal ${people.fy}.`);
+  }
+  return place;
+}
+
+/** When the cutoff should reach the date, after "reach your priority date": "in December 2028", "from May to July 2029". */
+function reachWords(reach: { low: string; high: string }, today: string): string {
+  const w = windowFromToday(reach.low, reach.high, today);
+  return w.startsWith("by ") ? w : `${w.includes(" to ") ? "from" : "in"} ${w}`;
+}
+
+/**
+ * A family line's place: the family chart's cutoff at its own pace (reachOf, the place-in-line page's rule) from the
+ * family bulletins' newest month. The bulletin backtest measured the employment lines only, so this window is never
+ * widened by it, and the card says the pace is untested.
+ */
+function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undefined, pd: string, key: string, today: string): HomePlace {
+  if (family === undefined) return place;
+  if (family === null) {
+    place.lines = ["The green card line couldn't be read just now."];
+    return place;
+  }
+  const month = monthYear(family.month);
+  const reach = reachOf(family.pace[key], pd, family.month, null);
+  if (!reach) place.lines = ["The family bulletins we hold print no cutoff for this line yet."];
+  else if (reach.kind === "now") place.lines = [`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`];
+  else if (reach.kind === "shut") place.lines = [`The ${month ? `${month} ` : "latest "}bulletin has no visa numbers for this line, so no date can be given.`];
+  else if (reach.kind === "stalled") place.lines = [`The cutoff hasn't moved enough in the family bulletins${month ? ` to ${month}` : " so far"} to give a date.`];
+  else {
+    place.lines = [
+      `At the cutoff's pace in the family bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reachWords(reach, today)}.`,
+      "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
+    ];
   }
   return place;
 }
