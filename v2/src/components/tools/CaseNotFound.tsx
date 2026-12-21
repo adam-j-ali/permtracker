@@ -154,14 +154,13 @@ export function CaseNotFound({
           )
         }
       >
-        We hold no record for this number. That isn&apos;t a statement about the case, only that this project
-        hasn&apos;t got it, and{" "}
+        We don&apos;t have a record for this number. That says nothing about the case itself:{" "}
         {/* THE CASE-STATUS SEARCH, NOT THE PROCESSING-TIMES PAGE: the link says
             DOL's own system is the authority on THIS NUMBER. */}
         <a target="_blank" href={DOL_CASE_STATUS_URL} rel="noopener noreferrer" className="link">
           DOL&apos;s own case-status search
         </a>{" "}
-        is the authority either way.
+        is the authority.
       </AnswerPanel>
 
       {isLegacy ? (

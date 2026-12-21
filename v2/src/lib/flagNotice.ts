@@ -46,7 +46,7 @@ export function noticeWindowEnd(text: string): number | null {
   const date = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})/i.exec(text);
   if (!date) return null;
   const after = text.slice(date.index);
-  const window = /\band\s+(\d{1,2})(?::(\d{2}))?\s*(AM|PM|a\.m\.|p\.m\.)/i.exec(after);
+  const window = /\band\s+(\d\d?):?(\d\d)?\s*(AM|PM|a\.m\.|p\.m\.)/i.exec(after);
   if (!window) return null;
   const month = MONTHS.indexOf(date[1]!.toLowerCase());
   let hour = Number(window[1]) % 12;

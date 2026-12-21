@@ -1053,8 +1053,8 @@ describe("CaseNotFound", () => {
   it("says we do not have it, and does not call that a problem with the case", () => {
     const { container } = renderMissing();
     const text = container.textContent ?? "";
-    expect(text).toMatch(/We hold no record for/);
-    expect(text).toMatch(/isn.t a statement about the case/);
+    expect(text).toMatch(/We don.t have a record for this number/);
+    expect(text).toMatch(/says nothing about the case itself/);
     expect(text).not.toMatch(/invalid|error|not found in DOL/i);
   });
 
@@ -1195,7 +1195,7 @@ describe("CaseNotFound", () => {
         mirrorSize={null}
       />,
     );
-    expect(container.textContent).toMatch(/We hold no record for/);
+    expect(container.textContent).toMatch(/We don.t have a record for/);
     expect(container.textContent).not.toMatch(/Cases filed in/);
   });
 });
