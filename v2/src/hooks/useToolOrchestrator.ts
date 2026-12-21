@@ -36,6 +36,7 @@ import {
   extractPermissionRequest,
   type ToolConfirmationState,
 } from '@/lib/ai/tool-confirmation-types';
+import { CHAT_LIMITS } from '@convex/lib/chatLimits';
 
 // =============================================================================
 // Constants
@@ -233,6 +234,9 @@ export function useToolOrchestrator(
       try {
         parsedResult = JSON.parse(toolCall.result);
       } catch (error) {
+        // A long result saved before Dec 2026 was cut mid-string (clipToolResult keeps valid JSON since): there is
+        // nothing in it to act on, and reporting it once per opening of an old conversation says nothing new.
+        if (toolCall.result.length >= CHAT_LIMITS.toolResultChars) return;
         // Not valid JSON - log for debugging and skip
         console.warn(
           `[useToolOrchestrator] Failed to parse tool result as JSON`,

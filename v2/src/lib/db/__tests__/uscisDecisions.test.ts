@@ -42,9 +42,12 @@ describe("getDecisionDays", () => {
   it("lists the days from both: USCIS's dates, and the days seen of rows not yet dated", async () => {
     rows.mockResolvedValueOnce([{ d: "2026-12-06" }, { d: "2026-12-05" }]);
     const got = await getDecisionDays();
-    const [sql] = rows.mock.calls.at(-1)!;
-    expect(sql).toMatch(/UNION/);
-    expect(sql).toMatch(/on_day >= \? AND decided_on IS NULL/);
+    const [sql, args] = rows.mock.calls.at(-1)!;
+    // Each calendar day asked of the index once: never a read of every event of three weeks.
+    expect(sql).toMatch(/EXISTS \(SELECT 1 FROM uscis_sample_events WHERE decided_on = days\.d\)/);
+    expect(sql).toMatch(/on_day = days\.d AND decided_on IS NULL/);
+    expect(sql).not.toMatch(/GROUP BY|>=/);
+    expect(args).toHaveLength(23);
     expect(got).toEqual(["2026-12-06", "2026-12-05"]);
   });
 });
@@ -69,7 +72,7 @@ describe("the page's reads, kept in this copy", () => {
     // Assert
     expect(sameDay).toBe(1);
     expect(rows).toHaveBeenCalledTimes(2);
-    expect(rows.mock.calls[1]![1]!.slice(0, 2)).toEqual(["2026-11-25", "2026-11-25"]);
+    expect(rows.mock.calls[1]![1]!.slice(0, 2)).toEqual(["2026-12-16", "2026-12-15"]);
   });
 
   it("keeps every listed day's decisions, so a walk across the days reads each once", async () => {

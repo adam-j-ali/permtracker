@@ -40,14 +40,19 @@ export const DECISION_DAYS = 7;
 const DAY_LIST = new ListCache<string[]>(10 * 60_000, 2);
 
 export const getDecisionDays = cache(async (): Promise<string[]> => {
-  const since = easternDay(Date.now() - 21 * MS_PER_DAY);
+  // Each of the last 22 calendar days asked of the index once: a decision that day, or an event with no decision day of
+  // its own. Grouping every event of three weeks read 650,000 rows for the same seven days, and ran past the 20-second
+  // deadline 12 times on Dec 21 2026.
+  const listed = Array.from({ length: 22 }, (_, i) => easternDay(Date.now() - i * MS_PER_DAY));
+  const since = listed[listed.length - 1]!;
   const days = await DAY_LIST.get(since, async () => {
     const got = await rows<{ d: string }>(
-      `SELECT d FROM (
-         SELECT decided_on AS d FROM uscis_sample_events WHERE decided_on >= ? GROUP BY decided_on
-         UNION SELECT on_day AS d FROM uscis_sample_events WHERE on_day >= ? AND decided_on IS NULL GROUP BY on_day
-       ) ORDER BY d DESC LIMIT ?`,
-      [since, since, DECISION_DAYS],
+      `WITH days(d) AS (VALUES ${listed.map(() => "(?)").join(", ")})
+       SELECT d FROM days
+        WHERE EXISTS (SELECT 1 FROM uscis_sample_events WHERE decided_on = days.d)
+           OR EXISTS (SELECT 1 FROM uscis_sample_events WHERE on_day = days.d AND decided_on IS NULL)
+        ORDER BY d DESC LIMIT ?`,
+      [...listed, DECISION_DAYS],
     );
     return got.map((r) => String(r.d));
   });
