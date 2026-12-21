@@ -25,6 +25,8 @@ type Summary = {
   caseStatus: string;
   role: "spouse" | "child" | null;
   receipts: { form: string; receipt: string }[];
+  /** The person's own road (absent from a server older than this page). */
+  ownRoad?: boolean;
 };
 
 function stage(status: string): string {
@@ -67,6 +69,7 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
 
 /** The name a household row shows: a case with no name of its own is named for whose it is, on the person's own side. */
 function rowName(s: Summary, own: boolean): string {
+  if (own && s.role === null && s.ownRoad === true) return "Your case";
   if (!own || s.name !== UNNAMED) return s.name;
   return s.role === "spouse" ? "Your spouse's case" : s.role === "child" ? "Your child's case" : "Your case";
 }
@@ -82,6 +85,7 @@ function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"case
   const start = useMutation(api.myRoad.start);
   const router = useRouter();
   const [busy, setBusy] = useState<HouseholdRole | null>(null);
+  const [asking, setAsking] = useState<HouseholdRole | null>(null);
   if (!own) {
     return (
       <p className="text-base">
@@ -92,20 +96,43 @@ function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"case
       </p>
     );
   }
-  const add = async (whose: HouseholdRole) => {
+  const add = async (whose: HouseholdRole, derivative: boolean) => {
     setBusy(whose);
     try {
-      const { caseId } = await start({ whose, mainCaseId });
+      const { caseId } = await start({ whose, mainCaseId, derivative });
       pushWithProgress(router, `/cases/${caseId}`);
     } catch (e) {
       toast.error(plainError(e, "That case couldn’t be started just now. Try again in a minute."));
       setBusy(null);
     }
   };
+  // First, whether they're on this petition or have one of their own: on it, the case has no PERM or I-140 of its own.
+  if (asking) {
+    const who = asking === "spouse" ? "your spouse" : "your child";
+    return (
+      <fieldset className="space-y-3" aria-describedby={`${mainCaseId}-on-case-help`}>
+        <legend className="font-heading text-lg font-bold">{`Is ${who} on your case?`}</legend>
+        <p id={`${mainCaseId}-on-case-help`} className="text-base text-muted-foreground">
+          {`On your case, ${who} gets a green card through your petition, with your category and priority date. With a case of their own, they have their own petition.`}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+          <Button className="min-h-11" onClick={() => void add(asking, true)} disabled={busy !== null} loading={busy === asking}>
+            On my case
+          </Button>
+          <Button variant="outline" className="min-h-11" onClick={() => void add(asking, false)} disabled={busy !== null}>
+            A case of their own
+          </Button>
+        </div>
+        <Button variant="ghost" className="min-h-11 px-0 underline" onClick={() => setAsking(null)} disabled={busy !== null}>
+          Back
+        </Button>
+      </fieldset>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-3">
       {(["spouse", "child"] as const).map((r) => (
-        <Button key={r} variant="outline" className="min-h-11" onClick={() => void add(r)} disabled={busy !== null} loading={busy === r}>
+        <Button key={r} variant="outline" className="min-h-11" onClick={() => setAsking(r)} disabled={busy !== null}>
           <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {r === "spouse" ? "Add your spouse’s case" : "Add your child’s case"}
         </Button>
       ))}

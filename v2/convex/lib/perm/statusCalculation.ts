@@ -24,6 +24,7 @@ import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones
 import { daysBetweenOrNull } from '../time';
 import { rfeEntriesOn } from './rfeForms';
 import { format, parseISO, addDays } from 'date-fns';
+import { isDerivative } from '../derivative';
 
 // ============================================================================
 // TYPES
@@ -38,6 +39,9 @@ export interface StatusCalculationInput extends GreenCardFields {
   ownRoad?: boolean;
   ownCase?: boolean;
   householdRole?: unknown;
+  /** A spouse or child on the main applicant's petition (../derivative.ts), and the main case it's linked to. */
+  derivative?: boolean;
+  householdOf?: unknown;
   // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consulate dates, the card.
 
   // RFI/RFE entries (for active status detection); an RFE names its form, none being the I-140's (rfeForms.ts)
@@ -364,7 +368,9 @@ function calculateOwnRoadStatus(approved: string | null | undefined, filed: stri
 }
 
 /** The stage a new case starts in, by its road (greenCard.ts, caseRoadOf): the PWD, the I-140, or the I-130. */
-export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'> & { ownRoad?: boolean; householdRole?: unknown }): CaseStatus {
+export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'> & { ownRoad?: boolean; householdRole?: unknown; derivative?: unknown; householdOf?: unknown }): CaseStatus {
+  // A derivative's first step of its own is the green card's (convex/lib/derivative.ts).
+  if (isDerivative(c)) return 'i485';
   const road = caseRoadShown(c);
   // An asylum case walks to the I-485 (an asylee adjusts a year after the grant); its own steps are the I-589's. A TPS,
   // DACA or naturalization case is kept at the same stage (calculateOwnRoadStatus).
@@ -405,6 +411,11 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
 export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusResult {
   // A family-based case has its own road: the I-130, never the PWD. A case whose category needs no labor
   // certification starts at the I-140 (greenCard.ts, caseRoadOf).
+  // A derivative is at its own green card step whatever its main case holds (convex/lib/derivative.ts).
+  if (isDerivative(input)) {
+    if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
+    return greenCardStage(input) ?? { caseStatus: 'i485', progressStatus: 'working' };
+  }
   const road = caseRoadShown(input);
   if (road === 'family') return calculateFamilyStatus(input);
   if (road === 'petition') return calculatePetitionStatus(input);

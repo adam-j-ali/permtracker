@@ -16,6 +16,7 @@ import { i751WindowEvents } from "../i751Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
+import { isDerivative } from "../derivative";
 import {
   DACA_ROAD,
   I751_ROAD,
@@ -225,6 +226,8 @@ const ROAD_IDS: readonly CaseRoadStepId[] = ROAD.map((s) => s.id).filter((id) =>
 const from = (id: CaseRoadStepId) => ROAD_IDS.slice(ROAD_IDS.indexOf(id));
 /** The steps the one road puts before a step. */
 const before = (id: CaseRoadStepId) => ROAD_IDS.slice(0, ROAD_IDS.indexOf(id));
+/** The steps a derivative never has (../derivative.ts): everything before the line, and a family case's I-130. */
+const MAIN_CASE_STEPS: ReadonlySet<CaseRoadStepId> = new Set<CaseRoadStepId>([...before("visa"), "i130"]);
 const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   perm: [...ROAD_IDS, "card"],
   petition: [...from("i140"), "card"],
@@ -882,7 +885,10 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const form = petitionFormOf(category);
   const named = (id: CaseRoadStepId, words: string) => (id === "i140" ? words.replace("I-140", form) : words);
   const finalStep: CaseRoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
-  const steps = ROADS[road].map((id) => (id === "i485" && road !== "asylum" ? finalStep : id));
+  // A derivative's road starts at the line: the wage request, PERM, I-140 or I-130 are the main case's.
+  const steps = ROADS[road]
+    .filter((id) => !(isDerivative(c as { derivative?: unknown; householdOf?: unknown }) && MAIN_CASE_STEPS.has(id)))
+    .map((id) => (id === "i485" && road !== "asylum" ? finalStep : id));
   const stoppedAt = steps.find((id) => denialStands(c, id)) ?? null;
   // Each step by its own facts and what later facts prove (greenCardStepStates), never by the stored stage alone (Dec
   // 11 2026: a family road ticked its I-130 and the bulletin step while the I-130's receipt read "Case Was Received").

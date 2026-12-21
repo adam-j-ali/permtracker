@@ -46,7 +46,18 @@ describe("HouseholdCard", () => {
     render(<HouseholdCard caseId={"c1" as never} own />);
     expect(screen.getByText(/can usually get their green cards through your case/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add your child’s case" }));
-    await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "child", mainCaseId: "c1" }));
+    // On the main applicant's petition: no PERM or I-140 of the child's own (convex/lib/derivative.ts).
+    expect(screen.getByText("Is your child on your case?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "On my case" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "child", mainCaseId: "c1", derivative: true }));
+  });
+
+  it("starts a case of their own when the spouse has a petition of their own", async () => {
+    view.value = { isMain: true, main: { ...main, name: "A case", receipts: [] }, members: [], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} own />);
+    fireEvent.click(screen.getByRole("button", { name: "Add your spouse’s case" }));
+    fireEvent.click(screen.getByRole("button", { name: "A case of their own" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "spouse", mainCaseId: "c1", derivative: false }));
   });
 
   it("sends a case manager to the case form for a spouse's or child's case", () => {

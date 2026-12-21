@@ -67,6 +67,7 @@ import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consular
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
+import { readWithMainFacts } from "./lib/derivativeRead";
 import { sentenceStart } from "./lib/reminderRecipients";
 
 const log = loggers.cases;
@@ -185,6 +186,9 @@ export const list = query({
       filteredCases = filteredCases.filter((c) => c.isFavorite === true);
     }
 
+    // A derivative reads its main case's category and priority date (convex/lib/derivative.ts).
+    filteredCases = await readWithMainFacts(ctx, filteredCases);
+
     // Decrypt FEIN for display
     return Promise.all(
       filteredCases.map(async (c) => ({
@@ -253,8 +257,10 @@ export const get = query({
       return null;
     }
 
+    // A derivative reads its main case's category and priority date (convex/lib/derivative.ts).
+    const [read] = await readWithMainFacts(ctx, [caseDoc]);
     // Decrypt FEIN for display
-    return { ...caseDoc, employerFein: await decryptFein(caseDoc.employerFein) };
+    return { ...read!, employerFein: await decryptFein(caseDoc.employerFein) };
   },
 });
 
@@ -1070,6 +1076,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     ownRoad: caseDoc.ownRoad,
     ownCase: caseDoc.ownCase,
     householdRole: caseDoc.householdRole,
+    // A derivative stays at its own green card step (convex/lib/derivative.ts).
+    derivative: caseDoc.derivative,
+    householdOf: caseDoc.householdOf,
     // A step's own number starts the step (statusCalculation.ts)
     caseNumber: resolve(args.caseNumber, caseDoc.caseNumber),
     pwdCaseNumber: resolve(args.pwdCaseNumber, caseDoc.pwdCaseNumber),

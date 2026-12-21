@@ -34,6 +34,8 @@ const summaryValidator = v.object({
   caseStatus: v.string(),
   role: v.union(roleValidator, v.null()),
   receipts: v.array(receiptValidator),
+  /** The person's own road: named "Your case" on their side, never by its employer. */
+  ownRoad: v.optional(v.boolean()),
 });
 
 /** What a household row shows: who, the case's stage, and its receipt numbers. */
@@ -56,6 +58,7 @@ export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
     caseStatus: String(c.caseStatus),
     role,
     receipts,
+    ...(c.ownRoad === true ? { ownRoad: true } : {}),
   };
 }
 

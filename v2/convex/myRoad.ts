@@ -111,6 +111,7 @@ async function startHouseholdCase(
   userId: Id<"users">,
   role: HouseholdRole,
   mainCaseId: Id<"cases"> | undefined,
+  derivative = false,
 ): Promise<Id<"cases">> {
   if (!HOUSEHOLD_OPEN) throw new ConvexError("The household view isn't available yet.");
   const main = mainCaseId ? await ctx.db.get(mainCaseId) : await ownRoad(ctx, userId);
@@ -122,15 +123,25 @@ async function startHouseholdCase(
     throw new ConvexError(`A household holds up to ${HOUSEHOLD_MAX} linked cases.`);
   }
   await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
-  const fields =
-    main.caseBasis === "family" ? { caseBasis: "family" as const, ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}) } : {};
+  // On the main applicant's petition, the case takes its kind and category (read afresh from the main case too, so a
+  // later change there carries over); with a case of their own, a job-based main hands on nothing.
+  const fields = derivative
+    ? {
+        ...(main.caseBasis ? { caseBasis: main.caseBasis } : {}),
+        ...(main.ebCategory ? { ebCategory: main.ebCategory } : {}),
+        ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}),
+      }
+    : main.caseBasis === "family"
+      ? { caseBasis: "family" as const, ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}) }
+      : {};
+  const link = { householdOf: main._id, householdRole: role, ...(derivative ? { derivative: true } : {}) };
   return await insertCaseByCreateRules(
     ctx,
     userId,
     fields,
-    { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, householdRole: role }) },
+    { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ...link }) },
     "myRoad.start",
-    { householdOf: main._id, householdRole: role },
+    link,
   );
 }
 
@@ -144,7 +155,13 @@ async function startHouseholdCase(
  * opens the road as before.
  */
 export const start = mutation({
-  args: { basis: v.optional(caseBasisArg), whose: v.optional(whoseArg), mainCaseId: v.optional(v.id("cases")) },
+  args: {
+    basis: v.optional(caseBasisArg),
+    whose: v.optional(whoseArg),
+    mainCaseId: v.optional(v.id("cases")),
+    /** A spouse or child on the main applicant's petition (convex/lib/derivative.ts), not one with a case of their own. */
+    derivative: v.optional(v.boolean()),
+  },
   returns: v.object({ caseId: v.id("cases") }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
@@ -152,7 +169,7 @@ export const start = mutation({
     if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     if (args.whose === "spouse" || args.whose === "child") {
-      return { caseId: await startHouseholdCase(ctx, userId, args.whose, args.mainCaseId) };
+      return { caseId: await startHouseholdCase(ctx, userId, args.whose, args.mainCaseId, args.derivative === true) };
     }
     if (args.whose === "own") {
       const found = await ownRoad(ctx, userId);

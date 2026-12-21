@@ -214,3 +214,16 @@ describe("a PERM case certified on DOL's live record", () => {
     expect(s.perm).not.toBe("done");
   });
 });
+
+describe("a spouse or child on the main applicant's petition (a derivative)", () => {
+  // Dec 19 2026 review: a derivative has no wage request, PERM or I-140 of its own; its road starts at the line.
+  const derivative: RoadCase = { caseStatus: "i485", caseBasis: "employment", ebCategory: "EB-3-skilled", derivative: true, householdOf: "main1", householdRole: "spouse" };
+
+  it("draws the line, the green card step and the card, never the main case's steps", () => {
+    expect(Object.keys(stateOf(derivative))).toEqual(["visa", "i485", "card"]);
+  });
+
+  it("keeps every step for a spouse with a case of their own", () => {
+    expect(Object.keys(stateOf({ ...derivative, derivative: undefined }))).toContain("i140");
+  });
+});

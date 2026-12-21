@@ -106,6 +106,7 @@ const KEPT_FROM_CLIENT = [
   "recruitmentSummaryCustom",
   "householdOf",
   "householdRole",
+  "derivative",
   "ownRoad",
   "ownVisa",
   "ownCase",

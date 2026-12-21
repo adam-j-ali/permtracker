@@ -315,7 +315,11 @@ export function casePriorityDate(c: {
   eta9089FilingDate?: string | null;
   i140FilingDate?: string | null;
   retainedPriorityDate?: string | null;
+  /** A derivative's (convex/lib/derivative.ts): its main case's date, put on it when it's read. */
+  derivative?: boolean | null;
+  mainPriorityDate?: string | null;
 }): { date: string; from: PriorityDateSource } | null {
+  if (c.derivative === true) return c.mainPriorityDate && ISO_DAY.test(c.mainPriorityDate) ? { date: c.mainPriorityDate, from: "main" } : null;
   if (isFamilyBased(c)) return c.i130FilingDate ? { date: c.i130FilingDate, from: "i130" } : null;
   const own = ownPriorityDate(c);
   const kept = c.retainedPriorityDate && ISO_DAY.test(c.retainedPriorityDate) && keepsPriorityDate(c) ? c.retainedPriorityDate : null;
@@ -324,7 +328,7 @@ export function casePriorityDate(c: {
 }
 
 /** Where a case's priority date comes from: its ETA 9089, its I-140, its I-130, or an earlier approved I-140 it keeps. */
-export type PriorityDateSource = "eta9089" | "i140" | "i130" | "retained";
+export type PriorityDateSource = "eta9089" | "i140" | "i130" | "retained" | "main";
 
 /** Where the date comes from, in words that follow "Priority date <day>, ". */
 export const PRIORITY_DATE_SOURCE_WORDS: Record<PriorityDateSource, string> = {
@@ -332,6 +336,7 @@ export const PRIORITY_DATE_SOURCE_WORDS: Record<PriorityDateSource, string> = {
   i140: "the I-140's filing day",
   i130: "the I-130's filing day",
   retained: "kept from an earlier approved I-140",
+  main: "the main applicant's",
 };
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;

@@ -559,6 +559,9 @@ export default defineSchema({
      */
     householdOf: v.optional(v.id("cases")),
     householdRole: v.optional(v.union(v.literal("spouse"), v.literal("child"))),
+    // A spouse's or child's case on the main applicant's petition (convex/lib/derivative.ts): no PERM, I-140 or I-130
+    // of its own, the main case's category and priority date, read from the main case whenever it's read.
+    derivative: v.optional(v.boolean()),
     /**
      * The account holder's own road (convex/myRoad.ts): set on the case the road box made, or the one case of their
      * own it found, so a number added later lands here and never on a case the account keeps for somebody else.

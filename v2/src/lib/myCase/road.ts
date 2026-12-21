@@ -23,6 +23,7 @@ import {
 } from "@convex/lib/road/steps";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
+import { isDerivative } from "@convex/lib/derivative";
 
 /** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
 export type RoadState = "done" | "now" | "ahead" | "stopped";
@@ -174,6 +175,8 @@ export function myCaseRoad(
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
+  // A spouse or child on the main applicant's petition: its road starts at the line, its category is the main case's.
+  const derivative = isDerivative(c as { derivative?: unknown; householdOf?: unknown });
   // The path: stored, else read from what the case already holds (Dec 13 2026: a case started from an I-485 receipt
   // alone stored none, and its road showed only the petition, the line and the card).
   const held = (fields: readonly string[]) => fields.some((f) => val(f) !== null);
@@ -190,8 +193,8 @@ export function myCaseRoad(
 
   const about: MyCaseField[] = [
     // What the green card rests on: picked while the road is still empty (myRoad.setBasis), shown after.
-    one("caseBasis", "basis", "Kind of case"),
-    ...(asylum ? [] : road === "family" ? [one("familyCategory", "choice", "Family category")] : [one("ebCategory", "category", "Category")]),
+    ...(derivative ? [] : [one("caseBasis", "basis", "Kind of case")]),
+    ...(asylum || derivative ? [] : road === "family" ? [one("familyCategory", "choice", "Family category")] : [one("ebCategory", "category", "Category")]),
     one("countryOfBirth", "country", "Born in"),
     // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
     ...(citizenship ? [one("citizenshipCountry", "country", "Citizen of")] : []),
@@ -208,7 +211,7 @@ export function myCaseRoad(
       dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided")],
     });
   }
-  if (road === "perm") {
+  if (road === "perm" && !derivative) {
     steps.push({
       key: "pwd",
       title: "Wage request",
@@ -223,7 +226,7 @@ export function myCaseRoad(
       dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified"), ...denial("eta9089DenialDate")],
     });
   }
-  if (!asylum) steps.push(
+  if (!asylum && !derivative) steps.push(
     road === "family"
       ? {
           key: "petition",
@@ -256,7 +259,7 @@ export function myCaseRoad(
   if (!asylum) {
     // An employment case may keep the priority date of an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)):
     // its line is counted from that day when it's earlier (casePriorityDate).
-    const kept = road === "family" ? [] : [one("retainedPriorityDate", "date", "Priority date kept from an earlier I-140")];
+    const kept = road === "family" || derivative ? [] : [one("retainedPriorityDate", "date", "Priority date kept from an earlier I-140")];
     steps.push({ key: "line", title: "Visa availability", numbers: [], dates: kept });
   }
   if (showAdjustment) {

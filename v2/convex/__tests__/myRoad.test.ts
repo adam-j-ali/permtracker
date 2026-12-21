@@ -112,6 +112,25 @@ describe("starting your road with no number", () => {
     await finishScheduledFunctions(t);
   });
 
+  it("makes a spouse on the main applicant's petition a derivative: the main case's category and priority date, no PERM or I-140 of its own", async () => {
+    // Dec 19 2026 review: a spouse's case started at its own I-140 and asked its category.
+    const t = createTestContext();
+    const u = await makeUser(t, "derivative@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-140" });
+    const [road] = await roadOf(t, u);
+    await t.run(async (ctx) => ctx.db.patch(road!._id, { caseBasis: "employment", ebCategory: "EB-3-skilled", eta9089FilingDate: "2025-03-04" }));
+
+    const spouse = await as(t, u).mutation(api.myRoad.start, { whose: "spouse", mainCaseId: road!._id, derivative: true });
+    const stored = (await roadOf(t, u)).find((c) => c._id === spouse.caseId)!;
+    expect(stored).toMatchObject({ derivative: true, householdOf: road!._id, ebCategory: "EB-3-skilled", caseStatus: "i485" });
+
+    // Read through the case's own page: the main case's priority date, and a later category change carries over.
+    await t.run(async (ctx) => ctx.db.patch(road!._id, { ebCategory: "EB-2" }));
+    const read = (await as(t, u).query(api.cases.get, { id: spouse.caseId })) as Record<string, unknown>;
+    expect(read).toMatchObject({ ebCategory: "EB-2", mainPriorityDate: "2025-03-04" });
+    await finishScheduledFunctions(t);
+  });
+
   it("opens an empty road for its own dates instead of making a second, and refuses a family case on a case that isn't yours", async () => {
     const t = createTestContext();
     const u = await makeUser(t, "empty-road@example.com");
