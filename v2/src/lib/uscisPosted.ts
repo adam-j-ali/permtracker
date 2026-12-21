@@ -317,3 +317,31 @@ export function changeWords(c: YearChange): string {
   if (c.now === c.then) return `the same as in its ${on} posting`;
   return `${c.now > c.then ? "up" : "down"} from ${c.then} months in its ${on} posting`;
 }
+
+/** The posted rows a form page answers first, each in USCIS's own sense, in the order a sentence reads them. */
+const LEAD_ROWS: Record<string, readonly { subtype: string; words: string }[]> = {
+  "I-129": [
+    { subtype: "137-H1B3", words: "an H-1B extension of stay in the US" },
+    { subtype: "137-H1B2", words: "an H-1B change of status in the US" },
+    { subtype: "137-H1B1", words: "an H-1B with the visa issued abroad" },
+  ],
+  "I-539": [
+    { subtype: "139B-H", words: "an H-4 extension of stay" },
+    { subtype: "139BC-H", words: "an H-4 extension filed with a work permit" },
+    { subtype: "139A-H", words: "a change of status to H-4" },
+    { subtype: "139AC-H", words: "a change to H-4 filed with a work permit" },
+  ],
+};
+
+/** "12 months for an H-1B extension of stay in the US, 6 months for ...": USCIS's newest posting, while current, else null. */
+export function leadRowsWords(doc: UscisPosted | null, today: string, form: string): { words: string; published: string } | null {
+  const picks = LEAD_ROWS[form];
+  if (!picks || !doc || !isCurrent(doc, today)) return null;
+  const parts = picks.flatMap((p) => {
+    const row = doc.newest.find((n) => n.form === form && n.subtype === p.subtype && n.posted !== null);
+    return row ? [`${row.posted} months for ${p.words}`] : [];
+  });
+  if (parts.length === 0) return null;
+  const words = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return { words, published: doc.published };
+}

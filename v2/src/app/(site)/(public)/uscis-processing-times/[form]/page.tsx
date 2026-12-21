@@ -71,7 +71,7 @@ import {
   type LinePoint,
   type Slot,
 } from "@/lib/uscisForms";
-import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes } from "@/lib/uscisPosted";
+import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
 import { postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
@@ -406,6 +406,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
   // The I-765 page answers the H-4 spouse's work permit too, the other work permit people ask most about.
   const h4 = page.form === "I-765" ? h4EadTimes(posted, easternDay()) : null;
+  // The H-1B and H-4 rows people ask about most, said first on the I-129 and I-539 pages.
+  const askedRows = leadRowsWords(posted, easternDay(), page.form);
   // USCIS's posted time at every posting since the first, one row at a time: the rows the bars list, opening on the one
   // the page leads with. The hand-read I-140 figures are newer than any posting held, so no line is drawn beside them.
   const choices = fresh && !i140Read ? postedChoices(fresh, postedForms, busiest) : [];
@@ -624,6 +626,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <KeepWhole>{`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${formatAsOf(fresh.published)} posting${keyYear ? `, ${changeWords(keyYear)}` : ""}. That's the time within which it decided 8 cases in 10.`}</KeepWhole>{" "}
           <a href="#posted" className="link font-bold">
             Every posting since {formatAsOf(keyHistory[0]?.[0] ?? fresh.published)}
+          </a>
+        </p>
+      ) : null}{" "}
+      {askedRows && fresh ? (
+        <p className="mt-3 text-lg leading-relaxed">
+          <KeepWhole>{`USCIS posts ${askedRows.words}, as of its ${formatAsOf(askedRows.published)} posting.`}</KeepWhole>{" "}
+          <a href="#posted" className="link font-bold">
+            Every posted time
           </a>
         </p>
       ) : null}{" "}
