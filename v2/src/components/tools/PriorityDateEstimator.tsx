@@ -1296,6 +1296,8 @@ export function PriorityDateEstimator({
                   {c}
                 </li>
               ))}
+              {/* Said only while the archive is behind this month or the newest published bulletin; current, it's false. */}
+              {monthsBehind > 0 || (bulletinsBehind !== null && bulletinsBehind > 0) ? (
               <li className="text-base leading-relaxed">
                 It can’t tell you this month&apos;s cutoff. It holds archived
                 bulletins only, and the archive itself stops at{" "}
@@ -1310,6 +1312,7 @@ export function PriorityDateEstimator({
                 </a>{" "}
                 before acting on any of it.
               </li>
+              ) : null}
             </ul>
         </CaveatBox>
       </div>
