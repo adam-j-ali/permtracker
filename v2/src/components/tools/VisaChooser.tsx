@@ -70,11 +70,11 @@ const QUALS: Array<{ value: Qualification; label: string }> = [
 type StatementKey = keyof Pick<Answers, "acclaim" | "researcher" | "multinational" | "exceptional" | "nationalInterest">;
 
 const STATEMENTS: Array<{ key: StatementKey; label: string }> = [
-  { key: "acclaim", label: "I have sustained national or international acclaim in my field, such as a major award or several of the regulation's criteria" },
-  { key: "researcher", label: "I'm internationally recognized as outstanding in an academic field, with at least three years of teaching or research" },
-  { key: "multinational", label: "I worked at least one of the last three years abroad as a manager or executive for this employer's affiliate" },
-  { key: "exceptional", label: "My expertise is significantly above what's ordinarily encountered in my field" },
-  { key: "nationalInterest", label: "My work has substantial merit and national importance, and I'm well positioned to advance it" },
+  { key: "acclaim", label: "I'm one of the top people in my field, with proof like a major award, or several things like prizes, press about my work, judging others' work and a high salary" },
+  { key: "researcher", label: "I'm a researcher or professor known outside my country for strong work, with at least 3 years of research or teaching" },
+  { key: "multinational", label: "In at least 1 of the last 3 years I worked abroad as a manager or executive for a company tied to the US employer" },
+  { key: "exceptional", label: "My skill is well above most people's in my field, with proof like 10 years' experience, a license, a high salary or awards" },
+  { key: "nationalInterest", label: "My work matters to the US as a whole, like health, science, technology or the economy, and I have a record of doing it" },
 ];
 
 const NO_TICKS: Record<StatementKey, boolean> = {
@@ -93,7 +93,7 @@ const QUESTION: Record<Step, { legend: string; hint: string }> = {
   sponsor: { legend: "Who would sponsor you?", hint: "The person or business that would file for you." },
   job: { legend: "What does the job require at minimum?", hint: "The employer sets this on the PERM, and on a PERM the job decides the category." },
   qualification: { legend: "What do you hold?", hint: "Your own highest, whatever the job asks for." },
-  statements: { legend: "Tick any that are true", hint: "Any number of them, or none. Each is a definition in the regulation." },
+  statements: { legend: "Do any of these sound like you?", hint: "Tick any that fit, or none. You don't need proof yet; it's a first look." },
 };
 
 /** The questions in order: the job's is asked only when an employer sponsors (and counted until the sponsor is picked). */

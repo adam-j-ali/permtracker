@@ -107,13 +107,13 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
     );
   }
 
-  if (a.acclaim) add("EB1A", "You said you have sustained national or international acclaim in your field. No employer or PERM is needed.");
+  if (a.acclaim) add("EB1A", "You said you're one of the top people in your field. No employer or PERM is needed.");
   if (a.researcher) {
-    if (employer) add("EB1B", "You said you're recognized as outstanding in an academic field and a US employer is offering the job.");
+    if (employer) add("EB1B", "You said you're a researcher or professor known outside your country, and a US employer is offering the job.");
     else notes.push("EB-1B needs a US employer offering a permanent research or tenure-track teaching position.");
   }
   if (a.multinational) {
-    if (employer) add("EB1C", "You said you managed for the employer's affiliate abroad and are coming to manage for it here.");
+    if (employer) add("EB1C", "You said you managed abroad for a company tied to the US employer, and are coming to manage for it here.");
     else notes.push("EB-1C needs the US employer whose affiliate you worked for abroad.");
   }
 
@@ -135,7 +135,7 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
 
   if (a.nationalInterest) {
     if (advancedPerson || a.exceptional) {
-      add("EB2NIW", "You said your work has substantial merit and national importance, and you hold an advanced degree or have exceptional ability. No employer or PERM is needed.");
+      add("EB2NIW", "You said your work matters to the US as a whole, and you hold an advanced degree or have skill well above most people's in your field. No employer or PERM is needed.");
     } else {
       notes.push("A national interest waiver is an EB-2 route, so it needs an advanced degree or exceptional ability first.");
     }

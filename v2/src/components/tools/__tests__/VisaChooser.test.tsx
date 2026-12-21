@@ -29,11 +29,11 @@ const QUAL: Record<Answers["qualification"], RegExp> = {
   "under-two": /^Less than that$/,
 };
 const TICK: Record<"acclaim" | "researcher" | "multinational" | "exceptional" | "nationalInterest", RegExp> = {
-  acclaim: /sustained national or international acclaim/,
-  researcher: /recognized as outstanding in an academic field/,
-  multinational: /manager or executive for this employer's affiliate/,
-  exceptional: /significantly above what's ordinarily encountered/,
-  nationalInterest: /substantial merit and national importance/,
+  acclaim: /one of the top people in my field/,
+  researcher: /researcher or professor known outside my country/,
+  multinational: /worked abroad as a manager or executive/,
+  exceptional: /skill is well above most people's/,
+  nationalInterest: /work matters to the US as a whole/,
 };
 
 const next = () => fireEvent.click(screen.getByRole("button", { name: /^(Next|See the answer)/ }));
