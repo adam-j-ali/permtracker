@@ -24,6 +24,7 @@ import { getFilingsByDay } from "@/lib/db/filingsByDay";
 import {
   dayHref,
   FILING_PROGRAMS,
+  packFilingDays,
   PAGE_WINDOW_DAYS,
   periodTotal,
   PROGRAM_NAMES,
@@ -169,7 +170,11 @@ export async function FilingsSection() {
         <p className="mt-2 max-w-2xl text-base text-soft">Pick a program and a period, and each day opens its cases.</p>{" "}
         <div className="mt-5">
           <SearchParamsBoundary>
-            <FilingsExplorer asOf={today} windowFrom={windowFrom} programs={windowed} />
+            <FilingsExplorer
+              asOf={today}
+              windowFrom={windowFrom}
+              programs={Object.fromEntries(FILING_PROGRAMS.map((p) => [p, packFilingDays(windowed[p])])) as Record<FilingProgram, ReturnType<typeof packFilingDays>>}
+            />
           </SearchParamsBoundary>
         </div>
       </section>{" "}

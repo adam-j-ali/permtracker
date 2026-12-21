@@ -24,6 +24,8 @@ import {
   shortDay,
   shortMonth,
   type FilingDay,
+  type PackedFilingDay,
+  unpackFilingDays,
   type FilingProgram,
 } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
@@ -63,7 +65,21 @@ const SHAPE: TableAddressShape = {
 
 type Range = { asOf: string; programs: Record<FilingProgram, FilingDay[]> };
 
-export function FilingsExplorer({ asOf, windowFrom, programs }: { asOf: string; windowFrom: string } & Pick<Range, "programs">) {
+export function FilingsExplorer({
+  asOf,
+  windowFrom,
+  programs: given,
+}: {
+  asOf: string;
+  windowFrom: string;
+  /** Each program's days, as rows (packFilingDays) or as records. */
+  programs: Record<FilingProgram, readonly (FilingDay | PackedFilingDay)[]>;
+}) {
+  const programs = useMemo(
+    () =>
+      Object.fromEntries(Object.entries(given).map(([k, rows]) => [k, unpackFilingDays(rows)])) as Range["programs"],
+    [given],
+  );
   const params = useUrlSearchParams();
   const patch = useUrlPatch();
   const top = useRef<HTMLDivElement>(null);

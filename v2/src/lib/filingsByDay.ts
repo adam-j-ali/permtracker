@@ -28,6 +28,20 @@ export interface FilingDay {
   mismatch: number;
 }
 
+/** A FilingDay as a row `[day, filed, waiting, fileOnly, mismatch]`: a page carrying hundreds of days pays for the
+ * field names once (a client component's props travel whole in the page's HTML; /perm-queue sat at its 1.5 MB budget). */
+export type PackedFilingDay = [string, number, number, number, number];
+
+export function packFilingDays(days: readonly FilingDay[]): PackedFilingDay[] {
+  return days.map((d) => [d.day, d.filed, d.waiting, d.fileOnly, d.mismatch]);
+}
+
+export function unpackFilingDays(rows: readonly (FilingDay | PackedFilingDay)[]): FilingDay[] {
+  return rows.map((r) =>
+    Array.isArray(r) ? { day: r[0], filed: r[1], waiting: r[2], fileOnly: r[3], mismatch: r[4] } : r,
+  );
+}
+
 export interface FilingsDoc {
   /** The Eastern day the counts run to (today's are so far). */
   asOf: string;
