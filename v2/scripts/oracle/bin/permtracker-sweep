@@ -69,10 +69,11 @@ builders(){  # what every pass rebuilds from the tables: the live remainder, the
   timeout 10m nice -n 10 python3 scripts/build_wage_sources.py || failed+=("build_wage_sources.py")
 }
 
-derived(){  # the full pass's summaries that read only the tables
-  timeout 5m nice -n 10 python3 scripts/build_straggler_rates.py || fail build_straggler_rates.py "stragglers"
-  timeout 10m nice -n 10 python3 scripts/build_census_days.py || fail build_census_days.py "census days"
-  timeout 10m nice -n 10 python3 scripts/build_wait_trends.py || fail build_wait_trends.py "wait trends"
+derived_failed=0
+derived(){  # the full pass's summaries that read only the tables; a failure is recorded and the run goes on
+  timeout 5m nice -n 10 python3 scripts/build_straggler_rates.py || { fail build_straggler_rates.py "stragglers"; derived_failed=1; }
+  timeout 10m nice -n 10 python3 scripts/build_census_days.py || { fail build_census_days.py "census days"; derived_failed=1; }
+  timeout 10m nice -n 10 python3 scripts/build_wait_trends.py || { fail build_wait_trends.py "wait trends"; derived_failed=1; }
 }
 
 filings_by_day(){
@@ -143,6 +144,11 @@ minutes_to_next_case_sweep(){  # whole minutes until the next case-status timer 
   echo "$soonest"
 }
 
+# The builders' own code: every file under v2/scripts but the tests and these server files, as git lists it (each
+# file's content id), folded to one checksum. The stored documents change only when this does.
+DOCS_TREE="${PT_DOCS_TREE:-$(dirname "$R")/health/docs-builders-tree}"
+builders_code(){ git -C "$R" ls-tree -r HEAD -- v2/scripts | grep -v -e '/test_[^/]*$' -e '/scripts/oracle/' | cksum; }
+
 docs_after_deploy(){
   # The stored documents are still the last sweep's, built by the rules of the release before this one. A release
   # that changes how one is built would print the old figures under its new words until the next sweep (Nov 10
@@ -151,6 +157,12 @@ docs_after_deploy(){
   if [ "$soon" -lt "$DOCS_GIVE_WAY" ]; then
     echo "a case sweep starts in $soon minutes and rebuilds the documents itself; nothing to do"; return 0
   fi
+  # A release that left the builders' code alone would rebuild the same documents: about 25 minutes of reads over
+  # every table, and an hour's releases each started one (Dec 21 2026: 189 people were turned away during one).
+  local code; code=$(builders_code)
+  if [ -n "$code" ] && [ "$code" = "$(cat "$DOCS_TREE" 2>/dev/null)" ]; then
+    echo "the builders' code is what the documents were last rebuilt with; they stand"; return 0
+  fi
   if ! timeout 10m nice -n 10 python3 scripts/ingest_case_status_direct.py --docs; then
     fail "ingest_case_status_direct.py --docs" "the rebuild after a deploy failed or ran past 10m"; failed+=("docs")
   fi
@@ -158,6 +170,8 @@ docs_after_deploy(){
   derived
   filings_by_day
   expire_sweep
+  # Only a clean rebuild counts: after any failed step the next release rebuilds again.
+  [ ${#failed[@]} -eq 0 ] && [ "$derived_failed" -eq 0 ] && printf '%s\n' "$code" > "$DOCS_TREE"
 }
 
 ACTIVE_GIVE_WAY=15

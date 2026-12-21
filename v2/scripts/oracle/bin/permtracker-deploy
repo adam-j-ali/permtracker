@@ -411,7 +411,8 @@ case "$action" in
       || "$(readlink -f "$0")" prune-releases
     # The stored documents (the queue census, the stage figures, the employer map) were built at the end of the
     # last sweep, by the rules of the release before this one. Rebuild them now from the tables, in the
-    # background: it asks DOL nothing and gives way to a sweep that is about to run. Best effort: the site is
+    # background: it asks DOL nothing, gives way to a sweep that is about to run, and stands down when the builders'
+    # code is what the documents were last rebuilt with (permtracker-sweep, docs_after_deploy). Best effort: the site is
     # already live, the next sweep rebuilds them whatever happens here, and a deploy never fails over it.
     systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"

@@ -99,9 +99,14 @@ def check(name: str, ok: bool, detail: str = "") -> None:
         failures.append(name)
 
 
+# What the rebuild after a deploy recorded as the builders' code, read back after each run (None: nothing written).
+LAST_RECORD: dict[str, str | None] = {"code": None}
+
+
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
-        slugs: int = 0, active: int = 0, refused: str = "") -> tuple[int, list[str], str]:
-    """The script's exit code, the calls it made, and what it printed."""
+        slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None) -> tuple[int, list[str], str]:
+    """The script's exit code, the calls it made, and what it printed. `record` is the builders' code the last
+    rebuild left (none by default)."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
         (t / "bin").mkdir()
@@ -121,6 +126,9 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             f.chmod(0o755)
         log = t / "calls.log"
         log.write_text("")
+        docs_tree = t / "docs-tree"
+        if record is not None:
+            docs_tree.write_text(record + "\n")
         (t / "active").write_text(str(active))
         now = int(subprocess.run(["/bin/date", "+%s"], capture_output=True, text=True).stdout)
         env = {
@@ -131,8 +139,10 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             # The stand-in date reads "@<epoch>"; the real one reads systemd's own wording.
             "SWEEP_NEXT": "" if next_sweep_min is None else f"@{now + next_sweep_min * 60}",
             "REAL_PYTHON": sys.executable, "HOME": tmp, "SWEEP_ACTIVE_FILE": str(t / "active"),
+            "PT_DOCS_TREE": str(docs_tree),
         }
         res = subprocess.run(["/bin/bash", str(SCRIPT), job], env=env, capture_output=True, text=True, timeout=120)
+        LAST_RECORD["code"] = docs_tree.read_text().strip() if docs_tree.exists() else None
         return res.returncode, log.read_text().splitlines(), res.stdout + res.stderr
 
 
@@ -248,6 +258,22 @@ def main() -> int:
           any("fetch" in c for c in calls if c.startswith("git")) and any("reset" in c for c in calls if c.startswith("git")))
     check("and refreshes the shared checkout under the one lock every runner takes",
           any(c.startswith("flock -w 120 ") and "pt-update.lock sh -c" in c for c in calls), str(calls[:4]))
+
+    # 2b. A release that left the builders' code alone rebuilds nothing: the same code makes the same documents.
+    # (The stand-in git lists no files, so the code here is the checksum of nothing.)
+    same = subprocess.run(["cksum"], input="", capture_output=True, text=True).stdout.strip()
+    code, calls, out = run("case-status-docs", next_sweep_min=400)
+    check("a clean rebuild records the builders' code it ran", code == 0 and LAST_RECORD["code"] == same, str(LAST_RECORD))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, record=same)
+    check("with the same code recorded it rebuilds nothing, expires nothing, says why and ends clean",
+          code == 0 and scripts_run(calls) == [] and expired(calls) == [] and "they stand" in out, f"{code} {out[-200:]}")
+    code, calls, out = run("case-status-docs", next_sweep_min=400, record="123 456")
+    check("with other code recorded it rebuilds everything and records the new code",
+          code == 0 and len(scripts_run(calls)) == 10 and LAST_RECORD["code"] == same, f"{scripts_run(calls)} {LAST_RECORD}")
+    for step in ("build_employer_map.py", "build_census_days.py"):
+        code, calls, out = run("case-status-docs", next_sweep_min=400, fail=step)
+        check(f"a rebuild with a failed step ({step}) records nothing, so the next release rebuilds again",
+              LAST_RECORD["code"] is None, str(LAST_RECORD))
 
     # 3. It gives way to a sweep that is about to run.
     code, calls, out = run("case-status-docs", next_sweep_min=20)
