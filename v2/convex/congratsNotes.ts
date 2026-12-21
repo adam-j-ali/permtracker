@@ -22,12 +22,15 @@ import { easternDay } from "./lib/time";
 import {
   LOOK_BACK_MS,
   NOTES_FROM_MS,
+  RECORDED_STATUS,
   composeNotes,
   dueOn,
   earnsNote,
   lateAfter,
   noteProgram,
   receiptGoodNews,
+  recordedApprovals,
+  stillRecorded,
 } from "./lib/congratsNote";
 
 /** Live case alerts one run reads. Far above how many exist (436 rows on Oct 22 2026). */
@@ -38,7 +41,7 @@ function norm(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** True when the address already has a note for this case number, from any of the three places a note comes from. */
+/** True when the address already has a note for this case number, from any of the places a note comes from. */
 async function noteForCase(ctx: MutationCtx, email: string, caseNumber: string): Promise<boolean> {
   const mine = await ctx.db
     .query("congratsNotes")
@@ -101,6 +104,8 @@ async function enqueueReceipts(ctx: MutationCtx, now: number): Promise<number> {
       .withIndex("by_watch", (q) => q.eq("watchId", w._id))
       .first();
     if (existing) continue;
+    // The person typed this approval onto their saved case first: one note names the receipt once.
+    if (await noteForCase(ctx, norm(w.email), w.receipt)) continue;
     const reason = await addressBlocked(ctx, w);
     await ctx.db.insert("congratsNotes", {
       watchId: w._id,
@@ -159,6 +164,16 @@ async function enqueue(ctx: MutationCtx, now: number): Promise<number> {
 /** Why a waiting note shouldn't go now, or null when it should. */
 async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string): Promise<string | null> {
   if (today > lateAfter(note.dueOn)) return "more than five business days late";
+  if (note.source === "recorded") {
+    const saved = note.caseId === undefined ? null : await ctx.db.get(note.caseId);
+    if (!saved || saved.deletedAt !== undefined || saved.isSample === true) return "the saved case is gone";
+    if (!stillRecorded(saved, note.caseNumber, note.decidedAt)) return "the approval was taken off the case";
+    const out = await ctx.db
+      .query("congratsNoteOptOuts")
+      .withIndex("by_email", (q) => q.eq("email", note.email))
+      .first();
+    return out ? "asked not to be written to again" : null;
+  }
   if (note.watchId !== undefined) {
     const w = await ctx.db.get(note.watchId);
     if (!w) return "the alert is gone";
@@ -234,6 +249,49 @@ export async function queueSavedCaseNote(
   return reason === null;
 }
 
+/**
+ * A note for each USCIS approval a save typed onto a saved case (`recordedApprovals`: an approval date that was empty
+ * and now holds a day inside the look-back, beside the step's receipt number). A receipt whose alert is off is never
+ * checked, so this is how we hear of its approval at all. Never the sample case. One note names a receipt once at an
+ * address, whichever way it came first, and one per address across every kind (addressBlocked). Due two business days
+ * after the person told us, so an approval typed in a week late isn't already past its day; `decidedAt` keeps the
+ * approval's own day.
+ */
+export async function queueRecordedApprovals(
+  ctx: MutationCtx,
+  before: Doc<"cases"> | null,
+  after: Doc<"cases">,
+  now: number,
+): Promise<number> {
+  if (after.isSample === true || after.deletedAt !== undefined) return 0;
+  const approvals = recordedApprovals(before, after, now);
+  if (approvals.length === 0) return 0;
+  const user = await ctx.db.get(after.userId);
+  if (!user || user.deletedAt !== undefined || !user.email) return 0;
+  const email = norm(user.email);
+  let queued = 0;
+  for (const a of approvals) {
+    if (await noteForCase(ctx, email, a.receipt)) continue;
+    const reason = await addressBlocked(ctx, { email });
+    await ctx.db.insert("congratsNotes", {
+      caseId: after._id,
+      source: "recorded",
+      email,
+      caseNumber: a.receipt,
+      program: "receipt",
+      form: a.form,
+      status: RECORDED_STATUS,
+      decidedAt: a.decidedAt,
+      dueOn: dueOn(now),
+      state: reason ? "skipped" : "due",
+      ...(reason ? { reason } : {}),
+      createdAt: now,
+    });
+    if (!reason) queued += 1;
+  }
+  return queued;
+}
+
 const program = v.union(v.literal("perm"), v.literal("lca"), v.literal("pwd"), v.literal("receipt"));
 
 /**
@@ -298,7 +356,13 @@ export const due = internalMutation({
     const notes = [...byEmail.values()].map((group) => {
       const firstNote = group[0]!;
       const { subject, body } = composeNotes(
-        group.map((n) => ({ program: n.program, caseNumber: n.caseNumber, form: n.form, status: n.status })),
+        group.map((n) => ({
+          program: n.program,
+          caseNumber: n.caseNumber,
+          form: n.form,
+          status: n.status,
+          ...(n.source === "recorded" ? { recorded: true } : {}),
+        })),
       );
       return {
         id: firstNote._id,

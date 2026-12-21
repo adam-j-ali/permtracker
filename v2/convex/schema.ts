@@ -2161,6 +2161,11 @@ export default defineSchema({
     watchId: v.optional(v.id("uscisWatches")),
     /** The case saved in an account the note is for, its decision told by the saved-case watch (convex/appCaseWatch.ts). */
     caseId: v.optional(v.id("cases")),
+    /**
+     * "recorded": a USCIS approval the person typed onto that saved case (an approval date beside the step's receipt),
+     * which no alert of ours told (congratsNotes.queueRecordedApprovals). Absent: an alert or the saved-case watch told it.
+     */
+    source: v.optional(v.literal("recorded")),
     email: v.string(),
     /** A DOL case number, or a receipt number. */
     caseNumber: v.string(),

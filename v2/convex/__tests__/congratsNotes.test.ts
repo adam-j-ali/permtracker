@@ -3,10 +3,11 @@
  * recorded once. The rules and the words are tested in convex/lib/congratsNote.test.ts.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import { createTestContext } from "../../test-utils/convex";
-import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
+import { api, internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import { queueRecordedApprovals } from "../congratsNotes";
 import { NOTES_FROM_MS } from "../lib/congratsNote";
 
 /** 2:15 PM EDT, Monday Oct 19 2026: due Wednesday Oct 21. */
@@ -489,5 +490,152 @@ describe("congratsNotes.due: a case saved in an account", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("congratsNotes: a USCIS approval typed onto a saved case", () => {
+  /** 2:15 PM EST, Monday Dec 14 2026: a note recorded now is due Wednesday Dec 16. */
+  const NOW = Date.parse("2026-12-14T19:15:00Z");
+  /** 9:00 AM EST, Wednesday Dec 16 2026. */
+  const WED = Date.parse("2026-12-16T14:00:00Z");
+  const FILED = {
+    employerName: "Acme",
+    positionTitle: "Engineer",
+    pwdFilingDate: "2023-01-10",
+    pwdDeterminationDate: "2023-04-10",
+    eta9089FilingDate: "2023-08-01",
+    eta9089CertificationDate: "2024-05-01",
+    i140FilingDate: "2024-06-01",
+    i140ApprovalDate: "2024-09-01",
+    greenCardPath: "adjustment" as const,
+    i485FilingDate: "2026-06-01",
+    i485ReceiptNumber: "IOE0000000078",
+    eadFilingDate: "2026-06-01",
+    eadReceiptNumber: "IOE0000000079",
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** An account with one saved case, filed and waiting on USCIS. Its receipts have no alert on. */
+  async function saved(t: ReturnType<typeof createTestContext>, extra: Record<string, unknown> = {}) {
+    const owner = await createAuthenticatedContext(t, "Owner");
+    const caseId = await owner.mutation(api.cases.create, { ...FILED, ...extra });
+    const email = (await t.run(async (ctx) => (await ctx.db.get(owner.userId))!.email))!;
+    return { owner, caseId, email };
+  }
+  const notes = (t: ReturnType<typeof createTestContext>) => t.run((ctx) => ctx.db.query("congratsNotes").collect());
+
+  it("queues one note for an I-485 approval, in words that never say an alert told it", async () => {
+    const t = createTestContext();
+    const { owner, caseId, email } = await saved(t);
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11" });
+    const rows = await notes(t);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      source: "recorded",
+      caseId,
+      email,
+      caseNumber: "IOE0000000078",
+      program: "receipt",
+      form: "I-485",
+      status: "Case Was Approved",
+      state: "due",
+      dueOn: "2026-12-16",
+    });
+    const r = await t.mutation(internal.congratsNotes.due, { now: WED });
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]!.decidedOn).toBe("2026-12-11");
+    expect(r.notes[0]!.body).toBe(
+      "Hi,\n\n" +
+        "I'm Adam, and I build PERM Tracker. You added your I-485 approval to your PERM Tracker account, so congratulations!\n\n" +
+        "Your green card comes in the mail.\n\n" +
+        "Two quick questions, if you have a minute:\n" +
+        "1. How did you find PERM Tracker?\n" +
+        "2. Is there anything you wish PERM Tracker did that it doesn't?\n\n" +
+        "One line is plenty. And if you'd rather I didn't write again, just say so.\n\n" +
+        "Adam Ali\nPERM Tracker\n",
+    );
+  });
+
+  it("nothing for an approval past the look-back, after today, on the sample case, or without the step's receipt", async () => {
+    const t = createTestContext();
+    const old = await saved(t);
+    await old.owner.mutation(api.cases.update, { id: old.caseId, i485ApprovalDate: "2026-11-20" });
+    expect(await notes(t)).toHaveLength(0);
+
+    const sample = await saved(t, { isSample: true });
+    await sample.owner.mutation(api.cases.update, { id: sample.caseId, i485ApprovalDate: "2026-12-11" });
+    expect(await notes(t)).toHaveLength(0);
+
+    const bare = await saved(t, { eadReceiptNumber: undefined });
+    await bare.owner.mutation(api.cases.update, { id: bare.caseId, eadApprovalDate: "2026-12-11" });
+    expect(await notes(t)).toHaveLength(0);
+
+    // An approval already on the case before this save isn't news this save recorded.
+    const held = await saved(t);
+    await t.run((ctx) => ctx.db.patch(held.caseId, { i485ApprovalDate: "2026-12-11" }));
+    await held.owner.mutation(api.cases.update, { id: held.caseId, notes: [] });
+    expect(await notes(t)).toHaveLength(0);
+
+    // A save refuses a decision dated after today (V-DT-02); the note's own rule holds without that.
+    const ahead = await saved(t);
+    const queued = await t.run(async (ctx) => {
+      const before = (await ctx.db.get(ahead.caseId))!;
+      const after: Doc<"cases"> = { ...before, i485ApprovalDate: "2026-12-15" };
+      return queueRecordedApprovals(ctx, before, after, NOW);
+    });
+    expect(queued).toBe(0);
+    expect(await notes(t)).toHaveLength(0);
+  });
+
+  it("one note per person: the same approval typed again adds nothing, and an approval after the note went is skipped", async () => {
+    const t = createTestContext();
+    const { owner, caseId } = await saved(t);
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11" });
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: null });
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11" });
+    expect(await notes(t)).toHaveLength(1);
+
+    const [note] = (await t.mutation(internal.congratsNotes.due, { now: WED })).notes;
+    await t.mutation(internal.congratsNotes.markScheduled, { id: note!.id, zohoMessageId: "z1", scheduledFor: "12/16/2026 10:00:00", now: WED });
+    await owner.mutation(api.cases.update, { id: caseId, eadApprovalDate: "2026-12-14" });
+    const rows = await notes(t);
+    expect(rows.find((n) => n.caseNumber === "IOE0000000079")).toMatchObject({ state: "skipped", reason: "already had a note (one per address)" });
+    expect((await t.mutation(internal.congratsNotes.due, { now: WED + 2 * DAY })).notes).toHaveLength(0);
+  });
+
+  it("two approvals typed before the note goes share one email, which names each with its receipt", async () => {
+    const t = createTestContext();
+    const { owner, caseId } = await saved(t);
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11", eadApprovalDate: "2026-12-11" });
+    const r = await t.mutation(internal.congratsNotes.due, { now: WED });
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]!.ids).toHaveLength(2);
+    expect(r.notes[0]!.body).toContain(
+      "You added the approvals of your I-485, IOE0000000078 and your I-765, IOE0000000079, to your PERM Tracker account, so congratulations!",
+    );
+  });
+
+  it("a receipt our alert told and the person typed in too is named once", async () => {
+    const t = createTestContext();
+    const { owner, caseId, email } = await saved(t);
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11" });
+    await receiptWatch(t, { email, receipt: "IOE0000000078", confirmedAt: NOW - 30 * DAY, toldAt: NOW });
+    const r = await t.mutation(internal.congratsNotes.due, { now: WED });
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]!.body.match(/I-485/g)).toHaveLength(1);
+  });
+
+  it("drops the note when the approval is taken off the case before its day", async () => {
+    const t = createTestContext();
+    const { owner, caseId } = await saved(t);
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11" });
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: null });
+    expect((await t.mutation(internal.congratsNotes.due, { now: WED })).notes).toHaveLength(0);
+    expect((await notes(t))[0]).toMatchObject({ state: "skipped", reason: "the approval was taken off the case" });
   });
 });

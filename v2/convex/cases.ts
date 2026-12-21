@@ -46,6 +46,7 @@ import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
 import { receiptsOfCase } from "./lib/caseReceipts";
 import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { queueRecordedApprovals } from "./congratsNotes";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
@@ -866,6 +867,15 @@ export const create = mutation({
 
     const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase");
 
+    // A USCIS approval typed in beside its receipt earns the founder's congratulations note (queueRecordedApprovals).
+    try {
+      const created = await ctx.db.get(caseId);
+      if (created) await queueRecordedApprovals(ctx, null, created, Date.now());
+    } catch (noteError) {
+      log.error('Failed to queue a congratulations note', { resourceId: caseId, error: noteError instanceof Error ? noteError.message : String(noteError) });
+      await recordError(ctx, "mutation", "cases.createCase.congratsNote", noteError, { userId, resourceId: caseId.toString() });
+    }
+
     // A new case is told in the app, never by email (convex/lib/caseActivityNotice.ts). The sample case is demo data
     // and never notifies.
     try {
@@ -1327,6 +1337,14 @@ export const update = mutation({
         if (email) for (const r of fresh) await startReceiptAlert(ctx, saved.userId, email, r.receipt, "road");
       }
       await checkNewReceipts(ctx, caseDoc!, saved);
+      // A USCIS approval typed in beside its receipt earns the founder's congratulations note: a receipt whose alert is
+      // off is never checked, so this is how its approval is heard (queueRecordedApprovals).
+      try {
+        await queueRecordedApprovals(ctx, caseDoc!, saved, Date.now());
+      } catch (noteError) {
+        log.error('Failed to queue a congratulations note', { resourceId: args.id, error: noteError instanceof Error ? noteError.message : String(noteError) });
+        await recordError(ctx, "mutation", "cases.updateCase.congratsNote", noteError, { userId: caseDoc!.userId, resourceId: args.id.toString() });
+      }
     }
 
     // Audit log: record the case update

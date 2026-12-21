@@ -11,11 +11,14 @@
  * is exactly "the alert we sent was the decision": `recordAlert` writes both in one patch.
  */
 
+import type { Doc } from "../_generated/dataModel";
 import { addBusinessDays } from "./perm/dates/businessDays";
-import { easternDay } from "./time";
+import { dayNumber, easternDay } from "./time";
 import { isApproval } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { isPermWageRequest } from "./alertNextSteps";
+import { formOfReceiptField, type CaseReceiptField } from "./caseReceipts";
+import { watchableReceipt } from "./uscisWatch";
 
 /**
  * The notes, one per kind of good news: DOL's three programs, and a USCIS receipt that reached a good status (Dec 1 2026):
@@ -115,6 +118,79 @@ export function earnsNote(row: WatchedCase, now: number): NoteProgram | null {
   return noteProgram(row.caseNumber, row.lastSeenStatus);
 }
 
+/**
+ * Each approval date a saved case keeps, with the receipt field of the same step. The person typing one in is how we
+ * hear of an approval our receipt alert never told: a receipt whose alert is off is never checked.
+ */
+export const RECORDED_APPROVAL_FIELDS = [
+  { approval: "i130ApprovalDate", receipt: "i130ReceiptNumber" },
+  { approval: "i140ApprovalDate", receipt: "i140ReceiptNumber" },
+  { approval: "i485ApprovalDate", receipt: "i485ReceiptNumber" },
+  { approval: "eadApprovalDate", receipt: "eadReceiptNumber" },
+  { approval: "apApprovalDate", receipt: "apReceiptNumber" },
+  { approval: "i821ApprovalDate", receipt: "i821ReceiptNumber" },
+  { approval: "i821dApprovalDate", receipt: "i821dReceiptNumber" },
+  { approval: "n400ApprovalDate", receipt: "n400ReceiptNumber" },
+  { approval: "o1ApprovalDate", receipt: "o1ReceiptNumber" },
+  { approval: "optApprovalDate", receipt: "optReceiptNumber" },
+  { approval: "i751ApprovalDate", receipt: "i751ReceiptNumber" },
+] as const satisfies ReadonlyArray<{ approval: keyof Doc<"cases">; receipt: CaseReceiptField }>;
+
+/** The status a typed-in approval is recorded with: USCIS's own words for one. */
+export const RECORDED_STATUS = "Case Was Approved";
+
+/** An approval the person typed onto their case: the form, its receipt, and the day, as the moment a note keeps. */
+export interface RecordedApproval {
+  form: string;
+  receipt: string;
+  day: string;
+  decidedAt: number;
+}
+
+type CaseFields = { readonly [field: string]: unknown };
+
+/** A real "YYYY-MM-DD" day. */
+function isDay(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(dayNumber(value));
+}
+
+/** 12 PM EST, 1 PM EDT: a moment that is that day in Eastern time whatever the season. */
+function dayMoment(day: string): number {
+  return Date.parse(`${day}T17:00:00Z`);
+}
+
+/**
+ * The approvals one save recorded: an approval date that was empty before (`before` null for a new case) and now holds
+ * a day from the look-back up to today, Eastern, on a step whose receipt number the case holds.
+ */
+export function recordedApprovals(before: CaseFields | null, after: CaseFields, now: number): RecordedApproval[] {
+  const today = easternDay(now);
+  const earliest = easternDay(now - LOOK_BACK_MS);
+  const out: RecordedApproval[] = [];
+  for (const { approval, receipt: field } of RECORDED_APPROVAL_FIELDS) {
+    const day = after[approval];
+    if (!isDay(day) || day > today || day < earliest) continue;
+    const was = before?.[approval];
+    if (typeof was === "string" && was.trim() !== "") continue;
+    const raw = after[field];
+    const receipt = typeof raw === "string" ? watchableReceipt(raw) : null;
+    const form = formOfReceiptField(field);
+    const decidedAt = dayMoment(day);
+    if (!receipt || !form || decidedAt < NOTES_FROM_MS) continue;
+    out.push({ form, receipt, day, decidedAt });
+  }
+  return out;
+}
+
+/** Whether a case still holds the approval a recorded note is for: the same receipt with the same approval day. */
+export function stillRecorded(c: CaseFields, receipt: string, decidedAt: number): boolean {
+  const day = easternDay(decidedAt);
+  return RECORDED_APPROVAL_FIELDS.some(({ approval, receipt: field }) => {
+    const raw = c[field];
+    return c[approval] === day && typeof raw === "string" && watchableReceipt(raw) === receipt;
+  });
+}
+
 /** The Eastern day the note is due: two business days after the day our alert went. */
 export function dueOn(decidedAt: number): string {
   return addBusinessDays(easternDay(decidedAt), DUE_AFTER_BUSINESS_DAYS);
@@ -130,12 +206,16 @@ export function composeNote(program: NoteProgram, caseNumber: string): { subject
   return composeNotes([{ program, caseNumber }]);
 }
 
-/** One case of a note. A receipt's carries its form (as USCIS names it) and the status our alert told. */
+/**
+ * One case of a note. A receipt's carries its form (as USCIS names it) and the status our alert told. `recorded`: an
+ * approval the person typed onto their saved case, which no alert of ours told, so the note never says one did.
+ */
 export interface NoteCase {
   program: NoteProgram;
   caseNumber: string;
   form?: string;
   status?: string;
+  recorded?: boolean;
 }
 
 const PROGRAM_ORDER: Array<Exclude<NoteProgram, "receipt">> = ["perm", "lca", "pwd"];
@@ -183,7 +263,10 @@ function receiptThing(c: NoteCase): string {
   return `your ${c.form || "USCIS case"}, ${c.caseNumber}`;
 }
 
-/** What a receipt's status means next, by form: the card in the mail, or the bulletin after an I-140; null otherwise. */
+/**
+ * What a receipt's status means next, by form: the card in the mail, or the bulletin after an I-140; null otherwise. Only
+ * a receipt our alert watches is promised word of the card.
+ */
 function receiptNext(c: NoteCase): string | null {
   const form = (c.form ?? "").toUpperCase();
   if (form === "I-140") {
@@ -194,7 +277,18 @@ function receiptNext(c: NoteCase): string | null {
   const status = c.status ?? "";
   if (/\b(delivered|picked up)\b/i.test(status)) return null;
   if (/\bmailed\b/i.test(status)) return `Your ${card} is on its way in the mail.`;
+  if (c.recorded) return `Your ${card} comes in the mail.`;
   return `Your ${card} comes in the mail. The alert keeps watching the receipt, so you'll hear when USCIS mails it.`;
+}
+
+/**
+ * The approvals the person typed in, alone ("You added your I-485 approval to ...") or after a sentence about what our
+ * alerts told ("You also added ..."). Several are named with their receipts, so two of one form stay apart.
+ */
+function recordedLine(rec: NoteCase[], after: boolean): string {
+  const added = after ? "You also added" : "You added";
+  if (rec.length === 1) return `${added} your ${rec[0]!.form || "USCIS case"} approval to your PERM Tracker account`;
+  return `${added} the approvals of ${listed(rec.map(receiptThing))}, to your PERM Tracker account`;
 }
 
 /**
@@ -230,15 +324,17 @@ export function composeNotes(all: NoteCase[]): { subject: string; body: string }
     (c): c is NoteCase & { program: Exclude<NoteProgram, "receipt"> } => c.program !== "receipt",
   );
   const rec = all.filter((c) => c.program === "receipt");
+  const told = rec.filter((c) => !c.recorded);
+  const recorded = rec.filter((c) => c.recorded);
   const programs = PROGRAM_ORDER.filter((p) => cases.some((c) => c.program === p));
-  let line: string;
-  if (cases.length === 0) {
-    line = `${receiptLine(rec, false)}, so congratulations!`;
-  } else if (cases.length === 1) {
+  // One sentence for each source of the news, in order: DOL cases our alerts told, receipts they told, approvals the
+  // person typed in. Only the last ends in the congratulations.
+  const sentences: string[] = [];
+  if (cases.length === 1) {
     const c = cases[0]!;
     const w = WORDS[c.program];
-    line = `You signed up for alerts on ${w.thing}, ${c.caseNumber}, and ${w.done}, so congratulations!`;
-  } else {
+    sentences.push(`You signed up for alerts on ${w.thing}, ${c.caseNumber}, and ${w.done}`);
+  } else if (cases.length > 1) {
     const groups = programs.map((p) => {
       const numbers = cases.filter((c) => c.program === p).map((c) => c.caseNumber);
       return `${numbers.length === 1 ? WORDS[p].thing : WORDS[p].things}, ${listed(numbers)},`;
@@ -247,25 +343,29 @@ export function composeNotes(all: NoteCase[]): { subject: string; body: string }
     const count = cases.length === 2 ? "both" : "all of them";
     const done = verbs.length === 1 ? `DOL has ${verbs[0]} ${count}` : `DOL has decided ${count} in your favor`;
     // Each group ends in a comma, so a case number stands apart from the "and" that follows it.
-    line = `You signed up for alerts on ${groups.join(" and ").replace(/,$/, "")}, and ${done}, so congratulations!`;
+    sentences.push(`You signed up for alerts on ${groups.join(" and ").replace(/,$/, "")}, and ${done}`);
   }
-  if (cases.length > 0 && rec.length > 0) {
-    line = `${line.replace(/, so congratulations!$/, ".")} ${receiptLine(rec, true)}, so congratulations!`;
-  }
+  if (told.length > 0) sentences.push(receiptLine(told, sentences.length > 0));
+  if (recorded.length > 0) sentences.push(recordedLine(recorded, sentences.length > 0));
+  const line = `${sentences.join(". ")}, so congratulations!`;
   // A receipt is USCIS's later step: beside one, a DOL program's next step (file the I-140, start recruitment) is past.
   const nexts = [
     ...(rec.length > 0 ? [] : programs.map((p) => WORDS[p].next)),
     ...[...new Set(rec.map(receiptNext).filter((x): x is string => x !== null))],
   ];
+  const questions = [
+    "How did you find PERM Tracker?",
+    // Asked only when an email of ours told some of the news: nothing told an approval the person typed in.
+    ...(recorded.length < all.length ? ["Did our email reach you before you heard from your lawyer or employer?"] : []),
+    // The owner's Nov 30 2026 question: what the site doesn't do yet (the old one offered what it already does).
+    "Is there anything you wish PERM Tracker did that it doesn't?",
+  ];
   const body =
     `Hi,\n\n` +
     `I'm Adam, and I build PERM Tracker. ${line}\n\n` +
     (nexts.length > 0 ? `${nexts.join("\n\n")}\n\n` : "") +
-    `Three quick questions, if you have a minute:\n` +
-    `1. How did you find PERM Tracker?\n` +
-    `2. Did our email reach you before you heard from your lawyer or employer?\n` +
-    // The owner's Nov 30 2026 question: what the site doesn't do yet (the old one offered what it already does).
-    `3. Is there anything you wish PERM Tracker did that it doesn't?\n\n` +
+    `${questions.length === 3 ? "Three" : "Two"} quick questions, if you have a minute:\n` +
+    `${questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}\n\n` +
     `One line is plenty. And if you'd rather I didn't write again, just say so.\n\n` +
     `Adam Ali\nPERM Tracker\n`;
   return { subject: NOTE_SUBJECT, body };

@@ -238,3 +238,36 @@ describe("a USCIS receipt's note", () => {
     expect(body).toContain("Next comes the wait for your priority date.");
   });
 });
+
+describe("an approval the person typed onto their case", () => {
+  const told = (caseNumber: string, form: string) => ({ program: "receipt" as const, caseNumber, form, status: "Case Was Approved" });
+  const typed = (caseNumber: string, form: string) => ({ ...told(caseNumber, form), recorded: true });
+
+  it("beside a receipt our alert told: each sentence true, the alert's promise kept only for its own card", () => {
+    const { body } = composeNotes([told("IOE0000000001", "I-485"), typed("IOE0000000002", "I-765")]);
+    expect(body).toContain(
+      "You signed up for alerts on your I-485, IOE0000000001, and USCIS has approved it. You also added your I-765 approval to your PERM Tracker account, so congratulations!",
+    );
+    expect(body).toContain("Your green card comes in the mail. The alert keeps watching the receipt");
+    expect(body).toContain("Your work permit comes in the mail.\n\n");
+    expect(body).toContain("Three quick questions");
+    expect(body).toContain("Did our email reach you before you heard from your lawyer or employer?");
+  });
+
+  it("beside a DOL case our alert told: the DOL sentence, then what the person added", () => {
+    const { body } = composeNotes([{ program: "perm", caseNumber: "G-100-26070-123456" }, typed("IOE0000000003", "I-140")]);
+    expect(body).toContain(
+      "You signed up for alerts on your PERM case, G-100-26070-123456, and DOL has certified it. You also added your I-140 approval to your PERM Tracker account, so congratulations!",
+    );
+    expect(body).toContain("Next comes the wait for your priority date.");
+    expect(body).toContain("Three quick questions");
+  });
+
+  it("alone, never asks whether our email reached them first", () => {
+    const { body } = composeNotes([typed("IOE0000000004", "N-400")]);
+    expect(body).toContain("You added your N-400 approval to your PERM Tracker account, so congratulations!");
+    expect(body).not.toContain("signed up for alerts");
+    expect(body).not.toContain("Did our email reach you");
+    expect(body).toContain("Two quick questions, if you have a minute:\n1. How did you find PERM Tracker?\n2. Is there anything you wish");
+  });
+});
