@@ -7,7 +7,6 @@ import {
   BriefcaseIcon,
   CalendarCheckIcon,
   CaretDownIcon,
-  CaretRightIcon,
   CertificateIcon,
   FlagIcon,
   GraduationCapIcon,
@@ -26,6 +25,7 @@ import { daysBetween } from "@convex/lib/time";
 import { FieldInput, useSaveField } from "@/components/cases/detail/MyCaseDetails";
 import { RoadNumberForm } from "@/components/dashboard/RoadNumberForm";
 import { RoadStations, type LaneState } from "@/components/greenCard/JourneyMap";
+import { ChoiceCard, ProgressStrip } from "@/components/onboarding/QuestionParts";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
@@ -192,28 +192,8 @@ export function SetupBar({
   leftInStage?: number;
 }): ReactNode {
   const p = setupProgress(stage, within, stages, leftInStage);
-  const pct = Math.round(p.share * 100);
-  const donePct = Math.round(p.done * 100);
   const text = p.question ? `${p.words}. Question ${p.question.at} of ${p.question.of}.` : p.words;
-  return (
-    <div className="pr-12 sm:pr-16">
-      <p className="text-sm font-semibold text-foreground" aria-hidden="true">
-        {p.words}
-      </p>{" "}
-      <div
-        role="progressbar"
-        aria-label="Setup"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        aria-valuetext={text}
-        className="mt-2 flex h-3 border-2 border-foreground bg-card"
-      >
-        <span className="h-full bg-[var(--chart-green)]" style={{ width: `${donePct}%` }} />
-        {pct > donePct ? <span className="h-full border-l-2 border-foreground bg-primary" style={{ width: `${pct - donePct}%` }} /> : null}
-      </div>
-    </div>
-  );
+  return <ProgressStrip className="pr-12 sm:pr-16" label="Setup" share={p.share} done={p.done} words={p.words} valueText={text} />;
 }
 
 /** The green card roads, asked first; every other road is one tap further, under "Something else". */
@@ -342,28 +322,15 @@ function GoalChoice({
   saving: Goal | null;
   onPick: (g: Goal) => Promise<void>;
 }) {
-  const Icon = GOAL_ICON[goal];
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-busy={saving === goal}
+    <ChoiceCard
+      icon={GOAL_ICON[goal]}
+      label={saving === goal ? "Saving" : label}
+      on={on}
+      busy={saving === goal}
       disabled={saving !== null}
-      onClick={() => void onPick(goal)}
-      className={cn(
-        "group flex min-h-16 w-full items-center gap-4 border-2 border-foreground p-3 text-left transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait",
-        on ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-accent",
-      )}
-    >
-      <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center", on ? "bg-card" : "bg-tint")}>
-        <Icon className="size-6" weight="bold" />
-      </span>{" "}
-      <span className="min-w-0 flex-1 text-base font-semibold leading-snug">
-        <KeepWhole>{saving === goal ? "Saving" : label}</KeepWhole>
-      </span>
-      <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground" />
-    </button>
+      onPick={() => void onPick(goal)}
+    />
   );
 }
 
