@@ -59,6 +59,8 @@ export interface CaseEstimateSectionCase {
   caseNumber?: string | null;
   caseStatus?: string | null;
   employerName?: string | null;
+  /** The saved job title: it picks one DOL case among several filed within days of each other. */
+  jobTitle?: string | null;
   liveStatus?: string | null;
   liveStatusSeenAt?: number | null;
   liveStatusIsFinal?: boolean | null;
@@ -113,13 +115,14 @@ function rangeCaption(est: Extract<CaseEstimate, { kind: "date" }>): string {
 /** The employer, filing date and program to look a missing DOL number up by, or null. */
 function suggestionParams(
   c: Omit<CaseEstimateSectionCase, "_id">,
-): { employerName: string; filingDate: string; program: "perm" | "pwd" } | null {
+): { employerName: string; filingDate: string; program: "perm" | "pwd"; jobTitle?: string } | null {
   const employer = c.employerName?.trim();
   if (!employer) return null;
+  const jobTitle = c.jobTitle?.trim() || undefined;
   const perm = c.eta9089FilingDate?.trim();
-  if (perm) return { employerName: employer, filingDate: perm, program: "perm" };
+  if (perm) return { employerName: employer, filingDate: perm, program: "perm", jobTitle };
   const pwd = c.pwdFilingDate?.trim();
-  if (pwd) return { employerName: employer, filingDate: pwd, program: "pwd" };
+  if (pwd) return { employerName: employer, filingDate: pwd, program: "pwd", jobTitle };
   return null;
 }
 
@@ -334,6 +337,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         employerName={suggest.employerName}
         filingDate={suggest.filingDate}
         program={suggest.program}
+        jobTitle={suggest.jobTitle}
         frame={(suggestion) => (
           <section aria-label="DOL decision estimate" className="detail-card">
             <div className="detail-card-head ch-eta">
@@ -385,6 +389,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             employerName={suggest.employerName}
             filingDate={suggest.filingDate}
             program={suggest.program}
+            jobTitle={suggest.jobTitle}
           />
         </div>
       ) : null}

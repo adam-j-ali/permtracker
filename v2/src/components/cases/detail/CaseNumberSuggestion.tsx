@@ -44,12 +44,15 @@ export function CaseNumberSuggestion({
   employerName,
   filingDate,
   program,
+  jobTitle,
   frame = (suggestion) => suggestion,
 }: {
   caseId: Id<"cases">;
   employerName: string;
   filingDate: string;
   program: "perm" | "pwd";
+  /** The saved job title, which picks one case among several filed within days of each other. */
+  jobTitle?: string;
   /** What holds the suggestion when there is one: a card with nothing else in it draws only around a suggestion. */
   frame?: (suggestion: ReactNode) => ReactNode;
 }) {
@@ -69,7 +72,7 @@ export function CaseNumberSuggestion({
       // storage blocked: just proceed; the suggestion is per-view then.
     }
     let live = true;
-    suggest({ employerName, filingDate, program })
+    suggest({ employerName, filingDate, program, ...(jobTitle ? { jobTitle } : {}) })
       .then((r) => {
         if (live) setResult(r);
       })
@@ -79,7 +82,7 @@ export function CaseNumberSuggestion({
     return () => {
       live = false;
     };
-  }, [caseId, employerName, filingDate, program, suggest]);
+  }, [caseId, employerName, filingDate, program, jobTitle, suggest]);
 
   if (dismissed || !result || result.candidates.length === 0) return null;
 

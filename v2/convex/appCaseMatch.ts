@@ -33,6 +33,8 @@ export const suggestDolCase = action({
     /** `YYYY-MM-DD`: the PERM (ETA-9089) or PWD filing date. */
     filingDate: v.string(),
     program: v.union(v.literal("perm"), v.literal("pwd")),
+    /** The saved case's job title: it picks one case among several filed within days of each other. */
+    jobTitle: v.optional(v.string()),
   },
   returns: v.object({
     candidates: v.array(
@@ -46,13 +48,14 @@ export const suggestDolCase = action({
     ),
     likely: v.union(v.string(), v.null()),
   }),
-  handler: async (ctx, { employerName, filingDate, program }): Promise<MatchResult> => {
+  handler: async (ctx, { employerName, filingDate, program, jobTitle }): Promise<MatchResult> => {
     // Signed-in only: this is an app convenience, not a public case-probing door.
     const userId = await getAuthUserId(ctx);
     if (!userId) return EMPTY;
 
     // Cheap shape gates before the read.
     if (employerName.length > 200 || !/^\d{4}-\d{2}-\d{2}$/.test(filingDate)) return EMPTY;
+    const title = jobTitle && jobTitle.length <= 200 ? jobTitle : null;
     // A withheld employer's name finds nothing: its cases under the label would tie the name to it.
     if (maskerForEnv(process.env).isWithheldQuery("employer", employerName)) return EMPTY;
     const like = employerLike(employerName);
@@ -91,6 +94,7 @@ export const suggestDolCase = action({
         filingDate: r.filing_date == null ? null : String(r.filing_date),
       })),
       filingDate,
+      title,
     );
   },
 });

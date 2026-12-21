@@ -70,16 +70,43 @@ export function employerLike(name: string): string | null {
 /** Days between two filing dates, whichever comes first. */
 const daysApart = (a: string, b: string) => Math.abs(daysBetween(a, b));
 
-/** Rank the mirror rows by filing-date proximity and pick the lone close one. */
-export function rankCandidates(rows: readonly MatchRow[], filingDate: string): MatchResult {
+/** Words that say nothing about which job a title names. */
+const TITLE_FILLER = new Set(["a", "an", "and", "the", "of", "for", "in", "to", "at", "on", "with", "or"]);
+
+/** A job title's telling words, small letters, punctuation dropped. */
+function titleWords(title: string | null | undefined): string[] {
+  if (!title) return [];
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(" ")
+    .filter((w) => w && !TITLE_FILLER.has(w));
+}
+
+/** Whether every telling word of the saved title is in the row's title. */
+const titleFits = (row: MatchRow, saved: readonly string[]) => {
+  const own = new Set(titleWords(row.jobTitle));
+  return saved.every((w) => own.has(w));
+};
+
+/**
+ * Rank the mirror rows by filing-date proximity and pick the lone close one. When several sit in the tight window,
+ * the saved job title breaks the tie: the one close case whose title holds every telling word of it is likely, and
+ * fitting cases lead the others filed the same distance away. A title that fits several, or none, names no likely.
+ */
+export function rankCandidates(rows: readonly MatchRow[], filingDate: string, jobTitle?: string | null): MatchResult {
+  const saved = titleWords(jobTitle);
+  const fits = (r: MatchRow) => saved.length > 0 && titleFits(r, saved);
   const dated = rows.filter((r) => r.filingDate && daysBetweenOrNull(r.filingDate, filingDate) !== null);
   const byClose = [...dated].sort(
-    (a, b) => daysApart(a.filingDate!, filingDate) - daysApart(b.filingDate!, filingDate),
+    (a, b) =>
+      daysApart(a.filingDate!, filingDate) - daysApart(b.filingDate!, filingDate) || Number(fits(b)) - Number(fits(a)),
   );
   const candidates = byClose.slice(0, MAX_CANDIDATES);
   const tight = byClose.filter((r) => daysApart(r.filingDate!, filingDate) <= TIGHT_WINDOW_DAYS);
-  const likely = tight.length === 1 ? tight[0]!.caseNumber : null;
-  return { candidates, likely };
+  if (tight.length === 1) return { candidates, likely: tight[0]!.caseNumber };
+  const fitting = tight.filter(fits);
+  return { candidates, likely: fitting.length === 1 ? fitting[0]!.caseNumber : null };
 }
 
 /** `[from, to]` ISO dates, `days` either side of the filing date. */

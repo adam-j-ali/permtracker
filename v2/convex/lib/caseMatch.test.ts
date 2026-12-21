@@ -47,6 +47,34 @@ describe("rankCandidates", () => {
     expect(r.likely).toBe("G-100-2");
   });
 
+  it("breaks a tie in the tight window by the saved job title, when one case alone fits it", () => {
+    const rows = [
+      { ...row("G-100-1", "2026-01-20"), jobTitle: "Data Analyst" },
+      { ...row("G-100-2", "2026-01-20"), jobTitle: "Senior Software Engineer, Payments" },
+      { ...row("G-100-3", "2026-01-21"), jobTitle: "Mechanical Engineer" },
+    ];
+    const r = rankCandidates(rows, "2026-01-20", "software engineer");
+    expect(r.likely).toBe("G-100-2");
+    // The fitting case leads the ones filed the same day.
+    expect(r.candidates[0]!.caseNumber).toBe("G-100-2");
+  });
+
+  it("names no likely when the job title fits several close cases, or none", () => {
+    const rows = [
+      { ...row("G-100-1", "2026-01-20"), jobTitle: "Software Engineer" },
+      { ...row("G-100-2", "2026-01-21"), jobTitle: "Software Engineer II" },
+    ];
+    expect(rankCandidates(rows, "2026-01-20", "Software Engineer").likely).toBeNull();
+    expect(rankCandidates(rows, "2026-01-20", "Accountant").likely).toBeNull();
+    // A title of filler words alone breaks nothing.
+    expect(rankCandidates(rows, "2026-01-20", "the of and").likely).toBeNull();
+  });
+
+  it("keeps the lone close case as likely whatever the job title says", () => {
+    const r = rankCandidates([{ ...row("G-100-1", "2026-01-19"), jobTitle: "Accountant" }], "2026-01-20", "Software Engineer");
+    expect(r.likely).toBe("G-100-1");
+  });
+
   it("returns no likely and no candidates for an empty set", () => {
     expect(rankCandidates([], "2026-01-20")).toEqual({ candidates: [], likely: null });
   });
