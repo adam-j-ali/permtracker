@@ -1,0 +1,352 @@
+/**
+ * The Telegram bot's lookups, worded on the site (/api/telegram-lookup reads the figures, Convex sends the answer:
+ * convex/lib/telegramLookup.ts): which place a chat's words name, and that place's figures in the words its page
+ * prints them in.
+ *
+ * - /office: a USCIS office's I-485 times, as /i485-by-field-office/<office> leads with them: USCIS's posted time
+ *   for every field office (and this office's own family-based one), else what people here report, else USCIS's own
+ *   count of the office's pile.
+ * - /nvc: where the National Visa Center is this week, as its box on /nvc-waiting-list says it (NvcNow).
+ * - /consulate: the month NVC is scheduling at one consulate in each category, as /consular-posts/<post> shows it,
+ *   with the caution its page puts beside it.
+ *
+ * Names are matched forgivingly through the site's one fuzzy matcher (convex/lib/fuzzy.ts): an office's code, its
+ * city, its state, its initials ("TSC"), a consulate's country, and a typo or two. A name that is exactly one place
+ * answers with it; one clearly closest is answered too; several as close are offered to choose from.
+ *
+ * Plain module: the unit project tests it.
+ */
+
+import { FUZZY_MATCH_MIN, normalizeText, rankFuzzy } from "@convex/lib/fuzzy";
+import { formatInt } from "@convex/lib/format";
+import { longDate, monthYear } from "@convex/lib/months";
+import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
+import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
+import { POST_COUNTRY } from "@/lib/consular/postCountries";
+import { postStatusOf } from "@/lib/consular/postStatus";
+import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
+import type { PlaceSummary } from "@/lib/reportedSummary";
+import { windowText } from "@/lib/reportedSummary";
+import type { UscisPosted } from "@/lib/uscisPosted";
+import { monthsPhrase, officeYear, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
+import { isCenter, officePlace, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Which place the words name
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Names offered to choose from at most; the rest are counted and the index page lists them. */
+export const CHOICES_SHOWN = 6;
+/** How far below the closest name another may score and still be offered beside it, rather than the closest alone. */
+const CLOSE = 0.1;
+/** Below the site's match floor, a name still close enough to ask "did you mean". */
+const NEAR_MIN = 0.5;
+
+/** Words that say what kind of place it is, never which one: "the Hartford field office", "US consulate in Mumbai". */
+const KIND_WORDS = new Set([
+  "the", "uscis", "field", "office", "offices", "fo", "consulate", "consulates", "embassy", "general", "us", "u", "s", "usa",
+  "in", "at", "for", "american", "immigrant", "visa", "visas", "nvc",
+]);
+
+/** Another spelling of a word, read alike on both sides: "Saint Paul" is St. Paul, "Ft Myers" is Fort Myers. */
+const SAME_WORD: Readonly<Record<string, string>> = { saint: "st", ft: "fort", mt: "mount" };
+
+/** Text as the matcher reads it (normalizeText), each word in its one spelling. */
+function tidy(s: string): string {
+  return normalizeText(s)
+    .split(" ")
+    .map((w) => SAME_WORD[w] ?? w)
+    .join(" ");
+}
+
+/** The words that name the place: the kind words taken out, unless that leaves nothing. */
+function placeWords(asked: string): string {
+  const all = tidy(asked);
+  const kept = all.split(" ").filter((w) => w && !KIND_WORDS.has(w));
+  return kept.length ? kept.join(" ") : all;
+}
+
+/** A name of several words by its first letters, as people shorten it: "TSC", "SF", "SLC". */
+function initials(name: string): string | null {
+  const words = tidy(name).split(" ").filter(Boolean);
+  return words.length >= 2 ? words.map((w) => w[0]).join("") : null;
+}
+
+/**
+ * One place the words may name. `names` are the place itself (its name, its name with its state or country, its
+ * initials); `areas` hold several places (a state, a country). `code` is an office's three letters.
+ */
+export interface Place<T> {
+  item: T;
+  names: string[];
+  areas: string[];
+  code?: string;
+}
+
+export type Picked<T> =
+  | { one: T }
+  /** More than one place is named exactly ("Portland"), or several are as close as each other ("Los Angles"). */
+  | { some: T[]; more: number; exact: boolean }
+  | { none: true };
+
+const some = <T>(items: T[], exact: boolean): Picked<T> => ({ some: items.slice(0, CHOICES_SHOWN), more: Math.max(0, items.length - CHOICES_SHOWN), exact });
+
+/**
+ * The place a chat's words name. In turn: an office's code as typed; the one place whose own name the words are;
+ * the one place in the state or country they name; the closest name by the site's fuzzy matcher when no other is
+ * nearly as close. Several places named exactly, or several about as close, are offered to choose from.
+ */
+export function pickPlace<T>(asked: string, places: readonly Place<T>[]): Picked<T> {
+  const raw = asked.trim();
+  if (/^[a-z]{3}$/i.test(raw)) {
+    const coded = places.filter((p) => p.code === raw.toUpperCase());
+    if (coded.length === 1) return { one: coded[0]!.item };
+  }
+  const words = placeWords(raw);
+  if (!words) return { none: true };
+  const named = places.filter((p) => p.names.some((t) => tidy(t) === words));
+  if (named.length === 1) return { one: named[0]!.item };
+  if (named.length > 1) return some(named.map((p) => p.item), true);
+  // A state or a country, beside any place whose own name carries it as a word: "Nebraska" is Omaha's field office
+  // and the Nebraska Service Center both.
+  const inArea = places.filter((p) => p.areas.some((t) => tidy(t) === words));
+  if (inArea.length > 0) {
+    const alsoNamed = places.filter((p) => !inArea.includes(p) && p.names.some((t) => ` ${tidy(t)} `.includes(` ${words} `)));
+    const all = [...inArea, ...alsoNamed].map((p) => p.item);
+    return all.length === 1 ? { one: all[0]! } : some(all, true);
+  }
+  const every = (p: Place<T>) => [...p.names, ...p.areas].map(tidy);
+  for (const min of [FUZZY_MATCH_MIN, NEAR_MIN]) {
+    const ranked = rankFuzzy(words, places, every, { limit: places.length, min });
+    const top = ranked[0];
+    if (!top) continue;
+    const close = ranked.filter((r) => r.score >= top.score - CLOSE).map((r) => r.item.item);
+    // Only a match the site's floor passes is answered alone; under it, even one name is a question.
+    if (close.length === 1 && min === FUZZY_MATCH_MIN) return { one: close[0]! };
+    return some(close, false);
+  }
+  return { none: true };
+}
+
+/** Every USCIS office, as the words may name it. */
+export function officePlaces(offices: readonly UscisOffice[] = USCIS_OFFICES): Place<UscisOffice>[] {
+  return offices.map((o) => ({
+    item: o,
+    names: [o.name, ...(o.state ? [`${o.name} ${o.state}`] : []), ...[initials(o.name)].filter((x): x is string => x !== null)],
+    areas: o.state ? [o.state] : [],
+    code: o.code,
+  }));
+}
+
+/** A consulate as the lookup reads it: the index's summary of a post (src/lib/db/consularPosts.ts). */
+export interface ConsulateRow {
+  key: string;
+  slug: string;
+  name: string;
+  now: Record<IvCategory, IvCell> | null;
+  issued: number | null;
+  employment: number | null;
+}
+
+/** A post's country names (src/lib/consular/postCountries.ts), the first the one shown. */
+const countriesOf = (slug: string): string[] => (POST_COUNTRY[slug] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+
+/** Every consulate, as the words may name it: its city, its key in State's tables, its country. */
+export function consulatePlaces(posts: readonly ConsulateRow[]): Place<ConsulateRow>[] {
+  return posts.map((p) => {
+    const countries = countriesOf(p.slug);
+    return {
+      item: p,
+      names: [p.name, p.key, ...countries.map((c) => `${p.name} ${c}`), ...[initials(p.name)].filter((x): x is string => x !== null)],
+      areas: countries,
+    };
+  });
+}
+
+/** How a place is offered to choose from, in words its command reads back as exactly that place. */
+export const officeChoice = (o: UscisOffice): string => officePlace(o);
+export function consulateChoice(p: ConsulateRow): string {
+  const country = countriesOf(p.slug)[0];
+  return country ? `${p.name}, ${country}` : p.name;
+}
+
+/** The answer when the words name no one place. */
+export function choicesAnswer<T>(
+  picked: Exclude<Picked<T>, { one: T }>,
+  asked: string,
+  name: (item: T) => string,
+  index: LookupChoices["index"],
+): LookupChoices {
+  if ("none" in picked) return { found: false, why: "none", asked, choices: [], more: 0, index };
+  return { found: false, why: picked.exact ? "several" : "near", asked, choices: picked.some.map(name), more: picked.more, index };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A USCIS office
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** USCIS posts one employment-based I-485 time for every field office together, under this office code. */
+const ALL_FIELD_OFFICES = "FOD";
+const EB_I485 = "131A";
+
+export const OFFICE_INDEX = { label: "I-485 by field office", path: "/i485-by-field-office" } as const;
+
+export interface OfficeReadings {
+  /** USCIS's newest posted times (getUscisPosted). */
+  posted: UscisPosted | null;
+  /** This office's own family-based posted time, every posting, oldest first (getPostedHistory). */
+  ownPosted: readonly [string, number][];
+  /** What people reported here (getOfficeSummary); null when it couldn't be read or isn't built. */
+  summary: PlaceSummary | null;
+  /** USCIS's quarterly I-485 file, oldest quarter first (getI485OfficeQuarters). */
+  quarters: readonly OfficeQuarter[];
+}
+
+const daysWord = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+
+/**
+ * An office's figures, in the order its page leads with them (the line under its heading): USCIS's posted time for
+ * every field office, with this office's own family-based time when the same posting carries it; what people whose
+ * I-485 was here report; USCIS's own count of its pile in the file's newest quarter. The first two that exist.
+ */
+export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
+  const center = isCenter(o);
+  const postedRow = !center && r.posted ? r.posted.newest.find((x) => x.form === "I-485" && x.subtype === EB_I485 && x.office === ALL_FIELD_OFFICES) : undefined;
+  const postedMonths = postedRow?.posted ?? null;
+  const ownNow = !center && r.ownPosted.length > 0 ? r.ownPosted[r.ownPosted.length - 1]! : null;
+  const gc = r.summary?.steps.find((s) => s.id === "i485-gc" && s.median !== null) ?? null;
+  const year = officeYear(r.quarters, o.code);
+  const newest = r.quarters[r.quarters.length - 1];
+  const now = year[year.length - 1];
+  // The office's newest row has to be the file's newest quarter: an office USCIS stopped listing gets no count.
+  const current = now && newest && now.fy === newest.fy && now.quarter === newest.quarter ? now : null;
+
+  const lines: string[] = [];
+  if (postedMonths !== null && r.posted) {
+    const famHere = ownNow && ownNow[0] === r.posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : "";
+    lines.push(`USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office${famHere}, as of ${longDate(r.posted.published) ?? r.posted.published}.`);
+  }
+  if (gc && gc.median !== null) {
+    lines.push(`People whose I-485 was here report a median of ${daysWord(gc.median)} from filing to the green card, in ${windowText(gc.windowDays)}.`);
+  }
+  if (current && current.row.empPending !== null) {
+    const approved = current.row.empApproved !== null ? ` It approved ${formatInt(current.row.empApproved)} in the three months before.` : "";
+    lines.push(
+      `The ${center ? o.name : `field office in ${officePlace(o)}`} held ${formatInt(current.row.empPending)} employment-based I-485s on ${longDate(current.quarterEnd) ?? current.quarterEnd}, by USCIS's own count.${approved}`,
+    );
+  }
+  return {
+    found: true,
+    title: officePlace(o),
+    lines: lines.length ? lines.slice(0, 2) : [`USCIS's newest files have no I-485 figure for ${theOffice(o)} yet.`],
+    link: { label: `I-485s at ${theOffice(o)}`, path: `${OFFICE_INDEX.path}/${o.slug}` },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The National Visa Center
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** One weekly reading of State's NVC Timeframes page (scripts/ingest_nvc_timeframes.py). */
+export interface NvcReadingLike {
+  asOf: string;
+  createdThrough: string;
+  reviewedThrough: string;
+  creationLagDays: number;
+  reviewLagDays: number;
+}
+
+const behind = (days: number) => (Number.isFinite(days) ? `, ${formatInt(days)} ${days === 1 ? "day" : "days"} behind` : "");
+
+/** Where NVC is this week, as its box on /nvc-waiting-list says it (src/components/consular/NvcNow.tsx). */
+export function nvcAnswer(r: NvcReadingLike | null): LookupFound {
+  const link = { label: "NVC waiting list", path: "/nvc-waiting-list#nvc-now-h" };
+  const title = "Where the National Visa Center is this week";
+  if (!r) return { found: true, title, lines: ["No reading of State's NVC Timeframes page is held yet."], link };
+  return {
+    found: true,
+    title,
+    lines: [
+      `Creating cases USCIS sent on ${longDate(r.createdThrough) ?? r.createdThrough}${behind(r.creationLagDays)}.`,
+      `Reviewing documents sent on ${longDate(r.reviewedThrough) ?? r.reviewedThrough}${behind(r.reviewLagDays)}.`,
+      `From the State Department's NVC Timeframes page, as of ${longDate(r.asOf) ?? r.asOf}.`,
+    ],
+    link,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A consulate
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const CONSULATE_INDEX = { label: "Consulates", path: "/consular-posts" } as const;
+
+/** "Mar-2023, 14 months back", or that State shows no month. */
+function cellWords(cell: IvCell, asOf: string): string {
+  if (!cell.month) return "no month shown";
+  const back = behindLabel(cell, asOf);
+  return `${cell.printed || cell.month}, ${back.charAt(0).toLowerCase()}${back.slice(1)}`;
+}
+
+/**
+ * A consulate's figures, as its page shows them: the month NVC is scheduling in each category at State's newest
+ * update, employment first; the visas it issued when State's scheduling table doesn't list it; then the caution its
+ * page puts beside the figures: the post's own status from State, else the worldwide interview pause.
+ */
+export function consulateAnswer(
+  p: ConsulateRow,
+  index: { asOf: string | null; issuedFrom: string | null; issuedTo: string | null },
+  pause: ConsularPause = CONSULAR_PAUSE,
+): LookupFound {
+  const lines: string[] = [];
+  const asOf = index.asOf;
+  if (p.now && asOf) {
+    const when = `State's update of ${longDate(asOf) ?? asOf}`;
+    const eb = p.now.employment;
+    lines.push(
+      eb.month
+        ? `${IV_CATEGORY_LABEL.employment} cases: NVC is scheduling those documentarily complete in ${cellWords(eb, asOf)}, ${when}.`
+        : `${IV_CATEGORY_LABEL.employment} cases: no month shown in ${when}.`,
+    );
+    lines.push(`${IV_CATEGORY_LABEL.family}: ${cellWords(p.now.family, asOf)}. ${IV_CATEGORY_LABEL.immediate}: ${cellWords(p.now.immediate, asOf)}.`);
+  } else {
+    lines.push(`State's scheduling table doesn't list ${p.name}, so there's no month to show for it yet.`);
+    if (p.issued !== null && p.issued > 0 && p.employment !== null && index.issuedFrom && index.issuedTo) {
+      lines.push(
+        `The consulate in ${p.name} issued ${formatInt(p.issued)} immigrant visas from ${monthYear(index.issuedFrom)} to ${monthYear(index.issuedTo)}, ${formatInt(p.employment)} of them employment-based.`,
+      );
+    }
+  }
+  const status = postStatusOf(p.slug);
+  if (status) {
+    const headline =
+      status.state === "limited"
+        ? `The US embassy or consulate in ${status.name} has only limited visa processing now.`
+        : `The US embassy or consulate in ${status.name} isn't holding immigrant visa interviews now.`;
+    lines.push(status.goTo ? `${headline} State sends immigrant visa cases from there to ${status.goTo}.` : headline);
+  } else if (pauseActive(pause)) {
+    lines.push(`Consulate interviews are paused at most posts: State postponed immigrant visa interviews worldwide from ${pause.sinceLabel} and has named no end date.`);
+  }
+  return { found: true, title: consulateChoice(p), lines, link: { label: `${p.name}: immigrant visas`, path: `${CONSULATE_INDEX.path}/${p.slug}` } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The answer
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The office the words name, read and worded, or the names it could be. `read` loads one office's figures. */
+export async function lookUpOffice(asked: string, read: (o: UscisOffice) => Promise<OfficeReadings>): Promise<LookupAnswer> {
+  const picked = pickPlace(asked, officePlaces());
+  if (!("one" in picked)) return choicesAnswer(picked, asked, officeChoice, OFFICE_INDEX);
+  return officeAnswer(picked.one, await read(picked.one));
+}
+
+/** The consulate the words name, worded from the consulates' index, or the names it could be. */
+export function lookUpConsulate(
+  asked: string,
+  index: { asOf: string | null; issuedFrom: string | null; issuedTo: string | null; posts: readonly ConsulateRow[] },
+): LookupAnswer {
+  const picked = pickPlace(asked, consulatePlaces(index.posts));
+  if (!("one" in picked)) return choicesAnswer(picked, asked, consulateChoice, CONSULATE_INDEX);
+  return consulateAnswer(picked.one, index);
+}

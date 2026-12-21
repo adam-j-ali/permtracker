@@ -140,8 +140,8 @@ function href(url: string): string | null {
   return /^https:\/\/[^\s"<>]+$/.test(url) ? url.replace(/&/g, "&amp;") : null;
 }
 
-/** One part in Telegram's HTML: the heading in bold, its lines, then its pages by name. */
-export function partHtml(p: DailyPartWords): string {
+/** One part in Telegram's HTML: the heading in bold, its lines, then its pages by name. A lookup's answer too. */
+export function partHtml(p: Omit<DailyPartWords, "part"> & { part?: DailyPart }): string {
   const links = p.links
     .map((l) => {
       const at = href(l.url);

@@ -1,0 +1,133 @@
+/**
+ * The Telegram bot's lookups: /office (a USCIS office's I-485 times), /nvc (where the National Visa Center is this
+ * week) and /consulate (where NVC is scheduling at one consulate). One list for both sides, as the day's figures are
+ * (convex/lib/telegramDailyParts.ts): the site matches the name and words the answer from the same readings its
+ * pages print (src/lib/telegramLookup.ts, /api/telegram-lookup), and Convex checks the words, charges the chat and
+ * the day's pool, and sends (convex/telegramLookup.ts, `sendLookup` in convex/telegramSend.ts).
+ *
+ * Nothing a chat types here is kept: the words go to the site once and the answer comes back.
+ */
+
+import { SITE_URL } from "./links";
+import { escapeHtml, partHtml } from "./telegramDailyParts";
+
+export const LOOKUP_KINDS = ["office", "nvc", "consulate"] as const;
+export type LookupKind = (typeof LOOKUP_KINDS)[number];
+
+/** The longest place name a chat may ask for: the longest office or consulate name is under 30 letters. */
+export const LOOKUP_WORDS_MAX = 60;
+
+/** A page on the site, by its path: Convex puts its own address in front, so an answer can only link the site. */
+export interface LookupLink {
+  label: string;
+  path: string;
+}
+
+/** One place found: its name, the figures in the site's words (the first line is the answer), and its page. */
+export interface LookupFound {
+  found: true;
+  title: string;
+  lines: string[];
+  link: LookupLink;
+}
+
+/**
+ * No one place: `several` when the words name more than one exactly ("Portland"), `near` when none exactly and some
+ * are close ("Hartfrod" beside two that are), `none` when nothing is close. `choices` are names the command takes as
+ * they are; `more` counts the close ones left out; `index` lists every one.
+ */
+export interface LookupChoices {
+  found: false;
+  why: "several" | "near" | "none";
+  asked: string;
+  choices: string[];
+  more: number;
+  index: LookupLink;
+}
+
+export type LookupAnswer = LookupFound | LookupChoices;
+
+/** How to ask, when the words after the command aren't a place. */
+export const LOOKUP_HOW: Record<LookupKind, string> = {
+  office:
+    "Send /office and a USCIS field office or service center: its city, its name or its code, such as /office Hartford, /office Santa Ana or /office Nebraska Service Center.",
+  nvc: "Send /nvc for where the National Visa Center is this week.",
+  consulate: "Send /consulate and the consulate's city or its country, such as /consulate Mumbai or /consulate Ciudad Juarez.",
+};
+
+/** What a chat asked about, in a sentence. */
+const NOUN: Record<Exclude<LookupKind, "nvc">, string> = { office: "USCIS office", consulate: "consulate" };
+
+export const LOOKUP_UNREAD_REPLY = "That couldn't be read just now. Ask again in a few minutes.";
+export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomorrow.";
+
+/** A lookup past the chat's hourly share: when it can ask again. */
+export function lookupLimitReply(limit: number, resetInMs: number): string {
+  const minutes = Math.max(1, Math.ceil(resetInMs / 60_000));
+  return `You've looked up ${limit} things in the last hour. You can ask again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+}
+
+/**
+ * The words after the command, tidied, or null when they can't name a place: none, too long, or no letter in them
+ * (a case number sent to /office). /nvc names no place, so its words are never needed.
+ */
+export function readLookupWords(kind: LookupKind, text: string): string | null {
+  if (kind === "nvc") return "";
+  const words = text.replace(/\s+/g, " ").trim();
+  if (!words || words.length > LOOKUP_WORDS_MAX || !/\p{L}/u.test(words)) return null;
+  return words;
+}
+
+const LINES_MAX = 8;
+const LINE_MAX = 500;
+const CHOICES_MAX = 8;
+const PATH_RE = /^\/[A-Za-z0-9/_#.-]{0,200}$/;
+
+const text = (x: unknown, max: number): x is string => typeof x === "string" && x.length > 0 && x.length <= max;
+const strings = (x: unknown, most: number, max: number): x is string[] => Array.isArray(x) && x.length <= most && x.every((s) => text(s, max));
+const link = (x: unknown): x is LookupLink => {
+  const l = x as Partial<LookupLink> | null;
+  return typeof l === "object" && l !== null && text(l.label, 120) && text(l.path, 201) && PATH_RE.test(l.path);
+};
+
+/** The site's answer, checked field by field, or null when it isn't one: nothing unchecked reaches a message. */
+export function readLookupAnswer(body: unknown): LookupAnswer | null {
+  const a = (typeof body === "object" && body !== null ? (body as { answer?: unknown }).answer : null) as Record<string, unknown> | null;
+  if (typeof a !== "object" || a === null) return null;
+  if (a.found === true) {
+    if (!text(a.title, 120) || !strings(a.lines, LINES_MAX, LINE_MAX) || a.lines.length === 0 || !link(a.link)) return null;
+    return { found: true, title: a.title, lines: a.lines, link: { label: a.link.label, path: a.link.path } };
+  }
+  if (a.found !== false || (a.why !== "several" && a.why !== "near" && a.why !== "none")) return null;
+  if (!text(a.asked, LOOKUP_WORDS_MAX) || !strings(a.choices, CHOICES_MAX, 120) || !link(a.index)) return null;
+  const more = typeof a.more === "number" && Number.isSafeInteger(a.more) && a.more >= 0 ? a.more : 0;
+  return { found: false, why: a.why, asked: a.asked, choices: a.choices, more, index: { label: a.index.label, path: a.index.path } };
+}
+
+const anchor = (l: LookupLink) => `<a href="${`${SITE_URL}${l.path}`.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">${escapeHtml(l.label)}</a>`;
+
+/**
+ * The bot's answer in Telegram's HTML: a place found is its name in bold, the figures, and its page; otherwise the
+ * names it could be, each a command to tap and copy, and where every one is listed.
+ */
+export function lookupMessage(kind: LookupKind, answer: LookupAnswer): string {
+  if (answer.found) {
+    return partHtml({ title: answer.title, lines: answer.lines, links: [{ label: answer.link.label, url: `${SITE_URL}${answer.link.path}` }] });
+  }
+  const noun = kind === "nvc" ? "place" : NOUN[kind];
+  const asked = escapeHtml(answer.asked);
+  const head =
+    answer.why === "several"
+      ? `"${asked}" could be more than one ${noun}. Which one?`
+      : answer.why === "near"
+        ? `I don't know a ${noun} called "${asked}". Did you mean one of these?`
+        : `I don't know a ${noun} called "${asked}".`;
+  const choices = answer.choices.map((c) => `<code>/${kind} ${escapeHtml(c)}</code>`);
+  const foot =
+    answer.why === "none" || answer.choices.length === 0
+      ? `Every ${noun} is listed on ${anchor(answer.index)}.`
+      : answer.more > 0
+        ? `${answer.more.toLocaleString("en-US")} more on ${anchor(answer.index)}.`
+        : null;
+  return [head, ...choices, ...(foot ? [foot] : [])].join("\n");
+}

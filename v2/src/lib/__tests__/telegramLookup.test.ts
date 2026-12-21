@@ -1,0 +1,251 @@
+import { describe, expect, it } from "vitest";
+
+import type { ConsularPause } from "@/lib/consular/facts";
+import type { PlaceSummary } from "@/lib/reportedSummary";
+import {
+  consulateAnswer,
+  consulateChoice,
+  consulatePlaces,
+  lookUpConsulate,
+  nvcAnswer,
+  officeAnswer,
+  officeChoice,
+  officePlaces,
+  pickPlace,
+  type ConsulateRow,
+  type Place,
+  type OfficeReadings,
+} from "@/lib/telegramLookup";
+import type { UscisPosted } from "@/lib/uscisPosted";
+import type { OfficeQuarter, OfficeRow } from "@/lib/uscisQuarterlyShape";
+import { officeByCode, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+
+const offices = officePlaces();
+/** The place the words name, by its name; several or none as a list of names. */
+function named<T extends { name: string }>(q: string, places: Place<T>[] = offices as unknown as Place<T>[]): string | string[] | null {
+  const p = pickPlace(q, places);
+  if ("one" in p) return p.one.name;
+  return "some" in p ? p.some.map((x) => x.name) : null;
+}
+
+const cell = (printed: string, month: string | null) => ({ printed, month });
+const post = (slug: string, name: string, over: Partial<ConsulateRow> = {}): ConsulateRow => ({
+  key: name.toLowerCase(),
+  slug,
+  name,
+  now: { employment: cell("Mar-2025", "2025-03"), family: cell("N/A", null), immediate: cell("Nov-2026", "2026-11") },
+  issued: 12000,
+  employment: 3400,
+  ...over,
+});
+const POSTS = [
+  post("mumbai", "Mumbai"),
+  post("new-delhi", "New Delhi"),
+  post("ciudad-juarez", "Ciudad Juarez"),
+  post("guangzhou", "Guangzhou"),
+  post("london", "London"),
+  post("kabul", "Kabul"),
+  post("san-jose", "San Jose"),
+  post("san-salvador", "San Salvador"),
+];
+const consulates = consulatePlaces(POSTS);
+
+describe("which office the words name", () => {
+  it("reads an office's code, its city, its state, its initials and the kind words around them", () => {
+    expect(named("HAR")).toBe("Hartford");
+    expect(named("nbc")).toBe("National Benefits Center");
+    expect(named("Hartford")).toBe("Hartford");
+    expect(named("the USCIS Hartford field office")).toBe("Hartford");
+    expect(named("Connecticut")).toBe("Hartford");
+    expect(named("TSC")).toBe("Texas Service Center");
+    expect(named("SF")).toBe("San Francisco");
+    expect(named("Saint Paul")).toBe("St. Paul");
+    expect(named("Ft Myers")).toBe("Fort Myers");
+  });
+
+  it("forgives a typo when one office is clearly closest", () => {
+    expect(named("Hartfrod")).toBe("Hartford");
+    expect(named("Sant Ana")).toBe("Santa Ana");
+    expect(named("Brooklin")).toBe("Brooklyn");
+    expect(named("Chicgo")).toBe("Chicago");
+  });
+
+  it("offers every office a name could be, and the city's own office over its state's", () => {
+    expect(named("Portland")).toEqual(["Portland", "Portland"]);
+    expect(named("Charleston")).toEqual(["Charleston", "Charleston"]);
+    expect(named("Los Angles")).toEqual(["Los Angeles", "Los Angeles County"]);
+    // A state, beside the center named for it.
+    expect(named("Nebraska")).toEqual(["Omaha", "Nebraska Service Center"]);
+    expect(named("New York")).toBe("New York");
+  });
+
+  it("shows six of a long list and counts the rest", () => {
+    const p = pickPlace("California", offices);
+    expect(p).toMatchObject({ exact: true, more: 7 });
+    expect("some" in p && p.some).toHaveLength(6);
+  });
+
+  it("finds nothing for words that name no office", () => {
+    expect(named("pizza")).toBeNull();
+    expect(named("xx")).toBeNull();
+  });
+
+  it("reads every name it offers back as exactly that office", () => {
+    for (const o of USCIS_OFFICES) {
+      const p = pickPlace(officeChoice(o), offices);
+      expect("one" in p && p.one, officeChoice(o)).toBe(o);
+    }
+  });
+});
+
+describe("which consulate the words name", () => {
+  it("reads its city, its country and a typo", () => {
+    expect(named("Mumbay", consulates)).toBe("Mumbai");
+    expect(named("Juarez", consulates)).toBe("Ciudad Juarez");
+    expect(named("Mexico", consulates)).toBe("Ciudad Juarez");
+    expect(named("Guangzou", consulates)).toBe("Guangzhou");
+    expect(named("New Dehli", consulates)).toBe("New Delhi");
+    expect(named("US embassy in England", consulates)).toBe("London");
+    expect(named("India", consulates)).toEqual(["Mumbai", "New Delhi"]);
+    expect(named("xyz", consulates)).toBeNull();
+  });
+
+  it("reads every name it offers back as exactly that consulate", () => {
+    for (const p of POSTS) {
+      const got = pickPlace(consulateChoice(p), consulates);
+      expect("one" in got && got.one, consulateChoice(p)).toBe(p);
+    }
+  });
+
+  it("answers the names it could be when the words name no one consulate", () => {
+    expect(lookUpConsulate("India", { asOf: "2026-12-01", issuedFrom: null, issuedTo: null, posts: POSTS })).toEqual({
+      found: false,
+      why: "several",
+      asked: "India",
+      choices: ["Mumbai, India", "New Delhi, India"],
+      more: 0,
+      index: { label: "Consulates", path: "/consular-posts" },
+    });
+    expect(lookUpConsulate("San", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({
+      found: false,
+      why: "near",
+      choices: ["San Jose, Costa Rica", "San Salvador, El Salvador"],
+    });
+    expect(lookUpConsulate("xyz", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({ found: false, why: "none", choices: [] });
+  });
+});
+
+const office = (code: string): UscisOffice => officeByCode(code)!;
+const posted = (rows: { office: string; subtype: string; posted: number }[]): UscisPosted =>
+  ({
+    published: "2026-12-09",
+    postings: ["2026-12-09"],
+    newest: rows.map((r) => ({ form: "I-485", subtype: r.subtype, office: r.office, posted: r.posted, postedText: null, requestDate: null, label: null, officeLabel: null })),
+    series: [],
+    longestGapDays: null,
+    project: "",
+  }) as UscisPosted;
+const summary = (median: number | null): PlaceSummary =>
+  ({ today: "2026-12-21", cases: 40, steps: [{ id: "i485-gc", label: "", group: "i485", verified: false, n: 40, windowDays: 365, median, p25: null, p75: null, before: null, allTime: 40, months: [] }] }) as PlaceSummary;
+const row = (code: string, pending: number | null, approved: number | null): OfficeRow =>
+  ({ state: "", office: "", code, suppressed: 0, empPending: pending, empApproved: approved }) as OfficeRow;
+const quarters = (byCode: Record<string, OfficeRow>): OfficeQuarter[] => [{ fy: 2026, quarter: 3, quarterEnd: "2026-06-30", sourceFile: "", byCode }];
+const readings = (over: Partial<OfficeReadings>): OfficeReadings => ({ posted: null, ownPosted: [], summary: null, quarters: [], ...over });
+
+describe("an office's answer", () => {
+  it("leads with USCIS's posted time and its date, this office's own beside it, then what people here report", () => {
+    const a = officeAnswer(
+      office("HAR"),
+      readings({
+        posted: posted([{ office: "FOD", subtype: "131A", posted: 8 }]),
+        ownPosted: [["2026-11-04", 12], ["2026-12-09", 11.5]],
+        summary: summary(412),
+        quarters: quarters({ HAR: row("HAR", 3200, 640) }),
+      }),
+    );
+    expect(a).toEqual({
+      found: true,
+      title: "Hartford, Connecticut",
+      lines: [
+        "USCIS posts 8 months for employment-based I-485s at every field office and 11.5 months for family-based ones here, as of December 9, 2026.",
+        "People whose I-485 was here report a median of 412 days from filing to the green card, in the last 12 months.",
+      ],
+      link: { label: "I-485s at the Hartford field office", path: "/i485-by-field-office/hartford-connecticut" },
+    });
+  });
+
+  it("leaves out an office's own time from an older posting", () => {
+    const a = officeAnswer(office("HAR"), readings({ posted: posted([{ office: "FOD", subtype: "131A", posted: 8 }]), ownPosted: [["2026-11-04", 12]] }));
+    expect(a.lines).toEqual(["USCIS posts 8 months for employment-based I-485s at every field office, as of December 9, 2026."]);
+  });
+
+  it("gives a center USCIS's count of its pile, since no time is posted for it", () => {
+    const a = officeAnswer(office("NSC"), readings({ posted: posted([{ office: "FOD", subtype: "131A", posted: 8 }]), quarters: quarters({ NSC: row("NSC", 41000, 9100) }) }));
+    expect(a.title).toBe("Nebraska Service Center");
+    expect(a.lines).toEqual([
+      "The Nebraska Service Center held 41,000 employment-based I-485s on June 30, 2026, by USCIS's own count. It approved 9,100 in the three months before.",
+    ]);
+  });
+
+  it("says so when no file holds a figure for the office", () => {
+    expect(officeAnswer(office("NSC"), readings({})).lines).toEqual(["USCIS's newest files have no I-485 figure for the Nebraska Service Center yet."]);
+  });
+});
+
+describe("NVC's answer", () => {
+  it("prints both of State's days, how far behind each is, and the week's date", () => {
+    const a = nvcAnswer({ asOf: "2026-12-14", createdThrough: "2026-12-05", reviewedThrough: "2026-10-06", creationLagDays: 9, reviewLagDays: 69 });
+    expect(a.lines).toEqual([
+      "Creating cases USCIS sent on December 5, 2026, 9 days behind.",
+      "Reviewing documents sent on October 6, 2026, 69 days behind.",
+      "From the State Department's NVC Timeframes page, as of December 14, 2026.",
+    ]);
+    expect(a.link.path).toBe("/nvc-waiting-list#nvc-now-h");
+    expect(nvcAnswer(null).lines).toHaveLength(1);
+  });
+});
+
+const PAUSED: ConsularPause = { status: "paused", since: "2026-08-25", sinceLabel: "about August 25, 2026" } as ConsularPause;
+const RESUMED: ConsularPause = { ...PAUSED, status: "resumed" };
+const INDEX = { asOf: "2026-12-01", issuedFrom: "2025-10", issuedTo: "2026-09" };
+
+describe("a consulate's answer", () => {
+  it("leads with the employment month and its date, then the other two, then the pause", () => {
+    const a = consulateAnswer(POSTS[0]!, INDEX, PAUSED);
+    expect(a).toEqual({
+      found: true,
+      title: "Mumbai, India",
+      lines: [
+        "Employment cases: NVC is scheduling those documentarily complete in Mar-2025, 21 months back, State's update of December 1, 2026.",
+        "Family preference: no month shown. Immediate relative: Nov-2026, 1 month back.",
+        "Consulate interviews are paused at most posts: State postponed immigrant visa interviews worldwide from about August 25, 2026 and has named no end date.",
+      ],
+      link: { label: "Mumbai: immigrant visas", path: "/consular-posts/mumbai" },
+    });
+    expect(consulateAnswer(POSTS[0]!, INDEX, RESUMED).lines).toHaveLength(2);
+  });
+
+  it("names a post State says isn't holding interviews, and where it sends them", () => {
+    const a = consulateAnswer(POSTS[5]!, INDEX, PAUSED);
+    expect(a.lines.at(-1)).toBe("The US embassy or consulate in Kabul isn't holding immigrant visa interviews now. State sends immigrant visa cases from there to Islamabad.");
+  });
+
+  it("gives the visas issued when State's scheduling table doesn't list the post", () => {
+    const a = consulateAnswer(post("london", "London", { now: null }), INDEX, RESUMED);
+    expect(a.lines).toEqual([
+      "State's scheduling table doesn't list London, so there's no month to show for it yet.",
+      "The consulate in London issued 12,000 immigrant visas from October 2025 to September 2026, 3,400 of them employment-based.",
+    ]);
+  });
+});
+
+describe("the words", () => {
+  it("carry no em dash and no exclamation mark", () => {
+    const all = [
+      officeAnswer(office("HAR"), readings({ posted: posted([{ office: "FOD", subtype: "131A", posted: 8 }]), summary: summary(400) })),
+      nvcAnswer({ asOf: "2026-12-14", createdThrough: "2026-12-05", reviewedThrough: "2026-10-06", creationLagDays: 9, reviewLagDays: 69 }),
+      consulateAnswer(POSTS[5]!, INDEX, PAUSED),
+    ];
+    for (const a of all) for (const line of [a.title, ...a.lines, a.link.label]) expect(line).not.toMatch(/[—!]/);
+  });
+});
