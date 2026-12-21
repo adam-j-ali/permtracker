@@ -356,8 +356,13 @@ def directory_url(home: str) -> str:
     found = set()
     for href, words in re.findall(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', home, re.S):
         if LINK_WORDS in clean(re.sub(r"<[^>]+>", " ", words)).lower():
-            href = href.replace("&amp;", "&")
-            found.add(href if href.startswith("http") else f"{HOST}{href}")
+            href = urllib.parse.urljoin(HOME + "/", href.replace("&amp;", "&"))
+            parts = urllib.parse.urlsplit(href)
+            # Only an EOIR page on justice.gov over https is fetched or shown as the source: a home page that linked
+            # elsewhere would otherwise send this read, and the court pages' source link, wherever it pointed.
+            if parts.scheme != "https" or parts.hostname != "www.justice.gov" or parts.username or parts.password:
+                raise Refusal(f"EOIR's home page links the hearing directory off justice.gov: {href[:120]}")
+            found.add(href)
     if len(found) != 1:
         raise Refusal(f"EOIR's home page links {len(found)} pages for internet-based hearings, not one: "
                       f"{sorted(found)[:3]}")

@@ -4,6 +4,10 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { telHref, webexText, type HearingCourt, type HearingLinksDoc } from "@/lib/eoirHearingLinks";
 import { longDate } from "@convex/lib/months";
 
+/** The source link stays on EOIR's own pages on justice.gov, whatever the stored address says. */
+const EOIR_SOURCE = /^https:\/\/www\.justice\.gov\/eoir\//;
+const EOIR_DIRECTORY = "https://www.justice.gov/eoir/find-immigration-court-and-access-internet-based-hearings";
+
 /**
  * How to join a hearing at one immigration court by video or phone, as EOIR's hearing directory lists it: each judge's
  * Webex room and phone access code, with EOIR named as the source and the day it was read. `courts` is
@@ -98,7 +102,7 @@ export function HearingLinks({
       })}{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         Source: Justice Department,{" "}
-        <NewTabLink href={doc.source} inline>
+        <NewTabLink href={EOIR_SOURCE.test(doc.source) ? doc.source : EOIR_DIRECTORY} inline>
           EOIR&apos;s hearing directory
         </NewTabLink>
         {updated ? `, updated ${updated}.` : "."}
