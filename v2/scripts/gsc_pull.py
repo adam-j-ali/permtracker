@@ -31,6 +31,8 @@ SCRIPT = "gsc_pull.py"
 #: Google's final figures trail by about this many days.
 SETTLE_DAYS = 3
 WEEK = 7
+#: Google keeps 16 months of figures; so do we (about 3 million rows a year across both tables).
+KEEP_DAYS = 490
 #: A page counts in the weekly read once it had this many impressions in either week.
 MIN_IMPRESSIONS = 100
 TOP = 20
@@ -111,6 +113,9 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
             got = sync_rows(db, table, ("day", key), ("day", key, "clicks", "impressions", "position"), rows,
                             scope_sql="day = ?", scope_args=[day])
             written += got["written"] + got["deleted"]
+    horizon = (dt.date.fromisoformat(days[-1]) - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    for table in ("gsc_pages", "gsc_queries"):
+        db.execute(f"DELETE FROM {table} WHERE day < ?", [horizon])
     end = days[-1]
     since = (dt.date.fromisoformat(end) - dt.timedelta(days=2 * WEEK - 1)).isoformat()
     cols = ("day", "page", "clicks", "impressions")

@@ -146,6 +146,16 @@
    "rule": "rebuilt from other tables on each run",
    "by": "scripts/build_firm_ranks.py"
   },
+  "main:gsc_pages": {
+   "kind": "pruned",
+   "rule": "Google's figures by day; days older than 490 (Google keeps 16 months) are deleted by each pull",
+   "by": "scripts/gsc_pull.py"
+  },
+  "main:gsc_queries": {
+   "kind": "pruned",
+   "rule": "Google's figures by day; days older than 490 (Google keeps 16 months) are deleted by each pull",
+   "by": "scripts/gsc_pull.py"
+  },
   "main:h1b_employer_ranks": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",
@@ -601,24 +611,24 @@
    "rule": "kept: the record, one row per form, office and release; it grows with the source's own activity",
    "by": "scripts/check_ingest_health.py"
   },
-  "main:uscis_sample_cases": {
-   "kind": "record",
-   "rule": "kept: one row per receipt in the USCIS sample with its newest status; it grows with the daily draw",
-   "by": "scripts/ingest_uscis_sample.py"
-  },
-  "main:uscis_sample_history": {
-   "kind": "derived",
-   "rule": "loaded from the sample's history file each morning, one row per status run of a receipt; a load writes only what changed",
-   "by": "scripts/ingest_uscis_sample.py"
-  },
   "main:uscis_sample_block_rows": {
    "kind": "derived",
    "rule": "rewritten by each morning load from the sample's figures, one row per block and kind; a block gone from the figures leaves",
    "by": "scripts/ingest_uscis_sample.py"
   },
+  "main:uscis_sample_cases": {
+   "kind": "record",
+   "rule": "kept: one row per receipt in the USCIS sample with its newest status; it grows with the daily draw",
+   "by": "scripts/ingest_uscis_sample.py"
+  },
   "main:uscis_sample_events": {
    "kind": "record",
    "rule": "kept: one row per status change the sample saw",
+   "by": "scripts/ingest_uscis_sample.py"
+  },
+  "main:uscis_sample_history": {
+   "kind": "derived",
+   "rule": "loaded from the sample's history file each morning, one row per status run of a receipt; a load writes only what changed",
    "by": "scripts/ingest_uscis_sample.py"
   },
   "main:visa_bulletins": {

@@ -3,6 +3,10 @@ import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
+import { QUEUE_TITLE, dolNow, queuePageHead } from "@/lib/dolNow";
+import { getPermLine } from "@/lib/db/permLine";
+import { getProcessingTimes } from "@/lib/db/processingTimes";
+import { softFail } from "@/lib/softRead";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { MIRROR_COMPLETE } from "@/lib/liveQueueGate";
 import { PermBoard } from "@/components/board/perm/PermBoard";
@@ -13,23 +17,28 @@ import { FilingsSection } from "@/components/board/perm/FilingsSection";
 // NOT "PERM Queue, Live": these are the statuses the last sweep saw rather
 // than a live reading, and the title is the loudest place the page could
 // claim otherwise.
-// The one name (PERM backlog) and the search people make most for this answer (PERM processing times).
-const TITLE = "PERM Backlog and Processing Times";
-const DESCRIPTION =
-  "Where DOL is in the PERM backlog, today's decisions so far, every filing month, decisions and filings by day, and how long PERM takes, from DOL's records.";
-
-export const metadata: Metadata = withSocialCard({
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/perm-queue" },
-  ...(MIRROR_COMPLETE ? {} : { robots: { index: false, follow: true } }),
-  openGraph: {
-    ...openGraphBase,
-    title: `${TITLE} | PERM Tracker`,
-    description: DESCRIPTION,
-    url: "/perm-queue",
-  },
-}, "perm-queue");
+// The one name (PERM backlog) and the search people make most for this answer (PERM processing times), with DOL's
+// figure (queuePageHead): read with the page, so a sweep that refreshes the page refreshes it too.
+export async function generateMetadata(): Promise<Metadata> {
+  const now = dolNow(
+    await getProcessingTimes().catch(softFail("perm-queue/page.metadata.getProcessingTimes", null)),
+    await getPermLine().catch(softFail("perm-queue/page.metadata.getPermLine", null)),
+  );
+  const { title, description } = queuePageHead(now);
+  return withSocialCard({
+    title,
+    description,
+    alternates: { canonical: "/perm-queue" },
+    ...(MIRROR_COMPLETE ? {} : { robots: { index: false, follow: true } }),
+    // A shared link keeps the plain words: a platform's saved copy would show an old figure for weeks.
+    openGraph: {
+      ...openGraphBase,
+      title: `${QUEUE_TITLE} | PERM Tracker`,
+      description: queuePageHead(dolNow(null)).description,
+      url: "/perm-queue",
+    },
+  }, "perm-queue");
+}
 
 // An hour, the window the daily page had: the board carries today's decisions, and every pass of DOL's record
 // (each quarter hour in the daytime) expires it through /api/revalidate-sweep, so the hour only bounds the night.

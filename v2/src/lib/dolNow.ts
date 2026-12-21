@@ -116,6 +116,28 @@ export function queueLine(n: DolNow): string {
   return `About ${n.days} days from filing to a decision${when}. DOL is now deciding cases filed in ${n.frontier}${checked}.`;
 }
 
+/** The PERM backlog page's title before " | PERM Tracker", and the figure's own words for its description. */
+export const QUEUE_TITLE = "PERM Backlog and Processing Times";
+
+/**
+ * The backlog page's title and description with DOL's figure in them, as the pages ranked above it for "PERM processing
+ * time" carry theirs (Dec 21 2026: position 21, against DOL and two third parties with the days in their titles). The
+ * title stays under 60 characters with the brand; the date rides in the description. Without DOL's figure, the plain
+ * title.
+ */
+export function queuePageHead(n: DolNow): { title: string; description: string } {
+  const rest = "Where the backlog stands, today's decisions, every filing month and decisions by day, from DOL's records.";
+  if (n.days === null) {
+    return {
+      title: QUEUE_TITLE,
+      description: `Where DOL is in the PERM backlog, today's decisions so far, every filing month, decisions and filings by day, and how long PERM takes, from DOL's records.`,
+    };
+  }
+  const asOf = n.asOf ? `, as of ${n.asOf}` : "";
+  const month = n.frontier ? ` DOL is deciding cases filed in ${n.frontier}.` : "";
+  return { title: `${QUEUE_TITLE}: ${n.days} Days`, description: `DOL's average PERM wait is ${n.days} days${asOf}.${month} ${rest}` };
+}
+
 /**
  * DOL's wage-request queue for PERM, worded for prose. Articles had "4 to 7
  * months" typed into them; on Sep 30 2026 DOL was issuing determinations on

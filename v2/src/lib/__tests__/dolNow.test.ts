@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { averagePhrase, dolNow, dolPwdNow, howLongSentence, pwdLine, pwdSentence, pwdWaitPhrase, queueLine, queueSentence } from "@/lib/dolNow";
+import { averagePhrase, dolNow, dolPwdNow, howLongSentence, pwdLine, pwdSentence, pwdWaitPhrase, queueLine, queuePageHead, queueSentence } from "@/lib/dolNow";
 import type { ProcessingTimesSnapshot } from "@/lib/db/processingTimes";
 
 // DOL's snapshot as stored on Oct 9 2026 (perm_as_of 2026-10-05), the fields this reads.
@@ -156,5 +156,21 @@ describe("how long PERM takes right now (Oct 29 2026)", () => {
 
   it("says where DOL's figures are when it has neither reading", () => {
     expect(howLongSentence(null, null)).toBe("DOL's figures couldn't be read just now. DOL's own page, flag.dol.gov/processingtimes, has them.");
+  });
+});
+
+describe("the backlog page's title and description", () => {
+  const now = { days: 300, decidedIn: null, window: "the last 30 days", frontier: "May 2026", checkedOn: "December 20, 2026", dolFrontier: "May 2026", auditFrontier: null, asOf: "December 12, 2026" };
+
+  it("carries DOL's figure in the title, under 60 characters with the brand, and dates it in the description", () => {
+    const head = queuePageHead(now);
+    expect(head.title).toBe("PERM Backlog and Processing Times: 300 Days");
+    expect(`${head.title} | PERM Tracker`.length).toBeLessThanOrEqual(60);
+    expect(head.description).toMatch(/^DOL's average PERM wait is 300 days, as of December 12, 2026\. DOL is deciding cases filed in May 2026\./);
+  });
+
+  it("falls back to the plain title when DOL's figure can't be read", () => {
+    expect(queuePageHead(dolNow(null)).title).toBe("PERM Backlog and Processing Times");
+    expect(queuePageHead(dolNow(null)).description).not.toMatch(/null|undefined/);
   });
 });
