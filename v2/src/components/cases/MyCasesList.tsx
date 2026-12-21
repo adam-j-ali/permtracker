@@ -1,6 +1,6 @@
 "use client";
 
-import { caseRoadView, restingLabel, roadNameOf, roadWindowWords } from "@/lib/caseRoadView";
+import { caseRoadView, restingLabel, roadWindowWords } from "@/lib/caseRoadView";
 import { caseKindOf, caseNameOf, type CaseName } from "@/lib/myCase/whose";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
@@ -40,8 +40,11 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   const withVisa = useVisaCurrent(saved);
   const cases = saved.map((c) => withVisa(c));
   const picking = useSelectToDelete();
-  const pickName = (c: MyCaseCard) =>
-    roadNameOf(c, c.householdRole === "spouse" ? "your spouse's case" : c.householdRole === "child" ? "your child's case" : "your case");
+  // Each checkbox names its case the way its card does (caseNameOf), so two cases never both read "Select your case".
+  const pickName = (c: MyCaseCard) => {
+    const n = caseNameOf(c, cases);
+    return n.named ? n.title : `${n.title.charAt(0).toLowerCase()}${n.title.slice(1)}`;
+  };
   return (
     <SelectToDeleteProvider value={picking}>
     <div className="space-y-10">
