@@ -58,15 +58,18 @@ export function SelectToggle({ on, start, stop }: { on: boolean; start: () => vo
   );
 }
 
-/** A card's checkbox, shown only while picking: a 44 px target over the card's corner, named for the card. */
+/**
+ * A card's checkbox, shown only while picking: a full-width 44 px row above the card, named for it. Laid over the card's
+ * corner it covered the card's "Step 4 of 7" (Dec 20 2026).
+ */
 export function PickBox({ id, name }: { id: string; name: string }) {
   const { on, picked, toggle } = useContext(PickingContext);
   if (!on) return null;
   const checked = picked.has(id);
   return (
-    <label className="absolute right-2 top-2 z-10 flex min-h-11 min-w-11 cursor-pointer items-center justify-center border-2 border-foreground bg-background">
-      <input type="checkbox" className="size-5 accent-primary" checked={checked} onChange={() => toggle(id)} />
-      <span className="sr-only">{`Select ${name}`}</span>
+    <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-3 border-2 border-foreground bg-background px-3 text-base font-semibold">
+      <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={checked} onChange={() => toggle(id)} />
+      <span>{`Select ${name}`}</span>
     </label>
   );
 }
