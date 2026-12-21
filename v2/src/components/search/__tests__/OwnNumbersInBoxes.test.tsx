@@ -15,7 +15,7 @@ const OWN = "G-100-23213-123456";
 
 const answer = {
   cases: [{ number: OWN, label: "PERM, Acme Robotics" }],
-  receipts: [{ number: "LIN2490000001", label: "I-140, Acme Robotics" }],
+  receipts: [{ number: "LIN7490000001", label: "I-140, Acme Robotics" }],
   lines: [],
 };
 
@@ -66,7 +66,7 @@ describe("the case box, signed in", () => {
     expect(row).toHaveTextContent("PERM, Acme Robotics");
     expect(row).toHaveAttribute("href", `/perm-case-status?case=${OWN}`);
     // Only the case box's own kind: no receipts here.
-    expect(within(own).queryByText("LIN2490000001")).toBeNull();
+    expect(within(own).queryByText("LIN7490000001")).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(OWN_NUMBERS_PATH, expect.anything());
 
     await user.click(row);

@@ -22,7 +22,7 @@ const OWN = {
   eta9089CaseNumber: "G-100-23213-123456",
   pwdCaseNumber: "P-100-23001-654321",
   i140FilingDate: "2024-06-01",
-  i140ReceiptNumber: "LIN2490000001",
+  i140ReceiptNumber: "LIN7490000001",
   ebCategory: "EB-2" as const,
   countryOfBirth: "IN",
 };
@@ -31,7 +31,7 @@ const OTHER = {
   employerName: "Globex",
   positionTitle: "Analyst",
   eta9089CaseNumber: "G-100-24001-999999",
-  i140ReceiptNumber: "SRC2490000009",
+  i140ReceiptNumber: "SRC7490000009",
   ebCategory: "EB-3-professional" as const,
   countryOfBirth: "CN",
 };
@@ -43,7 +43,7 @@ async function sampleCaseFor(user: Awaited<ReturnType<typeof createAuthenticated
     positionTitle: "Sample job",
     caseNumber: "G-100-25001-000001",
     pwdCaseNumber: "P-100-00000-000000",
-    i140ReceiptNumber: "IOE0000000777",
+    i140ReceiptNumber: "IOE0000000077",
     ebCategory: "EB-1A",
     countryOfBirth: "MX",
     eta9089FilingDate: "2022-01-01",
@@ -69,7 +69,7 @@ describe("a person's own numbers for the lookup boxes", () => {
       { number: "G-100-23213-123456", label: "PERM, Acme Robotics" },
       { number: "P-100-23001-654321", label: "Wage request, Acme Robotics" },
     ]);
-    expect(got!.receipts).toEqual([{ number: "LIN2490000001", label: "I-140, Acme Robotics" }]);
+    expect(got!.receipts).toEqual([{ number: "LIN7490000001", label: "I-140, Acme Robotics" }]);
     expect(got!.lines).toEqual([{ category: "EB2", country: "india", priorityDate: "2023-08-01", label: "Acme Robotics" }]);
   });
 
@@ -91,7 +91,7 @@ describe("a person's own numbers for the lookup boxes", () => {
 
     const mine = await owner.query(api.lookupNumbers.mine, {});
     const everything = JSON.stringify(mine);
-    for (const theirs of ["G-100-24001-999999", "SRC2490000009", "Globex", "EB3", "china"]) {
+    for (const theirs of ["G-100-24001-999999", "SRC7490000009", "Globex", "EB3", "china"]) {
       expect(everything).not.toContain(theirs);
     }
     expect(mine!.cases.map((c) => c.number)).toEqual(["G-100-23213-123456", "P-100-23001-654321"]);
