@@ -3,6 +3,8 @@ import { lookupLcaCaseOutcome, lookupLcaDisclosed } from "@/lib/db/lcaCases";
 import { NextResponse } from "next/server";
 
 import { lookupCase } from "@/lib/db/caseLookup";
+import { one } from "@/lib/db/client";
+import { easternDay } from "@convex/lib/time";
 import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
 import { carriesToMyCases, type DolCarried } from "@/lib/dolCarried";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
@@ -59,12 +61,22 @@ export async function GET(req: Request): Promise<Response> {
       const decided = found?.decided ?? null;
       const status = live?.status ?? (decided ? decided.status.toUpperCase() : null);
       const filed = live?.filingDate ?? decided?.receivedDate ?? null;
+      // A decision DOL's published files don't hold yet: the day the hourly checks saw it become final (perm_case_events),
+      // so a certified case gets its day on the road instead of staying "at PERM" with no date.
+      const seenFinal =
+        !decided?.decisionDate && live?.isFinal
+          ? await one<{ at: number | string | null }>(
+              "SELECT MAX(changed_at) AS at FROM perm_case_events WHERE case_number = ? AND to_final = 1",
+              [caseNumber],
+            ).catch(() => null)
+          : null;
+      const seenDay = seenFinal?.at ? easternDay(Number(seenFinal.at)) : null;
       record = {
         caseNumber,
         ...(live?.employerName || decided?.employerName ? { employer: (live?.employerName ?? decided?.employerName)! } : {}),
         ...(live?.jobTitle || decided?.jobTitle ? { title: (live?.jobTitle ?? decided?.jobTitle)! } : {}),
         ...(filed ? { filed: filed.slice(0, 10) } : {}),
-        ...(decided?.decisionDate ? { decided: decided.decisionDate.slice(0, 10) } : {}),
+        ...(decided?.decisionDate ? { decided: decided.decisionDate.slice(0, 10) } : seenDay ? { decided: seenDay } : {}),
         ...(status ? { outcome: status } : {}),
       };
     }

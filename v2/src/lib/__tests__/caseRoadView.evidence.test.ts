@@ -193,3 +193,24 @@ describe("a closed PERM case whose recruitment ran", () => {
   });
 });
 
+
+describe("a PERM case certified on DOL's live record", () => {
+  // DOL's live service gives no decision day for a case its published files don't hold yet (Dec 20 2026: a certified
+  // case read "You're at PERM" with a decision estimate and a queue position).
+  const perm: RoadCase = { caseStatus: "eta9089", progressStatus: "filed", caseNumber: "G-200-26148-958224", eta9089FilingDate: "2026-05-28" };
+
+  it("ticks PERM and moves the road on to the I-140 when the live status reads CERTIFIED", () => {
+    const s = stateOf({ ...perm, liveStatus: "CERTIFIED" });
+    expect(s).toMatchObject({ perm: "done", i140: "now" });
+  });
+
+  it("keeps PERM under way while DOL's live status is still a review", () => {
+    const s = stateOf({ ...perm, liveStatus: "ANALYST REVIEW" });
+    expect(s).toMatchObject({ perm: "now", i140: "ahead" });
+  });
+
+  it("never reads a wage request's live status as the PERM's", () => {
+    const s = stateOf({ ...perm, caseNumber: "P-100-26148-958224", liveStatus: "CERTIFIED" });
+    expect(s.perm).not.toBe("done");
+  });
+});

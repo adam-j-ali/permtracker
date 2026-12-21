@@ -309,6 +309,18 @@ function approvedOnReceipt(c: RoadCase, id: CaseRoadStepId): boolean {
   return check.group === "approved" || (typeof check.status === "string" && APPROVED_TITLES.has(check.status.trim().toLowerCase()));
 }
 
+/**
+ * Whether DOL's own live record says the PERM case on this road was certified: the status the hourly checks keep on the
+ * case (`liveStatus`, convex/appCaseWatch.ts) for its PERM number. DOL's live service gives no decision day for a case
+ * its published files don't hold yet, so without this a certified case stayed "at PERM" with a decision estimate and a
+ * queue position (Dec 20 2026).
+ */
+function certifiedOnDol(c: RoadCase, id: CaseRoadStepId): boolean {
+  if (id !== "perm") return false;
+  const number = typeof c.caseNumber === "string" ? c.caseNumber.trim().toUpperCase() : "";
+  return /^G-\d{3}-\d{5}-\d+$/.test(number) && typeof c.liveStatus === "string" && c.liveStatus.trim().toUpperCase() === "CERTIFIED";
+}
+
 /** A fact a proof rests on: a step under way or decided, a field on the case, or the case's stored stage. */
 type ProofFact =
   | { step: CaseRoadStepId; is: "started" | "decided" }
@@ -480,7 +492,7 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
       ? visaStepDecided(c)
       : id === "recruitment"
         ? recruitmentRan
-        : (DECIDES[id] ?? []).some((f) => dateOf(c, f) !== null) || approvedOnReceipt(c, id);
+        : (DECIDES[id] ?? []).some((f) => dateOf(c, f) !== null) || approvedOnReceipt(c, id) || certifiedOnDol(c, id);
   // A proof can rest on another (an I-485 files the I-140, which proves the PERM): read the table until nothing changes.
   for (let changed = true; changed; ) {
     const before = decided.size + filed.size;
