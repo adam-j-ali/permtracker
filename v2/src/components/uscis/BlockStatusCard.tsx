@@ -36,6 +36,7 @@ export function BlockStatusCard({
   blockNumbers = 100_000,
   estimated = true,
   note,
+  noun = "block",
 }: {
   block: string;
   asOf: string;
@@ -54,6 +55,8 @@ export function BlockStatusCard({
   estimated?: boolean;
   /** A word on how to read this form's figures, inside the frame so a screenshot carries it. */
   note?: ReactNode;
+  /** What the numbers are called in the caption: a block, or a range of receipt numbers that isn't one (a slice). */
+  noun?: "block" | "range";
 }) {
   const when = formatAsOf(asOf) ?? asOf;
   const waitingTotal = mix.waiting.reduce((s, w) => s + w.n, 0);
@@ -65,8 +68,8 @@ export function BlockStatusCard({
       subject={every ? `Every number checked, ${when}` : `The cases checked so far, ${when}`}
       caption={
         every
-          ? `Each of the block's ${formatInt(blockNumbers)} receipt numbers was checked on USCIS's case status page; ${formatInt(mix.total)} of them hold ${form ? `${articleFor(form)} ${form} case` : "a case"}${form && blockCases ? ` and ${formatInt(blockCases)} hold a case of any form` : ""}.${blockCases && blockCases < blockNumbers ? ` For nearly all of the other ${formatInt(blockNumbers - blockCases)}, USCIS's page answers "Invalid number", and it doesn't say why.` : ""} Each case is counted once, at its newest status.`
-          : `The cases checked in this block so far, each counted once at its newest status. ${estimated ? "Not every number in the block has been checked yet, so the share approved for each form below is an estimate with its margin." : "Not every number in the block has been checked yet, so these are the cases found so far."}`
+          ? `Each of the ${noun}'s ${formatInt(blockNumbers)} receipt numbers was checked on USCIS's case status page; ${formatInt(mix.total)} of them hold ${form ? `${articleFor(form)} ${form} case` : "a case"}${form && blockCases ? ` and ${formatInt(blockCases)} hold a case of any form` : ""}.${blockCases && blockCases < blockNumbers ? ` For nearly all of the other ${formatInt(blockNumbers - blockCases)}, USCIS's page answers "Invalid number", and it doesn't say why.` : ""} Each case is counted once, at its newest status.`
+          : `The cases checked in this ${noun} so far, each counted once at its newest status. ${estimated ? `Not every number in the ${noun} has been checked yet, so the share approved for each form below is an estimate with its margin.` : `Not every number in the ${noun} has been checked yet, so these are the cases found so far.`}`
       }
       source={keepWhole(`PERM Tracker's check of USCIS's case status page. permtracker.app/uscis-receipt-blocks/${block}${form ? `#form=${form}` : ""}`)}
     >

@@ -24,6 +24,8 @@ const NOT_A_NAME: Record<string, Record<string, string>> = {
   "src/components/queue/NextMonthStart.tsx": { "{now}": "a month" },
   "src/components/refusals/RefusalYearTable.tsx": { "${fyLabel(fy)}": "a fiscal year" },
   "src/components/tools/CaseAlertForm.tsx": { "{noun}": "the word for the record, \"case\" or \"wage request\"" },
+  "src/components/uscis/BlockFormsCard.tsx": { "${noun}": "the word for the numbers, \"block\" or \"range\"" },
+  "src/components/uscis/BlockStatusCard.tsx": { "${noun}": "the word for the numbers, \"block\" or \"range\"" },
   "src/components/tools/DenialReach.tsx": { "{unitLabel.toLowerCase()}": "a column's own label" },
   "src/components/tools/GreenCardLine.tsx": { "{result.supply.fy}": "a fiscal year" },
   "src/components/tools/SeasonalTimingPanel.tsx": { "${g.letter}": "a letter group" },

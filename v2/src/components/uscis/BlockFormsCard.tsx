@@ -27,6 +27,7 @@ export function BlockFormsCard({
   received,
   notes,
   blockNumbers = 100_000,
+  noun = "block",
 }: {
   block: string;
   asOf: string;
@@ -39,6 +40,8 @@ export function BlockFormsCard({
   notes?: Readonly<Record<string, ReactNode>>;
   /** How many receipt numbers the block spans. */
   blockNumbers?: number;
+  /** What the numbers are called in the caption: a block, or a range of receipt numbers that isn't one. */
+  noun?: "block" | "range";
 }) {
   const when = formatAsOf(asOf) ?? asOf;
   const forms = picks.map((c) => c.key);
@@ -46,7 +49,7 @@ export function BlockFormsCard({
     <FigurePlate
       title={`Every ${joinAnd(forms)} case's status in ${block}`}
       subject={every ? `Every number checked, ${when}` : `The cases checked so far, ${when}`}
-      caption={`${every ? `Each of the block's ${formatInt(blockNumbers)} receipt numbers was checked on USCIS's case status page. ` : "The cases checked in this block so far. "}Each form has its own bar, and each case counts once, at its newest status. The forms are kept apart, because each one decides something different.`}
+      caption={`${every ? `Each of the ${noun}'s ${formatInt(blockNumbers)} receipt numbers was checked on USCIS's case status page. ` : `The cases checked in this ${noun} so far. `}Each form has its own bar, and each case counts once, at its newest status. The forms are kept apart, because each one decides something different.`}
       source={keepWhole(`PERM Tracker's check of USCIS's case status page. permtracker.app/uscis-receipt-blocks/${block}${formPicksHash(forms)}`)}
     >
       {received ? <p className="text-base text-muted-foreground">Received about {receivedSpan(received)}</p> : null}{" "}

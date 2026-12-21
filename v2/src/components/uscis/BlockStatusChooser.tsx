@@ -38,6 +38,7 @@ export function BlockStatusChooser({
   blockCases,
   blockNumbers,
   estimated,
+  noun,
 }: {
   block: string;
   asOf: string;
@@ -52,6 +53,8 @@ export function BlockStatusChooser({
   blockNumbers?: number;
   /** The page shows each form's estimated share below the card; false for a block the estimate doesn't reach yet. */
   estimated?: boolean;
+  /** What the numbers are called in the card's caption: a block (the default), or a range that isn't one. */
+  noun?: "block" | "range";
 }) {
   const [picks, setPicks] = useState<string[]>(["all"]);
   const [missing, setMissing] = useState<string[]>([]);
@@ -147,6 +150,7 @@ export function BlockStatusChooser({
           every={every}
           received={received}
           blockNumbers={blockNumbers}
+          noun={noun}
           notes={Object.fromEntries(shown.flatMap((c) => (decidedOn(c.key) ? [[c.key, noteFor(c.key)]] : [])))}
         />
       ) : (
@@ -160,6 +164,7 @@ export function BlockStatusChooser({
           blockCases={blockCases}
           blockNumbers={blockNumbers}
           estimated={estimated}
+          noun={noun}
           note={noteFor(first.key)}
         />
       )}{" "}

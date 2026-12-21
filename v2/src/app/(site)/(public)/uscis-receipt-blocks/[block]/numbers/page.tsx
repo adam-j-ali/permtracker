@@ -1,6 +1,9 @@
 /**
  * /uscis-receipt-blocks/IOE09366/numbers: every receipt number the sample checked in one block, each with the last
- * status the sample saw and its days, a short page at a time. A status group and a form narrow it and any column
+ * status the sample saw and its days, a short page at a time. Any receipt range of 7 to 12 characters has its list too
+ * (convex/lib/receiptSlices.ts, Dec 16 2026): /uscis-receipt-blocks/IOE093661/numbers is a tenth of a block's. A range
+ * wider than a block (up to a million numbers) keeps the table's own receipt order, its counts from its blocks' stored
+ * counts, so no visit sorts or counts every one of its rows. A status group and a form narrow it and any column
  * orders it, all read by the database over the whole block (src/lib/blockNumbers.ts), all in the address
  * (?group=, ?form=, ?sort=, ?dir=, ?page=, ?per=, ?at=). Kept out of search engines, as the Privacy Policy's "Our
  * sample of USCIS cases" says; the block's own page carries its figures and stays found.
@@ -22,7 +25,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { clampPage } from "@/lib/pageItems";
 import { withSocialCard } from "@/lib/socialCard";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
-import { BLOCK_NUMBERS_PER, groupCounts, isBlock, receiptBlock, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { BLOCK_NUMBERS_PER, groupCounts, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { parseSlice } from "@convex/lib/receiptSlices";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // Rendered per request: it reads its filters, order and page from the address. Declaring static params as well failed
@@ -34,8 +38,11 @@ type Search = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { block } = await params;
-  const title = `Receipt Numbers Checked in USCIS Block ${block}`;
-  const description = `Each receipt number our sample checked in USCIS receipt block ${block}, with the last status we saw and the day.`;
+  const one = parseSlice(block)?.kind === "block";
+  const title = one ? `Receipt Numbers Checked in USCIS Block ${block}` : `USCIS Receipt Numbers Checked That Start ${block}`;
+  const description = one
+    ? `Each receipt number our sample checked in USCIS receipt block ${block}, with the last status we saw and the day.`
+    : `Each USCIS receipt number our sample checked that starts ${block}, with the last status we saw and the day.`;
   const path = `/uscis-receipt-blocks/${block}/numbers`;
   return withSocialCard(
     {
@@ -62,15 +69,22 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
 
 export default async function BlockNumbersPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
   const { block } = await params;
-  if (!isBlock(block)) notFound();
-  const ask = readBlockNumbersAsk(await searchParams);
+  const slice = parseSlice(block);
+  if (!slice) notFound();
+  const read = readBlockNumbersAsk(await searchParams);
+  // A range wider than a block lists in receipt order only: any other order would sort every one of its rows each visit.
+  const wide = slice.kind === "wide";
+  const ask: BlockNumbersAsk = wide ? { ...read, sort: "receipt", desc: false } : read;
+  const isOne = slice.kind === "block";
+  const noun = isOne ? "block" : "range";
+  const where = isOne ? `in block ${block}` : `starting ${block}`;
   const [meta, counts, asked] = await Promise.all([getSampleMeta(), getBlockCaseCounts(block), getBlockCases(block, ask)]);
   const facets = blockNumbersFacets(counts, ask);
   const pageCount = Math.max(1, Math.ceil(facets.total / ask.per));
   const page = clampPage(ask.page, pageCount);
   const rows = page === ask.page ? asked : await getBlockCases(block, { ...ask, page });
   const href = (change: Partial<BlockNumbersAsk>) => blockNumbersHref(block, ask, change);
-  const mark = ask.at && receiptBlock(ask.at) === block ? ask.at : undefined;
+  const mark = ask.at && ask.at.startsWith(block) ? ask.at : undefined;
   const narrowed = Boolean(ask.group || ask.form);
   // The picked choice stays on offer even when the other filter leaves it nothing, so it can be seen and cleared.
   const groups = ask.group && !facets.groups.some((g) => g.grp === ask.group) ? [...facets.groups, { grp: ask.group, n: 0 }] : facets.groups;
@@ -85,12 +99,12 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         </Link>{" "}
         <span aria-hidden="true">/</span>{" "}
         <Link href={`/uscis-receipt-blocks/${block}`} className="link">
-          Block <span className="font-mono">{block}</span>
+          {isOne ? "Block" : "Receipts starting"} <span className="font-mono">{block}</span>
         </Link>
       </p>{" "}
       <header className="mt-3">
         <h1 className={PAGE_TITLE}>
-          Receipt numbers checked in block <span className="font-mono">{block}</span>
+          {isOne ? "Receipt numbers checked in block" : "Receipt numbers checked that start"} <span className="font-mono">{block}</span>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Each number our sample checked on USCIS&apos;s public Case Status page, with the last status we saw
@@ -102,10 +116,10 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
             {meta
-              ? "The sample hasn't checked a number in this block yet."
+              ? `The sample hasn't checked a number in this ${noun} yet.`
               : "The sample's first numbers load overnight."}{" "}
             <Link href={`/uscis-receipt-blocks/${block}`} className="link">
-              See block {block}
+              {isOne ? "See block" : "See the receipts starting"} {block}
             </Link>
             .
           </p>
@@ -160,9 +174,9 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
           </div>{" "}
           {facets.total === 0 ? (
             <p className="mt-6 text-base">
-              No number in this block matches these choices.{" "}
+              {`No number in this ${noun} matches these choices.`}{" "}
               <Link href={href({ group: null, form: null })} className="link">
-                Show every number in the block
+                {`Show every number in the ${noun}`}
               </Link>
               .
             </p>
@@ -190,14 +204,18 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
               )}{" "}
               <SampleCaseTable
                 rows={rows}
-                label={`Receipt numbers checked in block ${block}, page ${page}`}
+                label={`Receipt numbers checked ${where}, page ${page}`}
                 mark={mark}
-                sort={{
-                  by: ask.sort,
-                  desc: ask.desc,
-                  href: (key, desc) => href({ sort: key as BlockNumberSort, desc }),
-                  label: `Order of the numbers in block ${block}`,
-                }}
+                sort={
+                  wide
+                    ? undefined
+                    : {
+                        by: ask.sort,
+                        desc: ask.desc,
+                        href: (key, desc) => href({ sort: key as BlockNumberSort, desc }),
+                        label: `Order of the numbers ${where}`,
+                      }
+                }
               />{" "}
               <ServerPager
                 page={page}
@@ -207,7 +225,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 perOptions={BLOCK_NUMBERS_PER}
                 href={(p, n) => href({ page: p, per: n })}
                 noun="numbers"
-                label={`Pages of the numbers in block ${block}`}
+                label={`Pages of the numbers ${where}`}
               />
             </>
           )}

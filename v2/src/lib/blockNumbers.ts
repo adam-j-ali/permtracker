@@ -130,6 +130,7 @@ export function blockNumbersFacets(counts: readonly BlockCount[], ask: Pick<Bloc
 /**
  * One page of the block's numbers, filtered and ordered by the database: bound parameters for every value the address
  * gave, and an order drawn only from this module's own columns. A form the sample couldn't read sorts last either way.
+ * `block` may be any receipt range (convex/lib/receiptSlices.ts): the statement reads the numbers that start with it.
  */
 export function blockNumbersStatement(
   block: string,

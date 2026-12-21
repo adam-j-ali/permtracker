@@ -135,8 +135,8 @@ describe("a paper receipt's block page", () => {
     expect((await generateMetadata(params("EAC359021"))).robots).toEqual({ index: false, follow: true });
   });
 
-  it("is a 404 for a name that isn't a block", async () => {
-    await expect(Page(params("EAC35902"))).rejects.toThrow("NEXT_NOT_FOUND");
+  it("is a 404 for a name that's neither a block nor a receipt range (EAC35902, ten lockbox blocks, is a range: slice.test.tsx)", async () => {
+    await expect(Page(params("SRC35400"))).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });
 

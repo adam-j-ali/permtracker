@@ -1,5 +1,6 @@
 import { MONTH_NAMES, monthYear } from "@convex/lib/months";
 import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
+import { sliceOfInput } from "@convex/lib/receiptSlices";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { decodeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
@@ -61,6 +62,16 @@ export interface SampleBlocksDoc {
 export function blockFromInput(input: string): string | null {
   const receipt = normaliseReceipt(input);
   return blockOfInput(receipt ?? input);
+}
+
+/**
+ * What the receipt blocks search box opens for what was typed (convex/lib/receiptSlices.ts): a whole receipt's block, or
+ * the range its first 7 to 12 characters name ("IOE093661" opens that range, no longer its block), a masked ending read
+ * as the characters before it; null for anything else.
+ */
+export function sliceFromInput(input: string): string | null {
+  const receipt = normaliseReceipt(input);
+  return sliceOfInput(receipt ?? input);
 }
 
 export { blockRange, blockSize, isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";

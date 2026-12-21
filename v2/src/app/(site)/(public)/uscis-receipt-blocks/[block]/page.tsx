@@ -1,7 +1,9 @@
 /**
  * /uscis-receipt-blocks/IOE09366: one block's answer first (its forms, the share approved with its margin, the newest
- * moves the sample saw, the blocks either side), then where it sits on the chart. A block name that isn't one is a 404;
- * a real block the sample hasn't reached says so, points to its neighbours and stays out of search.
+ * moves the sample saw, the blocks either side), then where it sits on the chart. Any other receipt range of 7 to 12
+ * characters is a page of its own here (SlicePage.tsx, Dec 16 2026: /uscis-receipt-blocks/IOE0936 holds ten blocks,
+ * /uscis-receipt-blocks/IOE093661 a tenth of one); a name that's neither is a 404. A real block the sample hasn't
+ * reached says so, points to its neighbours and stays out of search.
  *
  * Paper receipts have blocks too (Nov 29 2026): /uscis-receipt-blocks/EAC359021 is 10,000 of
  * a center's lockbox numbers, /uscis-receipt-blocks/SRC35304 one day's (convex/lib/receiptBlocks.ts). Until the
@@ -27,6 +29,10 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
+import { SampleMoves } from "@/components/uscis/SampleMoves";
+import { SliceSteps } from "@/components/uscis/SliceSteps";
+import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
+import { sliceMetadata, slicePage } from "./SlicePage";
 import {
   getBlockMix,
   getBlockMixes,
@@ -65,18 +71,6 @@ export const revalidate = 3600;
 
 const int = (n: number) => n.toLocaleString("en-US");
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const MOVED: Record<string, string> = {
-  approved: "approved",
-  denied: "denied",
-  withdrawn: "withdrawn",
-  closed: "closed",
-  revoked: "revoked",
-  rfe: "sent an evidence request",
-  waiting: "moved to a waiting step",
-  rejected: "rejected as filed",
-  decided: "decided",
-  other: "changed status",
-};
 
 export async function generateStaticParams(): Promise<{ block: string }[]> {
   // The online blocks the estimate holds are built ahead; a paper block's page is built on its first visit.
@@ -112,6 +106,9 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 export async function generateMetadata({ params }: { params: Promise<{ block: string }> }): Promise<Metadata> {
   const { block } = await params;
   const parsed = parseBlock(block);
+  // Any other receipt range of 7 to 12 characters has a page of its own (SlicePage.tsx).
+  const slice = parsed ? null : parseSlice(block);
+  if (slice) return sliceMetadata(slice);
   const held = parsed ? await heldForSearch(block) : false;
   const title = `USCIS Receipt Block ${block}: Case Statuses`;
   const description = blockDescription(block, parsed);
@@ -133,10 +130,19 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   // A block typed in lower case (as people paste it from a notice or a message) opens its page.
   if (block !== block.toUpperCase() && parseBlock(block.toUpperCase())) permanentRedirect(`/uscis-receipt-blocks/${block.toUpperCase()}`);
   const parsed = parseBlock(block);
-  if (!parsed) notFound();
+  if (!parsed) {
+    // Any other receipt range of 7 to 12 characters (convex/lib/receiptSlices.ts) has a page of its own; one written in
+    // lower case, with dashes or with its end masked ("ioe0936-6xxxx") opens it.
+    const slice = parseSlice(block);
+    if (slice) return slicePage(slice);
+    const typed = sliceOfInput(block);
+    if (typed && typed !== block) permanentRedirect(`/uscis-receipt-blocks/${typed}`);
+    notFound();
+  }
   const online = parsed.series === "online";
   const paper = online ? null : paperBlockWords(block);
   const around = blockRange(block, 2);
+  const slice = parseSlice(block);
   const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
@@ -355,32 +361,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {hasCases ? (
-        <section className="mt-10" aria-labelledby="moves-title">
-          <h2 id="moves-title" className="font-heading text-2xl font-bold">
-            The newest moves the sample saw
-          </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-            Each is dated by the day the sample first saw it. USCIS may have made the change a few days before.
-          </p>{" "}
-          {moves.length ? (
-            <ul className="mt-4 max-w-2xl space-y-2 text-base">
-              {moves.map((m) => (
-                <li key={`${m.on_day}-${m.form}-${m.to_grp}`} className="border-l-4 border-border pl-3">
-                  <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
-                  {int(m.n)} {keepWhole(m.form ?? "case")}
-                  {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-              No status changes seen here yet. The sample checks the pending cases it drew at random again each week, so moves
-              appear as it does.
-            </p>
-          )}
-        </section>
-      ) : null}
+      {hasCases ? <SampleMoves moves={moves} /> : null}
 
       {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the
@@ -408,6 +389,10 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           {besideRows.length > 1 ? <BlockNeighbours block={block} rows={besideRows} /> : <NeighbourLinks near={near} />}
         </section>
       ) : null}
+
+      {/* The ranges a tenth of the block and the range ten times as wide (receiptSlices.ts), uncounted here so the block's
+          page reads nothing more than it did. */}
+      {hasCases && slice ? <SliceSteps slice={slice} /> : null}
 
       <section className="mt-10 max-w-3xl" aria-label="About these figures">
         <CaveatBox>

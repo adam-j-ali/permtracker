@@ -1,0 +1,313 @@
+/**
+ * /uscis-receipt-blocks/IOE0936 and /uscis-receipt-blocks/IOE093661: a receipt range that isn't a block
+ * (convex/lib/receiptSlices.ts, Dec 16 2026), from 7 characters (1,000,000 numbers) to 12 (ten). Its answer first, as a
+ * block's page gives it: the cases by status and form, the share approved, the forms side by side, the newest moves and
+ * its list of numbers; then the ranges one character narrower and wider.
+ *
+ * A range inside a block is complete when its block was checked number by number, and is counted from its own cases
+ * (getSliceCases). A range wider than a block mixes blocks checked in full with sampled ones, says how many of each, and
+ * offers to check the rest; it's counted from its blocks' stored counts (getSliceBlockMixes), never row by row.
+ *
+ * Search engines: a wide range holding enough cases is indexed like a block; a range inside a block isn't, and its links
+ * aren't followed, so crawlers don't walk the millions of narrower ranges.
+ */
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactElement } from "react";
+
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { CaveatBox } from "@/components/ui/note";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { BlockCheckRequest } from "@/components/uscis/BlockCheckRequest";
+import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { BlockSearch } from "@/components/uscis/BlockSearch";
+import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
+import { SampleMoves } from "@/components/uscis/SampleMoves";
+import { SliceCheckRequest } from "@/components/uscis/SliceCheckRequest";
+import { SliceSteps } from "@/components/uscis/SliceSteps";
+import { sliceTrail, type ParsedSlice } from "@convex/lib/receiptSlices";
+import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import {
+  getBlockMoves,
+  getSampleMeta,
+  getSliceBlockFigures,
+  getSliceBlockMixes,
+  getSliceCases,
+} from "@/lib/db/uscisSample";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatShareOf } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { sliceCoverage, sumBlockMixes, type SliceCoverage, type SliceFigures } from "@/lib/receiptSliceFigures";
+import { softFail } from "@/lib/softRead";
+import { withSocialCard } from "@/lib/socialCard";
+import {
+  BLOCK_FORM_MIN,
+  blockFormChoices,
+  blockShareLine,
+  blockStatusMix,
+  paperBlockWords,
+  type BlockMix,
+} from "@/lib/uscisSample";
+
+const int = (n: number) => n.toLocaleString("en-US");
+/** A share as the site prints one, an exact none as "0%". */
+const share = (n: number, total: number) => (n <= 0 || total <= 0 ? "0%" : formatShareOf(n, total));
+const groupN = (mix: BlockMix, key: string) => mix.groups.find((g) => g.key === key)?.n ?? 0;
+
+/** The range's figures: its own cases inside a block, its blocks' stored counts when it holds several. */
+async function figuresOf(slice: ParsedSlice): Promise<{ figures: SliceFigures; asOf: string | null }> {
+  if (slice.kind === "wide") {
+    const stored = await getSliceBlockMixes(slice.prefix);
+    return { figures: sumBlockMixes(slice, stored.byBlock), asOf: stored.as_of };
+  }
+  const [own, meta] = await Promise.all([getSliceCases(slice.prefix), getSampleMeta()]);
+  return { figures: own ?? { byForm: {}, pieces: {}, byBlock: {}, total: 0 }, asOf: meta?.as_of ?? null };
+}
+
+function sliceDescription(slice: ParsedSlice): string {
+  return `How the cases among the ${int(slice.size)} USCIS receipt numbers that start ${slice.prefix} are moving: how many are approved, denied or waiting, form by form.`;
+}
+
+export async function sliceMetadata(slice: ParsedSlice): Promise<Metadata> {
+  const title = `USCIS Receipts Starting ${slice.prefix}: Case Statuses`;
+  const description = sliceDescription(slice);
+  const path = `/uscis-receipt-blocks/${slice.prefix}`;
+  // A wide range is indexed like a block once it holds enough cases; a range inside a block never is, nor followed.
+  const robots =
+    slice.kind === "wide"
+      ? (await figuresOf(slice)).figures.total >= BLOCK_FORM_MIN
+        ? undefined
+        : { index: false, follow: true }
+      : { index: false, follow: false };
+  return withSocialCard(
+    {
+      title,
+      description,
+      alternates: { canonical: path },
+      openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path },
+      ...(robots ? { robots } : {}),
+    },
+    "uscis-receipt-blocks",
+  );
+}
+
+/** How much of the range was checked number by number, in a line. */
+function coverageWords(slice: ParsedSlice, c: SliceCoverage): string {
+  if (slice.kind !== "wide") {
+    return c.complete
+      ? `Every number in block ${slice.block} was checked, so these count every case here.`
+      : `Not every number in block ${slice.block} has been checked yet, so these are the cases found so far.`;
+  }
+  if (c.complete) return c.blocks === 1 ? "Its block was checked in full, so these count every case." : `All ${c.blocks} blocks checked in full, so these count every case.`;
+  if (!c.walked.length) return `None of its ${c.blocks} blocks has been checked in full yet, so these are a sample.`;
+  return `${c.walked.length} of ${c.blocks} blocks checked in full, the rest a sample.`;
+}
+
+/** The range's page, drawn by the route's page (page.tsx) once its name reads as a range and not a block. */
+export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
+  const { prefix } = slice;
+  const [{ figures, asOf }, blockFigures, moves] = await Promise.all([
+    figuresOf(slice),
+    // Whether its blocks were checked in full: a failed read throws, so the page never says "a sample" by mistake.
+    getSliceBlockFigures(prefix),
+    getBlockMoves(prefix).catch(softFail("getBlockMoves", [])),
+  ]);
+  const coverage = sliceCoverage(slice, blockFigures, figures.byBlock);
+  const complete = coverage.complete;
+  const choices = blockFormChoices(figures.byForm);
+  const hasCases = figures.total > 0;
+  const online = slice.series === "online";
+  const paper = online ? null : paperBlockWords(slice.block ?? slice.blocks[0] ?? "");
+  const forms = Object.entries(figures.byForm)
+    .filter(([form]) => form !== "")
+    .map(([form, list]) => ({ form, mix: blockStatusMix(list) }))
+    .filter((f) => f.mix.total > 0)
+    .sort((a, b) => b.mix.total - a.mix.total || a.form.localeCompare(b.form));
+  const lead = forms.find((f) => f.form === "I-485") ?? forms[0];
+  const path = `/uscis-receipt-blocks/${prefix}`;
+  const first = slice.blocks[0];
+  const lastBlock = slice.blocks[slice.blocks.length - 1];
+  const where =
+    slice.kind === "wide"
+      ? slice.blocks.length === 1
+        ? `They're block ${first}.`
+        : `They span blocks ${first} to ${lastBlock}.`
+      : `They're part of block ${slice.block}.`;
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <JsonLdScript schema={breadcrumbSchema(path, `USCIS receipts starting ${prefix}`)} />
+      <div className="pt-10 sm:pt-12" />
+      <nav aria-label="Wider ranges">
+        <ol className="flex flex-wrap items-baseline gap-x-2 text-base">
+          <li>
+            <Link href="/uscis-receipt-blocks" className="link">
+              USCIS receipt blocks
+            </Link>
+          </li>{" "}
+          {sliceTrail(prefix).map((p) => (
+            <li key={p} className="flex items-baseline gap-x-2">
+              {" "}
+              <span aria-hidden="true">/</span>{" "}
+              <Link href={`/uscis-receipt-blocks/${p}`} className="link font-mono">
+                {p}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </nav>{" "}
+      <header className="mt-3">
+        <h1 className={PAGE_TITLE}>
+          USCIS receipts starting <span className="font-mono">{prefix}</span>
+        </h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          {`How the cases among the ${int(slice.size)} ${online ? "online" : "paper"} receipt numbers that start ${prefix} are moving${asOf ? `, ${formatAsOf(asOf)}` : ""}. ${where}`}
+          {paper ? ` They're ${paper.where}.` : ""}
+        </p>
+      </header>{" "}
+      <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
+        <p className="font-semibold">{coverageWords(slice, coverage)}</p>{" "}
+        {slice.block ? (
+          <p className="mt-2">
+            <Link href={`/uscis-receipt-blocks/${slice.block}`} className="link">
+              See block {slice.block}
+            </Link>
+          </p>
+        ) : null}
+      </div>{" "}
+      <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
+        <BlockSearch />
+      </div>
+
+      {hasCases && asOf ? (
+        <section className="mt-8" aria-labelledby="card-title">
+          <h2 id="card-title" className="sr-only">
+            Every case&apos;s status in {prefix}
+          </h2>{" "}
+          <BlockStatusChooser
+            block={prefix}
+            asOf={asOf}
+            every={complete}
+            choices={choices}
+            lines={Object.fromEntries(choices.map((c) => [c.key, blockShareLine(prefix, asOf, c.mix, { every: complete }, c)]))}
+            blockCases={complete ? figures.total : undefined}
+            blockNumbers={slice.size}
+            estimated={false}
+            noun="range"
+          />{" "}
+          {coverage.toWalk.length && slice.kind === "wide" ? (
+            <SliceCheckRequest blocks={coverage.toWalk} others={coverage.walked.length > 0} />
+          ) : coverage.toWalk.length && slice.block ? (
+            <BlockCheckRequest block={slice.block} />
+          ) : null}{" "}
+          {slice.block ? (
+            <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
+              <h2 className="font-heading text-xl font-bold">{`Email me when ${slice.block} moves`}</h2>{" "}
+              <div className="mt-2">
+                <BlockFollowForm block={slice.block} source="uscis-slice-page" />
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : (
+        <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
+          <p>{asOf ? "The sample has no cases in this range yet." : "The sample's first figures load overnight."}</p>
+        </div>
+      )}
+
+      {hasCases ? (
+        <section className="mt-8" aria-labelledby="answer-title">
+          <h2 id="answer-title" className="sr-only">
+            The range at a glance
+          </h2>{" "}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            {lead ? (
+              <div className="border-2 border-border bg-card p-5">
+                <p className="text-sm font-bold text-muted-foreground">{keepWhole(lead.form)} cases approved</p>{" "}
+                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">
+                  {share(groupN(lead.mix, "approved"), lead.mix.total)}
+                </p>{" "}
+                <p className="mt-2 text-base">
+                  {int(groupN(lead.mix, "approved"))} of {int(lead.mix.total)} checked.{" "}
+                  {complete ? "Every number here was checked, so this is an exact count." : "Not every number here was checked, so this describes the cases found so far."}
+                </p>
+              </div>
+            ) : null}{" "}
+            <div className="border-2 border-border bg-card p-5">
+              <p className="text-sm font-bold text-muted-foreground">{complete ? "Cases counted" : "Cases checked so far"}</p>{" "}
+              <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{int(figures.total)}</p>{" "}
+              <p className="mt-2 text-base">
+                {forms.length
+                  ? `Across ${forms.length} ${forms.length === 1 ? "form" : "forms"}, each case counted at its newest status.`
+                  : "Each case counted at its newest status."}
+              </p>{" "}
+              <p className="mt-3 text-base">
+                <Link href={`/uscis-receipt-blocks/${prefix}/numbers`} className="link">
+                  See each number checked that starts {prefix}
+                </Link>
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {forms.length ? (
+        <section className="mt-10" aria-labelledby="forms-title">
+          <h2 id="forms-title" className="font-heading text-2xl font-bold">
+            Each form in {prefix}
+          </h2>{" "}
+          <ScrollBox className="mt-4" label={`Each form in ${prefix}`}>
+            <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
+              <thead className="bg-tint">
+                <tr>
+                  <th scope="col" className="px-4 py-2">Form{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Checked{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Denied{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {forms.map((f) => (
+                  <tr key={f.form} className="border-t-2 border-border">
+                    <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
+                    <td className="px-4 py-2 text-right tabular-nums">{int(f.mix.total)}{" "}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "approved"), f.mix.total)}{" "}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "denied"), f.mix.total)}{" "}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "rfe"), f.mix.total)}{" "}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "waiting"), f.mix.total)}{" "}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollBox>
+        </section>
+      ) : null}
+
+      {hasCases ? <SampleMoves moves={moves} /> : null}
+
+      <SliceSteps slice={slice} cases={figures.pieces} walked={coverage.walked} />
+
+      <section className="mt-10 max-w-3xl" aria-label="About these figures">
+        <CaveatBox>
+          <p className="text-base leading-relaxed">
+            {complete
+              ? "Every number in this range was checked, so these are exact counts of its cases. "
+              : "Not every number in this range has been checked, and the ones that were aren't a random draw from it, so these counts describe the cases checked so far. "}
+            USCIS doesn&apos;t decide strictly in receipt order. For your own case, use{" "}
+            <Link href="/uscis-case-status" className="link">
+              the USCIS case status page
+            </Link>
+            .
+          </p>
+        </CaveatBox>{" "}
+        <DataProvenance datasets={["uscis-sample"]} className="mt-6" />
+      </section>
+    </div>
+  );
+}

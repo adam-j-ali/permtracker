@@ -5,11 +5,13 @@ import { cache } from "react";
 import { blockNumbersStatement, type BlockCount } from "@/lib/blockNumbers";
 import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
+import { parseSlice, SLICE_MAX } from "@convex/lib/receiptSlices";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { NextStatusesDoc } from "@/lib/uscisNext";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
+import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseRow, type SliceFigures } from "@/lib/receiptSliceFigures";
 
 import { one, rows } from "./client";
 
@@ -18,7 +20,8 @@ import { one, rows } from "./client";
  * (perm_docs 'uscis_sample' and 'uscis_sample_blocks') and its tables (uscis_sample_cases, one row per number with a
  * case; uscis_sample_events, each status change), all loaded nightly by scripts/ingest_uscis_sample.py. Receipt
  * numbers leave this module in three reads: a typed number's own last status, the checked numbers around it, and each
- * block's list of checked numbers (the Privacy Policy, "Our sample of USCIS cases"; those pages stay out of search).
+ * block's list of checked numbers, or a part of a block's or a run of blocks' (the receipt slices, Dec 16 2026; the
+ * Privacy Policy, "Our sample of USCIS cases"; those pages stay out of search).
  * Before the first load the docs are missing and these return null, which the pages say in words; a failed read throws.
  */
 
@@ -87,14 +90,18 @@ export interface BlockMove {
   n: number;
 }
 
-/** The newest status changes the sample saw in a block, counted by day, form and new group (no receipt numbers). */
+/**
+ * The newest status changes the sample saw in a block, or any receipt slice (convex/lib/receiptSlices.ts), counted by
+ * day, form and new group over its receipt range (no receipt numbers).
+ */
 export const getBlockMoves = cache(async (block: string, limit = 8): Promise<BlockMove[]> => {
-  if (!isBlock(block)) return [];
+  const slice = parseSlice(block);
+  if (!slice) return [];
   const got = await rows<{ on_day: string; form: string | null; to_grp: string; n: number | string }>(
     `SELECT on_day, form, to_grp, COUNT(*) AS n FROM uscis_sample_events
       WHERE receipt >= ? AND receipt < ?
       GROUP BY on_day, form, to_grp ORDER BY on_day DESC, n DESC LIMIT ?`,
-    [block, `${block}~`, limit],
+    [slice.from, slice.to, limit],
   );
   return got.map((r) => ({ on_day: String(r.on_day), form: r.form, to_grp: String(r.to_grp), n: Number(r.n) }));
 });
@@ -269,21 +276,27 @@ const caseRow = (r: Record<string, unknown>): SampleCaseRow => ({
 });
 
 /**
- * The numbers the sample checked in a block, counted by status group and form: the list's totals and each filter's
- * choices, in one pass over the block's receipt range (the rows the page's own read walks).
+ * The numbers the sample checked in a block or a receipt slice, counted by status group and form: the list's totals and
+ * each filter's choices, in one pass over its receipt range (the rows the page's own read walks). A slice wider than a
+ * block (up to a million numbers) is counted from its blocks' stored counts instead, never row by row on a page's read.
  */
 export async function getBlockCaseCounts(block: string): Promise<BlockCount[]> {
-  if (!isBlock(block)) return [];
+  const slice = parseSlice(block);
+  if (!slice) return [];
+  if (slice.kind === "wide") return sliceCounts(sumBlockMixes(slice, (await getSliceBlockMixes(block)).byBlock));
   const got = await rows<{ grp: string; form: string | null; n: number | string }>(
     "SELECT grp, form, COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ? GROUP BY grp, form",
-    [block, `${block}~`],
+    [slice.from, slice.to],
   );
   return got.map((r) => ({ grp: String(r.grp), form: r.form === null || r.form === undefined ? null : String(r.form), n: Number(r.n) || 0 }));
 }
 
-/** One page of the numbers the sample checked in a block, filtered and ordered over the whole block (blockNumbersStatement). */
+/**
+ * One page of the numbers the sample checked in a block or a receipt slice, filtered and ordered over the whole of it
+ * (blockNumbersStatement). The page keeps a slice wider than a block in receipt order, the table's own.
+ */
 export async function getBlockCases(block: string, ask: Parameters<typeof blockNumbersStatement>[1]): Promise<SampleCaseRow[]> {
-  if (!isBlock(block)) return [];
+  if (!parseSlice(block)) return [];
   const { sql, args } = blockNumbersStatement(block, ask);
   return (await rows<Record<string, unknown>>(sql, args)).map(caseRow);
 }
@@ -328,7 +341,7 @@ export async function getCasesAround(receipt: string, span = 500): Promise<Sampl
   return got.map(caseRow);
 }
 
-export type MixRow = { grp: string; status: string; n: number };
+export type { MixRow } from "@/lib/receiptSliceFigures";
 
 export interface BlockMixRows {
   as_of: string;
@@ -482,4 +495,74 @@ export const getBlockMixAsOf = cache(async (): Promise<string | null> => {
     "SELECT json_extract(json, '$.as_of') AS as_of FROM perm_docs WHERE key = 'uscis_sample_block_mix'",
   );
   return row?.as_of ? String(row.as_of) : null;
+});
+
+/**
+ * A receipt slice inside a block, or a block itself (convex/lib/receiptSlices.ts): its cases counted by the slice one
+ * character narrower, form, group and waiting step, in one pass over its receipt range (the table's primary key, at
+ * most one block's numbers). A 12-character slice isn't grouped by its next character, which would be a receipt
+ * number: its narrower step is its list of numbers. Null for a slice wider than a block (`getSliceBlockMixes`).
+ */
+export const getSliceCases = cache(async (prefix: string): Promise<SliceFigures | null> => {
+  const slice = parseSlice(prefix);
+  if (!slice || slice.kind === "wide") return null;
+  // A literal from the parsed slice's own length (7 to 11), never from the address.
+  const piece = slice.prefix.length < SLICE_MAX ? `substr(receipt, 1, ${slice.prefix.length + 1})` : "''";
+  const got = await rows<Omit<SliceCaseRow, "form"> & { form_of: string | null }>(
+    `SELECT ${piece} AS piece, COALESCE(form, '') AS form_of, grp,
+            CASE WHEN grp = 'waiting' THEN status ELSE '' END AS step, COUNT(*) AS n
+       FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?
+      GROUP BY piece, form_of, grp, step`,
+    [slice.from, slice.to],
+  );
+  return foldSliceRows(
+    got.map(({ form_of, ...r }) => ({ ...r, form: String(form_of ?? "") })),
+    slice.block,
+  );
+});
+
+/**
+ * A slice wider than a block: each of its blocks' stored counts ('uscis_sample_block_mix', one row a block in
+ * uscis_sample_block_rows), read as a range of that table's key; the document's part of the same range before the rows
+ * table exists. `as_of` is the newest day among them.
+ */
+export const getSliceBlockMixes = cache(
+  async (prefix: string): Promise<{ as_of: string | null; byBlock: Record<string, Record<string, MixRow[]>> }> => {
+    const slice = parseSlice(prefix);
+    if (!slice || slice.kind !== "wide") return { as_of: null, byBlock: {} };
+    const held = new Set(slice.blocks);
+    const own = await blockRows("mix", "block >= ? AND block < ?", [slice.from, slice.to]);
+    if (own !== null) {
+      const mine = own.filter((r) => held.has(String(r.block)));
+      const asOf = mine.reduce<string | null>((d, r) => (d === null || String(r.as_of) > d ? String(r.as_of) : d), null);
+      return { as_of: asOf, byBlock: Object.fromEntries(mine.map((r) => [String(r.block), byFormOf(JSON.parse(String(r.json)))])) };
+    }
+    const got = await rows<{ block: string; mix: string }>(
+      `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
+        WHERE perm_docs.key = 'uscis_sample_block_mix' AND j.key >= ? AND j.key < ?`,
+      [slice.from, slice.to],
+    );
+    const mine = got.filter((r) => held.has(String(r.block)));
+    return {
+      as_of: mine.length ? await getBlockMixAsOf() : null,
+      byBlock: Object.fromEntries(mine.map((r) => [String(r.block), byFormOf(JSON.parse(String(r.mix)))])),
+    };
+  },
+);
+
+/**
+ * The own figures of the blocks a slice touches (each block's walked share and numbers checked, for `blockCoverage`):
+ * an online block's estimate row, or a paper lockbox block's, read by the rows' key. A paper day block has none yet.
+ */
+export const getSliceBlockFigures = cache(async (prefix: string): Promise<Record<string, BlockFigures>> => {
+  const slice = parseSlice(prefix);
+  if (!slice || slice.series === "day") return {};
+  const from = slice.block ?? slice.from;
+  const own = await blockRows(slice.series === "online" ? "online" : "paper", "block >= ? AND block < ?", [from, `${from}~`]);
+  // Before the rows table, an online block's figures come from the document (getBlockFiguresFor); paper had none then.
+  if (own === null) return slice.series === "online" ? getBlockFiguresFor(slice.blocks) : {};
+  const held = new Set(slice.blocks);
+  return Object.fromEntries(
+    own.filter((r) => held.has(String(r.block))).map((r) => [String(r.block), JSON.parse(String(r.json)) as BlockFigures]),
+  );
 });
