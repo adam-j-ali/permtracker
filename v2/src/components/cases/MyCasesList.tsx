@@ -136,10 +136,17 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
     });
   }
   if (window) {
+    // A window that ended before today isn't "likely" any more: it says when most were decided, and that this one is past it.
+    const past = window.to < today;
     facts.push({
       key: "window",
-      term: window.source === "posted" ? "USCIS's posted time" : "Likely decided",
-      body: (
+      term: window.source === "posted" ? "USCIS's posted time" : past ? "Most were decided by" : "Likely decided",
+      body: past ? (
+        <span className="block">
+          <span className="font-mono font-bold">{shortDate(window.to) ?? window.to}</span>
+          {", and yours is past that"}
+        </span>
+      ) : (
         <span className="block font-mono font-bold">
           {roadWindowWords(window, (d) => shortDate(d) ?? d)}
         </span>
