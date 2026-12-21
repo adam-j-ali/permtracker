@@ -12,8 +12,8 @@
  * when set by hand (apiKeys.setPlan), for comped accounts.
  *
  * THE PAYWALL SWITCH. `PAYWALL_ENFORCED` on the Convex deployment, unset by
- * default. While it's off every account gets Plus's limits and features
- * ("pay wall coming soon, can be free for now", Oct 8 2026); turned on, the
+ * default. While it's off every account gets Plus's limits and features,
+ * free, and the site says only that (no promise or date about later); turned on, the
  * account's own plan decides. It's read in ONE place, Convex (`apiKeys.verify`
  * and the key and webhook functions call `entitlement`), and the site reads
  * the answer from there, so flipping it needs no site deploy and takes effect

@@ -223,8 +223,7 @@ export default function ApiKeysSection() {
       >
         {!mine.paywall && (
           <p className="mb-4 bg-tint px-3 py-2 text-sm border-2 border-border">
-            Paid features are free for now: every account gets the Plus plan&apos;s limits, exports, live DOL lookups and
-            webhooks until billing opens. Your account is on {mine.accountPlan === "plus" ? "Plus" : "Free"}.
+            Every account gets the Plus plan&apos;s limits, with exports, live DOL lookups and webhooks. It&apos;s free.
           </p>
         )}
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">

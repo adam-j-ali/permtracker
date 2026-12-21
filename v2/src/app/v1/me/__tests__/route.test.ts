@@ -39,7 +39,7 @@ describe("GET /v1/me", () => {
     expect(body.plan).toMatchObject({ id: "plus", exportRows: 1_000, liveLookupsPerDay: 200, webhookWatches: 100 });
     expect(body.accountPlan).toEqual({ id: "free", name: "Free" });
     expect(body.paywall.enforced).toBe(false);
-    expect(body.paywall.note).toMatch(/free for now/);
+    expect(body.paywall.note).toMatch(/Plus plan's limits, free/);
   });
 
   it("reports calls and live lookups used, and what's left", async () => {

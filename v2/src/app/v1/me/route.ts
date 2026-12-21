@@ -64,7 +64,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           enforced: paywall,
           note: paywall
             ? "Your account's own plan sets these limits."
-            : "Paid features are free for now: every account gets the Plus plan's limits until billing opens.",
+            : "Every account gets the Plus plan's limits, free.",
         },
         usage: {
           today: used.today,

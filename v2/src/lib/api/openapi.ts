@@ -958,7 +958,7 @@ export const ENDPOINTS: EndpointDoc[] = [
         key: { id: "k_example", sandbox: false, scopes: ["read"], expiresAt: null },
         plan: { id: "plus", name: "Plus", perMinute: 60, perDay: 5000, perMonth: 100000, keys: 5, sandboxKeys: 2, exportRows: 1000, exportRowsPerDay: 20000, liveLookupsPerDay: 200, webhookEndpoints: 5, webhookWatches: 100 },
         accountPlan: { id: "free", name: "Free" },
-        paywall: { enforced: false, note: "Paid features are free for now: every account gets the Plus plan's limits until billing opens." },
+        paywall: { enforced: false, note: "Every account gets the Plus plan's limits, free." },
         usage: { today: 12, thisMonth: 340, remainingToday: 4988, remainingThisMonth: 99660, liveLookupsToday: 0, liveLookupsRemainingToday: 200, exportRowsToday: 0, exportRowsRemainingToday: 20000, dayResetsInSeconds: 40210, monthResetsInSeconds: 1450000 },
       },
     },
