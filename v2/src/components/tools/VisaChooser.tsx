@@ -281,14 +281,6 @@ export function VisaChooser({
 
   return (
     <div className={cn("object", className)}>
-      <div className="flex items-start gap-3 border-b-2 border-border bg-muted/40 p-4 sm:px-8">
-        <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{" "}
-        <p className="text-base leading-relaxed">
-          This matches your answers against the regulation&apos;s definitions. It isn&apos;t legal advice: whether a case
-          meets a definition is USCIS&apos;s decision on the evidence, and an immigration attorney reads that evidence.
-        </p>
-      </div>
-
       {!result ? (
         <form className="p-6 sm:p-8" onSubmit={next} noValidate>
           <Progress at={Math.min(Math.max(0, at), steps.length - 1) + 1} of={steps.length} />{" "}
@@ -456,6 +448,15 @@ export function VisaChooser({
               ))}
             </ul>
           ) : null}{" "}
+          {/* The caveat comes with the answer it qualifies, so the first question leads the card on a phone. */}
+          <div className="mt-6 flex items-start gap-3 border-2 border-border bg-muted/40 p-4">
+            <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{" "}
+            <p className="text-base leading-relaxed">
+              This matches your answers against the regulation&apos;s definitions. It isn&apos;t legal advice: whether a
+              case meets a definition is USCIS&apos;s decision on the evidence, and an immigration attorney reads that
+              evidence.
+            </p>
+          </div>{" "}
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t-2 border-border pt-6">
             <Button type="button" variant="outline" size="lg" onClick={() => go(steps[steps.length - 1] ?? "statements")}>
               <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" /> Back

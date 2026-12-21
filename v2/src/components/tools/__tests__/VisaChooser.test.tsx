@@ -79,9 +79,9 @@ afterEach(() => {
 });
 
 describe("VisaChooser, one question a screen", () => {
-  it("opens on the first question alone, with its progress and the caution, and no answer yet", () => {
+  it("opens on the first question alone, with its progress and no answer or caution yet", () => {
     render(<VisaChooser />);
-    expect(screen.getByText(/isn.t legal advice/)).toBeInTheDocument();
+    expect(screen.queryByText(/isn.t legal advice/)).not.toBeInTheDocument();
     expect(screen.getByText("Question 1 of 4")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Who would sponsor you?" })).toBeInTheDocument();
     expect(screen.queryByText("What do you hold?")).not.toBeInTheDocument();
@@ -165,6 +165,7 @@ describe("VisaChooser's answer", () => {
     fireEvent.change(screen.getByLabelText("Country of chargeability"), { target: { value: "india" } });
     expect(screen.getByRole("link", { name: /This line in the bulletin/ })).toHaveAttribute("href", "/visa-bulletin/categories/eb3-india");
     expect(screen.getByRole("link", { name: /People ahead in it/ })).toHaveAttribute("href", "/tools/i485-queue-position?category=EB3&country=india");
+    expect(screen.getByText(/isn.t legal advice/)).toBeInTheDocument();
   });
 
   it("links the national interest waiver to how long it takes at USCIS, and offers no people-ahead link for EB-1", () => {
