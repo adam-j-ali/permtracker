@@ -211,9 +211,29 @@ def account_events(timelines: list[dict]) -> list[dict] | None:
             form = e.get("form") or "I-485"
             if not e.get("code") or not e.get("on") or form not in EVENT_FILED:
                 continue
-            out.append({"key": str(r["id"]), "form": form, "code": str(e["code"]).upper(), "on": e["on"],
+            out.append({"key": f"timeline:{r['id']}", "form": form, "code": str(e["code"]).upper(), "on": e["on"],
                         "filed": r.get(EVENT_FILED[form])})
     return out
+
+
+def sheet_account_events(rows: list[dict]) -> list[dict]:
+    """The community sheets' FTA1 column ("yes 2026-11-03"): the day the person saw FTA1 on the I-485, beside its
+    filing day. The sheets' FTA0 column stays out: one sheet means the first FTA0 and another the third, so its day
+    isn't one event."""
+    out = []
+    for r in rows:
+        m = re.search(r"(\d{4}-\d{2}-\d{2})", str(r.get("fta1") or ""))
+        if m:
+            out.append({"key": f"{r['source']}:{r['row_no']}", "form": "I-485", "code": "FTA1", "on": m[1],
+                        "filed": r.get("receipt_date")})
+    return out
+
+
+def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
+    """Each event keyed by the merged case its record joined, so a person seen in a sheet and in a shared timeline
+    counts once (account_code_view keeps each person's first update per form and code)."""
+    owner = {f"{s['source']}:{s['key']}": str(c["id"]) for c in cases for s in c["sources"]}
+    return [{**e, "key": owner.get(e["key"], e["key"])} for e in events]
 
 
 APP_CATEGORIES = {"EB-1": "EB-1", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}
@@ -524,9 +544,13 @@ def main() -> int:
         reports = [report_row(r) for r in raw_reports] if raw_reports is not None else None
         # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
         events = account_events(sources["timelines"]) if sources.get("timelines") else None
+        if events is not None:
+            events += sheet_account_events(sources.get("sheets") or [])
         # The parts made only with Convex's lists stay as they were when it didn't send them.
         keep = (() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
         cases, counts = build_cases(sources)
+        if events is not None:
+            events = events_by_person(events, cases)
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
                 f"{counts['possible_dupes']} possible repeats kept apart, {counts['left_out']} rows left out")

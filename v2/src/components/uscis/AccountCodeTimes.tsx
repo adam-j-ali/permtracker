@@ -9,7 +9,7 @@ import { longDate } from "@convex/lib/months";
 const SHOWN = 15;
 
 /**
- * When people saw each code in their USCIS account, from the timelines they shared: how many, how many lately, and
+ * When people saw each code in their USCIS account, from the timelines they shared and the sheets' FTA1 days: how many, how many lately, and
  * the typical day after the form's filing (scripts/lib_reported_summary.py works every figure out; this only shows
  * them). Nothing until the hourly build has made them.
  */
@@ -24,7 +24,8 @@ export async function AccountCodeTimes() {
         When people saw each code
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-        From the timelines people shared here, each person counted once per code, as of {longDate(view.asOf)}. A code
+        From the timelines people shared here and the FTA1 days in public community sheets, each person counted once per
+        code, as of {longDate(view.asOf)}. A code
         shows once {view.floor} people saw it, and days from the form&apos;s filing once {view.floor} dated both.
       </p>{" "}
       <ScrollBox label="When people saw each code" className="mt-5">

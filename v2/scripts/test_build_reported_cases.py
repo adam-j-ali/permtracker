@@ -314,11 +314,22 @@ def main() -> int:
                                {"on": "2026-02-02", "form": "N-400", "code": "X1"}]},
             {"id": "t2", "accountEvents": []}]
     got = b.account_events(rows)
-    check(got == [{"key": "t1", "form": "I-485", "code": "FTA0", "on": "2026-03-01", "filed": "2026-01-02"},
-                  {"key": "t1", "form": "I-140", "code": "IAF", "on": "2026-02-01", "filed": "2025-05-01"}],
+    check(got == [{"key": "timeline:t1", "form": "I-485", "code": "FTA0", "on": "2026-03-01", "filed": "2026-01-02"},
+                  {"key": "timeline:t1", "form": "I-140", "code": "IAF", "on": "2026-02-01", "filed": "2025-05-01"}],
           f"coded updates with their form's filing day, a form with no filing day left out: {got}")
     check(b.account_events([{"id": "t1", "i485FiledOn": "2026-01-02"}]) is None,
           "an export with no accountEvents field leaves the stored figures as they are")
+
+    # A sheet's FTA1 day joins them, and one person in a sheet and a shared timeline counts once.
+    sheet = b.sheet_account_events([{"source": "sheet-a", "row_no": 7, "fta1": "yes 2026-11-03", "receipt_date": "2026-05-01"},
+                                    {"source": "sheet-a", "row_no": 8, "fta1": "no"},
+                                    {"source": "sheet-a", "row_no": 9, "fta1": None}])
+    check(sheet == [{"key": "sheet-a:7", "form": "I-485", "code": "FTA1", "on": "2026-11-03", "filed": "2026-05-01"}],
+          f"a sheet's dated FTA1 is an I-485 update with its filing day; yes-or-no without a day is left out: {sheet}")
+    cases = [{"id": "c1", "sources": [{"source": "timeline", "key": "t1"}, {"source": "sheet-a", "key": "7"}]}]
+    both = b.events_by_person(got + sheet + [{"key": "sheet-b:1", "form": "I-485", "code": "FTA1", "on": "2026-11-04"}], cases)
+    check([e["key"] for e in both] == ["c1", "c1", "c1", "sheet-b:1"],
+          f"events keyed by the merged case their record joined, others keep their own: {[e['key'] for e in both]}")
 
     print(f"{failures} failed")
     return 1 if failures else 0

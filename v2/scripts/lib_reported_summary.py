@@ -915,8 +915,8 @@ ACCOUNT_DAYS_MAX = 3650
 
 
 def account_code_view(events: list[dict], today: dt.date) -> dict:
-    """The updates people saw in their USCIS accounts, from the timelines they shared (scripts/build_reported_cases.py
-    account_events): for each form and code, how many people saw it, how many in the last 30 days, and the days from
+    """The updates people saw in their USCIS accounts, from the timelines they shared and the community sheets' FTA1 days
+    (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for each form and code, how many people saw it, how many in the last 30 days, and the days from
     the form's filing to the update (median and middle half) once FLOOR people date both. Each person counts once per
     form and code, at their first such update. Nothing names a person or a case."""
     since = today - dt.timedelta(days=29)
