@@ -8,6 +8,7 @@ import {
   changed,
   DATE_SOURCE,
   employerOwnDate,
+  publishedEmployerDate,
   OWN_DATE,
   pageDate,
   routeOf,
@@ -80,6 +81,12 @@ describe("pageDate", () => {
     expect(employerOwnDate("2099-05-05", { sweep: "2099-01-01" })).toBe("2099-05-05");
     expect(employerOwnDate(null, { sweep: "2099-01-01" })).toBe("2099-01-01");
     expect(employerOwnDate(null, {})).toBe(changed("/perm-employers/[slug]"));
+  });
+
+  it("dates a published employer by its newest live change when that's newer than the template's day", () => {
+    expect(publishedEmployerDate("2099-12-18", { corpus: "2099-11-30" })).toBe("2099-12-18");
+    expect(publishedEmployerDate("2000-01-01", { corpus: "2099-11-30" })).toBe(pageDate("/perm-employers/[slug]", { corpus: "2099-11-30" }));
+    expect(publishedEmployerDate(null, { corpus: "2099-11-30" })).toBe(pageDate("/perm-employers/[slug]", { corpus: "2099-11-30" }));
   });
 });
 

@@ -36,6 +36,8 @@ vi.mock("@/lib/db/publicData", () => ({
   // in JS on 2026-09-10 (fourteen employer chunks meant fourteen full-table
   // reads a day), so the seam this file mocks moved with it.
   getEntitySlugWindow: vi.fn(),
+  // No published employer has a live change day by default: entries keep the template's date.
+  getEmployerLiveChangedWindow: vi.fn(async () => new Map()),
   countPageworthy: vi.fn(async () => 0),
   // The live-only employer family. Zero by default so the older expectations
   // hold; the family test below arranges a corpus.

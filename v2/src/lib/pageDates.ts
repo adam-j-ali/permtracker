@@ -262,6 +262,15 @@ export function updatesDayDate(day: string, final: boolean, sources: DateSources
  * newest change among its own cases (the nightly index's `last_changed`), or
  * the sweep's day for one the builder hasn't dated yet.
  */
+/**
+ * A published employer's page date, and its sitemap entry's: the template's date or the newest day any of its live
+ * cases changed (scripts/build_entity_detail.py, perm_entities.live_changed), the newer. Both read this one rule, so
+ * the deploy's page check finds them equal; the page said "Nov 30" over filings it printed to Dec 18 (Dec 21 2026).
+ */
+export function publishedEmployerDate(liveChanged: string | null | undefined, sources: DateSources): string {
+  return newer(liveChanged ?? null, pageDate("/perm-employers/[slug]", sources));
+}
+
 export function employerOwnDate(lastChanged: string | null | undefined, sources: DateSources): string {
   return newer(lastChanged || sources.sweep || sources.corpus, changed("/perm-employers/[slug]"));
 }

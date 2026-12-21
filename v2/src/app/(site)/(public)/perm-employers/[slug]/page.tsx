@@ -57,9 +57,9 @@ import {
 } from "@/lib/entityPage";
 import { employerHistoryCases, employerYears, historyMakeup, workerFacets } from "@/lib/db/employerHistory";
 import { lcaYears } from "@/lib/db/lcaYears";
-import { getDisclosureSummary, getFreshness, liveOnlyLastChanged } from "@/lib/db/publicData";
+import { getDisclosureSummary, getEmployerLiveChanged, getFreshness, liveOnlyLastChanged } from "@/lib/db/publicData";
 import { getDateSources } from "@/lib/db/dateSources";
-import { employerOwnDate, pageDate } from "@/lib/pageDates";
+import { employerOwnDate, publishedEmployerDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { LiveQueueBand } from "@/components/entities/LiveQueueBand";
 import { EmployerWait } from "@/components/entities/EmployerWait";
@@ -1069,7 +1069,8 @@ export default async function EmployerPage({
     h1b: { href: "#programs", text: "Its H-1B record" },
   };
 
-  const updated = pageDate("/perm-employers/[slug]", await getDateSources());
+  // The template's day or the newest day any live case changed, the newer: its sitemap entry reads the same rule.
+  const updated = publishedEmployerDate(await getEmployerLiveChanged(slug), await getDateSources());
   return (
     <>
     <SiteBreadcrumbs date={updated} />

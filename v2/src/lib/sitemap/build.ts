@@ -28,6 +28,7 @@ import { rankedStates, stateSlug } from "@/lib/h1bRanks";
 import {
   countEntityRanks,
   countLiveOnlyRanks,
+  getEmployerLiveChangedWindow,
   getEntitySlugWindow,
   getFreshness,
   getLiveOnlySlugWindow,
@@ -39,7 +40,7 @@ import { categoriesIn } from "@/lib/db/bulletin";
 import { bulletinDay, getDateSources } from "@/lib/db/dateSources";
 import type { BulletinMonth } from "@/lib/perm";
 import { SITE_URL } from "@/lib/constants/site";
-import { bulletinMonthDate, employerOwnDate, pageDate, type DateSources } from "@/lib/pageDates";
+import { bulletinMonthDate, employerOwnDate, pageDate, publishedEmployerDate, type DateSources } from "@/lib/pageDates";
 import { h1bAsOf as summaryAsOf } from "@/lib/h1bRanks";
 import { SITEMAP_PAGES } from "@/lib/pageRecord";
 import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audit";
@@ -580,9 +581,11 @@ export async function entityEntries(kind: EntityKind, chunk: number): Promise<En
   // template's own day when that's newer: pageDate, as the page shows it.
   const corpus = (await corpusAsOf()) ?? (await permAsOf());
   const lastModified = pageDate(`${ENTITY_BASE[kind]}/[slug]`, { corpus });
+  // A published employer's entry moves with its live cases, by the page's own rule (publishedEmployerDate).
+  const live = kind === "employer" ? await getEmployerLiveChangedWindow(chunk, SITEMAP_CHUNK) : null;
   return slugs.map((slug) => ({
     url: `${base}${entityHref(kind, slug)}`,
-    lastModified,
+    lastModified: live ? publishedEmployerDate(live.get(slug), { corpus }) : lastModified,
   }));
 }
 

@@ -87,6 +87,11 @@ def check_live_only_rows() -> None:
     # The sitemap's lastmod: the newest day any case changed, per employer.
     check("last_changed is the newest change among the employer's cases", rows[0][5], "2026-09-20")
     check("a case with no change stamp falls back to its filing date", rows[1][5], "2026-04-30")
+    # The published employers' own day, by the same rule (their page and their sitemap entry read it together).
+    got = build_entity_detail.published_last_changed(
+        live + [{"employer_slug": "big-published-co", "filing_date": "2026-03-01", "changed_on": "2026-12-18"}],
+        {"big-published-co"})
+    check("a published employer's newest live change, and only published employers", got, {"big-published-co": "2026-12-18"})
 
 
 def check_et_date() -> None:

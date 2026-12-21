@@ -529,6 +529,46 @@ def live_only_rows(live: list[dict], published_slugs: set[str]) -> list[list]:
     return out
 
 
+def published_last_changed(live: list[dict], published_slugs: set[str]) -> dict[str, str]:
+    """Pure: for each published employer, the newest day any of its live cases changed as its page shows it (the
+    case's `changed_on`, falling back to its filing day): the live-only index's `last_changed` rule, for the employers
+    with a page of their own. Their page and their sitemap entry both read it (`perm_entities.live_changed`), so the two
+    dates move together; before Dec 21 2026 the page said "Nov 30" over filings it printed to Dec 18."""
+    out: dict[str, str] = {}
+    for row in live:
+        slug = row.get("employer_slug")
+        if not slug or slug not in published_slugs:
+            continue
+        touched = row.get("changed_on") or row.get("filing_date")
+        if touched and (slug not in out or str(touched) > out[slug]):
+            out[slug] = str(touched)[:10]
+    return out
+
+
+LIVE_CHANGED_CHUNK = 200
+
+
+def write_live_changed(db: Database, live: list[dict], maps) -> bool:
+    """Write `live_changed` on the published employers whose day moved, and clear it where no live case is left."""
+    if add_missing_columns(db, "perm_entities", {"live_changed": "TEXT"}):
+        log("  added column perm_entities.live_changed")
+    published = {v[0] for v in maps["employer"].values()}
+    want = published_last_changed(live, published)
+    stored = {str(r[0]): str(r[1]) for r in rows_of(db.execute(
+        "SELECT slug, live_changed FROM perm_entities WHERE kind = 'employer' AND live_changed IS NOT NULL"))}
+    moves = [(s, d) for s, d in want.items() if stored.get(s) != d] + [(s, None) for s in stored if s not in want]
+    for i in range(0, len(moves), LIVE_CHANGED_CHUNK):
+        chunk = moves[i:i + LIVE_CHANGED_CHUNK]
+        args: list = []
+        for slug, day in chunk:
+            args += [slug, day]
+        db.execute(f"UPDATE perm_entities SET live_changed = CASE slug {'WHEN ? THEN ? ' * len(chunk)}END "
+                   f"WHERE kind = 'employer' AND slug IN ({','.join('?' * len(chunk))})",
+                   [*args, *(s for s, _d in chunk)])
+    log(f"  perm_entities.live_changed: {len(want):,} employers dated, {len(moves):,} moved")
+    return True
+
+
 def write_live_only_index(db: Database, live: list[dict], maps) -> bool:
     """Write only the rows that changed, the same discipline as the live table."""
     for ddl in LIVE_ONLY_DDL:
@@ -1019,6 +1059,13 @@ def main() -> int:
         # 12-month column went stale for 16 days in September 2026 behind a
         # line that only logged, and it is a column, so no doc check sees it.
         facets_failed: list[str] = []
+        # Each published employer's newest live change: its page's day and its sitemap entry's, together. A failure
+        # is counted like a facet's: the page keeps the record's day meanwhile.
+        try:
+            write_live_changed(db, live, maps)
+        except Exception as exc:  # noqa: BLE001 - a date must not fail the rebuild
+            log(f"  live_changed refresh FAILED: {exc}")
+            facets_failed.append("live_changed")
         if ok:
             try:
                 refresh_recent_12m(db)
@@ -1073,6 +1120,11 @@ def main() -> int:
     write_live_recent(db, live)
     write_live_remainder_doc(db, live)
     write_live_only_index(db, live, maps)
+    # The quarterly load recreates perm_entities, so the published employers' live day is written again here too.
+    try:
+        write_live_changed(db, live, maps)
+    except Exception as exc:  # noqa: BLE001 - the nightly pass writes it again
+        log(f"  live_changed refresh FAILED: {exc}")
     # The quarterly load recreates perm_entities, so its recent_12m values
     # are empty until this runs; the nightly pass refreshes it too.
     try:

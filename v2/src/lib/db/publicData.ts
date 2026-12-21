@@ -172,6 +172,39 @@ export const countBulkEntities = cache(async (kind: EntityKind): Promise<number>
  * pageworthy count: the windows have to cover every rank, whatever fraction of
  * them earns a URL.
  */
+/**
+ * The published employers' newest live change in one sitemap window, by slug (perm_entities.live_changed, written
+ * nightly). Empty when the column isn't there yet: every entry then keeps the template's date, as the page does.
+ */
+export async function getEmployerLiveChangedWindow(chunk: number, size: number): Promise<Map<string, string>> {
+  const lo = chunk * size;
+  try {
+    const found = await rows<{ slug: string; live_changed: string | null }>(
+      `SELECT slug, live_changed FROM perm_entities
+        WHERE kind = 'employer' AND rank > ? AND rank <= ? AND live_changed IS NOT NULL`,
+      [lo, lo + size],
+    );
+    return new Map(found.flatMap((r) => (r.live_changed ? [[r.slug, String(r.live_changed)] as [string, string]] : [])));
+  } catch (e) {
+    if (/no such column/i.test(String(e))) return new Map();
+    throw e;
+  }
+}
+
+/** One published employer's newest live change, or null (none, or the column isn't there yet). */
+export async function getEmployerLiveChanged(slug: string): Promise<string | null> {
+  try {
+    const got = await one<{ live_changed: string | null }>(
+      "SELECT live_changed FROM perm_entities WHERE kind = 'employer' AND slug = ?",
+      [slug],
+    );
+    return got?.live_changed ? String(got.live_changed) : null;
+  } catch (e) {
+    if (/no such column/i.test(String(e))) return null;
+    throw e;
+  }
+}
+
 export async function getEntitySlugWindow(
   kind: EntityKind,
   chunk: number,
