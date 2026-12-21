@@ -1,9 +1,6 @@
 "use client";
 
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
-import { DeadlineHeroLoadingSkeleton } from "@/components/dashboard/DeadlineHeroWidget";
-import { SummaryTilesSkeleton } from "@/components/dashboard/SummaryTilesGrid";
-import { RecentActivityLoadingSkeleton } from "@/components/dashboard/RecentActivityWidget";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -42,19 +39,19 @@ export function DashboardHeading({
 }
 
 /**
- * The whole dashboard while its data loads, built from each widget's OWN
- * loading component in the page's own layout. dashboard/loading.tsx renders
- * this, and the page renders the same widgets, which show the same skeletons
- * until their data lands. So the route's loading state and the page's first
- * paint are one picture.
+ * The dashboard while the account loads, before it's known which side the person is on: a heading bar and the page's
+ * first blocks, with no label or button of either side's. dashboard/loading.tsx renders it, and the page keeps it until
+ * the profile lands, so the route's loading state and the page's first paint are one picture. It named the case
+ * manager's "Deadlines" and showed "Add case" to people waiting on their own case (Dec 20 2026).
  */
 export function DashboardSkeleton() {
   return (
-    <div className="space-y-8">
-      <DashboardHeading firstName={undefined} />
-      <DeadlineHeroLoadingSkeleton />
-      <SummaryTilesSkeleton />
-      <RecentActivityLoadingSkeleton />
+    <div className="space-y-8" aria-busy={true}>
+      <div className="flex h-[2.025rem] items-center sm:h-[2.43rem]">
+        <Skeleton variant="line" className="h-7 w-64 sm:h-8" />
+      </div>
+      <Skeleton variant="block" className="h-56" />
+      <Skeleton variant="block" className="h-40" />
     </div>
   );
 }

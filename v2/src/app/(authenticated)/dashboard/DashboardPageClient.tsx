@@ -13,7 +13,7 @@ import RecentActivityWidget from "@/components/dashboard/RecentActivityWidget";
 import MyWatchesWidget from "@/components/dashboard/MyWatchesWidget";
 import MyReceiptsWidget from "@/components/dashboard/MyReceiptsWidget";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { DashboardHeading } from "@/components/dashboard/DashboardShell";
+import { DashboardHeading, DashboardSkeleton } from "@/components/dashboard/DashboardShell";
 import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanner";
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
@@ -144,7 +144,7 @@ export function DashboardPageClient() {
   // box under it, never with the case manager's "Add case" button.
   return (
     <div className="space-y-8">
-      {waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />}
+      {profile === undefined ? <DashboardSkeleton /> : waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />}
       <CarriedCaseCard />
       <CarriedNumberCard />
       <CaseCapNotice />
