@@ -564,7 +564,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "wage-level",
     aka: ["Level I", "Level II", "Level III", "Level IV"],
     definition:
-      "The four OEWS wage tiers a prevailing wage determination is set at, chosen from the job's requirements against what the occupation normally needs. Level I is entry, Level IV fully competent. Most wage disputes turn on the level.",
+      "The four OEWS wage tiers a prevailing wage determination is set at, chosen from the job's requirements against what the occupation normally needs. Level I is entry, Level IV fully competent. Most wage disputes come down to the level.",
     see: [{ label: "How DOL sets a prevailing wage", href: "/guides/how-dol-sets-a-prevailing-wage" }],
   },
   {

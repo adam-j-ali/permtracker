@@ -44,56 +44,58 @@ export interface TravelBanCountry {
   scope: TravelBanScope;
   /** The proclamation's section that lists it. */
   section: string;
+  /** Its people, as a sentence names them: "Afghan nationals", "nationals of Dominica". */
+  nationals: string;
 }
 
-const full = (code: string, name: string, section: string): TravelBanCountry => ({ code, name, scope: "full", section });
-const partial = (code: string, name: string, section: string): TravelBanCountry => ({ code, name, scope: "partial", section });
+const full = (code: string, name: string, section: string, nationals: string): TravelBanCountry => ({ code, name, scope: "full", section, nationals });
+const partial = (code: string, name: string, section: string, nationals: string): TravelBanCountry => ({ code, name, scope: "partial", section, nationals });
 
 /** Every country the proclamation lists, by its sections, in its own order and spelling. */
 export const TRAVEL_BAN_COUNTRIES: readonly TravelBanCountry[] = [
   // Section 2: full, continued from Proclamation 10949.
-  full("AF", "Afghanistan", "2(a)"),
-  full("MM", "Burma", "2(b)"),
-  full("TD", "Chad", "2(c)"),
-  full("CG", "the Republic of the Congo", "2(d)"),
-  full("GQ", "Equatorial Guinea", "2(e)"),
-  full("ER", "Eritrea", "2(f)"),
-  full("HT", "Haiti", "2(g)"),
-  full("IR", "Iran", "2(h)"),
-  full("LY", "Libya", "2(i)"),
-  full("SO", "Somalia", "2(j)"),
-  full("SD", "Sudan", "2(k)"),
-  full("YE", "Yemen", "2(l)"),
+  full("AF", "Afghanistan", "2(a)", "Afghan nationals"),
+  full("MM", "Burma", "2(b)", "Burmese nationals"),
+  full("TD", "Chad", "2(c)", "Chadian nationals"),
+  full("CG", "the Republic of the Congo", "2(d)", "nationals of the Republic of the Congo"),
+  full("GQ", "Equatorial Guinea", "2(e)", "Equatorial Guinean nationals"),
+  full("ER", "Eritrea", "2(f)", "Eritrean nationals"),
+  full("HT", "Haiti", "2(g)", "Haitian nationals"),
+  full("IR", "Iran", "2(h)", "Iranian nationals"),
+  full("LY", "Libya", "2(i)", "Libyan nationals"),
+  full("SO", "Somalia", "2(j)", "Somali nationals"),
+  full("SD", "Sudan", "2(k)", "Sudanese nationals"),
+  full("YE", "Yemen", "2(l)", "Yemeni nationals"),
   // Section 3: partial, continued from Proclamation 10949.
-  partial("BI", "Burundi", "3(a)"),
-  partial("CU", "Cuba", "3(b)"),
-  partial("TG", "Togo", "3(c)"),
-  partial("VE", "Venezuela", "3(d)"),
+  partial("BI", "Burundi", "3(a)", "Burundian nationals"),
+  partial("CU", "Cuba", "3(b)", "Cuban nationals"),
+  partial("TG", "Togo", "3(c)", "Togolese nationals"),
+  partial("VE", "Venezuela", "3(d)", "Venezuelan nationals"),
   // Section 4: full, added.
-  full("BF", "Burkina Faso", "4(a)"),
-  full("LA", "Laos", "4(b)"),
-  full("ML", "Mali", "4(c)"),
-  full("NE", "Niger", "4(d)"),
-  full("SL", "Sierra Leone", "4(e)"),
-  full("SS", "South Sudan", "4(f)"),
-  full("SY", "Syria", "4(g)"),
+  full("BF", "Burkina Faso", "4(a)", "Burkinabe nationals"),
+  full("LA", "Laos", "4(b)", "Lao nationals"),
+  full("ML", "Mali", "4(c)", "Malian nationals"),
+  full("NE", "Niger", "4(d)", "Nigerien nationals"),
+  full("SL", "Sierra Leone", "4(e)", "Sierra Leonean nationals"),
+  full("SS", "South Sudan", "4(f)", "South Sudanese nationals"),
+  full("SY", "Syria", "4(g)", "Syrian nationals"),
   // Section 5: partial, added; Turkmenistan's narrowed to its immigrants.
-  partial("AO", "Angola", "5(a)"),
-  partial("AG", "Antigua and Barbuda", "5(b)"),
-  partial("BJ", "Benin", "5(c)"),
-  partial("CI", "Cote d'Ivoire", "5(d)"),
-  partial("DM", "Dominica", "5(e)"),
-  partial("GA", "Gabon", "5(f)"),
-  partial("GM", "The Gambia", "5(g)"),
-  partial("MW", "Malawi", "5(h)"),
-  partial("MR", "Mauritania", "5(i)"),
-  partial("NG", "Nigeria", "5(j)"),
-  partial("SN", "Senegal", "5(k)"),
-  partial("TZ", "Tanzania", "5(l)"),
-  partial("TO", "Tonga", "5(m)"),
-  partial("TM", "Turkmenistan", "5(n)"),
-  partial("ZM", "Zambia", "5(o)"),
-  partial("ZW", "Zimbabwe", "5(p)"),
+  partial("AO", "Angola", "5(a)", "Angolan nationals"),
+  partial("AG", "Antigua and Barbuda", "5(b)", "nationals of Antigua and Barbuda"),
+  partial("BJ", "Benin", "5(c)", "Beninese nationals"),
+  partial("CI", "Cote d'Ivoire", "5(d)", "Ivorian nationals"),
+  partial("DM", "Dominica", "5(e)", "nationals of Dominica"),
+  partial("GA", "Gabon", "5(f)", "Gabonese nationals"),
+  partial("GM", "The Gambia", "5(g)", "Gambian nationals"),
+  partial("MW", "Malawi", "5(h)", "Malawian nationals"),
+  partial("MR", "Mauritania", "5(i)", "Mauritanian nationals"),
+  partial("NG", "Nigeria", "5(j)", "Nigerian nationals"),
+  partial("SN", "Senegal", "5(k)", "Senegalese nationals"),
+  partial("TZ", "Tanzania", "5(l)", "Tanzanian nationals"),
+  partial("TO", "Tonga", "5(m)", "Tongan nationals"),
+  partial("TM", "Turkmenistan", "5(n)", "Turkmen nationals"),
+  partial("ZM", "Zambia", "5(o)", "Zambian nationals"),
+  partial("ZW", "Zimbabwe", "5(p)", "Zimbabwean nationals"),
 ];
 
 /**
@@ -147,5 +149,5 @@ export function travelBanCaution(c: {
   }
   const country = travelBanCountry(code);
   if (!country) return null;
-  return { code, from, listed: `${country.name} is listed in ${TRAVEL_BAN.name}, which restricts immigrant visas for its nationals.` };
+  return { code, from, listed: `${country.name} is listed in ${TRAVEL_BAN.name}, which restricts immigrant visas for ${country.nationals}.` };
 }

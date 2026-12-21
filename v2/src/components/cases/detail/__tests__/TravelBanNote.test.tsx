@@ -17,7 +17,7 @@ describe("the travel proclamation's caution", () => {
   it("shows on a consular case born in a listed country, names the proclamation and links its text", () => {
     render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR" }} />);
     expect(note()).toHaveTextContent(
-      "This may apply to you: Iran is listed in Proclamation 10998, which restricts immigrant visas for its nationals.",
+      "This may apply to you: Iran is listed in Proclamation 10998, which restricts immigrant visas for Iranian nationals.",
     );
     const link = screen.getByRole("link", { name: /Proclamation 10998 on the Federal Register/ });
     expect(link).toHaveAttribute("href", TRAVEL_BAN.url);
@@ -27,14 +27,14 @@ describe("the travel proclamation's caution", () => {
   it("reads the country of citizenship before the country of birth, and says which it read", () => {
     const { unmount } = render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IN", citizenshipCountry: "IR" }} />);
     expect(note()).toHaveTextContent("Iran is listed in Proclamation 10998");
-    expect(note()).toHaveTextContent("We read it from the country of citizenship on this case.");
+    expect(note()).toHaveTextContent("We read it from the country of citizenship entered for this case.");
     unmount();
     // A citizenship the proclamation doesn't list stands, even beside a listed country of birth.
     const quiet = render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR", citizenshipCountry: "CA" }} />);
     expect(quiet.container).toBeEmptyDOMElement();
     quiet.unmount();
     render(<TravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR", citizenshipCountry: "" }} />);
-    expect(note()).toHaveTextContent("We read it from the country of birth on this case.");
+    expect(note()).toHaveTextContent("We read it from the country of birth entered for this case.");
   });
 
   it("shows for a partial-list country too, whose immigrant visas are suspended all the same", () => {

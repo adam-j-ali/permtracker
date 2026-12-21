@@ -13,9 +13,9 @@ import { cn } from "@/lib/utils";
 /** What the caution says it read, by the country it read. */
 const READ_FROM: Record<TravelBanSource, string> = {
   citizenship:
-    "We read it from the country of citizenship on this case. The proclamation lists exceptions, such as a dual national traveling on another country's passport.",
+    "We read it from the country of citizenship entered for this case. Please see the proclamation for specific applications based on nationality and exceptions.",
   birth:
-    "We read it from the country of birth on this case. The proclamation turns on nationality, and it lists exceptions, such as a dual national traveling on another country's passport.",
+    "We read it from the country of birth entered for this case. Please see the proclamation for specific applications based on nationality and exceptions.",
 };
 
 /**
