@@ -98,6 +98,12 @@ def main() -> int:
     check(rs.spans(early, step("i140-premium"))[0][1] == 30, "premium asked before the filing counts from the filing")
     check(rs.step_figure(later, step("i140-regular"), TODAY)["n"] == 0, "and never as regular")
 
+    # Biometrics a year and a month after filing is a sheet's year slip ("12/5" typed in 2026 for a December 2025
+    # appointment stores 12/5/2026), never a wait: 14 such rows made the Dec 2026 row read 394-396 days. Left out.
+    bio = lambda took: {"i485_receipt": ago(took + 5), "biometrics": ago(5), "category": "EB-2"}  # noqa: E731
+    kept = [d for _, d in rs.spans([bio(35), bio(240), bio(395)], step("i485-bio"))]
+    check(kept == [35, 240], f"biometrics past the step's longest believable span is left out: {kept}")
+
     # Regular means one kind of case (Dec 8 2026: the row held 8 NIW self-petitions at 440 days, and a PERM-based reader
     # took it for their own wait). The regular row is PERM-based EB-2 and EB-3; the NIW without premium is its own row.
     # Premium too: the NIW's clock is 45 business days and PERM-based cases' 15, so one premium row read 63 days for

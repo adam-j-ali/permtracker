@@ -82,7 +82,9 @@ STEPS = (
     _s("i140-regular-niw", "I-140 filed to decided, NIW without premium", "i140_receipt", "i140_decided", "i140",
        "regular", categories=("EB-2 NIW",)),
     _s("i140-rfe", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "i140"),
-    _s("i485-bio", "I-485 filed to biometrics", "i485_receipt", "biometrics", "i485"),
+    # First biometrics comes weeks after filing; a span past 300 days is a sheet's year slip (Dec 21 2026: 14 rows of
+    # 384 to 405 days, "12/5" typed in 2026 for a December 2025 appointment), so it's left out of the figure.
+    _s("i485-bio", "I-485 filed to biometrics", "i485_receipt", "biometrics", "i485", max_days=300),
     _s("i485-ead", "I-485 filed to work permit", "i485_receipt", "ead", "i485"),
     _s("i485-ap", "I-485 filed to travel document", "i485_receipt", "ap", "i485"),
     _s("i485-office", "I-485 filed to the move to a field office", "i485_receipt", "transfer", "i485"),
@@ -242,7 +244,7 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
             d = (end - start).days
             if (rough_start or rough_end) and d < MONTH_SPAN_MIN:
                 continue
-            if 0 <= d <= MAX_DAYS:
+            if 0 <= d <= step.get("max_days", MAX_DAYS):
                 out.append((end, d))
     return out
 
