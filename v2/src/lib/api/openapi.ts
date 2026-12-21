@@ -54,7 +54,6 @@ import {
   HealthSchema,
   MeSchema,
   MetaSchema,
-  PROGRAMS,
   ProblemSchema,
   QueueSchema,
   SocLookupSchema,
