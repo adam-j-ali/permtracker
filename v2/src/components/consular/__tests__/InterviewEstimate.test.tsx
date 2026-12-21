@@ -43,8 +43,9 @@ describe("InterviewEstimate", () => {
   it("a later case gets its months, the month being scheduled and a bar to its own", () => {
     const box = ask("2026-08");
     expect(within(box).getByText("March 2027")).toBeTruthy();
-    expect(box.textContent).toMatch(/NVC is scheduling employment cases complete in April 2026/);
-    expect(box.textContent).toMatch(/the 4 months of cases before yours take 4 months/);
+    expect(box.textContent).toMatch(/is scheduling employment immigrant visa interviews for cases documentarily qualified in April 2026/);
+    expect(box.textContent).toMatch(/Your case is predicted to be scheduled around March 2027\./);
+    expect(box.textContent).not.toMatch(/\b0 months\b/);
     expect(within(box).getByRole("figure", { name: "From April 2026, being scheduled, to August 2026, yours" })).toBeTruthy();
   });
 

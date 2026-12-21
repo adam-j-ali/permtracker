@@ -7,7 +7,7 @@ import { CalendarCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { WaitBar } from "@/components/board/BoardParts";
 import { estimateScheduling, type SchedulingEstimate, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORIES, IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
-import { longDate, monthIndex, monthYear } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 
 const CONTROL =
   "w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
@@ -126,14 +126,13 @@ export function InterviewEstimateAnswer({
       const early = monthYear(e.reach.early)!;
       const late = e.reach.late ? monthYear(e.reach.late) : null;
       headline = late === null ? `${early} or later` : late === early ? early : `${early} to ${late}`;
-      const from = monthIndex(e.asOf);
-      const soonest = monthIndex(e.reach.early) - from;
-      const latest = e.reach.late ? monthIndex(e.reach.late) - from : null;
+      // The reviewed wording (Dec 15 2026), in months: never "0 months", which the old count of months ahead could say.
+      const when = late === null ? `in ${early} or later` : late === early ? `around ${early}` : `between ${early} and ${late}`;
       detail = (
         <>
-          NVC is scheduling {kindWords} cases complete in {scheduling} ({update}). At this consulate&apos;s pace over the last 6
-          and 12 months, the {months(e.gapMonths)} of cases before yours take{" "}
-          {latest === null ? `${months(soonest)} or more` : latest === soonest ? months(soonest) : `${soonest} to ${months(latest)}`}.
+          Based on current published scheduling times, the US embassy or consulate in {post} is scheduling {kindWords} immigrant
+          visa interviews for cases documentarily qualified in {scheduling} ({update}). Your case is predicted to be scheduled{" "}
+          {when}. You will receive an interview notice once your case is scheduled for an interview.
         </>
       );
       picture = (
