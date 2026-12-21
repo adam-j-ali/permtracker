@@ -473,7 +473,9 @@ export function MyCaseDetails({
   const window = estimate && estimate.step !== "perm" && estimate.step !== "pwd" && estimate.from < estimate.to ? estimate : null;
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
-  const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), caseRoadView(roadData as never));
+  const roadView = caseRoadView(roadData as never);
+  const journey = roadView.map((s) => s.name);
+  const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), roadView);
   return (
     <>
       <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
@@ -494,7 +496,7 @@ export function MyCaseDetails({
           </div>
         ) : null}{" "}
         {road.ask ? (
-          road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} steps={road.steps} onSkip={addSkip} />
+          road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={journey} onSkip={addSkip} />
         ) : (
           <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
         )}{" "}
@@ -643,7 +645,7 @@ function AskCard({
   ask,
   filled,
   total,
-  steps,
+  journey,
   onSkip,
   about = "About you",
 }: {
@@ -653,7 +655,8 @@ function AskCard({
   total: number;
   /** "About you", or about the spouse or child whose case this is. */
   about?: string;
-  steps: MyRoadStep[];
+  /** The road's step names as Your journey and Your cases count them (caseRoadView), so "Step 4 of 7" reads the same. */
+  journey: readonly string[];
   onSkip: (field: string) => void;
 }) {
   const save = useSaveField(caseId);
@@ -662,7 +665,8 @@ function AskCard({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const at = ask.step ? steps.findIndex((s) => s.title === ask.step) : -1;
+  // A step this page names shortly ("I-485") is the same step the journey names in full ("I-485 or consulate").
+  const at = ask.step ? journey.findIndex((n) => n === ask.step || n.startsWith(`${ask.step} `)) : -1;
   const notYet = ask.kind === "number" && /receipt/i.test(ask.question) && ask.step !== "I-485";
   return (
     <form
@@ -681,7 +685,7 @@ function AskCard({
       }}
     >
       <p className="text-sm font-semibold text-muted-foreground">
-        {at >= 0 ? `Step ${at + 1} of ${steps.length}: ${ask.step}` : `${about}, ${filled} of ${total} added`}
+        {at >= 0 ? `Step ${at + 1} of ${journey.length}: ${ask.step}` : `${about}, ${filled} of ${total} added`}
       </p>{" "}
       <label htmlFor={inputId} className="mt-3 block font-heading text-2xl font-bold leading-tight sm:text-3xl">
         <KeepWhole>{ask.question}</KeepWhole>
