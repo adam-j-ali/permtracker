@@ -1,3 +1,4 @@
+import { longDate } from "@convex/lib/months";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -208,7 +209,7 @@ function Provenance({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }) {
   // and the gap would have lasted however long it took that first RFI to
   // resolve - a month or more.
   if (observed.newIssued <= 0 && observed.resolved <= 0) return null;
-  const since = observed.from ? ` since ${observed.from}` : "";
+  const since = observed.from ? ` since ${longDate(observed.from) ?? observed.from}` : "";
   return (
     <MoreText gist={"Two sources pooled: a frozen third-party tally, plus RFIs we watched ourselves."} className="mt-4">
       <p className="border-t-2 border-border pt-3 text-sm leading-relaxed text-muted-foreground">

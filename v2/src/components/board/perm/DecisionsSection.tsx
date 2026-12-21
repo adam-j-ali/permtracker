@@ -24,6 +24,7 @@
  * it assumes. This page reports what has already happened.
  */
 
+import { longDate as dateWords } from "@convex/lib/months";
 import { Fragment } from "react";
 import Link from "next/link";
 
@@ -116,6 +117,8 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
 
   const disclosure = series.find((s) => s.source === "dol-disclosure");
   const live = series.find((s) => s.source === "sweep-observed");
+  /** The last decision in DOL's newest quarterly file, in words. */
+  const fileEnds = dateWords(disclosure?.days.at(-1)?.date);
   // Two weeks of complete days, PERM beside wage determinations.
   const today = easternDay();
   const sideBySide = dolDays(live?.days ?? [], wageDocs.queue?.days ?? [], today, 14);
@@ -294,7 +297,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
               ...(disclosure
                 ? [
                     {
-                      label: "Disclosure corpus, through 2026-06-30",
+                      label: `DOL's quarterly file${fileEnds ? `, through ${fileEnds}` : ""}`,
                       // -ink, not the bare token: a chart line is a graphical
                       // object under WCAG 1.4.11's 3:1 floor and --primary
                       // measures 2.05:1 on this page.
@@ -321,9 +324,9 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
         <FinePrint summary="The break, and October 2025" className="mt-4">
           <p>
             The quarterly disclosure file ends{" "}
-            {disclosure?.days.at(-1)?.date ?? "with its last quarter"} and our
+            {fileEnds ?? "with its last quarter"} and our
             daily check of DOL&apos;s case status begins{" "}
-            {live?.days[0]?.date ?? "later"}
+            {dateWords(live?.days[0]?.date) ?? "later"}
             {gapDays !== null ? `. Drawing those ${gapDays} days as zero` : ". Drawing that gap as zero"}{" "}
             would invent a second national stoppage that never happened.
           </p>{" "}

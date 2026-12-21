@@ -183,7 +183,7 @@ export function StageWeekBars({ weeks, label }: { weeks: readonly WeekExits[]; l
           <tbody>
             {weeks.map((w) => (
               <tr key={w.weekStart}>
-                <th scope="row">{w.weekStart}{" "}</th>
+                <th scope="row">{shortDate(w.weekStart) ?? w.weekStart}{" "}</th>
                 <td>{w.total}{" "}</td>
                 {present.map((t) => (
                   <td key={t}>{w.tones[t]}{" "}</td>

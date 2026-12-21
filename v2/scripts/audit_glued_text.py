@@ -185,7 +185,7 @@ ALONE = re.compile(r">\s*-?Infinity\s*<")
 # A date printed the way a file stores it ("as of 2026-12-21"): a reader gets "December 21, 2026". Code samples and typed
 # examples keep theirs, and so does a table cell of dates, so those are left out first.
 RAW_DAY = re.compile(r"(?<![\w./-])20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?![\w/-])")
-CODE = re.compile(r"<(code|pre|kbd|samp|td)\b[\s\S]*?</\1>", re.I)
+CODE = re.compile(r"<(code|pre|kbd|samp|td|th)\b[\s\S]*?</\1>", re.I)
 # A read that failed and the page said so. That's the page working as built while the database was slow, so it's
 # counted and named, never a failure: a brief stall during a crawl mustn't hold a release.
 FAILED_READ = re.compile(r"couldn['\u2019]t be read")
