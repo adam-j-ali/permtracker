@@ -76,3 +76,20 @@ export function warnDate(iso: string, style: "short" | "long" = "short"): string
   }
   return (style === "long" ? longDate(iso) : shortDate(iso)) ?? iso;
 }
+
+/**
+ * A notice's kind in plain words. Each state words it its own way ("Mass Layoff - No Recall", "Closure, Permanent",
+ * "L/O", a note about the worksite), so the filter and the column read five kinds; the state's own words stay in the
+ * download and the search.
+ */
+export type WarnKind = "Closure" | "Layoff" | "Temporary layoff or closure" | "Change to an earlier notice" | "Other";
+
+export function warnKind(raw: string | null | undefined): WarnKind | null {
+  const k = (raw ?? "").toLowerCase();
+  if (!k.trim()) return null;
+  if (/amend|change in|reduction in number|additional employees|revis|update/.test(k)) return "Change to an earlier notice";
+  if (/temporar/.test(k)) return "Temporary layoff or closure";
+  if (/clos/.test(k)) return "Closure";
+  if (/lay\s*-?\s*off|\bl\/o\b|reduction|\brif\b|relocat|loss of contract|furlough|separation|termination/.test(k)) return "Layoff";
+  return "Other";
+}

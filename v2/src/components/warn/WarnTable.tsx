@@ -6,7 +6,7 @@ import { FilterableStatTable, type Facet, type StatColumn } from "@/components/t
 // One line, deliberately: no-server-only-in-client.test.ts checks each import line on its own.
 import type { WarnNotice } from "@/lib/db/warn";
 import { entityHref } from "@/lib/entityPayload";
-import { warnDate, warnStateName } from "@/lib/warnStates";
+import { warnDate, warnKind, warnStateName } from "@/lib/warnStates";
 
 
 export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
@@ -36,7 +36,7 @@ export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
       ) : null,
   },
   { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state },
-  { key: "kind", label: "Kind", sortValue: (r) => r.kind, render: (r) => r.kind ?? "", secondary: true },
+  { key: "kind", label: "Kind", sortValue: (r) => warnKind(r.kind), render: (r) => <span title={r.kind ?? undefined}>{warnKind(r.kind) ?? ""}</span>, secondary: true },
   {
     key: "employees",
     label: "Employees",
@@ -76,7 +76,7 @@ const SIZE_LABEL: Record<string, string> = {
 
 export const WARN_FACETS: Facet<WarnNotice>[] = [
   { key: "state", label: "State", value: (r) => r.state, format: warnStateName },
-  { key: "kind", label: "Kind", value: (r) => r.kind },
+  { key: "kind", label: "Kind", value: (r) => warnKind(r.kind) },
   { key: "size", label: "Size", value: (r) => sizeBand(r.employees), format: (v) => SIZE_LABEL[v] ?? v },
   { key: "year", label: "Year", value: (r) => r.noticeDate.slice(0, 4) },
 ];
@@ -87,7 +87,7 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
     <FilterableStatTable
       rows={rows}
       columns={WARN_COLUMNS}
-      searchText={(r) => `${r.company} ${r.site ?? ""} ${r.county ?? ""}`}
+      searchText={(r) => `${r.company} ${r.site ?? ""} ${r.county ?? ""} ${r.kind ?? ""}`}
       suggestText={(r) => r.company}
       searchPlaceholder="Employer, site or county"
       initialSort="notice"
