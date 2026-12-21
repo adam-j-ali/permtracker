@@ -14,6 +14,7 @@ import { CalendarCheckIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { carriedSummary, forgetCarried } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
+import { plainError } from "@/lib/caseWriteErrors";
 
 interface CreateCaseStepProps {
   onNext: () => void;
@@ -92,7 +93,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
     } catch (error) {
       console.error("Failed to create case:", error);
       captureError(error);
-      const message = error instanceof Error ? error.message : "Failed to create case. Please try again.";
+      const message = plainError(error, "The case couldn't be saved. Try again in a minute.");
       setErrors({ form: message });
     } finally {
       setIsCreating(false);

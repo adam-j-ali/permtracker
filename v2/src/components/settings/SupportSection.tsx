@@ -55,6 +55,7 @@ import {
   FEATURE_REQUEST_URL,
 } from "@/lib/constants/externalLinks";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { plainError } from "@/lib/caseWriteErrors";
 
 // ============================================================================
 // CONSTANTS
@@ -152,11 +153,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
     } catch (error) {
       console.error("Failed to request account deletion:", error);
       captureError(error);
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Failed to request account deletion";
-      toast.error(message);
+      toast.error(plainError(error, "The deletion couldn't be asked for just now. Nothing changed. Try again in a minute."));
       // Note: Don’t call cancelSignOut() here - beginSignOut() hasn’t been called yet
       // because we only reach this catch if requestDeletion() fails
     } finally {

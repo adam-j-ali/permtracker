@@ -17,6 +17,7 @@ import { useCallback } from 'react';
 import { captureError } from '@/lib/sentry';
 import type { ClientAction, AnyClientAction } from '@/lib/ai/client-actions';
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { plainError } from "@/lib/caseWriteErrors";
 
 // =============================================================================
 // Types
@@ -198,8 +199,7 @@ export function useClientActions(
         captureError(error, { operation: 'executeClientAction' });
         result = {
           success: false,
-          error:
-            error instanceof Error ? error.message : 'Unknown error occurred',
+          error: plainError(error, "That couldn't be done just now. Try again in a minute."),
         };
       }
 

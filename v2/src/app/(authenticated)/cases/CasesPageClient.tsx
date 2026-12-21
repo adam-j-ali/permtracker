@@ -96,6 +96,7 @@ import {
 } from "./cases-storage";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { ALL_CASES_PARAM, rememberCasesView, useListParams } from "@/lib/cases/casesView";
+import { plainError } from "@/lib/caseWriteErrors";
 
 // ============================================================================
 // COMPONENT
@@ -649,7 +650,7 @@ function CaseManagerCases() {
     } catch (error) {
       console.error(`Failed to export ${label}:`, error);
       captureError(error);
-      toast.error(error instanceof Error ? error.message : `Couldn’t export ${label}`);
+      toast.error(plainError(error, `Couldn’t export ${label}. Try again in a minute.`));
     } finally {
       setExportLoading(false);
     }

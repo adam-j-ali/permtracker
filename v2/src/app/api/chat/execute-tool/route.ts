@@ -22,6 +22,7 @@ import { fetchMutation } from 'convex/nextjs';
 import { rateLimitedToolResult } from '@/lib/ai/limits';
 import { runAction } from '@/lib/ai/caseActions';
 import { api } from '@convex/_generated/api';
+import { plainError } from "@/lib/caseWriteErrors";
 
 const TOOL_CALL_ID = /^[\w.:-]{1,200}$/;
 
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
     // The change failed before it was made (a rule, a limit): the card can be
     // approved again once the cause is fixed.
     const limited = rateLimitedToolResult(error);
-    const message = limited ? limited.error : error instanceof Error ? error.message : 'The change failed.';
+    const message = limited ? limited.error : plainError(error, "The change didn't go through. Nothing was saved.");
     await fetchMutation(api.chatConfirmations.finish, { toolCallId, ok: false, result: String(message).slice(0, 500) }, { token }).catch(
       (e) => captureError(e),
     );

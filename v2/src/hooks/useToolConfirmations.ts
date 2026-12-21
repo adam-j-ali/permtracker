@@ -18,6 +18,7 @@ import type {
   PermissionRequestResult,
 } from '@/lib/ai/tool-confirmation-types';
 import { extractPermissionRequest } from '@/lib/ai/tool-confirmation-types';
+import { plainError } from "@/lib/caseWriteErrors";
 
 // ============================================================================
 // Types
@@ -335,7 +336,7 @@ export function useToolConfirmations(
         }
       } catch (err) {
         captureError(err, { operation: 'executeToolApproval' });
-        const errorMsg = err instanceof Error ? err.message : 'Network error';
+        const errorMsg = plainError(err, "That couldn't be done just now. Try again in a minute.");
         updateStatus(toolCallId, 'error', {
           error: errorMsg,
           startTime,

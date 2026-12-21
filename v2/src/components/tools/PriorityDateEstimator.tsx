@@ -328,7 +328,9 @@ export function PriorityDateEstimator({
       "EB2",
   );
   const [ownCountry, setCountry] = useState<CountryKey>(initialCountry);
-  const [chart, setChart] = useState<ChartKind>("finalAction");
+  // Opens on the chart USCIS takes I-485s by this month, so the note that it uses the other one shows only once a reader
+  // has picked the other one.
+  const [chart, setChart] = useState<ChartKind>(currentEmploymentChart === "Dates for Filing" ? "datesForFiling" : "finalAction");
   const priorityDate = linked ? linked.priorityDate : ownPriorityDate;
   const category = linked ? linked.category : ownCategory;
   const country = linked ? linked.country : ownCountry;

@@ -854,5 +854,15 @@ def main() -> int:
     return 1 if failed else 0
 
 
+def test_a_night_that_read_almost_nothing_failed():
+    base = {"stoppedBy": "deadline", "read": 500, "noAnswer": 3, "planned": 14_000, "behind": 200}
+    assert not sa.night_failed(base)
+    assert sa.night_failed({**base, "read": 90}), "90 of 14,200 is under 1%"
+    assert sa.night_failed({**base, "read": 0}), "and so is none at all"
+    assert sa.night_failed({**base, "read": 40, "noAnswer": 40, "planned": 40, "behind": 0}), "no page answered"
+    assert sa.night_failed({**base, "stoppedBy": "the front door stopped answering"})
+    assert not sa.night_failed({"stoppedBy": "done", "read": 0, "noAnswer": 0, "planned": 0, "behind": 0}), "nothing was due"
+
+
 if __name__ == "__main__":
     sys.exit(main())

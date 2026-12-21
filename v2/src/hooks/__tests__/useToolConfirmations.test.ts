@@ -267,8 +267,8 @@ describe('useToolConfirmations', () => {
       });
 
       expect(result.current.getConfirmation('tool-call-123')?.status).toBe('error');
-      expect(result.current.getConfirmation('tool-call-123')?.error).toBe('Network error');
-      expect(onExecutionError).toHaveBeenCalledWith('tool-call-123', 'Network error');
+      expect(result.current.getConfirmation('tool-call-123')?.error).toBe("That couldn't be done just now. Try again in a minute.");
+      expect(onExecutionError).toHaveBeenCalledWith('tool-call-123', "That couldn't be done just now. Try again in a minute.");
     });
 
     it('prevents double-execution via executingRef', async () => {

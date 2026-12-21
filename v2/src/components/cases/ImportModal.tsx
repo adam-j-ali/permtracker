@@ -39,6 +39,7 @@ import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { plainError } from "@/lib/caseWriteErrors";
 
 // ============================================================================
 // TYPES
@@ -334,8 +335,7 @@ export function ImportModal({
     } catch (error) {
       console.error("[ImportModal] Import failed:", error);
       captureError(error, { operation: "importCases" });
-      const message = error instanceof Error ? error.message : "Unknown error occurred";
-      toast.error(`Import failed: ${message}. Please try again.`);
+      toast.error(plainError(error, "The import didn't go through, and nothing was added. Try again in a minute."));
       // Keep modal open for retry - do NOT call handleCancel()
     } finally {
       setIsImporting(false);

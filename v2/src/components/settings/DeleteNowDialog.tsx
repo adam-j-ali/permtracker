@@ -21,6 +21,7 @@ import { LightningIcon as Zap, WarningIcon as AlertTriangle } from "@phosphor-ic
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { plainError } from "@/lib/caseWriteErrors";
 
 const DELETE_CONFIRMATION_TEXT = "DELETE";
 
@@ -62,9 +63,7 @@ export default function DeleteNowDialog({
       cancelSignOut();
       console.error("Failed to delete account immediately:", error);
       captureError(error, { operation: "immediateAccountDeletion" });
-      const message =
-        error instanceof Error ? error.message : "Failed to delete account";
-      toast.error(message);
+      toast.error(plainError(error, "Your account couldn't be deleted just now. Nothing changed. Try again in a minute."));
     } finally {
       setIsDeleting(false);
     }

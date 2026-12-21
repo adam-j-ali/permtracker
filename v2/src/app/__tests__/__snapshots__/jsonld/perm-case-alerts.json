@@ -40,7 +40,7 @@
     "name": "Can I get alerts for my USCIS receipt too?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Yes. Enter the receipt number from the I-797 notice in the USCIS receipt box on this page. We check it with USCIS every 4 hours and after USCIS's overnight updates, and email you when its status changes. Each email says when we checked."
+     "text": "Yes. Enter the receipt number from the I-797 notice in the USCIS receipt box on this page. We check it with USCIS every hour and after USCIS's overnight updates, and email you when its status changes. Each email says when we checked."
     }
    },
    {

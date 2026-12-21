@@ -237,7 +237,7 @@ describe("DeleteNowDialog", () => {
       await user.click(deleteButton!);
 
       await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalledWith("Server error");
+        expect(mockToastError).toHaveBeenCalledWith("Your account couldn't be deleted just now. Nothing changed. Try again in a minute.");
       });
     });
   });

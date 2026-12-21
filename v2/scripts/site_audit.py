@@ -1135,6 +1135,15 @@ def _families_of(db, sitemap: list[str], fam: str, now_ms: int) -> list[str]:
     return out
 
 
+def night_failed(night: dict) -> bool:
+    """A night the front door cut short, one with no page answered, or one that read under 1% of what it set out to:
+    each once ended "ok" while the week's round stood still."""
+    asked = night.get("planned", 0) + night.get("behind", 0)
+    return (night["stoppedBy"] not in ("done", "deadline")
+            or (night["read"] > 0 and night["noAnswer"] == night["read"])
+            or (asked > 0 and night["read"] < 0.01 * asked))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", default=BASE, help="the front door's address (default: nginx on the server)")
@@ -1208,7 +1217,7 @@ def main() -> int:
     print(note)
     # A night cut short by the front door (the watchdog repairs that) or with no page answered still failed, so the
     # unit ends red and the alarm says so. Running out of the window is the plan working: the next nights catch up.
-    bad = night["stoppedBy"] not in ("done", "deadline") or (night["read"] > 0 and night["noAnswer"] == night["read"])
+    bad = night_failed(night)
     _record("failed" if bad else "ok", note, started, night["read"])
     return 1 if bad else 0
 
