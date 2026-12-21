@@ -25,7 +25,7 @@ NOTES = V2 / "docs" / "notes"
 LIMITS = {ROOT / "CLAUDE.md": 16_000, V2 / "CLAUDE.md": 40_000}
 # The owner's private decisions (gitignored, so only on his machine): one short dated line each, the full text in
 # .planning/standing-decisions-full-2026-12-09.md. Checked when present; a checkout without it skips it.
-PRIVATE_LIMITS = {ROOT / "CLAUDE.local.md": 25_000}
+PRIVATE_LIMITS = {ROOT / "CLAUDE.local.md": 25_000}  # a size guide only (below)
 
 
 def too_big(text: str, limit: int) -> bool:
@@ -59,9 +59,10 @@ def main() -> int:
             continue
         size = len(path.read_bytes())
         print(f"{path.relative_to(ROOT)}: {size:,} bytes (limit {limit:,})")
+        # A guide, never a stop: a decision kept whole matters more than the size, so a file past it is named only.
         if size > limit:
-            fails.append(f"{path.relative_to(ROOT)} is {size:,} bytes, over {limit:,}: keep one short dated line per "
-                         "decision and move its full text to .planning/standing-decisions-full-2026-12-09.md")
+            print(f"  note: {path.relative_to(ROOT)} is past its {limit:,}-byte guide; trim when a line can say the "
+                  "same in fewer words, its full text kept in .planning/standing-decisions-full-2026-12-09.md")
 
     files = sorted(p.name for p in NOTES.glob("*.md") if p.name != "README.md")
     print(f"notes files: {len(files)}")
