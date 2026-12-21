@@ -1,0 +1,12 @@
+# Daily at 6:20 AM Eastern: Google settles a day's figures two to three days late, so each run reads the last four
+# settled days and the weekly read is ready for the 7:30 AM report.
+[Unit]
+Description=Daily Search Console pull
+
+[Timer]
+OnCalendar=*-*-* 06:20:00 America/New_York
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

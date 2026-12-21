@@ -1,0 +1,23 @@
+# Google Search Console's figures by page and by query, day by day, and the weekly read of what lost or gained
+# impressions (scripts/gsc_pull.py, perm_docs['gsc_weekly'] for the morning report). Read as the service account
+# gsc-reader, a verified owner of sc-domain:permtracker.app; systemd hands the job a private copy of its key, so the
+# file itself stays root 600. Started by permtracker-gsc.timer at 6:20 AM Eastern.
+# Install: sudo install -m 600 -o root gsc-service-account.json /etc/permtracker/gsc-service-account.json, then the unit
+# and timer from this folder, daemon-reload, enable --now the timer.
+[Unit]
+Description=PERM Tracker Search Console pull: clicks and impressions by page and query, and the weekly read
+After=network-online.target permtracker-db.service
+
+[Service]
+Type=oneshot
+User=permtracker
+WorkingDirectory=/srv/permtracker/repo/v2
+EnvironmentFile=/srv/permtracker/app/env/uscis.env
+LoadCredential=gsc:/etc/permtracker/gsc-service-account.json
+Environment=GSC_KEY_FILE=%d/gsc
+ExecStart=/usr/bin/python3 scripts/gsc_pull.py
+TimeoutStartSec=20min
+Nice=10
+CPUWeight=25
+IOWeight=25
+MemoryMax=512M

@@ -1,0 +1,72 @@
+"""Google Search Console's API, read as the service account `gsc-reader`, a verified owner of sc-domain:permtracker.app
+(Dec 21 2026, by DNS). A service account signs its own token request (RS256, `cryptography`), so nothing else is
+installed. The key file is read from GSC_KEY_FILE (the server: /etc/permtracker/gsc-service-account.json; the Mac:
+~/.config/permtracker/gsc-service-account.json) and never printed.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+SITE = "sc-domain:permtracker.app"
+SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+API = "https://www.googleapis.com/webmasters/v3/sites/" + urllib.parse.quote(SITE, safe="") + "/searchAnalytics/query"
+KEY_PATHS = ("/etc/permtracker/gsc-service-account.json", os.path.expanduser("~/.config/permtracker/gsc-service-account.json"))
+#: The API's largest page of rows.
+ROW_LIMIT = 25000
+
+
+def key_file() -> str:
+    path = os.environ.get("GSC_KEY_FILE") or next((p for p in KEY_PATHS if os.path.exists(p)), None)
+    if not path:
+        raise FileNotFoundError("no Search Console key: set GSC_KEY_FILE or install /etc/permtracker/gsc-service-account.json")
+    return path
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def access_token(path: str | None = None, now: int | None = None) -> str:
+    """A one-hour token for the service account, from a JWT it signs itself."""
+    from cryptography.hazmat.primitives import hashes, serialization  # noqa: PLC0415
+    from cryptography.hazmat.primitives.asymmetric import padding  # noqa: PLC0415
+
+    with open(path or key_file(), encoding="utf-8") as f:
+        key = json.load(f)
+    iat = int(now if now is not None else time.time())
+    claims = {"iss": key["client_email"], "scope": SCOPE, "aud": TOKEN_URL, "iat": iat, "exp": iat + 3600}
+    signing_input = _b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + "." + _b64(json.dumps(claims).encode())
+    private = serialization.load_pem_private_key(key["private_key"].encode(), password=None)
+    signature = private.sign(signing_input.encode(), padding.PKCS1v15(), hashes.SHA256())
+    body = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                                   "assertion": signing_input + "." + _b64(signature)}).encode()
+    with urllib.request.urlopen(urllib.request.Request(TOKEN_URL, data=body), timeout=30) as r:
+        return json.loads(r.read())["access_token"]
+
+
+def query(token: str, start: str, end: str, dimensions: list[str], start_row: int = 0) -> list[dict]:
+    """One page of search analytics rows for the days start..end (YYYY-MM-DD, inclusive)."""
+    body = {"startDate": start, "endDate": end, "dimensions": dimensions, "rowLimit": ROW_LIMIT, "startRow": start_row,
+            "dataState": "final"}
+    req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read()).get("rows", [])
+
+
+def all_rows(token: str, start: str, end: str, dimensions: list[str], max_pages: int = 8) -> list[dict]:
+    """Every row, a page at a time (the API pages by startRow)."""
+    out: list[dict] = []
+    for page in range(max_pages):
+        rows = query(token, start, end, dimensions, start_row=page * ROW_LIMIT)
+        out.extend(rows)
+        if len(rows) < ROW_LIMIT:
+            break
+    return out

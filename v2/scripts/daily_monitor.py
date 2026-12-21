@@ -2511,6 +2511,34 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
     return section(key, title, "fail" if fails else "warn" if warns else "ok", summary, said + lines)
 
 
+def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
+    """Judge perm_docs['gsc_weekly'] (scripts/gsc_pull.py): Google's impressions this week against last, and the pages
+    that lost the most. A week down by a fifth or more warns; a read older than four days fails (the timer stopped)."""
+    key, title = "gsc", "Google Search (Search Console, weekly)"
+    if not doc:
+        return section(key, title, "warn", "The Search Console pull hasn't run yet: permtracker-gsc.timer isn't "
+                       "installed on the server, or hasn't fired.")
+    age = now_ms - int(doc.get("computedAt") or 0)
+    if age > 4 * 24 * HOUR_MS:
+        return section(key, title, "fail", f"The Search Console pull last ran {age // HOUR_MS} hours ago: "
+                       "systemctl status permtracker-gsc.timer on the server.")
+    before, after = (doc.get("impressions") or [0, 0])[:2]
+    cb, ca = (doc.get("clicks") or [0, 0])[:2]
+    change = (after - before) / before if before else 0.0
+    week = doc.get("week") or ["?", "?"]
+    summary = (f"Week {week[0]} to {week[1]}: {after:,} impressions ({change:+.0%}), {ca:,} clicks "
+               f"({(ca - cb) / cb if cb else 0:+.0%}).")
+    lines = [summary] + [f"Lost: {m['page']} {m['before']:,} to {m['after']:,} impressions" for m in (doc.get("lost") or [])[:5]]
+    lines += [f"Gained: {m['page']} {m['before']:,} to {m['after']:,}" for m in (doc.get("gained") or [])[:3]]
+    return section(key, title, "warn" if before and change <= -0.2 else "ok", summary, lines)
+
+
+def gsc_section(now_ms: int) -> dict:
+    from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
+
+    return gsc_verdict(read_doc(Database(), "gsc_weekly"), now_ms)
+
+
 def site_audit_section(now_ms: int) -> dict:
     from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
 
@@ -2601,6 +2629,7 @@ def build(now: dt.datetime) -> dict:
         guarded("site", "The site", site_section),
         guarded("pagechecks", "The live pages, checked", page_checks_section, now_ms),
         guarded("siteaudit", "Site audit (every page, weekly)", site_audit_section, now_ms),
+        guarded("gsc", "Google Search (Search Console, weekly)", gsc_section, now_ms),
         guarded("data", "The data", data_section, now_ms),
         guarded("traffic", "Traffic", traffic_section),
         guarded("api", "The API and assistants", api_section),
