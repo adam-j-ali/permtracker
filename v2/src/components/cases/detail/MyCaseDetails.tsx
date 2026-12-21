@@ -628,7 +628,10 @@ function AboutPill({ f, onOpen }: { f: MyCaseField; onOpen: () => void }) {
           <span className="sr-only">{value ? "Change " : "Add "}</span>
           {f.label}
         </span>{" "}
-        <span className={cn("block truncate font-semibold", !value && "text-muted-foreground")}>{value ?? "Add"}</span>
+        {/* An empty tile's visible "Add" repeats the hidden one, so a screen reader hears "Add Citizen of" once. */}
+        <span className={cn("block truncate font-semibold", !value && "text-muted-foreground")} aria-hidden={value ? undefined : true}>
+          {value ?? "Add"}
+        </span>
       </span>{" "}
       {value ? (
         <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" weight="bold" aria-hidden="true" />

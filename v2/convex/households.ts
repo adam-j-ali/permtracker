@@ -11,6 +11,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
+import { whoseCaseTitle } from "./lib/caseLabel";
 
 /** On while the Privacy Policy's Case Data list names the household view (since Dec 7 2026). */
 export const HOUSEHOLD_OPEN = true;
@@ -96,7 +97,9 @@ export const forCase = query({
     const candidates: { caseId: Id<"cases">; name: string }[] = [];
     for await (const o of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
       if (o.deletedAt || taken.has(o._id) || o.householdOf) continue;
-      candidates.push({ caseId: o._id, name: o.beneficiaryIdentifier || o.employerName || "A case" });
+      // A person's own road takes the app's one name for it ("Your green card through family"); a managed case keeps the
+      // person and employer it's filed for.
+      candidates.push({ caseId: o._id, name: whoseCaseTitle(o) ?? (o.beneficiaryIdentifier || o.employerName || "A case") });
       if (candidates.length >= 50) break;
     }
     return {
