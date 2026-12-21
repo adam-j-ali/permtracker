@@ -221,6 +221,13 @@ check("a clear's subject names the unit that recovered", "permtracker-uscis@flag
       subject)
 subject, _ = alarm.compose([("unit:permtracker-uscis@flag-notice", "start", "x failed")], healthy(), None, [], T0)
 check("a start's subject names the unit", "permtracker-uscis@flag-notice failed" in subject, subject)
+# Dec 12 2026, 12:00 AM EST: one email carried "disk, still" and a unit's clear; its subject named only the disk.
+subject, _ = alarm.compose([("disk", "still", "26.7 GB free"),
+                            ("unit:permtracker-sweep@case-status-active", "clear", "x failed")],
+                           healthy(disk_free_gb=26.7), None, [], T0)
+check("a clear riding with an alarm still on is named in the subject too",
+      "the disk is filling" in subject and "back to normal" in subject
+      and "permtracker-sweep@case-status-active has run cleanly" in subject, subject)
 
 # The daily cap.
 st = {}
@@ -254,7 +261,9 @@ check("...and the body marks the old reason as what it had said",
       "CLEARED: the disk is no longer on course to fill. (It had said: 66.5 GB free" in clear_text, clear_text)
 check("every alarm has its cleared wording", set(alarm.CLEARED) == set(alarm.TITLES), str(set(alarm.TITLES) ^ set(alarm.CLEARED)))
 mixed_subject, _ = alarm.compose([("disk", "clear", "x"), ("memory", "start", "300 MB")], healthy(), None, [], T0)
-check("a mixed email's subject names only what is wrong now", mixed_subject == "PERM Tracker server: memory is low", mixed_subject)
+check("a mixed email's subject leads with what is wrong now, then the good news in its own words",
+      mixed_subject == "PERM Tracker server: memory is low; back to normal, the disk is no longer on course to fill",
+      mixed_subject)
 
 # Swap that only holds old pages, with memory to spare, is no alarm (Oct 11 2026).
 check("2.5 GB of swap with 7 GB of memory free is no alarm",

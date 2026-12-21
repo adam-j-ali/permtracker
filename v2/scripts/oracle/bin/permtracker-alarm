@@ -859,8 +859,13 @@ def compose(mail: list[tuple[str, str, str]], snap: dict, rate: float | None,
     why = why or {}
     stamp = datetime.fromtimestamp(now, ET).strftime("%A %b %-d, %-I:%M %p %Z")
     starts = [m for m in mail if m[1] != "clear"]
+    clears = [m for m in mail if m[1] == "clear"]
     if starts:
         subject = "PERM Tracker server: " + "; ".join(title_of(k) for k, _, _ in starts)
+        # A clear riding with an alarm still on is named too: Dec 12 2026's "case-status-active has run cleanly" sat
+        # inside an email titled "the disk is filling" and was never seen.
+        if clears:
+            subject += "; back to normal, " + "; ".join(cleared_of(k) for k, _, _ in clears)
     else:
         subject = "PERM Tracker server: back to normal, " + "; ".join(cleared_of(k) for k, _, _ in mail)
     lines = [f"Checked {stamp}.", ""]
