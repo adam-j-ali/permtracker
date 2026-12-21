@@ -38,8 +38,10 @@ const SOURCES = [...files(join(ROOT, "src")), ...files(join(ROOT, "convex"))].ma
 const matching = (re: RegExp, sources = SOURCES) => sources.filter((s) => re.test(s.text)).map((s) => s.path).sort();
 
 const RULES = {
-  /** The field list is drawn by the one form only. */
-  fields: { re: /from\s+["'][^"']*TimelineFormFields["']/, only: ["src/components/community/ShareTimeline.tsx"] },
+  /** The field list is drawn by the one form's questions only (one question a screen), */
+  fields: { re: /from\s+["'][^"']*TimelineFormFields["']/, only: ["src/components/community/TimelineQuestions.tsx"] },
+  /** and those questions are rendered by the one form only. */
+  questions: { re: /from\s+["'][^"']*TimelineQuestions["']/, only: ["src/components/community/ShareTimeline.tsx"] },
   /** The save and the removal are called by the one form only. */
   save: { re: /\b(saveTimeline|removeTimeline)\s*\(/, only: ["src/components/community/ShareTimeline.tsx", "src/components/community/timelineClient.ts"] },
   /** The browser posts to the save route from one file. */
@@ -60,6 +62,7 @@ describe("one way to share a timeline", () => {
   it("each rule catches a copy shaped like the one it stops", () => {
     const probes: Record<keyof typeof RULES, string> = {
       fields: 'import { TimelineFormFields } from "@/components/community/TimelineFormFields";',
+      questions: 'import { TimelineQuestions } from "./TimelineQuestions";',
       save: "const reply = await saveTimeline(k, caseNumber, form);",
       route: 'fetch(convexSiteUrl("/timeline/save"), { method: "POST" });',
       mutation: "await ctx.runMutation(internal.communityTimelines.save, {});",
