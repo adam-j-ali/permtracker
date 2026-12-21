@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_case_index as bci  # noqa: E402
 import withhold as w  # noqa: E402
+from purge_edge import page_tag  # noqa: E402
 from lib_case_index import COLUMNS as INDEX_COLUMNS  # noqa: E402
 from lib_withheld import (  # noqa: E402
     INDEX_TABLES,
@@ -264,7 +265,7 @@ def main() -> int:
     asked = sorted(u for batch in sent for u in batch)
     want = sorted({"https://permtracker.app" + p for p in [*epaths, *paths]})
     check(asked == want, "the purge asks for every page either entry reached", f)
-    check(sorted(t for b in tags for t in b) == sorted({f"pg:{p}" for p in [*epaths, *paths]}),
+    check(sorted(t for b in tags for t in b) == sorted({f"pg:{p}" for p in [*epaths, *paths] if page_tag(p)}),
           "and by each page's own tag, which its navigation data shares", f)
     check(all(len(b) <= 30 for b in sent), "in batches of at most 30, Cloudflare's limit", f)
     check("pages purged" in log and "aren't in the lists" in log, "it reports its count and the spellings to refresh", f)
