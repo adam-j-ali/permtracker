@@ -8,7 +8,9 @@ import { createAuthenticatedContext, createTestContext } from "../../test-utils/
 import { api, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { queueRecordedApprovals } from "../congratsNotes";
+import { OWN_CASE_ROLE } from "../lib/audience";
 import { NOTES_FROM_MS } from "../lib/congratsNote";
+import { buildDefaultProfile } from "../lib/userDefaults";
 
 /** 2:15 PM EDT, Monday Oct 19 2026: due Wednesday Oct 21. */
 const MON = Date.parse("2026-10-19T18:15:00Z");
@@ -521,13 +523,30 @@ describe("congratsNotes: a USCIS approval typed onto a saved case", () => {
   afterEach(() => vi.useRealTimers());
 
   /** An account with one saved case, filed and waiting on USCIS. Its receipts have no alert on. */
-  async function saved(t: ReturnType<typeof createTestContext>, extra: Record<string, unknown> = {}) {
+  async function saved(
+    t: ReturnType<typeof createTestContext>,
+    extra: Record<string, unknown> = {},
+    jobTitle: string = OWN_CASE_ROLE,
+  ) {
     const owner = await createAuthenticatedContext(t, "Owner");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(owner.userId, { fullName: "Owner" }), jobTitle });
+    });
     const caseId = await owner.mutation(api.cases.create, { ...FILED, ...extra });
     const email = (await t.run(async (ctx) => (await ctx.db.get(owner.userId))!.email))!;
     return { owner, caseId, email };
   }
   const notes = (t: ReturnType<typeof createTestContext>) => t.run((ctx) => ctx.db.query("congratsNotes").collect());
+
+  it("queues nothing for a client's case typed in by the attorney managing it, and one for that attorney's own road", async () => {
+    const t = createTestContext();
+    const { owner, caseId } = await saved(t, {}, "Immigration Attorney");
+    await owner.mutation(api.cases.update, { id: caseId, i485ApprovalDate: "2026-12-11" });
+    expect(await notes(t)).toHaveLength(0);
+    await t.run(async (ctx) => ctx.db.patch(caseId, { ownRoad: true }));
+    await owner.mutation(api.cases.update, { id: caseId, eadApprovalDate: "2026-12-11" });
+    expect((await notes(t)).map((n) => n.form)).toEqual(["I-765"]);
+  });
 
   it("queues one note for an I-485 approval, in words that never say an alert told it", async () => {
     const t = createTestContext();

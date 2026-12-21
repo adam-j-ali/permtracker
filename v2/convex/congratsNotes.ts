@@ -13,6 +13,8 @@
  * @module convex/congratsNotes
  */
 
+import { sideOf } from "./lib/audience";
+import { isOwnCaseMarked } from "./lib/clientCaseLinks";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
@@ -268,6 +270,13 @@ export async function queueRecordedApprovals(
   if (approvals.length === 0) return 0;
   const user = await ctx.db.get(after.userId);
   if (!user || user.deletedAt !== undefined || !user.email) return 0;
+  // The note says "your I-485": only a case the account holder waits on (the waiting side, or a case marked as their
+  // own road or household's), never a client's case typed in by the person managing it.
+  const profile = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_user_id", (q) => q.eq("userId", after.userId))
+    .first();
+  if (sideOf(profile) !== "waiting" && !isOwnCaseMarked(after)) return 0;
   const email = norm(user.email);
   let queued = 0;
   for (const a of approvals) {
