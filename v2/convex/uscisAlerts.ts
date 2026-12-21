@@ -55,7 +55,6 @@
 
 import { RECEIVED_STATUS } from "./lib/receiptReconcileStore";
 import { v } from "convex/values";
-import type { ReactElement } from "react";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -67,6 +66,7 @@ import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { recordError } from "./lib/errorRecording";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { formatInt } from "./lib/format";
 import { actionUrl, SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
@@ -337,25 +337,6 @@ export const clearConfirmationCooldown = internalMutation({
     return null;
   },
 });
-
-/**
- * Render a template, or send text only. Imported dynamically: this module also holds the mutation behind an
- * unauthenticated route, which mustn't pay for a React renderer it never uses.
- */
-async function renderOrTextOnly(
-  ctx: Parameters<typeof recordError>[0],
-  where: string,
-  build: () => Promise<ReactElement>,
-): Promise<string | undefined> {
-  try {
-    const { render } = await import("react-email");
-    return await render(await build());
-  } catch (error) {
-    log.error("email render failed, sending text only", { where });
-    await recordError(ctx, "action", where, error);
-    return undefined;
-  }
-}
 
 /** The double opt-in email: every receipt the click confirms, named, with its office so a typo shows. */
 export const sendConfirmation = internalAction({

@@ -34,7 +34,6 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { ReactElement } from "react";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
@@ -53,6 +52,7 @@ import {
   type TokenPurpose,
 } from "./lib/unsubscribeToken";
 import { recordError } from "./lib/errorRecording";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
@@ -250,21 +250,6 @@ export const clearConfirmationCooldown = internalMutation({
     return null;
   },
 });
-
-async function renderOrTextOnly(
-  ctx: Parameters<typeof recordError>[0],
-  where: string,
-  build: () => Promise<ReactElement>,
-): Promise<string | undefined> {
-  try {
-    const { render } = await import("react-email");
-    return await render(await build());
-  } catch (error) {
-    log.error("email render failed, sending text only", { where });
-    await recordError(ctx, "action", where, error);
-    return undefined;
-  }
-}
 
 export const sendConfirmation = internalAction({
   args: {

@@ -37,6 +37,7 @@ import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { recordError } from "./lib/errorRecording";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
 import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
@@ -364,10 +365,21 @@ export const sendConfirmation = internalAction({
       const confirmUrl = actionUrl("/block-alert/confirm", token);
       const what = args.form ? `its ${args.form} cases` : "its cases";
       const daily = args.block === DAILY_MOVES;
+      const html = await renderOrTextOnly(ctx, "blockAlerts.sendConfirmation.render", async () => {
+        const { BlockFollowConfirm } = await import("../src/emails/BlockFollowConfirm");
+        return BlockFollowConfirm({
+          block: daily ? null : args.block,
+          what,
+          dailyPromise: DAILY_MOVES_PROMISE,
+          also: also.map(blockFollowName),
+          confirmUrl,
+        });
+      });
       const result = await sendOrQueue(ctx, "block-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
         subject: daily ? "Confirm: a daily email of the USCIS receipt blocks that moved" : `Confirm: follow block ${args.block} on PERM Tracker`,
+        html,
         text: [
           ...(daily
             ? [`You asked PERM Tracker to email you ${DAILY_MOVES_PROMISE}.`]

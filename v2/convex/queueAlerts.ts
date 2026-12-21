@@ -64,7 +64,6 @@ import {
 } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { ReactElement } from "react";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
@@ -80,6 +79,7 @@ import {
   type TokenPurpose,
 } from "./lib/unsubscribeToken";
 import { recordError } from "./lib/errorRecording";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
@@ -375,39 +375,6 @@ export const clearConfirmationCooldown = internalMutation({
     return null;
   },
 });
-
-/**
- * Render a template to HTML, or return undefined and let the send go out as
- * text only.
- *
- * The renderer and the templates are imported DYNAMICALLY, and that is
- * load-bearing rather than stylistic. Convex loads a module for any function in
- * it, and this file also holds `subscribe`, the mutation behind the
- * unauthenticated HTTP route. A static `react-email` import (its render) made every
- * cold subscribe pay for a React renderer it never uses: measured, it pushed
- * the "reject a long address cheaply" test from under 1s to 1.3-2.5s. The
- * length-cap-before-regex guard was still correct; the cost was module load.
- * `convex/supportEmail.ts` already imports the renderer this way.
- *
- * `render` is async and can throw. Inside the notify sweep a throw is caught by
- * the per-subscriber handler, which correctly does NOT mark the row notified,
- * so a template fault would leave every subscriber permanently due and silently
- * unmailed. Degrading to the text part keeps the one alert they signed up for.
- */
-async function renderOrTextOnly(
-  ctx: Parameters<typeof recordError>[0],
-  where: string,
-  build: () => Promise<ReactElement>,
-): Promise<string | undefined> {
-  try {
-    const { render } = await import("react-email");
-    return await render(await build());
-  } catch (error) {
-    log.error("email render failed, sending text only", { where });
-    await recordError(ctx, "action", where, error);
-    return undefined;
-  }
-}
 
 /** Send the double opt-in confirmation. */
 export const sendConfirmation = internalAction({

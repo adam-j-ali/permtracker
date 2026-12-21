@@ -43,7 +43,6 @@
  * @module convex/employerAlerts
  */
 
-import type { ReactElement } from "react";
 import { v } from "convex/values";
 import {
   internalAction,
@@ -63,6 +62,7 @@ import {
 } from "./lib/unsubscribeToken";
 import { one, placeholders, query } from "./lib/publicMirror";
 import { recordError } from "./lib/errorRecording";
+import { renderOrTextOnly } from "./lib/emailRender";
 import {
   checkAndRecordRateLimit,
   checkRateLimit,
@@ -406,21 +406,6 @@ export const clearConfirmationCooldown = internalMutation({
     return null;
   },
 });
-
-async function renderOrTextOnly(
-  ctx: Parameters<typeof recordError>[0],
-  where: string,
-  build: () => Promise<ReactElement>,
-): Promise<string | undefined> {
-  try {
-    const { render } = await import("react-email");
-    return await render(await build());
-  } catch (error) {
-    log.error("email render failed, sending text only", { where });
-    await recordError(ctx, "action", where, error);
-    return undefined;
-  }
-}
 
 export const sendConfirmation = internalAction({
   args: {
