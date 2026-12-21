@@ -174,14 +174,25 @@ def glued_pairs(markup: str) -> list[str]:
 #   "its" straight before a label's opening words ("its with a", "its every other", "its based on").
 LOWER_FORM = re.compile(r"(?<![\w/.#=?&-])[in]-\d{2,3}[a-z]?s?(?![\w/.-])")
 LABEL_AFTER_ITS = re.compile(r"\bits (?:with a|every other|based on|filed before|from (?:inside|outside))\b", re.I)
+# A value that never reached the page: a number the code couldn't compute ("NaN days", "Infinity"), an object printed
+# whole, or a field that wasn't there ("undefined"). A defect in the code, so it fails like a garbled sentence.
+BROKEN_VALUE = re.compile(r"(?<![\w-])(?:NaN|Infinity|undefined)(?![\w-])|\[object Object\]")
+# A read that failed and the page said so. That's the page working as built while the database was slow, so it's
+# counted and named, never a failure: a brief stall during a crawl mustn't hold a release.
+FAILED_READ = re.compile(r"couldn['\u2019]t be read")
+
+
+def failed_reads(markup: str) -> int:
+    """How often the text a reader sees says a read failed."""
+    return len(FAILED_READ.findall(html.unescape(TAG.sub(" ", markup))))
 
 
 def garbled_phrases(markup: str) -> list[str]:
-    """Sentences a template garbled, with context, from the text a reader sees."""
+    """Sentences a template garbled, or a value that never reached the page, with context, from the text a reader sees."""
     text = html.unescape(TAG.sub(" ", markup))
     text = re.sub(r"\s+", " ", text)
     found = []
-    for pattern in (LOWER_FORM, LABEL_AFTER_ITS):
+    for pattern in (LOWER_FORM, LABEL_AFTER_ITS, BROKEN_VALUE):
         for m in pattern.finditer(text):
             found.append(text[max(0, m.start() - 40):m.end() + 40].strip())
     return found
@@ -214,6 +225,7 @@ def main() -> int:
         print(f"sampled     : no; fetching all {len(all_pages):,} URLs")
 
     total, garbled, scanned, blind = 0, 0, 0, []
+    reads_failed: list[str] = []
     for path in pages:
         url = f"{args.base}{path}"
         try:
@@ -232,6 +244,8 @@ def main() -> int:
             print(f"\n{path}: {len(hits)}")
             for h in hits[:10]:
                 print(f"    {h}")
+        if failed_reads(stripped):
+            reads_failed.append(path)
         bad = garbled_phrases(stripped)
         if bad:
             garbled += len(bad)
@@ -247,6 +261,9 @@ def main() -> int:
     print(f"control missing : {verdict}")
     print(f"glued pairs     : {total}")
     print(f"garbled phrases : {garbled}")
+    if reads_failed:
+        # A warning only: the page said a read failed, which a slow database causes and a retry clears.
+        print(f"reads that failed (warning, not a failure): {len(reads_failed)} page(s): {', '.join(reads_failed[:10])}")
     if scanned == 0 or blind:
         print("FAILED: the sweep could not see its subject.")
         return 1

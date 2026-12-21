@@ -47,6 +47,14 @@ check("an anchor", count("<p>See #i-485 below.</p>"), 0)
 check("a word ending in i or n", count("<p>A mini-100 and an in-200 are not forms.</p>"), 0)
 check("the form written properly", count("<p>The I-485, the I-765 and the N-400.</p>"), 0)
 
+print("a value that never reached the page is reported")
+check("NaN days", count("<p>Decided in NaN days.</p>"), 1)
+check("an object printed whole", count("<p>Filed [object Object].</p>"), 1)
+check("undefined", count("<p>Employer: undefined</p>"), 1)
+check("a failed read is not a garbled phrase", count("<p>The queue couldn\u2019t be read just now.</p>"), 0)
+check("a failed read is counted apart", a.failed_reads("<p>The queue couldn\u2019t be read just now.</p>"), 1)
+check("ordinary words around them pass", count("<p>Undefinedness aside, a nanny and an infinite list.</p>"), 0)
+
 print("the glued-pair check still finds glue")
 check("two paragraphs touching", len(a.glued_pairs("<p>Blog</p><p>Tutorials</p>")), 1)
 
