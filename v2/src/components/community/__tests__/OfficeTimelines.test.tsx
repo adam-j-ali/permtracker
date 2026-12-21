@@ -111,11 +111,11 @@ describe("OfficeTimelines", () => {
     // An office too few people reported for a summary: nothing to say, so the section says nothing about figures.
     const noneHtml = renderToStaticMarkup(<OfficeTimelines office={HAR} view={view} steps={[]} />);
     expect(htmlText(noneHtml)).not.toMatch(/Too few cases|enough cases|Median/);
-    expect(noneHtml).toContain("Timelines shared from");
+    expect(noneHtml).toContain("Employment-based timelines shared from");
     // The page already shows the office's figures above: nothing about them here, and the list stays.
     const shown = htmlText(html(view));
     expect(shown).not.toMatch(/Median|enough cases|Too few cases/);
-    expect(html(view)).toContain("Timelines shared from");
+    expect(html(view)).toContain("Employment-based timelines shared from");
   });
 
   it("gives a step its month when the person left the I-485 date out", () => {

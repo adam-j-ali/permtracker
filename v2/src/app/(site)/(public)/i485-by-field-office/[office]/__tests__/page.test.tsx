@@ -3,7 +3,8 @@
  * One USCIS office's page: USCIS's own counts for that office, said plainly, with nothing invented where the file
  * is silent (a withheld cell, an office the newest file doesn't list, a wait per office).
  */
-import { render } from "@testing-library/react";
+import { fireEvent, getByRole, render } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OFFICE_LIST_OPENS_AT, toOfficeRow, type TimelineRecord } from "@/lib/communityTimeline";
@@ -115,6 +116,8 @@ function sharedView(n: number) {
 }
 
 beforeEach(() => {
+  // A pick from an earlier test stays in the address; each test opens the page fresh.
+  window.history.replaceState(null, "", "/i485-by-field-office");
   getI485OfficeQuarters.mockResolvedValue(QUARTERS);
   getUscisPosted.mockResolvedValue(POSTED);
   queryStatic.mockReset();
@@ -136,9 +139,9 @@ const reportedCase = (n: number, transferDate: string, approvalDate: string | nu
 
 /** The line under the heading, marked as the page's answer. */
 const lead = (container: HTMLElement) => (container.querySelector("header [data-answer]")?.textContent ?? "").replace(/\s+/g, " ").trim();
-/** The first screen's figure cards, in order: each card's label and its value. */
-const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll("#how-long [data-source-kind]")].map((c) => ({
+/** The first screen's figure cards a reader sees (the picked group's), in order: each card's label and its value. */
+const cards = (container: HTMLElement | Document) =>
+  [...container.querySelectorAll("#how-long [data-source-kind]")].filter((c) => !c.closest("[hidden]")).map((c) => ({
     kind: c.getAttribute("data-source-kind"),
     label: c.querySelector("p")?.textContent?.trim(),
     value: c.querySelectorAll("p")[1]?.textContent?.trim(),
@@ -191,14 +194,16 @@ describe("a USCIS office's page", () => {
       "USCIS posts 9.5 months for employment-based I-485s at every field office and 14.5 months for family-based ones here, as of October 19, 2026.",
     );
     expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
+    // More employment-based cases are pending here, so the page opens on them: the family-based card waits in its group.
     expect(cards(container)).toEqual([
       { kind: "official", label: "Posted time, employment-based", value: "9.5 months" },
-      { kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" },
       // To the green card, then to the interview and on from it; a step without a figure isn't a card.
       { kind: "community", label: "I-485 filed to green card", value: "295 days" },
       { kind: "community", label: "I-485 filed to interview", value: "210 days" },
       { kind: "community", label: "Interview to green card", value: "20 days" },
     ]);
+    fireEvent.click(getByRole(container, "radio", { name: "Family-based I-485" }));
+    expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" }]);
     expect(text).toContain("17 months on October 20, 2025");
     expect(text).toContain("The median of 9 people here, in the last 6 months.");
   });
@@ -265,7 +270,7 @@ describe("a USCIS office's page", () => {
   it("gives family-based I-485s their own figures, pace, place and table", async () => {
     const { container, text } = await page("hartford-connecticut");
     expect(text).toContain("Family-based I-485s here");
-    expect(text).toContain("Filed through a relative? The family-based figures");
+    expect(getByRole(container, "radio", { name: "Family-based I-485" })).toBeTruthy();
     // 1,200 pending against 280 + 20 decisions; Boston's 100 is smaller, so Hartford's pile is the largest of the 2.
     expect(text).toContain(
       "This office decided 300 family-based cases in its latest quarter. At that pace, it would need about 4.0 quarters, or about 1 year, to get through every family-based case it has waiting. That's the largest family-based pile of 2 field offices.",
@@ -507,6 +512,108 @@ describe("a USCIS office's page", () => {
       const { container, text } = await page("national-benefits-center");
       expect(container.querySelector("#sample")).toBeNull();
       expect(text).toContain("I-485s at the National Benefits Center");
+    });
+  });
+
+  describe("the switch between employment-based, family-based and citizenship figures", () => {
+    const WITH_N400 = {
+      ...POSTED,
+      newest: [
+        ...POSTED.newest,
+        { form: "I-485", subtype: "131A-FAM", office: "HAR", posted: 14.5 },
+        { form: "N-400", subtype: "N400", office: "HAR", posted: 7.5, label: "Application for Naturalization" },
+      ],
+    };
+    /** The page as the server renders it: no effect has run, no address has been read. */
+    const served = async (office: string) =>
+      new DOMParser().parseFromString(renderToStaticMarkup(await UscisOfficePage({ params: Promise.resolve({ office }) })), "text/html");
+    const radios = (root: ParentNode) =>
+      [...root.querySelectorAll('[role="radiogroup"] [role="radio"]')].map((r) => `${r.textContent}${r.getAttribute("aria-checked") === "true" ? " (picked)" : ""}`);
+    const hidden = (el: Element | null) => !!el?.closest("[hidden]");
+
+    it("serves the group most people here are in, with the other groups' parts in the HTML but hidden", async () => {
+      getUscisPosted.mockResolvedValue(WITH_N400);
+      // Hartford holds 2,699 employment-based cases and 1,200 family-based ones in USCIS's newest quarter.
+      const doc = await served("hartford-connecticut");
+      expect(radios(doc)).toEqual(["Employment-based I-485 (picked)", "Family-based I-485", "Citizenship (N-400)"]);
+      expect(cards(doc)).toEqual([{ kind: "official", label: "Posted time, employment-based", value: "9.5 months" }]);
+      expect(hidden(doc.querySelector("#quarters"))).toBe(false);
+      expect(hidden(doc.querySelector("#family"))).toBe(true);
+      expect(doc.querySelector("#family")?.textContent).toContain("1,200");
+    });
+
+    it("serves the family-based figures first where more people here are in that group", async () => {
+      getI485OfficeQuarters.mockResolvedValue([
+        QUARTERS[0]!,
+        quarter(2026, 3, "2026-06-30", [
+          row("HAR", "Hartford", "Connecticut", [100, 90, 3, 400], 1200, [400, 280, 20]),
+          row("BOS", "Boston", "Massachusetts", [950, 310, null, 5200]),
+        ]),
+      ]);
+      getUscisPosted.mockResolvedValue(WITH_N400);
+      getPostedHistory.mockResolvedValueOnce([["2026-10-19", 14.5]]);
+      const doc = await served("hartford-connecticut");
+      expect(radios(doc)).toEqual(["Employment-based I-485", "Family-based I-485 (picked)", "Citizenship (N-400)"]);
+      expect(cards(doc)).toEqual([{ kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" }]);
+      expect(hidden(doc.querySelector("#family"))).toBe(false);
+      expect(hidden(doc.querySelector("#quarters"))).toBe(true);
+    });
+
+    it("opens on the group the address names, shows that group's figures only, and keeps a pick in the address", async () => {
+      getUscisPosted.mockResolvedValue(WITH_N400);
+      getPostedHistory.mockResolvedValueOnce([["2026-10-19", 14.5]]);
+      window.history.replaceState(null, "", "/i485-by-field-office/hartford-connecticut?group=citizenship");
+      const { container } = await page("hartford-connecticut");
+      expect(radios(container)).toEqual(["Employment-based I-485", "Family-based I-485", "Citizenship (N-400) (picked)"]);
+      expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, N-400, Hartford", value: "7.5 months" }]);
+      expect(hidden(container.querySelector("#quarters"))).toBe(true);
+      expect(hidden(container.querySelector("#timelines"))).toBe(true);
+
+      fireEvent.click(getByRole(container, "radio", { name: "Family-based I-485" }));
+      expect(new URLSearchParams(window.location.search).get("group")).toBe("family");
+      expect(window.location.pathname).toBe("/i485-by-field-office/hartford-connecticut");
+      expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, family-based, Hartford", value: "14.5 months" }]);
+      expect(hidden(container.querySelector("#family"))).toBe(false);
+      expect(hidden(container.querySelector("#timelines"))).toBe(false);
+    });
+
+    it("lists each group's shared timelines under its own group only", async () => {
+      const at = (i: number, category?: string) =>
+        ({ public: true, status: "approved", updatedAt: Date.UTC(2026, 8, 1 + i), i485FiledOn: "2025-05-01", greenCardOn: "2026-02-20", category }) as TimelineRecord;
+      const records = [at(0), at(1, "eb2"), at(2, "eb3"), at(3, "family-ir"), at(4, "f2a")];
+      queryStatic.mockResolvedValue({ total: 5, shared: 5, opensAt: OFFICE_LIST_OPENS_AT, open: true, capped: false, rows: records.map(toOfficeRow) });
+      const { container } = await page("hartford-connecticut");
+      const rowsShown = () =>
+        [...container.querySelectorAll("#timelines tbody tr")].filter((r) => !hidden(r)).map((r) => r.querySelector("td")?.textContent?.trim());
+      expect(rowsShown()).toHaveLength(3);
+      fireEvent.click(getByRole(container, "radio", { name: "Family-based I-485" }));
+      expect(rowsShown()).toEqual(["Spouse, parent or child under 21 of a US citizen", "F2A: spouse or child of a green card holder"]);
+    });
+
+    it("opens the group a link into the page points at", async () => {
+      window.history.replaceState(null, "", "/i485-by-field-office/hartford-connecticut#family");
+      const { container } = await page("hartford-connecticut");
+      expect(radios(container)[1]).toBe("Family-based I-485 (picked)");
+      expect(hidden(container.querySelector("#family"))).toBe(false);
+    });
+
+    it("moves the pick with the arrow keys, and shows no switch where the office holds one group", async () => {
+      getUscisPosted.mockResolvedValue(WITH_N400);
+      const { container } = await page("hartford-connecticut");
+      const group = container.querySelector('[role="radiogroup"]')!;
+      fireEvent.keyDown(group, { key: "ArrowRight" });
+      expect(radios(container)[1]).toBe("Family-based I-485 (picked)");
+      expect(document.activeElement?.textContent).toBe("Family-based I-485");
+      fireEvent.keyDown(group, { key: "End" });
+      expect(radios(container)[2]).toBe("Citizenship (N-400) (picked)");
+      fireEvent.keyDown(group, { key: "ArrowRight" });
+      expect(radios(container)[0]).toBe("Employment-based I-485 (picked)");
+      // Boston: no family-based figure, timeline or posted time, and no citizenship figures.
+      getUscisPosted.mockResolvedValue(POSTED);
+      getI485OfficeQuarters.mockResolvedValue([quarter(2026, 3, "2026-06-30", [{ ...row("BOS", "Boston", "Massachusetts", [950, 310, 20, 5200]), famPending: null } as OfficeRow])]);
+      const boston = await page("boston-massachusetts");
+      expect(boston.container.querySelector('[role="radiogroup"]')).toBeNull();
+      expect(hidden(boston.container.querySelector("#quarters"))).toBe(false);
     });
   });
 
