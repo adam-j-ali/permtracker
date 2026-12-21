@@ -260,3 +260,13 @@ describe("a label pasted in front of a receipt (Batch 5, Nov 25 2026)", () => {
     expect(normaliseReceipt("Receipts IOE0912345678")).toBeNull();
   });
 });
+
+describe("a paper receipt typed with a fiscal year that hasn't started", () => {
+  it("asks for the two digits to be checked, once the number's series can be read", () => {
+    expect(describeTypedReceipt("EAC359")).toEqual({
+      tone: "warn",
+      text: "Check the two digits after EAC: fiscal year 2035 hasn't started, so no receipt carries it yet.",
+    });
+    expect(describeTypedReceipt("EAC269")?.tone).toBe("info");
+  });
+});

@@ -33,6 +33,7 @@ import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
 import { confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
+import { yearNotStarted } from "./lib/receiptBlocks";
 import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMonthForm, parseMonthUpdate } from "./lib/monthAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
@@ -1839,7 +1840,7 @@ http.route({
       return json({ ok: false, message: "An email address and a receipt block are both required." }, 400);
     }
     const cleanBlock = block.slice(0, 12).toUpperCase();
-    if (!isFollowable(cleanBlock)) return json({ ok: false, message: "That isn't a receipt block." }, 400);
+    if (!isFollowable(cleanBlock) || yearNotStarted(cleanBlock)) return json({ ok: false, message: "That isn't a receipt block." }, 400);
     const cleanForm = typeof form === "string" && FORM_RE.test(form.slice(0, 10)) ? form.slice(0, 10) : undefined;
     const result = await ctx.runMutation(internal.blockAlerts.subscribe, {
       email: email.slice(0, 320),
@@ -2313,7 +2314,7 @@ http.route({
     const block = typeof body === "object" && body !== null ? (body as Record<string, unknown>).block : undefined;
     if (typeof block !== "string") return json({ ok: false, message: "A receipt block is required." }, 400);
     const clean = block.slice(0, 12).toUpperCase();
-    if (!isWalkBlock(clean)) return json({ ok: false, message: "That isn't a receipt block." }, 400);
+    if (!isWalkBlock(clean) || yearNotStarted(clean)) return json({ ok: false, message: "That isn't a receipt block." }, 400);
     const result = await ctx.runMutation(internal.blockRequests.vote, { block: clean, ip: callerIp(req) });
     return json(result, result.ok ? 200 : result.throttled ? 429 : result.done ? 409 : 400);
   }),

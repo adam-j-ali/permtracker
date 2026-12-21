@@ -34,13 +34,20 @@ const DOORS = [
  * root 404 (which draws the site's header and footer itself) and the site's
  * own 404 (which sits inside them).
  */
-export function NotFoundBody() {
+export function NotFoundBody({
+  title = "Page not found",
+  lead = "This page doesn't exist or has moved. If you were after a case, put its number here.",
+}: {
+  /** What isn't there, and what to check, when the page can say more than that it's missing. */
+  title?: string;
+  lead?: string;
+} = {}) {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-20">
       <p className="text-sm text-muted-foreground">Error 404</p>{" "}
-      <h1 className="mt-2 font-heading text-3xl font-bold">Page not found</h1>{" "}
+      <h1 className="mt-2 font-heading text-3xl font-bold">{title}</h1>{" "}
       <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">
-        This page doesn&apos;t exist or has moved. If you were after a case, put its number here.
+        {keepWhole(lead)}
       </p>{" "}
       <div className="object mt-6 p-5 sm:p-6">
         <UniversalCaseBox source="not-found" flatFinder />{" "}

@@ -52,6 +52,21 @@ export function parseBlock(block: string): ParsedBlock | null {
   return null;
 }
 
+/** A paper number's letters and the two digits practitioners read as its fiscal year, whatever follows them. */
+const PAPER_YEAR = /^(?:EAC|WAC|LIN|SRC|NBC|MSC|YSC)(\d{2})/;
+
+/**
+ * The fiscal year a paper receipt, block or range names when that year hasn't started, or null. USCIS stamps a paper
+ * receipt with the year it came in, so no notice can carry a later one: a typed "EAC359021" is a slip, never a block
+ * nobody has reached. Digits from 90 up are the 1990s (src/lib/uscis/receipt.ts). The year turns October 1.
+ */
+export function yearNotStarted(name: string, now: Date = new Date()): number | null {
+  const m = PAPER_YEAR.exec(name.toUpperCase());
+  if (!m || Number(m[1]) >= 90) return null;
+  const year = 2000 + Number(m[1]);
+  return year > now.getUTCFullYear() + (now.getUTCMonth() >= 9 ? 1 : 0) ? year : null;
+}
+
 export function isBlock(block: string): boolean {
   return parseBlock(block) !== null;
 }

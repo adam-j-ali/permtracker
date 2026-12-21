@@ -197,12 +197,18 @@ describe("signing up", () => {
     const ok = await t.fetch("/block-alert/subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "p@example.com", block: "eac359021", form: "I-485" }),
+      body: JSON.stringify({ email: "p@example.com", block: "eac269021", form: "I-485" }),
     });
     expect(ok.status).toBe(200);
     await finishScheduledNow(t);
     const rows = await t.run(async (ctx) => ctx.db.query("blockAlerts").collect());
-    expect(rows[0]).toMatchObject({ email: "p@example.com", pendingBlock: "EAC359021", pendingForm: "I-485" });
+    expect(rows[0]).toMatchObject({ email: "p@example.com", pendingBlock: "EAC269021", pendingForm: "I-485" });
+    const ahead = await t.fetch("/block-alert/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "p@example.com", block: "eac359021" }),
+    });
+    expect(ahead.status, "a fiscal year that hasn't started").toBe(400);
   });
 
   it("goes live only on the confirm page's POST, and a GET changes nothing", async () => {

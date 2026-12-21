@@ -14,6 +14,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -28,6 +29,7 @@ import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
 import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { SliceCheckRequest } from "@/components/uscis/SliceCheckRequest";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
+import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { sliceTrail, type ParsedSlice } from "@convex/lib/receiptSlices";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import {
@@ -120,6 +122,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
   const complete = coverage.complete;
   const choices = blockFormChoices(figures.byForm);
   const hasCases = figures.total > 0;
+  if (!hasCases && yearNotStarted(slice.prefix)) notFound();
   const online = slice.series === "online";
   const paper = online ? null : paperBlockWords(slice.block ?? slice.blocks[0] ?? "");
   const forms = Object.entries(figures.byForm)

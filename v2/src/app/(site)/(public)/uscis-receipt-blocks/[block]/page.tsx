@@ -66,6 +66,7 @@ import {
   parseBlock,
   topForms,
 } from "@/lib/uscisSample";
+import { yearNotStarted } from "@convex/lib/receiptBlocks";
 
 export const revalidate = 3600;
 
@@ -177,6 +178,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const hasMix = Boolean(mix && mix.total > 0);
   const formCount = mixRows ? Object.entries(mixRows.byForm).filter(([f, rows]) => f !== "" && rows.some((r) => r.n > 0)).length : 0;
   const hasCases = Boolean(lead) || hasMix;
+  // A paper block of a fiscal year that hasn't started can't be on anyone's notice (not-found.tsx says so).
+  if (!hasCases && yearNotStarted(block)) notFound();
   const path = `/uscis-receipt-blocks/${block}`;
   // A Dataset only where the page has cases to describe; the shared bar can't name a block, so its trail is here too.
   const dataset = hasCases

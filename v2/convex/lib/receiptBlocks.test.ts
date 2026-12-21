@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import fixture from "../../scripts/data/receipt_block_cases.json";
 import { RECEIPT_PREFIXES } from "../../src/lib/uscis/receipt";
-import { PAPER_PREFIXES, blockOfInput, blockRange, blockSize, isBlock, parseBlock, receiptBlock, sameSeries } from "./receiptBlocks";
+import { PAPER_PREFIXES, blockOfInput, blockRange, blockSize, isBlock, parseBlock, receiptBlock, sameSeries, yearNotStarted } from "./receiptBlocks";
 
 describe("the paper prefixes", () => {
   it("are every prefix the receipt reader knows, but the online one", () => {
@@ -90,5 +90,21 @@ describe("blockOfInput", () => {
     expect(blockOfInput("09366")).toBeNull();
     expect(blockOfInput("hello")).toBeNull();
     expect(blockOfInput("")).toBeNull();
+  });
+});
+
+describe("yearNotStarted", () => {
+  const dec2026 = new Date("2026-12-21T12:00:00Z"); // fiscal year 2027
+  it("names the year of a paper number no notice can carry yet, whatever its length", () => {
+    expect(yearNotStarted("EAC359021", dec2026)).toBe(2035);
+    expect(yearNotStarted("wac28", dec2026)).toBe(2028);
+    expect(yearNotStarted("LIN289001", dec2026)).toBe(2028);
+  });
+  it("takes this fiscal year, every one before it, the 1990s and online numbers", () => {
+    for (const name of ["EAC279021", "SRC26001", "MSC99001", "LIN900", "IOE09366", "IOE35902", "", "EAC"]) expect(yearNotStarted(name, dec2026), name).toBeNull();
+  });
+  it("turns on October 1", () => {
+    expect(yearNotStarted("EAC289", new Date("2027-09-30T12:00:00Z"))).toBe(2028);
+    expect(yearNotStarted("EAC289", new Date("2027-10-01T12:00:00Z"))).toBeNull();
   });
 });

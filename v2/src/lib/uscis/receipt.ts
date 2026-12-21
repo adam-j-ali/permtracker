@@ -31,6 +31,8 @@
  * worse than no year, the same rule the DOL parser applies to legacy numbers.
  */
 
+import { yearNotStarted } from "../../../convex/lib/receiptBlocks";
+
 /** The canonical 13-character shape, upper-cased, no separators. */
 const FULL = /^[A-Z]{3}\d{10}$/;
 
@@ -286,5 +288,7 @@ export function describeTypedReceipt(input: string): { tone: "info" | "warn"; te
   if (r.otherKind === "a-number") return { tone: "warn", text: A_NUMBER_MESSAGE };
   const problem = receiptProblemLine(r);
   if (problem) return { tone: "warn", text: problem };
+  const ahead = r.series === "lockbox" || r.series === "day" ? yearNotStarted(r.typed) : null;
+  if (ahead) return { tone: "warn", text: `Check the two digits after ${r.prefix}: fiscal year ${ahead} hasn't started, so no receipt carries it yet.` };
   return { tone: "info", text: receiptReadingLine(r) };
 }

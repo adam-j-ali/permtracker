@@ -118,15 +118,21 @@ describe("a paper receipt's block page", () => {
 
   it("draws no box for a block with no cases yet", async () => {
     getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: {} });
-    const { container } = render(await Page(params("EAC359022")));
+    const { container } = render(await Page(params("EAC269022")));
     expect(container.querySelector("[data-lookup-follow]")).toBeNull();
   });
 
   it("says a block with no cases yet has none, and still points to its neighbours", async () => {
     getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: {} });
-    const { container } = render(await Page(params("EAC359022")));
+    getMixBlockTotals.mockResolvedValue({ EAC269021: 12 });
+    const { container } = render(await Page(params("EAC269022")));
     expect(container.textContent).toContain("The sample has no cases in this block yet");
-    expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC359021"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC269021"]')).not.toBeNull();
+  });
+
+  it("is a 404 for a block of a fiscal year that hasn't started, unless the sample holds cases in it", async () => {
+    getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: {} });
+    await expect(Page(params("EAC359022"))).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("goes to search engines only once enough of its cases are checked", async () => {
