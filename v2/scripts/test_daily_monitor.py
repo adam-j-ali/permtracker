@@ -1237,7 +1237,25 @@ def funnel_reads_the_week() -> None:
     check(got == "The week's funnel: 0 case lookups, 0 alert sign-ups, 0 new accounts, 0 saved cases",
           "an empty week says its zeros, with no share of nothing and no week before", got)
     check(set(dm.FUNNEL_EVENTS) == {"lookups", "alerts", "accounts", "cases"}
-          and all(isinstance(e, str) and e for e in dm.FUNNEL_EVENTS.values()), "every step names its event")
+          and all(events and all(isinstance(e, str) and e for e in events) for events in dm.FUNNEL_EVENTS.values()),
+          "every step names its events")
+    # A case is saved three ways: the case manager's add page (case_created), a number added to the waiting side's
+    # road (road_number_added) and a road started from dates (road_started_from_dates). Each counts as a saved case.
+    seen: list[str] = []
+    real_http = dm.http_json
+    try:
+        def fake(url, headers, body):
+            seen.append(json.loads(body)["query"]["query"])
+            return {"results": [["case_created", 1, 1], ["road_number_added", 1, 3], ["road_started_from_dates", 1, 2],
+                                ["road_number_added", 0, 4], ["case_lookup_submitted", 1, 50]]}
+        dm.http_json = fake
+        this, last = dm.funnel_counts("key")
+    finally:
+        dm.http_json = real_http
+    check(this["cases"] == 6 and last["cases"] == 4 and this["lookups"] == 50,
+          "a case saved on the road counts as a saved case, beside the add page's", f"{this} {last}")
+    check(bool(seen) and all(f"'{e}'" in seen[0] for e in ("case_created", "road_number_added", "road_started_from_dates")),
+          "the funnel's query asks for every way a case is saved", seen[0] if seen else "no query")
 
 
 def mac_section_reads_the_macs_own_check() -> None:

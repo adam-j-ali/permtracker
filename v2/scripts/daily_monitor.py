@@ -1427,10 +1427,12 @@ def traffic_unusual(views: float, prior: list[float], usual: str) -> tuple[str |
     return "Unusual: " + note, True
 
 
-# The week's funnel, a lookup to a saved case (requirements row P4). Each step is one PostHog event; a sampled event
-# carries sampled_one_in and counts that many (src/lib/analyticsSample.ts).
-FUNNEL_EVENTS = {"lookups": "case_lookup_submitted", "alerts": "alert_signup", "accounts": "signup_verified",
-                 "cases": "case_created"}
+# The week's funnel, a lookup to a saved case (requirements row P4). Each step counts its PostHog events; a sampled
+# event carries sampled_one_in and counts that many (src/lib/analyticsSample.ts). A case is saved three ways: the case
+# manager's add page (case_created), a number added to the waiting side's road (road_number_added) and a road started
+# from dates (road_started_from_dates, both src/components/dashboard/RoadNumberForm.tsx). Every one of them counts.
+FUNNEL_EVENTS = {"lookups": ("case_lookup_submitted",), "alerts": ("alert_signup",), "accounts": ("signup_verified",),
+                 "cases": ("case_created", "road_number_added", "road_started_from_dates")}
 
 
 def funnel_line(this: dict, last: dict | None) -> str:
@@ -1449,7 +1451,7 @@ def funnel_line(this: dict, last: dict | None) -> str:
 
 def funnel_counts(key: str) -> tuple[dict, dict]:
     """The last 7 whole Eastern days and the 7 before, per funnel step."""
-    events = ", ".join(f"'{e}'" for e in FUNNEL_EVENTS.values())
+    events = ", ".join(f"'{e}'" for step in FUNNEL_EVENTS.values() for e in step)
     q = ("SELECT event, dateDiff('day', toDate(toTimeZone(timestamp, 'America/New_York')), "
          "toDate(toTimeZone(now(), 'America/New_York'))) <= 7 AS recent, "
          "sum(coalesce(toInt(properties.sampled_one_in), 1)) FROM events "
@@ -1459,7 +1461,7 @@ def funnel_counts(key: str) -> tuple[dict, dict]:
     d = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
                   {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                   json.dumps({"query": {"kind": "HogQLQuery", "query": q}}).encode())
-    step_of = {e: k for k, e in FUNNEL_EVENTS.items()}
+    step_of = {e: k for k, step in FUNNEL_EVENTS.items() for e in step}
     this = {k: 0 for k in FUNNEL_EVENTS}
     last = {k: 0 for k in FUNNEL_EVENTS}
     for event, recent, n in d.get("results", []):
