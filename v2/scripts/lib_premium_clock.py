@@ -39,6 +39,18 @@ announced, and the clocks still open past their last day at our last look. And t
 receipt whose newest status is the refund, with how long ago USCIS's words dated it. The sample's I-140 page never
 says which classification a petition is, so its I-140 clock is read at 15 business days and at 45.
 
+What the clock counts as acted on is split by what USCIS did: an approval, a denial, or a request for evidence (with a
+notice of intent to deny and USCIS's own "stopped"). A request for evidence meets the clock but decides nothing.
+
+How long a premium case usually takes to be decided: for each receipt, its first clock watched from its start (a
+restart after an answer never stands in), timed to the receipt's first approval or denial, whatever came between (a
+request for evidence and its answer, a refund). The same curve's first day by which half were decided is the figure,
+with the days its 95% range crosses half (lib_step_times.percentile), in business days.
+
+The clocks missed: those watched through the period's last day that USCIS hadn't acted on by then. Each is followed to
+what came next: a decision (and how many business days past the last day it came), a request for evidence, a closing,
+or nothing yet. How many of them showed the refund is counted beside it.
+
 Nothing here carries a receipt number.
 """
 from __future__ import annotations
@@ -49,7 +61,7 @@ from collections import Counter
 from typing import Callable, Iterable, Iterator
 
 from lib_holidays import add_workdays, workdays_between
-from lib_step_times import MIN_ELIGIBLE, Visit, curve, dated
+from lib_step_times import MIN_ELIGIBLE, Visit, curve, dated, percentile
 from lib_wilson import wilson_interval
 
 # 8 CFR 106.4(e): the period in business days, by form (the I-140's 45 is I140_LONGER_BUSINESS_DAYS).
@@ -115,9 +127,41 @@ def kind_of(form: str, status: str, grp: str) -> str:
     return "closed" if grp in CLOSED_GROUPS else "pass"
 
 
+def outcome(status: str, grp: str) -> str:
+    """A decision's kind: "approved" (an approval, or a card made or sent, which follows one), else "denied"."""
+    return "approved" if grp == "approved" or _CARD.match(norm(status)) else "denied"
+
+
+def _next_move(form: str, ds: list, after: int) -> tuple[str | None, str | None]:
+    """USCIS's first move after index `after`: "decided", "evidence" (a request, a notice or a restart, which follows
+    one), "closed", or None while it has made none; with its day. A second start word or a refund passes."""
+    for j in range(after + 1, len(ds)):
+        kj = kind_of(form, ds[j].visit.status, ds[j].visit.grp)
+        if kj == "decided":
+            return "decided", ds[j].start
+        if kj in ("stop", "restart"):
+            return "evidence", ds[j].start
+        if kj == "closed":
+            return "closed", ds[j].start
+    return None, None
+
+
+def _decided_on(form: str, ds: list, after: int) -> str | None:
+    """The day of the receipt's first approval or denial after index `after`, whatever came between, or None when a
+    closing comes first or none has come."""
+    for j in range(after + 1, len(ds)):
+        kj = kind_of(form, ds[j].visit.status, ds[j].visit.grp)
+        if kj == "decided":
+            return ds[j].start
+        if kj == "closed":
+            return None
+    return None
+
+
 def clocks(history: dict) -> Iterator[dict]:
     """Each clock one receipt's history shows (the module docstring, "A clock in the sample"): its start, whether it
-    was a restart, whether we watched it begin, and how it ended, each in business days from its start."""
+    was a restart, whether we watched it begin, and how it ended, each in business days from its start; the decision's
+    kind when it ended in one, the receipt's first decision after it began, and USCIS's first move after a refund."""
     form = history.get("form") or ""
     visits: list[Visit] = history["visits"]
     if form not in PREMIUM_BUSINESS_DAYS or not any(norm(v.status) in PREMIUM for v in visits):
@@ -133,7 +177,7 @@ def clocks(history: dict) -> Iterator[dict]:
         if start and d.rough and norm(d.visit.status) == CHANGED and i > 0:
             gap = (dt.date.fromisoformat(d.visit.first_seen) - dt.date.fromisoformat(ds[i - 1].visit.last_seen)).days
             start = start if gap <= ROUGH_GAP_DAYS else None
-        end, end_on = "open", None
+        end, end_on, end_at, kind = "open", None, None, None
         for j in range(i + 1, len(ds)):
             kj = kind_of(form, ds[j].visit.status, ds[j].visit.grp)
             if kj == "start":
@@ -143,18 +187,26 @@ def clocks(history: dict) -> Iterator[dict]:
                 end = "stop"  # a new period began, so USCIS asked for evidence first, on a day we never saw
                 break
             if kj in ("stop", "decided", "refund", "closed"):
-                end, end_on = ("acted" if kj == "decided" else kj), ds[j].start
+                end, end_on, end_at = ("acted" if kj == "decided" else kj), ds[j].start, j
+                kind = outcome(ds[j].visit.status, ds[j].visit.grp) if kj == "decided" else None
                 break
         if not start:
             yield {"form": form, "restart": k == "restart", "start": None, "end": end}
             continue
+        after, after_on = _next_move(form, ds, end_at) if end == "refund" and end_at is not None else (None, None)
+        decided_on = _decided_on(form, ds, i)
         since = workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(d.visit.first_seen))
         observed = workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(last_look))
         lasted = None
         if end in ("stop", "acted") and end_on:
             lasted = workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(end_on))
+        def from_start(day: str | None) -> int | None:
+            return None if not day else workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(day))
+
         yield {"form": form, "restart": k == "restart", "start": start, "since": since, "observed": observed,
-               "end": end, "lasted": lasted, "watched": 0 <= since <= SLACK_BUSINESS_DAYS and observed >= since}
+               "end": end, "lasted": lasted, "outcome": kind, "after": after, "after_lasted": from_start(after_on),
+               "decided": from_start(decided_on),
+               "watched": 0 <= since <= SLACK_BUSINESS_DAYS and observed >= since}
 
 
 def _newest(visits: list[Visit]) -> Visit:
@@ -169,7 +221,8 @@ class PremiumClocks:
         self.window_from = window_from
         self.receipts: Counter = Counter()
         self.counts: dict[str, Counter] = {}
-        self.entries: dict[str, list[tuple]] = {}
+        self.entries: dict[str, list[dict]] = {}
+        self.firsts: dict[str, list[tuple]] = {}
         self.refunds_now: dict[str, list[str]] = {}
 
     def add(self, history: dict) -> None:
@@ -186,6 +239,7 @@ class PremiumClocks:
             c["stopped"] += 1
         if any(norm(v.status) in RESTARTED for v in visits):
             c["restarted"] += 1
+        first = True
         for k in clocks(history):
             c["clocks"] += 1
             if not k["start"] or k["start"] < self.window_from or not k["watched"]:
@@ -197,10 +251,16 @@ class PremiumClocks:
             c["watched"] += 1
             c[f"end_{k['end']}"] += 1
             lasted = k["lasted"] if acted else None
-            self.entries.setdefault(form, []).append((k["observed"], lasted, k["since"]))
+            self.entries.setdefault(form, []).append({**k, "lasted": lasted})
             for days in _periods(form):
                 if lasted is None and k["observed"] > days:
                     c[f"open_past_{days}"] += 1
+            if first and not k["restart"]:
+                # The receipt's first clock watched from its start, timed to its first decision; a decision dated
+                # before the start (by our looks alone) times nothing.
+                first = False
+                decided = k["decided"] if k["decided"] is not None and k["decided"] >= 0 else None
+                self.firsts.setdefault(form, []).append((k["observed"], decided, k["since"]))
 
     def watch(self, histories: Iterable[dict]) -> Iterator[dict]:
         """Each history passed through unchanged, counted on the way (one read of the file feeds every figure)."""
@@ -214,7 +274,8 @@ class PremiumClocks:
         forms = []
         for form in sorted(PREMIUM_BUSINESS_DAYS):
             c = self.counts.get(form, Counter())
-            points = curve(self.entries.get(form, []), min_eligible=1)
+            entries = self.entries.get(form, [])
+            points = curve([(x["observed"], x["lasted"], x["since"]) for x in entries], min_eligible=1)
             by_day = {d: (e, k) for d, e, k in points}
             periods = []
             for days in _periods(form):
@@ -223,15 +284,21 @@ class PremiumClocks:
                 periods.append({"days": days, "watched": e, "acted": k,
                                 "low": None if band is None else round(band[0], 1),
                                 "high": None if band is None else round(band[1], 1),
-                                "open_past": c[f"open_past_{days}"]})
+                                "open_past": c[f"open_past_{days}"], **split_at(entries, days)})
             checks = []
             for d in CHECK_DAYS:
                 e, k = by_day.get(d, (0, 0))
                 checks.append({"days": d, "watched": e, "acted": k})
             now = sorted(self.refunds_now.get(form, []))
             ages = [(dt.date.fromisoformat(day) - dt.date.fromisoformat(u)).days for u in now] if day else []
+            firsts = self.firsts.get(form, [])
+            half = percentile(curve(firsts), 0.5)
             forms.append({
                 "form": form, "receipts": self.receipts[form], "clocks": c["clocks"], "watched": c["watched"],
+                "decided_in": {"cases": len(firsts), "decided": sum(1 for _, d, _ in firsts if d is not None),
+                               "days": None if half is None else half["days"],
+                               "low": None if half is None else half["low"],
+                               "high": None if half is None else half["high"]},
                 "acted": c["end_acted"], "stopped_for_evidence": c["end_stop"], "refunded": c["end_refund"],
                 "set_apart": c["set_apart"], "open": c["end_open"], "ever_stopped": c["stopped"],
                 "ever_restarted": c["restarted"], "periods": periods, "checks": checks,
@@ -241,6 +308,45 @@ class PremiumClocks:
             })
         return {"as_of": day, "window_from": self.window_from, "floor": MIN_ELIGIBLE, "slack": SLACK_BUSINESS_DAYS,
                 "days": PREMIUM_BUSINESS_DAYS, "i140_longer": I140_LONGER_BUSINESS_DAYS, "forms": forms}
+
+
+def split_at(entries: list[dict], days: int) -> dict:
+    """The watched clocks' outcomes at a period's last day `days` (a clock counts there when we watched it that long):
+    those USCIS approved, denied and asked for evidence on by then, which add up to the curve's acted; and those it
+    missed, followed to what came next, with the business days past the last day a decision came."""
+    approved = denied = evidence = 0
+    missed: Counter = Counter()
+    past: list[int] = []
+    for x in entries:
+        if x["observed"] < days:
+            continue
+        lasted = x["lasted"]
+        if lasted is not None and lasted <= days:
+            if x["end"] == "stop":
+                evidence += 1
+            elif x["outcome"] == "approved":
+                approved += 1
+            else:
+                denied += 1
+            continue
+        missed["n"] += 1
+        if x["end"] == "refund":
+            missed["refunded"] += 1
+            nxt, when = x["after"], x["after_lasted"]
+        elif x["end"] == "acted":
+            nxt, when = "decided", lasted
+        elif x["end"] == "stop":
+            nxt, when = "evidence", lasted
+        else:
+            nxt, when = None, None
+        missed[nxt or "waiting"] += 1
+        if nxt == "decided" and when is not None:
+            past.append(max(0, when - days))
+    past.sort()
+    return {"approved": approved, "denied": denied, "evidence": evidence,
+            "missed": {"n": missed["n"], "refunded": missed["refunded"], "decided": missed["decided"],
+                       "evidence": missed["evidence"], "closed": missed["closed"], "waiting": missed["waiting"],
+                       "median_days_past": past[len(past) // 2] if past else None}}
 
 
 def _periods(form: str) -> tuple[int, ...]:
@@ -253,6 +359,11 @@ def summary_lines(doc: dict) -> list[str]:
     lines = [f"premium clocks begun from {doc['window_from']} to {doc['as_of']}"]
     for f in doc["forms"]:
         p = f["periods"][0]
+        m, d = p["missed"], f["decided_in"]
         lines.append(f"{f['form']:>6}  {f['receipts']:>6,} receipts  {f['watched']:>5,} watched  "
-                     f"{p['acted']:>4}/{p['watched']:<4} acted by day {p['days']}  {f['refunds_now']['n']:>4} refunds now")
+                     f"{p['acted']:>4}/{p['watched']:<4} acted by day {p['days']} "
+                     f"({p['approved']} approved, {p['denied']} denied, {p['evidence']} evidence)  "
+                     f"{m['n']} missed ({m['refunded']} refunded, {m['decided']} decided, "
+                     f"median {m['median_days_past']} past)  half decided by day {d['days']} of {d['cases']}  "
+                     f"{f['refunds_now']['n']:>4} refunds now")
     return lines
