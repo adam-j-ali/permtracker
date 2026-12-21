@@ -173,7 +173,7 @@ function Radios<T extends string>({
  * visitor, SkipTheWait's ?from=), and the anonymous count by result and opening page (convex/quizResults.ts). A count
  * that can't be sent is lost; the quiz never waits on it.
  */
-function countFinish(fits: Fit[]) {
+function countFinish(fits: Fit[], a: Answers) {
   const raw = new URLSearchParams(window.location.search).get("from");
   const skips = fits.filter((f) => !f.needsPerm).map((f) => f.code);
   analytics.capture("skip_check_result", { from: raw || "direct", skip: skips.length > 0, fits: skips });
@@ -182,7 +182,17 @@ function countFinish(fits: Fit[]) {
   void fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fits: fits.map((f) => f.code), from: quizFromOf(raw) }),
+    // Each answer is counted on its own on the server (convex/lib/quizResults.ts quizAnswerRows), never together.
+    body: JSON.stringify({
+      fits: fits.map((f) => f.code),
+      from: quizFromOf(raw),
+      answers: {
+        sponsor: a.sponsor,
+        job: a.sponsor === "employer" ? a.job : null,
+        qualification: a.qualification,
+        statements: (Object.keys(NO_TICKS) as StatementKey[]).filter((k) => a[k]),
+      },
+    }),
     keepalive: true,
   }).catch(() => undefined);
 }
@@ -259,7 +269,7 @@ export function VisaChooser({
     go("result");
     if (!counted.current && answers) {
       counted.current = true;
-      countFinish(chooseCategories(answers).fits);
+      countFinish(chooseCategories(answers).fits, answers);
     }
   };
 

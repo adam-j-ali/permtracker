@@ -3133,6 +3133,15 @@ export default defineSchema({
     count: v.number(),
   }).index("by_day_and_fits_and_from", ["day", "fits", "from"]),
 
+  /** The quiz's answers, counted one by one (convex/lib/quizResults.ts quizAnswerRows): a row per Eastern day, question
+   * and choice, with how many finished quizzes picked it. Never two answers together, nothing about who took it. */
+  quizAnswers: defineTable({
+    day: v.string(),
+    step: v.string(),
+    choice: v.string(),
+    count: v.number(),
+  }).index("by_day_and_step_and_choice", ["day", "step", "choice"]),
+
   /** The checker's line of blocks (key "line"), replaced every 10 minutes by POST /block-queue-state. */
   blockQueue: defineTable({
     key: v.string(),

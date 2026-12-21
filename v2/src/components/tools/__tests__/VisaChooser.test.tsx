@@ -137,7 +137,12 @@ describe("VisaChooser, one question a screen", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/c/quiz/result");
-    expect(JSON.parse(String(init.body))).toEqual({ fits: ["EB2NIW"], from: "perm" });
+    // The answers ride along, each counted on its own on the server; the job isn't asked without an employer.
+    expect(JSON.parse(String(init.body))).toEqual({
+      fits: ["EB2NIW"],
+      from: "perm",
+      answers: { sponsor: "self", job: null, qualification: "advanced", statements: ["nationalInterest"] },
+    });
     // Back to the last question and on again is the same run.
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
     next();
@@ -146,7 +151,11 @@ describe("VisaChooser, one question a screen", () => {
     expect(document.activeElement).toHaveTextContent("Who would sponsor you?");
     walk(answers({ sponsor: "self", qualification: "advanced" }));
     expect(capture).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(String((fetchSpy.mock.calls[1] as unknown as [string, RequestInit])[1].body))).toEqual({ fits: [], from: "perm" });
+    expect(JSON.parse(String((fetchSpy.mock.calls[1] as unknown as [string, RequestInit])[1].body))).toEqual({
+      fits: [],
+      from: "perm",
+      answers: { sponsor: "self", job: null, qualification: "advanced", statements: [] },
+    });
   });
 
   it("counts an unknown opening page as direct", () => {
@@ -154,7 +163,11 @@ describe("VisaChooser, one question a screen", () => {
     render(<VisaChooser />);
     walk(answers({}));
     const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({ fits: ["EB3"], from: "direct" });
+    expect(JSON.parse(String(init.body))).toEqual({
+      fits: ["EB3"],
+      from: "direct",
+      answers: { sponsor: "employer", job: "bachelors", qualification: "bachelors", statements: [] },
+    });
   });
 });
 

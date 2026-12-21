@@ -49,3 +49,46 @@ export function quizResultCodes(key: string): CategoryCode[] {
   if (key === NO_FIT) return [];
   return key.split(",").filter((c): c is CategoryCode => (CATEGORY_CODES as readonly string[]).includes(c));
 }
+
+/**
+ * Each answer the quiz asks and its choices (src/lib/visaChooser.ts), for counting which answers people pick. Each one
+ * is counted on its own, a row per question and choice a day, never stored together with another, so no combination
+ * of answers can single anyone out. "not asked" is the job question for someone with no employer; "none" is the
+ * statements screen left blank.
+ */
+export const QUIZ_ANSWER_CHOICES = {
+  sponsor: ["employer", "self", "family", "investment"],
+  job: ["advanced", "bachelors", "two-years", "under-two", "not asked"],
+  qualification: ["advanced", "bachelors5", "bachelors", "two-years", "under-two"],
+  statement: ["acclaim", "researcher", "multinational", "exceptional", "nationalInterest", "none"],
+} as const;
+export type QuizAnswerStep = keyof typeof QUIZ_ANSWER_CHOICES;
+
+/** One finished quiz's answers as the client sends them. */
+export interface QuizAnswersIn {
+  sponsor: string;
+  job?: string | null;
+  qualification: string;
+  statements: readonly string[];
+}
+
+/**
+ * The rows one finished quiz adds to the answer counts, or null when any answer isn't one the quiz offers (then none
+ * is counted). A statement ticked twice is refused, as is a job answer from someone the job question isn't asked.
+ */
+export function quizAnswerRows(a: QuizAnswersIn): { step: QuizAnswerStep; choice: string }[] | null {
+  const ok = (step: QuizAnswerStep, x: string) => (QUIZ_ANSWER_CHOICES[step] as readonly string[]).includes(x);
+  if (!ok("sponsor", a.sponsor) || !ok("qualification", a.qualification)) return null;
+  const employer = a.sponsor === "employer";
+  const job = employer ? (a.job ?? "") : "not asked";
+  if (job === "not asked" ? employer || (a.job ?? null) !== null : !ok("job", job)) return null;
+  if (a.statements.length > 5 || new Set(a.statements).size !== a.statements.length) return null;
+  if (a.statements.some((s) => s === "none" || !ok("statement", s))) return null;
+  const statements = a.statements.length ? a.statements : ["none"];
+  return [
+    { step: "sponsor", choice: a.sponsor },
+    { step: "job", choice: job },
+    { step: "qualification", choice: a.qualification },
+    ...statements.map((s) => ({ step: "statement" as const, choice: s })),
+  ];
+}

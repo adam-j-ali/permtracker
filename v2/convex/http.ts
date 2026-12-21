@@ -2095,7 +2095,7 @@ http.route({
 // ============================================================================
 
 /** A quiz result's body: at most seven short codes and a page name, so anything longer is refused unread. */
-const QUIZ_RESULT_BODY_MAX = 200;
+const QUIZ_RESULT_BODY_MAX = 600;
 
 http.route({
   path: "/quiz/result",
@@ -2122,11 +2122,19 @@ http.route({
       return json({ ok: false }, 400);
     }
     if (typeof body !== "object" || body === null || Array.isArray(body)) return json({ ok: false }, 400);
-    const { fits, from } = body as Record<string, unknown>;
+    const { fits, from, answers } = body as Record<string, unknown>;
     if (!Array.isArray(fits) || !fits.every((c): c is string => typeof c === "string") || typeof from !== "string") {
       return json({ ok: false }, 400);
     }
-    const result = await ctx.runMutation(internal.quizResults.record, { fits, from });
+    // The answers ride along when they have the quiz's shape; anything else is dropped here and the result still counts.
+    const a = answers as Record<string, unknown> | null | undefined;
+    const shaped =
+      a && typeof a === "object" && typeof a.sponsor === "string" && typeof a.qualification === "string" &&
+      (a.job === undefined || a.job === null || typeof a.job === "string") &&
+      Array.isArray(a.statements) && a.statements.length <= 5 && a.statements.every((s) => typeof s === "string")
+        ? { sponsor: a.sponsor, qualification: a.qualification, job: (a.job as string | null | undefined) ?? null, statements: a.statements as string[] }
+        : undefined;
+    const result = await ctx.runMutation(internal.quizResults.record, { fits, from, ...(shaped ? { answers: shaped } : {}) });
     return json({ ok: result.ok }, result.ok ? 200 : result.refused === "budget" ? 429 : 400);
   }),
 });

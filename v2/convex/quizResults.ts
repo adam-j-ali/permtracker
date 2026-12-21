@@ -18,7 +18,7 @@ import { v } from "convex/values";
 
 import { internalMutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
-import { isQuizFrom, quizResultKey } from "./lib/quizResults";
+import { isQuizFrom, quizAnswerRows, quizResultKey } from "./lib/quizResults";
 import { easternDay } from "./lib/time";
 import { rateLimiter } from "./rateLimitConfig";
 
@@ -27,7 +27,14 @@ const ADMIN_READ = 5000;
 const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const record = internalMutation({
-  args: { fits: v.array(v.string()), from: v.string() },
+  args: {
+    fits: v.array(v.string()),
+    from: v.string(),
+    /** The answers, absent from a page opened before they were sent. */
+    answers: v.optional(
+      v.object({ sponsor: v.string(), job: v.optional(v.union(v.string(), v.null())), qualification: v.string(), statements: v.array(v.string()) }),
+    ),
+  },
   returns: v.object({ ok: v.boolean(), refused: v.optional(v.union(v.literal("input"), v.literal("budget"))) }),
   handler: async (ctx, args) => {
     const fits = quizResultKey(args.fits);
@@ -42,6 +49,15 @@ export const record = internalMutation({
       .unique();
     if (row) await ctx.db.patch(row._id, { count: row.count + 1 });
     else await ctx.db.insert("quizResults", { day, fits, from: args.from, count: 1 });
+    // Each answer on its own row; answers the quiz doesn't offer count nothing, and the result above still counts.
+    for (const a of (args.answers ? quizAnswerRows(args.answers) : null) ?? []) {
+      const had = await ctx.db
+        .query("quizAnswers")
+        .withIndex("by_day_and_step_and_choice", (q) => q.eq("day", day).eq("step", a.step).eq("choice", a.choice))
+        .unique();
+      if (had) await ctx.db.patch(had._id, { count: had.count + 1 });
+      else await ctx.db.insert("quizAnswers", { day, step: a.step, choice: a.choice, count: 1 });
+    }
     return { ok: true };
   },
 });
@@ -55,6 +71,8 @@ export const forAdmin = query({
   returns: v.object({
     since: v.string(),
     rows: v.array(v.object({ fits: v.string(), from: v.string(), count: v.number() })),
+    /** Each answer's count over the same days, question by question. */
+    answers: v.array(v.object({ step: v.string(), choice: v.string(), count: v.number() })),
     capped: v.boolean(),
   }),
   handler: async (ctx, args) => {
@@ -71,6 +89,22 @@ export const forAdmin = query({
       if (had) had.count += r.count;
       else sums.set(key, { fits: r.fits, from: r.from, count: r.count });
     }
-    return { since: args.since, rows: [...sums.values()], capped: read.length >= ADMIN_READ };
+    const picked = await ctx.db
+      .query("quizAnswers")
+      .withIndex("by_day_and_step_and_choice", (q) => q.gte("day", args.since))
+      .take(ADMIN_READ);
+    const answers = new Map<string, { step: string; choice: string; count: number }>();
+    for (const r of picked) {
+      const key = `${r.step}|${r.choice}`;
+      const had = answers.get(key);
+      if (had) had.count += r.count;
+      else answers.set(key, { step: r.step, choice: r.choice, count: r.count });
+    }
+    return {
+      since: args.since,
+      rows: [...sums.values()],
+      answers: [...answers.values()],
+      capped: read.length >= ADMIN_READ || picked.length >= ADMIN_READ,
+    };
   },
 });

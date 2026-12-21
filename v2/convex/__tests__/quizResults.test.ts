@@ -49,13 +49,35 @@ describe("counting a finished quiz", () => {
     expect(await rows(t)).toEqual([]);
   });
 
+  it("counts each answer on its own row, and an answer the quiz doesn't offer counts no answer but still the result", async () => {
+    const t = createTestContext();
+    const answers = { sponsor: "self", job: null, qualification: "advanced", statements: ["nationalInterest", "exceptional"] };
+    expect((await post(t, JSON.stringify({ fits: ["EB2NIW"], from: "perm", answers }))).status).toBe(200);
+    expect((await post(t, JSON.stringify({ fits: ["EB2NIW"], from: "perm", answers }))).status).toBe(200);
+    const picked = await t.run((ctx) => ctx.db.query("quizAnswers").take(100));
+    const counts = Object.fromEntries(picked.map((r) => [`${r.step}:${r.choice}`, r.count]));
+    expect(counts).toEqual({
+      "sponsor:self": 2,
+      "job:not asked": 2,
+      "qualification:advanced": 2,
+      "statement:nationalInterest": 2,
+      "statement:exceptional": 2,
+    });
+    // A made-up answer: the result counts, no answer row moves.
+    const bad = { ...answers, statements: ["a name typed in"] };
+    expect((await post(t, JSON.stringify({ fits: ["EB3"], from: "direct", answers: bad }))).status).toBe(200);
+    expect((await t.run((ctx) => ctx.db.query("quizAnswers").take(100))).length).toBe(5);
+    expect((await rows(t)).map((r) => r.fits).sort()).toEqual(["EB2NIW", "EB3"]);
+  });
+
   it("refuses a malformed or oversized body at the route, before anything is written", async () => {
     const t = createTestContext();
     expect((await post(t, "not json")).status).toBe(400);
     expect((await post(t, JSON.stringify([1, 2]))).status).toBe(400);
     expect((await post(t, JSON.stringify({ fits: "EB1A", from: "perm" }))).status).toBe(400);
     expect((await post(t, JSON.stringify({ fits: [1], from: "perm" }))).status).toBe(400);
-    expect((await post(t, JSON.stringify({ fits: ["EB1A"], from: "x".repeat(300) }))).status).toBe(413);
+    // Room for the answers (600 characters), and no more.
+    expect((await post(t, JSON.stringify({ fits: ["EB1A"], from: "x".repeat(700) }))).status).toBe(413);
     expect((await post(t, JSON.stringify({ fits: ["NOPE"], from: "perm" }))).status).toBe(400);
     expect(await rows(t)).toEqual([]);
   });
