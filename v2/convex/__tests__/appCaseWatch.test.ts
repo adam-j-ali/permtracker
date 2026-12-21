@@ -439,8 +439,9 @@ describe("the watchable read is bounded (collectWatchableCases)", () => {
     const res = await t.query(internal.appCaseWatch.watchableCases, {});
     expect(res.capped).toBe(false);
     expect(res.rows).toEqual([
-      { caseId: live1, userId: u, caseNumber: "G-100-26100-111111", liveStatus: undefined },
-      { caseId: live2, userId: u, caseNumber: "P-100-26100-444444", liveStatus: "IN PROCESS" },
+      { caseId: live1, userId: u, caseNumber: "G-100-26100-111111", liveStatus: undefined, wantsCertificationDay: true },
+      // A wage request has no certification day to take.
+      { caseId: live2, userId: u, caseNumber: "P-100-26100-444444", liveStatus: "IN PROCESS", wantsCertificationDay: false },
     ]);
   });
 

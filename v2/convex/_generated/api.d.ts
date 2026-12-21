@@ -53,6 +53,7 @@ import type * as casePushAlertsSweep from "../casePushAlertsSweep.js";
 import type * as caseReceipts from "../caseReceipts.js";
 import type * as caseRestore from "../caseRestore.js";
 import type * as cases from "../cases.js";
+import type * as certificationFromDol from "../certificationFromDol.js";
 import type * as channelSends from "../channelSends.js";
 import type * as chatCaseData from "../chatCaseData.js";
 import type * as chatConfirmations from "../chatConfirmations.js";
@@ -511,6 +512,7 @@ declare const fullApi: ApiFromModules<{
   caseReceipts: typeof caseReceipts;
   caseRestore: typeof caseRestore;
   cases: typeof cases;
+  certificationFromDol: typeof certificationFromDol;
   channelSends: typeof channelSends;
   chatCaseData: typeof chatCaseData;
   chatConfirmations: typeof chatConfirmations;

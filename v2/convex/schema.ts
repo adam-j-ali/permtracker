@@ -477,6 +477,9 @@ export default defineSchema({
     eta9089FilingDate: v.optional(v.string()),
     eta9089AuditDate: v.optional(v.string()),
     eta9089CertificationDate: v.optional(v.string()),
+    // Where the certification day came from when nobody typed it: "dol" is DOL's quarterly disclosure file, written
+    // only into an empty day (convex/certificationFromDol.ts). A save that changes the day clears it.
+    eta9089CertificationFrom: v.optional(v.literal("dol")),
     // A denial and what the employer asked for after it (perm/calculators/denialReview.ts):
     // the date on DOL's Final Determination letter, the requests for reconsideration
     // and BALCA review, and the date on the notice upholding the denial on reconsideration.

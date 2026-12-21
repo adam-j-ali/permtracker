@@ -928,9 +928,10 @@ type CaseUpdateArgs = ObjectType<typeof caseUpdateArgs>;
  * merged dates, the derived recruitment dates, the validation result and the
  * stage the dates put the case at. `update` writes from it and `previewUpdate`
  * reports it, so the chat can say what a change will do before anyone approves
- * it, and the two can't disagree.
+ * it, and the two can't disagree. A day filled from DOL's record goes through it
+ * too (convex/certificationFromDol.ts), so a fill keeps every rule a save keeps.
  */
-function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
+export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   const { id: _id, ...rawUpdates } = args;
 
   // Resolve a field value for update merge:
@@ -1224,6 +1225,10 @@ export const update = mutation({
     const updates: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(rawUpdates)) {
       updates[key] = val === null ? undefined : val;
+    }
+    // A certification day filled from DOL's record stops being DOL's once a save changes it; resent unchanged, it stays.
+    if ("eta9089CertificationDate" in updates && updates.eta9089CertificationDate !== caseDoc!.eta9089CertificationDate) {
+      updates.eta9089CertificationFrom = undefined;
     }
 
     // A DOL number typed only in a step's box (the ETA 9089's or the wage

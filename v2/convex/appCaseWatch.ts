@@ -61,7 +61,7 @@ import {
   statusTableFor,
   type FlagProgram,
 } from "../src/lib/flagCaseNumber";
-import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
+import { canonicalStatus, isApproval } from "../src/lib/caseStatusVocabulary";
 import { placeholders, query, type Row, type Statement } from "./lib/publicMirror";
 import { dayDolActed } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
@@ -69,6 +69,7 @@ import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { queueSavedCaseNote } from "./congratsNotes";
 import { isLapse } from "./lib/caseWatchRules";
 import { createLogger } from "./lib/logging";
+import { fillCertificationDays } from "./certificationFromDol";
 
 const log = createLogger("appCaseWatch");
 
@@ -103,6 +104,11 @@ export interface AppWatchRow {
   caseNumber: string;
   /** DOL's status as last recorded on the case, or undefined if never seen. */
   liveStatus: string | undefined;
+  /**
+   * A PERM case, not closed, with no certification day: once DOL certifies it, the day comes from DOL's file
+   * (convex/certificationFromDol.ts).
+   */
+  wantsCertificationDay: boolean;
 }
 
 /**
@@ -171,6 +177,7 @@ export async function collectWatchableCases(
       userId: c.userId,
       caseNumber: parsed.caseNumber,
       liveStatus: c.liveStatus,
+      wantsCertificationDay: parsed.program === "perm" && !c.eta9089CertificationDate && c.caseStatus !== "closed",
     });
     if (rows.length >= APP_WATCH_CAP) return { rows, capped: true };
   }
@@ -188,6 +195,7 @@ export const watchableCases = internalQuery({
         userId: v.id("users"),
         caseNumber: v.string(),
         liveStatus: v.optional(v.string()),
+        wantsCertificationDay: v.boolean(),
       }),
     ),
     capped: v.boolean(),
@@ -200,6 +208,7 @@ export const watchableCases = internalQuery({
         userId: r.userId,
         caseNumber: r.caseNumber,
         liveStatus: r.liveStatus,
+        wantsCertificationDay: r.wantsCertificationDay,
       })),
       capped,
     };
@@ -250,6 +259,8 @@ export const sweepAppCaseStatuses = internalAction({
     changed: v.number(),
     notified: v.number(),
     emailed: v.number(),
+    /** Certification days filled from DOL's file this run (convex/certificationFromDol.ts). */
+    certificationDays: v.number(),
     capped: v.boolean(),
   }),
   handler: async (
@@ -260,6 +271,7 @@ export const sweepAppCaseStatuses = internalAction({
     changed: number;
     notified: number;
     emailed: number;
+    certificationDays: number;
     capped: boolean;
   }> => {
     const { rows, capped } = await ctx.runQuery(internal.appCaseWatch.watchableCases, {});
@@ -282,7 +294,7 @@ export const sweepAppCaseStatuses = internalAction({
       }
     }
     if (rows.length === 0) {
-      return { checked: 0, seeded: 0, changed: 0, notified: 0, emailed: 0, capped };
+      return { checked: 0, seeded: 0, changed: 0, notified: 0, emailed: 0, certificationDays: 0, capped };
     }
 
     // One round trip for the whole batch: one statement per program per chunk.
@@ -301,7 +313,7 @@ export const sweepAppCaseStatuses = internalAction({
       }
     }
     if (statements.length === 0) {
-      return { checked: 0, seeded: 0, changed: 0, notified: 0, emailed: 0, capped };
+      return { checked: 0, seeded: 0, changed: 0, notified: 0, emailed: 0, certificationDays: 0, capped };
     }
 
     const mirror: Row[] = (await query(statements)).flat();
@@ -355,7 +367,27 @@ export const sweepAppCaseStatuses = internalAction({
       if (res.emailed) emailed += 1;
     }
 
-    return { checked: rows.length, seeded, changed, notified, emailed, capped };
+    // A certified case with no certification day takes DOL's from its quarterly file, never the day this sweep saw
+    // the move (convex/certificationFromDol.ts). Asked every run: the file lands a quarter late, and the day goes in at
+    // the first run after it does. A failed read leaves the days empty, as they were, and tells the owner once a day.
+    let certificationDays = 0;
+    const asks = rows
+      .filter((r) => r.wantsCertificationDay && isApproval(nowByCase.get(r.caseNumber)?.status ?? r.liveStatus ?? ""))
+      .map((r) => ({ caseId: r.caseId, caseNumber: r.caseNumber }));
+    if (asks.length > 0) {
+      try {
+        certificationDays = (await fillCertificationDays(ctx, asks)).filled;
+      } catch (error) {
+        log.error("DOL's certification days couldn't be read; left empty this run", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+        if (await ctx.runMutation(internal.systemErrors.claimDailyAlarm, { key: "appCaseWatch.certificationDays" })) {
+          await recordError(ctx, "action", "appCaseWatch.certificationDays", error);
+        }
+      }
+    }
+
+    return { checked: rows.length, seeded, changed, notified, emailed, certificationDays, capped };
   },
 });
 

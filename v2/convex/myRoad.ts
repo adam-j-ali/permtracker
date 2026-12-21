@@ -26,6 +26,8 @@ import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwi
 import { greenCardDay } from "./lib/naturalization";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { isFinalDolStatus } from "./lib/dolFinal";
+import { internal } from "./_generated/api";
+import { isApproval } from "../src/lib/caseStatusVocabulary";
 
 const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 
@@ -497,6 +499,11 @@ export const noteDolStatus = mutation({
     // No day with it: the record says where the case is, not since when, and the day we read it is never that day.
     // A final status (certified, denied, withdrawn) ends the PERM, so its estimate stops counting down.
     await ctx.db.patch(held._id, { liveStatus: status, ...(isFinalDolStatus(status) ? { liveStatusIsFinal: true } : {}) });
+    // A certified PERM with no certification day takes DOL's from its quarterly file, when the file holds it
+    // (convex/certificationFromDol.ts); the fill checks the case again and writes only an empty day.
+    if (held === road && isApproval(status) && !held.eta9089CertificationDate) {
+      await ctx.scheduler.runAfter(0, internal.certificationFromDol.fillCaseFromDol, { caseId: held._id });
+    }
     return true;
   },
 });
