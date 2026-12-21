@@ -785,7 +785,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   <div className="mt-8">
                     <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
                     <div className="mt-5">
-                      <StepsByStage steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
+                      <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
                     </div>
                   </div>
                 ) : null}{" "}
@@ -955,7 +955,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   How long each step took here, as people report it
                 </h2>{" "}
                 <div className="mt-5">
-                  <StepsByStage steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
+                  <StepsByStage shareHref="#share" steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
                 </div>{" "}
                 <FinePrint summary="How these are counted" className="mt-3">
                   <p>

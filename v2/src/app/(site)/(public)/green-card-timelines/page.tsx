@@ -277,7 +277,7 @@ export default async function GreenCardTimelinesPage() {
                   {familySteps.length ? "Family-based cases have their own figures below." : "Family-based cases aren't counted in them."}
                 </p>
                 <div className="mt-5">
-                  <StepsByStage steps={summary.steps} agency={agencyNotes} />
+                  <StepsByStage steps={summary.steps} agency={agencyNotes} shareHref="#share" />
                 </div>{" "}
                 <FinePrint summary="How to read the bars" className="mt-3">
                   <p>
@@ -340,7 +340,7 @@ export default async function GreenCardTimelinesPage() {
               </p>{" "}
               <div className="mt-5">
                 {/* Its stages named apart, so the page never holds two headings with the same words. */}
-                <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} />
+                <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
               </div>
             </section>
           ) : null}

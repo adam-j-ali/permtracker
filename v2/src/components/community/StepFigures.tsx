@@ -202,7 +202,7 @@ function StepRow({
 }
 
 /** A step with too few cases for a figure: its name and count, a hatched bar, and why, with the agency's line where one is given. */
-function WaitingRow({ s, agency }: { s: Figure; agency?: string }) {
+function WaitingRow({ s, agency, shareHref }: { s: Figure; agency?: string; shareHref?: string }) {
   const count = s.allTime === 0 ? "none reported yet" : `${formatInt(s.allTime)} ever reported`;
   return (
     <li data-source-kind="community" className="bg-tint">
@@ -221,6 +221,14 @@ function WaitingRow({ s, agency }: { s: Figure; agency?: string }) {
           {agency ? (
             <p data-source-kind="agency" className="text-foreground">
               <KeepWhole>{agency}</KeepWhole>
+            </p>
+          ) : null}{" "}
+          {/* The ask, where the gap is: the page's own share form. */}
+          {shareHref ? (
+            <p>
+              <Link href={shareHref} className="link inline-flex min-h-11 items-center">
+                Add your dates for this step
+              </Link>
             </p>
           ) : null}
         </div>
@@ -341,9 +349,12 @@ export function WaitingSteps({
   agency = {},
   summary,
   open = false,
+  shareHref,
 }: {
   steps: readonly Figure[];
   agency?: Readonly<Record<string, string>>;
+  /** The page's share form, offered on each step with too few reports. */
+  shareHref?: string;
   /** The fold's line: what it holds. */
   summary: string;
   /** Rows in the open, no fold: the steps are all there is. */
@@ -355,7 +366,7 @@ export function WaitingSteps({
       {steps.map((s) => (
         <Fragment key={s.id}>
           {" "}
-          <WaitingRow s={s} agency={agency[s.id]} />
+          <WaitingRow s={s} agency={agency[s.id]} shareHref={shareHref} />
         </Fragment>
       ))}
     </ul>
@@ -401,8 +412,11 @@ export function StepsByStage({
   stages = STAGE_GROUPS,
   headingLevel = 3,
   agency = {},
+  shareHref,
 }: {
   steps: readonly StepFigure[];
+  /** The page's share form (its anchor), offered on each step with too few reports. */
+  shareHref?: string;
   stages?: readonly { groups: readonly StepGroup[]; title: string }[];
   headingLevel?: 3 | 4;
   /** The agency's own line for a step with too few reports, by step id (agencyStepNotes): shown beneath it. */
@@ -426,7 +440,7 @@ export function StepsByStage({
             {shown.length ? <StepFigures steps={shown} scaleFrom={measured} legend={st.title === keyed} className="mt-3" /> : null}{" "}
             {waiting.length ? (
               <div className="mt-3">
-                <WaitingSteps steps={waiting} agency={agency} summary={waitingLine(waiting.length, shown.length > 0)} />
+                <WaitingSteps steps={waiting} agency={agency} shareHref={shareHref} summary={waitingLine(waiting.length, shown.length > 0)} />
               </div>
             ) : null}
           </section>

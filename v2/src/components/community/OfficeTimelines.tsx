@@ -178,7 +178,7 @@ export function OfficeTimelines({
           {byGroup.map((g) =>
             g.steps && g.steps.length ? (
               <OfficeGroupPanel key={`steps-${g.group}`} groups={[g.group]} className="mt-6">
-                <StepsByStage steps={g.steps} stages={[{ groups: ["i485"], title: g.title }]} />
+                <StepsByStage steps={g.steps} stages={[{ groups: ["i485"], title: g.title }]} shareHref="#share" />
               </OfficeGroupPanel>
             ) : null,
           )}{" "}
