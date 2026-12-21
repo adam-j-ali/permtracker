@@ -343,7 +343,14 @@ export default async function EmployersUnderReviewPage() {
                   );
                 })}
               </ol>
-              </ChartTips>
+              </ChartTips>{" "}
+              <p className="mt-4 max-w-3xl text-base leading-relaxed">
+                What the status means for one case, and what to do while it waits:{" "}
+                <Link href="/guides/perm-application-on-hold-meaning" className="link font-bold">
+                  what &ldquo;on hold&rdquo; means
+                </Link>
+                .
+              </p>
             </section>
           ) : null}{" "}
 

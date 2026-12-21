@@ -15,8 +15,6 @@ export const I485_PAGES = [
   "/embed/i485-position",
   "/embed/priority-date",
   "/embed/visa-bulletin",
-  // EB-2 and EB-3 for one country, read live (EbLinesNow).
-  "/blog/eb2-vs-eb3-by-the-numbers",
 ] as const;
 
 export const I485_PAGE_FAMILIES = ["/(site)/(public)/visa-bulletin/categories/[line]"] as const;

@@ -360,7 +360,18 @@ export default async function PermRfiAuditPage() {
             <h3 className="mt-10 font-heading text-xl font-bold">Where each step leads</h3>{" "}
             <div className="mt-4">
               <StageMoves stats={stageStats} since={stageStats?.since ?? rfiClock?.watchedFrom ?? null} />
-            </div>
+            </div>{" "}
+            <p className="mt-6 max-w-3xl text-base leading-relaxed">
+              What these steps mean, and what to do at each:{" "}
+              <Link href="/guides/perm-rfi-response-time" className="link font-bold">
+                how long an RFI takes, and what happens next
+              </Link>{" "}
+              and{" "}
+              <Link href="/guides/perm-appeal-reconsideration-balca" className="link font-bold">
+                appealing a PERM denial
+              </Link>
+              .
+            </p>
           </Section>
         ) : null}
 

@@ -227,7 +227,22 @@ export default async function PermRecruitmentPage() {
                 const total = doc.leadBands.reduce((a, r) => a + r.n, 0);
                 return { key: b.id, label: `${b.label} before filing`, value: v, text: formatShareOf(v, total), tone: "blue" as const };
               })}
-            />
+            />{" "}
+            <p className="mt-6 max-w-3xl text-base leading-relaxed">
+              What this timing means for a case:{" "}
+              <Link href="/guides/how-long-perm-recruitment-stays-valid" className="link font-bold">
+                how long recruitment stays valid
+              </Link>
+              ,{" "}
+              <Link href="/guides/waiting-on-your-green-card" className="link font-bold">
+                where recruitment sits in the whole green card wait
+              </Link>{" "}
+              and{" "}
+              <Link href="/blog/perm-processing-times-2026" className="link font-bold">
+                how long PERM takes in 2026
+              </Link>
+              .
+            </p>
           </section>
 
           <section className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Steps and notice">

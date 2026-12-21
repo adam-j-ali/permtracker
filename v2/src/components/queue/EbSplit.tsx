@@ -66,7 +66,17 @@ export function EbSplit({
           <KeepWhole>{"EB-2 and EB-3 comparison"}</KeepWhole>
         </Link>
         .
-      </p>
+      </p>{" "}
+      {/* An article draws this without its title, and is itself the explanation this links to. */}
+      {titled ? (
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          <KeepWhole>{"What the split means, beside which line I-140s went to:"}</KeepWhole>{" "}
+          <Link href="/blog/eb2-vs-eb3-by-the-numbers" className="link font-bold">
+            <KeepWhole>{"EB-2 or EB-3: what the PERM line and the bulletin show"}</KeepWhole>
+          </Link>
+          .
+        </p>
+      ) : null}
     </section>
   );
 }

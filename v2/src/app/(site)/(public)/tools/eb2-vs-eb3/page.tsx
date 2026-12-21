@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Eb2VsEb3 } from "@/components/tools/Eb2VsEb3";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -75,9 +76,16 @@ export default async function Eb2VsEb3Page() {
         </p>
       </header>
 
-      <section className="mt-10">
+      <section id="compare" className="mt-10 scroll-mt-24">
         <Eb2VsEb3 snapshot={snapshot} />
       </section>{" "}
+      <p className="mt-8 max-w-3xl text-base leading-relaxed">
+        <KeepWhole>{"How many PERM jobs meet the EB-2 bar, and which line I-140s went to, country by country:"}</KeepWhole>{" "}
+        <Link href="/blog/eb2-vs-eb3-by-the-numbers" className="link font-bold">
+          <KeepWhole>{"EB-2 or EB-3: what the PERM line and the bulletin show"}</KeepWhole>
+        </Link>
+        .
+      </p>{" "}
 
       <StepBothSources here="/tools/eb2-vs-eb3" groups={["i485"]} />{" "}
       <section className="mt-12">

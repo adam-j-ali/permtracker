@@ -76,7 +76,7 @@ export default async function BulletinCategoriesPage() {
       </header>
 
       {board && categories.length ? (
-        <section className="mt-10">
+        <section id="cutoffs" className="mt-10 scroll-mt-28">
           <div className="relative overflow-x-auto border-t-2 border-[var(--object-border)] bg-card">
             <table className="w-full min-w-[760px] text-left text-base">
               <caption className="sr-only">
@@ -142,6 +142,17 @@ export default async function BulletinCategoriesPage() {
               {"Top of each cell: the final action date, when a green card can be approved, which sets the cell's " +
                 "fill. Under it: the dates for filing, when USCIS allows it for filing an I-485."}
             </KeepWhole>
+          </p>{" "}
+          <p className="mt-3 text-base leading-relaxed">
+            What two of these lines mean for a wait:{" "}
+            <Link href="/guides/eb3-other-workers" className="link font-bold">
+              <KeepWhole>{"EB-3 Other Workers"}</KeepWhole>
+            </Link>{" "}
+            and{" "}
+            <Link href="/guides/approved-i140-no-visa-number-eb2-india" className="link font-bold">
+              <KeepWhole>{"an approved I-140 with no visa number in EB-2 India"}</KeepWhole>
+            </Link>
+            .
           </p>
         </section>
       ) : null}

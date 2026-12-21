@@ -487,7 +487,14 @@ export default async function VisaBulletinPage() {
           measured={BULLETIN_CAPTURES_MEASURED}
           checkedAt={waiting?.checkedAt}
         />
-      ) : null}
+      ) : null}{" "}
+      <p className="mt-4 max-w-3xl text-base leading-relaxed">
+        How to read these days, and which chart USCIS names after the bulletin:{" "}
+        <Link href="/guides/when-does-the-visa-bulletin-come-out" className="link font-bold">
+          when the visa bulletin comes out
+        </Link>
+        .
+      </p>
 
       {/* The year's limits are reference, read once a year: they wait behind one line, the words still in the page. */}
       {spill ? (

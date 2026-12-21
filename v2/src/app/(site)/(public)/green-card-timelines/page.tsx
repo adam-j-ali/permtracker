@@ -294,6 +294,10 @@ export default async function GreenCardTimelinesPage() {
                     <KeepWhole>{"the I-485 timeline"}</KeepWhole>
                   </Link>
                   ,{" "}
+                  <Link href="/guides/ead-and-advance-parole-timelines" className="link font-bold">
+                    the work permit and advance parole
+                  </Link>
+                  ,{" "}
                   <Link href="/guides/i485-transferred-to-field-office" className="link font-bold">
                     a transfer to a field office
                   </Link>{" "}

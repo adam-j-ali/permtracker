@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { explain, missingFrom, modules, partsReading, readersOf, windowOf } from "../../../../../test-utils/pageReads";
+import { either, explain, missingFrom, modules, partsReading, readersOf, windowOf } from "../../../../../test-utils/pageReads";
 
 import { DISCLOSURE_PAGE_FAMILIES, DISCLOSURE_PAGES, DISCLOSURE_PARTS } from "../paths";
 
@@ -80,8 +80,10 @@ describe("the disclosure revalidation list tracks the app tree", () => {
 
   it("expires every article that prints the quarterly figures: the posts by their family, the rest by their parts", () => {
     const READS = modules(...QUARTERLY.map((m) => `lib/db/${m}`));
-    const articles = readersOf(READS).filter((p) => p.kind === "article");
-    expect(articles.length).toBeGreaterThan(0);
+    // The quarter posts read their quarter's report, which a load rebuilds: they're the articles the family covers,
+    // and the control that articles are found at all (no guide draws a quarterly part today).
+    const articles = readersOf(either(READS, modules("lib/db/quarterReport"))).filter((p) => p.kind === "article");
+    expect(articles.map((a) => a.route)).toEqual(expect.arrayContaining(["/blog/dol-perm-file-fy2026-q4"]));
     const missing = missingFrom(articles, { pages: [], families: DISCLOSURE_PAGE_FAMILIES, parts: DISCLOSURE_PARTS })
       .filter((r) => !r.startsWith("/blog/"));
     expect(missing, explain(missing, READS)).toEqual([]);

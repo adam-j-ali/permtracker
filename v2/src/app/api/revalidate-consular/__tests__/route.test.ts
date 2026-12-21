@@ -52,11 +52,14 @@ describe("POST /api/revalidate-consular", () => {
     expect(res.status).toBe(200);
     for (const p of CONSULAR_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
     for (const f of CONSULAR_PAGE_FAMILIES) expect(revalidatePath).toHaveBeenCalledWith(f, "page");
-    // And every article using a part that prints State's tables, read from the articles.
+    // And every article using a part that prints State's tables, read from the articles: exactly those. No article
+    // draws one today (the road's step lengths live on the planner page, which is listed), so the list may be empty.
     const extra = revalidatePath.mock.calls
       .filter((c) => c.length === 1 && !(CONSULAR_PAGES as readonly string[]).includes(c[0] as string))
       .map((c) => c[0] as string);
-    expect(extra.length).toBeGreaterThan(0);
+    const { postsUsing } = await import("@/lib/content");
+    const using = postsUsing(CONSULAR_PARTS).filter((p) => !(CONSULAR_PAGES as readonly string[]).includes(p));
+    expect([...extra].sort()).toEqual([...using].sort());
     for (const a of extra) expect(a).toMatch(/^\/(blog|guides|changelog)\//);
   });
 });

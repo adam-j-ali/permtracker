@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -92,11 +93,18 @@ export default async function GreenCardTimelinePage() {
           and USCIS figures.
         </p>
       </header>
-      <section data-embed="green-card-timeline" className="mt-10">
+      <section id="planner" data-embed="green-card-timeline" className="mt-10 scroll-mt-24">
         <SearchParamsBoundary>
           <GreenCardPlanner reading={reading} check={check} today={easternDay()} consularNote={<ConsularPauseNote />} />
         </SearchParamsBoundary>
-      </section>
+      </section>{" "}
+      <p className="mt-8 max-w-3xl text-base leading-relaxed">
+        What each step is, and how to check yours while you wait:{" "}
+        <Link href="/guides/waiting-on-your-green-card" className="link font-bold">
+          waiting on an employer-sponsored green card
+        </Link>
+        .
+      </p>
       <StepBothSources here="/tools/green-card-timeline" groups={["pwd", "perm", "i140", "i485", "consular"]} />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}

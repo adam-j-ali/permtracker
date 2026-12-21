@@ -49,7 +49,7 @@ describe("POST /api/revalidate-policy", () => {
     const res = await POST(post());
     expect(res.status).toBe(200);
     for (const p of POLICY_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
-    // Control: the article on DOL's PERM proposal uses RuleStatus and RuleCompare.
+    // Control: the article on DOL's PERM proposal uses RuleStatus (its side-by-side table now lives on /policy-changes).
     expect(revalidatePath).toHaveBeenCalledWith("/blog/proposed-perm-rule-rin-1205-ac29");
     const articles = revalidatePath.mock.calls.map((c) => c[0] as string).filter((p) => !(POLICY_PAGES as readonly string[]).includes(p));
     for (const a of articles) {

@@ -309,7 +309,26 @@ export default async function EstimateScorecardPage() {
                 "wage-request ones nightly, the bulletin and H-2A, H-2B and CW-1 ones weekly."}
             </KeepWhole>
           </p>{" "}
-          <EstimateChecksList rows={everyCheck} className="mt-4" />
+          <EstimateChecksList rows={everyCheck} className="mt-4" />{" "}
+          <p data-embed-hide className="mt-4 max-w-3xl text-base leading-relaxed">
+            What these checks mean for one case:{" "}
+            <Link href="/guides/how-accurate-are-perm-estimates" className="link font-bold">
+              how accurate the estimates are
+            </Link>
+            ,{" "}
+            <Link href="/guides/dol-average-vs-your-wait" className="link font-bold">
+              why DOL&apos;s average wait isn&apos;t your wait
+            </Link>
+            ,{" "}
+            <Link href="/guides/track-a-prevailing-wage-request" className="link font-bold">
+              tracking a prevailing wage request
+            </Link>{" "}
+            and{" "}
+            <Link href="/guides/compute-every-perm-deadline" className="link font-bold">
+              every PERM deadline from one date
+            </Link>
+            .
+          </p>
         </section>
       ) : null}
 

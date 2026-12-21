@@ -387,7 +387,16 @@ def main() -> int:
     check("a review step names no article: the status updates itself", len(got) == 1 and "update" not in got[0]["what"])
     found = nw.articles_by_rin()
     check("the real article is found by its RIN", "/blog/proposed-perm-rule-rin-1205-ac29" in found.get("1205-AC29", []))
-    check("a compared rule is found too", "/blog/proposed-perm-rule-rin-1205-ac29" in found.get("1205-AC30", []))
+    check("the final wage rule's article is found by its RIN", "/blog/final-h1b-perm-wage-rule" in found.get("1205-AC30", []), str(found))
+    # No article draws a side-by-side table today (its figures live on /policy-changes), so the table's rows are read
+    # from one written here.
+    import tempfile  # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as tmp:
+        (pathlib.Path(tmp) / "blog").mkdir()
+        (pathlib.Path(tmp) / "blog" / "two-rules.mdx").write_text(
+            '<RuleCompare rules={[{ rin: "1205-AC29", subject: "Recruitment" }, { rin: "1205-AC30", subject: "Wages" }]} />\n')
+        compared = nw.articles_by_rin(pathlib.Path(tmp))
+    check("a compared rule is found too", compared.get("1205-AC30") == ["/blog/two-rules"] and compared.get("1205-AC29") == ["/blog/two-rules"], str(compared))
 
     # A Policy Manual chapter USCIS changed: the line names the articles that cite that chapter, so the text
     # gets read against the change (the "definition of day" update sat 18 days before a guide said it, Nov 10 2026).
