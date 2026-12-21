@@ -193,6 +193,18 @@ def timeline_record(row: dict) -> dict:
     }
 
 
+def detail_row(row: dict) -> dict:
+    """An NIW or EB-1 timeline's details (Convex's exportDetails) as lib_reported_summary.detail_view reads them: the
+    category, the field of work, research or industry, who filed, whether it's a dependent's, and how the I-140 ended.
+    Never a date: the export sends none. Approved when the I-140's approval or the green card is reported (no green
+    card comes without an approved I-140); denied when an RFE on the I-140 ended in a denial; otherwise still waiting."""
+    decision = ("approved" if row.get("i140Approved") or row.get("greenCard")
+                else "denied" if row.get("i140RfeDenied") else None)
+    return {"category": TIMELINE_CATEGORIES.get(row.get("category") or ""), "workField": row.get("workField"),
+            "workSector": row.get("workSector"), "filedBy": row.get("filedBy"),
+            "dependent": row.get("applicant") == "dependent", "decision": decision}
+
+
 # The form an account update belongs to, and the timeline's filing day it's counted from: a work permit and a travel
 # document are filed with the I-485, so their updates count from its filing.
 EVENT_FILED = {"I-485": "i485FiledOn", "I-765": "i485FiledOn", "I-131": "i485FiledOn", "I-140": "i140FiledOn",
@@ -406,6 +418,8 @@ def export_lists(doc: dict) -> dict[str, list[dict]]:
     out["app"] = doc.get("cases", [])
     if "reports" in doc:  # every consulate report, from Nov 25 2026 (D7)
         out["reports"] = doc["reports"]
+    if "details" in doc:  # the NIW and EB-1 details, apart from every date, from Dec 21 2026
+        out["details"] = doc["details"]
     for name, rows in out.items():
         if not isinstance(rows, list):
             raise RuntimeError(f"Convex's export answered with a {name} list that isn't one: {str(rows)[:200]}")
@@ -490,10 +504,13 @@ SUMMARY_TABLE = "reported_summary"
 SINCE_PAUSE = "since-pause"
 # The account updates' figures (lib_reported_summary.ACCOUNT_CODES_KEY).
 ACCOUNT_CODES = "account-codes"
+# The NIW and EB-1 details' totals (lib_reported_summary.DETAILS_KEY).
+DETAIL_TOTALS = "niw-eb1-details"
 
 
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
-                 events: list[dict] | None = None, silent: list[dict] | None = None) -> dict[str, str]:
+                 events: list[dict] | None = None, silent: list[dict] | None = None,
+                 details: list[dict] | None = None) -> dict[str, str]:
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
     member's dates, a private timeline's too, which no figure can trace back to a person. `reports`: the consulate
     reports as report rows, or None when the export didn't send them (no "reports:" or "since-pause" summary is
@@ -502,7 +519,8 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     import lib_reported_summary as rs
     once = [c["figures"] for c in cases if not c["adds_nothing"]]
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in rs.all_summaries(once, today, reports=reports, events=events, silent=silent).items()}
+            for k, v in rs.all_summaries(once, today, reports=reports, events=events, silent=silent,
+                                         details=details).items()}
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:
@@ -557,12 +575,16 @@ def main() -> int:
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
         reports = [report_row(r) for r in raw_reports] if raw_reports is not None else None
+        # The NIW and EB-1 details: never merged with the dated sources; None without Convex's list.
+        raw_details = sources.pop("details", None)
+        details = [detail_row(r) for r in raw_details] if raw_details is not None else None
         # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
         events = account_events(sources["timelines"]) if sources.get("timelines") else None
         if events is not None:
             events += sheet_account_events(sources.get("sheets") or [])
         # The parts made only with Convex's lists stay as they were when it didn't send them.
-        keep = (() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
+        keep = ((() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
+                + (() if details is not None else (DETAIL_TOTALS,)))
         cases, counts = build_cases(sources)
         if events is not None:
             events = events_by_person(events, cases)
@@ -573,7 +595,7 @@ def main() -> int:
         print(line, flush=True)
         if a.dry_run:
             from lib_db import et_today
-            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent)
+            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
             whole = json.loads(bodies["all"])
             print(f"summaries: {len(bodies)} ({sum(k.startswith('office:') for k in bodies)} offices, "
                   f"{sum(k.startswith('post:') for k in bodies)} consulates, "
@@ -585,7 +607,7 @@ def main() -> int:
         built = int(time.time() * 1000)
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
         from lib_db import et_today
-        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent)
+        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
                         cadence="hourly", note=line, max_age_days=3)

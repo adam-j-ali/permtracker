@@ -215,6 +215,19 @@ def main() -> int:
     except RuntimeError:
         check(True, "refuses a reports list that isn't one")
 
+    # The NIW and EB-1 details: their own list, never a date; the I-140's end read from the approval, the green card or
+    # an RFE that ended in a denial.
+    import lib_reported_summary as rs
+    check(b.DETAIL_TOTALS == rs.DETAILS_KEY, "the build keeps the details' totals under the engine's key")
+    check(b.export_lists({"ok": True, "timelines": [], "consular": [], "details": [{"category": "eb1"}]})["details"]
+          == [{"category": "eb1"}] and "details" not in old, "the export's details list, and none made up without it")
+    dr = lambda **kw: b.detail_row({"category": "eb2-niw", "workField": "computing", "i140Approved": False,  # noqa: E731
+                                    "greenCard": False, "i140RfeDenied": False, **kw})
+    check(dr(i140Approved=True)["decision"] == "approved" and dr(greenCard=True)["decision"] == "approved",
+          "approved by the I-140's approval or the green card")
+    check(dr(i140RfeDenied=True)["decision"] == "denied" and dr()["decision"] is None, "denied after an RFE, or waiting")
+    check(dr(applicant="dependent")["dependent"] is True and dr()["category"] == "EB-2 NIW", "a dependent's, in the merge's words")
+
     # A case saved in the app by an account that chose to count it: dates only, counted, never listed.
     app = {"id": "k1", "updatedAt": 1795118400000, "pwdFilingDate": "2025-01-10", "pwdDeterminationDate": "2025-07-01",
            "eta9089FilingDate": "2025-10-01", "eta9089AuditDate": "2026-01-20", "eta9089CertificationDate": "2026-06-15",

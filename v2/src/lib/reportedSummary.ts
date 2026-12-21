@@ -7,6 +7,9 @@
  * past years never outvote this one. Self-reported and unchecked, apart from the timelines the owner reviewed.
  */
 
+// Relative, not "@convex/": Convex's own functions import this file too (convex/scheduledJobs.ts).
+import { WORK_DETAILS, type WorkDetailField } from "../../convex/lib/communityTimeline";
+
 export type StepGroup = "i130" | "h1b" | "pwd" | "perm" | "i140" | "i485" | "consular";
 
 export interface StepMonth {
@@ -196,6 +199,62 @@ export function parseSummary<T extends { today: string; steps: StepFigure[] }>(b
   try {
     const v = JSON.parse(body) as T;
     return typeof v?.today === "string" && Array.isArray(v.steps) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One value of one NIW or EB-1 detail, past the floor (the build's "niw-eb1-details", detail_view). */
+export interface WorkDetailGroup {
+  detail: WorkDetailField;
+  /** The detail's value, as the lib's lists name it ("life-sciences", "research", "lawyer"). */
+  value: string;
+  decided: number;
+  approved: number;
+  /** Approved over decided, 0 to 1. */
+  share: number;
+  /** The Wilson 95% interval, in percent. */
+  low: number;
+  high: number;
+}
+
+/** The NIW's and EB-1's decided share approved by each detail: totals only, never a date or a person's row. */
+export interface WorkDetailOutcomes {
+  today: string;
+  /** The decided cases a group needs before it's stored. */
+  floor: number;
+  niw: WorkDetailGroup[];
+  eb1: WorkDetailGroup[];
+}
+
+/** The key the build stores them under (scripts/lib_reported_summary.py DETAILS_KEY). */
+export const WORK_DETAILS_KEY = "niw-eb1-details";
+
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+
+/**
+ * The stored totals, keeping only the groups whose every part reads and that hold the floor's decided cases, so a
+ * group under it never shows whatever was stored. Null when it isn't one.
+ */
+export function parseWorkDetailOutcomes(body: string | null | undefined): WorkDetailOutcomes | null {
+  if (!body) return null;
+  try {
+    const v = JSON.parse(body) as Partial<Record<keyof WorkDetailOutcomes, unknown>> | null;
+    if (!v || typeof v.today !== "string" || !isNum(v.floor) || v.floor < 1) return null;
+    const floor = v.floor;
+    const groups = (list: unknown): WorkDetailGroup[] =>
+      (Array.isArray(list) ? (list as Partial<WorkDetailGroup>[]) : []).filter(
+        (g): g is WorkDetailGroup =>
+          (WORK_DETAILS as readonly unknown[]).includes(g?.detail) &&
+          typeof g.value === "string" &&
+          isNum(g.decided) &&
+          g.decided >= floor &&
+          isNum(g.approved) &&
+          isNum(g.share) &&
+          isNum(g.low) &&
+          isNum(g.high),
+      );
+    return { today: v.today, floor, niw: groups(v.niw), eb1: groups(v.eb1) };
   } catch {
     return null;
   }

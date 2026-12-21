@@ -21,6 +21,7 @@ import statistics
 import unicodedata
 
 from lib_shares import approved_share_of_decisions
+from lib_wilson import wilson_interval
 
 FLOOR = 5           # no figure from fewer cases (the board's METRIC_MIN_N)
 PREFER = 20          # the 6-month window is used once it holds this many
@@ -993,11 +994,47 @@ def silent_update_view(events: list[dict], today: dt.date) -> dict | None:
     return {"asOf": today.isoformat(), "people": people, "days": days}
 
 
+# The three details an NIW or EB-1 timeline may add (convex/lib/communityTimeline.ts WORK_DETAILS): the field of work,
+# research or industry, and who filed. They reach this module in their own list, never beside a date
+# (build_reported_cases.detail_row), and leave it as totals only: for each category apart, the decided share approved
+# by each value of each detail. A group shows from DETAIL_FLOOR decided cases: below ten, one person's decision moves the
+# share by more than ten points, so the figure would say more about that person than about the group.
+DETAILS_KEY = "niw-eb1-details"
+DETAIL_FLOOR = 10
+DETAILS = ("workField", "workSector", "filedBy")
+DETAIL_CATEGORIES = (("niw", "EB-2 NIW"), ("eb1", "EB-1"))
+
+
+def detail_view(rows: list[dict], today: dt.date) -> dict:
+    """The NIW's and EB-1's decided share approved by each value of each detail, with its count and Wilson 95% interval
+    (percent), only for groups with DETAIL_FLOOR decided cases or more. A dependent's timeline is the main applicant's
+    petition again, so it's left out; one still waiting is on neither side."""
+    out: dict = {"today": today.isoformat(), "floor": DETAIL_FLOOR}
+    for key, category in DETAIL_CATEGORIES:
+        own = [r for r in rows if r.get("category") == category and not r.get("dependent")
+               and r.get("decision") in ("approved", "denied")]
+        groups = []
+        for detail in DETAILS:
+            for value in sorted({r[detail] for r in own if r.get(detail)}):
+                group = [r for r in own if r.get(detail) == value]
+                approved = sum(1 for r in group if r["decision"] == "approved")
+                if len(group) < DETAIL_FLOOR:
+                    continue
+                low, high = wilson_interval(approved, len(group))
+                groups.append({"detail": detail, "value": value, "decided": len(group), "approved": approved,
+                               "share": approved_share_of_decisions(approved, len(group) - approved),
+                               "low": low, "high": high})
+        out[key] = groups
+    return out
+
+
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
-                  events: list[dict] | None = None, silent: list[dict] | None = None) -> dict[str, dict]:
+                  events: list[dict] | None = None, silent: list[dict] | None = None,
+                  details: list[dict] | None = None) -> dict[str, dict]:
     """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
-    they were read ("reports:..." and "since-pause"; None when the export didn't send them), and the account updates'
-    ("account-codes", when the export sent the timelines' updates)."""
+    they were read ("reports:..." and "since-pause"; None when the export didn't send them), the account updates'
+    ("account-codes", when the export sent the timelines' updates), and the NIW and EB-1 details' (DETAILS_KEY, when
+    the export sent them)."""
     cases = prepared(cases)
     out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
            "priority-dates": priority_date_view(cases, today)}
@@ -1014,4 +1051,6 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
         view = silent_update_view(silent, today)
         if view is not None:
             out[SILENT_KEY] = view
+    if details is not None:
+        out[DETAILS_KEY] = detail_view(details, today)
     return out

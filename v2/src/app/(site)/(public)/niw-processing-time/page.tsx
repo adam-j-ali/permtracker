@@ -5,18 +5,19 @@ import { UsersIcon } from "@phosphor-icons/react/ssr";
 
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { StepFigures } from "@/components/community/StepFigures";
+import { WorkDetailOutcomes } from "@/components/community/WorkDetailOutcomes";
 import { Figure } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { PostedTimePage } from "@/components/uscis/PostedTimePage";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getReportedSummary, getWorkDetailOutcomes } from "@/lib/db/reportedSummary";
 import { getPostedReadings } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
 import { NIW, niwFaqs, niwLead, niwReports, reportFigures } from "@/lib/niwTime";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { officeTimes } from "@/lib/postedOffices";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
-import type { ReportedSummary } from "@/lib/reportedSummary";
+import type { ReportedSummary, WorkDetailOutcomes as WorkDetailTotals } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 
@@ -59,11 +60,13 @@ const NEXT = [
 ] as const;
 
 export default async function NiwProcessingTimePage() {
-  const [{ newest, readings }, summary] = await Promise.all([
+  const [{ newest, readings }, summary, details] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render rather than showing no posting.
     getPostedReadings(NIW.posted.form, NIW.posted.subtype),
     // People's reports sit beside USCIS's figure; the page stands without them, so a failed read is recorded.
     getReportedSummary().catch(softFail<ReportedSummary | null>("niw-processing-time/page.summary", null)),
+    // The NIW's decisions by field of work, research or industry, and who filed: totals only, and the page stands without them.
+    getWorkDetailOutcomes().catch(softFail<WorkDetailTotals | null>("niw-processing-time/page.details", null)),
   ]);
   const times = officeTimes(readings, newest);
   const reports = summary ? niwReports(summary.steps) : [];
@@ -96,6 +99,11 @@ export default async function NiwProcessingTimePage() {
             lede={`From ${formatInt(summary.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once, over the NIW petitions approved in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
           >
             <StepFigures steps={reports} allHref="/green-card-timelines" />{" "}
+            {details ? (
+              <div className="mt-8">
+                <WorkDetailOutcomes groups={details.niw} floor={details.floor} />
+              </div>
+            ) : null}{" "}
             <div className="mt-6 max-w-3xl">
               <p className="text-base leading-relaxed text-soft">
                 <KeepWhole>
