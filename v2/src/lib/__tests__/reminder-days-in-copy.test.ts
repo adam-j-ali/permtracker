@@ -40,5 +40,6 @@ describe("reminder days in copy", () => {
       }
     }
     expect(offenders).toEqual([]);
-  });
+    // It reads every page, guide and chat file: seconds on a busy machine, past vitest's 5-second default.
+  }, 30_000);
 });
