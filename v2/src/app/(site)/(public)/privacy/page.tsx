@@ -1785,8 +1785,11 @@ export default function PrivacyPage() {
                 during OAuth redirects, for one day the sealed review link from
                 our email (see Reviews above), your saved USCIS receipt numbers,
                 the day you asked for a case&apos;s email alert and the days you
-                looked that case up, your recent searches, and the keys that let you change a timeline
-                or a consulate report you saved (see Section 2)
+                looked that case up, your recent searches, the keys that let you change a timeline
+                or a consulate report you saved (see Section 2), and a mark that you&apos;re signed in on this
+                device, so the case, receipt and visa bulletin boxes on our public pages can offer your own
+                numbers; the numbers come from your account each time a box opens and are never kept in your
+                browser, and signing out removes the mark
               </li>{" "}
               <li>
                 <strong>Error Monitoring:</strong> Sentry’s script runs only on
