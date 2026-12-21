@@ -365,10 +365,15 @@ class DownloadsOff(Exception):
     named in the run's note like a site that refuses scripts, and its freshness row is the alarm."""
 
 
+class SiteOffline(Exception):
+    """The state's page answered, but with the agency's own outage notice instead of its WARN list (Mississippi's
+    "MDES Services are Offline" after a cyberattack, Dec 2026). The site is down, not our parser broken."""
+
+
 def is_unreachable(exc: BaseException) -> bool:
     import http.client
     import ssl
-    if isinstance(exc, DownloadsOff):
+    if isinstance(exc, (DownloadsOff, SiteOffline)):
         return True
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code in TRANSIENT_STATUS

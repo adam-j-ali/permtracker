@@ -49,7 +49,8 @@ from collections.abc import Callable
 from lib_gov_data import RobotsDisallowed
 from lib_warn import (
     DATE_TOKEN, archive_copy, archive_captures, archive_index, cell, clean, col, csv_rows, decode, find_header,
-    NoneSince, finish, first_date, get, get_text, header_of, get_with, is_pdf, is_unreachable, is_xlsx, join_site, links,
+    NoneSince, SiteOffline, finish, first_date, get, get_text, header_of, get_with, is_pdf, is_unreachable, is_xlsx,
+    join_site, links,
     notice, parse_date, parse_int, parse_month, pause, pdf_tables, post, session, table_with, tables, text_of,
     xlsx_sheets,
 )
@@ -340,7 +341,7 @@ def load_virginia(f: str | None) -> list[dict]:
     if f:
         return parse_virginia(read(f))
     page = get_text(VA_PAGE)
-    url = next((u for u, _ in links(page, VA_PAGE) if re.search(r"/warn_notices_\d+\.csv$", u)), None)
+    url = next((u for u, _ in links(page, VA_PAGE) if re.search(r"(/warn_notices_\d+\.csv$|[?&]warn_csv=\d+$)", u)), None)
     if not url:
         raise ValueError("no warn_notices_<n>.csv link on the Virginia page")
     pause()
@@ -1908,6 +1909,8 @@ def load_mississippi(f: str | None) -> list[dict]:
     page = get_text(MS_PAGE)
     files = list(dict.fromkeys(u for u, _ in links(page, MS_PAGE) if re.search(r"/warn[^/]*\.pdf$", u, re.I)))
     if not files:
+        if re.search(r"Services are Offline|Important Update", page, re.I) and not re.search(r"\bWARN\b", page):
+            raise SiteOffline("Mississippi's page shows the agency's outage notice (its services are offline)")
         raise ValueError("no quarterly WARN PDF linked from the Mississippi page")
     years = set(years_to_read("MS"))
     out: list[dict] = []
