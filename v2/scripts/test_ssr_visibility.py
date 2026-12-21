@@ -42,6 +42,10 @@ def main() -> int:
     check(before_h1(BELOW_FOLD) == 0 and len(av.hidden_styles(BELOW_FOLD)) == 1,
           "a below-the-fold reveal is counted, but not before the h1")
     check(before_h1(HALF) == 0, "opacity:0.5 is not hidden")
+    for shade, hidden in (("0.001", True), ("0.0", True), ("0.04", True), (".001", True),
+                          ("0.05", False), ("0.1", False), ("0.5", False), ("1", False)):
+        page = f'<main id="main-content"><div style="opacity:{shade}"><h1>X</h1></div></main>'
+        check((before_h1(page) > 0) == hidden, f"opacity:{shade} {'is' if hidden else 'is not'} hidden")
     switch = ('<body><div id="main-content"></div><input type="checkbox" aria-hidden="true" tabindex="-1" '
               'style="position:absolute;pointer-events:none;opacity:0" checked=""/><h1>Case</h1></body>')
     check(before_h1(switch) == 0, "a switch's hidden native input is not hidden content")

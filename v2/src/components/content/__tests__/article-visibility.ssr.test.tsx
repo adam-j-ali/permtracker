@@ -36,7 +36,8 @@ const meta: PostMeta = {
   published: true,
 };
 
-const HIDDEN = /opacity:\s*0(?![.\d])/;
+// opacity 0, or under 0.05 (Motion writes 0.001 for an initial 0), never 0.5.
+const HIDDEN = /opacity:\s*(?:0?\.0[0-4]\d*|0(?:\.0*)?)(?![.\d])/;
 
 describe("article chrome is visible in the server markup", () => {
   it("renders the headline without hiding it", () => {

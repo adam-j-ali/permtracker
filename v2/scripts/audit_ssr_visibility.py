@@ -33,9 +33,10 @@ UA = (
     "(KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
 )
 
-# `opacity:0` but NOT `opacity:0.5`. Minifiers drop the space, browsers and
-# React keep it, so accept either.
-HIDDEN_RE = re.compile(r"opacity:\s*0(?![.\d])")
+# `opacity:0`, or near it (Motion writes 0.001 for an initial 0), but NOT
+# `opacity:0.5`: anything under 0.05 counts as hidden. Minifiers drop the space,
+# browsers and React keep it, so accept either.
+HIDDEN_RE = re.compile(r"opacity:\s*(?:0?\.0[0-4]\d*|0(?:\.0*)?)(?![.\d])")
 # The specific shape the PageTransition regression produced, reported separately
 # because it names its own cause.
 TRANSFORM_RE = re.compile(r"translateY\(8px\)")
