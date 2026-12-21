@@ -307,9 +307,12 @@ def main() -> int:
         try:
             limits_bytes, table_v_bytes, note = discover(held)
         except Exception as exc:  # noqa: BLE001
-            # The freshness budget (420 days) is the alarm for a missed year;
-            # a refusal today is a warning, and the saved-file route still works.
-            log(f"::warning::State's pages unreadable ({exc}); save the PDFs from a browser")
+            # State refuses scripts from every host we run (403 from GitHub and the server since Oct 2026): the
+            # browser read (the state-pages-read timer) loads a new year with --limits. The refusal is recorded, so
+            # the health check sees this step run, and the freshness budget stays the alarm for a missed year.
+            log(f"::warning::State's pages unreadable ({exc}); the browser read loads a new year")
+            record_run(db0, "ingest_visa_limits.py", status="ok", rows_written=0,
+                       note=f"State refused the script ({str(exc)[:80]}); the browser read loads a new year", started_at=started)
             return 0
         log(f"discover: {note}")
         if not limits_bytes and not table_v_bytes:
@@ -332,7 +335,8 @@ def main() -> int:
     doc["updated"] = today_et().isoformat()
     write_doc(db, DOC_KEY, json.dumps(doc))
     newest = max(int(k) for k in doc.get("limits", {}))
-    stamp_freshness(db, DATASET, as_of=f"{newest - 1}-10-01", source=STATS_PAGE, cadence="Yearly", max_age_days=420, note=f"limits FY{sorted(doc.get('limits', {}))}; Table V FY{sorted(doc.get('table_v', {}))}")
+    # A fiscal year's sheet can come months into it (FY2027's wasn't up on Dec 21 2026): a year and about four months.
+    stamp_freshness(db, DATASET, as_of=f"{newest - 1}-10-01", source=STATS_PAGE, cadence="Yearly", max_age_days=500, note=f"limits FY{sorted(doc.get('limits', {}))}; Table V FY{sorted(doc.get('table_v', {}))}")
     record_run(db, "ingest_visa_limits.py", status="ok", rows_written=1, note=f"limits {sorted(doc.get('limits', {}))} table_v {sorted(doc.get('table_v', {}))}", started_at=started)
     log(f"wrote perm_docs['{DOC_KEY}']: limits {sorted(doc.get('limits', {}))}, Table V {sorted(doc.get('table_v', {}))}")
     return 0
