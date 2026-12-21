@@ -90,6 +90,7 @@ const CATEGORIES: readonly { key: string; label: string; code: string; i485: str
   { key: "EB3", label: "EB-3 skilled and professional", code: "EB-3", i485: "EB3" },
   { key: "EW3", label: "EB-3 other workers", code: "EB-3 other", i485: "EW3" },
   { key: "EB4", label: "EB-4 special immigrants", code: "EB-4", i485: "EB4" },
+  { key: "CRW", label: "EB-4 certain religious workers", code: "EB-4 religious", i485: "CRW" },
   { key: "EB5", label: "EB-5 unreserved", code: "EB-5", i485: "EB5U" },
   { key: "EB5R", label: "EB-5 rural set-aside", code: "EB-5 rural", i485: "EB5R" },
   { key: "EB5HU", label: "EB-5 high-unemployment set-aside", code: "EB-5 high-unemployment", i485: "EB5HU" },

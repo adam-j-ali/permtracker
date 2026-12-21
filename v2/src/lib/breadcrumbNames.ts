@@ -28,6 +28,7 @@ const LINE_CATEGORY: Record<string, string> = {
   eb3: "EB-3",
   "eb3-other-workers": "EB-3 Other Workers",
   eb4: "EB-4",
+  "eb4-religious-workers": "EB-4 Religious Workers",
   "eb5-unreserved": "EB-5 Unreserved",
   "eb5-rural": "EB-5 Rural",
   "eb5-high-unemployment": "EB-5 High Unemployment",

@@ -73,6 +73,7 @@ const LINE_CATEGORY: Record<string, string> = {
   EB3: "EB-3",
   EW3: "EB-3 other workers",
   EB4: "EB-4",
+  CRW: "EB-4",
   EB5: "EB-5",
   EB5R: "EB-5",
   EB5HU: "EB-5",
@@ -119,7 +120,7 @@ export async function lineIssuance(bulletinCategory: string, country: string): P
   );
   return {
     category,
-    wholeCategory: ["EB5R", "EB5HU", "EB5I"].includes(bulletinCategory),
+    wholeCategory: ["CRW", "EB5R", "EB5HU", "EB5I"].includes(bulletinCategory),
     from,
     to,
     total: mine.reduce((a, r) => a + Number(r.n), 0),

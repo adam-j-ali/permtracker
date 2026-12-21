@@ -46,6 +46,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   EB3: "EB-3 skilled and professional",
   EW3: "EB-3 other workers",
   EB4: "EB-4 special immigrants",
+  CRW: "EB-4 certain religious workers",
   EB5: "EB-5 unreserved",
   EB5R: "EB-5 rural set-aside",
   EB5HU: "EB-5 high-unemployment set-aside",

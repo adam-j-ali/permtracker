@@ -68,6 +68,8 @@ def tables_route() -> None:
     check("tables: EB2 India final action 01NOV13", fa["EB2"]["india"] == "01NOV13", fa["EB2"]["india"])
     check("tables: EB2 rest of world final action 01APR25", fa["EB2"]["worldwide"] == "01APR25", fa["EB2"]["worldwide"])
     check("tables: EB2 India dates for filing 15JAN15", df["EB2"]["india"] == "15JAN15", df["EB2"]["india"])
+    check("tables: Certain Religious Workers is its own line in both charts, every country",
+          len(fa.get("CRW", {})) == 5 and len(df.get("CRW", {})) == 5, f"{fa.get('CRW')} {df.get('CRW')}")
     check("tables: F2A is current for filing", parsed["familyDatesForFiling"]["F2A"]["worldwide"] == "C",
           parsed["familyDatesForFiling"]["F2A"]["worldwide"])
     check("tables: a browser read ranks as a primary source", vb.rank_of(vb.BROWSER_TABLES_SOURCE) == 3,
@@ -106,12 +108,13 @@ def main() -> int:
 
             check(f"{chart} carries {code}", code in (parsed or {}).get(chart, {}), "set-aside row not parsed")
 
-    check("nine categories per chart from May 2022 on", vb.expected_categories("2022-05") == 9 and vb.expected_categories("2022-04") == 6)
+    check("ten categories per chart from May 2022 on, seven before (religious workers counted)",
+          vb.expected_categories("2022-05") == 10 and vb.expected_categories("2022-04") == 7)
 
     check("both charts parsed", bool(parsed))
     if parsed:
         fa = parsed["finalAction"]
-        check("all nine categories", sorted(fa) == ["EB1", "EB2", "EB3", "EB4", "EB5", "EB5HU", "EB5I", "EB5R", "EW3"],
+        check("all ten categories", sorted(fa) == ["CRW", "EB1", "EB2", "EB3", "EB4", "EB5", "EB5HU", "EB5I", "EB5R", "EW3"],
               f"got {sorted(fa)}")
         check("every country column present",
               all(set(r) == {"worldwide", "china", "india", "mexico", "philippines"}
@@ -171,8 +174,8 @@ def main() -> int:
     check("the six-column layout parses at all", bool(old))
     if old:
         fa6 = old["finalAction"]
-        check("six-column: all nine categories (Feb 2023 is after the 2022 split)",
-              sorted(fa6) == ["EB1", "EB2", "EB3", "EB4", "EB5", "EB5HU", "EB5I", "EB5R", "EW3"], str(sorted(fa6)))
+        check("six-column: all ten categories (Feb 2023 is after the 2022 split)",
+              sorted(fa6) == ["CRW", "EB1", "EB2", "EB3", "EB4", "EB5", "EB5HU", "EB5I", "EB5R", "EW3"], str(sorted(fa6)))
         # The whole point: India from India's column, not El Salvador's.
         check("six-column: EB3 India is 15JUN12, not El Salvador's C",
               fa6["EB3"]["india"] == "15JUN12", fa6["EB3"]["india"])
@@ -238,8 +241,10 @@ def main() -> int:
         check("Jan 2015: EB5 read from the Targeted Employment Areas row",
               p15["finalAction"].get("EB5", {}).get("china") == "C", str(p15["finalAction"].get("EB5")))
         check("Jan 2015: every category its era had",
-              len(p15["finalAction"]) == vb.expected_categories("2015-01") == 6,
+              len(p15["finalAction"]) == vb.expected_categories("2015-01") == 7,
               str(sorted(p15["finalAction"])))
+        check("Jan 2015: the Certain Religious Workers row read as its own line",
+              p15["finalAction"].get("CRW", {}).get("worldwide") not in (None, ""), str(p15["finalAction"].get("CRW")))
         check("Jan 2015: family final action read, family filing absent",
               "familyFinalAction" in p15 and "familyDatesForFiling" not in p15)
     check("Jan 2015: month read off the page", vb.month_from_page(jan15) == "2015-01")
@@ -263,8 +268,8 @@ def main() -> int:
               po["finalAction"].get("EB5", {}).get("china") == "08OCT13", str(po["finalAction"].get("EB5")))
         check("Oct 2015: filing-chart EB5 from the Targeted Employment Areas row",
               po["datesForFiling"].get("EB5", {}).get("china") == "01MAY15", str(po["datesForFiling"].get("EB5")))
-        check("Oct 2015: six categories on both charts",
-              len(po["finalAction"]) == 6 and len(po["datesForFiling"]) == 6,
+        check("Oct 2015: seven categories on both charts",
+              len(po["finalAction"]) == 7 and len(po["datesForFiling"]) == 7,
               f"{sorted(po['finalAction'])} / {sorted(po['datesForFiling'])}")
 
     # --- the backfill's dry run writes nothing -----------

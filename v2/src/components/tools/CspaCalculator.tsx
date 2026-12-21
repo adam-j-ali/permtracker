@@ -55,6 +55,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   EB3: "EB-3",
   EW3: "EB-3 other workers",
   EB4: "EB-4",
+  CRW: "EB-4 religious workers",
   EB5: "EB-5 unreserved",
   EB5R: "EB-5 rural",
   EB5HU: "EB-5 high unemployment",

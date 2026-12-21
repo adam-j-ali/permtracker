@@ -7,8 +7,8 @@
  * so no job can capture them. The chart is drawn instead, from the cells the bulletin read stores each month, with
  * State's own row and column names in State's order, so the picture changes the day the archive does.
  *
- * Only what the archive holds is printed: a row it doesn't store ("Certain Religious Workers") is left out, and a
- * country State printed nothing for stays empty.
+ * Only what the archive holds is printed: a row a month doesn't store is left out, and a country State printed
+ * nothing for stays empty.
  */
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { formatMonth } from "@/lib/dolFormat";
@@ -29,6 +29,7 @@ const ROWS = [
   ["EB3", "3rd"],
   ["EW3", "Other Workers"],
   ["EB4", "4th"],
+  ["CRW", "Certain Religious Workers"],
   ["EB5", "5th Unreserved (including C5, T5, I5, R5, NU, RU)"],
   ["EB5R", "5th Set Aside: Rural (20%, including NR, RR)"],
   ["EB5HU", "5th Set Aside: High Unemployment (10%, including NH, RH)"],

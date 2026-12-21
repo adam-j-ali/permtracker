@@ -9,7 +9,7 @@
 
 import { formatYears } from "@/lib/greenCardLine";
 import { bulletinLineOf, bulletinReach, casePriorityDate, parseCutoff, type BulletinMonth, type ChartKind, type CountryKey, type Cutoff, type PaceBasis, type PlanFigures, type Span } from "@/lib/perm";
-import { LINE_COUNTRY_SHORT, lineName, uscisCode } from "@/lib/bulletinLines";
+import { lineName, uscisCode } from "@/lib/bulletinLines";
 import { DAYS_PER_MONTH_2DP, daysBetween } from "@/lib/time";
 import type { UscisChart } from "@/lib/uscisCharts";
 import { shiftMonth } from "@convex/lib/months";
@@ -58,14 +58,14 @@ export function i485LineOf(category: string, country: CountryKey): { country: st
   return { country: I485_COUNTRY[country], category: uscisCode(category) };
 }
 
-/** "EB-2 India"; the religious workers line, which the bulletin archive doesn't name, the same way. */
+/** "EB-2 India", "EB-4 Religious Workers, India". */
 export function placeLineName(category: string, country: CountryKey): string {
-  return category === "CRW" ? `EB-4 Religious Workers, ${LINE_COUNTRY_SHORT[country]}` : lineName(category, country);
+  return lineName(category, country);
 }
 
 /**
  * The categories the page offers: the bulletin archive's, in its order, and after EB-4 any line USCIS's I-485
- * inventory carries that the archive doesn't name (its religious workers), so no line the inventory counts is lost.
+ * inventory carries that the archive doesn't name, so no line the inventory counts is lost.
  */
 export function placeCategories(bulletinCategories: readonly string[], inventoryCategories: readonly string[]): string[] {
   const extra = [...new Set(inventoryCategories)].filter((c) => !bulletinCategories.some((b) => uscisCode(b) === c)).sort();

@@ -88,6 +88,9 @@ CATEGORY_ROWS = [
     ("EB3", ["3rd"]),
     ("EW3", ["Other Workers"]),
     ("EB4", ["4th"]),
+    # Its own row under the 4th since the 1990s; "U" while Congress lets the non-minister program lapse. CRW is the
+    # code the I-485 inventory tools already give the line (src/lib/placeInLine.ts).
+    ("CRW", ["Certain Religious Workers", "Certain Religious"]),
     # "5th Targeted Employment Areas/ Regional Centers and Pilot Programs" is the
     # single EB-5 row of bulletins before October 2015 (October 2015's
     # dates-for-filing chart still used it after its final-action chart had split).
@@ -107,9 +110,10 @@ CATEGORY_ROWS = [
               "5th Set-Aside: Infrastructure", "5th Set-Aside: (Infrastructure"]),
 ]
 
-# How many categories a complete parse of a given month yields. Six before the
+# How many categories a complete parse of a given month yields. Seven before the
 # EB-5 Reform and Integrity Act split the category (the May 2022 bulletin is
-# the first with set-aside rows), nine from then on. The backfill compares a
+# the first with set-aside rows), ten from then on; the Certain Religious Workers
+# row counts in both since the parser learned it (Dec 2026). The backfill compares a
 # stored row's count with this rather than with a constant, so a parser that
 # learns a new row repairs its own history without re-fetching months that
 # were already complete for their era.
@@ -128,7 +132,7 @@ FAMILY_ROWS = [
 
 
 def expected_categories(month: str) -> int:
-    return 9 if month >= SET_ASIDES_FROM else 6
+    return 10 if month >= SET_ASIDES_FROM else 7
 
 
 # The Dates for Filing chart began with the October 2015 bulletin. Before it the
