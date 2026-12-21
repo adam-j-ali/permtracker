@@ -164,12 +164,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     <StepPage
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
-      answer={
-        <>
-          <StepAnswer step="pwd" h={heads.pwd} />{" "}
-          <SkipTheWait from="pwd" wait={heads.pwd?.wait ? `about ${heads.pwd.wait.value}` : undefined} />
-        </>
-      }
+      answer={<StepAnswer step="pwd" h={heads.pwd} />}
       lead={`${lede} Search by the employer's name to find one: you rarely see its number.`}
       chapters={sections}
       // The request list's own search is the case box: a search opens its answer in place, and its pages of requests
@@ -210,11 +205,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                     // No link on the lime card: a link's colour on lime falls under the contrast floor. The wait tool is a
                     // next step under the months.
                     note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.${
-                      dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${dol.asOf}` : ""}: ${dol.frontier}.` : ""
+                      dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${longDate(dol.asOf) ?? dol.asOf}` : ""}: ${dol.frontier}.` : ""
                     }`,
                   }
                 : dol.frontier
-                  ? { kind: "official", value: dol.frontier, note: dol.asOf ? `DOL's own table, as of ${dol.asOf}` : "DOL's own table" }
+                  ? { kind: "official", value: dol.frontier, note: dol.asOf ? `DOL's own table, as of ${longDate(dol.asOf) ?? dol.asOf}` : "DOL's own table" }
                   : null
             }
             waiting={
@@ -231,7 +226,9 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             }
             wait={wait}
             file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
-          />
+          />{" "}
+          {/* Under the search and the figures: the page opens on finding a request. */}
+          <SkipTheWait from="pwd" wait={heads.pwd?.wait ? `about ${heads.pwd.wait.value}` : undefined} />
         </section>
       }
       pick={
