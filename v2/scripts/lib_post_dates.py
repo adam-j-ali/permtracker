@@ -165,6 +165,19 @@ UPGRADED = re.compile(r"\b(?:upgrad\w*|convert\w*|switch\w*)\b[^.;\n]{0,25}\b(?:
 # Another form named just before "premium": the premium is that form's (an H-1 extension's), not the I-140's.
 OTHER_FORM = re.compile(r"\b(?:h[- ]?1b?|h[- ]?4|l[- ]?1|i[- ]?129|i[- ]?765|i[- ]?539|opt|ead|extension|transfer)\b", re.I)
 I140_NAMED = re.compile(r"\b(?:i[- ]?)?140\b", re.I)
+# A post about the I-140's premium processing alone: premium named, and nothing of the I-485's (the form, adjustment,
+# concurrent filing, the card, a work permit, travel document, biometrics, an interview, a field office or a transfer).
+# An I-485 has no premium processing, so in an I-485 chat such a post's bare "received" or "approved" isn't the
+# I-485's. An NIW or the I-140 named alone doesn't count: I-485 posts name their category and their I-140 all the time.
+I140_MARK = re.compile(r"\b(?:pp|premium)\b", re.I)
+I485_MARK = re.compile(r"\b(?:i[- ]?)?485\b|\baos\b|adjust\w*\s+(?:of\s+)?status|concurrent|green\s*card|\bgc\b|"
+                       r"\bead\b|advance\s+parole|\bap\b|biometric|\bbio\b|interview|fingerprint|\bfo\b|"
+                       r"field\s+office|transferr?\w*", re.I)
+
+
+def _i140_only(t: str) -> bool:
+    return bool(I140_MARK.search(t)) and not I485_MARK.search(t)
+
 
 
 def _premium(t: str) -> str | None:
@@ -521,6 +534,8 @@ def _label_before(t: str, matches: list, i: int, kind: str):
         return None  # "I-130 approved": another form's step
     if form is None and kind == "mixed":
         return _bare_step(label, _subject_form(t), kind) or None
+    if form is None and kind == "i485" and _i140_only(t):
+        return None  # an I-140 post in an I-485 chat: its bare step isn't the I-485's
     return _bare_step(label, form.group(1) if form else None, kind) or None
 
 
@@ -560,6 +575,8 @@ def _label_after(t: str, matches: list, i: int, kind: str):
     forms = list(FORM_TOKEN.finditer(seg))
     if not forms and OTHER_PETITION_FORM.search(seg):
         return None  # "04/23/2026 I-130 approved": another form's step
+    if not forms and kind == "i485" and _i140_only(t):
+        return None  # an I-140 post in an I-485 chat: its bare step isn't the I-485's
     return _bare_step(label, forms[0].group(1) if forms else None, kind) or None
 
 

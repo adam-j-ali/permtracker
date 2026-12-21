@@ -152,6 +152,13 @@ def main() -> int:
           f"an interview ahead of the post, a month alone: {r}")
     r = read("Received 2/3/2024, approved 6/1/2024", kind="mixed", posted=dt.date(2024, 6, 2))
     check(r is None, f"no form named in a chat about several forms: {r}")
+    # An I-140 post in an I-485 chat: an I-485 has no premium processing, so "PP received" isn't an I-485 receipt.
+    r = read("NIW Approval (PP + DIY)\nPD: Dec 05, 2025 (online filing)\n\nPP received: Dec 15, 2025\n\nDate approved: Feb 10, "
+             "2026 (NSC)", kind="i485", posted=dt.date(2026, 2, 10))
+    check(r is None or not any(k.startswith("i485") for k in r), f"an I-140 post read as an I-485 timeline: {r}")
+    r = read("I-140 PP approved 12/01/2025. I485 RD 01/05/2026, approved 03/03/2026", kind="i485", posted=dt.date(2026, 3, 4))
+    check(r is not None and r.get("i485_receipt") == "2026-01-05" and r.get("i485_decided") == "2026-03-03",
+          f"an I-485 timeline that names the I-140's premium still reads: {r}")
     r = read("EB3 to EB2 interfile done. I485 RD 08/14/2025, approved 11/03/2026", kind="i485", posted=dt.date(2026, 11, 4))
     check(r is not None and "category" not in r, f"two categories in one post leave it blank: {r}")
 
