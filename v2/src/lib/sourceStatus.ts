@@ -13,7 +13,25 @@
  */
 import { datasetKind, datasetLabel } from "@/lib/datasetCoverage";
 import type { DatasetFreshness } from "@/lib/db/publicData";
+import { PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
 import type { SourceKind } from "@/lib/sourceKind";
+import { daysBetween, easternDay } from "@convex/lib/time";
+
+/**
+ * Figures read by hand into the code, dated by the file (scripts/check_ingest_health.py, HAND_READ_DATASETS): nothing
+ * stamps their registry row when they're read again, so the row read Aug 26 2026 and the table said "Overdue" over a
+ * file read on Dec 20. Overdue past the health check's own warning age.
+ */
+const HAND_READ: Readonly<Record<string, string>> = { "uscis-i140-times": PROCESSING_TIMES_AS_OF };
+const HAND_READ_WARN_DAYS = 120;
+
+/** A hand-read dataset's row, dated by its file; any other row as the registry holds it. */
+function withHandRead(r: DatasetFreshness, today: string): DatasetFreshness {
+  const read = HAND_READ[r.dataset];
+  if (!read) return r;
+  const ageDays = daysBetween(read, today);
+  return { ...r, asOf: read, fetchedAt: Date.parse(`${read}T12:00:00Z`), ageDays, maxAgeDays: HAND_READ_WARN_DAYS, stale: ageDays > HAND_READ_WARN_DAYS, readRecently: false };
+}
 
 export type SourceState = "current" | "quiet" | "overdue" | "undated";
 
@@ -55,9 +73,10 @@ export interface SourceStatusRow {
  * an internal key, never a reader's word); rows that share a name are one row with the newest read, the newest data and
  * the worst state among them.
  */
-export function sourceStatusRows(all: Readonly<Record<string, DatasetFreshness>>): SourceStatusRow[] {
+export function sourceStatusRows(all: Readonly<Record<string, DatasetFreshness>>, today: string = easternDay()): SourceStatusRow[] {
   const byLabel = new Map<string, SourceStatusRow>();
-  for (const r of Object.values(all)) {
+  for (const raw of Object.values(all)) {
+    const r = withHandRead(raw, today);
     const label = datasetLabel(r.dataset);
     if (label === r.dataset) continue;
     const state = sourceState(r);

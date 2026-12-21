@@ -63,3 +63,17 @@ describe("sourceStatusRows", () => {
     expect(rows[0]).toMatchObject({ count: 2, asOf: "2026-12-09", checkedAt: 9, state: "overdue" });
   });
 });
+
+describe("figures read by hand into the code", () => {
+  it("dates the I-140 times by their file, never the registry row nothing stamps", () => {
+    const stale = row("uscis-i140-times", { asOf: "2026-08-17", stale: true, readRecently: false, ageDays: 126 });
+    const [r] = sourceStatusRows({ "uscis-i140-times": stale }, "2026-12-21");
+    expect(r!.asOf).not.toBe("2026-08-17");
+    expect(r!.state).toBe("current");
+  });
+
+  it("calls them overdue once the file is older than the health check's warning age", () => {
+    const [r] = sourceStatusRows({ "uscis-i140-times": row("uscis-i140-times") }, "2030-01-01");
+    expect(r!.state).toBe("overdue");
+  });
+});
