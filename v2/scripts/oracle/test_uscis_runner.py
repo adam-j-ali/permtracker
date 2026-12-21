@@ -156,6 +156,13 @@ def main() -> int:
         check("its own limit ends before its unit's start limit", bool(job and unit and int(job.group(1))
                                                                      < int(unit.group(1))),
               f"job {job and job.group(1)}h, unit {unit and unit.group(1)}h")
+        # The night search builds: each job's own limit ends before its unit's start limit (search-builds-limit.conf).
+        unit3 = re.search(r"^TimeoutStartSec=(\d+)h$", (HERE / "systemd" / "dropins" / "search-builds-limit.conf").read_text(), re.M)
+        for job_name in ("search-nightly", "search-receipts"):
+            own = re.search(job_name + r"\)\s+timeout (\d+)m ", SCRIPT.read_text())
+            check(f"{job_name}'s own limit ends before its unit's start limit",
+                  bool(own and unit3 and int(own.group(1)) < int(unit3.group(1)) * 60),
+                  f"job {own and own.group(1)}m, unit {unit3 and unit3.group(1)}h")
         timer = (HERE / "systemd" / "permtracker-uscis@eoir-courts.timer").read_text()
         check("it runs once a month, at night Eastern", re.search(
             r"^OnCalendar=\*-\*-\d\d (2[2-3]|0[0-4]):\d\d:00 America/New_York$", timer, re.M) is not None, timer)

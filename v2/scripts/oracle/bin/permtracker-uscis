@@ -106,7 +106,9 @@ case "$job" in
   # The USCIS sample's receipts in the index's own table (Dec 9 2026, uscis_search), compared with the sample's table
   # once a night, before the 1:35 AM database refresh and the 1:50 AM sample load: the day's loads are in it by then.
   # Its own run, so the 5:40 AM comparison keeps its 150-minute limit for DOL's 13 million cases.
-  search-receipts) timeout 85m nice -n 5 python3 scripts/build_case_index.py --family uscis || { rc=1; fail "build_case_index.py --family uscis" "exited non-zero or ran past 85m"; } ;;
+  # The receipts' family grows every day: 67 to 85+ minutes a night by Dec 21 2026, so 85 cut it off three nights in five.
+  # It starts at 12:05 AM Eastern; 150 minutes still ends it inside the night.
+  search-receipts) timeout 150m nice -n 5 python3 scripts/build_case_index.py --family uscis || { rc=1; fail "build_case_index.py --family uscis" "exited non-zero or ran past 150m"; } ;;
   firm-programs) timeout 15m nice -n 5 python3 scripts/build_firm_programs.py || { rc=1; fail build_firm_programs.py "exited non-zero or ran past 15m"; } ;;
   # DOL's Wage and Hour cases (Oct 31 2026): one 200 MB file from data.dol.gov, which answers the server where
   # www.dol.gov doesn't. DOL updates it quarterly; read weekly, and a week with nothing new writes nothing.
