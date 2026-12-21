@@ -91,6 +91,21 @@ describe("the header's one box", () => {
     expect(JSON.stringify(capture.mock.calls)).not.toContain("0000000012");
   });
 
+  it("opens the range of a receipt cut short, and the event never carries the digits", async () => {
+    const user = await typeIn("IOE0000000");
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Receipts starting IOE0000000: what the sample checked");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/uscis-receipt-blocks/IOE0000000"));
+    expect(JSON.stringify(capture.mock.calls)).not.toContain("0000000");
+  });
+
+  it("offers the receipt a usual slip most likely meant, a zero typed for the letter O", async () => {
+    const user = await typeIn("I0E0000000012");
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Did you mean receipt IOE0000000012? Look it up");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/uscis-case-status?receipt=IOE0000000012"));
+  });
+
   it("sends other words to the search of every case, as words", async () => {
     const user = await typeIn("zzqxv quilt");
     const all = await screen.findByRole("option", { name: /All results for/ });

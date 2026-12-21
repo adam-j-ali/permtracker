@@ -66,7 +66,19 @@ describe("findTarget", () => {
   it("sends a number cut short to the page that says what it should look like, never to a name search", async () => {
     const reads = readsOf(NAMES);
     await expect(go("G-100-2612", reads)).resolves.toEqual({ href: "/perm-case-status?case=G-100-2612", reason: "number" });
-    await expect(go("IOE00000", reads)).resolves.toEqual({ href: "/uscis-case-status?receipt=IOE00000", reason: "number" });
+    expect(reads.asked).toEqual([]);
+  });
+
+  it("opens the range page of a receipt cut to 7 to 12 characters, whatever its case, dashes or masked ending", async () => {
+    const reads = readsOf(NAMES);
+    await expect(go("IOE00000", reads)).resolves.toEqual({ href: "/uscis-receipt-blocks/IOE00000", reason: "number" });
+    await expect(go("ioe-0000000", reads)).resolves.toEqual({ href: "/uscis-receipt-blocks/IOE0000000", reason: "number" });
+    await expect(go("IOE0000000XXX", reads)).resolves.toEqual({ href: "/uscis-receipt-blocks/IOE0000000", reason: "number" });
+    // A receipt with one usual slip goes to the lookup, whose form offers the fixed number; never a PERM case page.
+    await expect(go("I0E0000000012", reads)).resolves.toEqual({ href: "/uscis-case-status?receipt=I0E0000000012", reason: "number" });
+    await expect(go("IOEO000000012", reads)).resolves.toEqual({ href: "/uscis-case-status?receipt=IOEO000000012", reason: "number" });
+    // A whole receipt still opens its own record.
+    await expect(go("IOE0000000012", reads)).resolves.toMatchObject({ reason: "record" });
     expect(reads.asked).toEqual([]);
   });
 

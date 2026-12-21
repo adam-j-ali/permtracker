@@ -3,8 +3,8 @@
  *
  * In order: a pasted list of two or more DOL case numbers is the full search of exactly those cases (Dec 2 2026), read
  * whole before the line is cut to the words' cap; one number pasted more than once opens its record. A DOL case
- * number or a USCIS receipt opens its record. A number cut short opens the page that says what
- * one looks like. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
+ * number or a USCIS receipt opens its record. A receipt cut to 7 to 12 characters opens its range of receipts; any
+ * other number cut short opens the page that says what one looks like. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
  * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
  * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
  * full search, with the words that name a state, a time, a program or an outcome read as those filters; the search
@@ -15,7 +15,8 @@
  */
 import { programKey } from "@/lib/entitySlug";
 import { caseSearchHref, CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
-import { looksLikeReceipt } from "@/lib/uscis/receipt";
+import { looksLikeReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
+import { receiptRangeOf } from "./receiptRange";
 import { softFail } from "@/lib/softRead";
 import { targetFor } from "./address";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "./limits";
@@ -150,8 +151,16 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
 
   const record = targetFor(line);
   if (record) return { href: record, reason: "record" };
-  // A receipt or a case number cut short: its page says what the whole one looks like.
-  if (looksLikeReceipt(line)) return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
+  // A receipt cut short: 7 to 12 characters open their range of receipts (every number in it the sample checked, with
+  // its status), the same page the receipt blocks box opens; any other partial receipt goes to the lookup, whose page
+  // says what the whole one looks like.
+  const range = receiptRangeOf(line);
+  if (range) return { href: `/uscis-receipt-blocks/${range}`, reason: "number" };
+  // A receipt with one usual slip (a zero for the letter O, an I for a one) goes to the lookup too, never a PERM case
+  // page: its form fills in what was typed and offers the fixed number.
+  if (looksLikeReceipt(line) || readPartialReceipt(line).suggestion) {
+    return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
+  }
   // A page named exactly or in order, when words are left once a state, a time, a program and an outcome are read
   // ("texas" alone is the state; "h1b" alone the program's search). A form's name ("DS-260") is its page, never a number.
   const whole = understand(line);

@@ -46,7 +46,8 @@ import { KIND_NOUN } from "@/lib/search/suggestTypes";
 // one module: `caseNumberShape` is the client-side wide form (G- and A-, and
 // by shape the P- and I- numbers that share the current layout).
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
-import { looksLikeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
+import { looksLikeReceipt, normaliseReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
+import { receiptRangeOf } from "@/lib/search/receiptRange";
 import { trackPaletteSelected, trackSearchMiss, trackSearchSent, type SearchKind } from "@/lib/funnelEvents";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
@@ -192,8 +193,13 @@ export function SearchPalette({
   const caseNumber = normaliseCaseNumber(query);
   // A USCIS receipt typed here goes to its own page, which reads it and saves it in this browser (Nov 25 2026).
   const receipt = caseNumber ? null : normaliseReceipt(query);
+  // A receipt cut to 7 to 12 characters, or with a masked ending: its range of receipts, the page the search box
+  // opens for it too (src/lib/search/find.ts).
+  const range = caseNumber || receipt ? null : receiptRangeOf(query);
+  // A receipt with one usual slip (a zero for the letter O, an I for a one): the number it most likely is.
+  const meant = caseNumber || receipt || range ? null : readPartialReceipt(query).suggestion;
   // A receipt half typed is still nobody's name: never sent to the name search.
-  const receiptish = !caseNumber && looksLikeReceipt(query);
+  const receiptish = !caseNumber && (looksLikeReceipt(query) || range !== null || meant !== null);
   // A month or a day, however it's written: its filings' page, and for a month the estimate too.
   const read = readQuery(query, easternDay());
   const month = read.kind === "month" ? read.value : null;
@@ -676,6 +682,26 @@ export function SearchPalette({
               className={ACTION_ROW}
             >
               Look up USCIS receipt {receipt}: what it says
+            </Command.Item>
+          ) : null}
+          {meant ? (
+            <Command.Item
+              forceMount
+              value={`receipt ${meant}`}
+              onSelect={() => go(`/uscis-case-status?receipt=${encodeURIComponent(meant)}`, `receipt ${meant}`, meant, "receipt")}
+              className={ACTION_ROW}
+            >
+              Did you mean receipt {meant}? Look it up
+            </Command.Item>
+          ) : null}
+          {range ? (
+            <Command.Item
+              forceMount
+              value={`range ${range}`}
+              onSelect={() => go(`/uscis-receipt-blocks/${range}`, `receipts starting ${range}`, range, "receipt")}
+              className={ACTION_ROW}
+            >
+              Receipts starting {range}: what the sample checked
             </Command.Item>
           ) : null}
           {monthPage && month ? (
