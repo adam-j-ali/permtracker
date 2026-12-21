@@ -180,6 +180,7 @@ import type * as lib_email from "../lib/email.js";
 import type * as lib_emailAllowance from "../lib/emailAllowance.js";
 import type * as lib_emailBlocklist from "../lib/emailBlocklist.js";
 import type * as lib_emailLimits from "../lib/emailLimits.js";
+import type * as lib_emailRender from "../lib/emailRender.js";
 import type * as lib_emailShape from "../lib/emailShape.js";
 import type * as lib_entityKey from "../lib/entityKey.js";
 import type * as lib_errorRecording from "../lib/errorRecording.js";
@@ -633,6 +634,7 @@ declare const fullApi: ApiFromModules<{
   "lib/emailAllowance": typeof lib_emailAllowance;
   "lib/emailBlocklist": typeof lib_emailBlocklist;
   "lib/emailLimits": typeof lib_emailLimits;
+  "lib/emailRender": typeof lib_emailRender;
   "lib/emailShape": typeof lib_emailShape;
   "lib/entityKey": typeof lib_entityKey;
   "lib/errorRecording": typeof lib_errorRecording;
