@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { analyticsOffHere } from "@/lib/analytics";
 import { isPrivatePath } from "@/lib/analyticsRedact";
 import { edgeCountryOnce } from "@/lib/edgeCountry";
+import { isLocalDevHost } from "@/lib/localHost";
 import { asksFirst, GA4_CONSENT_KEY, GA4_ID, gaAddress } from "@/lib/ga4";
 
 type Gtag = (...args: unknown[]) => void;
@@ -49,6 +50,8 @@ export function GoogleAnalytics() {
 
   useEffect(() => {
     if (!GA4_ID || analyticsOffHere() || isPrivatePath(window.location.pathname)) return;
+    // A local server counts nothing, as PostHog (instrumentation-client.ts), unless asked to for a check.
+    if (isLocalDevHost(window.location.hostname) && process.env.NEXT_PUBLIC_GA4_LOCAL !== "1") return;
     const answer = readConsent();
     if (answer === "no") return;
     if (answer === "yes") {

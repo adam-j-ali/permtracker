@@ -20,7 +20,7 @@ describe("isLocalDevHost", () => {
 
   it("keeps analytics from starting on a local host unless asked", () => {
     const src = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
-    const start = src.indexOf("void edgeCountry()");
+    const start = src.indexOf("void edgeCountryOnce()");
     const guard = src.lastIndexOf("isLocalDevHost(", start);
     expect(start).toBeGreaterThan(0);
     expect(guard).toBeGreaterThan(0);

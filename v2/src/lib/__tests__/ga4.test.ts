@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { asksFirst, gaAddress } from "@/lib/ga4";
+import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 describe("who is asked before Google Analytics sets a cookie", () => {
   it("asks in every EU country, the rest of the EEA, the UK and Switzerland", () => {
@@ -18,9 +19,9 @@ describe("who is asked before Google Analytics sets a cookie", () => {
 
 describe("the address Google is sent", () => {
   it("keeps the page and drops a receipt or case number from it", () => {
-    const sent = gaAddress("https://permtracker.app/uscis-case-status?receipt=IOE0912345678&x=1");
+    const sent = gaAddress(`https://permtracker.app/uscis-case-status?receipt=${EXAMPLE_RECEIPT}&x=1`);
     expect(sent).toContain("/uscis-case-status");
-    expect(sent).not.toContain("IOE0912345678");
+    expect(sent).not.toContain(EXAMPLE_RECEIPT);
     expect(gaAddress("https://permtracker.app/perm-case-status?case=G-100-26045-123456")).not.toContain("26045-123456");
   });
 });
