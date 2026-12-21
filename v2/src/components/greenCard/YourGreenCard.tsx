@@ -29,7 +29,9 @@ import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
 import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
 import { WindowBar } from "@/components/data/WindowBar";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { LineChart } from "@/components/numbers/LineChart";
 import {
+  cutoffLine,
   gapHistory,
   linePicture,
   lineWords,
@@ -993,6 +995,28 @@ function GapColumns({ r }: { r: FinalActionReading }) {
       p.state === "unavailable" ? "Unavailable" : p.state === "missing" ? "No cell this month" : p.behind === 0 ? "Your date is reached" : `${months(p.behind!)} behind`
     }`,
   }));
+  // The cutoff date month by month, a line that climbs as the line moves: a large gap moving a little reads flat as
+  // columns from zero, but a cutoff moving 14 months in two years reads as a rise. Columns when no month prints a date.
+  const line = cutoffLine(r);
+  if (line) {
+    return (
+      <div className="mt-5 border-t border-border pt-4">
+        <p className="text-base font-semibold">{said}</p>{" "}
+        <LineChart
+          points={line.points}
+          label="The Final Action cutoff for your line, each bulletin"
+          noun=""
+          valueName="Cutoff"
+          format={(v) => shortDate(new Date(Math.round(v) * 86_400_000).toISOString().slice(0, 10)) ?? ""}
+          axisFormat={(v) => monthTick(new Date(Math.round(v) * 86_400_000).toISOString().slice(0, 7)) ?? ""}
+          minWidth="min-w-[26rem]"
+          dateLabel={(d) => monthTick(d.slice(0, 7)) ?? d}
+          className="mt-3"
+        />{" "}
+        <p className="mt-2 text-sm text-muted-foreground">{line.words}</p>
+      </div>
+    );
+  }
   return (
     <div className="mt-5 border-t border-border pt-4">
       <p className="text-base font-semibold">{said}</p>{" "}

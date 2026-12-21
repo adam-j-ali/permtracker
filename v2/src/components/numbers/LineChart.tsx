@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { shortDate, monthDay } from "@convex/lib/months";
 import { ChartHoverLayer, type HoverPoint } from "@/components/tools/ChartHoverLayer";
 import { evenTickIndices, tickAnchor } from "@/components/tools/chartTicks";
@@ -35,6 +36,11 @@ export function LineChart({
   noun,
   nowLabel,
   className,
+  format = (v: number) => formatInt(Math.round(v)),
+  dateLabel,
+  valueName,
+  axisFormat,
+  minWidth = "min-w-[36rem]",
 }: {
   points: readonly LinePoint[];
   /** What the chart shows: the summary, the slider's name and the table caption. */
@@ -44,6 +50,16 @@ export function LineChart({
   /** When the newest point is a live reading rather than a day's end, what to call it ("Now"). */
   nowLabel?: string;
   className?: string;
+  /** How a value reads on the axis, the readout and the table: a count by default; a date for a line of dates. */
+  format?: (v: number) => string;
+  /** How a point's day reads on the axis and readout: month and day by default (a month for a monthly line). */
+  dateLabel?: (date: string) => string;
+  /** The table's heading for the values, when the noun isn't one ("Cutoff"). */
+  valueName?: string;
+  /** A shorter form for the axis's three labels, when `format`'s is too long for the margin ("Jan '13"). */
+  axisFormat?: (v: number) => string;
+  /** The narrowest the chart draws before it scrolls sideways; smaller for a chart in a narrow column. */
+  minWidth?: string;
 }) {
   if (points.length < 2) return null;
   const values = points.map((p) => p.value);
@@ -60,12 +76,13 @@ export function LineChart({
   const ticks = evenTickIndices(points.length, 6);
   const yTicks = [lo, (lo + hi) / 2, hi];
   const last = points.length - 1;
-  const dayName = (p: LinePoint, i: number) => (i === last && nowLabel ? nowLabel : shortDate(p.date) ?? p.date);
+  const dayName = (p: LinePoint, i: number) => (i === last && nowLabel ? nowLabel : dateLabel ? dateLabel(p.date) : (shortDate(p.date) ?? p.date));
+  const said = (v: number) => (noun ? `${format(v)} ${noun}` : format(v));
   const hover: HoverPoint[] = points.map((p, i) => ({
     x: x(i),
     y: y(p.value),
     label: dayName(p, i),
-    value: `${formatInt(p.value)} ${noun}`,
+    value: said(p.value),
   }));
 
   return (
@@ -73,15 +90,15 @@ export function LineChart({
       <OpenAtEnd className="-mx-1 px-1">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full min-w-[36rem]"
+          className={cn("block h-auto w-full", minWidth)}
           role="group"
-          aria-label={`${label}: ${formatInt(points[0]!.value)} on ${shortDate(points[0]!.date) ?? points[0]!.date}, ${formatInt(points[last]!.value)} ${nowLabel ? nowLabel.toLowerCase() : `on ${shortDate(points[last]!.date) ?? points[last]!.date}`}.`}
+          aria-label={`${label}: ${format(points[0]!.value)} on ${dayName(points[0]!, 0)}, ${format(points[last]!.value)} ${nowLabel ? nowLabel.toLowerCase() : `on ${dayName(points[last]!, last)}`}.`}
         >
           {yTicks.map((v) => (
             <g key={v}>
               <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth={1} opacity={0.35} />
               <text x={PAD_L - 8} y={y(v) + 5} textAnchor="end" fontSize="15" fill="var(--muted-foreground)" className="font-mono">
-                {`${formatInt(Math.round(v))} `}
+                {`${(axisFormat ?? format)(v)} `}
               </text>
             </g>
           ))}
@@ -92,7 +109,7 @@ export function LineChart({
           ) : null}
           {ticks.map((i, n) => (
             <text key={i} x={x(i)} y={H - 10} textAnchor={tickAnchor(n, ticks.length)} fontSize="15" fill="var(--muted-foreground)" className="font-mono">
-              {`${i === last && nowLabel ? nowLabel : monthDay(points[i]!.date) ?? points[i]!.date} `}
+              {`${i === last && nowLabel ? nowLabel : dateLabel ? dateLabel(points[i]!.date) : (monthDay(points[i]!.date) ?? points[i]!.date)} `}
             </text>
           ))}
           <ChartHoverLayer
@@ -110,14 +127,14 @@ export function LineChart({
           <thead>
             <tr>
               <th scope="col">Day{" "}</th>
-              <th scope="col">{`${noun[0]!.toUpperCase()}${noun.slice(1)} `}</th>
+              <th scope="col">{`${valueName ?? (noun ? `${noun[0]!.toUpperCase()}${noun.slice(1)}` : "Value")} `}</th>
             </tr>
           </thead>
           <tbody>
             {points.map((p, i) => (
               <tr key={p.date}>
                 <td>{`${dayName(p, i)} `}</td>
-                <td>{`${formatInt(p.value)} `}</td>
+                <td>{`${format(p.value)} `}</td>
               </tr>
             ))}
           </tbody>

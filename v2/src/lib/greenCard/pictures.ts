@@ -148,6 +148,35 @@ export function gapHistory(r: FinalActionReading): GapPoint[] {
   });
 }
 
+/** One month's cutoff on the line chart: the bulletin's month and the cutoff date as a day number (days since 1970). */
+export interface CutoffPoint {
+  date: string;
+  value: number;
+  cutoff: string;
+}
+
+/**
+ * The Final Action cutoff month by month as a line a reader follows (it climbs as the line moves), from the same
+ * history the gap columns read. Only months that print a date are points; Current and Unavailable have no date to
+ * draw. The answer says how far the cutoff moved over the months shown, from the first dated month to the newest.
+ */
+export function cutoffLine(r: FinalActionReading): { points: CutoffPoint[]; words: string } | null {
+  const points: CutoffPoint[] = [];
+  for (const { month, cell } of r.history ?? []) {
+    const c = cell ? parseCutoff(cell) : null;
+    if (!c || c.kind !== "date") continue;
+    points.push({ date: `${month}-01`, value: daysBetween("1970-01-01", c.iso), cutoff: c.iso });
+  }
+  if (points.length < 2) return null;
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const moved = Math.round(daysBetween(first.cutoff, last.cutoff) / DAYS_PER_MONTH_2DP);
+  const from = monthYear(first.date.slice(0, 7)) ?? first.date;
+  const span = moved === 0 ? "didn't move" : moved > 0 ? `moved forward ${moved} month${moved === 1 ? "" : "s"}` : `moved back ${-moved} month${moved === -1 ? "" : "s"}`;
+  // The sentence above the chart says the gap; this one says where the cutoff itself went, with its dates.
+  return { points, words: `The cutoff ${span} since ${from}: from ${shortDate(first.cutoff) ?? first.cutoff} to ${shortDate(last.cutoff) ?? last.cutoff}.` };
+}
+
 export type LinePicture =
   | {
       kind: "date";
