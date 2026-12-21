@@ -425,10 +425,18 @@ export async function predictOurs(today: string): Promise<{
 
   const pwd: NewPrediction[] = [];
   if (pwdEst && pwdEst.asOf && pwdEst.backlog.length > 0) {
+    // The newest months with a request in process, stepped back one index seek at a time (current_status, is_final,
+    // filing_date). A DISTINCT over every waiting request ran past the 20-second deadline and failed the day's
+    // scorecard (Dec 21 2026).
+    const waiting = `current_status = 'IN PROCESS' AND is_final = 0 AND ${PWD_DATED}`;
     const pending = await rows<{ m: string }>(
-      `SELECT DISTINCT substr(filing_date, 1, 7) AS m FROM pwd_case_status
-        WHERE current_status = 'IN PROCESS' AND is_final = 0 AND filing_date IS NOT NULL AND ${PWD_DATED}
-        ORDER BY m DESC LIMIT ?`,
+      `WITH RECURSIVE months(m) AS (
+         SELECT substr(MAX(filing_date), 1, 7) FROM pwd_case_status WHERE ${waiting}
+         UNION ALL
+         SELECT (SELECT substr(MAX(filing_date), 1, 7) FROM pwd_case_status WHERE ${waiting} AND filing_date < months.m || '-01')
+           FROM months WHERE months.m IS NOT NULL
+         LIMIT ?)
+       SELECT m FROM months WHERE m IS NOT NULL ORDER BY m DESC`,
       [PWD_MONTHS],
     );
     for (const c of await samplePwd(pending.map((r) => r.m))) {
