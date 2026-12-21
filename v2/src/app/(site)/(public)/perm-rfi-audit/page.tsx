@@ -63,7 +63,7 @@ import {
 } from "@/lib/db/rfi";
 import { MoreText } from "@/components/data/MoreText";
 import { SITE_URL } from "@/lib/constants/site";
-import { monthDay, monthYear } from "@convex/lib/months";
+import { longDate, monthDay, monthYear } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -202,7 +202,7 @@ export default async function PermRfiAuditPage() {
               actions={<RfiTiming rfiDay={rfiMedian} decideDay={analystDays} />}
               source={
                 analystQueue || analystDays !== null
-                  ? `Live case scan of flag.dol.gov, ${rfi.seenTo ?? "latest"}, DOL FLAG processing times, ${dol?.permAsOf ?? ""}`
+                  ? `Live case scan of flag.dol.gov, ${longDate(rfi.seenTo) ?? "latest"}. DOL FLAG processing times${dol?.permAsOf ? `, ${longDate(dol.permAsOf) ?? dol.permAsOf}` : ""}`
                   : undefined
               }
             >

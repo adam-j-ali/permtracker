@@ -299,7 +299,7 @@ export default async function MethodologyPage() {
           One number, six answers
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Readings taken 2026-08-24, all describing average PERM processing
+          Readings taken August 24, 2026, all describing average PERM processing
           time. Most of the spread has a mechanical cause.
         </p>
         {/* Six readings of one figure on one scale, shortest first, DOL's own

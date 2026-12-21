@@ -1,4 +1,4 @@
-import { MONTH_ABBR } from "@convex/lib/months";
+import { longDate, MONTH_ABBR } from "@convex/lib/months";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 /**
  * The badges: one small image per figure, rendered from data this site already
@@ -361,7 +361,7 @@ export function badgeSpec(kind: string, d: BadgeData): BadgeSpec | null {
   if (!def) return null;
   const figure = def.resolve(d);
   if (!figure) return null;
-  const stamp = figure.asOf ? `, as of ${figure.asOf}` : "";
+  const stamp = figure.asOf ? `, as of ${longDate(figure.asOf) ?? figure.asOf}` : "";
   return {
     kind: def.id,
     label: def.label,

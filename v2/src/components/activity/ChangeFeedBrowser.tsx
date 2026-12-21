@@ -11,7 +11,7 @@ import { nextSort, sortRows, type SortState } from "@/lib/tableSort";
 import { CHANGE_PROGRAMS, PROGRAM_LABEL, isChangeProgram, type ChangeProgram } from "@/lib/changeProgram";
 import { formatInt } from "@/lib/format";
 import { easternDay } from "@/lib/time";
-import { longDate as monthsLongDate, weekdayName } from "@convex/lib/months";
+import { longDate as monthsLongDate, shortDate, weekdayName } from "@convex/lib/months";
 import { federalHolidayName } from "@/lib/perm";
 import { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY, ChangeTable } from "./ChangeTable";
 import { DECIDED_COLUMNS, DECIDED_PAGE, DecidedTable } from "./DecidedTable";
@@ -653,7 +653,7 @@ export function ChangeFeedBrowser({
                       reset();
                     }}
                   >
-                    {d.date} ({formatInt(d.total)})
+                    {shortDate(d.date) ?? d.date} ({formatInt(d.total)})
                   </button>{" "}
                 </Fragment>
               ))}

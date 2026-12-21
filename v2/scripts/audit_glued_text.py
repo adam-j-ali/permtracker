@@ -171,6 +171,7 @@ def glued_pairs(markup: str) -> list[str]:
 # "USCIS decided half its with a pending i-485 I-765s within 6.4 months". Two tells, either one enough:
 #   a form name lowercased in the text a reader sees ("i-485"; a form is always written "I-485"), never inside an
 #   address ("/uscis-processing-times/i-485") or a file name;
+#   a date in a file's form (RAW_DAY);
 #   "its" straight before a label's opening words ("its with a", "its every other", "its based on").
 LOWER_FORM = re.compile(r"(?<![\w/.#=?&-])[in]-\d{2,3}[a-z]?s?(?![\w/.-])")
 LABEL_AFTER_ITS = re.compile(r"\bits (?:with a|every other|based on|filed before|from (?:inside|outside))\b", re.I)
@@ -181,6 +182,10 @@ BROKEN_VALUE = re.compile(r"(?<![\w-])(?:NaN|Infinity|undefined)(?![\w-])|\[obje
 # the name. An element holding nothing but the word is a number that never came, whatever its label beside it says.
 IN_A_NAME = (re.compile(r"[A-Z][\w&.,'\u2019-]* $"), re.compile(r" (?:&|[A-Z])"))
 ALONE = re.compile(r">\s*-?Infinity\s*<")
+# A date printed the way a file stores it ("as of 2026-12-21"): a reader gets "December 21, 2026". Code samples and typed
+# examples keep theirs, so <code>, <pre>, <kbd> and <samp> are left out first.
+RAW_DAY = re.compile(r"(?<![\w./-])20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?![\w/-])")
+CODE = re.compile(r"<(code|pre|kbd|samp)\b[\s\S]*?</\1>", re.I)
 # A read that failed and the page said so. That's the page working as built while the database was slow, so it's
 # counted and named, never a failure: a brief stall during a crawl mustn't hold a release.
 FAILED_READ = re.compile(r"couldn['\u2019]t be read")
@@ -202,6 +207,8 @@ def garbled_phrases(markup: str) -> list[str]:
             if m.group() == "Infinity" and named and not ALONE.search(markup):
                 continue
             found.append(text[max(0, m.start() - 40):m.end() + 40].strip())
+    prose = re.sub(r"\s+", " ", html.unescape(TAG.sub(" ", CODE.sub(" ", markup))))
+    found += [prose[max(0, m.start() - 40):m.end() + 40].strip() for m in RAW_DAY.finditer(prose)]
     return found
 
 

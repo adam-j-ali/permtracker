@@ -378,9 +378,9 @@ export default async function EstimateScorecardPage() {
                             {r.caseNumber}
                           </Link>{" "}
                         </td>
-                        <td className="py-2 pr-3 tabular-nums">{`${r.recordedOn} `}</td>
-                        <td className="py-2 pr-3 tabular-nums">{`${r.predicted} `}</td>
-                        <td className="py-2 pr-3 tabular-nums">{`${r.decidedOn} `}</td>
+                        <td className="py-2 pr-3 tabular-nums">{`${long(r.recordedOn)} `}</td>
+                        <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}</td>
+                        <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
                         <td className="py-2 text-right tabular-nums">
                           {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}
                         </td>

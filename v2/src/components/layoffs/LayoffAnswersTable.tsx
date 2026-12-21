@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { FilterableStatTable, type CsvSpec, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
+import { longDate } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -86,7 +87,7 @@ export function LayoffAnswersTable({ rows, fy, through }: { rows: LayoffEmployer
       searchPlaceholder="Search by employer"
       initialSort="yes"
       address=""
-      caption={`Employers whose PERM applications decided in fiscal year ${fy} reported a layoff, through ${through}`}
+      caption={`Employers whose PERM applications decided in fiscal year ${fy} reported a layoff, through ${longDate(through) ?? through}`}
       noun="employers"
       facets={FACETS}
       csv={csv}
