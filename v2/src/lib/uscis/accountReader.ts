@@ -99,11 +99,17 @@ function mask(receipt: string): string {
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * A day written as an HTTP date at midnight GMT, the way USCIS's receipt details write one ("Wed, 15 Jan 2025 00:00:00
+ * GMT"): the day itself, never a moment, so it's read in GMT. Moved into Eastern time it would be the day before.
+ */
+const HTTP_MIDNIGHT = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} 00:00:00 GMT$/;
 
 /**
  * A date or timestamp to the Eastern calendar day: "2026-06-01T03:10:00Z" was May 31 in Washington. A bare day stays
- * as written. Null for anything that isn't a date, and for a day before the timeline's floor (EARLIEST_DAY, 2005): no
- * account update is that old, and a date of birth usually is.
+ * as written, and so does a day written as an HTTP date at midnight GMT (HTTP_MIDNIGHT). Null for anything that isn't
+ * a date, and for a day before the timeline's floor (EARLIEST_DAY, 2005): no account update is that old, and a date of
+ * birth usually is.
  */
 export function easternDay(raw: unknown): string | null {
   if (typeof raw !== "string" && typeof raw !== "number") return null;
@@ -112,7 +118,10 @@ export function easternDay(raw: unknown): string | null {
   let day: string | null = null;
   if (us) day = `${us[3]}-${us[1]!.padStart(2, "0")}-${us[2]!.padStart(2, "0")}`;
   else if (ISO_DAY.test(s)) day = s;
-  else {
+  else if (HTTP_MIDNIGHT.test(s)) {
+    const t = Date.parse(s);
+    day = Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
+  } else {
     const t = typeof raw === "number" ? raw : Date.parse(s);
     if (Number.isFinite(t)) day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
   }

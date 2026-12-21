@@ -71,6 +71,12 @@ describe("reading a pasted account", () => {
     expect(easternDay("2026-01-01T03:00:00Z")).toBe("2025-12-31");
     expect(easternDay("not a date")).toBeNull();
   });
+
+  it("reads a day the receipt details write as an HTTP date at midnight GMT as that day, never the day before", () => {
+    expect(easternDay("Wed, 15 Jan 2025 00:00:00 GMT")).toBe("2025-01-15");
+    // A moment in an HTTP date is still a moment: 3 AM GMT was the evening before in Washington.
+    expect(easternDay("Wed, 15 Jan 2025 03:00:00 GMT")).toBe("2025-01-14");
+  });
 });
 
 describe("a case's updates as its road (plan N27 E.5)", () => {
