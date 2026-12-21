@@ -187,6 +187,9 @@ export interface Facts {
   resets?: ResetCounts;
   /** The week's sign-ups by method (convex/lib/signupMethods.ts); absent in older reports. */
   signupMethods?: SignupMethods;
+  /** The green card quiz's finished runs per Eastern day for the last week, and how many fit a category
+   *  (convex/quizResults.ts quizDays); absent in reports before Dec 21 2026. */
+  quiz?: { days: Array<{ day: string; finished: number; qualified: number }>; yesterday: string };
   /** Single database misses the outside watch saw in the last day, each followed by an answer (convex/lib/serverWatch.ts). */
   serverBlips?: number[];
   /** Working API keys by scope (convex/lib/apiKeyStats.ts) and webhook health; absent in older reports. */
@@ -412,6 +415,8 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
   if (spam) sections.push(spam);
   const ratings = ratingSection(f);
   if (ratings) sections.push(ratings);
+  const quiz = quizSection(f);
+  if (quiz) sections.push(quiz);
   const developers = developerSection(f);
   if (developers) sections.push(developers);
 
@@ -466,6 +471,28 @@ function ratingSection(f: Facts): ReportSection | null {
     lines: [
       `Scores 1 to 5: ${r.byScore.join(", ")}`,
       ...r.notes.map((n) => `${n.score} of 5: ${n.note.length > 160 ? `${n.note.slice(0, 157)}...` : n.note}`),
+    ],
+  };
+}
+
+/**
+ * The green card quiz: yesterday's finished runs and the share that fit at least one category, beside the week's.
+ * Information, never an alarm; absent when nobody finished one all week.
+ */
+export function quizSection(f: Facts): ReportSection | null {
+  const q = f.quiz;
+  if (!q) return null;
+  const week = q.days.reduce((a, d) => ({ finished: a.finished + d.finished, qualified: a.qualified + d.qualified }), { finished: 0, qualified: 0 });
+  if (week.finished === 0) return null;
+  const y = q.days.find((d) => d.day === q.yesterday) ?? { finished: 0, qualified: 0 };
+  const share = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "none");
+  return {
+    key: "quiz",
+    title: "Green card quiz",
+    status: "ok",
+    summary: `Yesterday ${y.finished} finished, ${y.qualified} fit a category (${share(y.qualified, y.finished)})`,
+    lines: [
+      `Last 7 days: ${week.finished} finished, ${week.qualified} fit a category (${share(week.qualified, week.finished)}). Each answer's count is on the admin page.`,
     ],
   };
 }

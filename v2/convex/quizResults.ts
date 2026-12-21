@@ -16,9 +16,9 @@
 
 import { v } from "convex/values";
 
-import { internalMutation, query } from "./_generated/server";
+import { internalMutation, query, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
-import { isQuizFrom, quizAnswerRows, quizResultKey } from "./lib/quizResults";
+import { isQuizFrom, NO_FIT, quizAnswerRows, quizResultKey } from "./lib/quizResults";
 import { easternDay } from "./lib/time";
 import { rateLimiter } from "./rateLimitConfig";
 
@@ -108,3 +108,25 @@ export const forAdmin = query({
     };
   },
 });
+
+/**
+ * Finished quizzes per Eastern day since `since` (YYYY-MM-DD), and how many of them fit at least one category: the
+ * morning report's quiz line (convex/dailyReport.ts). Counts only.
+ */
+export async function quizDays(
+  ctx: QueryCtx,
+  since: string,
+): Promise<Array<{ day: string; finished: number; qualified: number }>> {
+  const read = await ctx.db
+    .query("quizResults")
+    .withIndex("by_day_and_fits_and_from", (q) => q.gte("day", since))
+    .take(ADMIN_READ);
+  const days = new Map<string, { day: string; finished: number; qualified: number }>();
+  for (const r of read) {
+    const d = days.get(r.day) ?? { day: r.day, finished: 0, qualified: 0 };
+    d.finished += r.count;
+    if (r.fits !== NO_FIT) d.qualified += r.count;
+    days.set(r.day, d);
+  }
+  return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+}

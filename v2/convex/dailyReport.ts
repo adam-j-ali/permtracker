@@ -12,6 +12,7 @@
  * never through the Actions log; `send` returns only the verdict.
  */
 import { readSignupMethods } from "./lib/signupMethods";
+import { quizDays } from "./quizResults";
 import { render } from "react-email";
 import { v } from "convex/values";
 
@@ -202,6 +203,8 @@ export const facts = internalQuery({
       resets: await readResetCounts(ctx, now),
       // Sign-ups by method, the last week: counts only.
       signupMethods: await readSignupMethods(ctx, now),
+      // The green card quiz, finished runs per Eastern day for a week and how many fit a category: counts only.
+      quiz: { days: await quizDays(ctx, easternDay(now - 7 * MS_PER_DAY)), yesterday: easternDay(now - MS_PER_DAY) },
       // Single database misses the outside watch held back from email (convex/lib/serverWatch.ts): times only.
       serverBlips: (
         (await ctx.db.query("serverWatch").withIndex("by_key", (q) => q.eq("key", "server")).unique())?.blips ?? []
