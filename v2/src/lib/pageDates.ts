@@ -144,7 +144,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/policy-changes": "dol",
   "/debarments": "dol",
   "/perm-case-statuses": "dol",
-  "/estimate-scorecard": "dol",
+  "/estimate-scorecard": "sweep",
   "/open-data": "dol",
   "/layoffs": "dol",
   "/perm-employers": "corpus",
