@@ -234,7 +234,7 @@ interface TodayIndicatorProps {
   labelWidth?: number;
 }
 
-/** The red Today line and its label, shared by the timeline and the case page. */
+/** The Today line and its label, in ink: red means denied on this site, and today is no status. Shared by the timeline and the case page. */
 export function TodayIndicator({ startDate, endDate, today, labelWidth }: TodayIndicatorProps) {
   // Calculate position as percentage within the timeline area
   if (today < startDate || today > endDate) {
@@ -249,7 +249,7 @@ export function TodayIndicator({ startDate, endDate, today, labelWidth }: TodayI
     left: `calc(${sidebarWidth}px + (100% - ${sidebarWidth}px) * ${positionPercent / 100})`,
   });
 
-  const labelBaseClasses = "font-heading text-sm font-bold text-destructive-foreground bg-destructive px-1.5 py-0.5 whitespace-nowrap border-2 border-border shadow-hard-sm";
+  const labelBaseClasses = "font-heading text-sm font-bold text-background bg-foreground px-1.5 py-0.5 whitespace-nowrap border-2 border-border shadow-hard-sm";
 
   return (
     <>
@@ -264,7 +264,7 @@ export function TodayIndicator({ startDate, endDate, today, labelWidth }: TodayI
       ).map(({ width, className }, i) => (
         <div key={i}>
           <div
-            className={`absolute top-0 bottom-0 w-0.5 bg-destructive pointer-events-none z-20 ${className}`}
+            className={`absolute top-0 bottom-0 w-0.5 bg-foreground pointer-events-none z-20 ${className}`}
             style={createIndicatorStyle(width)}
             aria-hidden="true"
           />
