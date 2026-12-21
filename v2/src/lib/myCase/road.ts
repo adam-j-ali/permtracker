@@ -338,7 +338,8 @@ export function myCaseRoad(
   const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
 
   // What the case is for comes before anything else on the person's own road while it holds nothing.
-  const needsGoal = c.ownRoad === true && !basis && !pick.ebCategory && !steps.some(stepStarted);
+  // Any empty case of the person's own: the road, or a second case of their own beside it ("A new case of my own").
+  const needsGoal = (c.ownRoad === true || c.ownCase === true) && !basis && !pick.ebCategory && !steps.some(stepStarted);
   // DOL's own status can show a PERM certified before the case holds the day it was certified, and that day starts the
   // I-140's 180-day deadline: until the I-140 is filed, it's asked before anything else.
   const needsCertified =

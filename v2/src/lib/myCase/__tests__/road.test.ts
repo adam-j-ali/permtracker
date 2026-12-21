@@ -220,4 +220,9 @@ describe("a denial on the person's own road", () => {
     // Skipped, it isn't asked again.
     expect(myCaseRoad(base, { skip: new Set(["eta9089CertificationDate"]) }).ask?.field).not.toBe("eta9089CertificationDate");
   });
+
+  it("asks what an empty second case of the person's own is for before anything else, as it does on the road", () => {
+    expect(myCaseRoad({ ownCase: true, caseStatus: "i140" }).ask?.field).toBe("goal");
+    expect(myCaseRoad({ ownCase: true, caseBasis: "family" }).ask?.field).not.toBe("goal");
+  });
 });

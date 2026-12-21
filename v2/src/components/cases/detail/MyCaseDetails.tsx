@@ -496,7 +496,7 @@ export function MyCaseDetails({
           </div>
         ) : null}{" "}
         {road.ask ? (
-          road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={journey} onSkip={addSkip} />
+          road.ask.kind === "goal" ? <GoalAsk key="goal" caseId={caseId} onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={journey} onSkip={addSkip} />
         ) : (
           <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
         )}{" "}
@@ -712,7 +712,7 @@ function AskCard({
 }
 
 /** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
-function GoalAsk({ onSkip }: { onSkip: () => void }) {
+function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }) {
   const setGoal = useMutation(api.myRoad.setGoal);
   const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal);
   const router = useRouter();
@@ -738,7 +738,7 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
                 setBusy(choice.goal);
                 setNote(null);
                 try {
-                  const r = await setGoal({ goal: choice.goal });
+                  const r = await setGoal({ goal: choice.goal, caseId });
                   if (!r.ok) setNote(r.message);
                   // The person's H-1B is its own case, made when its first number is added on the home.
                   else if (choice.goal === "h1b") pushWithProgress(router, "/dashboard#add-receipt");

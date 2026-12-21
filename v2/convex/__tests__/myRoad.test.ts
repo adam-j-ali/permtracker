@@ -112,6 +112,23 @@ describe("starting your road with no number", () => {
     await finishScheduledFunctions(t);
   });
 
+  it("sets a second case of the person's own to the kind picked on its page, leaving the road as it was", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "second-kind@example.com");
+    const other = await makeUser(t, "second-kind-other@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-140" });
+    const [road] = await roadOf(t, u);
+    const own = await as(t, u).mutation(api.myRoad.start, { whose: "own" });
+
+    expect(await as(t, u).mutation(api.myRoad.setGoal, { goal: "family", caseId: own.caseId })).toMatchObject({ ok: true });
+    const byId = new Map((await roadOf(t, u)).map((c) => [String(c._id), c]));
+    expect(byId.get(String(own.caseId))).toMatchObject({ caseBasis: "family" });
+    expect(byId.get(String(road!._id))!.caseBasis).not.toBe("family");
+    // Nobody sets another account's case.
+    await expect(as(t, other).mutation(api.myRoad.setGoal, { goal: "family", caseId: own.caseId })).rejects.toThrow(/isn't one of yours/);
+    await finishScheduledFunctions(t);
+  });
+
   it("makes a spouse on the main applicant's petition a derivative: the main case's category and priority date, no PERM or I-140 of its own", async () => {
     // Dec 19 2026 review: a spouse's case started at its own I-140 and asked its category.
     const t = createTestContext();

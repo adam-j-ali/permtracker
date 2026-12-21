@@ -523,24 +523,33 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
  * its numbers make the person's own H-1B when they're added.
  */
 export const setGoal = mutation({
-  args: { goal: v.union(...GOALS.map((g) => v.literal(g))) },
+  // The case on screen: the road, or a green card case of the person's own beside it. Without one, the road.
+  args: { goal: v.union(...GOALS.map((g) => v.literal(g))), caseId: v.optional(v.id("cases")) },
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     const closed = args.goal === "h1b" ? null : closedFor(GOAL_ROAD[args.goal].caseBasis);
     if (closed) return { ok: false, message: closed };
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    let onScreen: Doc<"cases"> | null = null;
+    if (args.caseId) {
+      const c = await ctx.db.get(args.caseId);
+      if (!c || c.userId !== userId || c.deletedAt !== undefined || !(c.ownRoad === true || c.ownCase === true)) {
+        throw new ConvexError("That case isn't one of yours to change.");
+      }
+      onScreen = c;
+    }
     if (args.goal === "h1b") {
-      // An empty green card road goes: the person's H-1B is its own case, made when its first number is added.
-      const road = await ownRoad(ctx, userId);
+      // An empty green card case goes: the person's H-1B is its own case, made when its first number is added.
+      const road = onScreen ?? (await ownRoad(ctx, userId));
       const empty = road && !UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0) && !road.caseBasis && !road.ebCategory;
       if (road && empty) await ctx.db.patch(road._id, { deletedAt: Date.now(), updatedAt: Date.now() });
       return { ok: true, message: "Add your LCA number or your I-129 receipt, and your H-1B fills in." };
     }
     const want = GOAL_ROAD[args.goal];
-    const road = await ensureRoad(ctx, userId, "myRoad.setGoal", want.caseBasis);
+    const road = onScreen ?? (await ensureRoad(ctx, userId, "myRoad.setGoal", want.caseBasis));
     if (UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0)) {
-      return { ok: false, message: "Your road already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+      return { ok: false, message: "This case already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
     }
     const fields = { caseBasis: want.caseBasis, ...(want.ebCategory ? { ebCategory: want.ebCategory } : {}) };
     await ctx.db.patch(road._id, { ...fields, ebCategory: want.ebCategory, caseStatus: firstStageOf(fields), updatedAt: Date.now() });
