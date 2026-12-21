@@ -59,6 +59,11 @@ export interface MyRoadStep {
   state: RoadState;
   numbers: MyCaseField[];
   dates: MyCaseField[];
+  /**
+   * Fields the step's own card folds under a heading of their own, by field name, so a phone shows the step's main facts
+   * first (the case page alone reads this; every field stays in `numbers` and `dates` for the timeline and the rest).
+   */
+  folds?: readonly { key: string; title: string; fields: readonly string[] }[];
 }
 
 export interface MyRoadAsk {
@@ -288,6 +293,13 @@ export function myCaseRoad(
         one("apApprovalDate", "date", "Travel document approved"),
         one("i485ApprovalDate", "date", "Approved"),
         ...denial("i485DenialDate"),
+      ],
+      // The I-485's own filing, receipt, fingerprints and interview first; the rest each under its own heading (the Dec
+      // 15 2026 review: "Only show filed date, receipt number, biometrics date, and interview date").
+      folds: [
+        { key: "ead", title: "Work permit (I-765)", fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"] },
+        { key: "ap", title: "Travel document (I-131)", fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate"] },
+        { key: "more", title: "More about the I-485", fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
       ],
     });
   }

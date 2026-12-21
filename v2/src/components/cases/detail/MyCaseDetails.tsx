@@ -872,12 +872,14 @@ function RoadStep({
   const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
-  const numbers = step.numbers.filter((n) => n.field !== asked);
+  // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
+  const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
+  const numbers = step.numbers.filter((n) => n.field !== asked && !folded.has(n.field));
   // The day that closes the step: a family road's petition is the I-130, closed by its approval (road.ts's own rule).
   const endField = step.key === "petition" && step.dates.some((d) => d.field === "i130ApprovalDate") ? "i130ApprovalDate" : END[step.key];
   // A denied step doesn't offer its approval to fill in: its denial is the day that closed it.
   const stopped = step.state === "stopped";
-  const dates = step.dates.filter((d) => d.field !== asked && !(stopped && d.field === endField && !d.value));
+  const dates = step.dates.filter((d) => d.field !== asked && !folded.has(d.field) && !(stopped && d.field === endField && !d.value));
   const closing = step.dates.find((d) => d.field === endField);
   // The step's own box, opened: where the person is, or where a denial stopped the road.
   const shown = step.state === "now" || stopped;
@@ -907,7 +909,30 @@ function RoadStep({
             ),
           )}
         </div>
-      ) : null}
+      ) : null}{" "}
+      {(step.folds ?? []).map((fold) => {
+        const fields = [...step.numbers, ...step.dates].filter((f) => fold.fields.includes(f.field) && f.field !== asked);
+        if (fields.length === 0) return null;
+        // Open when it holds anything, or its editor is open: a saved fact is never hidden behind a fold.
+        const opened = fields.some((f) => f.value) || fields.some((f) => f.field === open);
+        return (
+          <details key={fold.key} open={opened} className="group mt-3 border-2 border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
+              <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+              <KeepWhole>{fold.title}</KeepWhole>
+            </summary>
+            <div className="grid grid-cols-1 gap-2 p-3 pt-0 min-[440px]:grid-cols-2 [&>*]:min-w-0">
+              {fields.map((f) =>
+                open === f.field ? (
+                  <FieldEditor key={f.field} caseId={caseId} f={f} onDone={onClose} />
+                ) : (
+                  <Tile key={f.field} f={f} onOpen={() => onToggle(f.field)} short={f.kind === "date"} mono={f.kind === "number"} />
+                ),
+              )}
+            </div>
+          </details>
+        );
+      })}
     </>
   );
   return (
