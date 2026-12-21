@@ -91,6 +91,7 @@ export function CaseSearchBox({
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <RecentSearchesField
           record="submit"
+          own="all"
           value={text}
           hrefFor={(q) => `${action}?q=${encodeURIComponent(q)}`}
           onRestore={(q) => {

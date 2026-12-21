@@ -35,6 +35,7 @@ import {
   tickAnchor,
 } from "@/components/tools/chartTicks";
 import { DateInput } from "@/components/forms/DateInput";
+import { OwnLines } from "@/components/search/OwnLines";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { CaveatFold } from "@/components/ui/note";
@@ -589,6 +590,21 @@ export function PriorityDateEstimator({
           been moving: cutoffs go backwards as well as forwards.
         </p>{" "}
         <PlaceSelectionNote className="mt-2" />{" "}
+        {/* Signed in, the lines and dates on the person's own saved cases come first: a tap fills the boxes below.
+            On the place-in-line page the page's own boxes offer them. */}
+        {linked ? null : (
+          <OwnLines
+            className="mt-6"
+            categories={categoryCodes}
+            withDateOnly
+            isPicked={(l) => l.category === category && l.country === country && l.priorityDate === priorityDate}
+            onPick={(l) => {
+              setCategory(l.category);
+              setCountry(l.country);
+              if (l.priorityDate) setPriorityDate(l.priorityDate);
+            }}
+          />
+        )}{" "}
 
         <div className="mt-6 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
           {linked ? null : (

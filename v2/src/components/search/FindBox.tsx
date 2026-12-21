@@ -302,7 +302,8 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
         {FIND_LABEL}
       </label>{" "}
       <div className="mt-2 flex flex-wrap items-stretch gap-3">
-        <RecentSearchesField record="submit" value={value} className="min-w-0 flex-1 basis-56">
+        {/* Empty, the box offers a signed-in person's own case numbers and receipts first, then recent searches. */}
+        <RecentSearchesField record="submit" own="all" value={value} className="min-w-0 flex-1 basis-56">
           <input
             id={inputId}
             name="q"

@@ -23,6 +23,7 @@ import { createContext, useContext, useState, useCallback, useEffect, ReactNode 
 import { updateToastAuthState } from "@/lib/toast";
 import { analytics } from "@/lib/analytics";
 import { clearRecentSearches } from "@/lib/search/recentSearches";
+import { forgetSignedIn } from "@/lib/search/ownNumbers";
 
 // ============================================================================
 // TYPES
@@ -80,8 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const beginSignOut = useCallback(() => {
     // Every sign-out passes here. The next person at this browser starts with no recent searches: they can hold
-    // case numbers and the employers on the account's cases.
+    // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     clearRecentSearches();
+    forgetSignedIn();
     setAuthState((current) => {
       // Only transition from idle to signingOut
       if (current === "idle") {

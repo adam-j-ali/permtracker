@@ -35,14 +35,18 @@ import { api } from "@convex/_generated/api";
 import { analytics, analyticsOffHere, isAnalyticsOff } from "@/lib/analytics";
 import { captureError } from "@/lib/sentry";
 import { LAST_LOGIN_KEY } from "@/components/error/auth-error";
+import { markSignedIn } from "@/lib/search/ownNumbers";
 
 const DEBOUNCE_MS = 30 * 1000; // 30 seconds — avoid double-counting
 
 export function LoginTracker() {
   const { isAuthenticated } = useConvexAuth();
   // Signed in: a Google attempt that started in this tab finished, so the sign-in page has nothing to say about it.
+  // The public pages' lookup boxes may now ask for this account's own numbers (src/lib/search/ownNumbers.ts).
   useEffect(() => {
-    if (isAuthenticated) clearGoogleStarted();
+    if (!isAuthenticated) return;
+    clearGoogleStarted();
+    markSignedIn();
   }, [isAuthenticated]);
   const recordMyLogin = useMutation(api.users.recordMyLogin);
   const hasFired = useRef(false);

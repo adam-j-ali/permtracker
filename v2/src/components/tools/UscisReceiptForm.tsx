@@ -6,6 +6,7 @@ import { SubmitSpinner } from "@/components/ui/submit-spinner";
 import { A_NUMBER_MESSAGE, readPartialReceipt, receiptProblemLine, receiptReadingLine, type PartialReceipt } from "@/lib/uscis/receipt";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { cn } from "@/lib/utils";
 
 /**
@@ -79,25 +80,34 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
         Your USCIS receipt number
       </label>{" "}
       <div className="mt-2 flex flex-wrap items-stretch gap-3">
-        <input
-          id={inputId}
-          name="receipt"
-          type="text"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setEdited(true);
-          }}
-          placeholder="EAC3512345678"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          enterKeyHint="search"
-          maxLength={20}
-          aria-invalid={malformed || undefined}
-          aria-describedby={`${helpId} ${consentId}`}
-          className="min-h-[52px] w-full min-w-0 flex-1 basis-72 border-2 border-input bg-background px-4 py-3 font-mono text-lg tracking-tight placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-        />{" "}
+        {/* Signed in, the box offers the receipts on the person's own saved cases; a tap looks one up. Receipts are
+            never kept as recent searches, so it offers none of those. */}
+        <RecentSearchesField
+          recent={false}
+          own="receipts"
+          ownHref={(n) => `/uscis-case-status?receipt=${encodeURIComponent(n)}`}
+          className="min-w-0 flex-1 basis-72"
+        >
+          <input
+            id={inputId}
+            name="receipt"
+            type="text"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setEdited(true);
+            }}
+            placeholder="EAC3512345678"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="search"
+            maxLength={20}
+            aria-invalid={malformed || undefined}
+            aria-describedby={`${helpId} ${consentId}`}
+            className="min-h-[52px] w-full min-w-0 border-2 border-input bg-background px-4 py-3 font-mono text-lg tracking-tight placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          />
+        </RecentSearchesField>{" "}
         <button
           type="submit"
           className={buttonVariants({ size: "lg", className: "h-auto min-h-[52px] gap-2" })}

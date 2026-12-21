@@ -71,7 +71,8 @@ const SURFACES: Record<string, string> = {
   "components/timeline/CaseSelectionModal.tsx": "the search box",
   // Search, notifications, the header, Settings, the assistant
   "components/search/AppSearchPalette.tsx": "the box, each case found, a typed number, recent searches",
-  "components/search/RecentSearches.tsx": "recent searches under a box",
+  "components/search/RecentSearches.tsx": "recent searches under a box, and the person's own numbers above them",
+  "components/search/OwnLines.tsx": "the person's own bulletin lines and priority dates on the public bulletin tools",
   "components/notifications/NotificationDropdown.tsx": "a notice's message and its case",
   "components/notifications/NotificationList.tsx": "a notice's message and its case",
   "hooks/useNotificationToasts.ts": "a new notice's message in its toast",

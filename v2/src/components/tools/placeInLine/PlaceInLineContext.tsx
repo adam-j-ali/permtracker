@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
+import { OwnLines } from "@/components/search/OwnLines";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -77,53 +78,64 @@ const CATEGORY_LABEL: Record<string, string> = {
 const SELECT_CLASS =
   "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
 
-/** The three boxes the whole page answers from. */
+/**
+ * The three boxes the whole page answers from. Signed in, the lines on the person's own saved cases come first, each
+ * a tap that fills all three.
+ */
 export function PlaceInLineForm({ className }: { className?: string }) {
   const linked = usePlaceInLine();
   const uid = useId();
   if (!linked) return null;
   return (
-    <div className={cn("grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3", className)}>
-      <div>
-        <Label htmlFor={`${uid}-category`} className="text-sm font-bold">
-          Category
-        </Label>
-        <select
-          id={`${uid}-category`}
-          value={linked.category}
-          onChange={(e) => linked.set({ category: e.target.value })}
-          className={SELECT_CLASS}
-        >
-          {linked.categories.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABEL[c] ?? c}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <Label htmlFor={`${uid}-country`} className="text-sm font-bold">
-          Country of birth
-        </Label>
-        <select
-          id={`${uid}-country`}
-          value={linked.country}
-          onChange={(e) => linked.set({ country: e.target.value as CountryKey })}
-          className={SELECT_CLASS}
-        >
-          {LINE_COUNTRIES.map((c) => (
-            <option key={c} value={c}>
-              {LINE_COUNTRY_LABEL[c]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <Label htmlFor={`${uid}-pd`} className="text-sm font-bold">
-          Priority date
-        </Label>
-        {/* Shared DateInput: it carries min-w-0, which keeps a date field inside its grid track on iOS. */}
-        <DateInput id={`${uid}-pd`} value={linked.priorityDate} onChange={(e) => linked.set({ priorityDate: e.target.value })} className="mt-2" />
+    <div className={className}>
+      <OwnLines
+        className="mb-4"
+        categories={linked.categories}
+        isPicked={(l) => l.category === linked.category && l.country === linked.country && (l.priorityDate ?? "") === linked.priorityDate}
+        onPick={(l) => linked.set({ category: l.category, country: l.country, ...(l.priorityDate ? { priorityDate: l.priorityDate } : {}) })}
+      />{" "}
+      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
+        <div>
+          <Label htmlFor={`${uid}-category`} className="text-sm font-bold">
+            Category
+          </Label>
+          <select
+            id={`${uid}-category`}
+            value={linked.category}
+            onChange={(e) => linked.set({ category: e.target.value })}
+            className={SELECT_CLASS}
+          >
+            {linked.categories.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABEL[c] ?? c}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor={`${uid}-country`} className="text-sm font-bold">
+            Country of birth
+          </Label>
+          <select
+            id={`${uid}-country`}
+            value={linked.country}
+            onChange={(e) => linked.set({ country: e.target.value as CountryKey })}
+            className={SELECT_CLASS}
+          >
+            {LINE_COUNTRIES.map((c) => (
+              <option key={c} value={c}>
+                {LINE_COUNTRY_LABEL[c]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor={`${uid}-pd`} className="text-sm font-bold">
+            Priority date
+          </Label>
+          {/* Shared DateInput: it carries min-w-0, which keeps a date field inside its grid track on iOS. */}
+          <DateInput id={`${uid}-pd`} value={linked.priorityDate} onChange={(e) => linked.set({ priorityDate: e.target.value })} className="mt-2" />
+        </div>
       </div>
     </div>
   );

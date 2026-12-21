@@ -32,6 +32,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { BulletinAlertFormFromUrl } from "@/components/tools/BulletinAlertForm";
+import { OwnLineLinks } from "@/components/search/OwnLines";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -350,6 +351,9 @@ export default async function VisaBulletinPage() {
           </Link>
         ))}
       </nav>{" "}
+      {/* Signed in, the lines on the reader's own saved cases, each opening the green card line page on its line and
+          date. Drawn in the browser after the page loads; nothing for anyone else. */}
+      <OwnLineLinks className="mt-3 max-w-3xl" />{" "}
       <SkipTheWait from="bulletin" />{" "}
       {/* What the bulletin did comes first on a phone; when the next one comes out, the chart USCIS takes and the
           consulate pause follow it, each qualifying the dates just shown. */}

@@ -65,14 +65,18 @@ function keepsHistory(tag: string): boolean {
 /** Whether the tag at `at` sits inside a RecentSearchesField: an opening tag before it, and no closing one since. */
 function offersRecent(text: string, at: number): boolean {
   const before = text.slice(0, at);
-  return before.lastIndexOf("<RecentSearchesField") > before.lastIndexOf("</RecentSearchesField>");
+  const open = before.lastIndexOf("<RecentSearchesField");
+  if (open <= before.lastIndexOf("</RecentSearchesField>")) return false;
+  // A wrapper set `recent={false}` offers only the person's own numbers, never the recent searches.
+  return !/\brecent=\{false\}/.test(before.slice(open));
 }
 
 /** The search boxes that don't offer recent searches, each with its reason. */
 const WITHOUT_RECENT: Readonly<Record<string, string>> = {
   "src/components/search/SiteSearch.tsx": "the header's box opens the palette on focus, and the palette offers them",
   "src/components/tools/UscisReceiptForm.tsx":
-    "it takes only USCIS receipt numbers, which are never kept; the saved list under it (SavedReceipts) keeps one when asked",
+    "it takes only USCIS receipt numbers, which are never kept; the saved list under it (SavedReceipts) keeps one when " +
+    "asked, and signed in its wrapper offers the receipts on the person's own cases (recent={false})",
   "src/components/admin/SignalsPanel.tsx": "an admin tool, and it takes email addresses",
   "src/components/tools/UscisWatchForm.tsx":
     "a sign-up for receipt alerts, not a search: it takes the one receipt to watch, and receipt numbers are never kept in the browser",

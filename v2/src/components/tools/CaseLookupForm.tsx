@@ -196,11 +196,13 @@ export function CaseLookupForm({
           {keepWhole(label)}
         </label>{" "}
         <div className={cn("flex flex-wrap items-stretch gap-3", !compact && "mt-2")}>
-          {/* The box offers this visitor's recent searches and keeps the number it sends; inside another site's
-              page (the embed) it does neither. */}
+          {/* The box offers a signed-in person's own case numbers, then this visitor's recent searches, and keeps
+              the number it sends; inside another site's page (the embed) it does none of it. */}
           <RecentSearchesField
             record="submit"
             off={action.startsWith("/embed/")}
+            own="cases"
+            ownHref={(n) => `${action}?case=${encodeURIComponent(n)}`}
             className={cn("min-w-0 flex-1", stack ? "basis-full" : "basis-56")}
           >
             <input

@@ -5,9 +5,16 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { sliceFromInput } from "@/lib/uscisSample";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { SubmitSpinner } from "@/components/ui/submit-spinner";
+
+/** The page a receipt's block is on, or the receipt's own lookup for one no block holds. */
+const blockHref = (receipt: string) => {
+  const slice = sliceFromInput(receipt);
+  return slice ? `/uscis-receipt-blocks/${slice}` : `/uscis-case-status?receipt=${encodeURIComponent(receipt)}`;
+};
 
 /**
  * A receipt number or block name in, that block's page out, online and paper numbers alike (Nov 29 2026); the first 7
@@ -40,16 +47,20 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
         <label htmlFor={id} className="text-base font-bold">
           Your receipt number or block
         </label>{" "}
-        <Input
-          id={id}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="IOE09366"
-          autoComplete="off"
-          spellCheck={false}
-          className="mt-2 font-mono text-base"
-          aria-describedby={problem ? `${id}-problem` : undefined}
-        />
+        {/* Signed in, the box offers the receipts on the person's own saved cases; a tap opens that receipt's block.
+            Receipts are never kept as recent searches, so it offers none of those. */}
+        <RecentSearchesField recent={false} own="receipts" ownHref={blockHref} className="mt-2">
+          <Input
+            id={id}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="IOE09366"
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono text-base"
+            aria-describedby={problem ? `${id}-problem` : undefined}
+          />
+        </RecentSearchesField>
       </div>{" "}
       <Button type="submit" className="min-h-11 gap-2">
         <SubmitSpinner />{" "}

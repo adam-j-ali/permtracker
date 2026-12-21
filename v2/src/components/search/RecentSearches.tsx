@@ -17,12 +17,21 @@
  * KEYBOARD AND SCREEN READERS. Tab reaches Clear and then each search; the down arrow goes from the box into the list
  * and the arrows move through it; Escape closes it. A polite status says how many searches are listed when the list
  * opens, and that they were cleared.
+ *
+ * THE PERSON'S OWN NUMBERS FIRST. Signed in, a box set with `own` lists the case numbers or receipts on the person's
+ * own saved cases above the recent searches ("Your cases", src/components/search/useOwnNumbers.ts). They're asked for
+ * the first time the box is focused or pointed at, never on a signed-out visit. A tap puts the number in the box and
+ * sends the box's form, so the lookup runs as if it had been typed; each is also a link to its answer.
  */
 
 import * as React from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { ClockCounterClockwiseIcon, FolderUserIcon } from "@phosphor-icons/react";
 
+import { OWN_CASES_HEADING, OWN_RECEIPTS_HEADING, useOwnNumbers } from "@/components/search/useOwnNumbers";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { cn } from "@/lib/utils";
 import {
   RECENT_LABEL_MAX,
@@ -64,6 +73,35 @@ export function recentSearchCount(n: number): string {
 
 /** What the status line says once the list is cleared. */
 export const RECENT_CLEARED = "Recent searches cleared.";
+
+/** "2 of your numbers and 3 recent searches below the box." */
+function listedWords(own: number, recent: number): string {
+  const parts = [own > 0 ? `${own} of your numbers` : "", recent > 0 ? recentSearchCount(recent) : ""].filter(Boolean);
+  return `${parts.join(" and ")} below the box.`;
+}
+
+/** Which of the person's own numbers a box offers. */
+export type OwnKind = "cases" | "receipts" | "all";
+
+/** The page that answers one of the person's own numbers, for a box that doesn't name its own. */
+export function ownNumberHref(n: string): string {
+  return looksLikeReceipt(n)
+    ? `/uscis-case-status?receipt=${encodeURIComponent(n)}`
+    : `/perm-case-status?case=${encodeURIComponent(n)}`;
+}
+
+/**
+ * Put a number in the box the way typing would: the browser's own value, then an input event, so a box whose value
+ * React holds hears it, drawn at once, so the form's own submit reads the new value.
+ */
+function fillBox(input: HTMLInputElement, value: string): void {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  flushSync(() => {
+    if (setValue) setValue.call(input, value);
+    else input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 
 const CLEAR =
   "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-3 text-sm font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
@@ -128,6 +166,12 @@ export interface RecentSearchesFieldProps {
   scope?: RecentScope;
   /** Neither offers nor keeps a search: a box inside another site's page (the embed). */
   off?: boolean;
+  /** Offers the recent searches. False for a box that takes only what's never kept (a USCIS receipt). */
+  recent?: boolean;
+  /** Signed in, lists the person's own case numbers, receipts or both above the recent searches. */
+  own?: OwnKind;
+  /** The page that answers one of the person's own numbers (`ownNumberHref` otherwise). */
+  ownHref?: (n: string) => string;
 }
 
 export function RecentSearchesField({
@@ -141,22 +185,40 @@ export function RecentSearchesField({
   value,
   scope = "public",
   off = false,
+  recent = true,
+  own,
+  ownHref = ownNumberHref,
 }: RecentSearchesFieldProps) {
   const all = useRecentSearches(scope);
-  const searches = React.useMemo(() => (off ? [] : all.slice(0, RECENT_SHOWN_IN_A_BOX)), [all, off]);
+  // The person's own numbers are asked for once the box is wanted (focused or pointed at), and only signed in.
+  const [wanted, setWanted] = React.useState(false);
+  const ownNumbers = useOwnNumbers(own !== undefined && !off && wanted);
+  const mine = React.useMemo(() => {
+    if (!ownNumbers || !own || off) return [];
+    if (own === "cases") return ownNumbers.cases;
+    if (own === "receipts") return ownNumbers.receipts;
+    return [...ownNumbers.cases, ...ownNumbers.receipts];
+  }, [ownNumbers, own, off]);
+  const searches = React.useMemo(() => {
+    if (off || !recent) return [];
+    // A number listed under the person's own isn't listed again as a recent search.
+    const listed = new Set(mine.map((n) => n.number.toLowerCase()));
+    return all.filter((s) => !listed.has(s.label.toLowerCase())).slice(0, RECENT_SHOWN_IN_A_BOX);
+  }, [all, off, recent, mine]);
   const record = off ? undefined : recordAs;
   const rootRef = React.useRef<HTMLDivElement>(null);
   const headingId = React.useId();
+  const ownHeadingId = React.useId();
   const [focused, setFocused] = React.useState(false);
   const [typedEmpty, setTypedEmpty] = React.useState(true);
   const [dismissed, setDismissed] = React.useState(false);
   const [cleared, setCleared] = React.useState(false);
 
   const empty = value !== undefined ? value.trim() === "" : typedEmpty;
-  const open = focused && empty && !dismissed && searches.length > 0;
+  const open = focused && empty && !dismissed && (searches.length > 0 || mine.length > 0);
   // The page the list is open on. Open only ever in the browser, after a focus.
   const here = open ? window.location.pathname : "";
-  const said = open ? `${recentSearchCount(searches.length)} below the box.` : cleared ? RECENT_CLEARED : "";
+  const said = open ? listedWords(mine.length, searches.length) : cleared ? RECENT_CLEARED : "";
 
   const box = React.useCallback(() => rootRef.current?.querySelector("input") ?? null, []);
 
@@ -208,6 +270,22 @@ export function RecentSearchesField({
     box()?.focus();
   };
 
+  /**
+   * One of the person's own numbers: into the box, and the box's form sent, through the form's own submit so the box
+   * looks it up as if it had been typed. With no form, the link opens its answer.
+   */
+  const pickOwn = (e: React.MouseEvent<HTMLAnchorElement>, n: string) => {
+    const input = box();
+    const form = input?.form;
+    if (!input || !form) return;
+    e.preventDefault();
+    fillBox(input, n);
+    setTypedEmpty(false);
+    setDismissed(true);
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else form.submit();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const input = box();
     if (e.key === "Enter" && e.target === input && record === "filter") keep(input);
@@ -218,7 +296,9 @@ export function RecentSearchesField({
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const links = [...(rootRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-recent-search]") ?? [])];
+    const links = [
+      ...(rootRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-own-number], a[data-recent-search]") ?? []),
+    ];
     const at = links.indexOf(e.target as HTMLAnchorElement);
     const down = e.key === "ArrowDown";
     let next: HTMLElement | null | undefined;
@@ -236,7 +316,9 @@ export function RecentSearchesField({
       // A column, so the box inside is a block exactly its own height (an inline input leaves a gap under it and a
       // button beside it grows to match).
       className={cn("relative flex flex-col", className)}
+      onPointerEnter={own ? () => setWanted(true) : undefined}
       onFocus={(e) => {
+        if (own) setWanted(true);
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
           setFocused(true);
           setDismissed(false);
@@ -259,19 +341,52 @@ export function RecentSearchesField({
         // A press on the list keeps focus in the box, so the box doesn't lose it (and the list close) before the
         // click lands; Safari never moves focus to a link or a button it clicks.
         <div className={PANEL} onMouseDown={(e) => e.preventDefault()}>
-          <div className="flex items-center justify-between gap-3 border-b-2 border-border pl-3">
-            <p id={headingId} className="text-sm font-semibold text-muted-foreground">
-              {RECENT_HEADING}
-            </p>{" "}
-            <ClearRecentButton
-              onCleared={() => {
-                setCleared(true);
-                // Clear goes with the list: focus returns to the box rather than to nothing.
-                box()?.focus();
-              }}
-            />
-          </div>{" "}
-          <ul aria-labelledby={headingId}>
+          {mine.length > 0 ? (
+            <>
+              <p
+                id={ownHeadingId}
+                className="flex min-h-11 items-center border-b-2 border-border px-3 text-sm font-semibold text-muted-foreground"
+              >
+                {own === "receipts" ? OWN_RECEIPTS_HEADING : OWN_CASES_HEADING}
+              </p>{" "}
+              {/* A long list scrolls inside the panel, so the recent searches under it stay in reach. */}
+              <ul
+                aria-labelledby={ownHeadingId}
+                className={cn("max-h-72 overflow-y-auto", searches.length > 0 && "border-b-2 border-border")}
+              >
+                {mine.map((n) => (
+                  <li key={n.number}>
+                    <a href={ownHref(n.number)} data-own-number="" onClick={(e) => pickOwn(e, n.number)} className={ROW}>
+                      <FolderUserIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
+                      <span className="min-w-0" data-private>
+                        <span className="block truncate font-mono" translate="no">
+                          {n.number}
+                        </span>{" "}
+                        {n.label ? (
+                          <span className="block truncate text-sm text-muted-foreground">{keepWhole(n.label)}</span>
+                        ) : null}
+                      </span>
+                    </a>{" "}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}{" "}
+          {searches.length > 0 ? (
+            <div className="flex items-center justify-between gap-3 border-b-2 border-border pl-3">
+              <p id={headingId} className="text-sm font-semibold text-muted-foreground">
+                {RECENT_HEADING}
+              </p>{" "}
+              <ClearRecentButton
+                onCleared={() => {
+                  setCleared(true);
+                  // Clear goes with the list: focus returns to the box rather than to nothing.
+                  box()?.focus();
+                }}
+              />
+            </div>
+          ) : null}{" "}
+          <ul aria-labelledby={headingId} hidden={searches.length === 0}>
             {searches.map((s) => {
               const label = (
                 <>
