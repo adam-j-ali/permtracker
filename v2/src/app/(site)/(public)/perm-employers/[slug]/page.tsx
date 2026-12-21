@@ -1068,7 +1068,9 @@ export default async function EmployerPage({
     h1b: { href: "#programs", text: "Its H-1B record" },
   };
 
-  const updated = pageDate("/perm-employers/[slug]", await getDateSources());
+  // Never older than the newest filing the page prints: "Nov 30" sat over "the newest on December 18" (Dec 21 2026).
+  const templateDate = pageDate("/perm-employers/[slug]", await getDateSources());
+  const updated = newestOf(templateDate, newestOf(newestFiled(recentLive), starts?.newestPerm ?? null)) ?? templateDate;
   return (
     <>
     <SiteBreadcrumbs date={updated} />
