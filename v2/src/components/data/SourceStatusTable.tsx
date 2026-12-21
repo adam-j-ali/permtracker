@@ -67,14 +67,7 @@ export function SourceStatusTable({ freshness }: { freshness: Readonly<Record<st
         segments={STATES.map((s) => ({ key: s, label: SOURCE_STATE_LABEL[s], value: counts[s] }))}
         tones={STATES.map((s) => STATE_TONE[s])}
       />{" "}
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="What each status means">
-        {STATES.map((s) => (
-          <li key={s} className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className={`inline-block size-3 ${STATE_TONE[s]}`} />{" "}
-            {`${SOURCE_STATE_LABEL[s]}: ${counts[s]}`}
-          </li>
-        ))}
-      </ul>{" "}
+      {/* The bar's own legend names each status with its count and share; a second list of the same counts repeated it. */}
       <PagedTable
         className="mt-6"
         label="Every source and its status"
