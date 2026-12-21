@@ -24,7 +24,7 @@ describe("the password-reset counts", () => {
       [easternDay(Date.now()), "resetFailed", 2],
       [easternDay(Date.now()), "resetSent", 3],
     ]);
-    expect(await t.run((ctx) => readResetCounts(ctx))).toEqual({ days: 7, sent: 3, completed: 1, failed: 2 });
+    expect(await t.run((ctx) => readResetCounts(ctx))).toEqual({ days: 7, sent: 3, completed: 1, failed: 2, errored: 0 });
   });
 
   it("reads the last seven Eastern days and nothing older", async () => {
@@ -36,7 +36,7 @@ describe("the password-reset counts", () => {
       await ctx.db.insert("authOutcomes", { day: easternDay(now - 7 * MS_PER_DAY), kind: "resetCompleted", count: 100 });
       await ctx.db.insert("authOutcomes", { day: easternDay(now), kind: "resetCompleted", count: 2 });
     });
-    expect(await t.run((ctx) => readResetCounts(ctx, now))).toEqual({ days: 7, sent: 4, completed: 2, failed: 0 });
+    expect(await t.run((ctx) => readResetCounts(ctx, now))).toEqual({ days: 7, sent: 4, completed: 2, failed: 0, errored: 0 });
   });
 
   it("is forgotten after a month, by the outbox's daily prune", async () => {
@@ -56,7 +56,7 @@ describe("the password-reset counts", () => {
     await t.mutation(internal.authOutcomes.note, { kind: "resetSent" });
     await t.mutation(internal.authOutcomes.note, { kind: "resetCompleted" });
     const f = await t.query(internal.dailyReport.facts, {});
-    expect(f.resets).toEqual({ days: 7, sent: 1, completed: 1, failed: 0 });
+    expect(f.resets).toEqual({ days: 7, sent: 1, completed: 1, failed: 0, errored: 0 });
   });
 
   it("is best effort from an action: a failed count is logged and nothing is thrown", async () => {
@@ -72,13 +72,13 @@ describe("the password-reset counts", () => {
 
   it("is fed by the live password provider: a reset the library refuses is counted, and still refused", async () => {
     const t = createTestContext();
-    // Every call the library makes fails here except the count, as a reset for an address with no account does.
+    // The library's store answers as it does for an address with no account ("InvalidAccountId"); only the count is real.
     const ctx = {
       runMutation: (ref: unknown, args: Record<string, unknown>) => {
-        if (getFunctionName(ref as typeof internal.authOutcomes.note) === "authOutcomes:note") {
+        if (typeof ref !== "string" && getFunctionName(ref as typeof internal.authOutcomes.note) === "authOutcomes:note") {
           return t.mutation(internal.authOutcomes.note, args as { kind: "resetFailed" });
         }
-        return Promise.reject(new Error("no such account"));
+        return Promise.resolve("InvalidAccountId");
       },
       runQuery: () => Promise.reject(new Error("no such account")),
       runAction: () => Promise.reject(new Error("no such account")),
@@ -88,6 +88,6 @@ describe("the password-reset counts", () => {
     await expect(
       live.authorize({ flow: "reset-verification", email: "nobody@example.com", code: "ABCDEF123456", newPassword: "a-Long-enough-pass1" }, ctx),
     ).rejects.toThrow();
-    expect(await t.run((c) => readResetCounts(c))).toEqual({ days: 7, sent: 0, completed: 0, failed: 1 });
+    expect(await t.run((c) => readResetCounts(c))).toEqual({ days: 7, sent: 0, completed: 0, failed: 1, errored: 0 });
   });
 });

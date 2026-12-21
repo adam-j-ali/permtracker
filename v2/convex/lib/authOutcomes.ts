@@ -26,7 +26,13 @@ export async function readResetCounts(ctx: QueryCtx, now = Date.now()): Promise<
     .withIndex("by_day_kind", (q) => q.gte("day", from))
     .take(RESET_WINDOW_DAYS * RESET_OUTCOMES.length * 2);
   const total = (kind: ResetOutcome) => rows.filter((r) => r.kind === kind).reduce((n, r) => n + r.count, 0);
-  return { days: RESET_WINDOW_DAYS, sent: total("resetSent"), completed: total("resetCompleted"), failed: total("resetFailed") };
+  return {
+    days: RESET_WINDOW_DAYS,
+    sent: total("resetSent"),
+    completed: total("resetCompleted"),
+    failed: total("resetFailed"),
+    errored: total("resetErrored"),
+  };
 }
 
 /**

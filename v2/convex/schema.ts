@@ -3420,7 +3420,8 @@ export default defineSchema({
   }).index("by_day_pool", ["day", "pool"]),
 
   /**
-   * How password resets end, per Eastern day: codes sent, resets completed, codes refused. Counts only, for the
+   * How password resets end, per Eastern day: codes sent, resets completed, codes refused, resets an error of ours
+   * stopped. Counts only, for the
    * morning report's "are resets getting through" line; see convex/lib/authOutcomes.ts. Pruned after a month
    * with the alert outbox.
    */

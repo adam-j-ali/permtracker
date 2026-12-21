@@ -9,7 +9,9 @@ import { internalMutation } from "./_generated/server";
 import { bumpOutcome } from "./lib/authOutcomes";
 
 export const note = internalMutation({
-  args: { kind: v.union(v.literal("resetSent"), v.literal("resetCompleted"), v.literal("resetFailed")) },
+  args: {
+    kind: v.union(v.literal("resetSent"), v.literal("resetCompleted"), v.literal("resetFailed"), v.literal("resetErrored")),
+  },
   returns: v.null(),
   handler: async (ctx, { kind }) => {
     await bumpOutcome(ctx, kind);

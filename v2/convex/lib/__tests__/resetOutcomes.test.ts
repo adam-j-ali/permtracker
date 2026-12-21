@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { describe, expect, it, vi } from "vitest";
 
 import { RESET_QUIET_FLOOR, countResetOutcomes, resetVerdict, type ResetCounts } from "../resetOutcomes";
@@ -36,6 +37,19 @@ describe("the morning report's password-reset line", () => {
   it("one completed reset is proof it works, whatever else happened", () => {
     expect(resetVerdict(week(40, 1, 30)).warn).toBe(false);
   });
+
+  it("a reset our own error stopped warns apart from wrong codes, even beside a completed one", () => {
+    const v = resetVerdict({ days: 7, sent: 9, completed: 1, failed: 0, errored: 9 });
+    expect(v.warn).toBe(true);
+    expect(v.line).toBe(
+      "Password resets, 7 days: 9 codes sent, 1 completed, 9 stopped by an error on our side. Convex's logs hold the error.",
+    );
+    expect(v.summary).toBe("9 password resets stopped by an error on our side in 7 days");
+    expect(resetVerdict({ days: 7, sent: 2, completed: 2, failed: 0, errored: 0 })).toEqual({
+      warn: false,
+      line: "Password resets, 7 days: 2 codes sent, 2 completed",
+    });
+  });
 });
 
 describe("countResetOutcomes", () => {
@@ -66,6 +80,28 @@ describe("countResetOutcomes", () => {
     }, note);
     await expect(authorize({ flow: "reset-verification", code: "bad" }, ctx)).rejects.toBe(refused);
     expect(note.mock.calls).toEqual([[ctx, "resetFailed"]]);
+  });
+
+  it("counts the person's own refusals as refused: a wrong or expired code, no account, a password the rules refuse", async () => {
+    for (const refused of [new Error("Could not verify code"), new Error("Invalid code"), new Error("InvalidAccountId"),
+      new ConvexError("Password must be at least 8 characters")]) {
+      const note = vi.fn(async () => {});
+      const authorize = countResetOutcomes(async () => {
+        throw refused;
+      }, note);
+      await expect(authorize({ flow: "reset-verification" }, ctx)).rejects.toBe(refused);
+      expect(note.mock.calls).toEqual([[ctx, "resetFailed"]]);
+    }
+  });
+
+  it("counts an error of ours (a timed-out mutation) apart, and throws it unchanged", async () => {
+    const note = vi.fn(async () => {});
+    const ours = new Error("Function execution timed out");
+    const authorize = countResetOutcomes(async () => {
+      throw ours;
+    }, note);
+    await expect(authorize({ flow: "reset-verification", code: "RIGHTCODE234" }, ctx)).rejects.toBe(ours);
+    expect(note.mock.calls).toEqual([[ctx, "resetErrored"]]);
   });
 
   it("a count that fails never changes how the reset ends", async () => {

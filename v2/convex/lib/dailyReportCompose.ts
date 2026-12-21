@@ -327,13 +327,14 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
       app.summary = `${signups.line.split(". ")[0]}; ${app.summary}`;
     }
   }
-  // Codes that go out while no reset completes is a reset that doesn't work: nothing else in the report would show it.
+  // Codes that go out while no reset completes, or a reset our own error stopped, is a reset that doesn't work: nothing
+  // else in the report would show it.
   if (f.resets) {
     const resets = resetVerdict(f.resets);
     app.lines.push(resets.line);
     if (resets.warn) {
       app.status = "warn";
-      app.summary = `No password reset has completed in ${f.resets.days} days (${f.resets.sent} codes sent); ${app.summary}`;
+      app.summary = `${resets.summary}; ${app.summary}`;
     }
   }
 
