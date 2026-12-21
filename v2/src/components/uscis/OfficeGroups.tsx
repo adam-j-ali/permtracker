@@ -177,7 +177,7 @@ export function OfficeGroupSwitch({ label, className }: { label: string; classNa
           role="radiogroup"
           aria-labelledby={labelId}
           onKeyDown={onKeyDown}
-          className="flex min-w-0 gap-2 overflow-x-auto py-2 pr-1 max-lg:pl-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 flex-wrap gap-2 py-2 pr-1 max-lg:pl-8"
         >
           {groups.map((g, i) => {
             const on = g.id === active;
