@@ -18,6 +18,7 @@ import { StagePicker, type StageCard } from "@/components/board/StagePicker";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { DataTour } from "@/components/tools/DataTour";
+import { loadTourReadings } from "@/components/tools/tourReadings";
 import { QueueTape } from "@/components/tools/QueueTape";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -172,6 +173,8 @@ export default async function TodayPage() {
     finalAction: (b.finalAction ?? {}) as BulletinMonth["finalAction"],
     datesForFiling: (b.datesForFiling ?? {}) as BulletinMonth["datesForFiling"],
   }));
+  // Each group's preview in "Every page, step by step", read from its own page's readers (the bulletin from these months).
+  const readings = await loadTourReadings(months);
   const latest = months.at(-1) ?? null;
   const previous = months.length > 1 ? months.at(-2)! : null;
   const moves = latest ? bulletinMoves(latest, previous, BULLETIN_CATEGORIES, BULLETIN_COUNTRIES) : [];
@@ -525,17 +528,23 @@ export default async function TodayPage() {
             </KeepWhole>
           </p>
         </div>{" "}
-        <Link href="/calculators" className={buttonVariants({ variant: "outline", size: "lg" })}>
-          Open the calculators
-        </Link>
+        {/* Each calculator is listed once on this page, in its step's band below; this points there and to the index. */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link href="#pages" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+            Each one in its step below
+          </Link>{" "}
+          <Link href="/calculators" className={buttonVariants({ variant: "outline", size: "lg" })}>
+            Open the calculators
+          </Link>
+        </div>
       </section>{" "}
       <h2 id="pages" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10 font-heading text-2xl font-bold">
         Every page, step by step
       </h2>
     </div>{" "}
-    {/* Every data page, group by group from the site map, each band beside a capture of the group's main page. */}
+    {/* Every data page, group by group from the site map, each band beside a preview drawn from its page's own figures. */}
     <div className="mt-8">
-      <DataTour />
+      <DataTour readings={readings} />
     </div>{" "}
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
       <section aria-label="Alerts and tracking" className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">

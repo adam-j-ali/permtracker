@@ -37,6 +37,7 @@ vi.mock("@/components/pulse/DecisionPeriods", () => ({ DecisionPeriods: () => nu
 vi.mock("@/components/search/UniversalCaseBox", () => ({ UniversalCaseBox: () => null }));
 vi.mock("@/components/tools/QueueTape", () => ({ QueueTape: () => null }));
 vi.mock("@/components/tools/DataTour", () => ({ DataTour: () => null }));
+vi.mock("@/components/tools/tourReadings", () => ({ loadTourReadings: async () => ({}) }));
 vi.mock("@/lib/db/dolPosition", () => ({
   getDolPosition: async () => ({ month: null, averageDays: null, pwdPending: null, checkedOn: null, dolAsOf: null }),
 }));
