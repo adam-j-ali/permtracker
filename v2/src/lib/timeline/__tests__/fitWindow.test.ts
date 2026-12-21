@@ -1,9 +1,10 @@
+import { format } from "date-fns";
 import { describe, expect, it } from "vitest";
 
 import { caseDates, timelineStart } from "@/lib/timeline/fitWindow";
 
 const NOW = new Date("2026-12-21T12:00:00");
-const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const ym = (d: Date) => format(d, "yyyy-MM");
 
 describe("the every-case chart's window", () => {
   it("stays centered on today when a date already falls inside", () => {

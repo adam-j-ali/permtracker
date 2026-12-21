@@ -91,6 +91,10 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
     kind: "record",
     rule: "kept: the green card quiz's anonymous counts, one row per Eastern day, result and opening page; nothing about who took it",
   },
+  quizAnswers: {
+    kind: "record",
+    rule: "kept: the green card quiz's anonymous answer counts, one row per Eastern day, question and choice, never two answers together; nothing about who took it",
+  },
   uscisTypedReceipts: { kind: "pruned", rule: "12 months after the number was last typed (uscisTyped.pruneTyped, daily)" },
   uscisTypedDays: { kind: "pruned", rule: "a week of day counters (uscisTyped.pruneTyped, daily)" },
   uscisWatches: {
