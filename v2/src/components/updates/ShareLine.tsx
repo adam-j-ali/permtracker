@@ -19,12 +19,15 @@ export function ShareLine({
   line,
   day,
   event = "daily_line_shared",
+  quiet = false,
   className,
 }: {
   line: string;
   day: string;
   /** The analytics event a share records (the day's page by default; a receipt block's card names its own). */
   event?: string;
+  /** Outline buttons, for a page whose one lime action is something else (following, saving). */
+  quiet?: boolean;
   className?: string;
 }) {
   // The share sheet exists on phones and a few desktops. Asked after mount: the server can't know.
@@ -48,14 +51,14 @@ export function ShareLine({
       <p className="max-w-3xl border-l-4 border-foreground bg-tint px-4 py-3 text-base leading-relaxed text-foreground">{keepWhole(line)}</p>{" "}
       <div className="mt-3 flex flex-wrap gap-2">
         {canShare ? (
-          <button type="button" onClick={share} className={buttonVariants({ variant: "default", size: "default" })}>
+          <button type="button" onClick={share} className={buttonVariants({ variant: quiet ? "outline" : "default", size: "default" })}>
             <ShareNetworkIcon size={16} weight="bold" aria-hidden="true" /> Share this
           </button>
         ) : null}{" "}
         <CopyButton
           text={line}
           label="Copy this line"
-          variant={canShare ? "outline" : "default"}
+          variant={canShare || quiet ? "outline" : "default"}
           onCopied={() => analytics.capture(event, { day, via: "copy" })}
         />
       </div>

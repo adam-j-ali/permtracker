@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { EmployerPicker, type PickedEmployer } from "@/components/entities/EmployerPicker";
 import { buttonVariants } from "@/components/ui/button";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { holdAnswer, longDate, type EmployerStageRow } from "@/lib/employerStages";
@@ -78,6 +79,17 @@ export function HoldCheck({
             </Link>
           ) : null}
         </div>
+      ) : null}{" "}
+      {answer && picked ? (
+        // The answer as one line for a group chat, its date and the employer's page typed out, like the receipt blocks'.
+        // Quiet buttons: following the employer stays the one lime action here.
+        <ShareLine
+          className="mt-5"
+          quiet
+          line={`${answer.text} DOL's case record, as of ${longDate(asOf)}. permtracker.app${entityHref("employer", picked.slug)}`}
+          day={asOf}
+          event="hold_line_shared"
+        />
       ) : null}
     </div>
   );

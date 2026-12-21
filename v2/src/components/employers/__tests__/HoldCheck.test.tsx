@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EmployerStageRow } from "@/lib/employerStages";
@@ -68,7 +68,9 @@ describe("HoldCheck", () => {
     await waitFor(() =>
       expect(answer()).toHaveTextContent("The Kroger Co.: 20 of 20 pending PERM cases on hold since December 10, 2026."),
     );
-    expect(screen.getByText(/as of December 13, 2026/)).toBeInTheDocument();
+    expect(within(answer()).getByText(/as of December 13, 2026/)).toBeInTheDocument();
+    // The same answer as one line to paste into a chat, dated, with the employer's page typed out.
+    expect(screen.getByText(/DOL's case record, as of December 13, 2026\. permtracker\.app\/perm-employers\//)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Follow The Kroger Co." })).toHaveAttribute("href", "/perm-employers/the-kroger-co#follow");
   });
 
