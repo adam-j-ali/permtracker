@@ -472,6 +472,9 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
                 {shown.map((c) => (
                   <DayCaseRow
                     key={c.caseNumber}
+                    // Columns by this finder's own width (it's an @container), never the screen's: inside a case form's
+                    // narrow column a wide screen squeezed the employer to a letter a line.
+                    className="sm:grid-cols-1 sm:items-start @xl:grid-cols-[13rem_minmax(0,1fr)_auto] @xl:items-center"
                     c={c}
                     filed={oneDay === null}
                     firm={answer.decidedOnly}
