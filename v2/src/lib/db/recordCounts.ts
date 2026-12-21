@@ -21,6 +21,7 @@ import { easternDay } from "@convex/lib/time";
 const KEYS = [
   "cases_meta",
   "live_remainder",
+  "review_stages",
   "sweep_coverage",
   "flag_disclosure_summary_pw",
   "flag_disclosure_summary_lca",
@@ -44,6 +45,7 @@ const readBase = cache(async () => {
     docs: {
       casesMeta: byKey.get("cases_meta") ?? null,
       liveRemainder: byKey.get("live_remainder") ?? null,
+      reviewStages: byKey.get("review_stages") ?? null,
       sweepCoverage: byKey.get("sweep_coverage") ?? null,
       pwSummary: byKey.get("flag_disclosure_summary_pw") ?? null,
       lcaSummary: byKey.get("flag_disclosure_summary_lca") ?? null,

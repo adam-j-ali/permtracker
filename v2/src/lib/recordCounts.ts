@@ -18,6 +18,8 @@ export interface RecordDocs {
   casesMeta: string | null;
   /** perm_docs['live_remainder']: the live PERM cases not in those files. */
   liveRemainder: string | null;
+  /** perm_docs['review_stages']: DOL's own scan of every pending PERM case by status (the RFI page's census). */
+  reviewStages?: string | null;
   /** perm_docs['sweep_coverage']: when the pending sweep last finished. */
   sweepCoverage: string | null;
   /** DOL's older PERM files (FY2008 to FY2023, perm_docs['perm_history'] by `getPermHistory`): their decided cases. */
@@ -91,10 +93,15 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
   const live = parse(docs.liveRemainder);
   const sweep = parse(docs.sweepCoverage);
   const checked = sweep && isDate(sweep.finishedOn) ? sweep.finishedOn.slice(0, 10) : null;
-  if (live && isCount(live.pending) && checked) {
+  // Pending at DOL is one count everywhere: DOL's own scan of every pending status, the census the RFI page sums. The
+  // live remainder leaves out a case DOL's file already lists as decided that is open again (an appeal or a
+  // reconsideration), so it reads a little low; it stands in only while the census is missing.
+  const census = parse(docs.reviewStages ?? null);
+  const pending = census && isCount(census.pendingTotal) ? census.pendingTotal : live && isCount(live.pending) ? live.pending : null;
+  if (pending !== null && checked) {
     out.push({
       href: "/perm-case-status",
-      value: live.pending,
+      value: pending,
       label: "PERM cases pending at DOL",
       asOf: checked,
       asOfKind: "checked",

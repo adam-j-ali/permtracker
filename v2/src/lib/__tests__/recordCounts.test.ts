@@ -85,6 +85,15 @@ describe("deriveRecordCounts", () => {
     expect(pending?.asOf).toBe("2026-09-05");
   });
 
+  it("counts pending at DOL from DOL's own census, the remainder only while the census is missing", () => {
+    const census = JSON.stringify({ pendingTotal: 96781, stages: [] });
+    const pick = (d: typeof docs & { reviewStages?: string | null }) =>
+      deriveRecordCounts(d).find((f) => f.href === "/perm-case-status")?.value;
+    expect(pick({ ...docs, reviewStages: census })).toBe(96781);
+    expect(pick({ ...docs, reviewStages: null })).toBe(96578);
+    expect(pick({ ...docs, reviewStages: "{not json" })).toBe(96578);
+  });
+
   it("leaves a figure out when its document is missing, malformed, or undated", () => {
     expect(deriveRecordCounts({ ...docs, casesMeta: null }).map((f) => f.href)).not.toContain("/case-search");
     expect(deriveRecordCounts({ ...docs, pwSummary: "{not json" }).map((f) => f.href)).not.toContain("/pwd-cases");
