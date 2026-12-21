@@ -123,11 +123,13 @@ export function EntityExplorer({
     [kind],
   );
 
+  // A column empty in every row says nothing and takes a column's width: the state, while the list holds none.
+  const noState = rows.every((r) => !r.state);
   return (
     <FilterableStatTable<EntityRow>
       rows={rows}
-      columns={[...cfg.columns]}
-      facets={[...cfg.facets]}
+      columns={cfg.columns.filter((c) => !(noState && c.key === "state"))}
+      facets={cfg.facets.filter((f) => !(noState && f.key === "state"))}
       csv={cfg.csv}
       searchText={cfg.searchText}
       searchPlaceholder={cfg.placeholder}
