@@ -128,6 +128,8 @@ export function OnboardingTour({
         stagePadding: isMobile ? 4 : 10,
         stageRadius: 0,
         popoverClass: "neo-popover",
+        // Cloudflare's check can open during the tour; under the tour's dimming it couldn't be answered or closed.
+        allowedElements: "[data-clearance-panel]",
         // Words only: an arrow or a tick typed as a character is drawn by whatever font the device has.
         progressText: `Step {{current}} of {{total}} \u00b7 ${phaseConfig.label}`,
         nextBtnText: "Next",
