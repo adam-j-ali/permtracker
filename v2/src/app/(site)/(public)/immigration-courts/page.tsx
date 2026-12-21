@@ -22,6 +22,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
+import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -251,7 +252,12 @@ export default async function ImmigrationCourtsPage() {
           <Link href={JUDGES_PATH} className="link">
             the immigration judges page
           </Link>
-          . No person or case is named.
+          . No person or case is named. How many people ICE holds in detention, month by month and facility by
+          facility, is on{" "}
+          <Link href={ICE_DETENTION_PATH} className="link">
+            the ICE detention page
+          </Link>
+          .
         </p>
       </section>{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />

@@ -743,6 +743,22 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Every immigration court decision of the last ten fiscal years, from the Justice Department's monthly EOIR case file, counted by any mix of court, judge, fiscal year, outcome (ordered removed, protection granted, relief granted, voluntary departure, terminated, other), in absentia, representation, custody (detained, released, never detained), case type and nationality: grouped by one or several, filtered by any, every column sorted, with each group's shares over every outcome and a CSV of the view. It's the master search opened on the immigration courts. Counts only: no person or case is named.",
   },
   {
+    path: "/border-encounters",
+    sitemap: 128,
+    card: "border-encounters",
+    llms: "data",
+    about:
+      "US Customs and Border Protection's encounters at the borders each month since October 2020: the southwest border, the northern border and airports and seaports, by group (single adults, families, unaccompanied children, accompanied minors), with each citizenship's and each state's encounters over the last 12 months, from CBP's own nationwide encounter files. An encounter is an event, so a person met twice counts twice. Counts only; no person is named.",
+  },
+  {
+    path: "/ice-detention",
+    sitemap: 127,
+    card: "ice-detention",
+    llms: "data",
+    about:
+      "How many people ICE holds in immigration detention on an average day (its average daily population), month by month since October 2018, split by the agency that made the arrest (ICE or CBP) and by criminal history (convicted, charges pending, neither); the average length of a stay; the people held on the day ICE pulled its newest data; each fiscal year's average; and every detention facility holding anyone, with its city, type, people held on an average day and average stay, from ICE's own detention statistics workbooks. Totals only, as ICE publishes them; no person is named.",
+  },
+  {
     path: "/immigration-judges",
     sitemap: 112,
     card: "immigration-judges",

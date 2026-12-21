@@ -2097,6 +2097,103 @@ const ONET: RecordSet = {
     "From O*NET, the Labor Department's occupation database: each occupation's code, title, what the work is, its Job Zone (how much preparation it takes, one to five) and whether O*NET expects it to grow fast or have many openings (Bright Outlook).",
 };
 
+const DETENTION = "ICE detention";
+const DETAINED_BANDS = [0, 20_000, 40_000, 60_000] as const;
+const ICE_SOURCE =
+  "From ICE's own detention statistics workbooks, one for each fiscal year since FY2019, posted on its Detention Management page every few weeks to months.";
+
+/**
+ * ICE's detention figures, month by month since October 2018 (scripts/ingest_ice_detention.py writes
+ * `ice_detention_months`). An average day's count is an average, so it's never added up over months.
+ */
+const ICE_MONTHS: RecordSet = {
+  key: "ice-detention-months",
+  label: "ICE detention by month",
+  one: "month",
+  many: "months",
+  shelf: DETENTION,
+  table: "ice_detention_months",
+  fields: [
+    { key: "month", label: "Month", kind: "date", sql: "month || '-01'", grain: "month" },
+    { ...fiscalYear(2019), sql: "fy" },
+    count("adp", "Held on an average day", { sum: false, bands: DETAINED_BANDS }),
+    count("adp_ice", "Arrested by ICE", { sum: false }),
+    count("adp_cbp", "Arrested by CBP", { sum: false }),
+    count("adp_convicted", "Convicted of a crime", { sum: false }),
+    count("adp_pending", "Criminal charges pending", { sum: false }),
+    count("adp_other", "No conviction or charge", { sum: false }),
+    { key: "alos", label: "Average stay", kind: "number", sql: "alos", unit: "days", bands: [0, 30, 45, 60, 90] },
+    { key: "partial", label: "Month", kind: "choice", sql: "partial", numeric: true, choices: { "0": "Whole month", "1": "Only the days before ICE pulled the data" } },
+  ],
+  title: "month",
+  rowLink: { path: "/ice-detention" },
+  tie: ["month"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "adp", "alos"],
+  source: `${ICE_SOURCE} An average day's count is ICE's average daily population: the people held each day of the month, averaged; the month ICE pulled its data in covers only the days before. A stay's length counts book-in to book-out for stays that ended that month.`,
+};
+
+/** Each ICE detention facility in the newest fiscal year's workbook (`ice_facilities`). */
+const ICE_FACILITIES: RecordSet = {
+  key: "ice-facilities",
+  label: "ICE detention facilities",
+  one: "facility",
+  many: "facilities",
+  shelf: DETENTION,
+  table: "ice_facilities",
+  fields: [
+    { key: "name", label: "Facility, as ICE names it", kind: "text", sql: "name", words: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "city", label: "City", kind: "text", sql: "city", words: true, group: true },
+    { key: "aor", label: "ICE field office area", kind: "text", sql: "aor", group: true },
+    { key: "type", label: "Type, as ICE codes it", kind: "text", sql: "type", group: true },
+    { key: "holds", label: "Holds", kind: "text", sql: "holds", group: true },
+    count("adp", "Held on an average day", { bands: [0, 10, 100, 500, 1000] }),
+    { key: "alos", label: "Average stay", kind: "number", sql: "alos", unit: "days", bands: [0, 7, 30, 60, 90] },
+    { ...fiscalYear(2026), sql: "fy" },
+  ],
+  title: "name",
+  rowLink: { path: "/ice-detention" },
+  tie: ["name", "state"],
+  sort: { key: "adp", dir: "desc" },
+  lead: ["state", "city", "type", "adp", "alos"],
+  source: `${ICE_SOURCE} The newest year's facility list: every facility holding anyone when ICE pulled the data (not hold rooms, hospitals or facilities for children), with the people held there on an average day over the year (ICE's four classification levels added) and the year's average stay. Added up, the people held on an average day give the year's average for the facilities in the view.`,
+};
+
+/** CBP's encounters at the borders, month by month since October 2020 (`cbp_encounters`). */
+const CBP_ENCOUNTERS: RecordSet = {
+  key: "cbp-encounters",
+  label: "CBP border encounters",
+  one: "encounter count",
+  many: "encounter counts",
+  shelf: DETENTION,
+  table: "cbp_encounters",
+  fields: [
+    { key: "month", label: "Month", kind: "date", sql: "month || '-01'", grain: "month" },
+    { ...fiscalYear(2021), sql: "fy" },
+    {
+      key: "region",
+      label: "Where",
+      kind: "choice",
+      sql: "region",
+      choices: { "Southwest Land Border": "Southwest border", "Northern Land Border": "Northern border", Other: "Airports and seaports" },
+      pattern: /^[A-Za-z ]{2,40}$/,
+    },
+    { key: "state", label: "State", kind: "text", sql: "state", group: true },
+    { key: "demographic", label: "Group, as CBP names it", kind: "text", sql: "demographic", group: true },
+    { key: "citizenship", label: "Citizenship, as CBP names it", kind: "text", sql: "citizenship", words: true, group: true },
+    { key: "authority", label: "Law", kind: "text", sql: "authority", group: true },
+    count("encounters", "Encounters", { bands: [1, 10, 100, 1000, 10_000] }),
+  ],
+  title: "citizenship",
+  rowLink: { path: "/border-encounters" },
+  tie: ["month", "region", "state", "demographic", "citizenship", "authority"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "region", "state", "demographic", "encounters"],
+  source:
+    "From US Customs and Border Protection's nationwide encounter files, each covering four fiscal years, read from CBP's Nationwide Encounters page; each year comes from the newest file that covers it, since CBP revises a year until it closes. An encounter is an event, so a person met twice counts twice. CBP groups citizenships it lists few of under OTHER.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -2142,4 +2239,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   DOL_TIMES,
   SOC_TITLES,
   ONET,
+  ICE_MONTHS,
+  ICE_FACILITIES,
+  CBP_ENCOUNTERS,
 ];

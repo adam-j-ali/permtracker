@@ -35,6 +35,8 @@ export const PAGE_CARD_ALT = {
   "green-card-line": "Your place in the green card line. A priority date against both visa bulletin charts, the people and the I-485s ahead of it, and when it should come current.",
   "eb2-vs-eb3": "EB-2 or EB-3 for one priority date. Both lines side by side: this month's cutoffs and the people ahead in each.",
   "which-green-card": "Which employment green card fits. A few questions about the job and you, matched against the regulation's definitions, with what each category needs.",
+  "border-encounters": "Border encounters. CBP's encounters at the US borders each month since October 2020, by border, group and country, from CBP's own files.",
+  "ice-detention": "ICE detention. How many people ICE holds on an average day, month by month since 2018, how long a stay lasts, and every detention facility, from ICE's own statistics.",
   "immigration-courts": "Immigration court backlog, court by court. Cases waiting at each US immigration court, its decisions, its wait and how the decisions ended, from EOIR's case file.",
   "immigration-judges": "Immigration judges and how their cases ended. Each US immigration judge's removal case decisions this fiscal year and how they ended, from EOIR's case file.",
   "uscis-decisions": "USCIS decisions by day. Every case our sample saw USCIS approve, deny or send an evidence request, by form, service center and receipt month.",

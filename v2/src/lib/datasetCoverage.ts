@@ -298,6 +298,12 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     measured("Immigration court totals worked out here from the Justice Department's monthly EOIR case file: cases pending, received and decided at each court in each fiscal year, how the decisions ended, how long they took and how often people had a representative. Court totals only; no judge, person or case is named."),
   "eoir-hearing-links":
     official("Each immigration judge's Webex hearing room and phone access code, court by court, as EOIR's hearing directory lists them, with the one number every telephonic hearing is joined from. It says how to join a hearing, not whether a hearing is in person or online."),
+  // --- CBP nationwide encounters (added Dec 21 2026) ---------------------------
+  "cbp-encounters":
+    official("US Customs and Border Protection's encounters at the borders each month since October 2020, by land border region, state, group (single adults, families, unaccompanied children, accompanied minors), citizenship and the law the encounter was processed under, from CBP's own nationwide encounter files. An encounter is an event, so a person met twice counts twice. CBP revises a year until it closes, and each year here comes from the newest file that covers it."),
+  // --- ICE detention statistics (added Dec 21 2026) ---------------------------
+  "ice-detention":
+    official("People held in ICE detention on an average day and the average length of a stay, each month since October 2018, by the agency that made the arrest and by criminal history, and each detention facility's figures for the newest fiscal year, from ICE's own detention statistics workbooks. Totals only, as ICE publishes them; ICE posts them every few months, so the newest month can trail by several."),
   // --- what a job is, pays and costs where it is (added Oct 5 2026) -----------
   onet:
     official("O*NET's account of each occupation: its description, tasks, Job Zone and the education workers report. It describes the job in general. It doesn't describe any one employer's opening."),
@@ -493,6 +499,8 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "sevp-top-employers": "ICE top OPT and CPT employers",
   "eoir-courts": "Immigration court figures",
   "eoir-hearing-links": "EOIR hearing rooms",
+  "ice-detention": "ICE detention statistics",
+  "cbp-encounters": "CBP border encounters",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   onet: "O*NET occupation data",
   "bls-oews": "BLS market pay",

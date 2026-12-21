@@ -428,6 +428,34 @@
   "mask": "figures"
  },
  {
+  "slug": "ice-detention",
+  "path": "/ice-detention",
+  "title": "ICE detention",
+  "label": "People held in ICE detention on an average day, month by month, and every facility.",
+  "shot": "ice-detention.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   968
+  ],
+  "mask": "figures"
+ },
+ {
+  "slug": "border-encounters",
+  "path": "/border-encounters",
+  "title": "Border encounters",
+  "label": "CBP's encounters at the US borders each month, by border, group and country.",
+  "shot": "border-encounters.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   1000
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "immigration-judges",
   "path": "/immigration-judges",
   "title": "Immigration judges",

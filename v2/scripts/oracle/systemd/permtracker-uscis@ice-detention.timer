@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule for permtracker-uscis@ice-detention
+# ICE detention statistics (ingest_ice_detention.py, Dec 21 2026): the workbooks ICE posts every few weeks
+# to months, read each Monday morning. Persistent: a Monday the server was down is
+# read when it's back.
+[Timer]
+OnCalendar=Mon *-*-* 06:05:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@ice-detention.service
+
+[Install]
+WantedBy=timers.target

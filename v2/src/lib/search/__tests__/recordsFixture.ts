@@ -3,8 +3,9 @@
  * h1b_employer_ranks: scripts/build_h1b_ranks.py; uscis_h1b_employers: scripts/ingest_uscis_h1b_hub.py;
  * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
- * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py), from a few rows worked out by
- * hand below.
+ * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py; ice_detention_months and
+ * ice_facilities: scripts/ingest_ice_detention.py; cbp_encounters: scripts/ingest_cbp_encounters.py), from a few rows
+ * worked out by hand below.
  */
 
 import type { DatabaseSync } from "node:sqlite";
@@ -510,5 +511,28 @@ function makeUscisFigures(db: DatabaseSync): void {
       (2026, 3, '2026-06-30', 'C26', 'H-4 SPOUSE', 'discretionary', 20000, 18000, 300, 30000, 9000, 8500, 50, 5000, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 29000, 26500, 350, 35000, 2, 'x.xlsx'),
       (2026, 2, '2026-03-31', 'C09', 'PENDING ADJUSTMENT OF STATUS', 'discretionary', 85000, 79000, 1900, 290000, 48000, 44000, 450, 88000, 900, 800, 10, 190, 4, 4, 0, 9, 133904, 123804, 2360, 378199, 0, 'x.xlsx'),
       (2026, 3, '2026-06-30', 'ALL', 'All eligibility categories', NULL, 900000, 800000, 20000, 2000000, 300000, 280000, 3000, 400000, 9000, 8000, 100, 2000, 50, 50, 0, 100, 1209050, 1088050, 23100, 2402100, 0, 'x.xlsx');
+
+    CREATE TABLE ice_detention_months (month TEXT PRIMARY KEY, fy INTEGER NOT NULL, adp INTEGER NOT NULL, adp_ice INTEGER,
+      adp_cbp INTEGER, adp_convicted INTEGER, adp_pending INTEGER, adp_other INTEGER, alos REAL, alos_ice REAL, alos_cbp REAL,
+      partial INTEGER NOT NULL);
+    INSERT INTO ice_detention_months VALUES
+      ('2026-06', 2026, 59425, 52575, 6850, 18292, 19346, 21786, 48.3, 44.6, 77.9, 0),
+      ('2026-07', 2026, 65634, 58913, 6722, 19298, 20245, 26091, 35.3, 33.3, 59.5, 1),
+      ('2025-06', 2025, 56000, 45000, 11000, 17000, 18000, 21000, 45.0, 42.0, 60.0, 0);
+
+    CREATE TABLE ice_facilities (name TEXT NOT NULL, state TEXT NOT NULL, fy INTEGER NOT NULL, city TEXT, aor TEXT, type TEXT,
+      holds TEXT, adp REAL NOT NULL, alos REAL, PRIMARY KEY (name, state));
+    INSERT INTO ice_facilities VALUES
+      ('ADAMS COUNTY CORRECTIONAL CENTER', 'MS', 2026, 'Natchez', 'NOL', 'DIGSA', 'Male', 1878.3, 34.6),
+      ('ADELANTO ICE PROCESSING CENTER', 'CA', 2026, 'Adelanto', 'LOS', 'CDF', 'Male', 1686.3, 51.9),
+      ('ANCHORAGE CORRECTIONAL COMPLEX', 'AK', 2026, 'Anchorage', 'SEA', 'USMS IGA', 'Male', 2.2, 4.8);
+
+    CREATE TABLE cbp_encounters (month TEXT NOT NULL, region TEXT NOT NULL, state TEXT NOT NULL, demographic TEXT NOT NULL,
+      citizenship TEXT NOT NULL, authority TEXT NOT NULL, fy INTEGER NOT NULL, encounters INTEGER NOT NULL,
+      PRIMARY KEY (month, region, state, demographic, citizenship, authority));
+    INSERT INTO cbp_encounters VALUES
+      ('2026-11', 'Southwest Land Border', 'TX', 'Single Adults', 'MEXICO', 'Title 8', 2027, 4200),
+      ('2026-11', 'Northern Land Border', 'WA', 'FMUA', 'CANADA', 'Title 8', 2027, 35),
+      ('2026-10', 'Other', 'FL', 'UAC', 'GUATEMALA', 'Title 8', 2027, 12);
   `);
 }

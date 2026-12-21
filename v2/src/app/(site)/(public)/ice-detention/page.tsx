@@ -1,0 +1,261 @@
+/**
+ * /ice-detention: how many people ICE holds on an average day, month by month since October 2018, how long a stay
+ * lasts, and each detention facility's figures for the newest fiscal year, from ICE's own detention statistics
+ * workbooks (perm_docs['ice_detention'], scripts/ingest_ice_detention.py). Totals only; no person is named.
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BuildingsIcon, CalendarBlankIcon, ClockIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+
+import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { Sparkline } from "@/components/data/Sparkline";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FigurePlate } from "@/components/tools/FigurePlate";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getIceDetention } from "@/lib/db/iceDetention";
+import { formatInt, formatShare } from "@/lib/format";
+import { facilityName, facilityType, ICE_DETENTION_PATH, newestWholeMonth, peakMonth, yearEarlier, type IceDetentionDoc } from "@/lib/iceDetention";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { longDate, monthTick, monthYear } from "@convex/lib/months";
+
+// ICE posts a new workbook every few weeks to months; the stored figures are read again daily.
+export const revalidate = 86400;
+
+const TITLE = "ICE Detention by Month and Facility";
+const DESCRIPTION =
+  "How many people ICE holds in detention on an average day, month by month since 2018, the average stay and every facility, from ICE's own figures.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: ICE_DETENTION_PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: ICE_DETENTION_PATH },
+  },
+  "ice-detention",
+);
+
+const monthName = (key: string) => monthYear(key) ?? key;
+const shortMonth = (key: string) => monthTick(key) ?? key;
+/** The fiscal year a month belongs to: October opens the next one. */
+const fiscalYear = (key: string) => Number(key.slice(0, 4)) + (Number(key.slice(5, 7)) >= 10 ? 1 : 0);
+/** Months the chart shows; the year table holds the rest. */
+const CHART_MONTHS = 36;
+
+function yearRows(doc: IceDetentionDoc): BarRow[] {
+  const by = new Map<number, number[]>();
+  for (const m of doc.months) if (!m.partial) by.set(fiscalYear(m.month), [...(by.get(fiscalYear(m.month)) ?? []), m.adp]);
+  return [...by.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([fy, xs]) => {
+      const avg = xs.reduce((a, b) => a + b, 0) / xs.length;
+      return {
+        key: String(fy),
+        label: xs.length < 12 ? `FY${fy} (${xs.length} months)` : `FY${fy}`,
+        value: avg,
+        text: formatInt(Math.round(avg)),
+        tone: "blue" as const,
+      };
+    });
+}
+
+export default async function IceDetentionPage() {
+  const doc = await getIceDetention();
+  if (!doc) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+        <div className="pt-10 sm:pt-12" />
+        <h1 className={PAGE_TITLE}>ICE detention</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The detention figures load from ICE&apos;s workbooks overnight.</p>
+      </div>
+    );
+  }
+  const last = newestWholeMonth(doc) ?? doc.months[doc.months.length - 1]!;
+  const before = yearEarlier(doc, last.month);
+  const peak = peakMonth(doc);
+  const pulled = doc.pulled ? (longDate(doc.pulled) ?? doc.pulled) : null;
+  const change = before ? (last.adp - before.adp) / before.adp : null;
+  const held = doc.now?.total?.total ?? null;
+  const cbpShare = last.adpCbp !== undefined ? last.adpCbp / last.adp : null;
+  const trail = doc.months.filter((m) => !m.partial).slice(-24).map((m) => m.adp);
+  const shown = doc.months.slice(-CHART_MONTHS);
+  const columns: Column[] = shown.map((m, i) => ({
+    key: m.month,
+    label: monthName(m.month),
+    value: m.adp,
+    tip: `${monthName(m.month)}\n${formatInt(m.adp)} held on an average day${m.partial ? " (first days only)" : ""}`,
+    now: i === shown.length - 1,
+    partial: m.partial,
+  }));
+  const parts = [
+    { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
+    { key: "pending", label: "Criminal charges pending", value: last.adpPending ?? 0 },
+    { key: "other", label: "No criminal conviction or charge", value: last.adpOther ?? 0 },
+  ];
+  const partsTotal = parts.reduce((a, p) => a + p.value, 0);
+  const facilityRows: BarRow[] = doc.facilities.map((f) => ({
+    key: `${f.name}-${f.state}`,
+    label: <span className="font-semibold">{facilityName(f.name)}</span>,
+    sub: `${f.city}, ${f.state}. ${facilityType(f.type)}${f.alos ? `. Average stay ${formatInt(Math.round(f.alos))} days` : ""}`,
+    value: f.adp,
+    text: formatInt(Math.round(f.adp)),
+    tone: "yellow",
+    tip: `${facilityName(f.name)}\n${formatInt(Math.round(f.adp))} held on an average day in FY${doc.fy}`,
+  }));
+  const dataset = datasetSchemaFor(SITE_URL, ["ice-detention"], {
+    name: "ICE detention by month and facility",
+    description: DESCRIPTION,
+    url: `${SITE_URL}${ICE_DETENTION_PATH}`,
+    dateModified: doc.pulled ?? doc.read_on,
+    variableMeasured: ["Average daily population", "Average length of stay", "People held by facility"],
+  });
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={dataset} />
+      <header className="max-w-3xl">
+        <h1 className={PAGE_TITLE}>ICE detention</h1>{" "}
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {`ICE held ${formatInt(last.adp)} people in immigration detention on an average day in ${monthName(last.month)}${
+            change !== null ? `, ${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than a year earlier` : ""
+          }.`}{" "}
+          {pulled ? `ICE's newest figures were pulled on ${pulled}.` : ""}
+        </p>
+      </header>{" "}
+      <FigureRow className="mt-8">
+        <Figure
+          kind="measured"
+          tone="ink"
+          label="Held on an average day"
+          icon={<UsersThreeIcon weight="bold" />}
+          value={formatInt(last.adp)}
+          note={`in ${monthName(last.month)}`}
+          visual={trail.length > 1 ? <Sparkline points={trail} tone="neutral" className="mt-2 h-10" /> : undefined}
+          trend={
+            change !== null && before
+              ? {
+                  text: `${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than in ${monthName(before.month)}`,
+                  dir: change > 0 ? "up" : change < 0 ? "down" : "level",
+                  tone: "info",
+                }
+              : undefined
+          }
+        />{" "}
+        {held !== null && pulled ? (
+          <Figure
+            kind="measured"
+            label="Held on the day ICE counted"
+            icon={<CalendarBlankIcon weight="bold" className="text-primary-text" />}
+            value={formatInt(held)}
+            note={`on ${pulled}`}
+          />
+        ) : null}{" "}
+        {last.alos ? (
+          <Figure
+            kind="measured"
+            label="Average stay"
+            icon={<ClockIcon weight="bold" className="text-primary-text" />}
+            value={
+              <>
+                {Math.round(last.alos)}{" "}days
+              </>
+            }
+            note={`for stays that ended in ${monthName(last.month)}`}
+          />
+        ) : null}{" "}
+        {cbpShare !== null ? (
+          <Figure
+            kind="measured"
+            label="Arrested by CBP"
+            icon={<BuildingsIcon weight="bold" className="text-primary-text" />}
+            value={formatShare(cbpShare)}
+            note={`of the people held in ${monthName(last.month)}, the Border Patrol's arrests among them. ICE made the rest.`}
+          />
+        ) : null}
+      </FigureRow>{" "}
+      <FigurePlate
+        title="People held on an average day, each month"
+        subject={`${monthName(shown[0]!.month)} to ${monthName(shown[shown.length - 1]!.month)}`}
+        caption={`An average day's count over the month, as ICE reports it.${
+          shown[shown.length - 1]!.partial ? ` ${monthName(shown[shown.length - 1]!.month)} covers only the days before ICE pulled the data.` : ""
+        }${peak ? ` The highest month since October 2018 was ${monthName(peak.month)}, at ${formatInt(peak.adp)}.` : ""}`}
+        source="ICE detention statistics"
+        className="mt-10"
+      >
+        <ColumnChart
+          columns={columns}
+          label="People held in ICE detention on an average day, each month"
+          first={shortMonth(shown[0]!.month)}
+          last={shortMonth(shown[shown.length - 1]!.month)}
+          unit="people"
+          tone="blue"
+          partialKey="Only the days before ICE pulled the data"
+        />
+      </FigurePlate>{" "}
+      {partsTotal > 0 ? (
+        <FigurePlate
+          title={`Criminal history of the people held in ${monthName(last.month)}`}
+          subject={`${formatInt(partsTotal)} on an average day`}
+          caption="ICE's own three groups: a criminal conviction, criminal charges still pending, or neither (held for an immigration violation alone)."
+          source="ICE detention statistics"
+          className="mt-10"
+        >
+          <StackedBar
+            label={`Criminal history of the people held in ICE detention in ${monthName(last.month)}`}
+            segments={parts}
+            tones={["bg-chart-red", "bg-chart-yellow", "bg-chart-blue"]}
+          />
+        </FigurePlate>
+      ) : null}{" "}
+      <FigurePlate
+        title="People held on an average day, each fiscal year"
+        subject="October to September, whole months only"
+        caption="Each year's average over its whole months. A year still running is labelled with the months it has."
+        source="ICE detention statistics"
+        className="mt-10"
+      >
+        <BarRows rows={yearRows(doc)} label="People held in ICE detention on an average day, each fiscal year" />
+      </FigurePlate>{" "}
+      <section aria-labelledby="facilities-title" className="mt-12">
+        <h2 id="facilities-title" className="font-heading text-2xl font-bold sm:text-3xl">
+          Each detention facility
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          {`${formatInt(doc.facilities.length)} facilities holding anyone when ICE pulled its FY${doc.fy} data, the most people held on an average day first. ICE leaves out hold rooms, hospitals and facilities for children.`}
+        </p>{" "}
+        <BarRows inline rows={facilityRows} id="ice-facilities" label="People held on an average day at each ICE detention facility" className="mt-5" />{" "}
+        <ListPages listId="ice-facilities" total={facilityRows.length} perPage={25} phonePerPage={10} noun="facilities" />
+      </section>{" "}
+      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+        <h2 id="how-title" className="font-heading text-xl font-bold">
+          Where these come from
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          <KeepWhole>{`Every figure is ICE's own, read from the detention statistics workbooks ICE posts for each fiscal year on`}</KeepWhole>{" "}
+          <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
+            its Detention Management page
+          </a>
+          {`, as Congress requires. An average day's count is ICE's average daily population: the people held each day of the month, averaged. A stay's length counts the days from book-in to book-out for stays that ended that month. ICE posts a new workbook every few weeks to months, and revises a year's figures until the year closes${
+            pulled ? `; the newest here was pulled on ${pulled}` : ""
+          }.`}{" "}
+          A person held by ICE goes before an immigration judge on a detained docket; each court&apos;s backlog and
+          decisions are on{" "}
+          <Link href="/immigration-courts" className="link">
+            the immigration court backlog page
+          </Link>
+          .
+        </p>
+      </section>{" "}
+      <DataProvenance datasets={["ice-detention"]} className="mt-10" />
+    </div>
+  );
+}

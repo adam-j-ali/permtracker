@@ -680,6 +680,21 @@
    "kind": "mirror",
    "rule": "Google's latest URL Inspection answer for each of our pages, one row a page, replaced at each inspection; bounded by the pages inspected (our page record and Google's 1,500 busiest)",
    "by": "scripts/gsc_inspect.py"
+  },
+  "main:ice_detention_months": {
+   "kind": "mirror",
+   "rule": "ICE's published detention figures, one row a month since October 2018, replaced at each load",
+   "by": "scripts/ingest_ice_detention.py"
+  },
+  "main:ice_facilities": {
+   "kind": "mirror",
+   "rule": "the newest fiscal year's facility list as ICE publishes it, replaced at each load",
+   "by": "scripts/ingest_ice_detention.py"
+  },
+  "main:cbp_encounters": {
+   "kind": "mirror",
+   "rule": "CBP's published encounter counts, one row per month, region, state, group, citizenship and law, made to match each load",
+   "by": "scripts/ingest_cbp_encounters.py"
   }
  }
 }

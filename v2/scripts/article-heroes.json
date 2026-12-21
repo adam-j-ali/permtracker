@@ -2011,5 +2011,14 @@
     "credit": "Photo: Ajay Suresh / Wikimedia Commons, CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:New_York_City_Marriage_Bureau_at_the_Louis_J._Lefkowitz_State_Office_Building_(48129108877).jpg",
     "alt": "Newly married couples and their guests celebrating outside the Louis J. Lefkowitz State Office Building in Manhattan, home of the New York City Marriage Bureau"
+  },
+  "changelog/hearing-rooms-ice-detention-and-the-i130-road": {
+    "capture": {
+      "url": "/ice-detention",
+      "scroll": "text:ICE detention",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 21, 2026",
+    "alt": "The ICE detention page: people held on an average day each month, as columns, with the newest month marked"
   }
 }

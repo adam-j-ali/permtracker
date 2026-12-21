@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule for permtracker-uscis@cbp-encounters
+# CBP nationwide encounters (ingest_cbp_encounters.py, Dec 21 2026): the files CBP posts a few weeks
+# after each month, read each Monday morning. Persistent: a Monday the server was down is
+# read when it's back.
+[Timer]
+OnCalendar=Mon *-*-* 06:15:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@cbp-encounters.service
+
+[Install]
+WantedBy=timers.target

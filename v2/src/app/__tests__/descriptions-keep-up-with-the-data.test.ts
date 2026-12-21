@@ -99,6 +99,8 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "iv-scheduling": "agency",
   "uscis-h1b-hub": "agency",
   "eoir-hearing-links": "agency",
+  "ice-detention": "agency",
+  "cbp-encounters": "agency",
 };
 
 /**

@@ -1,0 +1,249 @@
+/**
+ * /border-encounters: CBP's encounters at the borders, month by month since October 2020, by border region and by
+ * group, with each citizenship's and state's last 12 months, from CBP's own encounter files
+ * (perm_docs['cbp_encounters'], scripts/ingest_cbp_encounters.py). Counts of events; no person is named.
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CalendarBlankIcon, FlagIcon, MapPinIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+
+import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { Sparkline } from "@/components/data/Sparkline";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FigurePlate } from "@/components/tools/FigurePlate";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
+import { BORDER_ENCOUNTERS_PATH, cbpYearEarlier, countryName, regionName } from "@/lib/cbpEncounters";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getCbpEncounters } from "@/lib/db/cbpEncounters";
+import { formatInt, formatShare } from "@/lib/format";
+import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { monthTick, monthYear } from "@convex/lib/months";
+
+// CBP posts each month's file a few weeks after the month ends; the stored figures are read again daily.
+export const revalidate = 86400;
+
+const TITLE = "Border Encounters by Month and Country";
+const DESCRIPTION =
+  "CBP's encounters at the US borders each month since October 2020, by border, group, country and state, from CBP's own files.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: BORDER_ENCOUNTERS_PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: BORDER_ENCOUNTERS_PATH },
+  },
+  "border-encounters",
+);
+
+const monthName = (key: string) => monthYear(key) ?? key;
+const shortMonth = (key: string) => monthTick(key) ?? key;
+const CHART_MONTHS = 36;
+/** Each region's fill in the stacked columns, bottom first. */
+const REGION_FILLS: [string, string][] = [
+  ["Southwest Land Border", "bg-chart-yellow"],
+  ["Northern Land Border", "bg-chart-blue"],
+  ["Other", "bg-chart-green"],
+];
+
+export default async function BorderEncountersPage() {
+  const doc = await getCbpEncounters();
+  if (!doc) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+        <div className="pt-10 sm:pt-12" />
+        <h1 className={PAGE_TITLE}>Border encounters</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The encounter figures load from CBP&apos;s files overnight.</p>
+      </div>
+    );
+  }
+  const last = doc.months[doc.months.length - 1]!;
+  const before = cbpYearEarlier(doc, last.month);
+  const change = before ? (last.total - before.total) / before.total : null;
+  const southwest = last.regions["Southwest Land Border"] ?? 0;
+  const year = doc.months.slice(-12);
+  const yearTotal = year.reduce((a, m) => a + m.total, 0);
+  const groups = new Map<string, number>();
+  for (const m of year) for (const [g, n] of Object.entries(m.groups)) groups.set(g, (groups.get(g) ?? 0) + n);
+  const groupParts = [...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => ({ key: g, label: g, value: n }));
+  const children = (groups.get("Unaccompanied children") ?? 0) + (groups.get("Families (adults and children together)") ?? 0);
+  const top = doc.citizenship[0];
+  const shown = doc.months.slice(-CHART_MONTHS);
+  const columns: Column[] = shown.map((m, i) => ({
+    key: m.month,
+    label: monthName(m.month),
+    value: m.total,
+    tip: [monthName(m.month), `${formatInt(m.total)} encounters`, ...REGION_FILLS.map(([r]) => `${regionName(r)}: ${formatInt(m.regions[r] ?? 0)}`)].join("\n"),
+    now: i === shown.length - 1,
+    parts: REGION_FILLS.map(([r, fill]) => ({ value: m.regions[r] ?? 0, fill, label: regionName(r) })),
+  }));
+  const countryRows: BarRow[] = doc.citizenship.map((c) => ({
+    key: c.name,
+    label: <span className="font-semibold">{countryName(c.name)}</span>,
+    sub: `${formatShare(c.n / yearTotal)} of the year's encounters`,
+    value: c.n,
+    text: formatInt(c.n),
+    tone: "blue",
+  }));
+  const stateRows: BarRow[] = doc.states.map((s) => ({
+    key: s.state,
+    label: <span className="font-semibold">{s.state}</span>,
+    value: s.n,
+    text: formatInt(s.n),
+    tone: "yellow",
+  }));
+  const trail = doc.months.slice(-24).map((m) => m.total);
+  const dataset = datasetSchemaFor(SITE_URL, ["cbp-encounters"], {
+    name: "US border encounters by month",
+    description: DESCRIPTION,
+    url: `${SITE_URL}${BORDER_ENCOUNTERS_PATH}`,
+    dateModified: doc.read_on,
+    variableMeasured: ["Encounters", "Encounters by border region", "Encounters by group", "Encounters by citizenship"],
+  });
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={dataset} />
+      <header className="max-w-3xl">
+        <h1 className={PAGE_TITLE}>Border encounters</h1>{" "}
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {`CBP recorded ${formatInt(last.total)} encounters at the borders in ${monthName(last.month)}${
+            change !== null ? `, ${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than a year earlier` : ""
+          }. ${formatInt(southwest)} were at the southwest border.`}
+        </p>
+      </header>{" "}
+      <FigureRow className="mt-8">
+        <Figure
+          kind="measured"
+          tone="ink"
+          label="Encounters"
+          icon={<CalendarBlankIcon weight="bold" />}
+          value={formatInt(last.total)}
+          note={`in ${monthName(last.month)}`}
+          visual={trail.length > 1 ? <Sparkline points={trail} tone="neutral" className="mt-2 h-10" /> : undefined}
+          trend={
+            change !== null && before
+              ? {
+                  text: `${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than in ${monthName(before.month)}`,
+                  dir: change > 0 ? "up" : change < 0 ? "down" : "level",
+                  tone: "info",
+                }
+              : undefined
+          }
+        />{" "}
+        <Figure
+          kind="measured"
+          label="At the southwest border"
+          icon={<MapPinIcon weight="bold" className="text-primary-text" />}
+          value={formatShare(last.total ? southwest / last.total : 0)}
+          note={`of the encounters in ${monthName(last.month)}`}
+        />{" "}
+        <Figure
+          kind="measured"
+          label="Children and families"
+          icon={<UsersThreeIcon weight="bold" className="text-primary-text" />}
+          value={formatShare(yearTotal ? children / yearTotal : 0)}
+          note="of the last 12 months' encounters: unaccompanied children and families together"
+        />{" "}
+        {top ? (
+          <Figure
+            kind="measured"
+            label="Most encounters, by citizenship"
+            icon={<FlagIcon weight="bold" className="text-primary-text" />}
+            value={countryName(top.name)}
+            note={`${formatInt(top.n)} in the last 12 months`}
+          />
+        ) : null}
+      </FigureRow>{" "}
+      <FigurePlate
+        title="Encounters each month, by where they happened"
+        subject={`${monthName(shown[0]!.month)} to ${monthName(last.month)}`}
+        caption="An encounter is one event: a person met twice counts twice. The southwest and northern borders count both the Border Patrol between the ports of entry and CBP's officers at them; airports and seaports are CBP's officers alone."
+        source="CBP nationwide encounters"
+        className="mt-10"
+      >
+        <ColumnChart
+          columns={columns}
+          label="CBP encounters each month, by border region"
+          first={shortMonth(shown[0]!.month)}
+          last={shortMonth(last.month)}
+          unit="encounters"
+        />{" "}
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Regions">
+          {REGION_FILLS.map(([r, fill]) => (
+            <li key={r} className="inline-flex items-center gap-2">
+              <span className={`inline-block h-3 w-3 border-2 border-foreground ${fill}`} aria-hidden="true" />{" "}
+              {regionName(r)}{" "}
+            </li>
+          ))}
+        </ul>
+      </FigurePlate>{" "}
+      {groupParts.length ? (
+        <FigurePlate
+          title="Who CBP encountered, the last 12 months"
+          subject={`${formatInt(yearTotal)} encounters`}
+          caption="CBP's own groups: single adults, families (adults and children encountered together), unaccompanied children and accompanied minors."
+          source="CBP nationwide encounters"
+          className="mt-10"
+        >
+          <StackedBar
+            label="CBP encounters by group over the last 12 months"
+            segments={groupParts}
+            tones={["bg-chart-blue", "bg-chart-yellow", "bg-chart-red", "bg-chart-green"]}
+          />
+        </FigurePlate>
+      ) : null}{" "}
+      <section aria-labelledby="countries-title" className="mt-12">
+        <h2 id="countries-title" className="font-heading text-2xl font-bold sm:text-3xl">
+          Encounters by citizenship
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          {`The last 12 months, ${monthName(year[0]!.month)} to ${monthName(last.month)}, the most first. CBP groups the countries it lists fewer of under Other.`}
+        </p>{" "}
+        <BarRows inline rows={countryRows} id="cbp-countries" label="CBP encounters by citizenship over the last 12 months" className="mt-5" />{" "}
+        <ListPages listId="cbp-countries" total={countryRows.length} perPage={25} phonePerPage={10} noun="countries" />
+      </section>{" "}
+      <section aria-labelledby="states-title" className="mt-12">
+        <h2 id="states-title" className="font-heading text-2xl font-bold sm:text-3xl">
+          Encounters by state
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          The last 12 months, by the state CBP records the encounter in, the most first.
+        </p>{" "}
+        <BarRows inline rows={stateRows} id="cbp-states" label="CBP encounters by state over the last 12 months" className="mt-5" />{" "}
+        <ListPages listId="cbp-states" total={stateRows.length} perPage={25} phonePerPage={10} noun="states" />
+      </section>{" "}
+      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+        <h2 id="how-title" className="font-heading text-xl font-bold">
+          Where these come from
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          <KeepWhole>{`Every count is CBP's own, read from the encounter files on`}</KeepWhole>{" "}
+          <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
+            its Nationwide Encounters page
+          </a>
+          . Each file covers four fiscal years, and CBP revises a year until it closes, so each year here comes from the
+          newest file that covers it. People held after an encounter are counted on{" "}
+          <Link href={ICE_DETENTION_PATH} className="link">
+            the ICE detention page
+          </Link>
+          , and their cases before an immigration judge on{" "}
+          <Link href="/immigration-courts" className="link">
+            the immigration court backlog page
+          </Link>
+          .
+        </p>
+      </section>{" "}
+      <DataProvenance datasets={["cbp-encounters"]} className="mt-10" />
+    </div>
+  );
+}

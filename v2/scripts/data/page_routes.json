@@ -256,6 +256,14 @@
     "/daca": {
       "day": "2026-12-14",
       "reason": "When do I file my DACA renewal, and how long will it take? The window USCIS recommends worked out from the reader's own DACA end date, USCIS's posted renewal time and quarterly median, and the court status in USCIS's words. The I-821D form page holds USCIS's quarterly figures only, with no renewal window."
+    },
+    "/ice-detention": {
+      "day": "2026-12-21",
+      "reason": "How many people does ICE hold in detention, and where? People held on an average day each month since October 2018, by arresting agency and criminal history, the average stay, each fiscal year's average and every detention facility with its people held and average stay, from ICE's own detention statistics. No other page holds ICE's figures."
+    },
+    "/border-encounters": {
+      "day": "2026-12-21",
+      "reason": "How many people does CBP encounter at the border, and from where? Encounters each month since October 2020 by border region and group, with each citizenship's and state's last 12 months, from CBP's own files. No other page holds CBP's counts."
     }
   }
 }
