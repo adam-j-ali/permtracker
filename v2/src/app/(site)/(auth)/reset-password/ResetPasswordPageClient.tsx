@@ -54,6 +54,9 @@ export function ResetPasswordPageClient() {
   const verifyTurnstile = useAction(api.turnstile.verifyTurnstileToken);
 
   const [step, setStep] = useState<ResetStep>("email");
+  // Back from the email with a code in hand, on a page that doesn't know the address: the code step asks for it too, so
+  // nobody asks again (a new request voids the code they already have).
+  const [codeFirst, setCodeFirst] = useState(false);
   const loginHref = useAuthPageHref("/login");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -92,16 +95,18 @@ export function ResetPasswordPageClient() {
     }
   }, [isLoading, emailFirstMissing]);
 
-  const resetFirstMissing = useMemo<null | "code" | "password" | "confirm">(() => {
+  const resetFirstMissing = useMemo<null | "email" | "code" | "password" | "confirm">(() => {
+    if (codeFirst && validateEmailValue(email, true).state !== "valid") return "email";
     if (!code || code.length < 12) return "code";
     if (newPasswordValidation.state !== "valid") return "password";
     if (confirmValidation.state !== "valid") return "confirm";
     return null;
-  }, [code, newPasswordValidation.state, confirmValidation.state]);
+  }, [codeFirst, email, code, newPasswordValidation.state, confirmValidation.state]);
 
   const resetStepLabel = useMemo(() => {
     if (isLoading) return "Resetting...";
     switch (resetFirstMissing) {
+      case "email": return "Enter your email";
       case "code": return "Enter the code";
       case "password": return "Enter a new password";
       case "confirm": return "Confirm your password";
@@ -251,13 +256,35 @@ export function ResetPasswordPageClient() {
           </h1>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Enter the code sent to{" "}
-            <span className="font-semibold text-foreground">{email}</span> and
-            choose a new password.
-          </p>
+          {codeFirst ? (
+            <p className="text-base leading-relaxed text-muted-foreground">
+              Enter the email you asked with, the code from our email, and a new password.
+            </p>
+          ) : (
+            <p className="text-base leading-relaxed text-muted-foreground">
+              Enter the code sent to{" "}
+              <span className="font-semibold text-foreground">{email}</span> and
+              choose a new password.
+            </p>
+          )}
 
           <form ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
+            {codeFirst ? (
+              <AuthField
+                id="resetEmail"
+                label="Email"
+                component="input"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={setEmail}
+                onBlur={() => setEmailTouched(true)}
+                state={emailValidation.state}
+                error={fieldMessage(emailValidation)}
+                disabled={isLoading}
+                required
+              />
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="code" className="text-sm mono font-bold">
                 Reset Code
@@ -320,7 +347,10 @@ export function ResetPasswordPageClient() {
 
           <div className="pt-4 text-center border-t-2 border-border">
             <button
-              onClick={() => setStep("email")}
+              onClick={() => {
+                setCodeFirst(false);
+                setStep("email");
+              }}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
             >
               <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
@@ -402,6 +432,20 @@ export function ResetPasswordPageClient() {
             {emailStepLabel}
           </Button>
         </form>
+
+        <p className="text-base leading-relaxed text-muted-foreground">
+          Already have a code from us?{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setCodeFirst(true);
+              setStep("reset");
+            }}
+            className="inline-flex min-h-11 items-center font-bold text-foreground underline underline-offset-4 hover:text-primary-text"
+          >
+            Enter it
+          </button>
+        </p>
 
         <div className="pt-4 text-center border-t-2 border-border">
           <p className="text-base leading-relaxed text-muted-foreground">

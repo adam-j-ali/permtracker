@@ -67,3 +67,25 @@ describe("asking for a reset code", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 });
+
+describe("back from the email with a code", () => {
+  it("takes the address with the code, so nobody asks again and voids the code they have", async () => {
+    signIn.mockResolvedValue(undefined);
+    render(<ResetPasswordPageClient />);
+    fireEvent.click(screen.getByRole("button", { name: "Enter it" }));
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(screen.getByLabelText(/Reset Code/i), { target: { value: "ABCDEFGH2345" } });
+    fireEvent.change(screen.getByLabelText(/^New password/), { target: { value: "a-long-new-pass-1" } });
+    fireEvent.change(screen.getByLabelText(/^Confirm password/), { target: { value: "a-long-new-pass-1" } });
+    const form = screen.getByLabelText(/Reset Code/i).closest("form")!;
+    await waitFor(() => expect(form.querySelector("button[type=submit]")).not.toBeDisabled());
+    fireEvent.submit(form);
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
+    const formData = signIn.mock.calls[0]![1] as FormData;
+    expect(formData.get("email")).toBe("person@example.com");
+    expect(formData.get("code")).toBe("ABCDEFGH2345");
+    // Never a new request, which would send a new code and void this one.
+    expect(formData.get("flow")).not.toBe("reset");
+  });
+});
+
