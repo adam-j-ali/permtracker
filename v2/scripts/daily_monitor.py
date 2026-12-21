@@ -2574,6 +2574,98 @@ def gsc_index_section(now_ms: int) -> dict:
     return gsc_index_verdict(read_doc(Database(), "gsc_index"), now_ms)
 
 
+# The GA4 pull runs each morning; a doc this old means it stopped. Traffic itself never warns here: the PostHog
+# section above judges a strange day.
+GA4_STALE_MS = 2 * 24 * HOUR_MS
+GA4_TZ = "America/New_York"
+
+
+def _vs(now: int, avg: float) -> str:
+    """How a day's figure sits against an average, ending in the word the average follows: "up 12% on", "down 3% on"
+    or "level with"."""
+    if not avg:
+        return "against"
+    change = (now - avg) / avg
+    return "level with" if round(change * 100) == 0 else f"{'up' if change > 0 else 'down'} {abs(change):.0%} on"
+
+
+def _seconds(s: float) -> str:
+    s = int(round(s))
+    return f"{s} seconds" if s < 60 else f"{s // 60} min {s % 60} s"
+
+
+def ga_verdict(doc: dict | None, now_ms: int, last_failure: str | None = None) -> dict:
+    """Judge perm_docs['ga4_daily'] (scripts/ga4_pull.py): yesterday's people, sessions and page views against the
+    week before's daily average, then its channels, countries, devices, most viewed pages and key events. Warns only
+    when the doc is missing or older than GA4_STALE_MS, saying why the newest run failed when it did."""
+    key, title = "ga", "Google Analytics (GA4)"
+    why = [f"Its newest run failed: {last_failure}"] if last_failure else []
+    if not doc:
+        return section(key, title, "warn", "The GA4 pull hasn't written yet: it runs after the Search Console pull "
+                       "(permtracker-gsc.service).", why)
+    age = now_ms - int(doc.get("computedAt") or 0)
+    if age > GA4_STALE_MS:
+        return section(key, title, "warn", f"The GA4 pull last wrote {age // HOUR_MS} hours ago: journalctl -u "
+                       "permtracker-gsc on the server.", why)
+    y, w = doc.get("yesterday") or {}, doc.get("week") or {}
+    n = int(w.get("daysWithData") or 0)
+    when = dt.date.fromisoformat(doc["day"]).strftime("%A, %b %-d")
+    people, sessions, views = (int(y.get(m) or 0) for m in ("activeUsers", "sessions", "screenPageViews"))
+    if n:
+        avg = {m: int(w.get(m) or 0) / n for m in ("activeUsers", "sessions", "screenPageViews")}
+        span = "the week's daily average" if n == 7 else f"the daily average of the {n} days before"
+        summary = (f"{when}: {people:,} people ({_vs(people, avg['activeUsers'])} {span}, "
+                   f"{avg['activeUsers']:,.0f}), {sessions:,} sessions ({_vs(sessions, avg['sessions'])} "
+                   f"{avg['sessions']:,.0f}) and {views:,} page views ({_vs(views, avg['screenPageViews'])} "
+                   f"{avg['screenPageViews']:,.0f}).")
+    else:
+        summary = f"{when}: {people:,} people, {sessions:,} sessions and {views:,} page views."
+    engaged = (f"{int(y.get('newUsers') or 0):,} new people; {float(y.get('engagementRate') or 0):.0%} of sessions "
+               f"engaged; {_seconds(float(y.get('averageEngagementTime') or 0))} of engagement per person")
+    if n:
+        engaged += (f" (the days before: {float(w.get('engagementRate') or 0):.0%} engaged, "
+                    f"{_seconds(float(w.get('averageEngagementTime') or 0))})")
+    lines = [summary, engaged + "."]
+
+    def listed(label: str, rows: list[dict], metric: str, unit: str, top: int) -> None:
+        if rows:
+            lines.append(f"{label}: " + ", ".join(
+                f"{r['name']} {int(r.get(metric) or 0):,}{f' {unit}' if i == 0 else ''}" for i, r in enumerate(rows[:top]))
+                + ".")
+    listed("Channels", doc.get("channels") or [], "sessions", "sessions", 6)
+    listed("Countries", doc.get("countries") or [], "activeUsers", "people", 10)
+    listed("Devices", doc.get("devices") or [], "activeUsers", "people", 3)
+    lines += [f"Most viewed: {p['path']}, {int(p.get('screenPageViews') or 0):,} views by "
+              f"{int(p.get('activeUsers') or 0):,} people" for p in (doc.get("pages") or [])[:5]]
+    if doc.get("keyEvents"):
+        lines.append("Key events: " + ", ".join(f"{e['name']} {int(e.get('keyEvents') or 0):,}"
+                                                for e in doc["keyEvents"][:8]) + ".")
+    tz = doc.get("timeZone")
+    if tz and tz != GA4_TZ:
+        lines.append(f"GA4 counts its days in {tz}, not Eastern time: set the property's time zone to {GA4_TZ} in "
+                     "GA4's property settings so its days match the site's.")
+    if doc.get("thresholded"):
+        lines.append("GA4 held back small rows from these figures (thresholding), so the breakdowns can add up to "
+                     "less than the totals.")
+    return section(key, title, "ok", summary, lines)
+
+
+def ga_section(now_ms: int) -> dict:
+    from lib_db import Database, query_rows, read_doc  # noqa: PLC0415 - only needed here
+
+    db = Database()
+    doc = read_doc(db, "ga4_daily")
+    last_failure = None
+    try:
+        # The newest run only, read back from the end of the log.
+        run = query_rows(db, "SELECT status, note FROM ingest_runs WHERE script = 'ga4_pull.py' ORDER BY id DESC LIMIT 1")
+        if run and str(run[0][0]) != "ok":
+            last_failure = str(run[0][1] or "no reason recorded")
+    except Exception:  # noqa: BLE001 - the run log is extra detail; the doc decides the section
+        pass
+    return ga_verdict(doc, now_ms, last_failure)
+
+
 def site_audit_section(now_ms: int) -> dict:
     from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
 
@@ -2666,6 +2758,7 @@ def build(now: dt.datetime) -> dict:
         guarded("siteaudit", "Site audit (every page, weekly)", site_audit_section, now_ms),
         guarded("gsc", "Google Search (Search Console, weekly)", gsc_section, now_ms),
         guarded("gscindex", "Google's index (URL Inspection)", gsc_index_section, now_ms),
+        guarded("ga", "Google Analytics (GA4)", ga_section, now_ms),
         guarded("data", "The data", data_section, now_ms),
         guarded("traffic", "Traffic", traffic_section),
         guarded("api", "The API and assistants", api_section),

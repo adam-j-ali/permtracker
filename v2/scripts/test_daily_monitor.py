@@ -35,6 +35,76 @@ def check(ok: bool, msg: str, detail: str = "") -> None:
 
 
 
+def ga_section_reads_the_day() -> None:
+    """Google Analytics: yesterday against the days before, then channels, countries, devices, pages and key events,
+    from the doc ga4_pull.py builds out of a recorded answer (made-up figures). It warns only when the pull stopped,
+    never on traffic."""
+    import ga4_pull  # noqa: PLC0415 - the doc's own builder, so the report reads what the pull writes
+
+    recorded = {k: v for k, v in json.loads((HERE / "fixtures" / "ga4_run_report.json").read_text()).items()
+                if not k.startswith("_")}
+    doc = ga4_pull.build_doc("2026-12-20", recorded)
+    now = doc["computedAt"] + 3_600_000
+    v = dm.ga_verdict(doc, now)
+    check(v["status"] == "ok" and v["key"] == "ga" and v["title"] == "Google Analytics (GA4)", "ga: a fresh day is OK", str(v))
+    # 168 people against (100 + ... + 160) / 7 = 130, 210 sessions against 150, 330 views against 360.
+    check(v["summary"] == "Sunday, Dec 20: 168 people (up 29% on the week's daily average, 130), 210 sessions (up 40% "
+          "on 150) and 330 page views (down 8% on 360).", "ga: the day against the week's daily average, up or down",
+          v["summary"])
+    check(v["lines"] == [
+        "120 new people; 60% of sessions engaged; 45 seconds of engagement per person (the days before: 53% engaged, "
+        "40 seconds).",
+        "Channels: Organic Search 150 sessions, Direct 40, Referral 15, Unassigned 5.",
+        "Countries: United States 90 people, India 40, Canada 12, Germany 6.",
+        "Devices: mobile 100 people, desktop 60, tablet 8.",
+        "Most viewed: /, 120 views by 90 people",
+        "Most viewed: /perm-processing-time, 80 views by 60 people",
+        "Most viewed: /perm-case-status, 50 views by 40 people",
+        "Key events: sign_up 3."], "ga: engagement, channels, countries, devices, pages and key events", str(v["lines"]))
+
+    quiet = {**doc, "keyEvents": [], "yesterday": {**doc["yesterday"], "activeUsers": 13, "sessions": 15,
+                                                   "screenPageViews": 36}}
+    v = dm.ga_verdict(quiet, now)
+    check(v["status"] == "ok" and "down 90% on the week's daily average" in v["summary"]
+          and not any(l.startswith("Key events") for l in v["lines"]),
+          "ga: a day down 90% is said, never warned; no key events, no line", str(v))
+    short = {**doc, "week": {**doc["week"], "daysWithData": 3, "activeUsers": 390, "sessions": 450, "screenPageViews": 1080}}
+    check("on the daily average of the 3 days before, 130" in dm.ga_verdict(short, now)["summary"],
+          "ga: fewer than seven days before are named as such", dm.ga_verdict(short, now)["summary"])
+    first = {**doc, "week": {**doc["week"], "daysWithData": 0}}
+    check(dm.ga_verdict(first, now)["summary"] == "Sunday, Dec 20: 168 people, 210 sessions and 330 page views.",
+          "ga: no days before, no comparison", dm.ga_verdict(first, now)["summary"])
+    odd = {**doc, "timeZone": "America/Los_Angeles", "thresholded": True}
+    lines = dm.ga_verdict(odd, now)["lines"]
+    check(any("GA4 counts its days in America/Los_Angeles" in l for l in lines) and any("thresholding" in l for l in lines),
+          "ga: a property on another clock, and held-back rows, are said", str(lines))
+    check(not any("America/" in l or "thresholding" in l for l in dm.ga_verdict(doc, now)["lines"]),
+          "ga: an Eastern property with every row says neither")
+
+    v = dm.ga_verdict(None, now)
+    check(v["status"] == "warn" and "hasn't written yet" in v["summary"] and v["lines"] == [], "ga: no doc warns", str(v))
+    v = dm.ga_verdict(None, now, "the days report: HTTP 403: User does not have sufficient permissions")
+    check(v["status"] == "warn" and v["lines"] == ["Its newest run failed: the days report: HTTP 403: User does not "
+                                                   "have sufficient permissions"],
+          "ga: no doc, and the newest run's failure is named", str(v))
+    old = doc["computedAt"] + 2 * 24 * 3_600_000 + 3_600_000
+    v = dm.ga_verdict(doc, old, "GA4 had no figures for 2026-12-21")
+    check(v["status"] == "warn" and v["summary"].startswith("The GA4 pull last wrote 49 hours ago")
+          and v["lines"] == ["Its newest run failed: GA4 had no figures for 2026-12-21"],
+          "ga: a doc over two days old warns, with why", str(v))
+    check(dm.ga_verdict(doc, doc["computedAt"] + 47 * 3_600_000)["status"] == "ok", "ga: a day late is still OK")
+
+    real = dm.guarded
+    try:
+        dm.guarded = lambda key, title, fn, *args: {"key": key, "fn": fn}
+        keys = [(s["key"], s["fn"]) for s in dm.build(dt.datetime(2026, 12, 21, 12, tzinfo=dt.timezone.utc))["sections"]]
+    finally:
+        dm.guarded = real
+    names = [k for k, _ in keys]
+    check(("ga", dm.ga_section) in keys and names.index("ga") == names.index("gscindex") + 1,
+          "ga: the report carries the section, after Google's index", str(names))
+
+
 def page_checks_never_read_a_missing_check_as_a_pass() -> None:
     """The live-page checks: all passing is ok, findings warn, a broken browser
     flow or a check that didn't run fails, and no results at all fails."""
@@ -782,6 +852,7 @@ def main() -> int:
     sentry_names_issues_that_came_back()
     newsworthy_is_first_and_says_each_move()
     page_checks_never_read_a_missing_check_as_a_pass()
+    ga_section_reads_the_day()
     audit_findings_are_sorted()
     busy_replies_are_tried_again()
     ai_assistant_visits_are_counted()
