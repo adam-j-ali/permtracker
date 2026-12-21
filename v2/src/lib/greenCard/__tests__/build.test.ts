@@ -91,7 +91,7 @@ describe("the green card home, from what the account holds", () => {
       sundayAdFirstDate: "2026-11-08",
       noticeOfFilingStartDate: "2026-11-18",
     };
-    const alerts = [{ label: "Receipt block IOE09", email: true, phone: false, telegram: false, href: "/settings#notifications" }];
+    const alerts = [{ label: "Receipt block IOE09", email: true, phone: false, telegram: false, href: "/settings?tab=notifications" }];
     const h = buildGreenCardHome({ cases: [sample], receipts: [], figures: {}, alerts, today: TODAY })!;
     expect(h).not.toBeNull();
     expect(h.sample).toBe(true);
@@ -112,7 +112,7 @@ describe("the green card home, from what the account holds", () => {
   });
 
   it("passes the account's alerts through, and gives nothing it can't read", () => {
-    const alerts = [{ label: "Its receipt block, IOE09", email: true, phone: false, telegram: true, href: "/settings#notifications" }];
+    const alerts = [{ label: "Its receipt block, IOE09", email: true, phone: false, telegram: true, href: "/settings?tab=notifications" }];
     const h = buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts, today: TODAY })!;
     expect(h.alerts).toEqual(alerts);
     expect(h.peers).toBeNull();
@@ -186,11 +186,11 @@ describe("people like you, from the PERM filing month", () => {
     });
   });
 
-  it("puts a PERM case DOL shows as certified ahead of the ones still waiting, while the PERM is the step it's on", () => {
-    expect(home([{ ...pending, liveStatus: "CERTIFIED" }]).peers).toMatchObject({
-      line: "65% of the PERM applications filed in September 2025 are decided. Yours is among them, ahead of the 35% still waiting.",
-      standing: "ahead",
-    });
+  it("moves a PERM case DOL's live record shows as certified on to the I-140, never among its month's waiting cases", () => {
+    // Dec 20 2026: a certified case read "at PERM" with a decision window until its certification day was typed.
+    const got = home([{ ...pending, caseNumber: "G-100-25260-123456", liveStatus: "CERTIFIED" }]);
+    expect(got.now).toMatchObject({ stepName: "the I-140" });
+    expect(got.peers?.line ?? "").not.toMatch(/still waiting/);
   });
 
   it("follows the case past PERM: an I-140 filed is never placed among its PERM month", () => {
@@ -291,7 +291,7 @@ describe("the account's alerts, as the home lists them", () => {
       "Receipt block IOE09",
     ]);
     expect(got[1]).toMatchObject({ email: false, phone: false, telegram: false });
-    expect(got[0]).toMatchObject({ email: true, href: "/settings#notifications" });
+    expect(got[0]).toMatchObject({ email: true, href: "/settings?tab=notifications" });
   });
 
   it("is empty with no state", () => {
