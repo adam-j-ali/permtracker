@@ -94,6 +94,8 @@ interface TimelineGridProps {
   onCaseNameClick?: (caseId: string) => void;
   /** Callback when row is clicked (filter to single case) */
   onRowClick?: (caseId: string) => void;
+  /** The window's first month when the page fitted it to the cases' dates (openingWindow); otherwise timelineStart. */
+  start?: Date | null;
 }
 
 // ============================================================================
@@ -106,13 +108,14 @@ export function TimelineGrid({
   rowHeight = 48,
   onCaseNameClick,
   onRowClick,
+  start: fitted = null,
 }: TimelineGridProps) {
   // The window: centered on today, unless that leaves every case's dates outside it (src/lib/timeline/fitWindow.ts).
   const dates = useMemo(() => cases.flatMap(caseDates), [cases]);
   const { startDate, endDate, months, today } = useMemo(() => {
     const now = new Date();
     const todayDate = now;
-    const start = timelineStart(now, timeRange, dates);
+    const start = fitted ?? timelineStart(now, timeRange, dates);
     const end = endOfMonth(addMonths(start, timeRange - 1));
 
     // Generate array of month start dates
@@ -124,7 +127,7 @@ export function TimelineGrid({
       months: monthArray,
       today: todayDate,
     };
-  }, [timeRange, dates]);
+  }, [timeRange, dates, fitted]);
 
   // Empty state
   // The grid opens scrolled so today is in view on a narrow screen; before, a

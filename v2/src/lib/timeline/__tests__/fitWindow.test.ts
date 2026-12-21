@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { describe, expect, it } from "vitest";
 
-import { caseDates, timelineStart } from "@/lib/timeline/fitWindow";
+import { caseDates, openingWindow, timelineStart } from "@/lib/timeline/fitWindow";
 
 const NOW = new Date("2026-12-21T12:00:00");
 const ym = (d: Date) => format(d, "yyyy-MM");
@@ -24,5 +24,17 @@ describe("the every-case chart's window", () => {
       "2026-02-01",
       "2026-05-28",
     ]);
+  });
+
+  it("opens on every case's dates: the smallest range holding them and today, unless a range was picked", () => {
+    const now = new Date("2026-12-21T12:00:00");
+    // A family case filed Mar 2025 beside a PERM filed May 2026: 22 months to today, so 24, from March 2025.
+    const fit = openingWindow(now, 12, ["2025-03-10", "2026-05-28"], false);
+    expect(fit.months).toBe(24);
+    expect(fit.start && ym(fit.start)).toBe("2025-03");
+    // Everything already inside the saved, centered window: unchanged.
+    expect(openingWindow(now, 12, ["2026-09-01"], false)).toEqual({ months: 12, start: null });
+    // Picked on the page: the person's range.
+    expect(openingWindow(now, 12, ["2025-03-10"], true)).toEqual({ months: 12, start: null });
   });
 });

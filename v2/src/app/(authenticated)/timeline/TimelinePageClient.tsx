@@ -18,6 +18,7 @@ import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TimelineGrid } from "@/components/timeline/TimelineGrid";
+import { caseDates, openingWindow } from "@/lib/timeline/fitWindow";
 import { TimelineControls } from "@/components/timeline/TimelineControls";
 import { TimelineLegendCompact } from "@/components/timeline/TimelineLegend";
 import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline/CaseSelectionModal";
@@ -181,9 +182,13 @@ function CaseManagerTimeline() {
     [allCasesRaw],
   );
 
+  // A range picked on the page wins over the window fitted to the cases' dates (openingWindow).
+  const [picked, setPicked] = useState(false);
+
   // Handle time range change
   const handleTimeRangeChange = useCallback(
     async (newTimeRange: TimeRange) => {
+      setPicked(true);
       try {
         await updatePreferences({ timeRange: newTimeRange });
       } catch (error) {
@@ -266,17 +271,24 @@ function CaseManagerTimeline() {
     setZoomLevel(newZoom);
   }, []);
 
+  // The window it opens on: every shown case's dates in view, unless the person picked a range here.
+  const opening = useMemo(
+    () => openingWindow(new Date(), timeRange, displayedCases.flatMap((c) => caseDates(c)), picked),
+    [timeRange, displayedCases, picked],
+  );
+  const shownRange = opening.months as TimeRange;
+
   // Calculate effective time range based on zoom
   // 100% = base time range, 50% = double time span, 200% = half time span
   const effectiveTimeRange = useMemo(() => {
     // Base time range in months
-    const baseRange = timeRange;
+    const baseRange = shownRange;
     // Adjust based on zoom: zoom 200% = half the months visible (more detail)
     // zoom 50% = double the months visible (more overview)
     const adjustedRange = Math.round(baseRange * (100 / zoomLevel));
     // Clamp to reasonable bounds (1-96 months: 48 zoomed out)
     return Math.max(1, Math.min(96, adjustedRange));
-  }, [timeRange, zoomLevel]);
+  }, [shownRange, zoomLevel]);
 
   // The legend names the steps the shown cases hold, in the road's order: a family case's I-130 and I-485 beside PERM's.
   const legendStages = useMemo(() => {
@@ -362,7 +374,7 @@ function CaseManagerTimeline() {
       {/* Header with controls - TimelineControls handles responsive layout */}
       <div className="mb-4 sm:mb-6">
         <TimelineControls
-          timeRange={timeRange}
+          timeRange={shownRange}
           onTimeRangeChange={handleTimeRangeChange}
           onOpenCaseSelector={openCaseSelector}
           caseCount={cases.length}
@@ -401,6 +413,7 @@ function CaseManagerTimeline() {
         <TimelineGrid
           cases={displayedCases}
           timeRange={effectiveTimeRange}
+          start={zoomLevel === 100 ? opening.start : null}
           rowHeight={rowHeight}
           onCaseNameClick={handleCaseNameClick}
           onRowClick={handleRowClick}
