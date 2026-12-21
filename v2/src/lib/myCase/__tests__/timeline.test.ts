@@ -17,6 +17,15 @@ describe("a person's own road, laid out by date", () => {
     expect(t.rows.find((r) => r.key === "petition")!.bar).toBeNull();
   });
 
+  it("never runs a finished step's bar to today when its closing day isn't saved; its filing shows as a date", () => {
+    // PERM filed, no certification saved, and the I-140 already under way: PERM is done, not 200-odd days "so far".
+    const t = myTimeline({ caseBasis: "employment", ebCategory: "EB-3", eta9089FilingDate: "2026-05-28", i140FilingDate: "2026-11-02" }, TODAY);
+    const perm = t.rows.find((r) => r.key === "perm")!;
+    expect(perm.state).toBe("done");
+    expect(perm.bar).toBeNull();
+    expect(perm.marks.map((m) => m.date)).toContain("2026-05-28");
+  });
+
   it("marks appointments on their step and lists every dated event in order", () => {
     const t = myTimeline(
       { caseBasis: "employment", ebCategory: "EB-3-professional", greenCardPath: "adjustment", i140ApprovalDate: "2026-05-01", i485FilingDate: "2026-06-01", i485BiometricsDate: "2026-07-10", i485InterviewDate: "2027-01-15" },
@@ -57,7 +66,8 @@ describe("a person's own road, laid out by date", () => {
       "Appointment Scheduled (from your USCIS account)",
       "I-765 C09 Standalone Approval (from your USCIS account)",
     ]);
-    expect(t.rows.find((r) => r.key === "petition")!.marks.map((m) => m.label)).toEqual(["Approval Notice (from your USCIS account)"]);
+    // With no filing day there's no bar, so the approval day the bar would have ended on shows as a date of its own.
+    expect(t.rows.find((r) => r.key === "petition")!.marks.map((m) => m.label)).toEqual(["Approval Notice (from your USCIS account)", "Approved"]);
     expect(t.events.map((e) => e.date)).toEqual(["2026-04-02", "2026-05-01", "2026-06-01", "2026-06-19", "2026-08-01"]);
     // Shown as USCIS wrote them ("USCIS", "I-765"), where a typed step's label is lowered into its sentence.
     expect(t.events.filter((e) => e.fromAccount).map((e) => e.date)).toEqual(["2026-04-02", "2026-06-19", "2026-08-01"]);
