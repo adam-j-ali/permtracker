@@ -68,8 +68,12 @@ export function GoogleAnalytics() {
     if (state !== "on" || analyticsOffHere()) return;
     start();
     const w = window as GaWindow;
+    // A page whose address is a key sends nothing, even reached inside the app after GA started: gtag's own off switch
+    // holds while it's open and lifts on leaving it.
+    const off = isPrivatePath(window.location.pathname);
+    (window as unknown as Record<string, boolean>)[`ga-disable-${GA4_ID}`] = off;
     const address = gaAddress(window.location.href);
-    if (sent.current === address || isPrivatePath(window.location.pathname)) return;
+    if (off || sent.current === address) return;
     const referrer = sent.current ?? (document.referrer ? gaAddress(document.referrer) : undefined);
     sent.current = address;
     // Every later event (a scroll, an outbound click) carries this cleaned address too.
