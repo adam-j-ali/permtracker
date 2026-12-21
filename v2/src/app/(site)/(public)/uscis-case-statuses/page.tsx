@@ -5,8 +5,12 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { NextStatusMethod, StatusKindNext } from "@/components/uscis/NextStatuses";
+import { StatusPath } from "@/components/uscis/StatusPath";
 import { SITE_URL } from "@/lib/constants/site";
 import { getSampleNext } from "@/lib/db/uscisSample";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
+import { mainPath } from "@/lib/uscisNext";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
@@ -60,6 +64,8 @@ export default async function UscisCaseStatusesPage() {
     ),
   };
   const total = USCIS_STATUS_GROUPS.reduce((n, g) => n + g.titles.length, 0);
+  // The I-130's usual road from its receipt, from the moves the sample watched: asked as a picture, step by step.
+  const i130Road = mainPath(nextDoc, "I-130", "Case Was Received and A Receipt Notice Was Sent");
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -96,6 +102,24 @@ export default async function UscisCaseStatusesPage() {
           ))}
         </ul>
       </nav>{" "}
+      {i130Road.length > 1 && nextDoc ? (
+        <section id="i130-road" className="mt-10 scroll-mt-24" aria-labelledby="i130-road-h">
+          <h2 id="i130-road-h" className="font-heading text-2xl font-bold">
+            <KeepWhole>{"The I-130's usual road"}</KeepWhole>
+          </h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+            <KeepWhole>
+              {`What came next for the I-130s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}. The last step is the consular road: with an I-485 filed beside it, an approved I-130 stays at USCIS instead.`}
+            </KeepWhole>
+          </p>{" "}
+          <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
+          <p className="mt-3 text-base">
+            <Link href="/uscis-processing-times/i-130" className="link">
+              <KeepWhole>{"I-130 processing time"}</KeepWhole>
+            </Link>
+          </p>
+        </section>
+      ) : null}{" "}
       <div className="mt-10 grid grid-cols-1 gap-8">
         {USCIS_STATUS_GROUPS.map((g) => (
           <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6">

@@ -101,3 +101,47 @@ export function nextSentence(entry: NextEntry, pooled: boolean): string | null {
     top.median === null ? "" : top.median === 0 ? ", the same day" : `, a median of ${top.median} ${top.median === 1 ? "day" : "days"} later`;
   return `After “${entry.status}”, ${verb} “${top.status}” (${share})${when}.`;
 }
+
+/** One step on a form's usual road: the status, the cases that reached it from the step before, and the other ways. */
+export interface PathStep {
+  status: string;
+  /** Cases that went from the step before to this one, of `of` that left the step before; null on the first step. */
+  n: number | null;
+  of: number | null;
+  /** Days from the step before, for half the timed moves; null under the floor or on the first step. */
+  median: number | null;
+  /** The other statuses cases left the step before for, commonest first (at most three; "" is any other). */
+  others: NextStatus[];
+}
+
+/** A status no road continues past on its own page: the road stops there (a decision handed on, a card made). */
+const ROAD_ENDS = new Set(["Case Was Denied", "Case Was Rejected", "Withdrawal Acknowledgement Notice Was Sent"]);
+
+/**
+ * A form's usual road from `start`: at each step the commonest next status (never "any other"), from the form's own
+ * moves only, until a status has no moves of its own, ends a case, or comes round again. At most `steps` moves.
+ */
+export function mainPath(doc: NextStatusesDoc | null, form: string, start: string, steps = 4): PathStep[] {
+  if (!doc) return [];
+  const own = (status: string) => doc.entries.find((e) => e.form === form && e.status === status) ?? null;
+  const first = own(start);
+  if (!first) return [];
+  const out: PathStep[] = [{ status: start, n: null, of: null, median: null, others: [] }];
+  const seen = new Set([start]);
+  let entry: NextEntry | null = first;
+  while (entry && out.length <= steps) {
+    const here: NextEntry = entry;
+    const best: NextStatus | undefined = here.next.find((s) => s.status !== "" && !seen.has(s.status));
+    if (!best) break;
+    out.push({
+      status: best.status,
+      n: best.n,
+      of: here.moves,
+      median: best.median,
+      others: here.next.filter((s) => s !== best).slice(0, 3),
+    });
+    seen.add(best.status);
+    entry = ROAD_ENDS.has(best.status) ? null : own(best.status);
+  }
+  return out.length > 1 ? out : [];
+}
