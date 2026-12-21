@@ -61,7 +61,7 @@ import {
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
-import { caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
+import { caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
@@ -1733,7 +1733,7 @@ export const remove = mutation({
         userId,
         type: "system",
         title: "Case deleted",
-        message: `The case for ${caseInSentence(caseDoc!, "you")} was deleted. ${DELETED_KEPT_LINE}`,
+        message: `${caseGoneWords(caseDoc!)} was deleted. ${DELETED_KEPT_LINE}`,
         priority: "low",
       });
     }

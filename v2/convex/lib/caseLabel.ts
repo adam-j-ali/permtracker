@@ -48,6 +48,17 @@ export function caseInSentence(c: CaseNameParts, fallback: string): string {
 }
 
 /**
+ * A case as a notice names it after it's gone: a family member's or the person's own road by whose it is, a firm's case
+ * by its person and employer. A spouse's deleted case read "The case for you was deleted" (Dec 20 2026).
+ */
+export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown }): string {
+  if (c.householdRole === "spouse") return "Your spouse's case";
+  if (c.householdRole === "child") return "Your child's case";
+  if (c.ownRoad === true) return "Your case";
+  return `The case for ${caseInSentence(c, "you")}`;
+}
+
+/**
  * The key two cases share when they look like the same case: the employer and the person, compared without case
  * or spaces. A case without an employer has none, since two cases nobody named can't be told apart that way.
  */
