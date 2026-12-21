@@ -52,7 +52,14 @@ export function caseInSentence(c: CaseNameParts, fallback: string): string {
  * by its person and employer. A spouse's deleted case read "The case for you was deleted" (Dec 20 2026).
  */
 export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown }): string {
-  return whoseCaseTitle(c) ?? `The case for ${caseInSentence(c, "you")}`;
+  const phrase = caseGonePhrase(c);
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+}
+
+/** The same inside a sentence: "your spouse's case", "the case for Ana at Acme". */
+export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown }): string {
+  const whose = whoseCaseTitle(c);
+  return whose ? whose.charAt(0).toLowerCase() + whose.slice(1) : `the case for ${caseInSentence(c, "you")}`;
 }
 
 /** A family member's case or the person's own road, named by whose it is; null for a firm's case. */

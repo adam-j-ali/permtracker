@@ -91,7 +91,7 @@ function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => 
     try {
       const r = await bulkRemove({ ids: [...picked] as Id<"cases">[] });
       const gone = (r as { successCount?: number } | null)?.successCount ?? n;
-      toast.success(`${gone} ${gone === 1 ? "case" : "cases"} deleted. You can restore them from Settings for 30 days.`);
+      toast.success(`${gone} ${gone === 1 ? "case" : "cases"} deleted. You can restore ${gone === 1 ? "it" : "them"} from Settings for 30 days.`);
       done();
     } catch {
       toast.error("They didn't delete. Try again.");
@@ -111,7 +111,7 @@ function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => 
           <AlertDialogHeader>
             <AlertDialogTitle>{`Delete ${n} ${word}?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {`Their alerts stop. You can restore ${n === 1 ? "it" : "them"} from Settings for 30 days.`}
+              {`${n === 1 ? "Its" : "Their"} alerts stop. You can restore ${n === 1 ? "it" : "them"} from Settings for 30 days.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

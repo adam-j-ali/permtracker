@@ -61,12 +61,13 @@ import {
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
-import { caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
+import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
+import { sentenceStart } from "./lib/reminderRecipients";
 
 const log = loggers.cases;
 
@@ -1826,7 +1827,7 @@ export const bulkRemove = mutation({
         await ctx.db.delete(id);
 
         deletedCaseIds.push(id);
-        if (!caseDoc.isSample) deletedLabels.push(caseInSentence(caseDoc, "a case of yours"));
+        if (!caseDoc.isSample) deletedLabels.push(caseGonePhrase(caseDoc));
         successCount++;
       } catch (error) {
         failedCount++;
@@ -1851,7 +1852,7 @@ export const bulkRemove = mutation({
         userId,
         type: "system",
         title: one ? "Case deleted" : `${deletedLabels.length} cases deleted`,
-        message: `${one ? "The case for" : "The cases for"} ${namedCases(deletedLabels)} ${one ? "was" : "were"} deleted. ${DELETED_KEPT_LINE}`,
+        message: `${sentenceStart(namedCases(deletedLabels))} ${one ? "was" : "were"} deleted. ${DELETED_KEPT_LINE}`,
         priority: "low",
       });
     }
