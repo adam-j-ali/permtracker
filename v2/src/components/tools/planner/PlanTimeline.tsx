@@ -227,7 +227,8 @@ function StepLabel({ s, n, today, sides }: { s: PlanStep; n: number; today: stri
         <p className="text-sm tabular-nums text-soft">{keepWhole(when(s, today))}</p>{" "}
         {sides.map((side) => (
           <p key={side.key} className="text-sm tabular-nums text-soft">
-            {side.name}: {side.end ? dayLabel(side.end.mid, today) : "no measured wait"}{" "}
+            {side.name}: {side.end ? dayLabel(side.end.mid, today) : "no measured wait"}
+            {side.afterCard ? ", likely after the green card itself, which replaces it" : null}{" "}
           </p>
         ))}
       </div>

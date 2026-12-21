@@ -176,7 +176,10 @@ const YEARS_FROM_MONTHS = 24;
 /** "about 3 months", "about 9½ months", "about 34 years": a span to the nearest half month, or half year past two. */
 export function aboutMonths(days: number): string {
   const halves = Math.round(days / (DAYS_PER_MONTH / 2));
-  if (halves < 2) return `about ${Math.max(1, Math.round(days))} days`;
+  if (halves < 2) {
+    const n = Math.max(1, Math.round(days));
+    return `about ${n} day${n === 1 ? "" : "s"}`;
+  }
   if (halves >= YEARS_FROM_MONTHS * 2) {
     const halfYears = Math.round(days / (DAYS_PER_MONTH * 6));
     return `about ${Math.floor(halfYears / 2)}${halfYears % 2 ? "½" : ""} years`;

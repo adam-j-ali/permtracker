@@ -312,6 +312,13 @@ describe('buildPlan', () => {
       expect(plan.sideSteps.map((s) => s.key)).toEqual(['ead', 'ap']);
       expect(plan.sideSteps[0]!.end).toEqual({ low: '2026-11-18', mid: '2026-12-13', high: '2027-01-17' });
     });
+
+    it('marks a work permit likely decided after the green card itself, and a travel document before it not', () => {
+      // USCIS's work permit time (195 days) runs past the I-485's own (183); the travel document's (177) doesn't.
+      const plan = buildPlan({ ...base, known: { permFiled: '2025-12-15', i485Filed: '2026-06-01' } }, FIGURES);
+      expect(plan.sideSteps.find((s) => s.key === 'ead')!.afterCard).toBe(true);
+      expect(plan.sideSteps.find((s) => s.key === 'ap')!.afterCard).toBe(false);
+    });
   });
 
   describe('the costs', () => {

@@ -319,6 +319,8 @@ export interface PlanStep extends Omit<StageInfo, 'key'> {
   state: StepState;
   /** What the length rests on, in a few words. */
   basis: string;
+  /** A work permit or travel document likely decided after the green card itself, which replaces both. */
+  afterCard?: boolean;
 }
 
 /** Who pays a cost. The PERM's costs are the employer's by law; the rest is for the two to agree. */
@@ -751,6 +753,8 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
         known: { start: knownSet.has('i485Filed'), end: false },
         state: state(at.i485Filed, end),
         basis: `USCIS's ${side.form} medians, the last four quarters`,
+        // USCIS's posted time for a work permit can run past the I-485's own: then the card likely comes first.
+        afterCard: !!(end && at.greenCard && end.mid > at.greenCard.mid),
       });
     }
   }
