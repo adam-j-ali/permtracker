@@ -30,7 +30,7 @@ import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
-const TITLE = "Visa Appointment Wait Times by Consulate";
+const TITLE = "Visa Interview and Appointment Wait Times";
 const DESCRIPTION =
   "How long until the next visa interview at every U.S. embassy and consulate, for H-1B and other work visas, students and visitors, from State's own table.";
 const STATE_PAGE = "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html";
