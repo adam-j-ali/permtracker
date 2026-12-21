@@ -220,7 +220,7 @@ function short(iso: string): string {
 export function CensusLinks() {
   return (
     <p className="mt-4 text-sm text-muted-foreground">
-      The 94,000-case analyst-review queue is broken down by filing month on{" "}
+      The analyst-review queue is broken down by filing month on{" "}
       <Link href="/perm-queue" className="link">
         the queue page
       </Link>
