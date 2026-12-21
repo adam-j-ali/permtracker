@@ -152,3 +152,9 @@ describe("guides and posts", () => {
     }
   });
 });
+
+describe("the no-employer page", () => {
+  it("reads as the whole road, never as the PERM step it skips", () => {
+    expect(stageForPath("/self-petition")).toBe("road");
+  });
+});

@@ -158,6 +158,9 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/(visa-refusals|visa-wait-times)(\/|$)/, "consular"],
   [/^\/tools\/ead-extension$/, "i485"],
   [/^\/tools\/(green-card-timeline|which-green-card)$/, "road"],
+  // The no-employer page is about choosing a path that skips PERM (a self-petition is the person's own I-140), so it
+  // reads as the whole road, like the quiz it carries, never "You're here: PERM".
+  [/^\/self-petition$/, "road"],
   [/^\/(perm-case-status|perm-case-alerts|case-search)(\/|$)/, "perm"],
 ];
 
