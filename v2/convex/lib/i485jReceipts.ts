@@ -27,11 +27,18 @@ export function i485jReceiptsOpen(): boolean {
 }
 
 /**
- * Why a save can't keep what it sends, or null: an I-485J receipt with a value while the switch is off. A clear (null
- * or an empty string) or an absent field is always taken, so a save that leaves it alone never fails on it.
+ * Why a save can't keep what it sends, or null: a new I-485J receipt while the switch is off. A clear (null or an empty
+ * string), an absent field, or the value the case already holds (`kept`) is always taken, so a save that leaves it
+ * alone never fails on it: the case form sends every field it loaded back with each save, so a receipt kept while the
+ * switch was on would otherwise refuse every later save of its case once the switch is off.
  */
-export function i485jReceiptRefused(sent: { i485jReceiptNumber?: unknown }, open: boolean): string | null {
+export function i485jReceiptRefused(
+  sent: { i485jReceiptNumber?: unknown },
+  open: boolean,
+  kept: { i485jReceiptNumber?: string | null } = {},
+): string | null {
   if (open) return null;
   const value = sent.i485jReceiptNumber;
-  return typeof value === "string" && value.trim() !== "" ? I485J_RECEIPTS_CLOSED : null;
+  if (typeof value !== "string" || value.trim() === "") return null;
+  return value === kept.i485jReceiptNumber ? null : I485J_RECEIPTS_CLOSED;
 }

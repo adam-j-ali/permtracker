@@ -58,6 +58,18 @@ describe("an I-485J receipt while the switch is off", () => {
     await finishScheduledFunctions(t);
   });
 
+  it("takes a save that sends back the receipt its case kept while the switch was on, and still refuses a new one", async () => {
+    open(true);
+    const { t, me } = await person();
+    const id = await me.mutation(api.cases.create, { ...CASE, i485jReceiptNumber: I485J });
+    open(false);
+    // The case form sends every field it loaded back with each save, the kept receipt among them.
+    await me.mutation(api.cases.update, { id, i485jReceiptNumber: I485J, positionTitle: "Senior Engineer" });
+    expect(await t.run((ctx) => ctx.db.get(id))).toMatchObject({ i485jReceiptNumber: I485J, positionTitle: "Senior Engineer" });
+    await expect(me.mutation(api.cases.update, { id, i485jReceiptNumber: "IOE0000000023" })).rejects.toThrow(/V-I485J-01/);
+    await finishScheduledFunctions(t);
+  });
+
   it("is never put back into its own field by keep-mine while the switch is off", async () => {
     open(false);
     const { t, me } = await person();

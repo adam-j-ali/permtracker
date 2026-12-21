@@ -1055,8 +1055,8 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // And the country of citizenship (lib/citizenship.ts); a clear, or the value the case already holds, is taken.
   const citizenshipRefusal = citizenshipRefused(args, citizenshipOpen(), caseDoc);
   if (citizenshipRefusal) validationErrors.push(`[V-CIT-01] citizenship_country: ${citizenshipRefusal}`);
-  // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear is taken.
-  const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
+  // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear, or the value the case already holds, is taken.
+  const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen(), caseDoc);
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
   if (!isMetadataOnlyUpdate) {
     // Today, Eastern: a decision can't be dated after it (V-DT-02).
