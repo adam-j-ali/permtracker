@@ -36,6 +36,7 @@ import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { programOf } from "@/lib/flagCaseNumber";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { easternDay } from "@convex/lib/time";
+import { isFinalDolStatus } from "@convex/lib/dolFinal";
 
 export interface CaseStepInput {
   corpus: AppCaseCorpus | null;
@@ -181,7 +182,8 @@ export function caseStepEstimate(input: CaseStepInput): CaseStepResult {
   // The PERM step: filed and (pending, or decided and worth showing the outcome).
   if (permFilingDate) {
     const decidedOnCase = !!(input.eta9089CertificationDate || input.eta9089DenialDate);
-    const liveFinal = input.liveStatusIsFinal === true && permLive != null;
+    // A status noted from DOL's record when the case was added carries no final flag of its own: read it from the status.
+    const liveFinal = permLive != null && (input.liveStatusIsFinal === true || isFinalDolStatus(permLive));
     const isFinal = liveFinal || decidedOnCase;
     const status = permLive ?? (decidedOnCase ? (input.eta9089DenialDate ? "DENIED" : "CERTIFIED") : null);
     const perm = appCaseEstimate({

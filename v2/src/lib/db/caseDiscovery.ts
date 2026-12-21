@@ -33,22 +33,11 @@
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { slugify } from "@/lib/entitySlug";
 import { shownName } from "@/lib/privacy/withheld";
+import { FINAL_STATUSES } from "@convex/lib/dolFinal";
 import { exec, one } from "./client";
 
-/**
- * Byte-identical to `FINAL_STATUSES` in scripts/ingest_case_status_direct.py,
- * and pinned by a parity test that reads the Python. Two writers deciding
- * `is_final` differently is a flip-flop, not redundancy.
- */
-export const FINAL_STATUSES = new Set([
-  "CERTIFIED",
-  "CERTIFIED - EXPIRED",
-  "DENIED",
-  "WITHDRAWN",
-  "CERTIFIED-EXPIRED",
-  "DENIED - BALCA DISMISSED",
-  "DENIED - BALCA AFFIRMED",
-]);
+/** The one list of DOL statuses that end a PERM case (convex/lib/dolFinal.ts). */
+export { FINAL_STATUSES };
 
 /**
  * Distinct from the ingest's source string on purpose: a row's provenance

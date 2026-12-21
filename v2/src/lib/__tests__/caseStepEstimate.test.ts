@@ -187,3 +187,21 @@ describe("a saved case at RFI", () => {
     expect(r.step === "perm" && r.perm.estimate?.kind === "date" ? r.perm.estimate.modelId : null).not.toBe("rfi-clock");
   });
 });
+
+describe("a PERM case added after DOL certified it", () => {
+  // Dec 20 2026: the status noted from DOL's record carried no final flag, so a certified case showed a decision
+  // window and a queue position.
+  const certified = { caseStatus: "eta9089", eta9089FilingDate: "2026-02-10", caseNumber: "G-100-26041-123456", liveStatus: "CERTIFIED" };
+
+  it("shows no pending decision window when the live status is CERTIFIED, flagged final or not", () => {
+    for (const flag of [undefined, true]) {
+      const r = caseStepEstimate(caseStepInputOf({ ...certified, liveStatusIsFinal: flag }, CORPUS, TODAY));
+      if (r.step === "perm") expect(r.perm.estimate?.kind).not.toBe("date");
+    }
+  });
+
+  it("still dates a case DOL has under review", () => {
+    const r = caseStepEstimate(caseStepInputOf({ ...certified, liveStatus: "ANALYST REVIEW" }, CORPUS, TODAY));
+    expect(r.step === "perm" && r.perm.estimate?.kind).toBe("date");
+  });
+});

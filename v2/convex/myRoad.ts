@@ -25,6 +25,7 @@ import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
 import { greenCardDay } from "./lib/naturalization";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
+import { isFinalDolStatus } from "./lib/dolFinal";
 
 const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 
@@ -477,7 +478,8 @@ export const noteDolStatus = mutation({
     const held = road && road.caseNumber === number ? road : rows.find((c) => c.ownVisa === true && c.lcaCaseNumber === number) ?? null;
     if (!held || held.liveStatus) return false;
     // No day with it: the record says where the case is, not since when, and the day we read it is never that day.
-    await ctx.db.patch(held._id, { liveStatus: status });
+    // A final status (certified, denied, withdrawn) ends the PERM, so its estimate stops counting down.
+    await ctx.db.patch(held._id, { liveStatus: status, ...(isFinalDolStatus(status) ? { liveStatusIsFinal: true } : {}) });
     return true;
   },
 });
