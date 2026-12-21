@@ -287,7 +287,13 @@ export function checkJobChange(input: JobChangeInput): JobChangeResult {
         "Moving your I-485 keeps the I-140 and the PERM under it valid for the new job.",
       ], rules: ["portability", "uscis-portability-manual"] };
     }
+    // The reviewed wording (Dec 16 2026): leaving for a while is fine; cutting ties for good before the I-140 is filed and
+    // approved loses the PERM, since only the employer that filed it can file the I-140 on it.
+    const beforeI140 = stage === "perm-filed" || stage === "perm-certified" || stage === "i140-pending";
     return { ...base, tone: "warn", headline: "They stay with this employer and this job", detail: [
+      ...(beforeI140
+        ? ["Only the employer that filed your PERM can use it to file the I-140, so cutting ties with them for good before your I-140 is filed and approved means losing your PERM."]
+        : []),
       "A PERM is valid only for its job, the worker it names and its area.",
       "The employer asks DOL for the wage request, so that stays too.",
       "A new employer starts its own wage request and PERM.",
