@@ -54,7 +54,7 @@ import { encryptToken } from "./lib/crypto";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { easternDay, MS_PER_HOUR } from "./lib/time";
 import { enqueueEvent } from "./lib/webhookQueue";
-import { buildWebhookSecret, checkWebhookUrl, normaliseEvents, secretHint } from "./lib/webhookSign";
+import { WEBHOOK_PING_MESSAGE, WEBHOOK_PING_TYPE, buildWebhookSecret, checkWebhookUrl, normaliseEvents, secretHint } from "./lib/webhookSign";
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
 import { MAX_BLOCKS_PER_ADDRESS } from "./blockAlerts";
 import { disableForEmail } from "./emailPrefs";
@@ -447,9 +447,9 @@ export const sendTest = mutation({
     await requireWebhookPlan(ctx, e.account);
     await chargeManualSend(ctx, e.userId);
     await enqueueEvent(ctx, {
-      type: "ping",
+      type: WEBHOOK_PING_TYPE,
       key: `ping:${e._id}:${Date.now()}`,
-      data: { message: "A test event from PERM Tracker. If its signature checks out, your endpoint is ready." },
+      data: { message: WEBHOOK_PING_MESSAGE },
       onlyEndpoint: e._id,
     });
     return null;

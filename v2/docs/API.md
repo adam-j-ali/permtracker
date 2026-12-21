@@ -1,7 +1,7 @@
 # Convex API Reference
 
 **Version:** 2.0.0
-**Last Updated:** 2026-12-01
+**Last Updated:** 2026-12-21
 **Status:** Production
 
 ---
@@ -9,6 +9,7 @@
 ## Table of Contents
 
 - [What this file covers](#what-this-file-covers)
+- [Webhook events](#webhook-events)
 - [Authentication Patterns](#authentication-patterns)
 - [Module Reference](#module-reference)
   - [cases.ts](#casests)
@@ -37,10 +38,13 @@ This file covers the Convex functions behind the signed-in app: cases, notificat
 the timeline, the account (users), the change log and case restore, deadline enforcement and case ordering, plus the
 scheduled jobs and internal actions that send their reminders, digests and pushes. It doesn't document every Convex
 module in `v2/convex/`. Alerts for people without an account, the chat, the admin pages, the public data reads, API
-keys, webhooks and the rest each live in their own modules and aren't described here.
+keys, the webhook modules and the rest each live in their own modules and aren't described here. The events those
+webhook modules send are, under [Webhook events](#webhook-events).
 
 > **The public developer API is documented elsewhere.** The `/v1` JSON API, the `/mcp` server and the SDKs are
-> described on [`/developers`](https://permtracker.app/developers). One registry, `src/lib/api/openapi.ts`, describes
+> described on [`/developers`](https://permtracker.app/developers), and whether the site is running and each source
+> behind the answers is current is on [`/status`](https://permtracker.app/status) (the freshness registry, the server's
+> own health report and the DOL check stamps; `src/app/(site)/(public)/status/page.tsx`). One registry, `src/lib/api/openapi.ts`, describes
 > every operation: `/v1/openapi.json`, the `/mcp` tools and the `/developers` lists are built from it, and
 > `src/lib/api/__tests__/sdk-parity.test.ts` holds both SDKs (`v2/sdk`, `v2/sdk-python`) to it. The answers' shapes
 > are in `src/lib/api/schemas.ts` and the error codes in `src/lib/api/errors.ts`. The reads behind the operations are
@@ -132,6 +136,249 @@ await createCase({
 // 4. Get dashboard data
 const summary = useQuery(api.dashboard.getSummary);
 const deadlines = useQuery(api.dashboard.getDeadlines);
+```
+
+---
+
+## Webhook events
+
+An API account's webhook endpoints (Settings, or `POST /v1/webhooks`) each name the events they want. When one
+happens, we POST it to each endpoint that asked, signed the [Standard Webhooks](https://www.standardwebhooks.com) way.
+Every shape here is the code's own. Each event's `data` schema and example live once, in `WEBHOOK_DATA` in
+`src/lib/api/openapi.ts`, and `/v1/openapi.json` serves them under its OpenAPI 3.1 `webhooks` object
+(`src/lib/api/__tests__/openapi.test.ts` holds every event there). Where this section and that document differ, the
+document is right. The event names and their one-line labels are `WEBHOOK_EVENTS` and `WEBHOOK_EVENT_LABELS` in
+`convex/lib/webhookSign.ts`. Signing and retries are in the same file, and delivery is in `convex/webhookDelivery.ts`.
+
+### The events
+
+| Event | When it fires | Who gets it | Queued in |
+|---|---|---|---|
+| `case.status_changed` | DOL's status changes for a case number a watch names (`POST /v1/watches` with `caseNumber`). Read when the server's 5-minute check reports a watched case moved, and twice a day as a floor. The first status a watch sees is its starting point, never an event. | The watching account's endpoints that ask for it | `webhookSweeps.recordCaseWatches` |
+| `employer.moved` | DOL moved a watched employer's cases as a group (on hold, off hold, decided), as the daily sweep records it. Each move is told to a watch once. | The watching account's endpoints that ask for it | `webhookSweeps.recordEmployerWatches` |
+| `bulletin.published` | The hourly bulletin read finds a month newer than the last one seen. No watch needed. | Every endpoint that asks for it | `webhookSweeps.bulletinSeen` |
+| `processing_times.updated` | Convex stores a new DOL processing-times snapshot (hourly on weekdays). No watch needed. | Every endpoint that asks for it | `webhookSweeps.processingTimesPublished` |
+| `queue.moved` | The same snapshot's PERM analyst-review month differs from the last one seen. No watch needed. | Every endpoint that asks for it | `webhookSweeps.processingTimesPublished` |
+| `receipt.status_changed` | USCIS's status changes for a receipt the account gets alerts for, once the alert is confirmed from the email sent to the account's proved address. Every move after the first status found. | That account's endpoints that ask for it | `uscisAlerts.recordResults` |
+| `receipt_block.updated` | A receipt block the account follows (confirmed the same way) has news: its last number checked, the approved share passing 25, 50 or 75%, or a Monday's sum of the week. Each piece of news once. | That account's endpoints that ask for it | `blockAlerts.recordUpdate` |
+| `ping` | The Send test button in Settings. No endpoint asks for it, and any endpoint can get it. | The one endpoint tested | `webhooks.sendTest` |
+
+Each event is recorded once by its key (`enqueueEvent`, `convex/lib/webhookQueue.ts`), in the same transaction as the
+change it reports, and only an account whose plan carries webhooks is told (every account, while the paywall is off).
+Deliveries of different events can arrive in any order.
+
+### A delivery
+
+`POST` to the endpoint's https address, with these headers:
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `application/json` |
+| `User-Agent` | `PERMTrackerWebhooks/1.0 (+https://permtracker.app/developers#webhooks)` |
+| `webhook-id` | `msg_` and the event's id. The same on every retry and on a send again from Settings, so use it to skip a delivery you've handled. |
+| `webhook-timestamp` | When this attempt was sent, in whole seconds since 1970 |
+| `webhook-signature` | `v1,` and the base64 HMAC-SHA256 of `id.timestamp.body`. The header may carry several, space-separated. |
+
+The body, the same envelope for every event (`eventBody` in `convex/lib/webhookQueue.ts`):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | string | The event's name, from this section's first table |
+| `version` | integer | The body's version, `2` (`WEBHOOK_PAYLOAD_VERSION`). Version 1 (Oct 2026 to Nov 25 2026) had no `version` field, and every version 1 field keeps its name and meaning. A change to an event's fields raises it. |
+| `timestamp` | string | When the event was recorded, an ISO 8601 time in UTC |
+| `data` | object | The event's own fields, below |
+
+### Checking the signature
+
+The key is the endpoint's secret (`whsec_...`, shown once when the endpoint is made) without its `whsec_` prefix,
+base64-decoded. Sign `webhook-id`, `webhook-timestamp` and the raw body joined by dots, with HMAC-SHA256, and compare
+the base64 result with each `v1,` value in `webhook-signature` in constant time. Refuse a timestamp more than five
+minutes from your clock. Read the raw bytes as they arrived: parsing the JSON and writing it again changes them.
+
+```javascript
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+// secret: the whsec_... value shown when you made the endpoint
+export function verify(secret, headers, rawBody) {
+  const key = Buffer.from(secret.slice("whsec_".length), "base64");
+  const signed = `${headers["webhook-id"]}.${headers["webhook-timestamp"]}.${rawBody}`;
+  const want = createHmac("sha256", key).update(signed).digest("base64");
+  const age = Math.abs(Date.now() / 1000 - Number(headers["webhook-timestamp"]));
+  return age < 300 && headers["webhook-signature"].split(" ").some((s) => {
+    const got = s.split(",")[1] ?? "";
+    return got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
+  });
+}
+```
+
+Both SDKs do the same: `verifyWebhook(secret, headers, rawBody)` in `v2/sdk` and `verify_webhook(secret, headers,
+raw_body)` in `v2/sdk-python`. Any Standard Webhooks library (svix's included) checks it too.
+
+### Answers, retries and pausing
+
+An answer of any 2xx within 10 seconds counts as delivered. Anything else fails: another status, a redirect (never
+followed), or no answer in 10 seconds. A failure is retried after 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours and 10 hours, with
+the last attempt at the 24-hour mark (`RETRY_DELAYS_MS`, `nextAttemptAt`). After 24 hours the delivery fails for
+good, the endpoint pauses, its other waiting deliveries are held, and the account gets one email. Resuming in Settings
+releases what was held. The delivery log in Settings keeps 30 days, with a button to send any delivery again.
+
+We deliver only to an https address on the standard port whose host name resolves to public addresses
+(`checkWebhookUrl` and `isPrivateAddress` in `convex/lib/webhookSign.ts`, asked again at each send).
+
+### Each event's data
+
+Types as `/v1/openapi.json` gives them. `url` is always the permtracker.app page that shows the same thing, and
+`observedOn` is the Eastern day we saw it, `YYYY-MM-DD`.
+
+**`case.status_changed`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `caseNumber` | string | The case number as DOL prints it |
+| `program` | string | The DOL program: `perm`, `pwd`, `lca` or `seasonal` |
+| `from` | string | The status before, in DOL's words |
+| `to` | string | The status now, in DOL's words |
+| `isFinal` | boolean | True when the new status ends the case |
+| `observedOn` | string | The Eastern day we saw it |
+| `url` | string | The case's page |
+
+```json
+{
+  "type": "case.status_changed",
+  "version": 2,
+  "timestamp": "2026-11-26T15:05:00.000Z",
+  "data": {
+    "caseNumber": "G-100-26045-123456",
+    "program": "perm",
+    "from": "ANALYST REVIEW",
+    "to": "CERTIFIED",
+    "isFinal": true,
+    "observedOn": "2026-10-09",
+    "url": "https://permtracker.app/perm-case-status?case=G-100-26045-123456"
+  }
+}
+```
+
+**`employer.moved`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `employer` | object | `slug`, `name` and `url`, as the employer's page names it |
+| `date` | string | The day the daily sweep recorded the move, `YYYY-MM-DD` |
+| `kind` | string or null | `hold-on`, `hold-off` or `decided` |
+| `to` | string or null | The status the cases moved to, in DOL's words |
+| `cases` | integer | How many of its cases moved |
+| `sentence` | string | The move in one plain sentence |
+
+```json
+{
+  "employer": { "slug": "acme-corp", "name": "ACME CORP", "url": "https://permtracker.app/perm-employers/acme-corp" },
+  "date": "2026-10-09",
+  "kind": "decided",
+  "to": "CERTIFIED",
+  "cases": 41,
+  "sentence": "DOL certified 41 of its cases"
+}
+```
+
+**`bulletin.published`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `month` | string | The bulletin's month, `YYYY-MM` |
+| `url` | string | The bulletin's page |
+
+```json
+{ "month": "2026-12", "url": "https://permtracker.app/visa-bulletin/2026-12" }
+```
+
+**`processing_times.updated`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `permAsOf` | string | The day DOL's PERM times are as of, `YYYY-MM-DD` |
+| `pwdAsOf` | string or null | The day its prevailing wage times are as of, when given |
+| `analystReviewMonth` | string or null | The filing month PERM analyst review is working on, `YYYY-MM`, when given |
+| `url` | string | The processing times page |
+
+```json
+{ "permAsOf": "2026-10-08", "pwdAsOf": "2026-10-08", "analystReviewMonth": "2026-01", "url": "https://permtracker.app/perm-queue#wait" }
+```
+
+**`queue.moved`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `queue` | string | Which queue moved: `PERM analyst review` |
+| `from` | string | The month it was working on, `YYYY-MM` |
+| `to` | string | The month it's working on now, `YYYY-MM` |
+| `asOf` | string | The day DOL's processing times are as of, `YYYY-MM-DD` |
+| `url` | string | The PERM backlog page |
+
+```json
+{ "queue": "PERM analyst review", "from": "2025-12", "to": "2026-01", "asOf": "2026-10-08", "url": "https://permtracker.app/perm-queue" }
+```
+
+**`receipt.status_changed`** (never an email address)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `receipt` | string | The receipt number |
+| `form` | string or null | The form USCIS names for it, like `I-485`, when it names one |
+| `from` | string | The status before, in USCIS's words |
+| `to` | string | The status now, in USCIS's words |
+| `group` | string | What the new status amounts to: `approved`, `denied`, `withdrawn`, `closed`, `revoked`, `rfe`, `waiting`, `rejected`, `decided` or `other` |
+| `isFinal` | boolean | True when the new status ends the filing |
+| `observedOn` | string | The Eastern day we saw it |
+| `url` | string | The receipt's page |
+
+```json
+{
+  "receipt": "EAC3512345678",
+  "form": "I-485",
+  "from": "Case Was Received",
+  "to": "Case Was Approved",
+  "group": "approved",
+  "isFinal": true,
+  "observedOn": "2026-11-26",
+  "url": "https://permtracker.app/uscis-case-status?receipt=EAC3512345678"
+}
+```
+
+**`receipt_block.updated`** (never an email address)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `block` | string | The receipt block |
+| `form` | string or null | The form followed, or null for every form's cases |
+| `news` | array of strings | What's new: `every_checked` (the block's last number has been checked), `approved_past_25`, `approved_past_50` or `approved_past_75` (the approved share passed it), `weekly_summary` (a Monday's sum of the week) |
+| `headline` | string | The news in a few words, the email's subject |
+| `lines` | array of strings | The news in plain sentences |
+| `counts` | object or null | The block's cases now, the followed form's or every form's: `total`, `approved`, `denied`, `rfe`, `waiting`, each an integer |
+| `observedOn` | string | The Eastern day we saw it |
+| `url` | string | The block's page |
+
+```json
+{
+  "block": "IOE00000",
+  "form": "I-765",
+  "news": ["approved_past_50"],
+  "headline": "IOE00000 passed 50% approved",
+  "lines": ["55% of the block's I-765 cases are approved now (55 of 100), past 50%."],
+  "counts": { "total": 100, "approved": 55, "denied": 0, "rfe": 0, "waiting": 45 },
+  "observedOn": "2026-11-26",
+  "url": "https://permtracker.app/uscis-receipt-blocks/IOE00000#form=I-765"
+}
+```
+
+**`ping`**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `message` | string | A line saying it's a test (`WEBHOOK_PING_MESSAGE`) |
+
+```json
+{ "message": "A test event from PERM Tracker. If its signature checks out, your endpoint is ready." }
 ```
 
 ---

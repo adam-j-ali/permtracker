@@ -19,12 +19,20 @@ import { z } from "zod";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { USCIS_GROUPS } from "@convex/lib/uscisWatch";
-import { BLOCK_NEWS_KINDS, WEBHOOK_EVENT_LABELS, WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION, type WebhookEvent } from "@convex/lib/webhookSign";
+import {
+  BLOCK_NEWS_KINDS,
+  WEBHOOK_EVENT_LABELS,
+  WEBHOOK_EVENTS,
+  WEBHOOK_PAYLOAD_VERSION,
+  WEBHOOK_PING_MESSAGE,
+  WEBHOOK_PING_TYPE,
+  type WebhookEvent,
+} from "@convex/lib/webhookSign";
 import { FLAG_PROGRAMS } from "@/lib/flagCaseNumber";
 import { FINDER_PROGRAMS } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
 
-import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
+import { API_BASE, DEVELOPERS_URL, MCP_URL, STATUS_URL } from "./addresses";
 import { API_ERRORS, errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
@@ -328,11 +336,32 @@ const SIGNATURE_HEADERS = [
   },
 ];
 
-/** The document's webhooks section: what we POST to an endpoint for each event it asks for. */
+/** The test Settings sends to one endpoint (convex/webhooks.ts sendTest): no endpoint asks for it, and any can get it. */
+const WEBHOOK_PING = {
+  summary: "A test event, sent from Settings",
+  description:
+    "A test from the Send test button in Settings, to that one endpoint. No endpoint asks for it and any endpoint can get it, so a handler that reads type should answer it with a 2xx.",
+  schema: z.object({ message: z.string().describe("A line saying it's a test.") }),
+  example: { message: WEBHOOK_PING_MESSAGE },
+};
+
+/**
+ * The document's webhooks section: what we POST to an endpoint for each event it asks for, then the test event any
+ * endpoint can get.
+ */
 function webhookOperations(): Record<string, unknown> {
+  const events = [
+    ...WEBHOOK_EVENTS.map((type) => ({
+      type,
+      summary: WEBHOOK_EVENT_LABELS[type],
+      ...WEBHOOK_DATA[type],
+      sentTo: `each of your endpoints that asks for ${type}`,
+    })),
+    { type: WEBHOOK_PING_TYPE, ...WEBHOOK_PING, sentTo: "the endpoint you tested" },
+  ];
   return Object.fromEntries(
-    WEBHOOK_EVENTS.map((type) => {
-      const d = WEBHOOK_DATA[type];
+    events.map((d) => {
+      const type = d.type;
       const envelope = z.object({
         type: z.literal(type).describe("The event."),
         version: z.literal(WEBHOOK_PAYLOAD_VERSION).describe("The body's version. A change to an event's fields raises it."),
@@ -342,8 +371,8 @@ function webhookOperations(): Record<string, unknown> {
       const post = {
         operationId: eventOperationId(type),
         tags: ["Webhooks"],
-        summary: WEBHOOK_EVENT_LABELS[type],
-        description: `${d.description}\n\nSent to each of your endpoints that asks for ${type}, as a signed POST.`,
+        summary: d.summary,
+        description: `${d.description}\n\nSent to ${d.sentTo}, as a signed POST.`,
         security: [],
         parameters: SIGNATURE_HEADERS.map((h) => ({ in: "header", required: true, schema: { type: "string" }, ...h })),
         requestBody: {
@@ -1135,6 +1164,7 @@ export function openApiDocument(): Record<string, unknown> {
       description:
         `U.S. employment-based immigration records from the Department of Labor, USCIS and the State Department, as JSON: a case by its number, cases found without one, DOL's processing times and the pending queue, an estimate of a PERM decision date, the visa bulletin and the chart USCIS accepts I-485 filings by, each employer's, law firm's and occupation's PERM record, USCIS's I-140 and I-485 figures, USCIS's posted processing times by form and office, the approval shares in PERM Tracker's sample of USCIS receipt numbers, each consulate's interview line, the timelines people reported, and how close the estimates land.\n\n` +
         `Every answer names its source, the date it's true for and the page that shows it. The same reads are offered to AI assistants as tools at ${MCP_URL}.\n\n` +
+        `Whether the site is running, and when each source behind the answers was last read, is at ${STATUS_URL}.\n\n` +
         `Free plan: ${free.perMinute} calls a minute, ${free.perDay} a day, ${free.perMonth.toLocaleString("en-US")} a month. A sandbox key (pt_test_) answers fixed sample data and is never counted.\n\n` +
         `Errors are RFC 9457 problem documents that also carry the \`error\` object version 1 has always sent. The codes: ${API_ERRORS.map((x) => x.code).join(", ")}.`,
       termsOfService: "https://permtracker.app/api-terms",

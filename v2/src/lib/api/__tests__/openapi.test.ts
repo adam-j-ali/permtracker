@@ -328,8 +328,8 @@ describe("the webhook events", () => {
   const doc = openApiDocument() as { webhooks: Record<string, Hook> };
   const dataOf = (type: string) => doc.webhooks[type]!.post.requestBody.content["application/json"].example.data;
 
-  it("describes every event an endpoint can ask for, in the order the API lists them", () => {
-    expect(Object.keys(doc.webhooks)).toEqual([...WEBHOOK_EVENTS]);
+  it("describes every event an endpoint can ask for, in the order the API lists them, then the test Settings sends", () => {
+    expect(Object.keys(doc.webhooks)).toEqual([...WEBHOOK_EVENTS, "ping"]);
   });
 
   it("gives each its own example body in the envelope every delivery carries", () => {

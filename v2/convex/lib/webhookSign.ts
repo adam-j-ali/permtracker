@@ -48,6 +48,13 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "receipt_block.updated": "A USCIS receipt block you follow has news",
 };
 
+/**
+ * The test event Settings' "Send test" sends to one endpoint (convex/webhooks.ts sendTest): type "ping", in the same
+ * signed envelope, with this one line as its data's `message`. No endpoint subscribes to it; any endpoint can get it.
+ */
+export const WEBHOOK_PING_TYPE = "ping";
+export const WEBHOOK_PING_MESSAGE = "A test event from PERM Tracker. If its signature checks out, your endpoint is ready.";
+
 /** What a receipt_block.updated event's `news` names: the block's last number checked, a milestone, the week's sum. */
 export const BLOCK_NEWS_KINDS = ["every_checked", "approved_past_25", "approved_past_50", "approved_past_75", "weekly_summary"] as const;
 export type BlockNewsKind = (typeof BLOCK_NEWS_KINDS)[number];
