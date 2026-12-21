@@ -229,6 +229,21 @@ def sheet_account_events(rows: list[dict]) -> list[dict]:
     return out
 
 
+def sheet_silent_events(rows: list[dict]) -> list[dict]:
+    """The community sheets' silent updates (stored as a list of days per row): each day one, keyed by its row."""
+    out = []
+    for r in rows:
+        try:
+            days = json.loads(r.get("silent_updates") or "[]")
+        except ValueError:
+            continue
+        for d in days if isinstance(days, list) else []:
+            m = re.match(r"(\d{4}-\d{2}-\d{2})", str(d))
+            if m:
+                out.append({"key": f"{r['source']}:{r['row_no']}", "on": m[1]})
+    return out
+
+
 def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
     """Each event keyed by the merged case its record joined, so a person seen in a sheet and in a shared timeline
     counts once (account_code_view keeps each person's first update per form and code)."""
@@ -478,7 +493,7 @@ ACCOUNT_CODES = "account-codes"
 
 
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
-                 events: list[dict] | None = None) -> dict[str, str]:
+                 events: list[dict] | None = None, silent: list[dict] | None = None) -> dict[str, str]:
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
     member's dates, a private timeline's too, which no figure can trace back to a person. `reports`: the consulate
     reports as report rows, or None when the export didn't send them (no "reports:" or "since-pause" summary is
@@ -487,7 +502,7 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     import lib_reported_summary as rs
     once = [c["figures"] for c in cases if not c["adds_nothing"]]
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in rs.all_summaries(once, today, reports=reports, events=events).items()}
+            for k, v in rs.all_summaries(once, today, reports=reports, events=events, silent=silent).items()}
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:
@@ -551,13 +566,14 @@ def main() -> int:
         cases, counts = build_cases(sources)
         if events is not None:
             events = events_by_person(events, cases)
+        silent = events_by_person(sheet_silent_events(sources.get("sheets") or []), cases)
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
                 f"{counts['possible_dupes']} possible repeats kept apart, {counts['left_out']} rows left out")
         print(line, flush=True)
         if a.dry_run:
             from lib_db import et_today
-            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events)
+            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent)
             whole = json.loads(bodies["all"])
             print(f"summaries: {len(bodies)} ({sum(k.startswith('office:') for k in bodies)} offices, "
                   f"{sum(k.startswith('post:') for k in bodies)} consulates, "
@@ -569,7 +585,7 @@ def main() -> int:
         built = int(time.time() * 1000)
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
         from lib_db import et_today
-        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events)
+        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent)
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
                         cadence="hourly", note=line, max_age_days=3)

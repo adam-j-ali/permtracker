@@ -915,10 +915,11 @@ ACCOUNT_DAYS_MAX = 3650
 
 
 def account_code_view(events: list[dict], today: dt.date) -> dict:
-    """The updates people saw in their USCIS accounts, from the timelines they shared and the community sheets' FTA1 days
-    (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for each form and code, how many people saw it, how many in the last 30 days, and the days from
-    the form's filing to the update (median and middle half) once FLOOR people date both. Each person counts once per
-    form and code, at their first such update. Nothing names a person or a case."""
+    """The updates people saw in their USCIS accounts, from the timelines they shared and the community sheets' FTA1
+    days (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for
+    each form and code, how many people saw it, how many in the last 30 days, and the days from the form's filing to the
+    update (median and middle half) once FLOOR people date both. Each person counts once per form and code, at their
+    first such update. Nothing names a person or a case."""
     since = today - dt.timedelta(days=29)
     first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None]] = {}
     for e in events:
@@ -947,8 +948,31 @@ def account_code_view(events: list[dict], today: dt.date) -> dict:
     return {"asOf": today.isoformat(), "floor": FLOOR, "codes": rows}
 
 
+SILENT_KEY = "silent-updates"
+#: The days the silent updates' figure covers, today last.
+SILENT_DAYS = 60
+
+
+def silent_update_view(events: list[dict], today: dt.date) -> dict | None:
+    """The silent updates people noted in the community sheets (a day their case's record changed in USCIS's system
+    with no new status; scripts/build_reported_cases.py sheet_silent_events), each keyed by its merged case: for each
+    of the last SILENT_DAYS days, how many people saw one, each person once a day. None under FLOOR people in all."""
+    start = today - dt.timedelta(days=SILENT_DAYS - 1)
+    per_day: dict[dt.date, set[str]] = {}
+    for e in events:
+        on, key = _day(e.get("on")), str(e.get("key") or "")
+        if on and key and start <= on <= today:
+            per_day.setdefault(on, set()).add(key)
+    people = len(set().union(*per_day.values())) if per_day else 0
+    if people < FLOOR:
+        return None
+    days = [{"day": (start + dt.timedelta(days=i)).isoformat(),
+             "people": len(per_day.get(start + dt.timedelta(days=i), ()))} for i in range(SILENT_DAYS)]
+    return {"asOf": today.isoformat(), "people": people, "days": days}
+
+
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
-                  events: list[dict] | None = None) -> dict[str, dict]:
+                  events: list[dict] | None = None, silent: list[dict] | None = None) -> dict[str, dict]:
     """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
     they were read ("reports:..." and "since-pause"; None when the export didn't send them), and the account updates'
     ("account-codes", when the export sent the timelines' updates)."""
@@ -964,4 +988,8 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
         out[SINCE_PAUSE_KEY] = since_pause(cases, reports, today)
     if events is not None:
         out[ACCOUNT_CODES_KEY] = account_code_view(events, today)
+    if silent is not None:
+        view = silent_update_view(silent, today)
+        if view is not None:
+            out[SILENT_KEY] = view
     return out

@@ -77,6 +77,26 @@ export interface AccountCodeTimes {
   p75: number | null;
 }
 
+/** Silent updates people noted in the community sheets, by day (scripts/lib_reported_summary.py silent_update_view). */
+export interface SilentUpdateDays {
+  asOf: string;
+  /** Everyone counted across the days. */
+  people: number;
+  days: { day: string; people: number }[];
+}
+
+/** The silent updates by day; null before the build makes them or under its floor. */
+export async function getSilentUpdateDays(): Promise<SilentUpdateDays | null> {
+  const body = await read("silent-updates");
+  if (!body) return null;
+  const d = JSON.parse(body) as { asOf?: unknown; people?: unknown; days?: unknown };
+  if (typeof d.asOf !== "string" || typeof d.people !== "number" || !Array.isArray(d.days)) return null;
+  const days = d.days.flatMap((r: Record<string, unknown>) =>
+    typeof r.day === "string" && typeof r.people === "number" ? [{ day: r.day, people: r.people }] : [],
+  );
+  return { asOf: d.asOf, people: d.people, days };
+}
+
 /** The account updates people listed on the timelines they shared; null before the build makes them. */
 export async function getAccountCodeTimes(): Promise<{ asOf: string; floor: number; codes: AccountCodeTimes[] } | null> {
   const body = await read("account-codes");

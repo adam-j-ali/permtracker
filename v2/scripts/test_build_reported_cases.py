@@ -330,6 +330,11 @@ def main() -> int:
     both = b.events_by_person(got + sheet + [{"key": "sheet-b:1", "form": "I-485", "code": "FTA1", "on": "2026-11-04"}], cases)
     check([e["key"] for e in both] == ["c1", "c1", "c1", "sheet-b:1"],
           f"events keyed by the merged case their record joined, others keep their own: {[e['key'] for e in both]}")
+    silent = b.sheet_silent_events([{"source": "sheet-a", "row_no": 7, "silent_updates": '["2026-11-03", "2026-11-10 09:12"]'},
+                                    {"source": "sheet-a", "row_no": 8, "silent_updates": "[]"},
+                                    {"source": "sheet-a", "row_no": 9, "silent_updates": "not json"}])
+    check(silent == [{"key": "sheet-a:7", "on": "2026-11-03"}, {"key": "sheet-a:7", "on": "2026-11-10"}],
+          f"each listed day one silent update, an unreadable cell skipped: {silent}")
 
     print(f"{failures} failed")
     return 1 if failures else 0

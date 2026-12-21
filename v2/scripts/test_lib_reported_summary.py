@@ -461,6 +461,16 @@ def main() -> int:
     check(rs.ACCOUNT_CODES_KEY in rs.all_summaries(eads, TODAY, events=events)
           and rs.ACCOUNT_CODES_KEY not in rs.all_summaries(eads, TODAY), "stored only when the export sent the updates")
 
+    # Silent updates by day: each person once a day, the last SILENT_DAYS days only, nothing under FLOOR people in all.
+    sil = [{"key": f"s{i}", "on": ago(2)} for i in range(5)] + [{"key": "s0", "on": ago(2)}, {"key": "s1", "on": ago(0)},
+                                                                {"key": "s9", "on": ago(rs.SILENT_DAYS + 5)}]
+    view = rs.silent_update_view(sil, TODAY)
+    by_day = {d["day"]: d["people"] for d in view["days"]} if view else {}
+    check(view is not None and view["people"] == 5 and by_day.get(ago(2)) == 5 and by_day.get(ago(0)) == 1
+          and len(view["days"]) == rs.SILENT_DAYS and view["days"][-1]["day"] == TODAY.isoformat(),
+          f"people per day, each once, the window ending today: {view and (view['people'], by_day.get(ago(2)))}")
+    check(rs.silent_update_view(sil[:4], TODAY) is None, "under the floor in all, no figure")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

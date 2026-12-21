@@ -10,6 +10,7 @@ import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
 import { AccountCodeList } from "@/components/tools/AccountCodeList";
 import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
 import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
+import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -182,6 +183,7 @@ export default function UscisAccountReaderPage() {
 
       {/* When people saw each code, from the timelines they shared (the hourly summary). */}
       <AccountCodeTimes />{" "}
+      <SilentUpdateDays />{" "}
 
       <section className="mt-12" aria-labelledby="next-h">
         <h2 id="next-h" className="font-heading text-2xl font-bold">
