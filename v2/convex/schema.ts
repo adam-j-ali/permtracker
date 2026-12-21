@@ -54,6 +54,7 @@ import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./lib/perm/workVisa";
 import { RFE_ENTRY_FORMS } from "./lib/perm/rfeForms";
 import { courtHearingValidator } from "./lib/courtHearings";
 import { reviewViaValidator } from "./lib/reviewSources";
+import { timeRangeValidator } from "./lib/timelineRange";
 
 // Reusable literal-union validators built from the single-source status arrays
 // in `lib/perm/statusTypes.ts`, so schema + app code never drift. `caseStatus`
@@ -1360,13 +1361,8 @@ export default defineSchema({
     userId: v.id("users"),
     // Selected case IDs (null = all active cases, empty array = none)
     selectedCaseIds: v.optional(v.array(v.id("cases"))),
-    // Time range in months (3, 6, 12, or 24)
-    timeRange: v.union(
-      v.literal(3),
-      v.literal(6),
-      v.literal(12),
-      v.literal(24)
-    ),
+    // Time range in months (convex/lib/timelineRange.ts)
+    timeRange: timeRangeValidator,
     // Timestamps
     createdAt: v.number(),
     updatedAt: v.number(),

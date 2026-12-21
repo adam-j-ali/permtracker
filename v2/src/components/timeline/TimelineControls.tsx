@@ -4,7 +4,7 @@
  *
  * Features:
  * - Title "Timeline" on left
- * - Time range selector (3/6/12/24 months) using DropdownMenu
+ * - Time range selector (3 to 48 months) using DropdownMenu
  * - Zoom control slider (50-200%)
  * - Case selector trigger button with the count it shows
  */
@@ -16,10 +16,11 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/app/(authenticated)/components/PageHeading";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import type { TimeRange } from "@convex/lib/timelineRange";
 
 interface TimelineControlsProps {
-  timeRange: 3 | 6 | 12 | 24;
-  onTimeRangeChange: (range: 3 | 6 | 12 | 24) => void;
+  timeRange: TimeRange;
+  onTimeRangeChange: (range: TimeRange) => void;
   onOpenCaseSelector: () => void;
   caseCount: number;
   /** Total number of available cases for selection */
@@ -34,11 +35,13 @@ interface TimelineControlsProps {
   meta?: ReactNode;
 }
 
-const TIME_RANGE_OPTIONS: { value: 3 | 6 | 12 | 24; label: string }[] = [
+const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
   { value: 3, label: "3 months" },
   { value: 6, label: "6 months" },
   { value: 12, label: "12 months" },
   { value: 24, label: "24 months" },
+  { value: 36, label: "36 months" },
+  { value: 48, label: "48 months" },
 ];
 
 export function TimelineControls({
@@ -98,7 +101,7 @@ export function TimelineControls({
           rowClassName="mt-0 flex-nowrap gap-1"
           options={TIME_RANGE_OPTIONS.map((o) => ({ value: String(o.value), label: String(o.value), ariaLabel: o.label }))}
           value={String(timeRange)}
-          onChange={(v) => onTimeRangeChange(Number(v) as 3 | 6 | 12 | 24)}
+          onChange={(v) => onTimeRangeChange(Number(v) as TimeRange)}
         />{" "}
         <Button
           variant="outline"

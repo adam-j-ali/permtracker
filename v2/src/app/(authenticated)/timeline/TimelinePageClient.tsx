@@ -32,6 +32,7 @@ import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { handleOperationError } from "@/lib/errors";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import type { TimeRange } from "@convex/lib/timelineRange";
 
 /**
  * The timeline while it loads, in the page's own frame: the controls row and
@@ -180,7 +181,7 @@ function CaseManagerTimeline() {
 
   // Handle time range change
   const handleTimeRangeChange = useCallback(
-    async (newTimeRange: 3 | 6 | 12 | 24) => {
+    async (newTimeRange: TimeRange) => {
       try {
         await updatePreferences({ timeRange: newTimeRange });
       } catch (error) {
@@ -271,8 +272,8 @@ function CaseManagerTimeline() {
     // Adjust based on zoom: zoom 200% = half the months visible (more detail)
     // zoom 50% = double the months visible (more overview)
     const adjustedRange = Math.round(baseRange * (100 / zoomLevel));
-    // Clamp to reasonable bounds (1-48 months)
-    return Math.max(1, Math.min(48, adjustedRange));
+    // Clamp to reasonable bounds (1-96 months: 48 zoomed out)
+    return Math.max(1, Math.min(96, adjustedRange));
   }, [timeRange, zoomLevel]);
 
   // Calculate row height based on case count

@@ -133,8 +133,7 @@ export function MyCalendar({
             <KeepWhole>
               {timeline
                 ? "Nothing dated ahead yet. Add your H-1B's dates on its page, and each one still to come shows here."
-                : "Nothing scheduled yet. When USCIS sets your fingerprints or interview, or the consulate sets your interview, add the " +
-                  "day on your case page and it shows here."}
+                : "Nothing scheduled yet."}
             </KeepWhole>
           </p>
         )}

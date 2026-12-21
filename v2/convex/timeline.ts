@@ -19,11 +19,8 @@ import { readUserCases } from "./lib/userCases";
 import { caseDeadlineDates, caseGreenCardDates, type CaseDeadlineDates, type CaseGreenCardDates } from "./lib/caseDates";
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
+import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
 
-/**
- * Timeline time range type
- */
-type TimeRange = 3 | 6 | 12 | 24;
 
 /**
  * Default timeline preferences
@@ -97,7 +94,7 @@ async function ownCase(ctx: MutationCtx, userId: Id<"users">, caseId: Id<"cases"
 export const updatePreferences = mutation({
   args: {
     selectedCaseIds: v.optional(v.union(v.null(), v.array(v.id("cases")))),
-    timeRange: v.optional(v.union(v.literal(3), v.literal(6), v.literal(12), v.literal(24))),
+    timeRange: v.optional(timeRangeValidator),
   },
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
@@ -198,7 +195,7 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates {
  */
 export const getCasesForTimeline = query({
   args: {
-    timeRange: v.optional(v.union(v.literal(3), v.literal(6), v.literal(12), v.literal(24))),
+    timeRange: v.optional(timeRangeValidator),
   },
   handler: async (ctx, _args): Promise<TimelineCaseData[]> => {
     // Use null-safe auth check for graceful sign-out handling

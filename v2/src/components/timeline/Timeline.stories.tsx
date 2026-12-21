@@ -6,6 +6,7 @@ import { TimelineControls } from "./TimelineControls";
 import { TimelineLegendCompact } from "./TimelineLegend";
 import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
 import type { Id } from "@convex/_generated/dataModel";
+import type { TimeRange } from "@convex/lib/timelineRange";
 
 /**
  * The timeline page and the case page's timeline with cases shaped like real
@@ -93,7 +94,7 @@ const CASES: TimelineCaseData[] = [
 ];
 
 function TimelinePage({ cases }: { cases: TimelineCaseData[] }) {
-  const [timeRange, setTimeRange] = useState<3 | 6 | 12 | 24>(24);
+  const [timeRange, setTimeRange] = useState<TimeRange>(24);
   const [zoom, setZoom] = useState(100);
   const months = Math.max(1, Math.min(48, Math.round(timeRange * (100 / zoom))));
   return (
