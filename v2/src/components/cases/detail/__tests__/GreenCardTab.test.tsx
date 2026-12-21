@@ -176,14 +176,14 @@ describe("GreenCardTab", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...LINE, uscisChart: { month: "2026-11", chart: "Dates for Filing" } }), { status: 200 })));
     render(<GreenCardTab caseData={caseData({ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", eta9089FilingDate: "2013-08-01" })} />);
     const card = await screen.findByRole("region", { name: "Visa bulletin line" });
-    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /You can file your I-485 now: for November 2026, USCIS takes filings by the Dates for Filing chart/.test(el.textContent ?? ""))).toBeInTheDocument();
+    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /You can file your I-485 now: for November 2026, USCIS accepts filings by the Dates for Filing chart/.test(el.textContent ?? ""))).toBeInTheDocument();
   });
 
   it("says not yet when the priority date isn't current on USCIS's chart", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...LINE, uscisChart: { month: "2026-11", chart: "Final Action Dates" } }), { status: 200 })));
     render(<GreenCardTab caseData={caseData({ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment" })} />);
     const card = await screen.findByRole("region", { name: "Visa bulletin line" });
-    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /Not yet for the I-485: for November 2026, USCIS takes filings by the Final Action Dates chart/.test(el.textContent ?? ""))).toBeInTheDocument();
+    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /Not yet for the I-485: for November 2026, USCIS accepts filings by the Final Action Dates chart/.test(el.textContent ?? ""))).toBeInTheDocument();
   });
 
   it("never tells a consular case it can file an I-485: it reads State's two charts in State's frame", async () => {
@@ -191,7 +191,7 @@ describe("GreenCardTab", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...LINE, uscisChart: { month: "2026-11", chart: "Dates for Filing" } }), { status: 200 })));
     render(<GreenCardTab caseData={caseData({ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "consular", eta9089FilingDate: "2012-08-01" })} />);
     const card = await screen.findByRole("region", { name: "Visa bulletin line" });
-    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /current on the Final Action chart, the one the State Department issues immigrant visas by/.test(el.textContent ?? ""))).toBeInTheDocument();
+    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /current on the Final Action chart\. A visa is ready for issuance, subject to your assigned post.s scheduling times/.test(el.textContent ?? ""))).toBeInTheDocument();
     expect(card.textContent).not.toMatch(/file your I-485|Not yet for the I-485/);
   });
 

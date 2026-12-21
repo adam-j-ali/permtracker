@@ -81,10 +81,10 @@ export function bulletinSentence({
 }): string | null {
   if (path === "consular") {
     if (current.finalAction) {
-      return `For ${month}, your priority date is current on the Final Action chart, the one the State Department issues immigrant visas by, so a visa can be issued for it.`;
+      return `For ${month}, your priority date is current on the Final Action chart. A visa is ready for issuance, subject to your assigned post's scheduling times and your eligibility.`;
     }
     if (current.datesForFiling) {
-      return `For ${month}, your priority date is current on the Dates for Filing chart, so you can send NVC your documents once it sends you its instructions. A visa can be issued only once it's current on the Final Action chart too.`;
+      return `For ${month}, your priority date is current on the Dates for Filing chart, so your case is ready for the National Visa Center (NVC): NVC issues its welcome letter and begins accepting your visa application. A visa can be issued once your priority date is current on the Final Action chart too.`;
     }
     return `For ${month}, your priority date isn't current on either chart yet. NVC takes your documents once it's current on the Dates for Filing chart, and a visa can be issued once it's current on the Final Action chart.`;
   }
@@ -96,8 +96,8 @@ export function bulletinSentence({
   if (!uscisChart) return null;
   const on = uscisChart === "Dates for Filing" ? current.datesForFiling : current.finalAction;
   return on
-    ? `You can file your I-485 now: for ${month}, USCIS takes filings by the ${uscisChart} chart, and your priority date is current on it.`
-    : `Not yet for the I-485: for ${month}, USCIS takes filings by the ${uscisChart} chart, and your priority date isn't current on it.`;
+    ? `You can file your I-485 now: for ${month}, USCIS accepts filings by the ${uscisChart} chart, and your priority date is current on it.`
+    : `Not yet for the I-485: for ${month}, USCIS accepts filings by the ${uscisChart} chart, and your priority date isn't current on it.`;
 }
 
 /**

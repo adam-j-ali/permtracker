@@ -239,14 +239,15 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
               <p className="text-data-warn-ink">The bulletin couldn&rsquo;t be read just now. Try again in a minute.</p>
             ) : finalAction && datesForFiling ? (
               <ul className="space-y-1.5">
-                <li>{keepWhole(chartSentence("finalAction", finalAction))}</li>{" "}
+                {/* Dates for Filing first: it's the chart a person can act on sooner (the Dec 19 2026 review). */}
                 <li>{keepWhole(chartSentence("datesForFiling", datesForFiling))}</li>{" "}
+                <li>{keepWhole(chartSentence("finalAction", finalAction))}</li>{" "}
                 {sentence ? <li className="font-semibold">{keepWhole(sentence)}</li> : null}{" "}
                 <li className="text-soft">
                   {keepWhole(
                     consular
-                      ? `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The State Department issues a visa by the Final Action chart, and NVC takes the documents by the Dates for Filing chart.`
-                      : `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The Final Action chart says when a green card can be approved. ${uscisChart?.chart ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
+                      ? `From the State Department's ${bulletinMonthWords(finalAction.asOfBulletin)} visa bulletin. NVC accepts visa applications by the Dates for Filing chart, and the State Department issues visas by the Final Action chart.`
+                      : `From the State Department's ${bulletinMonthWords(finalAction.asOfBulletin)} visa bulletin. The Final Action chart determines when a green card can be approved. ${uscisChart?.chart ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
                   )}
                 </li>
               </ul>
