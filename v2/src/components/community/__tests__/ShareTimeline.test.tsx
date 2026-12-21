@@ -61,6 +61,9 @@ async function lastStep(): Promise<void> {
   expect(screen.getByText("Last step")).toBeInTheDocument();
 }
 /** The questions on view: one a screen. */
+/** A skip under one day, on a screen that asks two. */
+const skipIn = (day: string, name: string) =>
+  fireEvent.click(within(screen.getByLabelText(day).closest<HTMLElement>("[data-day]")!).getByRole("button", { name }));
 const onView = () => [...document.querySelectorAll<HTMLElement>("[data-q]")].filter((el) => !el.closest("[hidden]"));
 /** The answers a question offers as cards, by their words, read from the page whether or not it's on view. */
 const cards = (question: RegExp) =>
@@ -98,7 +101,7 @@ describe("ShareTimeline", () => {
 
   it("asks one question a screen, the road first, with the office picked on its own screen", async () => {
     render(el());
-    expect(await screen.findByText("Question 1 of 18")).toBeInTheDocument();
+    expect(await screen.findByText("Question 1 of 15")).toBeInTheDocument();
     expect(onView().map((q) => q.textContent)).toEqual(["What is your green card based on?"]);
     const office = screen.getByLabelText("USCIS office handling the I-485") as HTMLSelectElement;
     expect(office.value).toBe(HAR);
@@ -120,7 +123,7 @@ describe("ShareTimeline", () => {
 
   it("moves on with Enter and puts the focus on the next question", async () => {
     render(el());
-    await screen.findByText("Question 1 of 18");
+    await screen.findByText("Question 1 of 15");
     fireEvent.click(screen.getByRole("button", { name: /^A job/ }));
     fireEvent.click(screen.getByRole("button", { name: /^EB-2$/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Adjusting status/ }));
@@ -130,20 +133,55 @@ describe("ShareTimeline", () => {
     const filed = screen.getByLabelText("I-140 filed");
     expect(onView()).toEqual([filed]);
     await waitFor(() => expect(document.activeElement).toBe(filed));
-    expect(screen.getByText("Question 5 of 18")).toBeInTheDocument();
+    expect(screen.getByText("Question 5 of 15")).toBeInTheDocument();
   });
 
   it("skips what follows a step that hasn't happened yet", async () => {
     render(el());
-    await screen.findByText("Question 1 of 18");
+    await screen.findByText("Question 1 of 15");
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    // The I-140's filing and its approval share a screen, the filing first and in focus.
     expect(onView()).toEqual([screen.getByLabelText("I-140 filed")]);
-    fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
-    // No I-140 yet: nothing after it can have happened, so the country comes next. The office stays (it's prefilled).
+    expect(screen.getByLabelText("I-140 approved").closest("[hidden]")).toBeNull();
+    skipIn("I-140 filed", "Not yet");
+    // No I-140 yet: its approval, and everything after it, can't have happened. The office stays (it's prefilled).
     expect(onView()).toEqual([screen.getByLabelText("USCIS office handling the I-485")]);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onView().map((q) => q.textContent)).toEqual(["Country of chargeability"]);
     expect(screen.getByText("Question 7 of 9")).toBeInTheDocument();
+  });
+
+  it("refuses a decision dated before its filing, on its screen, naming both days", async () => {
+    render(el());
+    await screen.findByText("Question 1 of 15");
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByLabelText("I-140 filed"), { target: { value: "2025-05-01" } });
+    fireEvent.change(screen.getByLabelText("I-140 approved"), { target: { value: "2025-04-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The approval day, Apr 1, 2025, is before the filing day, May 1, 2025. Check both days.");
+    expect(onView()).toEqual([screen.getByLabelText("I-140 filed")]);
+    fireEvent.change(screen.getByLabelText("I-140 approved"), { target: { value: "2025-06-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onView().map((q) => q.textContent)).toEqual(["Did the I-140 have premium processing?"]);
+  });
+
+  it("opens a saved timeline on its answers, and Change puts the focus on the answer it names", async () => {
+    window.localStorage.setItem("pt-timeline-key", "a".repeat(64));
+    mineReply = {
+      input: { fieldOffice: "BOS", i140FiledOn: "2024-03-01", i140ApprovedOn: "2024-04-20", public: false },
+      caseNumber: null,
+      status: "approved",
+      permFiledOn: null,
+      permCertifiedOn: null,
+    };
+    render(el());
+    fireEvent.click(await screen.findByRole("button", { name: "Change I-140 approved" }));
+    const approved = screen.getByLabelText("I-140 approved");
+    expect(approved.closest("[hidden]")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(approved));
+    // Done goes back to the answers.
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
   });
 
   it("leaves sharing in the lists to the person: the box starts unticked", async () => {
@@ -160,7 +198,7 @@ describe("ShareTimeline", () => {
     unmount();
     // The number is checked on its own screen: Next stays there and says why.
     render(el());
-    await screen.findByText("Question 1 of 18");
+    await screen.findByText("Question 1 of 15");
     for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
     const box = screen.getByLabelText("PERM case number, if the case has one");
     expect(onView()).toEqual([box]);
@@ -280,7 +318,7 @@ describe("ShareTimeline", () => {
 
   it("drops the office and the I-485's own dates for a consular case", async () => {
     render(el());
-    await screen.findByText("Question 1 of 18");
+    await screen.findByText("Question 1 of 15");
     fireEvent.click(screen.getByRole("button", { name: /^A job/ }));
     fireEvent.click(screen.getByRole("button", { name: "Not saying" }));
     fireEvent.click(screen.getByRole("button", { name: /^Consular processing abroad/ }));

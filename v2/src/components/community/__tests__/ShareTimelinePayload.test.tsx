@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { I485_CENTERS, NVC_DATES } from "@/lib/communityTimeline";
 
@@ -39,6 +39,8 @@ const date = pick;
 /** The form asks one question a screen: these press what's on the screen in view. */
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const next = () => tap("Next");
+/** A skip under one day, on a screen that asks two. */
+const skipIn = (day: string, name: string) => fireEvent.click(within(screen.getByLabelText(day).closest<HTMLElement>("[data-day]")!).getByRole("button", { name }));
 /** The screen in view's question. */
 const asked = () => [...document.querySelectorAll<HTMLElement>("#share [data-q]")].find((el) => !el.closest("[hidden]"))!;
 
@@ -62,20 +64,20 @@ describe("the share form posts the same body however it asks", () => {
     pick("PERM case number, if the case has one", "g-100-25324-425560");
     next();
     date("I-140 filed", "2024-03-01");
+    date("I-140 approved", "2024-04-20");
+    pick("Where the I-140 was decided", "nebraska");
     next();
     tap("Premium");
     date("Premium processing requested, if it was after filing", "2024-04-02");
     next();
-    date("I-140 approved", "2024-04-20");
-    pick("Where the I-140 was decided", "nebraska");
-    next();
     date("I-485 filed", "2024-11-01");
     pick("Service center that took in the I-485", I485_CENTERS[0]!.id);
+    date("Green card approved, or immigrant visa issued", "2025-06-20");
+    date("Green card arrived in the mail", "2025-07-01");
     next();
     date("Biometrics appointment", "2024-12-05");
     next();
     date("Work permit (EAD) approved", "2025-02-10");
-    next();
     date("Travel document (advance parole) approved", "2025-02-11");
     next();
     date("Supplement J (I-485J) approved", "2025-03-03");
@@ -85,9 +87,6 @@ describe("the share form posts the same body however it asks", () => {
     next();
     tap("Held");
     date("Interview", "2025-06-01");
-    next();
-    date("Green card approved, or immigrant visa issued", "2025-06-20");
-    date("Green card arrived in the mail", "2025-07-01");
     next();
     tap("India");
     tap("The main applicant");
@@ -191,7 +190,6 @@ describe("the share form posts the same body however it asks", () => {
     tap(/^F2A/);
     tap("Consular processing abroad");
     date("I-130 filed", "2023-04-01");
-    next();
     date("I-130 approved", "2024-09-15");
     next();
     for (const [i, f] of NVC_DATES.entries()) {
@@ -200,7 +198,6 @@ describe("the share form posts the same body however it asks", () => {
     }
     tap("Held");
     date("Interview", "2025-09-10");
-    next();
     date("Green card approved, or immigrant visa issued", "2025-09-12");
     next();
     tap("Mexico");
@@ -237,19 +234,18 @@ describe("the share form posts the same body however it asks", () => {
     next();
     tap("Not sure yet");
     tap("I don't have it");
-    tap("I don't know");
+    skipIn("I-140 filed", "I don't know");
+    skipIn("I-140 approved", "Not yet");
     next();
-    tap("Not yet");
     date("I-485 filed", "2025-05-01");
-    next();
+    skipIn("Green card approved, or immigrant visa issued", "Not yet");
     date("Biometrics appointment", "2025-06-10");
     next();
-    tap("I don't know");
-    next();
+    skipIn("Work permit (EAD) approved", "I don't know");
+    skipIn("Travel document (advance parole) approved", "Not yet");
     tap("Not yet");
     next();
-    tap("Not yet, or not sure");
-    next();
+    tap("Not yet");
     tap("Not saying");
     tap("Not saying");
     next();

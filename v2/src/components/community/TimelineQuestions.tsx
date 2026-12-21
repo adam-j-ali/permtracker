@@ -25,6 +25,7 @@ import {
   DATE_FIELDS,
   H4_DATES,
   I140_CENTERS,
+  I485_CENTERS,
   INTERVIEW_OUTCOMES,
   NVC_DATES,
   NVC_TIMELINE_OPEN,
@@ -60,32 +61,49 @@ import {
 
 /**
  * The share form, one question a screen, the way the signed-in setup asks (the bar and the choices are its parts,
- * QuestionParts): which road first (a job or family, then where it finishes), then each step's date in the road's
- * order (stepsFor), then the country, whose case it is, anything else to add, and a last screen to check and save.
+ * QuestionParts): which road first (a job or family, then where it finishes), then each step of the road in its order
+ * (stepsFor), then the country, whose case it is, anything else to add, and a last screen to check and save.
  *
- * - Every question can be skipped. "Not yet" and "I don't know" move on, clearing a day already there; a box never
- *   touched is never sent, so a skipped step is left out of the save exactly as a blank box always was.
- * - "Not yet" on a petition's filing or on the I-485's skips the steps that can only come after it, unless one of them
- *   already holds an answer.
+ * - A step's filing and its decision share one screen, the filing first: the I-140 (or I-130) filed and approved, the
+ *   I-485 filed and the green card approved, and abroad the interview and the visa. The work permit and the travel
+ *   document, decided together, share one too. Each day keeps its own "Not yet" and "I don't know".
+ * - Every question can be skipped. A skip clears a day already there; a box never touched is never sent, so a skipped
+ *   step is left out of the save exactly as a blank box always was.
+ * - "Not yet" on a filing hides that step's decision, and on a petition's or the I-485's filing it also skips the steps
+ *   that can only come after it, unless one of them already holds an answer.
+ * - A decision dated before its filing is refused on its screen, naming both days.
  * - The extras (an RFE, account updates, what the person did, a spouse's H-4) are one screen of choices; each one
  *   picked, or already holding an answer, gets its own screen.
- * - Every screen stays mounted and only the one on view shows, so the form keeps one state and one save. Back is on
- *   every screen after the first; Enter moves on (it saves on the last); focus lands on each screen's question.
+ * - Every screen stays mounted and only the one on view shows, so the form keeps one state and one save. The bar
+ *   counts screens. Back is on every screen after the first; Enter moves on (it saves on the last); focus lands on
+ *   each screen's question.
  * - A saved timeline, or one filled from a case or an account reading (`review` changing), opens on the last screen,
- *   which lists the answers, each with a way back to its screen.
+ *   which lists every answer, each with a way back to the screen that holds it, focused on that answer.
  *
  * What's sent is the same TimelineInput the server checks, field for field (ShareTimelinePayload.test.tsx).
  */
 
 type Field = keyof TimelineInput;
 type Gate = "petition" | "i485";
+type Said = "not-yet" | "unknown";
+
+/** A step's filing and its decision, asked on one screen, and the words for each day when they're out of order. */
+interface Pair {
+  filing: Field;
+  decision: Field;
+  words: readonly [filing: string, decision: string];
+}
 
 interface Item {
   key: string;
-  /** The fields this screen holds: what a skip clears, what keeps a gated screen in, what the summary reads. */
+  /** The fields this screen holds: what keeps a gated screen in, what the summary reads. */
   fields: readonly Field[];
+  /** The days asked on this screen, stacked in order. */
+  dates?: readonly Field[];
+  pair?: Pair;
   /** The steps that must have happened first; "Not yet" on one drops this screen while it holds nothing. */
   after?: readonly Gate[];
+  /** The step whose filing (this screen's first field) shuts the later steps when it hasn't happened. */
   gate?: Gate;
 }
 
@@ -107,9 +125,7 @@ const BASES: readonly { id: Basis; label: string; note: string; icon: ChoiceIcon
   { id: "family", label: "Family", note: "A spouse, parent, child, brother or sister", icon: UsersThreeIcon },
 ];
 const ROUTE_ICON: Record<string, ChoiceIcon> = { adjustment: HouseLineIcon, consular: AirplaneTiltIcon };
-
-/** A date step's second question, asked on its screen once the step has a day. */
-const FOLLOW: Partial<Record<Field, Field>> = { i140ApprovedOn: "i140Center", i485FiledOn: "i485Center", greenCardOn: "cardArrivedOn" };
+const APPROVAL_WORDS = ["filing day", "approval day"] as const;
 
 const has = (form: TimelineInput, f: Field): boolean => {
   const v = form[f];
@@ -121,6 +137,7 @@ const MOST_CARDS = 6;
 
 const questionCls = "block font-heading text-xl font-bold leading-tight sm:text-2xl";
 const helpCls = "mt-2 max-w-prose text-base text-muted-foreground";
+const followCls = "mt-4 max-w-md";
 
 interface Context {
   road: TimelineRoad | null;
@@ -135,25 +152,68 @@ interface Context {
 /** The screens for a form as it stands, in the road's order. */
 function planFor(form: TimelineInput, c: Context): Item[] {
   const family = c.basis === "family";
+  const abroad = c.route === "consular";
   const items: Item[] = [];
   if (!c.road?.basis) items.push({ key: "basis", fields: [] });
   items.push({ key: "category", fields: ["category"] });
   if (c.askRoute) items.push({ key: "route", fields: ["route"] });
   if (c.askCase) items.push({ key: "caseNumber", fields: [] });
   let after: Gate[] = [];
-  for (const f of stepsFor(c.route, c.basis)) {
-    if (f.id === "interviewOn") {
-      if (c.route === "adjustment") items.push({ key: "office", fields: ["fieldOffice", "officeMovedOn"], after });
-      // Abroad, the National Visa Center's steps sit between the petition and the interview.
-      if (NVC_TIMELINE_OPEN && c.route === "consular") for (const n of NVC_DATES) items.push({ key: n.id, fields: [n.id], after });
-      items.push({ key: "interview", fields: ["interview", "interviewOn"], after });
-      continue;
+  for (const { id } of stepsFor(c.route, c.basis)) {
+    switch (id) {
+      case "i140FiledOn":
+      case "i130FiledOn": {
+        const decision = id === "i140FiledOn" ? "i140ApprovedOn" : "i130ApprovedOn";
+        items.push({
+          key: "petition",
+          fields: id === "i140FiledOn" ? [id, decision, "i140Center"] : [id, decision],
+          dates: [id, decision],
+          pair: { filing: id, decision, words: APPROVAL_WORDS },
+          gate: "petition",
+          after,
+        });
+        after = [...after, "petition"];
+        if (id === "i140FiledOn") items.push({ key: "premium", fields: ["premium", "premiumOn"], after });
+        break;
+      }
+      case "i485FiledOn":
+        items.push({
+          key: "i485",
+          fields: ["i485FiledOn", "i485Center", "greenCardOn", "cardArrivedOn"],
+          dates: ["i485FiledOn", "greenCardOn"],
+          pair: { filing: "i485FiledOn", decision: "greenCardOn", words: APPROVAL_WORDS },
+          gate: "i485",
+          after,
+        });
+        after = [...after, "i485"];
+        break;
+      case "eadOn":
+        items.push({ key: "eadAp", fields: ["eadOn", "apOn"], dates: ["eadOn", "apOn"], after });
+        break;
+      case "interviewOn":
+        if (!abroad) items.push({ key: "office", fields: ["fieldOffice", "officeMovedOn"], after });
+        // Abroad, the National Visa Center's steps sit between the petition and the interview.
+        if (NVC_TIMELINE_OPEN && abroad) for (const n of NVC_DATES) items.push({ key: n.id, fields: [n.id], dates: [n.id], after });
+        items.push(
+          abroad
+            ? {
+                key: "interview",
+                fields: ["interview", "interviewOn", "greenCardOn"],
+                pair: { filing: "interviewOn", decision: "greenCardOn", words: ["interview day", "visa day"] },
+                after,
+              }
+            : { key: "interview", fields: ["interview", "interviewOn"], after },
+        );
+        break;
+      // Asked on their pair's screen.
+      case "i140ApprovedOn":
+      case "i130ApprovedOn":
+      case "apOn":
+      case "greenCardOn":
+        break;
+      default:
+        items.push({ key: id, fields: [id], dates: [id], after });
     }
-    const gate: Gate | undefined = f.id === "i140FiledOn" || f.id === "i130FiledOn" ? "petition" : f.id === "i485FiledOn" ? "i485" : undefined;
-    const follow = FOLLOW[f.id] === "cardArrivedOn" && c.route !== "adjustment" ? undefined : FOLLOW[f.id];
-    items.push({ key: f.id, fields: follow ? [f.id, follow] : [f.id], after, gate });
-    if (gate) after = [...after, gate];
-    if (f.id === "i140FiledOn") items.push({ key: "premium", fields: ["premium", "premiumOn"], after });
   }
   items.push({ key: "country", fields: ["country"] }, { key: "applicant", fields: ["applicant"] }, { key: "extras", fields: [] });
   for (const x of EXTRAS) {
@@ -198,6 +258,8 @@ export function TimelineQuestions({
   const family = basis === "family";
   const [notYet, setNotYet] = useState<ReadonlySet<Gate>>(() => new Set());
   const [extras, setExtras] = useState<Readonly<Record<string, boolean>>>({});
+  // Each day's skip as the person gave it, so its chip shows picked and "Not yet" on a filing hides its decision.
+  const [said, setSaid] = useState<Readonly<Partial<Record<Field, Said>>>>({});
   const ctx: Context = {
     road,
     basis,
@@ -210,8 +272,9 @@ export function TimelineQuestions({
   };
   const plan = planFor(form, ctx);
 
-  // Where the person is: the screen's key ("" for the first) and its place, which a screen leaving the plan keeps.
-  const [pos, setPos] = useState<{ key: string; index: number }>(() => ({ key: review ? "share" : "", index: 0 }));
+  // Where the person is: the screen's key ("" for the first), its place, which a screen leaving the plan keeps, and
+  // the answer to put the focus on when the last screen's Change opened it.
+  const [pos, setPos] = useState<{ key: string; index: number; focus?: string }>(() => ({ key: review ? "share" : "", index: 0 }));
   const [backTo, setBackTo] = useState(false);
   const [moves, setMoves] = useState(0);
   // A new `review` moves the form in the same render it arrives in (React's "adjust state when a prop changes").
@@ -230,10 +293,11 @@ export function TimelineQuestions({
   const screens = useRef(new Map<string, HTMLDivElement | null>());
   useEffect(() => {
     if (moves === 0) return;
-    // The new screen's question, so a keyboard or a screen reader carries on where the form went.
+    // The new screen's question (or the answer Change named), so a keyboard or a screen reader carries on there.
     const later = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f: () => void) => setTimeout(f, 0);
     later(() => {
-      screens.current.get(item.key)?.querySelector<HTMLElement>("[data-q]")?.focus({ preventScroll: true });
+      const target = pos.focus ? document.getElementById(pos.focus) : screens.current.get(item.key)?.querySelector<HTMLElement>("[data-q]");
+      target?.focus({ preventScroll: true });
       const top = root.current?.getBoundingClientRect().top;
       if (top !== undefined && (top < 0 || top > window.innerHeight * 0.5)) root.current?.scrollIntoView?.({ block: "start" });
     });
@@ -241,8 +305,9 @@ export function TimelineQuestions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moves]);
 
-  const go = (key: string, from: readonly Item[] = plan) => {
-    setPos({ key, index: Math.max(0, from.findIndex((p) => p.key === key)) });
+  const go = (key: string, from: readonly Item[] = plan, focus?: string) => {
+    setPos({ key, index: Math.max(0, from.findIndex((p) => p.key === key)), focus });
+    setOrderNote(null);
     setMoves((m) => m + 1);
   };
   const next = (from: readonly Item[] = plan) => {
@@ -258,10 +323,23 @@ export function TimelineQuestions({
     setBackTo(false);
     go(plan[Math.max(0, index - 1)]!.key);
   };
-  /** A second question that opens on its screen (premium's day, the interview's day) takes the focus. */
+  /** A question that opens on its screen (premium's day, the interview's day, the next day of a pair) takes the focus. */
   const focusSoon = (id: string) => {
     const later = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f: () => void) => setTimeout(f, 0);
     later(() => document.getElementById(id)?.focus());
+  };
+
+  const dayOf = (f: Field, from: TimelineInput = form) => (has(from, f) ? (shortDate(from[f] as string) ?? (from[f] as string)) : null);
+
+  // A decision dated before its filing is refused on its screen.
+  const [orderNote, setOrderNote] = useState<string | null>(null);
+  const outOfOrder = (i: Item): string | null => {
+    if (!i.pair) return null;
+    const { filing, decision, words } = i.pair;
+    const a = form[filing] as string | null | undefined;
+    const b = form[decision] as string | null | undefined;
+    if (!a || !b || b >= a) return null;
+    return `The ${words[1]}, ${dayOf(decision)}, is before the ${words[0]}, ${dayOf(filing)}. Check both days.`;
   };
 
   // The case number is checked as it's given, so a mistyped one is fixed on its own screen.
@@ -275,20 +353,38 @@ export function TimelineQuestions({
       setCaseNote("That isn't a PERM case number. Leave the box empty if the case has none.");
       return;
     }
-    next();
-  };
-
-  /** "Not yet" or "I don't know": a day already there is cleared, and "Not yet" on a gate shuts what follows it. */
-  const skipDate = (field: Field, gate: Gate | undefined, notYetSaid: boolean) => {
-    const cleared = has(form, field);
-    if (cleared) set(field, null);
-    if (notYetSaid && gate) {
-      const flags = new Set(notYet).add(gate);
-      setNotYet(flags);
-      next(planFor(cleared ? { ...form, [field]: null } : form, { ...ctx, notYet: flags }));
+    const problem = outOfOrder(item);
+    if (problem) {
+      setOrderNote(problem);
       return;
     }
     next();
+  };
+
+  /** The days a screen shows now: a decision is hidden while its filing is "Not yet" and it holds nothing. */
+  const shownDates = (i: Item, now: TimelineInput, saying: typeof said): Field[] =>
+    (i.dates ?? []).filter((d) => !(i.pair && d === i.pair.decision && saying[i.pair.filing] === "not-yet" && !has(now, d)));
+
+  /**
+   * A day's "Not yet" or "I don't know": a day already there is cleared, and the focus goes to the screen's next day, or
+   * the form moves on. "Not yet" on a petition's or the I-485's filing shuts what follows it.
+   */
+  const skipDay = (i: Item, field: Field, kind: Said) => {
+    const cleared = has(form, field);
+    if (cleared) set(field, null);
+    const now = cleared ? { ...form, [field]: null } : form;
+    const saying = { ...said, [field]: kind };
+    setSaid(saying);
+    setOrderNote(null);
+    let flags = notYet;
+    if (kind === "not-yet" && i.gate && field === i.fields[0]) {
+      flags = new Set(notYet).add(i.gate);
+      setNotYet(flags);
+    }
+    const days = shownDates(i, now, saying);
+    const following = days[days.indexOf(field) + 1];
+    if (following) focusSoon(`${uid}-${following}`);
+    else next(planFor(now, { ...ctx, notYet: flags }));
   };
 
   /** A pick that moves on. Picking it again (after Back) moves on too. */
@@ -300,6 +396,17 @@ export function TimelineQuestions({
   const skipChoice = (field: Field) => {
     if (has(form, field)) set(field, null);
     next();
+  };
+
+  /** The interview's "Not yet" or "I don't know": the answer and its day are cleared; "Not yet" hides the visa's day. */
+  const skipInterview = (i: Item, kind: Said) => {
+    for (const f of ["interview", "interviewOn"] as const) if (has(form, f)) set(f, null);
+    const saying = { ...said, interviewOn: kind };
+    setSaid(saying);
+    setOrderNote(null);
+    const visa = i.pair?.decision;
+    if (visa && !(kind === "not-yet" && !has(form, visa))) focusSoon(`${uid}-${visa}`);
+    else next();
   };
 
   const pickBasis = (b: Basis) => {
@@ -335,6 +442,7 @@ export function TimelineQuestions({
   // ---- The screens ----
 
   const qid = (key: string) => `${uid}-q-${key}`;
+  const dateLabel = (id: string) => DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? id;
 
   const choices = (
     key: string,
@@ -342,25 +450,28 @@ export function TimelineQuestions({
     options: readonly { id: string; label: string; note?: string; icon?: ChoiceIcon }[],
     value: string | null | undefined,
     onPick: (id: string) => void,
-    skip: { label: string; onSkip: () => void } | null,
+    skip: ReactNode,
     help?: ReactNode,
+    small = false,
   ) => (
     <div role="group" aria-labelledby={qid(key)}>
-      <p id={qid(key)} tabIndex={-1} data-q className={questionCls}>
+      <p id={qid(key)} tabIndex={-1} data-q={small ? undefined : true} className={small ? "text-base font-semibold" : questionCls}>
         <KeepWhole>{question}</KeepWhole>
       </p>{" "}
       {help ? <p className={helpCls}>{help}</p> : null}{" "}
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+      <div className={cn(small ? "mt-2" : "mt-5", "grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0")}>
         {options.map((o) => (
           <ChoiceCard key={o.id} icon={o.icon} label={o.label} note={o.note} on={value === o.id} onPick={() => onPick(o.id)} />
         ))}
       </div>{" "}
-      {skip ? (
-        <button type="button" onClick={skip.onSkip} className={cn(choiceVariants({ on: false }), "mt-3 text-base")}>
-          {skip.label}
-        </button>
-      ) : null}
+      {skip ? <div className="mt-3 flex flex-wrap gap-2">{skip}</div> : null}
     </div>
+  );
+  /** A skip. `about`: the id of the day it answers for, read after its name by a screen reader; its skip shows picked. */
+  const skipChip = (label: string, onSkip: () => void, on = false, about?: string) => (
+    <button type="button" aria-pressed={about ? on : undefined} aria-describedby={about} onClick={onSkip} className={cn(choiceVariants({ on }), "text-base")}>
+      {label}
+    </button>
   );
 
   /** A long list as a menu, its question the label. */
@@ -392,35 +503,83 @@ export function TimelineQuestions({
     </div>
   );
 
-  const dateAsk = (field: Field, label: string, gate: Gate | undefined, follow?: ReactNode) => (
-    <div>
-      <label htmlFor={`${uid}-${field}`} className={questionCls}>
-        {keepWhole(label)}
+  /** One day: its label above its box, then its own "Not yet" and "I don't know". The first on a screen takes the focus. */
+  const dayBlock = (i: Item, field: Field, opts: { big: boolean; first: boolean }) => (
+    <div data-day={field}>
+      <label id={`${uid}-${field}-label`} htmlFor={`${uid}-${field}`} className={opts.big ? questionCls : "block text-base font-semibold"}>
+        {keepWhole(dateLabel(field))}
       </label>{" "}
-      <p id={`${uid}-${field}-hint`} className={helpCls}>
-        Only if it has happened. Your notice or your USCIS account has the day.
-      </p>{" "}
+      {opts.big ? (
+        <p id={`${uid}-${field}-hint`} className={helpCls}>
+          Only if it has happened. Your notice or your USCIS account has the day.
+        </p>
+      ) : null}{" "}
       <DateInput
         id={`${uid}-${field}`}
-        data-q
-        aria-describedby={`${uid}-${field}-hint`}
+        data-q={opts.first ? true : undefined}
+        aria-describedby={opts.big ? `${uid}-${field}-hint` : undefined}
         value={(form[field] as string | null | undefined) ?? ""}
-        onChange={(e) => set(field, (e.target.value || null) as never)}
-        className="mt-5 max-w-xs"
+        onChange={(e) => {
+          set(field, (e.target.value || null) as never);
+          if (said[field]) setSaid({ ...said, [field]: undefined });
+          setOrderNote(null);
+        }}
+        className={cn(opts.big ? "mt-5" : "mt-2", "max-w-xs")}
       />{" "}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => skipDate(field, gate, true)} className={cn(choiceVariants({ on: false }), "text-base")}>
-          Not yet
-        </button>{" "}
-        <button type="button" onClick={() => skipDate(field, gate, false)} className={cn(choiceVariants({ on: false }), "text-base")}>
-          I don&apos;t know
-        </button>
-      </div>{" "}
-      {follow ? <div className="mt-6 max-w-md border-t-2 border-border pt-4">{follow}</div> : null}
+        {skipChip("Not yet", () => skipDay(i, field, "not-yet"), said[field] === "not-yet", `${uid}-${field}-label`)}{" "}
+        {skipChip("I don't know", () => skipDay(i, field, "unknown"), said[field] === "unknown", `${uid}-${field}-label`)}
+      </div>
     </div>
   );
 
-  const dateLabel = (id: string) => DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? id;
+  /** A day's second question, under its day once the day is given (or the question already holds an answer). */
+  const followUp = (field: Field, of: Field): ReactNode => {
+    if (!has(form, of) && !has(form, field)) return null;
+    const body =
+      field === "i140Center" ? (
+        <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />
+      ) : field === "i485Center" ? (
+        <CenterPick uid={uid} form={form} set={set} />
+      ) : (
+        <DetailDate uid={uid} id={field as "cardArrivedOn"} form={form} set={set} />
+      );
+    return <div className={followCls}>{body}</div>;
+  };
+  const FOLLOW: Partial<Record<Field, Field>> = { i140ApprovedOn: "i140Center", i485FiledOn: "i485Center", greenCardOn: "cardArrivedOn" };
+
+  const QUESTION: Record<string, string> = {
+    petition: `When was your ${family ? "I-130" : "I-140"} filed, and when was it approved?`,
+    i485: "When was your I-485 filed, and when was it approved?",
+    eadAp: "When were your work permit and travel document approved?",
+  };
+
+  const note = orderNote ? (
+    <p role="alert" className="mt-4 border-2 border-foreground bg-card p-3 text-base font-semibold">
+      {orderNote}
+    </p>
+  ) : null;
+
+  /** A screen of days: one day under its own question, or a step's days stacked under one. */
+  const daysScreen = (i: Item) => {
+    const days = shownDates(i, form, said);
+    if ((i.dates ?? []).length === 1) return dayBlock(i, days[0]!, { big: true, first: true });
+    return (
+      <div role="group" aria-labelledby={qid(i.key)}>
+        <p id={qid(i.key)} className={questionCls}>
+          <KeepWhole>{QUESTION[i.key] ?? ""}</KeepWhole>
+        </p>{" "}
+        <p className={helpCls}>Only the days that have happened. Your notices or your USCIS account have them.</p>{" "}
+        {days.map((d, n) => (
+          <div key={d} className="mt-6">
+            {dayBlock(i, d, { big: false, first: n === 0 })}{" "}
+            {FOLLOW[d] && !(d === "greenCardOn" && route !== "adjustment") ? followUp(FOLLOW[d]!, d) : null}
+          </div>
+        ))}{" "}
+        {item.key === i.key ? note : null}
+      </div>
+    );
+  };
 
   function screen(i: Item): ReactNode {
     switch (i.key) {
@@ -431,14 +590,11 @@ export function TimelineQuestions({
           BASES,
           basisPick ?? (form.category ? basisOf(form.category) : null),
           (b) => pickBasis(b as Basis),
-          { label: "Not sure", onSkip: () => next() },
+          skipChip("Not sure", () => next()),
         );
       case "category":
         return categories.length <= MOST_CARDS
-          ? choices("category", "Which category?", categories, form.category, (v) => choose("category", v), {
-              label: "Not saying",
-              onSkip: () => skipChoice("category"),
-            })
+          ? choices("category", "Which category?", categories, form.category, (v) => choose("category", v), skipChip("Not saying", () => skipChoice("category")))
           : menu("category", "Category", categories, "Not saying");
       case "route":
         return choices(
@@ -450,7 +606,7 @@ export function TimelineQuestions({
             pickRoute(form, set, v);
             next(planFor({ ...form, route: v }, { ...ctx, route: v === "consular" ? "consular" : "adjustment", askRoute: !road?.route || road.route !== v }));
           },
-          { label: "Not sure yet", onSkip: () => next() },
+          skipChip("Not sure yet", () => next()),
         );
       case "caseNumber":
         return (
@@ -481,17 +637,13 @@ export function TimelineQuestions({
                 {caseNote}
               </p>
             ) : null}{" "}
-            <button
-              type="button"
-              onClick={() => {
+            <div className="mt-3">
+              {skipChip("I don't have it", () => {
                 onCaseNumber?.("");
                 setCaseNote(null);
                 next();
-              }}
-              className={cn(choiceVariants({ on: false }), "mt-3 text-base")}
-            >
-              I don&apos;t have it
-            </button>
+              })}
+            </div>
           </div>
         );
       case "premium":
@@ -529,46 +681,78 @@ export function TimelineQuestions({
             ) : null}
           </>
         );
-      case "interview":
-        return (
+      case "interview": {
+        // Abroad the visa shares the interview's screen; it's hidden while the interview is "Not yet".
+        const visa = i.pair?.decision;
+        const showVisa = visa && !(said.interviewOn === "not-yet" && !has(form, visa));
+        const outcome = choices(
+          "interview",
+          "The interview",
+          INTERVIEW_OUTCOMES,
+          form.interview,
+          (v) => {
+            set("interview", v);
+            if (said.interviewOn) setSaid({ ...said, interviewOn: undefined });
+            if (v === "held") focusSoon(`${uid}-interviewOn`);
+            else if (showVisa) focusSoon(`${uid}-${visa}`);
+            else next();
+          },
           <>
-            {choices(
-              "interview",
-              "The interview",
-              INTERVIEW_OUTCOMES,
-              form.interview,
-              (v) => {
-                set("interview", v);
-                if (v === "held") focusSoon(`${uid}-interviewOn`);
-                else next();
-              },
-              { label: "Not yet, or not sure", onSkip: () => skipChoice("interview") },
-            )}{" "}
-            {form.interview === "held" || has(form, "interviewOn") ? (
-              <div className="mt-6 max-w-md border-t-2 border-border pt-4">
-                <label htmlFor={`${uid}-interviewOn`} className="text-base font-semibold">
-                  {dateLabel("interviewOn")}
-                </label>{" "}
-                <DateInput
-                  id={`${uid}-interviewOn`}
-                  value={form.interviewOn ?? ""}
-                  onChange={(e) => set("interviewOn", e.target.value || null)}
-                  className="mt-1.5 max-w-xs"
-                />
-              </div>
-            ) : null}
-          </>
+            {skipChip("Not yet", () => skipInterview(i, "not-yet"), said.interviewOn === "not-yet", qid("interview"))}{" "}
+            {skipChip("I don't know", () => skipInterview(i, "unknown"), said.interviewOn === "unknown", qid("interview"))}
+          </>,
+          undefined,
+          Boolean(visa),
         );
+        const day =
+          form.interview === "held" || has(form, "interviewOn") ? (
+            <div className="mt-6 max-w-md border-t-2 border-border pt-4">
+              <label htmlFor={`${uid}-interviewOn`} className="text-base font-semibold">
+                {dateLabel("interviewOn")}
+              </label>{" "}
+              <DateInput
+                id={`${uid}-interviewOn`}
+                value={form.interviewOn ?? ""}
+                onChange={(e) => {
+                  set("interviewOn", e.target.value || null);
+                  setOrderNote(null);
+                }}
+                className="mt-1.5 max-w-xs"
+              />
+            </div>
+          ) : null;
+        if (!visa) {
+          return (
+            <>
+              {outcome}
+              {day}
+            </>
+          );
+        }
+        return (
+          <div role="group" aria-labelledby={qid("interview-step")}>
+            <p id={qid("interview-step")} tabIndex={-1} data-q className={questionCls}>
+              When was your interview, and when was the visa issued?
+            </p>{" "}
+            <div className="mt-5">{outcome}</div>
+            {day}{" "}
+            {showVisa ? <div className="mt-6">{dayBlock(i, visa, { big: false, first: false })}</div> : null}{" "}
+            {item.key === i.key ? note : null}
+          </div>
+        );
+      }
       case "country":
-        return choices("country", "Country of chargeability", COUNTRIES, form.country, (v) => choose("country", v), {
-          label: "Not saying",
-          onSkip: () => skipChoice("country"),
-        }, "Usually the country you were born in.");
+        return choices(
+          "country",
+          "Country of chargeability",
+          COUNTRIES,
+          form.country,
+          (v) => choose("country", v),
+          skipChip("Not saying", () => skipChoice("country")),
+          "Usually the country you were born in.",
+        );
       case "applicant":
-        return choices("applicant", "Whose case this is", APPLICANTS, form.applicant, (v) => choose("applicant", v), {
-          label: "Not saying",
-          onSkip: () => skipChoice("applicant"),
-        });
+        return choices("applicant", "Whose case this is", APPLICANTS, form.applicant, (v) => choose("applicant", v), skipChip("Not saying", () => skipChoice("applicant")));
       case "extras":
         return (
           <div role="group" aria-labelledby={qid("extras")}>
@@ -624,11 +808,10 @@ export function TimelineQuestions({
               Check and save
             </p>{" "}
             <Answers
-              plan={plan}
-              answer={answerOf}
-              onChange={(key) => {
+              rows={plan.flatMap(answersOf)}
+              onChange={(key, focus) => {
                 setBackTo(true);
-                go(key);
+                go(key, plan, focus);
               }}
             />{" "}
             <div className="mt-6 space-y-6">
@@ -638,72 +821,72 @@ export function TimelineQuestions({
             </div>
           </div>
         );
-      default: {
-        // A date step of the road, with its second question once it has a day.
-        const field = i.fields[0]!;
-        const follow = i.fields[1];
-        const shown = follow && (has(form, field) || has(form, follow));
-        return dateAsk(
-          field,
-          dateLabel(field),
-          i.gate,
-          !shown ? undefined : follow === "i140Center" ? (
-            <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />
-          ) : follow === "i485Center" ? (
-            <CenterPick uid={uid} form={form} set={set} />
-          ) : (
-            <DetailDate uid={uid} id="cardArrivedOn" form={form} set={set} />
-          ),
-        );
-      }
+      default:
+        return daysScreen(i);
     }
   }
 
-  /** A screen's name and its answer, for the last screen's list; null while it holds none. */
-  function answerOf(i: Item): { name: string; answer: string } | null {
+  /** A screen's answers for the last screen's list, one row a field, each naming where Change puts the focus. */
+  function answersOf(i: Item): Answer[] {
     const label = (list: readonly { id: string; label: string }[], v: unknown) => list.find((o) => o.id === v)?.label ?? null;
-    const day = (f: Field) => (has(form, f) ? (shortDate(form[f] as string) ?? (form[f] as string)) : null);
-    const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(", ") || null;
     const count = (f: Field, one: string, many: string) => {
       const n = (form[f] as readonly unknown[] | null | undefined)?.length ?? 0;
       return n === 0 ? null : `${n} ${n === 1 ? one : many}`;
     };
-    const named = (name: string, answer: string | null) => (answer ? { name, answer } : null);
+    const row = (name: string, answer: string | null | undefined, focus?: string): Answer[] => (answer ? [{ key: i.key, name, answer, focus }] : []);
+    const day = (f: Field, name = dateLabel(f)) => row(name, dayOf(f), `${uid}-${f}`);
     switch (i.key) {
       case "basis":
-        return named("Based on", label(BASES, basisPick ?? (form.category ? basisOf(form.category) : null)));
+        return row("Based on", label(BASES, basisPick ?? (form.category ? basisOf(form.category) : null)));
       case "category":
-        return named("Category", label(CATEGORIES, form.category));
+        return row("Category", label(CATEGORIES, form.category));
       case "route":
-        return named("Where the case goes", label(ROUTES, route));
+        return row("Where the case goes", label(ROUTES, route));
       case "caseNumber":
-        return named("PERM case number", caseNumber.trim().toUpperCase() || null);
+        return row("PERM case number", caseNumber.trim().toUpperCase() || null);
+      case "petition":
+        return [
+          ...day(i.pair!.filing),
+          ...day(i.pair!.decision),
+          ...row("Where the I-140 was decided", label(I140_CENTERS, form.i140Center), `${uid}-center`),
+        ];
       case "premium":
-        return named("Premium processing", join(PREMIUM_CHOICES.find((c) => c.value === form.premium && form.premium !== undefined)?.label, day("premiumOn")));
+        return [
+          ...row("Premium processing", form.premium === undefined ? null : PREMIUM_CHOICES.find((c) => c.value === form.premium)?.label),
+          ...day("premiumOn", "Premium requested"),
+        ];
+      case "i485":
+        return [
+          ...day("i485FiledOn"),
+          ...row("Service center", label(I485_CENTERS, form.i485Center), `${uid}-i485-center`),
+          ...day("greenCardOn", "Green card approved"),
+          ...day("cardArrivedOn", "Card arrived"),
+        ];
       case "office":
-        return named("USCIS office", join(OFFICES.find((o) => o.code === form.fieldOffice)?.label, day("officeMovedOn") && `moved ${day("officeMovedOn")}`));
+        return [...row("USCIS office", OFFICES.find((o) => o.code === form.fieldOffice)?.label, `${uid}-fieldOffice`), ...day("officeMovedOn", "Moved to the office")];
       case "interview":
-        return named("The interview", join(label(INTERVIEW_OUTCOMES, form.interview), day("interviewOn")));
+        return [
+          ...row("The interview", label(INTERVIEW_OUTCOMES, form.interview)),
+          ...day("interviewOn"),
+          ...(i.pair ? day("greenCardOn", "Visa issued") : []),
+        ];
       case "country":
-        return named("Country of chargeability", label(COUNTRIES, form.country));
+        return row("Country of chargeability", label(COUNTRIES, form.country));
       case "applicant":
-        return named("Whose case this is", label(APPLICANTS, form.applicant));
+        return row("Whose case this is", label(APPLICANTS, form.applicant));
       case "extras":
       case "share":
-        return null;
+        return [];
       case "rfe":
-        return named("RFE", join(form.rfeForm ? `on the ${label([{ id: "i140", label: "I-140" }, { id: "i485", label: "I-485" }], form.rfeForm)}` : null, count("moreRfes", "more", "more")));
+        return row("RFE", [form.rfeForm ? `On the ${form.rfeForm === "i140" ? "I-140" : "I-485"}` : null, count("moreRfes", "more", "more")].filter(Boolean).join(", "));
       case "updates":
-        return named("Account updates", count("accountEvents", "update", "updates"));
+        return row("Account updates", count("accountEvents", "update", "updates"));
       case "contacts":
-        return named("What you did", count("contacts", "contact", "contacts"));
+        return row("What you did", count("contacts", "contact", "contacts"));
       case "h4":
-        return named("A spouse's H-4", join(...H4_DATES.map((f) => day(f.id))));
-      default: {
-        const [field, follow] = i.fields;
-        const second = follow === "i140Center" ? label(I140_CENTERS, form.i140Center) : follow === "cardArrivedOn" ? day("cardArrivedOn") && `arrived ${day("cardArrivedOn")}` : follow ? (form[follow] as string | null | undefined) : null;
-        return named(dateLabel(field!), join(day(field!), second));
-      }
+        return row("A spouse's H-4", H4_DATES.map((f) => dayOf(f.id)).filter(Boolean).join(", "));
+      default:
+        return (i.dates ?? []).flatMap((d) => day(d));
     }
   }
 
@@ -744,6 +927,16 @@ export function TimelineQuestions({
   );
 }
 
+interface Answer {
+  /** The screen holding the answer. */
+  key: string;
+  name: string;
+  answer: string;
+  /** The element Change puts the focus on; the screen's question when none. */
+  focus?: string;
+}
+
+
 /** A part that carries its own heading (a fieldset's legend), given the screen's focus point, named so focus reads it. */
 function Titled({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -753,25 +946,13 @@ function Titled({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Every answered screen in order, each with a way back to it. */
-function Answers({
-  plan,
-  answer,
-  onChange,
-}: {
-  plan: readonly Item[];
-  answer: (i: Item) => { name: string; answer: string } | null;
-  onChange: (key: string) => void;
-}) {
-  const rows = plan.flatMap((i) => {
-    const a = answer(i);
-    return a ? [{ key: i.key, ...a }] : [];
-  });
+/** Every answer in order, each with a way back to the screen that holds it. */
+function Answers({ rows, onChange }: { rows: readonly Answer[]; onChange: (key: string, focus?: string) => void }) {
   if (rows.length === 0) return null;
   return (
     <ul aria-label="Your answers" className="mt-4 border-t-2 border-border">
       {rows.map((r) => (
-        <li key={r.key} className="flex items-center justify-between gap-3 border-b border-border py-1.5">
+        <li key={`${r.key}-${r.name}`} className="flex items-center justify-between gap-3 border-b border-border py-1.5">
           <span className="min-w-0">
             <span className="block text-sm text-muted-foreground">
               <KeepWhole>{r.name}</KeepWhole>
@@ -782,7 +963,7 @@ function Answers({
           </span>{" "}
           <button
             type="button"
-            onClick={() => onChange(r.key)}
+            onClick={() => onChange(r.key, r.focus)}
             className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Change<span className="sr-only">{` ${r.name}`}</span>
