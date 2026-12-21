@@ -45,7 +45,7 @@ export function AppReviewAsk() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="app-review-ask" className="font-heading text-lg font-bold">
-            How&apos;s PERM Tracker for you?
+            How would you rate PERM Tracker?
           </h2>{" "}
         </div>{" "}
         <button

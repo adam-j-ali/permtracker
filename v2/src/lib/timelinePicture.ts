@@ -22,6 +22,9 @@ import { isCenter, officeByCode, officePlace } from "@/lib/uscisOffices";
 import { daysBetween } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 
+/** The picture's foot and the last sentence of its description. */
+export const FOOT_LINE = "Track your case free at permtracker.app";
+
 export type PictureSource = "account" | "timeline";
 
 /** One dated point on a card: an account update (with its code), a step of the person's own timeline, or the decision. */
@@ -314,7 +317,7 @@ export function figureOf(card: TimelineCard): { value: string; unit: string; lin
 
 /** The small print at the card's foot: where the dates came from, and that a code isn't a decision. */
 export function sourceLine(card: TimelineCard): string {
-  const from = card.example ? "Example case." : card.source === "account" ? "From my own USCIS account updates." : "From my own green card timeline.";
+  const from = card.example ? "Example case." : card.source === "account" ? "From my own USCIS account updates." : "From my own case timeline.";
   const codes = card.marks.some((m) => m.code) ? " A code isn't a decision: USCIS decides a case in a notice." : "";
   return `${from}${codes}`;
 }
@@ -331,7 +334,7 @@ export function pictureAlt(card: TimelineCard): string {
     card.office ? `At the ${card.office}` : null,
     `${n} ${pointsWord(card, n)}`,
     q ? `The longest stretch with no visible movement is ${q.days} days, from ${longDate(q.from)} to ${q.ongoing ? "today" : longDate(q.to)}` : null,
-    "Track yours free at permtracker.app",
+    FOOT_LINE,
   ];
   return sentences.filter((s): s is string => s !== null).join(". ");
 }

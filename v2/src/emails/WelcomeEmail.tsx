@@ -159,7 +159,7 @@ export function WelcomeEmail({
 
       {/* The review ask: five boxes, each opening the review form with that score picked. */}
       <RatingRow
-        question="How's PERM Tracker so far?"
+        question="How would you rate PERM Tracker so far?"
         baseUrl={reviewUrl ?? `${baseUrl}/reviews?from=welcome-email#write`}
         lowLabel="Not good"
         highLabel="Very good"

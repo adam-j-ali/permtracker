@@ -182,7 +182,7 @@ describe("the picture's words and layout", () => {
     expect(drawn).toContain("Example case");
     expect(drawn).toContain("permtracker.app");
     expect(sourceLine(card)).toMatch(/^Example case\. A code isn't a decision/);
-    expect(pictureAlt(card)).toMatch(/^An example picture of the I-485 timeline\. 281 days since USCIS received it on January 12, 2026\. At the National Benefits Center\. 5 updates\. The longest stretch with no visible movement is 139 days, from February 20, 2026 to July 9, 2026\. Track yours free at permtracker\.app$/);
+    expect(pictureAlt(card)).toMatch(/^An example picture of the I-485 timeline\. 281 days since USCIS received it on January 12, 2026\. At the National Benefits Center\. 5 updates\. The longest stretch with no visible movement is 139 days, from February 20, 2026 to July 9, 2026\. Track your case free at permtracker\.app$/);
   });
 
   it("draws only ASCII, the letters its fonts carry", () => {
