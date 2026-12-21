@@ -3,10 +3,12 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
+import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { clampPage, Pagination, usePageParam, usePerPage, useQueryParam, writeQuery } from "@/components/ui/pagination";
 import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { rankFuzzy } from "@/lib/fuzzy";
 import { NOT_LISTED, OBSERVED_CODES, SOURCE_WORDS, searchCodes, type CodeSource } from "@/lib/uscis/accountCodes";
 
 const SEEN = new Set<string>(OBSERVED_CODES);
@@ -39,6 +41,14 @@ export function AccountCodeList() {
   const page = clampPage(pageParam, pageCount);
   const start = (page - 1) * per.per;
   const total = useMemo(() => searchCodes("").length, []);
+  // A miss offers the closest codes by spelling (FTAO for FTA0), from the site's one fuzzy matcher.
+  const near = useMemo(
+    () =>
+      query.trim() !== "" && found.length === 0
+        ? rankFuzzy(query.trim(), searchCodes(""), (c) => [c.code, c.short], { limit: 4 })
+        : [],
+    [query, found.length],
+  );
 
   const search = (v: string) => {
     setTyped(v);
@@ -75,6 +85,12 @@ export function AccountCodeList() {
             ? `${query.trim().toUpperCase()}: ${NOT_LISTED.toLowerCase()}. Check the letters and digits, since O and 0 look alike.`
             : `${found.length.toLocaleString("en-US")} ${found.length === 1 ? "code matches" : "codes match"}.`}
       </p>{" "}
+      {near.length ? (
+        <DidYouMean
+          className="mt-3"
+          suggestions={near.map(({ item }) => ({ label: item.code, note: item.short, onPick: () => search(item.code) }))}
+        />
+      ) : null}{" "}
 
       <dl className="mt-4 grid grid-cols-1 border-t-2 border-border [&>*]:min-w-0">
         {/* Every match is drawn, the ones off this page hidden: the server draws every code, with no search. */}
