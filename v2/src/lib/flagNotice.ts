@@ -28,5 +28,31 @@ export function liveFlagNotice(doc: unknown, nowMs: number): FlagNotice | null {
   const heading = typeof d.heading === "string" ? d.heading.trim() : "";
   const body = typeof d.body === "string" ? d.body.trim() : "";
   if (!heading && !body) return null;
+  // A maintenance window DOL dates in the notice is over once its end has passed, though FLAG keeps the notice up
+  // (the Dec 20 2026 Login.gov window still showed on Dec 21).
+  const ends = noticeWindowEnd(`${heading} ${body}`);
+  if (ends !== null && nowMs > ends) return null;
   return { heading, body, checkedAt, firstSeenAt: Number.isFinite(firstSeenAt) ? firstSeenAt : checkedAt };
+}
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/**
+ * When a dated window in DOL's notice ends, epoch ms, or null when the notice names none: "On Sunday, December 20, 2026,
+ * between 12:00 AM and 2:00 AM Eastern Time" ends at 2:00 AM Eastern that day. Eastern is read as UTC-5 in winter and
+ * UTC-4 from mid-March to early November, near enough for a window hours long.
+ */
+export function noticeWindowEnd(text: string): number | null {
+  const date = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})/i.exec(text);
+  if (!date) return null;
+  const after = text.slice(date.index);
+  const window = /\band\s+(\d{1,2})(?::(\d{2}))?\s*(AM|PM|a\.m\.|p\.m\.)/i.exec(after);
+  if (!window) return null;
+  const month = MONTHS.indexOf(date[1]!.toLowerCase());
+  let hour = Number(window[1]) % 12;
+  if (/^p/i.test(window[3]!)) hour += 12;
+  const minute = Number(window[2] ?? 0);
+  const year = Number(date[3]);
+  const summer = month > 2 && month < 10;
+  return Date.UTC(year, month, Number(date[2]), hour + (summer ? 4 : 5), minute);
 }
