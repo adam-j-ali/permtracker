@@ -16,11 +16,10 @@
 
 "use client";
 
+import { caseDates, timelineStart } from "@/lib/timeline/fitWindow";
 import { useMemo, useRef } from "react";
 import {
-  startOfMonth,
   endOfMonth,
-  subMonths,
   addMonths,
   eachMonthOfInterval,
 } from "date-fns";
@@ -108,14 +107,12 @@ export function TimelineGrid({
   onCaseNameClick,
   onRowClick,
 }: TimelineGridProps) {
-  // Calculate date range centered around current month
+  // The window: centered on today, unless that leaves every case's dates outside it (src/lib/timeline/fitWindow.ts).
+  const dates = useMemo(() => cases.flatMap(caseDates), [cases]);
   const { startDate, endDate, months, today } = useMemo(() => {
     const now = new Date();
     const todayDate = now;
-
-    // Center the view: half the range before today, half after
-    const halfRange = Math.floor(timeRange / 2);
-    const start = startOfMonth(subMonths(now, halfRange));
+    const start = timelineStart(now, timeRange, dates);
     const end = endOfMonth(addMonths(start, timeRange - 1));
 
     // Generate array of month start dates
@@ -127,7 +124,7 @@ export function TimelineGrid({
       months: monthArray,
       today: todayDate,
     };
-  }, [timeRange]);
+  }, [timeRange, dates]);
 
   // Empty state
   // The grid opens scrolled so today is in view on a narrow screen; before, a
