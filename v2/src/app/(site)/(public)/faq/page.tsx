@@ -243,8 +243,8 @@ export default async function FAQPage() {
       </section>{" "}
 
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[14rem_minmax(0,1fr)] [&>*]:min-w-0">
-        {/* The groups, with how many questions each holds: a contents list
-            that stays beside the questions on a wide screen. */}
+        {/* The groups: a contents list that stays beside the questions on a
+            wide screen. */}
         <nav aria-label="Question groups" className="max-lg:hidden">
           <ol className="sticky top-[calc(var(--site-header-h)+1.5rem)] space-y-1 border-l-4 border-border pl-4">
             {groups.map((g) => (
@@ -253,10 +253,9 @@ export default async function FAQPage() {
                 <li>
                   <a
                     href={`#${g.id}`}
-                    className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold hover:text-primary-text"
+                    className="flex min-h-11 items-center text-sm font-bold hover:text-primary-text"
                   >
-                    <span>{g.category}</span>{" "}
-                    <span className="font-mono text-sm tabular-nums text-muted-foreground">{g.items.length}</span>
+                    {g.category}
                   </a>
                 </li>
               </Fragment>
@@ -266,7 +265,8 @@ export default async function FAQPage() {
         <div className="max-w-[820px] space-y-12">
         {groups.map((g) => (
           <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`}>
-            <h2 id={`${g.id}-title`} className="font-heading text-xl font-bold">
+            {/* A banner, so a group's title never reads as one more question. */}
+            <h2 id={`${g.id}-title`} className="border-2 border-border bg-soft-good px-4 py-3 font-heading text-xl font-bold">
               {g.category}
             </h2>
             <FaqList items={g.items.map((i) => ({ q: i.question, a: i.answer }))} openFirst={false} />
