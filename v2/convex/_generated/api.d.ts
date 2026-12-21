@@ -369,6 +369,7 @@ import type * as lib_telegramDailyParts from "../lib/telegramDailyParts.js";
 import type * as lib_telegramDelivery from "../lib/telegramDelivery.js";
 import type * as lib_telegramKinds from "../lib/telegramKinds.js";
 import type * as lib_telegramList from "../lib/telegramList.js";
+import type * as lib_telegramLookup from "../lib/telegramLookup.js";
 import type * as lib_telegramRoutes from "../lib/telegramRoutes.js";
 import type * as lib_telegramStore from "../lib/telegramStore.js";
 import type * as lib_telegramWords from "../lib/telegramWords.js";
@@ -826,6 +827,7 @@ declare const fullApi: ApiFromModules<{
   "lib/telegramDelivery": typeof lib_telegramDelivery;
   "lib/telegramKinds": typeof lib_telegramKinds;
   "lib/telegramList": typeof lib_telegramList;
+  "lib/telegramLookup": typeof lib_telegramLookup;
   "lib/telegramRoutes": typeof lib_telegramRoutes;
   "lib/telegramStore": typeof lib_telegramStore;
   "lib/telegramWords": typeof lib_telegramWords;
