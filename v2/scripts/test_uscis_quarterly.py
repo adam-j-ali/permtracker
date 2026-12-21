@@ -341,6 +341,10 @@ def main() -> int:
           q.cell_float("9.16") == 9.16)
     check("quarter_bounds parses USCIS's date range",
           q.quarter_bounds("April 1, 2026 - June 30, 2026") == ("2026-04-01", "2026-06-30"))
+    check("quarter_bounds reads a range whose start has no day (FY2026 Q4 I-907)",
+          q.quarter_bounds("July, 2026 -September 30, 2026") == ("2026-07-01", "2026-09-30"))
+    check("NONE is an I-765 eligibility code (USCIS: no eligibility code indicated)",
+          q.i765_code("NONE", {}, "probe") == ("NONE", None))
     check("sheet_country strips FY26 and a bare year",
           (q.sheet_country("India FY26"), q.sheet_country("Vietnam 2026"), q.sheet_country("All Countries FY26"))
           == ("India", "Vietnam", "All Countries"))

@@ -225,8 +225,10 @@ FORM_RE = re.compile(r"^([A-Z]{1,2}-\d{3}[A-Z]?)(\d{1,2})?$")
 # A prose label with a footnote glued on: "Legalization13", "Waivers21",
 # "EOIR Adjustment22", "Professionals with Advanced Degrees (E21)2".
 LABEL_GLUE_RE = re.compile(r"^(.*[A-Za-z)])(\d{1,2})$")
+# The start day may be missing: the FY2026 Q4 I-907 file prints "July, 2026 -September 30, 2026" (a quarter starts on
+# the 1st; the end, which the quarter check reads, is always written whole).
 QUARTER_RANGE_RE = re.compile(
-    r"^([A-Z][a-z]+) (\d{1,2}), (\d{4})\s*-\s*([A-Z][a-z]+) (\d{1,2}), (\d{4})$")
+    r"^([A-Z][a-z]+)(?: (\d{1,2}))?, (\d{4})\s*-\s*([A-Z][a-z]+) (\d{1,2}), (\d{4})$")
 CLASS_CODE_RE = re.compile(r"\(([A-Z]{1,2}\d{1,2}|NIW)\)\s*\d{0,2}\s*$")
 PREFERENCE_RE = re.compile(r"\((EB\d)\)\s*$")
 YEAR_RE = re.compile(r"^(\d{4})(?:\.0)?$")
@@ -270,8 +272,9 @@ I765_FILING_HEADINGS = {"initial": r"EAD-Initial$", "renewal": r"EAD-Renewal$",
 I765_MEASURE_HEADINGS = {"received": r"^Receipt$", "approved": r"^Approval$",
                          "denied": r"^Denial$", "pending": r"^Pending$"}
 # An eligibility code: a letter, two digits and at most one more letter or
-# digit (C03B, C09P, C031), or the sheet's own UNKNOWN.
-I765_CODE_RE = re.compile(r"^([AC]\d{2}[A-Z0-9]?|UNKNOWN)$")
+# digit (C03B, C09P, C031), or the sheet's own UNKNOWN, or NONE (FY2026 Q4 on: "NO ELIGIBILITY CODE INDICATED", a
+# real row of pending cases USCIS prints with its own description).
+I765_CODE_RE = re.compile(r"^([AC]\d{2}[A-Z0-9]?|UNKNOWN|NONE)$")
 # The codes that really end in a digit. Any other four-character code ending
 # in one is a footnote marker the file's references don't explain, and is
 # refused rather than stored as a code that doesn't exist.
@@ -414,7 +417,7 @@ def quarter_bounds(text: str) -> tuple[str, str] | None:
     m1, d1, y1, m2, d2, y2 = m.groups()
     if m1 not in MONTHS or m2 not in MONTHS:
         return None
-    return (f"{y1}-{MONTHS[m1]:02d}-{int(d1):02d}", f"{y2}-{MONTHS[m2]:02d}-{int(d2):02d}")
+    return (f"{y1}-{MONTHS[m1]:02d}-{int(d1 or 1):02d}", f"{y2}-{MONTHS[m2]:02d}-{int(d2):02d}")
 
 
 def norm(s: object) -> str:
