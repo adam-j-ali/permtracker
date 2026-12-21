@@ -125,6 +125,15 @@ export const QUEUE_TITLE = "PERM Backlog and Processing Times";
  * title stays under 60 characters with the brand; the date rides in the description. Without DOL's figure, the plain
  * title.
  */
+/**
+ * DOL's own average under our median on the backlog page's first screen: the figure its title carries
+ * (queuePageHead), so a reader who came for it finds it at once. Null when DOL's page couldn't be read.
+ */
+export function dolAverageLine(n: DolNow): string | null {
+  if (n.days === null) return null;
+  return `DOL's own average: ${n.days} days from filing, over its last 30 days of decisions${n.asOf ? `, as of ${n.asOf}` : ""}`;
+}
+
 export function queuePageHead(n: DolNow): { title: string; description: string } {
   const rest = "The backlog by filing month, from DOL's records.";
   if (n.days === null) {

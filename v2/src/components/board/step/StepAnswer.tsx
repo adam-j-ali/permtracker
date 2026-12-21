@@ -10,13 +10,24 @@ import { answerOf } from "@/lib/stepAnswer";
  * with the move in words, and its date and whose figure it is. The same answer the homepage's road gives for this step
  * (answerOf), from the same reader, so the two never differ. Nothing when the step's figure can't be read.
  */
-export function StepAnswer({ step, h }: { step: string; h: OfficialHeadline | null | undefined }) {
+export function StepAnswer({
+  step,
+  h,
+  also,
+}: {
+  step: string;
+  h: OfficialHeadline | null | undefined;
+  /** One more line under the date: the agency's own figure beside ours, where the page's title carries it. */
+  also?: string | null;
+}) {
   if (!h) return null;
   const answer = answerOf(step, h);
   const moved = answer.trend ? readTrend(answer.trend) : null;
   const whose = h.kind === "official" ? "the agency's figure" : "our daily count";
   return (
-    <div className="object mt-6 grid max-w-xl grid-cols-1 gap-4 p-5 [&>*]:min-w-0 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end sm:p-6">
+    // Laid out by its own width, not the screen's: in a half-width cell the line beside the figure broke the figure in two.
+    <div className="object mt-6 max-w-xl @container">
+      <div className="grid grid-cols-1 gap-4 p-5 [&>*]:min-w-0 @lg:grid-cols-[minmax(0,1fr)_11rem] @lg:items-end @lg:p-6">
       <div>
         <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{answer.value}</p>{" "}
         <p className="mt-2 text-base leading-snug">
@@ -24,7 +35,12 @@ export function StepAnswer({ step, h }: { step: string; h: OfficialHeadline | nu
         </p>{" "}
         <p className="mt-1 text-sm text-soft">
           <KeepWhole>{`${h.when}, ${whose}`}</KeepWhole>
-        </p>
+        </p>{" "}
+        {also ? (
+          <p className="mt-1 text-sm text-soft">
+            <KeepWhole>{also}</KeepWhole>
+          </p>
+        ) : null}
       </div>{" "}
       {answer.trend && moved ? (
         <div>
@@ -32,6 +48,7 @@ export function StepAnswer({ step, h }: { step: string; h: OfficialHeadline | nu
           <TrendChip trend={{ text: moved.text, dir: moved.dir, tone: moved.tone }} className="mt-2" />
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

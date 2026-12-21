@@ -56,7 +56,7 @@ import { loadDailyUpdate } from "@/components/updates/loadDailyUpdate";
 import { BOARD_GRAINS, decidedBars, filedBars, mergeDays, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
 import { getActivitySeries } from "@/lib/db/activity";
 import { getTodaySoFar } from "@/lib/db/todaySoFar";
-import { waitLead } from "@/lib/dolNow";
+import { dolAverageLine, dolNow, waitLead } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { startedOn, startedSentence } from "@/lib/todaySoFar";
 import { getPermStep } from "@/lib/db/stepPerm";
@@ -260,7 +260,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
       title="Where the PERM backlog stands"
       answer={
         <>
-          <StepAnswer step="perm" h={heads.perm} />{" "}
+          <StepAnswer step="perm" h={heads.perm} also={dolAverageLine(dolNow(snapshot, line))} />{" "}
           <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />
         </>
       }

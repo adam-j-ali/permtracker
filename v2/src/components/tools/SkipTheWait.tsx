@@ -43,28 +43,29 @@ const COPY: Record<SkipFrom, { title: string; lead: (wait?: string) => string; b
 export function SkipTheWait({ from, wait, className }: { from: SkipFrom; wait?: string; className?: string }) {
   const c = COPY[from];
   return (
-    <aside
-      aria-labelledby={`skip-wait-${from}`}
-      className={cn("object mt-6 grid max-w-3xl grid-cols-1 gap-4 p-5 [&>*]:min-w-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6", className)}
-    >
-      <div className="flex gap-3">
-        <LightningIcon aria-hidden="true" weight="bold" className="mt-1 size-6 shrink-0 text-primary-text" />{" "}
-        <div className="min-w-0">
-          <h2 id={`skip-wait-${from}`} className="font-heading text-xl font-bold">
-            <KeepWhole>{c.title}</KeepWhole>
-          </h2>{" "}
-          <p className="mt-1 text-base leading-relaxed">
-            <KeepWhole>{`${c.lead(wait)} ${c.body}`}</KeepWhole>
-          </p>
-        </div>
-      </div>{" "}
-      <Link
-        href={`/tools/which-green-card?from=${from}`}
-        onClick={() => analytics.capture("skip_wait_open", { from })}
-        className={cn(buttonVariants(), "h-auto min-h-11 whitespace-normal py-2 text-left")}
-      >
-        See which green card fits <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-      </Link>
+    // Laid out by its own width, not the screen's: in a half-width cell beside a figure, the button set beside the words
+    // squeezed them into a narrow column and stretched the figure next to it.
+    <aside aria-labelledby={`skip-wait-${from}`} className={cn("object mt-6 max-w-3xl @container", className)}>
+      <div className="grid grid-cols-1 gap-4 p-5 [&>*]:min-w-0 @lg:grid-cols-[minmax(0,1fr)_auto] @lg:items-center @lg:p-6">
+        <div className="flex gap-3">
+          <LightningIcon aria-hidden="true" weight="bold" className="mt-1 size-6 shrink-0 text-primary-text" />{" "}
+          <div className="min-w-0">
+            <h2 id={`skip-wait-${from}`} className="font-heading text-xl font-bold">
+              <KeepWhole>{c.title}</KeepWhole>
+            </h2>{" "}
+            <p className="mt-1 text-base leading-relaxed">
+              <KeepWhole>{`${c.lead(wait)} ${c.body}`}</KeepWhole>
+            </p>
+          </div>
+        </div>{" "}
+        <Link
+          href={`/tools/which-green-card?from=${from}`}
+          onClick={() => analytics.capture("skip_wait_open", { from })}
+          className={cn(buttonVariants(), "h-auto min-h-11 whitespace-normal py-2 text-left")}
+        >
+          See which green card fits <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
+        </Link>
+      </div>
     </aside>
   );
 }
