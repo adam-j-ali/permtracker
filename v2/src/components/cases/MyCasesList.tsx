@@ -11,6 +11,7 @@ import { ArrowRightIcon, ListBulletsIcon } from "@phosphor-icons/react";
 import { shortDate } from "@convex/lib/months";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { WindowBar } from "@/components/data/WindowBar";
 import { myCaseRoad } from "@/lib/myCase/road";
 import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
 import { readerToday } from "@/lib/readerToday";
@@ -239,6 +240,14 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
             <KeepWhole>{g.since.label === where ? "On" : g.since.label}</KeepWhole>{" "}
             <span className="whitespace-nowrap font-mono">{shortDate(g.since.date)}</span>.
           </p>
+        ) : null}{" "}
+        {/* Days so far against the likely window, the home's own bar, where the step has one with two ends. */}
+        {window && g.here && window.from < window.to ? (
+          <WindowBar
+            w={{ started: steps[g.here.index]?.started ?? null, from: window.from, to: window.to, likely: null }}
+            today={today}
+            className="mt-4 max-w-xl"
+          />
         ) : null}{" "}
         <RoadStations steps={steps.map((s) => ({ key: s.id, name: s.name, state: s.state }))} label={`${whose}, step by step`} names={!compact} mine={!c.householdRole} className="mt-5" />
       </div>{" "}
