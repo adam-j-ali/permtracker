@@ -19,7 +19,8 @@ import { WORK_VISA_TEXT_FIELDS } from '@convex/lib/perm/workVisa';
  * Fields in the cases.update mutation that accept null via `v.optional(v.union(v.string(), v.null()))`.
  * These are all clearable text/date fields.
  *
- * Keep in sync with convex/cases.ts update mutation args.
+ * Held to convex/cases.ts's update args by clearableFields.test.ts: a field left out keeps its old value while the form
+ * shows it empty.
  */
 export const NULLABLE_FIELDS = new Set([
   // PWD stage
@@ -39,6 +40,7 @@ export const NULLABLE_FIELDS = new Set([
   // I-140 stage
   'i140FilingDate', 'i140ReceiptDate', 'i140ReceiptNumber',
   'i140ApprovalDate', 'i140DenialDate', 'i140Category', 'i140ServiceCenter', 'i140I907ReceivedDate',
+  'retainedPriorityDate',
   // General case fields
   'caseNumber', 'internalCaseNumber', 'employerFein',
   'socCode', 'socTitle', 'jobOrderState',

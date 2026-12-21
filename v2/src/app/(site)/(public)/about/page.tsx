@@ -162,6 +162,7 @@ const MILESTONES: readonly { when: string; what: string; href?: string }[] = [
   { when: "2026-09", what: "USCIS's own numbers, and following an employer", href: "/changelog/uscis-data-and-following-employers" },
   { when: "2026-10", what: "Open data, a free API, and H-2A, H-2B and CW-1", href: "/changelog/open-data-api-and-seasonal-visas" },
   { when: "2026-11", what: "USCIS receipts, receipt blocks to follow, and family-based timelines", href: "/changelog/follow-a-receipt-block" },
+  { when: "2026-12", what: "Your own green card road, and one search for every case", href: "/changelog/your-own-road-and-one-case-search" },
 ];
 
 const NOT_THIS = [
