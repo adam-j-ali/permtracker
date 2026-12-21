@@ -19,6 +19,7 @@ import { action, httpAction, internalMutation, internalQuery, mutation, query, t
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserId } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
+import { caseTitle, whoseCaseTitle } from "./lib/caseLabel";
 import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { formatCalendarEvent } from "./lib/calendarHelpers";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN, calendarPreferencesOf } from "./lib/calendarTypes";
@@ -50,7 +51,7 @@ async function ownedCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">
 export const listMine = query({
   args: {},
   returns: v.array(
-    v.object({ caseId: v.id("cases"), employerName: v.string(), beneficiaryIdentifier: v.string(), onSince: v.union(v.number(), v.null()) }),
+    v.object({ caseId: v.id("cases"), name: v.string(), employerName: v.string(), beneficiaryIdentifier: v.string(), onSince: v.union(v.number(), v.null()) }),
   ),
   handler: async (ctx) => {
     const userId = await getCurrentUserId(ctx);
@@ -58,11 +59,13 @@ export const listMine = query({
     for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {
       on.set(f.caseId, f.createdAt);
     }
-    const out: { caseId: Id<"cases">; employerName: string; beneficiaryIdentifier: string; onSince: number | null }[] = [];
+    const out: { caseId: Id<"cases">; name: string; employerName: string; beneficiaryIdentifier: string; onSince: number | null }[] = [];
     for await (const c of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
       if (c.deletedAt) continue;
       out.push({
         caseId: c._id,
+        // The app's one name for a case: whose it is first, then the employer, the person or the number.
+        name: whoseCaseTitle(c) ?? caseTitle(c),
         employerName: c.employerName ?? "",
         beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
         onSince: on.get(c._id) ?? null,

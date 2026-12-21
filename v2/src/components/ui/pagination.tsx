@@ -362,10 +362,10 @@ export function Pagination({
       />
     ) : null;
   if (pageCount <= 1) {
-    // One row needs no count: "All 1 subscriptions" read as a slip.
+    // One row needs no count ("All 1 subscriptions" read as a slip), and two are "both", never "all 2".
     return total && total > 1 ? (
       <div className={cn("flex flex-col items-center gap-3", className)}>
-        <p className="text-sm text-muted-foreground">{`All ${total.toLocaleString("en-US")} ${noun}`}</p> {rowsChoice}
+        <p className="text-sm text-muted-foreground">{total === 2 ? `Both ${noun}` : `All ${total.toLocaleString("en-US")} ${noun}`}</p> {rowsChoice}
       </div>
     ) : null;
   }

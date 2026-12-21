@@ -76,7 +76,8 @@ export function CalendarAddressesSection() {
         <p className="text-sm text-muted-foreground">Save a case first, and its calendar address can be turned on here.</p>
       ) : (
         <PagedList listClassName="divide-y-2 divide-border border-y-2 border-border" items={cases} noun="cases" label="Calendar addresses" render={(c) => {
-            const name = c.employerName || "A case";
+            // A tab opened before the name came from Convex still names the case by its employer.
+            const name = c.name || c.employerName || "Your case";
             const open = shown?.caseId === c.caseId ? shown.url : null;
             const going = busy === c.caseId;
             return (
