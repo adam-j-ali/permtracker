@@ -70,7 +70,7 @@ import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
 import { isNvcCaseNumber } from "@convex/lib/perm/greenCard";
-import { easternDay } from "@convex/lib/time";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { WindowBar } from "@/components/data/WindowBar";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import type { RoadWindow } from "@/lib/caseRoadView";
@@ -551,6 +551,14 @@ export function MyCaseDetails({
   );
 }
 
+/** How long until a document ends, counted in Eastern days: "72 days left", "Ends today", "Ended 3 days ago". */
+export function daysLeftWords(day: string, today: string = easternDay()): string {
+  const n = daysBetween(today, day);
+  if (n === 0) return "Ends today";
+  if (n > 0) return `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"} left`;
+  return `Ended ${(-n).toLocaleString("en-US")} ${n === -1 ? "day" : "days"} ago`;
+}
+
 /** The days the person's own passport, I-94 and visa stamp end, in the words the page asks them by. Never a number. */
 const YOUR_DOCUMENTS: readonly { field: PersonalDocDateField; label: string }[] = [
   { field: "passportExpirationDate", label: "Your passport ends" },
@@ -596,6 +604,7 @@ function YourDocuments({
         {fields.map((f) => (
           <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
             {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} />}
+            {open !== f.field && f.value ? <p className="mt-1 text-sm text-muted-foreground">{daysLeftWords(f.value)}</p> : null}
           </li>
         ))}
       </ul>
