@@ -5,7 +5,6 @@ import Link from "next/link";
 import { CaretRightIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
-import { FormSteps } from "@/components/ui/form-steps";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -44,19 +43,21 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 /**
- * The boxes of a shared timeline: ONE field list, drawn only by the one share form (ShareTimeline), wherever it sits.
+ * The boxes of a shared timeline, ONE field list: each part here (a date, a pick, the account updates, the RFEs, a
+ * spouse's H-4, the box for the public lists) is what the share form asks with. The share form (ShareTimeline) asks
+ * them one question a screen (TimelineQuestions); `TimelineFormFields` lays every box out at once.
  *
  * Every box is a date or a pick from a fixed list (convex/lib/communityTimeline.ts); there's no free text.
  * - The I-485's own boxes come first (the office, the filing, biometrics, the interview, the green card), with the
- *   rest behind one fold, so the short form is six or seven boxes. A PERM case number is optional there.
+ *   rest behind one fold. A PERM case number is optional there.
  * - A known road (`road`, convex/lib/timelineShareRoads.ts) shows that road alone: a case abroad never sees an I-485
  *   box, a family case never an I-140. A PERM case's road (`road.perm`) offers only the PERM categories and asks every
  *   date up front.
  */
 
-type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
+export type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
 
-const selectCls =
+export const selectCls =
   "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 // Two columns, and a last field left alone in its row spans both, so no row ends half way across. A fieldset's
 // legend is its first child, so there the lone last field sits at an even place.
@@ -67,14 +68,14 @@ const foldCls =
   "flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
 
 /** The offices, field offices by place first and the centers after, as the picker lists them. */
-const OFFICE_OPTIONS = [...USCIS_OFFICES]
+export const OFFICE_OPTIONS = [...USCIS_OFFICES]
   .sort((a, b) => Number(isCenter(a)) - Number(isCenter(b)) || officePlace(a).localeCompare(officePlace(b)))
   .map((o) => ({ code: o.code, label: officePlace(o) }));
 
 /** The I-485's own dates, in the order the short form asks for them. */
 const I485_FIRST: readonly DateFieldId[] = ["i485FiledOn", "biometricsOn", "interviewOn", "greenCardOn"];
 
-function Pick({
+export function Pick({
   id,
   label,
   value,
@@ -173,7 +174,7 @@ function OfficePick({ uid, form, set }: { uid: string; form: TimelineInput; set:
   );
 }
 
-function CenterPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+export function CenterPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   return (
     <div className="sm:col-span-2">
       <Label htmlFor={`${uid}-i485-center`}><KeepWhole>{"Service center that took in the I-485"}</KeepWhole></Label>
@@ -222,7 +223,7 @@ function CodeMeaningLine({ code }: { code: string }) {
  * code is a pick from the codes filers name most, "Other" with a box to type it, or none when only a date moved. The
  * chosen code's meaning shows under it.
  */
-function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+export function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   const events = form.accountEvents ?? [];
   // A stable name for each row, so removing one never hands its "Other" box to the next.
   const [ids, setIds] = useState<string[]>(() => events.map(rowId));
@@ -354,7 +355,7 @@ function AccountUpdates({ uid, form, set }: { uid: string; form: TimelineInput; 
 }
 
 /** What the person might add, under the form. Never blocks a save. */
-function Hints({ form }: { form: TimelineInput }) {
+export function Hints({ form }: { form: TimelineInput }) {
   const hints = formHints(form);
   if (hints.length === 0) return null;
   return (
@@ -434,14 +435,11 @@ function MoreRfes({ uid, form, set }: { uid: string; form: TimelineInput; set: S
   );
 }
 
-function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+/** The first RFE's boxes, and the RFEs after it once the first has its form. */
+export function RfeFields({ uid, form, set, className }: { uid: string; form: TimelineInput; set: Set; className?: string }) {
   return (
-    <details className="group/more border-2 border-border p-2" open={Boolean(form.rfeForm)}>
-      <summary className={foldCls}>
-        <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" /> Got a request for
-        evidence (RFE)?
-      </summary>
-      <div className={`mt-3 ${gridCls}`}>
+    <>
+      <div className={className ? `${className} ${gridCls}` : gridCls}>
         <Pick id={`${uid}-rfe-form`} label="On which form" value={form.rfeForm ?? ""} empty="No RFE" options={RFE_FORMS} onChange={(v) => set("rfeForm", v || null)} />{" "}
         <Pick id={`${uid}-rfe-reason`} label="What it asked about" value={form.rfeReason ?? ""} empty="Not saying" options={RFE_REASONS} onChange={(v) => set("rfeReason", v || null)} />{" "}
         <div>
@@ -463,6 +461,18 @@ function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set })
         />
       </div>{" "}
       <MoreRfes uid={uid} form={form} set={set} />
+    </>
+  );
+}
+
+function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+  return (
+    <details className="group/more border-2 border-border p-2" open={Boolean(form.rfeForm)}>
+      <summary className={foldCls}>
+        <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" /> Got a request for
+        evidence (RFE)?
+      </summary>
+      <RfeFields uid={uid} form={form} set={set} className="mt-3" />
     </details>
   );
 }
@@ -472,11 +482,17 @@ function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set })
  * of 98 PERM-based reports said regular. The answer is `premium` (true, false, null for not sure); the request's day
  * shows only with premium.
  */
-const PREMIUM_CHOICES: { label: string; value: boolean | null }[] = [
+export const PREMIUM_CHOICES: { label: string; value: boolean | null }[] = [
   { label: "Premium", value: true },
   { label: "Regular, no premium", value: false },
   { label: "Not sure", value: null },
 ];
+
+/** Premium or regular, as answered. The request's day means nothing without premium, so any other answer clears it. */
+export function pickPremium(set: Set, value: boolean | null): void {
+  set("premium", value);
+  if (value !== true) set("premiumOn", null);
+}
 
 function Premium({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   const q = `${uid}-premium-q`;
@@ -494,11 +510,7 @@ function Premium({ uid, form, set }: { uid: string; form: TimelineInput; set: Se
               name={`${uid}-premium`}
               className="size-5 shrink-0 accent-primary"
               checked={(form.premium ?? null) === c.value}
-              onChange={() => {
-                set("premium", c.value);
-                // The request day means nothing without premium.
-                if (c.value !== true) set("premiumOn", null);
-              }}
+              onChange={() => pickPremium(set, c.value)}
             />{" "}
             {c.label}
           </label>
@@ -511,7 +523,7 @@ function Premium({ uid, form, set }: { uid: string; form: TimelineInput; set: Se
 }
 
 /** One of the detail dates (DETAIL_DATES), drawn like the other dates. */
-function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DETAIL_DATES)[number]["id"]; form: TimelineInput; set: Set }) {
+export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DETAIL_DATES)[number]["id"]; form: TimelineInput; set: Set }) {
   const f = DETAIL_DATES.find((d) => d.id === id)!;
   return (
     <div>
@@ -540,7 +552,7 @@ function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; 
 }
 
 /** A spouse's H-4 papers: the extension of stay (I-539) and the H-4 work permit, each filed and approved. */
-function H4({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+export function H4({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   return (
     <fieldset className={fieldGridCls} aria-describedby={`${uid}-h4-hint`}>
       <legend className={legendCls}><KeepWhole>{"A spouse's H-4 (optional)"}</KeepWhole></legend>
@@ -573,7 +585,7 @@ function H4({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) 
 type ContactRow = { on?: string | null; kind?: string | null };
 
 /** What the person did to move the case: a day and a kind each, up to MAX_CONTACTS. */
-function Contacts({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+export function Contacts({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   const list = (form.contacts ?? []) as ContactRow[];
   const [ids, setIds] = useState<string[]>(() => list.map(rowId));
   const count = list.length;
@@ -645,7 +657,7 @@ function Contacts({ uid, form, set }: { uid: string; form: TimelineInput; set: S
   );
 }
 
-function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set; kept: string }) {
+export function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set; kept: string }) {
   return (
     <div className="border-2 border-border bg-background p-4">
       <label className="flex min-h-11 items-start gap-3 text-base">
@@ -671,14 +683,13 @@ function ShowOnBoard({ form, set, kept }: { form: TimelineInput; set: Set; kept:
   );
 }
 
-/** A caller's save for the stepped form (ShareTimeline, CaseMilestones). */
-export interface TimelineSteps {
-  /** The form's own save (and remove) buttons. */
-  finish: ReactNode;
-  /** A consent box shown above the save. */
-  beforeFinish?: ReactNode;
-  /** A timeline saved before: every step opens at once and the save shows on each. */
-  saved: boolean;
+/** What the browser keeps once a timeline is saved, as the box for the public lists says it. */
+export const KEPT = "This browser keeps a key for it so you can edit or remove it later.";
+
+/** The path a timeline takes after its petition. Leaving the consulate clears its steps, so no day the form no longer shows is sent. */
+export function pickRoute(form: TimelineInput, set: Set, v: string): void {
+  set("route", v);
+  if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
 }
 
 export function TimelineFormFields({
@@ -687,7 +698,6 @@ export function TimelineFormFields({
   set,
   caseNumber,
   onCaseNumber,
-  steps,
   road = null,
 }: {
   uid: string;
@@ -696,8 +706,6 @@ export function TimelineFormFields({
   /** The optional PERM case number, as typed. Without `onCaseNumber` (a case's own page) it isn't asked. */
   caseNumber?: string;
   onCaseNumber?: (v: string) => void;
-  /** Show the form one group at a time, with the caller's save on the last step. */
-  steps?: TimelineSteps;
   /**
    * The road the timeline follows, when known. Its basis sets the categories offered and the petition asked; its path,
    * once known, takes the place of the path question.
@@ -717,38 +725,16 @@ export function TimelineFormFields({
       ? CATEGORIES.filter((c) => c.basis === road.basis)
       : CATEGORIES;
   const forRoute = stepsFor(route, basis).map((f) => f.id);
-  const kept = "This browser keeps a key for it so you can edit or remove it later.";
   // The National Visa Center's steps, asked abroad once the Privacy Policy names them.
   const nvc = NVC_TIMELINE_OPEN && route === "consular";
-  const pickRoute = (v: string) => {
-    set("route", v);
-    // Leaving the consulate clears its steps, so no day the form no longer shows is sent.
-    if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
-  };
-
-  // The form one group at a time: an easy first question, then the dates, then what's optional, then sharing.
-  const show = (about: ReactNode, dates: ReactNode, more: ReactNode, share: ReactNode) =>
-    steps ? (
-      <FormSteps
-        reachedAll={steps.saved}
-        finishAlways={steps.saved}
-        finish={steps.finish}
-        beforeFinish={steps.beforeFinish}
-        steps={[
-          { key: "case", title: "Your case", content: <div className="space-y-6">{about}</div> },
-          { key: "dates", title: "Your dates", content: <div className="space-y-6">{dates}</div> },
-          { key: "more", title: "Other details", content: <div className="space-y-6">{more}</div> },
-          { key: "share", title: "Share it", content: <div className="space-y-6">{share}</div> },
-        ]}
-      />
-    ) : (
-      <>
-        {about}{" "}
-        {dates}{" "}
-        {more}{" "}
-        {share}
-      </>
-    );
+  const show = (about: ReactNode, dates: ReactNode, more: ReactNode, share: ReactNode) => (
+    <>
+      {about}{" "}
+      {dates}{" "}
+      {more}{" "}
+      {share}
+    </>
+  );
 
   // A PERM case's page asks every date up front, its I-140 first; elsewhere the I-485's own come first.
   const permRoad = road?.perm === true;
@@ -763,7 +749,7 @@ export function TimelineFormFields({
         <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={categories} onChange={(v) => set("category", v || null)} />{" "}
         <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
         <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
-        {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} /> : null}{" "}
+        {askRoute ? <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={(v) => pickRoute(form, set, v)} /> : null}{" "}
         {permRoad ? i140Center : null}{" "}
         {permRoad ? <Premium uid={uid} form={form} set={set} /> : null}
       </fieldset>,
@@ -833,7 +819,7 @@ export function TimelineFormFields({
     </>,
     <>
       <Hints form={form} />{" "}
-      <ShowOnBoard form={form} set={set} kept={kept} />
+      <ShowOnBoard form={form} set={set} kept={KEPT} />
     </>,
   );
 }

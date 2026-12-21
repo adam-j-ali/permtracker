@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { CaseTimelineShare } from "../CaseTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
@@ -38,7 +38,14 @@ function openForm(caseData: CaseForTimeline): void {
 }
 const shown = (labels: readonly string[]) => labels.filter((l) => screen.queryByLabelText(l) !== null);
 const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement).value;
-const categories = () => Array.from((screen.getByLabelText("Category") as HTMLSelectElement).options).map((o) => o.value).filter(Boolean);
+/** A question asked with cards: each card's words, and the one picked. */
+const cardsOf = (question: string | RegExp) =>
+  within(screen.getByRole("group", { name: question, hidden: true }))
+    .getAllByRole("button", { hidden: true })
+    .filter((b) => b.hasAttribute("aria-pressed"));
+const categories = () => cardsOf("Which category?").map((b) => b.textContent);
+const picked = (question: string | RegExp) => cardsOf(question).find((b) => b.getAttribute("aria-pressed") === "true")?.textContent;
+const asksRoute = () => screen.queryByRole("group", { name: /where does the case go/, hidden: true });
 
 describe("the share form on a case's page follows the case's road", () => {
   it("asks a consular case its National Visa Center steps and interview, and nothing of an I-485", () => {
@@ -59,10 +66,7 @@ describe("the share form on a case's page follows the case's road", () => {
     expect(value("Interview")).toBe("2025-09-10");
     expect(value("I-140 approved")).toBe("2025-01-25");
     // The case already says where it finishes: no question about it, and no box that belongs to the other path.
-    expect(screen.queryByLabelText("After the I-140")).toBeNull();
-    // Its fold names the petition only: the work permit and travel document are an adjustment's.
-    const fold = screen.getByLabelText("I-140 approved").closest("details")!.querySelector("summary")!;
-    expect(fold.textContent!.trim()).toBe("More, if you have it: the I-140");
+    expect(asksRoute()).toBeNull();
   });
 
   it("asks an adjustment its I-485 dates and office, and nothing of the consulate", () => {
@@ -78,9 +82,9 @@ describe("the share form on a case's page follows the case's road", () => {
     expect(value("I-485 filed")).toBe("2025-08-01");
     expect(value("Biometrics appointment")).toBe("2025-09-02");
     expect(screen.getByLabelText("USCIS office handling the I-485")).toBeInTheDocument();
-    expect(screen.queryByLabelText("After the I-140")).toBeNull();
-    expect(value("Category")).toBe("eb3");
-    expect(categories()).not.toContain("f2a");
+    expect(asksRoute()).toBeNull();
+    expect(picked("Which category?")).toBe("EB-3 professional or skilled");
+    expect(categories()).not.toContain("F2A: spouse or child of a green card holder");
   });
 
   it("asks a family case abroad its I-130 and offers only family categories, with no I-140, premium or PERM number", () => {
@@ -98,19 +102,26 @@ describe("the share form on a case's page follows the case's road", () => {
     expect(screen.queryByText("Did the I-140 have premium processing?")).toBeNull();
     expect(screen.queryByLabelText("PERM case number, if the case has one")).toBeNull();
     expect(shown(ADJUSTMENT_ONLY)).toEqual([]);
-    expect(value("Category")).toBe("f2a");
-    expect(categories()).toEqual(["family-ir", "f1", "f2a", "f2b", "f3", "f4"]);
+    expect(picked("Which category?")).toBe("F2A: spouse or child of a green card holder");
+    expect(categories()).toEqual([
+      "Spouse, parent or child under 21 of a US citizen",
+      "F1: unmarried son or daughter of a US citizen",
+      "F2A: spouse or child of a green card holder",
+      "F2B: unmarried son or daughter 21 or older of a green card holder",
+      "F3: married son or daughter of a US citizen",
+      "F4: brother or sister of a US citizen",
+    ]);
   });
 
   it("still asks where the case finishes while the case hasn't said", () => {
     openForm({ ebCategory: "EB-2", i140ApprovalDate: "2025-01-25" });
-    expect(screen.getByLabelText("After the I-140")).toBeInTheDocument();
+    expect(asksRoute()).toBeInTheDocument();
     expect(value("I-140 approved")).toBe("2025-01-25");
   });
 
   it("says a spouse's or child's case is a dependent's", () => {
     openForm({ ebCategory: "EB-2", greenCardPath: "adjustment", i485FilingDate: "2025-08-01", householdRole: "spouse" });
-    expect(value("Whose case this is")).toBe("dependent");
+    expect(picked("Whose case this is")).toBe("A spouse or child (a dependent)");
   });
 
   it("isn't offered on a road the green card timelines don't hold", () => {

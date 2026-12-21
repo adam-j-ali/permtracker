@@ -36,14 +36,15 @@ afterEach(() => {
 const form = () => <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" />;
 const pick = (label: string, value: string, at = 0) => fireEvent.change(screen.getAllByLabelText(label)[at]!, { target: { value } });
 const date = pick;
+/** The form asks one question a screen: these press what's on the screen in view. */
+const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const next = () => tap("Next");
+/** The screen in view's question. */
+const asked = () => [...document.querySelectorAll<HTMLElement>("#share [data-q]")].find((el) => !el.closest("[hidden]"))!;
 
 /** The body the save posted, less the random key, which is checked for its shape alone. */
 async function sent(): Promise<Record<string, unknown>> {
-  for (let i = 0; i < 8; i++) {
-    const next = screen.queryByRole("button", { name: "Next" });
-    if (!next) break;
-    fireEvent.click(next);
-  }
+  expect(screen.getByText("Last step")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
   await waitFor(() => expect(posted).toHaveLength(1));
   const { key, ...rest } = posted[0]!;
@@ -54,56 +55,73 @@ async function sent(): Promise<Record<string, unknown>> {
 describe("the share form posts the same body however it asks", () => {
   it("an employment timeline in the US, every box filled", async () => {
     render(form());
-    await screen.findByText("Add your dates");
-    pick("Category", "eb2");
-    pick("Country of chargeability", "india");
-    pick("Whose case this is", "principal");
+    await screen.findByText(/^Question 1 of/);
+    tap(/^A job/);
+    tap(/^EB-2$/);
+    tap(/^Adjusting status in the US/);
     pick("PERM case number, if the case has one", "g-100-25324-425560");
+    next();
     date("I-140 filed", "2024-03-01");
-    fireEvent.click(screen.getByLabelText("Premium"));
+    next();
+    tap("Premium");
     date("Premium processing requested, if it was after filing", "2024-04-02");
+    next();
     date("I-140 approved", "2024-04-20");
     pick("Where the I-140 was decided", "nebraska");
+    next();
     date("I-485 filed", "2024-11-01");
     pick("Service center that took in the I-485", I485_CENTERS[0]!.id);
+    next();
     date("Biometrics appointment", "2024-12-05");
+    next();
     date("Work permit (EAD) approved", "2025-02-10");
+    next();
     date("Travel document (advance parole) approved", "2025-02-11");
+    next();
     date("Supplement J (I-485J) approved", "2025-03-03");
+    next();
     pick("USCIS office handling the I-485", "HAR");
     date("Case moved to a field office", "2025-04-01");
+    next();
+    tap("Held");
     date("Interview", "2025-06-01");
-    pick("The interview", "held");
+    next();
     date("Green card approved, or immigrant visa issued", "2025-06-20");
     date("Green card arrived in the mail", "2025-07-01");
-
-    fireEvent.click(screen.getByRole("button", { name: "Add an account update", hidden: true }));
-    date("Date it showed", "2024-11-04");
-    pick("Form", "i485");
-    pick("Code", "IAF");
-    fireEvent.click(screen.getByRole("button", { name: "Add something you did", hidden: true }));
-    pick("What you did", "service-request");
-    date("The day", "2025-05-02");
-    date("H-4 extension (I-539) filed", "2024-11-01");
-    date("H-4 extension (I-539) approved", "2025-03-01");
-    date("H-4 work permit (I-765, category (c)(26)) filed", "2024-11-01");
-    date("H-4 work permit approved", "2025-03-02");
-    pick("How the H-4 work permit was filed", "with-i539");
+    next();
+    tap("India");
+    tap("The main applicant");
+    expect(asked().textContent).toBe("Anything else to add?");
+    tap("A request for evidence (RFE)");
+    tap("Updates in your USCIS account");
+    tap("Something you did to move the case");
+    tap(/^A spouse.s/);
+    next();
     pick("On which form", "i140");
     pick("What it asked about", "ability-to-pay");
     date("RFE dated", "2024-04-05");
     date("Response sent", "2024-04-15");
     pick("What happened", "approved");
-    fireEvent.click(screen.getByRole("button", { name: "Add another RFE", hidden: true }));
+    tap("Add another RFE");
     pick("On which form", "i485", 1);
     pick("What it asked about", "medical", 1);
     date("RFE dated", "2025-04-20", 1);
-
-    for (let i = 0; i < 8; i++) {
-      const next = screen.queryByRole("button", { name: "Next" });
-      if (!next) break;
-      fireEvent.click(next);
-    }
+    next();
+    tap("Add an account update");
+    date("Date it showed", "2024-11-04");
+    pick("Form", "i485");
+    pick("Code", "IAF");
+    next();
+    tap("Add something you did");
+    pick("What you did", "service-request");
+    date("The day", "2025-05-02");
+    next();
+    date("H-4 extension (I-539) filed", "2024-11-01");
+    date("H-4 extension (I-539) approved", "2025-03-01");
+    date("H-4 work permit (I-765, category (c)(26)) filed", "2024-11-01");
+    date("H-4 work permit approved", "2025-03-02");
+    pick("How the H-4 work permit was filed", "with-i539");
+    next();
     fireEvent.click(screen.getByRole("checkbox", { name: /show my timeline in the public lists/i }));
     expect(await sent()).toMatchInlineSnapshot(`
       {
@@ -168,17 +186,27 @@ describe("the share form posts the same body however it asks", () => {
 
   it("a family timeline abroad, with the National Visa Center's steps", async () => {
     render(form());
-    await screen.findByText("Add your dates");
-    pick("Category", "f2a");
-    pick("Country of chargeability", "mexico");
-    pick("Whose case this is", "dependent");
-    pick("After the I-130", "consular");
+    await screen.findByText(/^Question 1 of/);
+    tap(/^Family/);
+    tap(/^F2A/);
+    tap("Consular processing abroad");
     date("I-130 filed", "2023-04-01");
+    next();
     date("I-130 approved", "2024-09-15");
-    for (const [i, f] of NVC_DATES.entries()) date(f.label, `2024-10-0${i + 1}`);
+    next();
+    for (const [i, f] of NVC_DATES.entries()) {
+      date(f.label, `2024-10-0${i + 1}`);
+      next();
+    }
+    tap("Held");
     date("Interview", "2025-09-10");
-    pick("The interview", "held");
+    next();
     date("Green card approved, or immigrant visa issued", "2025-09-12");
+    next();
+    tap("Mexico");
+    tap("A spouse or child (a dependent)");
+    // Nothing else to add: the extras' screen moves on with none picked.
+    next();
     expect(await sent()).toMatchInlineSnapshot(`
       {
         "applicant": "dependent",
@@ -202,9 +230,29 @@ describe("the share form posts the same body however it asks", () => {
 
   it("leaves out every step left blank", async () => {
     render(form());
-    await screen.findByText("Add your dates");
+    await screen.findByText(/^Question 1 of/);
+    // Every question skipped but two days: each kind of skip leaves its field out.
+    tap("Not sure");
+    // With no road picked, the eleven categories are a menu.
+    next();
+    tap("Not sure yet");
+    tap("I don't have it");
+    tap("I don't know");
+    next();
+    tap("Not yet");
     date("I-485 filed", "2025-05-01");
+    next();
     date("Biometrics appointment", "2025-06-10");
+    next();
+    tap("I don't know");
+    next();
+    tap("Not yet");
+    next();
+    tap("Not yet, or not sure");
+    next();
+    tap("Not saying");
+    tap("Not saying");
+    next();
     expect(await sent()).toMatchInlineSnapshot(`
       {
         "biometricsOn": "2025-06-10",

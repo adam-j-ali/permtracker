@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { CaseMilestones } from "../CaseMilestones";
 
@@ -47,9 +47,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The form shows one group at a time; the board box, the consent and the save sit on its last step. Walk there. */
+/** The form asks one question a screen; the board box, the consent and the save sit on its last. Walk there. */
 function toLastStep(): void {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 40; i++) {
     const next = screen.queryByRole("button", { name: "Next" });
     if (!next) return;
     fireEvent.click(next);
@@ -129,8 +129,12 @@ describe("CaseMilestones (the timeline form)", () => {
     render(<CaseMilestones caseNumber={CASE} />);
     expect(screen.getByLabelText("USCIS office handling the I-485")).toBeInTheDocument();
     expect(screen.getByLabelText("Biometrics appointment")).toBeInTheDocument();
-    const categories = Array.from((screen.getByLabelText("Category") as HTMLSelectElement).options).map((o) => o.value);
-    expect(categories).toEqual(["", "eb2", "eb3", "eb3-other"]);
+    // The road is a PERM case's, so the form opens on its categories, one tap each.
+    const categories = within(screen.getByRole("group", { name: "Which category?" }))
+      .getAllByRole("button")
+      .filter((b) => b.hasAttribute("aria-pressed"))
+      .map((b) => b.textContent);
+    expect(categories).toEqual(["EB-2", "EB-3 professional or skilled", "EB-3 other workers"]);
   });
 
   it("says a saved timeline waits for review until it's been checked", async () => {

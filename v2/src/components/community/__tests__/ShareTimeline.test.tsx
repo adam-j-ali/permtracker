@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ShareTimeline } from "../ShareTimeline";
 
 /**
- * The form on a USCIS office's page and on the timelines page. What must hold: it needs no case number; the short
- * form is the office (prefilled), four dates, a category and a country; sharing is the person's own tick; a save
- * sends a 64-hex key it then keeps, and says the timeline waits for review; the edit code is copied or pasted and
+ * The form on a USCIS office's page and on the timelines page. What must hold: it needs no case number; it asks one
+ * question a screen, the road first, with the office prefilled on its own screen; sharing is the person's own tick; a
+ * save sends a 64-hex key it then keeps, and says the timeline waits for review; the edit code is copied or pasted and
  * never put in an address; and nothing renders when there's no backend to post to.
  */
 
@@ -47,18 +47,27 @@ afterEach(() => {
 
 const saveCall = () => calls.find((c) => c.url.includes("/timeline/save"));
 
-/** The form shows one group at a time; the board box, the consent and the save sit on its last step. Walk there. */
+/** The form asks one question a screen; the board box, the consent and the save sit on its last. Walk there. */
 function toLastStep(): void {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 40; i++) {
     const next = screen.queryByRole("button", { name: "Next" });
     if (!next) return;
     fireEvent.click(next);
   }
 }
 async function lastStep(): Promise<void> {
-  await screen.findByText(/^Step 1 of/);
+  await screen.findByText(/^(Question 1 of|Last step)/);
   toLastStep();
+  expect(screen.getByText("Last step")).toBeInTheDocument();
 }
+/** The questions on view: one a screen. */
+const onView = () => [...document.querySelectorAll<HTMLElement>("[data-q]")].filter((el) => !el.closest("[hidden]"));
+/** The answers a question offers as cards, by their words, read from the page whether or not it's on view. */
+const cards = (question: RegExp) =>
+  within(screen.getByRole("group", { name: question, hidden: true }))
+    .getAllByRole("button", { hidden: true })
+    .filter((b) => b.hasAttribute("aria-pressed"))
+    .map((b) => b.textContent!.trim());
 
 
 describe("ShareTimeline", () => {
@@ -87,18 +96,54 @@ describe("ShareTimeline", () => {
     expect(renderToStaticMarkup(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" id="share-again" />)).toContain('id="share-again"');
   });
 
-  it("opens with the office picked, the I-485's four dates, a category and a country, and the rest behind a fold", async () => {
+  it("asks one question a screen, the road first, with the office picked on its own screen", async () => {
     render(el());
-    const office = (await screen.findByLabelText("USCIS office handling the I-485")) as HTMLSelectElement;
+    expect(await screen.findByText("Question 1 of 18")).toBeInTheDocument();
+    expect(onView().map((q) => q.textContent)).toEqual(["What is your green card based on?"]);
+    const office = screen.getByLabelText("USCIS office handling the I-485") as HTMLSelectElement;
     expect(office.value).toBe(HAR);
     expect(office.selectedOptions[0]!.textContent).toBe("Hartford, Connecticut");
-    for (const name of ["I-485 filed", "Biometrics appointment", "Interview", "Green card approved, or immigrant visa issued", "Category", "Country of chargeability"]) {
+    for (const name of ["I-485 filed", "Biometrics appointment", "Green card approved, or immigrant visa issued", "PERM case number, if the case has one"]) {
       expect(screen.getByLabelText(name)).toBeInTheDocument();
     }
-    // EB-1 and waiver cases can be picked here: they have no PERM case.
+    expect(cards(/^Country of chargeability/)).toEqual(["Rest of world", "India", "China (mainland born)", "Mexico", "Philippines"]);
+    // Not sure of the road: every category, EB-1 and waiver cases too (they have no PERM case), in a menu.
+    fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
+    expect(onView()).toEqual([screen.getByLabelText("Category")]);
     const categories = Array.from((screen.getByLabelText("Category") as HTMLSelectElement).options).map((o) => o.value);
     expect(categories).toEqual(["", "eb1", "eb2", "eb2-niw", "eb3", "eb3-other", "family-ir", "f1", "f2a", "f2b", "f3", "f4"]);
-    expect(screen.getByLabelText("PERM case number, if the case has one").closest("details")!.open).toBe(false);
+    // A job: its five categories as cards, one tap each.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: /^A job/ }));
+    expect(cards(/^Which category/)).toEqual(["EB-1", "EB-2", "EB-2 with a national interest waiver", "EB-3 professional or skilled", "EB-3 other workers"]);
+  });
+
+  it("moves on with Enter and puts the focus on the next question", async () => {
+    render(el());
+    await screen.findByText("Question 1 of 18");
+    fireEvent.click(screen.getByRole("button", { name: /^A job/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^EB-2$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Adjusting status/ }));
+    const box = screen.getByLabelText("PERM case number, if the case has one");
+    expect(onView()).toEqual([box]);
+    fireEvent.keyDown(box, { key: "Enter" });
+    const filed = screen.getByLabelText("I-140 filed");
+    expect(onView()).toEqual([filed]);
+    await waitFor(() => expect(document.activeElement).toBe(filed));
+    expect(screen.getByText("Question 5 of 18")).toBeInTheDocument();
+  });
+
+  it("skips what follows a step that hasn't happened yet", async () => {
+    render(el());
+    await screen.findByText("Question 1 of 18");
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onView()).toEqual([screen.getByLabelText("I-140 filed")]);
+    fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
+    // No I-140 yet: nothing after it can have happened, so the country comes next. The office stays (it's prefilled).
+    expect(onView()).toEqual([screen.getByLabelText("USCIS office handling the I-485")]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onView().map((q) => q.textContent)).toEqual(["Country of chargeability"]);
+    expect(screen.getByText("Question 7 of 9")).toBeInTheDocument();
   });
 
   it("leaves sharing in the lists to the person: the box starts unticked", async () => {
@@ -108,15 +153,21 @@ describe("ShareTimeline", () => {
   });
 
   it("refuses to send a timeline with no date, and a case number that isn't a PERM number", async () => {
-    render(el());
+    const { unmount } = render(el());
     await lastStep();
     fireEvent.click(await screen.findByRole("button", { name: "Save my timeline" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/at least one date/i);
-    fireEvent.change(screen.getByLabelText("I-485 filed"), { target: { value: "2025-05-01" } });
-    fireEvent.change(screen.getByLabelText("PERM case number, if the case has one"), { target: { value: "12345" } });
-    toLastStep();
-    fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+    unmount();
+    // The number is checked on its own screen: Next stays there and says why.
+    render(el());
+    await screen.findByText("Question 1 of 18");
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const box = screen.getByLabelText("PERM case number, if the case has one");
+    expect(onView()).toEqual([box]);
+    fireEvent.change(box, { target: { value: "12345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/isn't a PERM case number/i);
+    expect(onView()).toEqual([box]);
     expect(saveCall()).toBeUndefined();
   });
 
@@ -229,10 +280,14 @@ describe("ShareTimeline", () => {
 
   it("drops the office and the I-485's own dates for a consular case", async () => {
     render(el());
-    fireEvent.change(await screen.findByLabelText("After the I-140"), { target: { value: "consular" } });
+    await screen.findByText("Question 1 of 18");
+    fireEvent.click(screen.getByRole("button", { name: /^A job/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Not saying" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Consular processing abroad/ }));
     expect(screen.queryByLabelText("USCIS office handling the I-485")).toBeNull();
     expect(screen.queryByLabelText("Biometrics appointment")).toBeNull();
-    expect(screen.getByLabelText("Interview")).toBeInTheDocument();
+    expect(screen.getByLabelText("National Visa Center case created")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "The interview", hidden: true })).toBeInTheDocument();
   });
 
   it("offers a picture of a saved timeline, drawn from its dates, and leaves it out where the page makes its own", async () => {
@@ -268,16 +323,14 @@ describe("ShareTimeline", () => {
       const yes = await screen.findByRole("checkbox", { name: CONSENT.label });
       expect(yes).not.toBeChecked();
       expect(yes).toHaveAccessibleDescription(CONSENT.note);
-      toLastStep();
-    fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(/Tick the box/);
       expect(saveCall()).toBeUndefined();
 
       const before = Date.now();
       fireEvent.click(yes);
       const after = Date.now();
-      toLastStep();
-    fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
       await waitFor(() => expect(saveCall()).toBeDefined());
       expect(saveCall()!.body).toMatchObject({ i485FiledOn: "2026-03-02", i485Center: "NSC", accountEvents: READING.accountEvents });
       // The tick's own time goes with the save, so the timeline keeps when the box was ticked.
@@ -323,8 +376,16 @@ describe("ShareTimeline", () => {
       await waitFor(() => expect(screen.getByLabelText("I-130 filed")).toBeInTheDocument());
       expect(screen.queryByLabelText("I-140 filed")).toBeNull();
       expect(screen.queryByLabelText("I-485 filed")).toBeNull();
-      const categories = Array.from((screen.getByLabelText("Category") as HTMLSelectElement).options).map((o) => o.value);
-      expect(categories.filter(Boolean).every((c) => c.startsWith("f") || c === "family-ir"), categories.join()).toBe(true);
+      // The road is known: the form opens on its categories, the family ones alone.
+      expect(onView().map((q) => q.textContent)).toEqual(["Which category?"]);
+      expect(cards(/^Which category/)).toEqual([
+        "Spouse, parent or child under 21 of a US citizen",
+        "F1: unmarried son or daughter of a US citizen",
+        "F2A: spouse or child of a green card holder",
+        "F2B: unmarried son or daughter 21 or older of a green card holder",
+        "F3: married son or daughter of a US citizen",
+        "F4: brother or sister of a US citizen",
+      ]);
     } finally {
       window.history.replaceState(null, "", "/");
     }
@@ -335,7 +396,8 @@ describe("ShareTimeline", () => {
     try {
       render(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" />);
       await screen.findByText("Add your dates");
-      expect(screen.getByLabelText("After the I-140")).toBeInTheDocument();
+      expect(onView().map((q) => q.textContent)).toEqual(["What is your green card based on?"]);
+      expect(screen.getByRole("group", { name: /where does the case go/, hidden: true })).toBeInTheDocument();
       expect(screen.getByLabelText("I-485 filed")).toBeInTheDocument();
     } finally {
       window.history.replaceState(null, "", "/");

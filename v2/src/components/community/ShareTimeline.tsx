@@ -13,7 +13,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { shortDate } from "@convex/lib/months";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
-import { TimelineFormFields } from "./TimelineFormFields";
+import { TimelineQuestions } from "./TimelineQuestions";
 import { TimelineStanding } from "./TimelineStanding";
 import {
   adoptKey,
@@ -34,8 +34,8 @@ import {
 /**
  * THE share form: every way to share a timeline (a USCIS office's page, the timelines page, a PERM case's page, a
  * saved case in the app, the USCIS account reader, a link from an alert or Telegram) is this component, with one save
- * (timelineClient's saveTimeline, convex/http.ts "/timeline/save"). No account and no case number needed: the short
- * form is the office, four dates, a category and a country, with the rest behind one fold.
+ * (timelineClient's saveTimeline, convex/http.ts "/timeline/save"). No account and no case number needed. It asks one
+ * question a screen (TimelineQuestions): the road first, then each step's day in the road's order, each one skippable.
  *
  * - `road` shows one road's boxes (convex/lib/timelineShareRoads.ts). Without it, a link's `?road=` value sets it, read
  *   in the browser so the page stays prerendered; the link carries the road kind alone.
@@ -45,7 +45,8 @@ import {
  * - `office` prefills the office (USCIS's code) on that office's page; the person can change it.
  * - A saved timeline that passes the automatic checks shows and counts at once (TIMELINE_AUTO_COUNT); one they flag waits
  *   for a review, and the form says which the moment it's saved.
- * - A returning author's form stays folded under "Your timeline", with its status above the fold.
+ * - A returning author's form stays folded under "Your timeline", with its status above the fold; opened, it shows
+ *   their answers on the last screen, each with a way back to its question.
  * - After saving: a link to copy for the page's list, and the edit code, which opens the same timeline on
  *   another device. The code is the browser's key. It's shown only on request and never put in an address.
  *
@@ -315,48 +316,49 @@ export function ShareTimeline({
         ) : null}
 
         <form onSubmit={save} aria-label="Your timeline" className="mt-4 space-y-6" noValidate>
-          <TimelineFormFields
+          <TimelineQuestions
             uid={uid}
             form={form}
             set={set}
             caseNumber={caseNumber}
             onCaseNumber={fixedCase ? undefined : setCaseNumber}
             road={road}
-            steps={{
-              saved,
-              beforeFinish: asked !== null ? (
+            // A saved timeline, or one filled from a case or an account reading, opens on its answers.
+            review={saved ? "saved" : prefill}
+            beforeFinish={
+              asked !== null ? (
                 <div className="border-2 border-border bg-background p-4">
-              <label className="flex min-h-11 items-start gap-3 text-base">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-5 shrink-0 accent-primary"
-                  checked={consented}
-                  aria-describedby={`${uid}-consent-note`}
-                  onChange={(e) => {
-                    setTickedAt(e.target.checked ? Date.now() : null);
-                    if (state.kind !== "sending") setState({ kind: "idle" });
-                  }}
-                />{" "}
-                <b className="font-semibold">{keepWhole(asked.label)}</b>
-              </label>{" "}
-              <p id={`${uid}-consent-note`} className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {keepWhole(asked.note)}
-              </p>
-            </div>
-              ) : null,
-              finish: (
-                <>
-                  <Button type="submit" loading={state.kind === "sending"}>
-              {saved ? "Save changes" : "Save my timeline"}
-            </Button>{" "}
-            {saved ? (
-              <Button type="button" variant="ghost" onClick={remove} disabled={state.kind === "sending"}>
-                Remove my timeline
-              </Button>
-            ) : null}
-                </>
-              ),
-            }}
+                  <label className="flex min-h-11 items-start gap-3 text-base">
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-5 shrink-0 accent-primary"
+                      checked={consented}
+                      aria-describedby={`${uid}-consent-note`}
+                      onChange={(e) => {
+                        setTickedAt(e.target.checked ? Date.now() : null);
+                        if (state.kind !== "sending") setState({ kind: "idle" });
+                      }}
+                    />{" "}
+                    <b className="font-semibold">{keepWhole(asked.label)}</b>
+                  </label>{" "}
+                  <p id={`${uid}-consent-note`} className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {keepWhole(asked.note)}
+                  </p>
+                </div>
+              ) : null
+            }
+            finish={
+              <>
+                <Button type="submit" loading={state.kind === "sending"} className="max-sm:flex-1">
+                  {saved ? "Save changes" : "Save my timeline"}
+                </Button>{" "}
+                {saved ? (
+                  <Button type="button" variant="ghost" onClick={remove} disabled={state.kind === "sending"}>
+                    Remove my timeline
+                  </Button>
+                ) : null}
+              </>
+            }
           />{" "}
           {state.kind === "done" ? (
             <p role="status" className="flex items-start gap-2 text-base">
