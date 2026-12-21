@@ -1,5 +1,6 @@
 "use client";
 
+import { longDate } from "@convex/lib/months";
 import { useMemo } from "react";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
@@ -111,7 +112,7 @@ export function StageExitBrowser({ slug, status, seed, totalCount, asOf }: Stage
       searchPlaceholder="Search by case number, employer or job title"
       initialSort="left"
       address="exits"
-      caption={`Every PERM case that left ${status.toLowerCase()} since August 30, 2026, from DOL's live record${asOf ? ` as of ${asOf}` : ""}`}
+      caption={`Every PERM case that left ${status.toLowerCase()} since August 30, 2026, from DOL's live record${asOf ? ` as of ${longDate(asOf) ?? asOf}` : ""}`}
       noun="cases"
       facets={FACETS}
       csv={csv}

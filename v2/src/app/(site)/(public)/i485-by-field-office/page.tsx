@@ -14,6 +14,7 @@
  * printed as D) stays withheld, not zero.
  */
 
+import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -289,7 +290,7 @@ export default async function I485ByFieldOfficePage() {
                   holds it. Field offices only. The service centers are in Fig 03.
                 </>
               }
-              source={<>USCIS, {data.sourceFile}, employment-based, pending as of {data.quarterEnd}.</>}
+              source={<>USCIS, {data.sourceFile}, employment-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}
             >
               <BarRows label="Busiest field offices by pending employment I-485s" rows={busiestRows} />
             </FigurePlate>
@@ -347,7 +348,7 @@ export default async function I485ByFieldOfficePage() {
                     work that pace leaves. It compares workload. It doesn&apos;t tell you how long any one case will take.
                   </>
                 }
-                source={<>USCIS, {data.sourceFile}, family-based, pending as of {data.quarterEnd}.</>}
+                source={<>USCIS, {data.sourceFile}, family-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}
               >
                 <BarRows label="Busiest field offices by pending family-based I-485s" rows={familyRows} />
               </FigurePlate>

@@ -146,7 +146,7 @@ export function EmployerStagesTable({
       searchPlaceholder="Search by employer"
       initialSort="review"
       address=""
-      caption={`Employers with five or more pending PERM cases, by cases outside the normal queue, as of ${asOf}`}
+      caption={`Employers with five or more pending PERM cases, by cases outside the normal queue, as of ${longDate(asOf)}`}
       noun="employers"
       facets={STAGE_FACETS}
       csv={csv}

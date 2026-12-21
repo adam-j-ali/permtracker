@@ -1,5 +1,6 @@
 "use client";
 
+import { longDate, shortDate } from "@convex/lib/months";
 import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
 import { useMemo } from "react";
@@ -73,7 +74,7 @@ const COLUMNS: StatColumn<StageCase>[] = [
     key: "filed",
     label: "Filed",
     sortValue: STAGE_CASES_SPEC.sorts.filed!,
-    render: (r) => <span className="whitespace-nowrap tabular-nums">{r.filingDate ?? ""}</span>,
+    render: (r) => <span className="whitespace-nowrap tabular-nums">{shortDate(r.filingDate) ?? r.filingDate ?? ""}</span>,
     secondary: true,
   },
   {
@@ -122,7 +123,7 @@ export function StageCaseBrowser({ slug, status, seed, totalCount, asOf }: Stage
       searchPlaceholder="Search by case number, employer or job title"
       initialSort="days"
       address="cases"
-      caption={`Every PERM case at ${status.toLowerCase()}, from DOL's live record${asOf ? ` as of ${asOf}` : ""}`}
+      caption={`Every PERM case at ${status.toLowerCase()}, from DOL's live record${asOf ? ` as of ${longDate(asOf) ?? asOf}` : ""}`}
       noun="cases"
       facets={FACETS}
       csv={csv}

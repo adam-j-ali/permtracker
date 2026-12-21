@@ -92,13 +92,13 @@ describe("badges", () => {
     expect(badgeSpec("stage-rfi", data)?.value).toBe("999");
     expect(badgeSpec("bulletin-eb2-india", data)?.value).toBe("Jan 1, 2013");
     // The date and the publisher are part of the claim, not decoration.
-    expect(badgeSpec("perm-queue", data)?.alt).toContain("2026-08-31");
+    expect(badgeSpec("perm-queue", data)?.alt).toContain("as of August 31, 2026");
     expect(badgeSpec("bulletin-eb2-india", data)?.source).toContain("State");
   });
 
   it("carries USCIS's and State's own counts, each under its publisher and its own date", () => {
     expect(badgeSpec("uscis-i140-pending", data)).toMatchObject({ value: "152,340", asOf: "2026-06-30", source: "USCIS" });
-    expect(badgeSpec("uscis-i485-eb-pending", data)?.alt).toContain("2026-06-30");
+    expect(badgeSpec("uscis-i485-eb-pending", data)?.alt).toContain("as of June 30, 2026");
     expect(badgeSpec("uscis-awaiting-visa", data)?.value).toBe("1,240,000");
     expect(badgeSpec("visas-issued-employment", data)).toMatchObject({ asOf: "2026-08", source: "State Department" });
     expect(badgeSpec("timelines-reported", data)).toMatchObject({ value: "1,210", asOf: "2026-11-25" });
@@ -120,9 +120,9 @@ describe("badges", () => {
   });
 
   it("dates a wage-request queue by DOL's wage table, never by the PERM table", () => {
-    expect(badgeSpec("pwd-h2b", data)?.alt).toContain("2026-08-15");
+    expect(badgeSpec("pwd-h2b", data)?.alt).toContain("as of August 15, 2026");
     expect(badgeSpec("pwd-h2b", data)?.alt).not.toContain("2026-08-31");
-    expect(badgeSpec("perm-queue", data)?.alt).toContain("2026-08-31");
+    expect(badgeSpec("perm-queue", data)?.alt).toContain("as of August 31, 2026");
   });
 
   it("gives a stage its share of everything pending", () => {
