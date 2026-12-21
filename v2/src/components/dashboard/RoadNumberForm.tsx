@@ -72,7 +72,8 @@ export function RoadNumberForm({
   const [choices, setChoices] = useState<{ caseId: Id<"cases">; label: string }[] | null>(null);
   const [pickedCase, setPickedCase] = useState<Id<"cases"> | null>(null);
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  // `follow`: a receipt the road can't hold, offered to follow by email instead of turned away.
+  const [said, setSaid] = useState<{ ok: boolean; text: string; follow?: string } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -87,7 +88,12 @@ export function RoadNumberForm({
       // A receipt our records already know is placed by USCIS's own form, never asked (src/app/api/my-road/receipt).
       const known = !form ? await knownReceipt(value) : null;
       if (known && known.form && !offered.includes(known.form as PickableForm)) {
-        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which we don't follow on your green card or H-1B. Check the number against your notice.` });
+        // Never turned away: a form the road doesn't hold can still be followed by email from its lookup.
+        setSaid({
+          ok: false,
+          text: `USCIS's record shows this receipt is for Form ${known.form}. Your road here doesn't hold that form, but you can still follow the receipt, and we'll email you when USCIS moves it.`,
+          follow: value,
+        });
         return;
       }
       const seen = picked ? null : (form ?? known?.form ?? null);
@@ -230,6 +236,14 @@ export function RoadNumberForm({
         className={cn("mt-2 text-sm", said ? (said.ok ? "font-semibold text-foreground" : "font-semibold text-data-warn-ink") : "sr-only")}
       >
         {said?.text ?? ""}
+        {said?.follow ? (
+          <>
+            {" "}
+            <Link href={`/uscis-case-status?receipt=${encodeURIComponent(said.follow)}`} className="link">
+              Follow it by email
+            </Link>
+          </>
+        ) : null}
       </p>{" "}
       <StartFromDates onStarted={onStarted} />
     </form>
