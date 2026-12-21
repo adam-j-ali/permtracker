@@ -83,7 +83,7 @@ describe("where a case was reported", () => {
     expect(["sfv-filers", "reddit", "timeline", "visastats", "facebook", "tampa-whatsapp-sheet"].map(shortSourceName)).toEqual([
       "San Fernando Filers",
       "Reddit",
-      "Shared here",
+      "Timelines shared here",
       "VisaStats",
       "Facebook",
       "Tampa WhatsApp group's sheet",

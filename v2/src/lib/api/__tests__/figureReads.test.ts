@@ -533,7 +533,7 @@ describe("the timelines people reported", () => {
     if (!r.ok) return;
     expect(r.data).toMatchObject({ scope: "all", place: null, cases: 1000, steps: [{ id: "perm-decision", medianDays: 480, cases: 40 }] });
     const sources = (r.data.overview as { sources: { name: string }[] }).sources.map((s) => s.name);
-    expect(sources).toEqual(["Shared here", "Reddit"]);
+    expect(sources).toEqual(["Timelines shared here", "Reddit"]);
     expect(JSON.stringify(r.data)).not.toContain('"timeline"');
   });
 

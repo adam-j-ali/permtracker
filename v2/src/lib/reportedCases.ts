@@ -67,9 +67,10 @@ export function sourceName(key: string): string {
   return NAMES[key] ?? (sharedSheet(key) ? "a WhatsApp group's shared sheet" : key);
 }
 
+// The two forms on this site each name themselves, so a table never shows two rows called "Shared here".
 const SHORT: Record<string, string> = {
-  timeline: "Shared here",
-  "consular-report": "Shared here",
+  timeline: "Timelines shared here",
+  "consular-report": "Consulate reports shared here",
   "tampa-whatsapp-sheet": "Tampa WhatsApp group's sheet",
 };
 

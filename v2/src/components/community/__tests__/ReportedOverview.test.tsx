@@ -40,7 +40,7 @@ describe("every case people reported, at a glance", () => {
   it("names each source the way the office page does", () => {
     const { container } = render(<ReportedOverview overview={overview} />);
     const text = container.textContent ?? "";
-    for (const name of ["VisaStats", "Reddit", "San Fernando Filers", "Shared here"]) expect(text).toContain(name);
+    for (const name of ["VisaStats", "Reddit", "San Fernando Filers", "Timelines shared here"]) expect(text).toContain(name);
   });
 
   it("names the cases the figures count that aren't listed, so two 'each person once' counts don't read as a mistake", () => {
