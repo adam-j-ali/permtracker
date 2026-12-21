@@ -492,7 +492,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
           <FormPicture form="perm" />{" "}
           {/* How the count is read: the page opens on its figures (the owner's call, Oct 27 2026), so this waits here. */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6 [&>*]:min-w-0">
-            <NoteBanner>
+            <NoteBanner alert>
               <p>
                 DOL has never published how many cases wait in its line, and since
                 October 31, 2026 it doesn&rsquo;t print which month it&rsquo;s working
