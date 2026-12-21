@@ -240,7 +240,11 @@ export default function DevelopersPage() {
           <a href={`${API_BASE}/openapi.json`} className="font-bold link">
             OpenAPI description
           </a>{" "}
-          has the same list for tools that read it.
+          has the same list for tools that read it.{" "}
+          <Link href="/status" className="font-bold link">
+            Site status
+          </Link>{" "}
+          says whether the site is running and when each source behind the answers was last read.
         </p>{" "}
         {TAGS.map((tag) => {
           const rows = ENDPOINTS.filter((e) => e.tag === tag.name);

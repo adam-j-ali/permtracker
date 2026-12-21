@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DatasetFreshness } from "@/lib/db/publicData";
-import { SOURCE_STATE_LABEL, sourceState, sourceStateCounts, sourceStatusRows } from "@/lib/sourceStatus";
+import { SOURCE_STATE_LABEL, sourceState, sourceStateCounts, sourceStatusRows, statusVerdict } from "@/lib/sourceStatus";
 
 const row = (dataset: string, over: Partial<DatasetFreshness> = {}): DatasetFreshness => ({
   dataset,
@@ -93,5 +93,59 @@ describe("figures read by hand into the code", () => {
   it("calls them overdue once the file is older than the health check's warning age", () => {
     const [r] = sourceStatusRows({ "uscis-i140-times": row("uscis-i140-times") }, "2030-01-01");
     expect(r!.state).toBe("overdue");
+  });
+});
+
+/**
+ * The status page's verdict (/status), its first line. A late source called current, or a record that couldn't be read
+ * called "no source is late", would tell a reader the data is fine when it isn't.
+ */
+describe("statusVerdict", () => {
+  const overdue = { stale: true, readRecently: false };
+  const quiet = { stale: true, readRecently: true };
+
+  it("names every late source and never says none is late", () => {
+    const v = statusVerdict(
+      sourceStatusRows({
+        "visa-bulletin": row("visa-bulletin"),
+        "processing-times": row("processing-times", overdue),
+        "pwd-status": row("pwd-status", quiet),
+      }),
+    );
+    expect(v.tone).toBe("late");
+    expect(v.headline).toBe("1 of 3 sources is late: Processing times.");
+    expect(v.detail).toBe("Nothing newer at the source, though we read it in the last day: Wage request statuses.");
+  });
+
+  it("calls a source past its schedule but read in the last day waiting, never late or current", () => {
+    const v = statusVerdict(sourceStatusRows({ "visa-bulletin": row("visa-bulletin"), "pwd-status": row("pwd-status", quiet) }));
+    expect(v.tone).toBe("wait");
+    expect(v.headline).toBe("No source is late.");
+    expect(v.detail).toContain("Wage request statuses");
+  });
+
+  it("says all are current only when every one is", () => {
+    expect(statusVerdict(sourceStatusRows({ "visa-bulletin": row("visa-bulletin"), "pwd-status": row("pwd-status") }))).toEqual({
+      tone: "good",
+      headline: "All 2 sources are current.",
+      detail: null,
+    });
+    // A source with no schedule to check isn't current, and none is late.
+    const undated = statusVerdict(
+      sourceStatusRows({ "visa-bulletin": row("visa-bulletin"), "pwd-status": row("pwd-status", { maxAgeDays: null }) }),
+    );
+    expect(undated).toEqual({ tone: "good", headline: "No source is late.", detail: null });
+  });
+
+  it("names five and counts the rest", () => {
+    const late = ["processing-times", "pwd-status", "lca-status", "visa-bulletin", "debarments", "whd-cases", "osha-inspections"];
+    const v = statusVerdict(sourceStatusRows(Object.fromEntries(late.map((d) => [d, row(d, overdue)]))));
+    expect(v.headline).toMatch(/^7 of 7 sources are late: [^,]+, [^,]+, [^,]+, [^,]+, [^,]+ and 2 more\.$/);
+  });
+
+  it("says the record couldn't be read when there are no rows, never that nothing is late", () => {
+    const v = statusVerdict([]);
+    expect(v.tone).toBe("unknown");
+    expect(v.headline).not.toMatch(/late|current/);
   });
 });

@@ -264,6 +264,10 @@
     "/border-encounters": {
       "day": "2026-12-21",
       "reason": "How many people does CBP encounter at the border, and from where? Encounters each month since October 2020 by border region and group, with each citizenship's and state's last 12 months, from CBP's own files. No other page holds CBP's counts."
+    },
+    "/status": {
+      "day": "2026-12-21",
+      "reason": "Is PERM Tracker and its data working right now? One verdict naming any late source, the server's own health check and the newest check of DOL's case record, read again every 10 minutes. /methodology explains how each figure is computed and lists the sources on a day's window; it gives no verdict and says nothing of the server."
     }
   }
 }

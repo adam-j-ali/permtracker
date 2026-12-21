@@ -448,6 +448,8 @@ const OTHER_PAGES: readonly SitePage[] = [
   AFTER_PERM,
   { href: "/badges", name: "Badges" },
   { href: "/developers", name: "API and AI assistants" },
+  // Whether the site is running and each source is current: in the footer beside the API's page.
+  { href: "/status", name: "Site status" },
   { href: "/extension", name: "PERM Tracker for Chrome" },
   APP_PAGE,
   { href: "/email-preferences", name: "Email preferences" },
@@ -585,7 +587,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   },
   {
     title: "PERM Tracker",
-    pages: named("/about", "/reviews", "/compare", "/for-attorneys", "/for-employers", "/press", "/open-data", "/badges", "/developers", "/app", "/extension", "/email-preferences", "/contact"),
+    pages: named("/about", "/reviews", "/compare", "/for-attorneys", "/for-employers", "/press", "/open-data", "/badges", "/developers", "/status", "/app", "/extension", "/email-preferences", "/contact"),
   },
 ];
 

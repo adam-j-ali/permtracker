@@ -1,5 +1,5 @@
 /**
- * Every source's status in one table (/methodology, "Is each source current?"), from the freshness registry the
+ * Every source's status in one table (/methodology, "Is each source current?", and /status under its verdict), from the freshness registry the
  * ingests write (data_freshness, read by getFreshness in src/lib/db/publicData.ts): when we last read it, the newest
  * data it holds, and whether that's as new as its schedule says it should be. The same rule DataProvenance draws under
  * each page, so the table and a page's own warning never disagree:
@@ -113,4 +113,50 @@ export function sourceStateCounts(rows: readonly SourceStatusRow[]): Record<Sour
   const out: Record<SourceState, number> = { current: 0, quiet: 0, overdue: 0, undated: 0, shared: 0 };
   for (const r of rows) out[r.state] += 1;
   return out;
+}
+
+/** How many sources a verdict names before "and N more": the table under it lists every one. */
+const NAMED = 5;
+
+/** "A", "A and B", "A, B and C", "A, B, C, D, E and 2 more". */
+function nameList(names: readonly string[]): string {
+  const shown = names.slice(0, NAMED);
+  const rest = names.length - shown.length;
+  const tail = rest > 0 ? [...shown, `${rest} more`] : shown;
+  return tail.length === 1 ? tail[0]! : `${tail.slice(0, -1).join(", ")} and ${tail.at(-1)}`;
+}
+
+/** good: none late; wait: none late, some waiting on their source; late: one or more overdue; unknown: no rows read. */
+export type VerdictTone = "good" | "wait" | "late" | "unknown";
+
+export interface StatusVerdict {
+  tone: VerdictTone;
+  /** The answer in one sentence: how many sources are late, each by name. */
+  headline: string;
+  /** The sources past their schedule whose source has posted nothing newer, by name; null when there are none. */
+  detail: string | null;
+}
+
+/**
+ * The status page's first line (/status): whether any source is late, by the same states as the table under it.
+ * Late is overdue only: a quiet source is the agency's pause, named apart, never called late or current. "All current"
+ * only when every row is; a source with no schedule to check makes it "no source is late". No rows means the registry
+ * couldn't be read, which is said, never read as nothing late.
+ */
+export function statusVerdict(rows: readonly SourceStatusRow[]): StatusVerdict {
+  if (rows.length === 0) {
+    return { tone: "unknown", headline: "We couldn't load the record of each source just now.", detail: null };
+  }
+  const late = rows.filter((r) => r.state === "overdue").map((r) => r.label);
+  const quiet = rows.filter((r) => r.state === "quiet").map((r) => r.label);
+  const detail =
+    quiet.length > 0
+      ? `Nothing newer at the source, though we read ${quiet.length === 1 ? "it" : "each"} in the last day: ${nameList(quiet)}.`
+      : null;
+  if (late.length > 0) {
+    return { tone: "late", headline: `${late.length} of ${rows.length} sources ${late.length === 1 ? "is" : "are"} late: ${nameList(late)}.`, detail };
+  }
+  if (quiet.length > 0) return { tone: "wait", headline: "No source is late.", detail };
+  const allCurrent = rows.every((r) => r.state === "current");
+  return { tone: "good", headline: allCurrent ? `All ${rows.length} sources are current.` : "No source is late.", detail: null };
 }

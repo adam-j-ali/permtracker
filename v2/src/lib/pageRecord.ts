@@ -942,6 +942,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     about: "Where every figure on this site comes from, how it's computed, and what it can't tell you.",
   },
+  {
+    path: "/status",
+    sitemap: 129,
+    card: "status",
+    llms: "data",
+    about:
+      "Whether the site is running and each data source it reads is on schedule, read from our own records every 10 minutes: the late sources by name, the server's own health check, the newest check of DOL's case record, and every source with when we last read it and the newest data it holds.",
+  },
   // llms.txt's "Product"
   // known-routes.json has never listed the homepage: its readers add "/" themselves.
   {

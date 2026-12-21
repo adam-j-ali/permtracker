@@ -1,5 +1,5 @@
 /**
- * Every source's status on /methodology: how many are current, drawn as one bar, then a table of each source with when
+ * Every source's status on /methodology and /status: how many are current, drawn as one bar, then a table of each source with when
  * we last read it, the newest data it holds and its status, worst first, a page at a time and sortable by any column.
  * The rule is src/lib/sourceStatus.ts, the same one each page's source line follows. A source behind one of the open
  * files links the licence on /open-data.
@@ -21,7 +21,7 @@ import { checkedLabel, easternDay } from "@convex/lib/time";
  * Each state's colour, by meaning: current green, a quiet source yellow, overdue red, undated blue, one fed when people
  * share sage (the neutral series: neither good nor bad). Never alone: the word sits beside it.
  */
-const STATE_TONE: Record<SourceState, string> = {
+export const STATE_TONE: Record<SourceState, string> = {
   current: "bg-chart-green",
   quiet: "bg-chart-yellow",
   overdue: "bg-chart-red",
@@ -49,7 +49,14 @@ function readNow(): string {
   return checkedLabel(Date.now());
 }
 
-export function SourceStatusTable({ freshness }: { freshness: Readonly<Record<string, DatasetFreshness>> }) {
+export function SourceStatusTable({
+  freshness,
+  stamped = true,
+}: {
+  freshness: Readonly<Record<string, DatasetFreshness>>;
+  /** Says when this render read the registry; false where the page already says it above (/status). */
+  stamped?: boolean;
+}) {
   const rows = sourceStatusRows(freshness);
   if (rows.length === 0) return null;
   const counts = sourceStateCounts(rows);
@@ -59,7 +66,7 @@ export function SourceStatusTable({ freshness }: { freshness: Readonly<Record<st
     <div>
       <p className="max-w-3xl text-lg leading-relaxed">
         {`${counts.current} of ${rows.length} sources are current${rest.length > 0 ? `; ${rest.join(", ")}` : ""}.`}{" "}
-        <span className="text-base text-muted-foreground">{`As of ${readNow()}.`}</span>
+        {stamped ? <span className="text-base text-muted-foreground">{`As of ${readNow()}.`}</span> : null}
       </p>{" "}
       <StackedBar
         className="mt-4 max-w-3xl"

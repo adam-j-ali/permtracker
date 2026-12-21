@@ -86,6 +86,21 @@
   "above": 12
  },
  {
+  "slug": "status",
+  "path": "/status",
+  "title": "Site status",
+  "label": "Whether the site is running and each data source it reads is on schedule, with when each was last read.",
+  "shot": "status.png",
+  "crop": [
+   0,
+   0,
+   2048,
+   1108
+  ],
+  "mask": "figures",
+  "css": "#verdict > span, #verdict + p, section[aria-labelledby=verdict] dd, section[aria-labelledby=verdict] > p:last-child{color:transparent!important;background:#E2E2E2!important;text-shadow:none!important} #verdict svg{visibility:hidden!important} section[aria-labelledby=verdict] dt span[aria-hidden]{background:#E2E2E2!important}"
+ },
+ {
   "slug": "api-terms",
   "path": "/api-terms",
   "title": "API terms",

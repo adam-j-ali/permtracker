@@ -18,6 +18,7 @@ export const PAGE_CARD_ALT = {
   "badges": "PERM queue badges. Three embeddable SVG badges, regenerated daily from DOL's own figures: the queue month, the decision days and the wage-request month.",
   "open-data": "Open data. The visa bulletin archive and DOL's processing-times readings as CSV and JSON files, free for non-commercial reuse with credit.",
   developers: "The PERM Tracker API and MCP server: federal PERM, prevailing wage, H-1B and visa bulletin records as JSON and as tools for AI assistants.",
+  status: "Site status. Whether PERM Tracker is running and each data source it reads is on schedule, with when each was last read.",
   "api-terms": "API Terms: keys, limits, attribution and what you may build with the PERM Tracker API.",
   "debarments": "Debarred from PERM, H-1B, H-2A and H-2B. Every employer and agent DOL has barred from the programs, from DOL's own lists.",
   "settlements": "Visa sponsor settlements and suspensions: every Justice Department settlement with an H-1B, H-2A or PERM sponsor since June 2025, on a time line by program.",

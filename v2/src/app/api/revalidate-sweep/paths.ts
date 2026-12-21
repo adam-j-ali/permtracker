@@ -44,6 +44,8 @@ export const SWEEP_PAGES = [
   "/faq",
   // Its source line prints the date of each status dataset the sweep stamps (DataProvenance), on a week's window.
   "/methodology",
+  // The status page prints the sweep's own check time beside each source's state, on a ten-minute window.
+  "/status",
   // Opens with the approval rate: DOL's files, then our check's newest 30 days of decisions.
   "/perm-denial-risk",
   // Our own column's freshness is the sweep's record.
