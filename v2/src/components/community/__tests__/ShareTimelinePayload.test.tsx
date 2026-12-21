@@ -54,6 +54,9 @@ async function sent(): Promise<Record<string, unknown>> {
   return rest;
 }
 
+// Each test answers every screen of the form in turn, so it gets longer than the default 10 s on a busy machine.
+const WALK_MS = 30_000;
+
 describe("the share form posts the same body however it asks", () => {
   it("an employment timeline in the US, every box filled", async () => {
     render(form());
@@ -181,7 +184,7 @@ describe("the share form posts the same body however it asks", () => {
         "route": "adjustment",
       }
     `);
-  });
+  }, WALK_MS);
 
   it("a family timeline abroad, with the National Visa Center's steps", async () => {
     render(form());
@@ -223,7 +226,7 @@ describe("the share form posts the same body however it asks", () => {
         "route": "consular",
       }
     `);
-  });
+  }, WALK_MS);
 
   it("leaves out every step left blank", async () => {
     render(form());
@@ -257,5 +260,5 @@ describe("the share form posts the same body however it asks", () => {
         "route": "adjustment",
       }
     `);
-  });
+  }, WALK_MS);
 });
