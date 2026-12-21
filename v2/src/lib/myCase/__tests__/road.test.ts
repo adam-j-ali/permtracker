@@ -210,4 +210,14 @@ describe("a denial on the person's own road", () => {
     expect(myCaseRoad({ ...certified, i140DenialDate: "2026-06-01" }).steps.find((s) => s.key === "petition")!.state).toBe("stopped");
     expect(myCaseRoad({ ...certified, i140DenialDate: "2026-06-01", i140ApprovalDate: "2026-09-01" }).steps.find((s) => s.key === "petition")!.state).toBe("done");
   });
+
+  it("asks the PERM's certification day first when DOL shows it certified, since that day starts the I-140 deadline", () => {
+    const base = { caseBasis: "employment", ebCategory: "EB-3", countryOfBirth: "IN", caseNumber: "G-200-26148-958224", eta9089FilingDate: "2026-05-28", liveStatus: "CERTIFIED" };
+    expect(myCaseRoad(base).ask).toMatchObject({ field: "eta9089CertificationDate", kind: "date", step: "PERM", question: "When was your PERM certified?" });
+    // Once it's in, or once the I-140 is filed, the deadline no longer hangs on it.
+    expect(myCaseRoad({ ...base, eta9089CertificationDate: "2026-12-18" }).ask?.field).not.toBe("eta9089CertificationDate");
+    expect(myCaseRoad({ ...base, i140FilingDate: "2026-12-20" }).ask?.field).not.toBe("eta9089CertificationDate");
+    // Skipped, it isn't asked again.
+    expect(myCaseRoad(base, { skip: new Set(["eta9089CertificationDate"]) }).ask?.field).not.toBe("eta9089CertificationDate");
+  });
 });

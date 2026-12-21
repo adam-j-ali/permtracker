@@ -339,7 +339,14 @@ export function myCaseRoad(
 
   // What the case is for comes before anything else on the person's own road while it holds nothing.
   const needsGoal = c.ownRoad === true && !basis && !pick.ebCategory && !steps.some(stepStarted);
-  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, w: whoseOf(c) });
+  // DOL's own status can show a PERM certified before the case holds the day it was certified, and that day starts the
+  // I-140's 180-day deadline: until the I-140 is filed, it's asked before anything else.
+  const needsCertified =
+    placed.some((s) => s.key === "perm" && s.state === "done") &&
+    !petitionDone &&
+    !c.eta9089CertificationDate &&
+    !c.i140FilingDate;
+  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, needsCertified, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed. The country of citizenship moves none.
   const known = [
@@ -627,9 +634,18 @@ export function whoseOf(c: { householdRole?: unknown }): Whose {
   return SELF;
 }
 
-function nextAsk({ about, now, needsPath, form, skip, needsGoal, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; w?: Whose }): MyRoadAsk | null {
+function nextAsk({ about, now, needsPath, form, skip, needsGoal, needsCertified = false, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; w?: Whose }): MyRoadAsk | null {
   if (needsGoal && !skip.has("goal")) {
     return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
+  }
+  if (needsCertified && !skip.has("eta9089CertificationDate")) {
+    return {
+      field: "eta9089CertificationDate",
+      kind: "date",
+      question: `When was ${w.whose} PERM certified?`,
+      help: "The certification date on the ETA 9089. The I-140 must be filed within 180 days of it, so this sets that deadline.",
+      step: "PERM",
+    };
   }
   const category = about.find((f) => f.field === "ebCategory");
   if (category && !category.value && !skip.has("ebCategory")) {
