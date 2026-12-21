@@ -274,7 +274,7 @@ describe("when the next step should come", () => {
   it("gives a pending I-485's next step USCIS's posted time from its filing, the case page's rule", () => {
     const h = buildGreenCardHome({ cases: [pending], receipts: [], figures: {}, alerts: [], stepFigures: FIGURES, today: TODAY })!;
     expect(stepAt(h.road)?.id).toBe("i485");
-    expect(h.next[0]!.window).toBe("December 2026 to April 2027");
+    expect(h.next[0]!.window).toBe("by April 2027");
   });
 
   it("gives no window without USCIS's figures, or before the I-485 is filed", () => {

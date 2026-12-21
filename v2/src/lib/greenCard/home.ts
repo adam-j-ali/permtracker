@@ -148,6 +148,20 @@ export function monthWindow(from: string, to: string): string {
 }
 
 /**
+ * A window said from today. One that has already started reads by its end: "by the end of December 2026" when it ends
+ * this month, "by April 2027" when later (on Dec 15 2026, "November to December 2026" read as if it lay ahead). Any
+ * other as `monthWindow`. Days or months, like monthWindow.
+ */
+export function windowFromToday(from: string, to: string, today: string): string {
+  const started = from.slice(0, 7) < today.slice(0, 7) || (from.length > 7 && from <= today);
+  if (started && to.slice(0, 7) >= today.slice(0, 7) && from.slice(0, 7) !== to.slice(0, 7)) {
+    const end = monthParts(to);
+    return to.slice(0, 7) === today.slice(0, 7) ? `by the end of ${end.name} ${end.year}` : `by ${end.name} ${end.year}`;
+  }
+  return monthWindow(from, to);
+}
+
+/**
  * The usual time for a number's form and step: a span most cases fell in ("range", in days: DOL's newest decisions, the
  * middle half people reported), or a time most are decided within ("within": USCIS's posted time, `limitDays` its
  * longest end in days and `text` how it's said). `of` finishes the sentence, dated.

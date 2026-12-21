@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { channelWords, compareLine, monthWindow, nextLine, openingLine } from "@/lib/greenCard/home";
+import { channelWords, compareLine, monthWindow, nextLine, openingLine, windowFromToday } from "@/lib/greenCard/home";
 
 describe("the green card home's sentences", () => {
   it("opens with the step and how long the person has been at it", () => {
@@ -71,5 +71,22 @@ describe("a window and a number's own days, in words", () => {
     expect(compareLine({ days: [280, 282], decided: false }, usual)).toMatch(/^280 to 282 days in, inside the 6 to 10 months/);
     expect(compareLine({ days: [400, 400], decided: false }, usual)).toMatch(/^400 days in, past the 6 to 10 months/);
     expect(compareLine({ days: [1, 1], decided: false }, usual)).toMatch(/^1 day in, inside/);
+  });
+});
+
+describe("a window said from today", () => {
+  it("reads a window that has started by its end: the end of this month, or the month it ends", () => {
+    expect(windowFromToday("2026-11-02", "2026-12-20", "2026-12-15")).toBe("by the end of December 2026");
+    expect(windowFromToday("2026-11", "2027-02", "2026-12-15")).toBe("by February 2027");
+  });
+
+  it("keeps a window that hasn't started, and one month alone, as its months", () => {
+    expect(windowFromToday("2027-01-13", "2027-03-14", "2026-12-15")).toBe("January to March 2027");
+    expect(windowFromToday("2026-12-01", "2026-12-30", "2026-12-15")).toBe("December 2026");
+  });
+
+  it("starts the window on its first day, not before", () => {
+    expect(windowFromToday("2026-12-16", "2027-01-20", "2026-12-15")).toBe("December 2026 to January 2027");
+    expect(windowFromToday("2026-12-15", "2027-01-20", "2026-12-15")).toBe("by January 2027");
   });
 });

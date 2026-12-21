@@ -33,7 +33,7 @@ import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 import type { HomeCaseInput } from "./build";
-import { compareLine, monthsInDays, monthWindow, type HomeNextStep, type HomePlace, type UsualTime } from "./home";
+import { compareLine, monthsInDays, monthWindow, windowFromToday, type HomeNextStep, type HomePlace, type UsualTime } from "./home";
 
 /**
  * "Your green card", dated: when the step the person is at should end, a window for each step ahead, their place in the
@@ -260,7 +260,7 @@ function planDated(id: CaseRoadStepId, run: PlanRun, main: HomeCaseInput, dol: C
   return { window: step.end, note: step.basis || null };
 }
 
-const asWindow = (d: Dated): string | null => (d.window ? monthWindow(d.window.low, d.window.high) : null);
+const asWindow = (d: Dated, today: string): string | null => (d.window ? windowFromToday(d.window.low, d.window.high, today) : null);
 
 /** The consulate's scheduling, in the line under the step. */
 function consulateLine(consulate: HomeConsulate, month: string): string | null {
@@ -347,7 +347,7 @@ export function homeForecast(input: ForecastInput): Forecast {
   let lineCurrent = false;
   if (!nowLine && nowId && dol.step !== nowId) {
     const d = planDated(nowId, run, main, dol);
-    const w = asWindow(d);
+    const w = asWindow(d, today);
     const end = STEP_END[nowId];
     if (nowId === "visa") {
       if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) {
@@ -372,11 +372,11 @@ export function homeForecast(input: ForecastInput): Forecast {
     .slice(0, 3)
     .map((s, i): HomeNextStep => {
       if (s.id === "card" && pendingI485 && nowId === "i485") {
-        return { label: s.name, window: monthWindow(pendingI485.from, pendingI485.to), note: pendingI485.note };
+        return { label: s.name, window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
       const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
-      return { label: s.name, window: asWindow(d), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
+      return { label: s.name, window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
   return { nowLine, next, places: placesFor(input, dol, run, nowId), lineCurrent };
@@ -465,8 +465,9 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const reach = plan.bulletin.reach;
   if (plan.current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
   else if (reach) {
-    const w = monthWindow(reach.low, reach.high);
-    place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${w.includes(" to ") ? "from" : "in"} ${w}.`);
+    const w = windowFromToday(reach.low, reach.high, input.today);
+    const when = w.startsWith("by ") ? w : `${w.includes(" to ") ? "from" : "in"} ${w}`;
+    place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${when}.`);
   } else {
     const cell = input.plan?.figures.pace[`${run.category}|${run.country}`];
     place.lines.push(

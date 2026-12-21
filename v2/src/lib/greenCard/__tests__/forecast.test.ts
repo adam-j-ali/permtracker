@@ -154,7 +154,8 @@ describe("a window for the step the person is at and every step ahead", () => {
     const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", greenCardPath: "adjustment", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
     const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
     expect(h.nowLine).toBe("USCIS's posted time puts the decision between Dec 1, 2026 and Apr 1, 2027.");
-    expect(h.next[0]).toMatchObject({ label: "Green card", window: "December 2026 to April 2027" });
+    // Started on Dec 1, read on Dec 9: said by its end, never as a window still ahead.
+    expect(h.next[0]).toMatchObject({ label: "Green card", window: "by April 2027" });
   });
 
   it("dates a consular case's interview from its consulate's scheduling", () => {
