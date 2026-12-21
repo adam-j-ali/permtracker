@@ -129,7 +129,7 @@ export default async function ReviewsPage() {
           </div>{" "}
           {cards.length > IN_ROWS_MAX ? (
             <details className="mx-auto mt-10 max-w-3xl">
-              <summary className="cursor-pointer text-center font-heading text-lg font-bold">
+              <summary className="cursor-pointer py-2.5 text-center font-heading text-lg font-bold">
                 {cards.length < count ? `The newest ${cards.length} of ${count} reviews` : `All ${count} reviews`}
               </summary>{" "}
               <ul id="review-list" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-5 sm:grid-cols-2 [&>*]:min-w-0">

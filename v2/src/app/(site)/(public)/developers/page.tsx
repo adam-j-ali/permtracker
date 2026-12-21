@@ -550,7 +550,7 @@ export default function DevelopersPage() {
               </p>{" "}
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base leading-relaxed">
                 {c.changes.map((line) => (
-                  <li key={line}>{line}{" "}</li>
+                  <li key={line}>{keepWhole(line)}{" "}</li>
                 ))}
               </ul>
             </li>

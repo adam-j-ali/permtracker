@@ -967,7 +967,7 @@ function Answers({ rows, onChange }: { rows: readonly Answer[]; onChange: (key: 
             className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Change<span className="sr-only">{` ${r.name}`}</span>
-          </button>
+          </button>{" "}
         </li>
       ))}
     </ul>

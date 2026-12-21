@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ENFORCEMENT_ACTIONS, SETTLEMENTS, actionsFor, barEnds, enforcementTotals, shortName } from "../actions";
+import { ENFORCEMENT_ACTIONS, SETTLEMENTS, actionsFor, barEnds, barLine, enforcementTotals, shortName } from "../actions";
 
 describe("the enforcement list", () => {
   it("holds the 15 settlements DOJ's releases count, oldest first, plus Cloudera's lawsuit and DOL's two written suspensions", () => {
@@ -25,6 +25,14 @@ describe("the enforcement list", () => {
       expect(a.conduct, a.id).toMatch(/\.$/);
       expect(a.date, a.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+
+  it("says how long a bar lasts, or that no end was given, and never a missing number", () => {
+    const line = (id: string) => barLine(ENFORCEMENT_ACTIONS.find((a) => a.id === id)!.bar!);
+    expect(line("2026-05-12-cloudera-dol-suspension")).toBe("No PERM processing for 180 days");
+    expect(line("2026-10-13-cloudera")).toBe("No PERM filing for 24 months");
+    expect(line("2026-12-10-kroger-dol-suspension")).toBe("PERM processing suspended, with no end date given");
+    for (const a of ENFORCEMENT_ACTIONS) if (a.bar) expect(barLine(a.bar), a.id).not.toMatch(/undefined|NaN/);
   });
 
   it("adds the money as the agreements state it", () => {

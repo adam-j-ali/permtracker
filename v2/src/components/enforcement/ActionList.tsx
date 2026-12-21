@@ -7,7 +7,7 @@ import { ROW_LINK } from "@/components/entities/caseRows";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
-import type { EnforcementAction, EnforcementKind } from "@/lib/enforcement/actions";
+import { barLine, type EnforcementAction, type EnforcementKind } from "@/lib/enforcement/actions";
 import type { SponsorRecord } from "@/lib/db/sponsorRecords";
 import { PROGRAM_LANES } from "./EnforcementTimeline";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -84,9 +84,7 @@ export function ActionList({
                   <div className="mt-3 flex gap-3 border-2 border-l-8 border-data-bad-ink bg-card p-3">
                     <ProhibitIcon className="mt-0.5 size-5 shrink-0 text-data-bad-ink" aria-hidden="true" />
                     <div>
-                      <p className="font-bold">
-                        {a.bar.months ? `No PERM filing for ${a.bar.months} months` : `No PERM processing for ${a.bar.days} days`}
-                      </p>{" "}
+                      <p className="font-bold">{barLine(a.bar)}</p>{" "}
                       <FinePrint summary="In its own words" className="mt-1">
                         <p>
                           <q>{a.bar.words}</q>

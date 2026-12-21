@@ -49,6 +49,9 @@ check("the form written properly", count("<p>The I-485, the I-765 and the N-400.
 
 print("a value that never reached the page is reported")
 check("NaN days", count("<p>Decided in NaN days.</p>"), 1)
+check("Infinity days", count("<p>Decided in Infinity days.</p>"), 1)
+check("Infinity alone beside a capitalised label", count("<p><b>Infinity</b> Median days</p>"), 1)
+check("a company named Infinity", count("<ul><li>AC Infinity Construction LLC</li> <li>Infinity Labs</li> <li>B&amp;B Infinity LLC</li></ul>"), 0)
 check("an object printed whole", count("<p>Filed [object Object].</p>"), 1)
 check("undefined", count("<p>Employer: undefined</p>"), 1)
 check("a failed read is not a garbled phrase", count("<p>The queue couldn\u2019t be read just now.</p>"), 0)

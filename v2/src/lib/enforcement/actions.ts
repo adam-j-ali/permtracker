@@ -357,6 +357,13 @@ export function actionsFor(slug: string): EnforcementAction[] {
   return ENFORCEMENT_ACTIONS.filter((a) => a.pages?.includes(slug)).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
+/** What a bar stops, in one line. A suspension the agency announced with no length says so, never a blank number. */
+export function barLine(bar: NonNullable<EnforcementAction["bar"]>): string {
+  if (bar.months) return `No PERM filing for ${bar.months} months`;
+  if (bar.days) return `No PERM processing for ${bar.days} days`;
+  return "PERM processing suspended, with no end date given";
+}
+
 /** "Maplebear, Inc. d/b/a Instacart" to "Instacart", "OpenAI OpCo, LLC and Statsig, Inc." to "OpenAI". */
 export function shortName(company: string): string {
   const dba = /\bd\/?b\/?a\/?\s+(.+)$/i.exec(company);

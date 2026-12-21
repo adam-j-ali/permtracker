@@ -177,6 +177,10 @@ LABEL_AFTER_ITS = re.compile(r"\bits (?:with a|every other|based on|filed before
 # A value that never reached the page: a number the code couldn't compute ("NaN days", "Infinity"), an object printed
 # whole, or a field that wasn't there ("undefined"). A defect in the code, so it fails like a garbled sentence.
 BROKEN_VALUE = re.compile(r"(?<![\w-])(?:NaN|Infinity|undefined)(?![\w-])|\[object Object\]")
+# "Infinity" is also a company's name ("AC Infinity Construction LLC", "Infinity Labs"): beside a capitalised word it's
+# the name. An element holding nothing but the word is a number that never came, whatever its label beside it says.
+IN_A_NAME = (re.compile(r"[A-Z][\w&.,'\u2019-]* $"), re.compile(r" (?:&|[A-Z])"))
+ALONE = re.compile(r">\s*-?Infinity\s*<")
 # A read that failed and the page said so. That's the page working as built while the database was slow, so it's
 # counted and named, never a failure: a brief stall during a crawl mustn't hold a release.
 FAILED_READ = re.compile(r"couldn['\u2019]t be read")
@@ -194,6 +198,9 @@ def garbled_phrases(markup: str) -> list[str]:
     found = []
     for pattern in (LOWER_FORM, LABEL_AFTER_ITS, BROKEN_VALUE):
         for m in pattern.finditer(text):
+            named = IN_A_NAME[0].search(text[:m.start()]) or IN_A_NAME[1].match(text[m.end():])
+            if m.group() == "Infinity" and named and not ALONE.search(markup):
+                continue
             found.append(text[max(0, m.start() - 40):m.end() + 40].strip())
     return found
 
