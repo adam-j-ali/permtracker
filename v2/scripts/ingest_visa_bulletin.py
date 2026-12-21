@@ -96,7 +96,10 @@ CATEGORY_ROWS = [
     # dates-for-filing chart still used it after its final-action chart had split).
     # Last, so a month that prints both takes the newer name. "5th Targeted" also
     # matches the unspaced "5th Targeted EmploymentAreas" some captures carry.
-    ("EB5", ["5th Unreserved", "5th Non-Regional Center", "5th Regional Center", "5th Targeted"]),
+    # A bare "5th" is the EB-5 row of the 2005 to 2009 bulletins, which print
+    # "Targeted Employment Areas/ Regional Centers" as a second row of its own;
+    # last of all, so every newer month still takes its named row.
+    ("EB5", ["5th Unreserved", "5th Non-Regional Center", "5th Regional Center", "5th Targeted", "5th"]),
     # The three set-asides. The bulletin prints the label in a different shape on
     # each chart ("5th Set Aside: Rural (20%, including NR, RR)" and "5th Set
     # Aside: (Rural: NR, RR - 20%)"); both start with the phrase and the name, and

@@ -251,6 +251,16 @@ def main() -> int:
     # A single chart is only whole BEFORE October 2015. After it, one chart is
     # a truncated capture, and accepting it would store a month with no
     # dates for filing that the bulletin did print.
+    # The 2005 to 2009 layout (read from the Sep 2008 capture): EB-5 is a bare "5th" row with a second "Targeted
+    # Employment Areas/ Regional Centers" row under it, and Certain Religious Workers between it and the 4th.
+    head = "Employment-Based|All Chargeability Areas Except Those Listed|CHINA- mainland born|INDIA|MEXICO|PHILIPPINES"
+    fam = "Family|All Chargeability Areas Except Those Listed|CHINA- mainland born|INDIA|MEXICO|PHILIPPINES~F1|01JAN02|01JAN02|01JAN02|01JAN92|01JAN93"
+    old = vb.parse_bulletin(vb.page_from_tables(fam + "^" + head + "~1st|C|C|C|C|C~2nd|C|01AUG06|01JAN04|C|C~3rd|U|U|U|U|U"
+                                                 "~Other Workers|U|U|U|U|U~4th|C|C|C|C|C~Certain Religious Workers|C|C|C|C|C"
+                                                 "~5th|01JAN08|C|C|C|C~Targeted Employment Areas/ Regional Centers|C|C|C|C|C"), "2008-09")
+    check("Sep 2008 layout: EB-5 read from the bare 5th row, every category its era had",
+          old is not None and old["finalAction"].get("EB5", {}).get("worldwide") == "01JAN08"
+          and len(old["finalAction"]) == vb.expected_categories("2008-09"), str(old and sorted(old["finalAction"])))
     check("one chart is refused for a month that printed two",
           vb.parse_bulletin(jan15, "2016-01") is None)
     check("one chart is refused when the month is unknown",
