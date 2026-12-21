@@ -277,8 +277,8 @@ export interface FamilyLinePace {
  * the place-in-line card on a family road. Null when the archive holds no family chart. A failed read throws, and a
  * throw is never cached.
  *
- * Kept six hours in Next's data cache: the signed-in dashboard asks on every visit, the read parses every family chart
- * the archive holds, and the bulletin changes once a month.
+ * Kept a day in Next's data cache (no cached read holds less, isr-window-caps.test.ts): the signed-in dashboard asks on
+ * every visit, the read parses every family chart the archive holds, and the bulletin changes once a month.
  */
 export const getFamilyLinePace = unstable_cache(
   async (): Promise<FamilyLinePace | null> => {
@@ -287,7 +287,7 @@ export const getFamilyLinePace = unstable_cache(
     return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`) };
   },
   ["family-line-pace"],
-  { revalidate: 6 * 60 * 60 },
+  { revalidate: 86400 },
 );
 
 /** The board, read from the archive. Null when the archive is empty. */
