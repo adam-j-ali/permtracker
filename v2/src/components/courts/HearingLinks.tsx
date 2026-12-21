@@ -59,9 +59,15 @@ export function HearingLinks({
               <table className="w-full min-w-[40rem] border-collapse text-left text-base">
                 <thead>
                   <tr className="border-b-2 border-foreground">
-                    <th scope="col" className="py-2 pr-4 font-semibold">Judge</th>
-                    <th scope="col" className="py-2 pr-4 font-semibold">Video hearing room</th>
-                    <th scope="col" className="py-2 font-semibold">Phone access code</th>
+                    <th scope="col" className="py-2 pr-4 font-semibold">
+                      Judge{" "}
+                    </th>
+                    <th scope="col" className="py-2 pr-4 font-semibold">
+                      Video hearing room{" "}
+                    </th>
+                    <th scope="col" className="py-2 font-semibold">
+                      Phone access code{" "}
+                    </th>
                   </tr>
                 </thead>
                 <tbody id={listId}>
@@ -69,7 +75,7 @@ export function HearingLinks({
                     <tr key={`${j.name}-${j.link ?? j.access_code ?? ""}`} className="border-b border-border align-top">
                       <td className="py-2 pr-4">
                         <span className="font-semibold">{j.name}</span>{" "}
-                        {j.note ? <span className="block text-sm text-soft">{j.note}</span> : null}
+                        {j.note ? <span className="block text-sm text-soft">{j.note}</span> : null}{" "}
                       </td>
                       <td className="py-2 pr-4">
                         {j.link ? (
@@ -79,10 +85,10 @@ export function HearingLinks({
                           </NewTabLink>
                         ) : (
                           <span className="text-soft">Not listed</span>
-                        )}
+                        )}{" "}
                       </td>
                       <td className="py-2 font-mono tabular-nums whitespace-nowrap">
-                        {j.access_code ?? <span className="font-sans text-soft">Not listed</span>}
+                        {j.access_code ?? <span className="font-sans text-soft">Not listed</span>}{" "}
                       </td>
                     </tr>
                   ))}
