@@ -207,6 +207,15 @@ const TRANSIENT_NETWORK =
 const TRANSIENT_SQLITE =
   /SQLITE_NOMEM|SQLITE_BUSY|SQLITE_LOCKED|SQLITE_IOERR|SQLITE_PROTOCOL|SQLITE_INTERRUPT|STREAM_EXPIRED|STREAM_NOT_FOUND/i;
 
+/**
+ * True when an error is one of the transient database states above (busy, locked, out of memory, a dropped stream):
+ * the same statement is expected to succeed when asked again a minute later. A scheduled route answers 503 with a
+ * retryAfter for these, so its runner waits and asks again instead of failing the job.
+ */
+export function isTransientDbError(e: unknown): boolean {
+  return TRANSIENT_SQLITE.test(causeChain(e));
+}
+
 function causeChain(e: unknown): string {
   const seen = new Set<unknown>();
   const parts: string[] = [];

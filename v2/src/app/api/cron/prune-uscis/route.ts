@@ -13,6 +13,8 @@
 
 import { NextResponse } from "next/server";
 
+import { isTransientDbError } from "@/lib/db/client";
+
 import { pruneUscisCaseStatus } from "@/lib/db/uscisCaseStatus";
 import { bearerMatches } from "@/lib/secretMatch";
 
@@ -30,6 +32,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ deleted });
   } catch (e) {
     console.error("[prune-uscis] failed", e);
+    // A busy or locked database is a wait: 503 with retryAfter, so permtracker-cron asks again.
+    if (isTransientDbError(e)) return NextResponse.json({ error: "database busy", retryAfter: 60 }, { status: 503 });
     return NextResponse.json({ error: "prune failed" }, { status: 500 });
   }
 }

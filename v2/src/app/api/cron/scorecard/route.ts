@@ -14,6 +14,8 @@
 
 import { NextResponse } from "next/server";
 
+import { isTransientDbError } from "@/lib/db/client";
+
 import { pick, rngFor } from "@/lib/scorecard/score";
 import { rivalPredictions, rivalPwdPredictions } from "@/lib/scorecard/rivals";
 import {
@@ -93,6 +95,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json(out, { status: watchedError ? 500 : 200 });
   } catch (e) {
     console.error("[scorecard] failed", e);
+    // A busy or locked database is a wait: 503 with retryAfter, so permtracker-cron asks again.
+    if (isTransientDbError(e)) return NextResponse.json({ error: "database busy", retryAfter: 60 }, { status: 503 });
     return NextResponse.json({ error: "scorecard run failed" }, { status: 500 });
   }
 }
