@@ -537,6 +537,13 @@ def run(conf_text: str) -> None:
     check("ClaudeBot and Applebot have the same lower allowance, each its own, verified or not",
           slow is not None and '"~*ClaudeBot" claude;' in slow.group(1) and '"~*Applebot" apple;' in slow.group(1)
           and "Claude-User" not in slow.group(1) and re.search(r"zone=pt_slowcrawl:\S+\s+rate=30r/m;", head) is not None)
+    check("Exa's crawlers, pages and images, share one 30-a-minute allowance of their own",
+          slow is not None and '"~*ExaSearchBot" exa;' in slow.group(1))
+    fl = re.search(r"map \$request_uri \$pt_filtered_all\s*\{([^}]*)\}", head)
+    page = re.search(r"\n    location / \{([^}]*)\}", conf)
+    check("filtered decision searches share 8 in-flight slots in the page location, the bare page not counted",
+          fl is not None and '"~^/uscis-decisions\\?" decisions;' in fl.group(1) and 'default "";' in fl.group(1)
+          and page is not None and "limit_conn pt_filtered_conn 8;" in page.group(1))
     pf = re.search(r"map \$http_next_router_prefetch \$pt_prefetch_all\s*\{([^}]*)\}", head)
     check("pre-loads from everyone share one in-flight cap", pf is not None and '"1" prefetch;' in pf.group(1)
           and "default \"\";" in pf.group(1))

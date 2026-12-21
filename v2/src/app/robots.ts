@@ -67,6 +67,10 @@ export default function robots(): MetadataRoute.Robots {
     '/pwd-cases?',
     // Reads searchParams, so every ?job= and page variant renders per request; each names the bare page canonical.
     '/sponsor-finder?',
+    // The USCIS decisions search with any filter: noindex with the bare page canonical, a render per request (one took
+    // 7.6 s), and in the week to Dec 21 2026 the page refused most when the app filled, about 36,600 crawler loads on
+    // Dec 20 alone. The bare page stays open.
+    '/uscis-decisions?',
     // A saved case's private calendar address (convex/calendarFeeds.ts): never listed or indexed.
     '/cal/',
     // A filing day's list of cases (/perm-queue/2026-01/15): thousands of small pages,
