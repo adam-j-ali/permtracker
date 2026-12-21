@@ -1,6 +1,6 @@
 "use client";
 
-import { knownReceipt, useFillFromDol, useFillReceiptDates } from "@/lib/myCase/fillFromDol";
+import { knownReceipt, useFillFromDol, useFillReceiptDates, withDecisionNoted } from "@/lib/myCase/fillFromDol";
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -115,7 +115,7 @@ export function RoadNumberForm({
       const filled = r.ok && r.caseId ? await fillFromDol(r.caseId, value) : null;
       // An I-129's dates are the H-1B's own; the road's receipt dates fill for the road's forms.
       const dated = r.ok && r.caseId && known && pick && pick !== "I-129" ? await fillReceiptDates(r.caseId, pick as RoadForm, known) : null;
-      const text = [r.message, filled, dated].filter(Boolean).join(" ");
+      const text = [withDecisionNoted(r.message, filled), filled, dated].filter(Boolean).join(" ");
       setSaid({ ok: r.ok, text });
       if (r.ok) {
         // The waiting side's way of making or filling a case, counted beside the case manager's case_created (no

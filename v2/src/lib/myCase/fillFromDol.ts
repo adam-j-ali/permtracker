@@ -125,3 +125,14 @@ export function useFillReceiptDates(): (caseId: Id<"cases">, form: RoadForm, kno
     return [said, `USCIS received it ${longDate(known.receivedOn)}.`].filter(Boolean).join(" ");
   };
 }
+
+/**
+ * The add's own sentence, without its "we'll email you when DOL decides it" once DOL's record (the fill's sentence)
+ * already shows a decision: adding a certified case said both "when DOL decides it" and "now certified" (Dec 20 2026).
+ */
+export function withDecisionNoted(message: string, filled: string | null): string {
+  if (!filled || !/\b(certified|denied|withdrawn|determination issued)\b/i.test(filled)) return message;
+  return message
+    .replace(" Confirm the email we just sent, and we'll email you when DOL decides it.", " Confirm the email we just sent to keep its alerts on.")
+    .replace(" We'll email you when DOL decides it.", "");
+}
