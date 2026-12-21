@@ -768,11 +768,16 @@
     "alt": "The PERM case lookup on permtracker.app"
   },
   "changelog/corrections": {
-    "capture": {
-      "url": "/methodology"
+    "photo": {
+      "file": "proofreader-cornelis-kiel.jpg",
+      "focus": [
+        0.45,
+        0.42
+      ]
     },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "How the numbers are computed: six readings of one PERM average side by side"
+    "credit": "Painting: Jan van der Venne, The proofreader Cornelis Kiel at work (1616 to 1651), Museum Plantin-Moretus, Antwerp / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jan_van_der_Venne_-_The_proofreader_Cornelis_Kiel_at_work.jpg",
+    "alt": "A seventeenth-century painting of the printer's proofreader Cornelis Kiel at his desk, holding a glass to his eye to check a printed sheet"
   },
   "changelog/every-case-every-sponsor": {
     "capture": {
