@@ -81,7 +81,7 @@ const FAQS = [
   },
   {
     q: "Can I get alerts for my USCIS receipt too?",
-    a: "Yes, in a beta. Enter the receipt number from the I-797 notice in the USCIS receipt box on this page. We check it with USCIS every 4 hours and after USCIS's overnight updates, and email you when its status changes. Each email says when we checked.",
+    a: "Yes. Enter the receipt number from the I-797 notice in the USCIS receipt box on this page. We check it with USCIS every 4 hours and after USCIS's overnight updates, and email you when its status changes. Each email says when we checked.",
   },
   {
     q: "What happens after DOL decides my case?",

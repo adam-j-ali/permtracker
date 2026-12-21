@@ -114,10 +114,7 @@ export function UscisWatchForm({
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={submit} className={cn("print:hidden", className)}>
       <p className="font-heading text-lg font-bold leading-snug text-foreground">
-        Email me when USCIS changes {receipt ? "this case's" : "my case's"} status{" "}
-        <span className="ml-1 inline-block border-2 border-border px-1.5 align-middle font-mono text-sm font-bold">
-          Beta
-        </span>
+        Email me when USCIS changes {receipt ? "this case's" : "my case's"} status
       </p>{" "}
       <p className="mt-1 text-sm leading-relaxed text-foreground">
         We check {receipt ? <span className="font-mono font-semibold">{receipt}</span> : "it"} with USCIS every 4

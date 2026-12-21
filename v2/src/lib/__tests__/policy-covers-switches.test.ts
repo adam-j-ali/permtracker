@@ -77,7 +77,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   {
     name: "USCIS_PUSH_ON (the receipt alerts section)",
     on: USCIS_PUSH_ON,
-    heading: "Receipt alerts (beta)",
+    heading: "Receipt alerts",
     says: /have\s+your\s+browser\s+notified\s+of\s+a\s+receipt(?:&apos;|'|’)s\s+changes\s+with\s+no\s+email\s+address/,
   },
   {
@@ -89,13 +89,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   {
     name: "RECEIPT_ALERT_ONE_CLICK (a saved receipt's alert starts at once)",
     on: RECEIPT_ALERT_ONE_CLICK,
-    heading: "Receipt alerts (beta)",
+    heading: "Receipt alerts",
     says: /signed\s+in\s+with\s+a\s+confirmed\s+address\s+and\s+choose\s+&quot;Email\s+me\s+changes&quot;\s+on\s+a\s+receipt\s+saved\s+on\s+your\s+case,\s+that\s+alert\s+starts\s+at\s+once/,
   },
   {
     name: "ALERT_NEWS_IN_APP (a receipt's change in the app's notifications)",
     on: ALERT_NEWS_IN_APP,
-    heading: "Receipt alerts (beta)",
+    heading: "Receipt alerts",
     says: /When\s+the\s+receipt\s+is\s+saved\s+on\s+one\s+of\s+your\s+cases,\s+the\s+change\s+also\s+shows\s+in\s+your\s+account(?:&apos;|'|’)s\s+notifications/,
   },
   {

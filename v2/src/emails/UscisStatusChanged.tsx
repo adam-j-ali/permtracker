@@ -68,7 +68,7 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
       }
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText={`You asked to be told when USCIS changes the status of ${several ? "these receipts" : "this receipt"}. Receipt alerts are a beta. We'll email you again when a status changes again.`}
+      footerText={`You asked to be told when USCIS changes the status of ${several ? "these receipts" : "this receipt"}. We'll email you again when a status changes again.`}
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>

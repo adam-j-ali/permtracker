@@ -2312,7 +2312,7 @@ export default function PrivacyPage() {
               <a href="mailto:support@permtracker.app?subject=USCIS%20sample%20removal" className="link">support@permtracker.app</a>{" "}
               with the number.
             </p>{" "}
-            <h3 id="uscis-receipt-alerts" className="font-heading text-lg font-bold mt-6 mb-3">Receipt alerts (beta)</h3>{" "}
+            <h3 id="uscis-receipt-alerts" className="font-heading text-lg font-bold mt-6 mb-3">Receipt alerts</h3>{" "}
             <p className="text-soft leading-relaxed">
               You can ask us to email you when USCIS changes the status of a receipt. Nothing is sent until you
               confirm from the email we send you, and you can stop at any time. If you&apos;re signed in with a

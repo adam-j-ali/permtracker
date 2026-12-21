@@ -28,7 +28,7 @@
  * - **A prevailing wage request is not always a PERM step.** `P-100` is a
  *   PERM job's wage; `P-200` to `P-203` are H-1B, H-1B1 and E-3 jobs', whose
  *   next filing is the LCA. Only `P-100` is told about the PERM.
- * - **The receipt alert is a beta, and nothing here prices it.** The owner's
+ * - **Nothing here prices the receipt alert.** The owner's
  *   call for the USCIS tracking (Nov 11 2026): no price, never paid or free.
  * - **Nothing here says a case will be approved or when.**
  *
@@ -161,9 +161,9 @@ export const NEXT_LINKS = {
   },
 } as const satisfies Record<string, NextLink>;
 
-/** What follows a filing at USCIS: the receipt number, and the beta that watches it. */
+/** What follows a filing at USCIS: the receipt number, and the alert that watches it. */
 function receiptSentence(filing: string): string {
-  return `Once ${filing} is filed, USCIS sends a receipt number, and a beta on our USCIS page emails you when its status changes.`;
+  return `Once ${filing} is filed, USCIS sends a receipt number, and our USCIS page emails you when its status changes.`;
 }
 
 /**
@@ -709,7 +709,7 @@ const BULLETIN_OFFER: ConfirmOffer = {
 const RECEIPT_OFFER: ConfirmOffer = {
   href: at(NEXT_PATHS.uscisLookup),
   label: "After the I-140 is filed, an email when USCIS changes its status",
-  detail: "Type the receipt number on the USCIS case status page, then add your email under the answer. It's a beta.",
+  detail: "Type the receipt number on the USCIS case status page, then add your email under the answer.",
 };
 
 /**

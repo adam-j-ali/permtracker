@@ -161,8 +161,8 @@ describe("what comes next after a case alert", () => {
   it("points a certified LCA at the visa filing, and is honest about the USCIS page", () => {
     const h1b = words(nextStepsFor({ ...base, program: "lca", caseNumber: "I-200-26118-846661" }));
     expect(h1b).toContain("Form I-129");
-    // The beta emails a status change; the lookup itself isn't promised to show the status.
-    expect(h1b).toContain("Once the petition is filed, USCIS sends a receipt number, and a beta on our USCIS page emails you");
+    // The receipt alert emails a status change; the lookup itself isn't promised to show the status.
+    expect(h1b).toContain("Once the petition is filed, USCIS sends a receipt number, and our USCIS page emails you");
     expect(h1b).not.toMatch(/shows? (you )?(its|the) status/);
     expect(h1b).toContain("prevailing wage request");
     const e3 = words(nextStepsFor({ ...base, program: "lca", caseNumber: "I-203-26118-846661" }));
@@ -257,8 +257,9 @@ describe("what comes next after a case alert", () => {
     ].join("\n");
     expect(all).not.toMatch(/—|!/);
     expect(all).not.toMatch(/\bwill be approved\b|\bguarantee/i);
-    // The receipt alert is a beta, never priced (the USCIS tracking's standing rule: no price, never paid or free).
-    expect(all).toContain("beta");
+    // The receipt alert is never priced (the USCIS tracking's standing rule: no price, never paid or free), and no
+    // longer called a beta (the owner's yes, Dec 21 2026).
+    expect(all).not.toMatch(/\bbeta\b/i);
     expect(all).not.toMatch(/\bfree\b|\bpaid\b|\$\d/i);
   });
 });
