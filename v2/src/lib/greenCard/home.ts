@@ -6,6 +6,7 @@ import type { LineAheadRow } from "@/lib/queueAhead";
 import type { BlockMix } from "@/lib/uscisSample";
 import type { CaseName } from "@/lib/myCase/whose";
 import type { FinalActionReading, PeerSpread } from "@/lib/greenCard/pictures";
+import type { StepWindow } from "@/lib/greenCard/window";
 import { formatInt } from "@/lib/format";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
@@ -121,6 +122,8 @@ export interface GreenCardHomeData {
   sample?: boolean;
   /** When the step the person is at should end, in one sentence under it on the road; null with no honest estimate. */
   nowLine?: string | null;
+  /** The window `nowLine` says, as days, with the day it was read against: the bar under the line (./window.ts). */
+  nowWindow?: (StepWindow & { today: string }) | null;
   /** Their place in the lines ahead of them (src/lib/greenCard/forecast.ts). */
   places?: HomePlace[];
   /** Whether each pending USCIS step on the road can be asked about yet (src/lib/caseInquiry.ts). */

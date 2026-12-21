@@ -1,4 +1,4 @@
-import { roadEstimateLines, roadStepLines, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
+import { roadEstimateLines, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -34,6 +34,7 @@ import { daysBetween } from "@convex/lib/time";
 
 import type { HomeCaseInput } from "./build";
 import { compareLine, monthsInDays, monthWindow, windowFromToday, type HomeNextStep, type HomePlace, type UsualTime } from "./home";
+import type { StepWindow } from "./window";
 
 /**
  * "Your green card", dated: when the step the person is at should end, a window for each step ahead, their place in the
@@ -320,6 +321,8 @@ export interface ForecastInput {
 
 export interface Forecast {
   nowLine: string | null;
+  /** The window `nowLine` says, as days for the bar against today (./window.ts); null when the line has no window. */
+  nowWindow: StepWindow | null;
   next: HomeNextStep[];
   places: HomePlace[];
   /** The case is at the bulletin's step and its priority date is current in the newest bulletin. */
@@ -338,10 +341,22 @@ export function homeForecast(input: ForecastInput): Forecast {
   const ask = consulateAsk(main);
 
   // The step the person is at: the case page's own line where it has one, else the planner's window for its end.
-  const caseLines = { ...roadEstimateLines(dol, dayWords), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords) };
+  const caseLines = { ...roadEstimateLines(dol, dayWords), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords, today) };
   let nowLine: string | null = null;
+  // The same window as days, for the bar under the line: read from the estimate the line reads, never a second one.
+  let nowWindow: StepWindow | null = null;
+  const started = now?.started ?? null;
   let fromToday = false;
-  if (nowId && caseLines[nowId]) nowLine = caseLines[nowId]!;
+  if (nowId && caseLines[nowId]) {
+    nowLine = caseLines[nowId]!;
+    const e = dol.step === "perm" ? dol.perm.estimate : null;
+    if (nowId === "perm" && e?.kind === "date" && e.earliestDate && e.latestDate) {
+      nowWindow = { started, from: e.earliestDate, to: e.latestDate, likely: e.estimatedDate ?? null };
+    } else {
+      const w = roadStepWindow(stepFigures, main as EstimateCaseDates, nowId, today);
+      if (w) nowWindow = { started, from: w.from, to: w.to, likely: null };
+    }
+  }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   let lineCurrent = false;
@@ -354,14 +369,20 @@ export function homeForecast(input: ForecastInput): Forecast {
         nowLine = "Your priority date is current in the newest bulletin.";
         lineCurrent = true;
       }
-      else if (w) nowLine = `Likely current ${w}.`;
+      else if (w) {
+        nowLine = `Likely current ${w}.`;
+        if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
+      }
     } else if (d.window && d.window.high < today && end && run.kind === "plan") {
       // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
       // the step a case stands at.
       nowLine = `Most cases are past this step by ${monthYear(d.window.high.slice(0, 7)) ?? d.window.high}, so yours is taking longer than most.`;
       run = runPlan(main, nowId, input.plan, dol, perDay, today, end);
       fromToday = true;
-    } else if (w && END_WORD[nowId]) nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
+    } else if (w && END_WORD[nowId]) {
+      nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
+      if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
+    }
   }
   // The visa step with nothing to read it by says what it needs (caseRoadView's note).
   if (!nowLine && now?.note) nowLine = now.note;
@@ -379,7 +400,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       return { label: s.name, window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
-  return { nowLine, next, places: placesFor(input, dol, run, nowId), lineCurrent };
+  return { nowLine, nowWindow, next, places: placesFor(input, dol, run, nowId), lineCurrent };
 }
 
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */

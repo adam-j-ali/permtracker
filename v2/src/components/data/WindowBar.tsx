@@ -1,0 +1,54 @@
+import { cn } from "@/lib/utils";
+import { windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
+import { shortDate } from "@convex/lib/months";
+
+/**
+ * The step a case is at, against today (src/lib/greenCard/window.ts): the span since the step started, the likely
+ * window shaded in the waiting colour, its likeliest day as an ink tick, and today as the lime line (lime marks now).
+ * The whole bar is one image to a screen reader, read as a sentence; the dates under it are the bar's two ends.
+ */
+export function WindowBar({ w, today, className }: { w: StepWindow; today: string; className?: string }) {
+  const pic = windowPicture(w, today);
+  if (!pic) return null;
+  const day = (d: string) => shortDate(d) ?? d;
+  // A label near an end of the bar hangs inward, so it never runs off the card on a phone.
+  const anchor = (at: number) => (at < 18 ? "translate-x-0" : at > 82 ? "-translate-x-full" : "-translate-x-1/2");
+  return (
+    <div role="img" aria-label={windowWords(w, pic, today)} className={cn("@container", className)}>
+      <div aria-hidden="true">
+        <div className="relative h-6 text-sm font-semibold">
+          <span className={cn("absolute bottom-0 whitespace-nowrap", anchor(pic.today))} style={{ left: `${pic.today}%` }}>
+            Today
+          </span>
+        </div>
+        <div className="relative mt-1 h-4 border-2 border-foreground bg-muted">
+          {/* Since the step started: the time already waited. */}
+          <span className="absolute inset-y-0 bg-foreground/15" style={{ left: `${pic.start}%`, width: `${Math.max(0, pic.today - pic.start)}%` }} />
+          {/* The likely window, in the waiting colour, its edges in the colour's ink so the band holds 3:1. */}
+          <span
+            className="absolute inset-y-0 border-x-2 border-data-warn-ink bg-[var(--chart-yellow)]"
+            style={{ left: `${pic.from}%`, width: `${Math.max(1, pic.to - pic.from)}%` }}
+          />
+          {pic.likely !== null ? (
+            <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground" style={{ left: `${pic.likely}%` }} />
+          ) : null}
+          <span className="absolute -inset-y-2 w-1 -translate-x-1/2 bg-primary ring-2 ring-card" style={{ left: `${pic.today}%` }} />
+        </div>
+        <div className="relative mt-1 h-6 text-sm text-muted-foreground">
+          {pic.likely !== null ? (
+            <span
+              className={cn("absolute top-0 whitespace-nowrap font-mono text-foreground", anchor(pic.likely))}
+              style={{ left: `${pic.likely}%` }}
+            >
+              {`Likely ${day(w.likely!)}`}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex justify-between font-mono text-sm text-muted-foreground">
+          <span>{w.started && w.started === pic.first ? `Filed ${day(pic.first)}` : day(pic.first)}</span>{" "}
+          <span>{day(pic.last)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

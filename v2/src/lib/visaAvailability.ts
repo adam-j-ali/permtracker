@@ -36,7 +36,9 @@ export function finalActionOf(c: object, reading: LineReading | null): FinalActi
   if (!line || !pd || !reading?.line) return null;
   const bulletins = bulletinsOf(reading.line);
   const e = estimatePriorityDate({ priorityDate: pd.date, category: line.category, country: line.country, chart: "finalAction", bulletins });
-  return e.latest ? { priorityDate: pd.date, latest: e.latest, bulletinMonth: e.asOfBulletin, isCurrent: e.isCurrent } : null;
+  // The last two years of the line's cells, for the gap's history under the bar (src/lib/greenCard/pictures.ts gapHistory).
+  const history = reading.line.months.slice(-24).map((m) => ({ month: m.month, cell: m.finalAction }));
+  return e.latest ? { priorityDate: pd.date, latest: e.latest, bulletinMonth: e.asOfBulletin, isCurrent: e.isCurrent, history } : null;
 }
 
 /**

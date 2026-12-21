@@ -51,6 +51,30 @@ export function roadStepLines(
 }
 
 /**
+ * The window `roadStepLines` says for one step, as days (the bar against today, src/lib/greenCard/window.ts): the same
+ * estimate the line reads, a TPS, DACA, naturalization or O-1 road's own, else USCIS's figures for an I-130, I-140 or
+ * I-485. Null where the line has no window.
+ */
+export function roadStepWindow(
+  figures: StepFiguresPayload | null,
+  c: EstimateCaseDates,
+  step: CaseRoadStepId,
+  today?: string,
+): { from: string; to: string } | null {
+  if (!figures) return null;
+  const own = ownEstimatesOf(c);
+  if (own) {
+    const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
+    const mine = own.find((o) => o.step === step && !(o.whileNow && states[step] !== "now"));
+    const w = mine ? bestWindow(mine.estimate, figures, c, today) : null;
+    return w ? { from: w.from, to: w.to } : null;
+  }
+  if (step !== "i130" && step !== "i140" && step !== "i485") return null;
+  const w = bestWindow(step, figures, c, today);
+  return w ? { from: w.from, to: w.to } : null;
+}
+
+/**
  * USCIS's quarterly counts beside a road's pending step, under the step its estimate goes under: a naturalization road's
  * field office's N-400s in USCIS's newest quarter (what it received, approved and denied, and how many waited at the
  * quarter's end against the quarter before), and a DACA road's median for the I-821D while it waits on its decision.

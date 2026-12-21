@@ -1,4 +1,4 @@
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, stepAt } from "@/lib/caseRoadView";
 import { buildGreenCardHome } from "@/lib/greenCard/build";
 import type { GreenCardHomeData } from "@/lib/greenCard/home";
 import type { BlockMix } from "@/lib/uscisSample";
@@ -74,7 +74,14 @@ export const PERM_WAITING: GreenCardHomeData = {
         "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
         "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
       ],
-      bulletin: { priorityDate: "2026-04-14", latest: { kind: "date", iso: "2013-01-01" }, bulletinMonth: "2026-12", isCurrent: false },
+      // An illustrative two years of the line's cells for the story, its last the newest bulletin's.
+      bulletin: {
+        priorityDate: "2026-04-14",
+        latest: { kind: "date", iso: "2013-01-01" },
+        bulletinMonth: "2026-12",
+        isCurrent: false,
+        history: [{ month: "2025-01", cell: "01JAN12" }, { month: "2025-02", cell: "01JAN12" }, { month: "2025-03", cell: "15JAN12" }, { month: "2025-04", cell: "15JAN12" }, { month: "2025-05", cell: "01MAR12" }, { month: "2025-06", cell: "01MAR12" }, { month: "2025-07", cell: "U" }, { month: "2025-08", cell: "U" }, { month: "2025-09", cell: "01APR12" }, { month: "2025-10", cell: "15JUL12" }, { month: "2025-11", cell: "15JUL12" }, { month: "2025-12", cell: "15JUL12" }, { month: "2026-01", cell: "01OCT12" }, { month: "2026-02", cell: "01OCT12" }, { month: "2026-03", cell: "01OCT12" }, { month: "2026-04", cell: "01NOV12" }, { month: "2026-05", cell: "01NOV12" }, { month: "2026-06", cell: "U" }, { month: "2026-07", cell: "U" }, { month: "2026-08", cell: null }, { month: "2026-09", cell: "15DEC12" }, { month: "2026-10", cell: "01JAN13" }, { month: "2026-11", cell: "01JAN13" }, { month: "2026-12", cell: "01JAN13" }],
+      },
       href: "/tools/i485-queue-position",
     },
   ],
@@ -336,3 +343,10 @@ export const SAMPLE_ONLY: GreenCardHomeData = buildGreenCardHome({
   alerts: [],
   today: "2026-12-08",
 })!;
+
+/** The samples' day (each one's days in count to it) and each one's window as days, for the bar under its line. */
+const SAMPLE_TODAY = "2026-12-08";
+const startOf = (d: GreenCardHomeData) => stepAt(d.road)?.started ?? null;
+PERM_WAITING.nowWindow = { started: startOf(PERM_WAITING), from: "2026-12-18", to: "2027-02-09", likely: "2027-01-12", today: SAMPLE_TODAY };
+I140_REGULAR.nowWindow = { started: startOf(I140_REGULAR), from: "2026-12-01", to: "2027-02-26", likely: null, today: SAMPLE_TODAY };
+I485_FIELD_OFFICE.nowWindow = { started: startOf(I485_FIELD_OFFICE), from: "2026-11-10", to: "2027-03-12", likely: null, today: SAMPLE_TODAY };

@@ -25,12 +25,14 @@ import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { longDate, monthYear, shortDate } from "@convex/lib/months";
+import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
 import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
-import { linePicture, lineWords, spreadPicture, spreadWords, type Anchor, type FinalActionReading, type PeerSpread } from "@/lib/greenCard/pictures";
+import { WindowBar } from "@/components/data/WindowBar";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { gapHistory, linePicture, lineWords, spreadPicture, spreadWords, type Anchor, type FinalActionReading, type PeerSpread } from "@/lib/greenCard/pictures";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeAlert, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
@@ -238,7 +240,9 @@ export function YourGreenCard({
           ) : null}{" "}
 
           {/* People like you shows only with its figures: an empty card asking for a receipt was noise. */}
-          {data.peers ? <Peers peers={data.peers} headingAs={Sub} whose={data.whose} moved={mapAbove ? moves.decided : undefined} /> : null}{" "}
+          {data.peers ? (
+            <Peers peers={data.peers} headingAs={Sub} whose={data.whose} moved={mapAbove ? moves.decided : undefined} step={data.now.stepName} />
+          ) : null}{" "}
 
           {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
           {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}
@@ -359,6 +363,7 @@ export function Hero({
           <KeepWhole>{data.nowLine}</KeepWhole>
         </p>
       ) : null}{" "}
+      {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
       {nextShown ? (
         <p className="mt-4 flex items-start gap-2 text-base font-semibold">
           <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text" />{" "}
@@ -500,7 +505,11 @@ function RoadStepper({
                     <KeepWhole>{s.name}</KeepWhole>
                   </span>{" "}
                   <span className={cn("block text-sm", s.state === "now" ? "font-semibold" : "text-muted-foreground")}>
-                    {s.state === "ahead" && windowOf(s) ? windowOf(s) : word(s)}
+                    {s.state === "ahead" && windowOf(s)
+                      ? windowOf(s)
+                      : s.state === "done" && s.ended
+                        ? `Done ${shortDate(s.ended) ?? s.ended}`
+                        : word(s)}
                   </span>
                 </span>
               </button>
@@ -680,8 +689,11 @@ function Peers({
   headingAs: Sub,
   whose = null,
   moved,
+  step = null,
 }: {
   peers: NonNullable<GreenCardHomeData["peers"]>;
+  /** The step the group is at ("the I-140"), for the table's row. */
+  step?: string | null;
   headingAs: "h2" | "h3";
   whose?: CaseName | null;
   /** The month's share since the person last looked, where this part is the one showing it (under the journey map). */
@@ -702,7 +714,7 @@ function Peers({
         People like you
       </Sub>{" "}
       <ForCase whose={whose} />{" "}
-      {peers.spread ? <PeerSpreadChart s={peers.spread} /> : null}{" "}
+      {peers.spread ? <PeerSpreadChart s={peers.spread} step={step} /> : null}{" "}
       {decided === null || peers.spread ? null : (
         <div aria-hidden="true" className="mt-4">
           <div className="flex h-5 border-2 border-foreground">
@@ -791,7 +803,7 @@ function YouChip({ at, anchor, children }: { at: number; anchor: Anchor; childre
  * The person's days among the people who reported the same step: the middle half of everyone's as a band, the median
  * as a tick (the timelines page's own bar, MiddleHalfBar) and their own day as a lime "You", on one scale of days.
  */
-function PeerSpreadChart({ s }: { s: PeerSpread }) {
+function PeerSpreadChart({ s, step = null }: { s: PeerSpread; step?: string | null }) {
   const p = spreadPicture(s);
   const pct = (d: number) => `${p.at(d)}%`;
   return (
@@ -820,7 +832,37 @@ function PeerSpreadChart({ s }: { s: PeerSpread }) {
             </span>
           </span>
         </div>
-      </div>
+      </div>{" "}
+      {/* The same figures to read at a glance: the person's days so far against people's usual and slower days. */}
+      <table className="mt-4 w-full border-collapse text-left text-sm">
+        <caption className="pb-1 text-left text-sm text-muted-foreground">{`Days from filing${step ? `, ${step}` : ""}`}</caption>
+        <thead>
+          <tr className="border-b-2 border-foreground">
+            <th scope="col" className="py-1.5 pr-3 font-semibold">
+              Step{" "}
+            </th>
+            <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+              You{" "}
+            </th>
+            <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+              Typical{" "}
+            </th>
+            <th scope="col" className="py-1.5 text-right font-semibold">
+              Slower quarter{" "}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-border">
+            <th scope="row" className="py-1.5 pr-3 font-normal">
+              <KeepWhole>{step ? step.replace(/^the /i, "").replace(/^./, (c) => c.toUpperCase()) : "This step"}</KeepWhole>{" "}
+            </th>
+            <td className="py-1.5 pr-3 text-right font-mono font-semibold">{`${s.days.toLocaleString("en-US")} so far`}{" "}</td>
+            <td className="py-1.5 pr-3 text-right font-mono">{s.median.toLocaleString("en-US")}{" "}</td>
+            <td className="py-1.5 text-right font-mono">{`${s.p75.toLocaleString("en-US")} or more`}{" "}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -863,7 +905,56 @@ function LineBar({ r }: { r: FinalActionReading }) {
           </YouChip>
         </div>{" "}
         <p className="mt-1 text-sm text-muted-foreground">{`Final Action chart, ${monthYear(r.bulletinMonth) ?? "newest"} bulletin`}</p>
-      </div>
+      </div>{" "}
+      <GapColumns r={r} />
+    </div>
+  );
+}
+
+/**
+ * The gap between the priority date and the cutoff over the line's last bulletins (gapHistory): a column a bulletin,
+ * its height the months still behind, so a closing gap reads as falling columns. Unavailable and missing months are
+ * outlines, never zero. Said first in one sentence; the chart's own table reads every month.
+ */
+function GapColumns({ r }: { r: FinalActionReading }) {
+  const points = gapHistory(r);
+  const read = points.filter((p) => p.behind !== null);
+  if (read.length < 6) return null;
+  const first = read[0]!;
+  const last = read[read.length - 1]!;
+  const months = (n: number) => `${formatInt(Math.round(n))} ${Math.round(n) === 1 ? "month" : "months"}`;
+  const change = last.behind! - first.behind!;
+  const said =
+    last.behind === 0
+      ? `Your date is reached in the ${monthYear(last.month) ?? last.month} bulletin.`
+      : Math.abs(change) < 1
+        ? `The gap has held at about ${months(last.behind!)} since ${monthYear(first.month) ?? first.month}.`
+        : `The gap ${change < 0 ? "closed" : "grew"} by ${months(Math.abs(change))} since ${monthYear(first.month) ?? first.month}, to ${months(last.behind!)}.`;
+  const columns: Column[] = points.map((p, i) => ({
+    key: p.month,
+    label: monthYear(p.month) ?? p.month,
+    value: Math.round(p.behind ?? 0),
+    gap: p.behind === null,
+    now: i === points.length - 1,
+    tip: `${monthYear(p.month) ?? p.month}\n${
+      p.state === "unavailable" ? "Unavailable" : p.state === "missing" ? "No cell this month" : p.behind === 0 ? "Your date is reached" : `${months(p.behind!)} behind`
+    }`,
+  }));
+  return (
+    <div className="mt-5 border-t border-border pt-4">
+      <p className="text-base font-semibold">{said}</p>{" "}
+      <ColumnChart
+        columns={columns}
+        label="Months your priority date sat behind the Final Action cutoff, each bulletin"
+        first={monthTick(points[0]!.month) ?? points[0]!.month}
+        last={monthTick(points[points.length - 1]!.month) ?? points[points.length - 1]!.month}
+        unit="months behind"
+        tone="yellow"
+        height="h-24 sm:h-28"
+        showMax={false}
+        gapKey="Unavailable, or no cell, that month"
+        className="mt-3"
+      />
     </div>
   );
 }

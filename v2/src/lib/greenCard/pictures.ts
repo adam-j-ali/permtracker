@@ -1,7 +1,7 @@
 import { DAYS_PER_MONTH_2DP, daysBetween } from "@convex/lib/time";
 import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
-import type { Cutoff } from "@/lib/perm";
+import { parseCutoff, type Cutoff } from "@/lib/perm";
 
 /**
  * The two pictures on the waiting side's home, worked out here so the scale and where "You" sits are one tested rule:
@@ -72,6 +72,32 @@ export interface FinalActionReading {
   /** The bulletin the cutoff is from, "YYYY-MM". */
   bulletinMonth: string | null;
   isCurrent: boolean;
+  /** The line's Final Action cells over its last bulletins, oldest first, as the bulletin prints them ("01JAN13", "C",
+   *  "U", or null for a month with no cell), for the gap's history under the bar (`gapHistory`). */
+  history?: { month: string; cell: string | null }[];
+}
+
+/** One bulletin's distance from a priority date: months behind the cutoff (0 once the date is reached), or why none. */
+export interface GapPoint {
+  month: string;
+  behind: number | null;
+  state: "behind" | "current" | "unavailable" | "missing";
+}
+
+/**
+ * How far the person's priority date sat behind the Final Action cutoff in each bulletin: the cutoff's own reading,
+ * never smoothed. A date the cutoff has passed, or a line marked Current, is 0 months behind; Unavailable and a month
+ * with no cell have no distance.
+ */
+export function gapHistory(r: FinalActionReading): GapPoint[] {
+  return (r.history ?? []).map(({ month, cell }) => {
+    const c = cell ? parseCutoff(cell) : null;
+    if (!c) return { month, behind: null, state: "missing" };
+    if (c.kind === "current") return { month, behind: 0, state: "current" };
+    if (c.kind === "unavailable") return { month, behind: null, state: "unavailable" };
+    const days = daysBetween(c.iso, r.priorityDate);
+    return days <= 0 ? { month, behind: 0, state: "current" } : { month, behind: Math.round((days / DAYS_PER_MONTH_2DP) * 10) / 10, state: "behind" };
+  });
 }
 
 export type LinePicture =
