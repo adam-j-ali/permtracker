@@ -49,7 +49,7 @@ import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { MONTH_NAMES } from "@convex/lib/months";
-import { getHistoricalMedians, getUscisFormRows, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -73,7 +73,9 @@ import {
 } from "@/lib/uscisForms";
 import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
 import { postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
-import { PostedI140History } from "@/components/uscis/PostedI140History";
+import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
+import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
+import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
 import { WaitAnswers } from "@/components/uscis/WaitAnswers";
 import { QuarterFigures } from "@/components/uscis/QuarterFigures";
 import { QuarterPickPanel } from "@/components/uscis/QuarterPickPanel";
@@ -282,8 +284,8 @@ function factsheetColumns(h: HistoricalMedians, basis: string): Column[] | null 
 
 /** The I-765 and I-131 pages each lead with the one row a pending I-485 waits on; other forms have none. */
 function keyRow(form: string, ead: PaperTime | null, ap: PaperTime | null) {
-  if (form === "I-765" && ead) return { time: ead, what: "a work permit based on a pending I-485 (category (c)(9))", at: paperOffice("ead", ead), name: "Work permit, (c)(9)" };
-  if (form === "I-131" && ap) return { time: ap, what: "advance parole", at: paperOffice("ap", ap), name: "Advance parole" };
+  if (form === "I-765" && ead) return { time: ead, what: "a work permit based on a pending I-485 (category (c)(9))", at: paperOffice("ead", ead) };
+  if (form === "I-131" && ap) return { time: ap, what: "advance parole", at: paperOffice("ap", ap) };
   return null;
 }
 
@@ -302,7 +304,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -329,6 +331,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     isMonthForm(page.form)
       ? queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("uscis-processing-times/[form]/page.monthAlertsOpen", false))
       : Promise.resolve(false),
+    // The field offices busiest first, for a form USCIS posts a time for at every field office: the posted line opens
+    // on the busiest. A failed read opens it on the first office USCIS lists instead.
+    isOfficeRankedForm(page.form)
+      ? getOfficesByPending(page.form).catch(softFail<string[]>("uscis-processing-times/[form]/page.busiest", []))
+      : Promise.resolve([] as string[]),
   ]);
   const answerStep = ANSWER_STEP[page.form];
   // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
@@ -388,11 +395,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The row most people on the I-765 and I-131 pages wait on while an I-485 is pending, answered first.
   const papers = waitPapers(fresh);
   const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
-  const keyHistory = key
-    ? await getPostedHistory(page.form, key.time.subtype, key.time.code).catch(
-        softFail<[string, number][]>("uscis-processing-times/[form]/page.keyHistory", []),
+  // USCIS's posted time at every posting since the first, one row at a time: the rows the bars list, opening on the one
+  // the page leads with. The hand-read I-140 figures are newer than any posting held, so no line is drawn beside them.
+  const choices = fresh && !i140Read ? postedChoices(fresh, postedForms, busiest) : [];
+  const start = startRow(choices, key ? { form: page.form, subtype: key.time.subtype, office: key.time.code } : null, page.lines[0]?.factsheet);
+  const startPoints = start
+    ? await getPostedHistory(start.choice.form, start.choice.subtype, start.office).catch(
+        softFail<[string, number][]>("uscis-processing-times/[form]/page.startHistory", []),
       )
     : [];
+  // A row posted once has no line to draw.
+  const startLine = fresh && start && startPoints.length > 1 ? postedLine(fresh, choices, start.choice, start.office, startPoints) : null;
+  const keyHistory = key && start?.choice.subtype === key.time.subtype && start.office === key.time.code ? startPoints : [];
   const keyYear = yearChange(keyHistory);
   const slots = quarterSlots(rows);
   const lines = page.lines
@@ -498,23 +512,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             : `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. Posted ${formatAsOf(posted.published)}.`
         }
       >
-        {key && keyHistory.length > 1 ? (
+        {startLine ? (
           <div className="mb-5 max-w-3xl">
-            <PostedI140History
-              label={`USCIS's posted time for ${key.what} at ${key.at}, every posting since ${formatAsOf(keyHistory[0]![0])}`}
-              series={[
-                {
-                  form: page.form,
-                  subtype: key.time.subtype,
-                  office: key.time.code,
-                  label: null,
-                  officeLabel: key.time.office,
-                  points: keyHistory,
-                  code: key.time.subtype,
-                  name: `${key.name}, ${key.time.office}`,
-                },
-              ]}
-            />
+            {/* Nothing to pick (one category at one office): the line alone, with no client code. */}
+            {choices.length > 1 || choices[0]!.offices.length > 1 ? (
+              <PostedHistoryPicker choices={choices} initial={startLine} />
+            ) : (
+              <PostedLineFigure line={startLine} />
+            )}
           </div>
         ) : null}{" "}
         <div className="object p-4 sm:p-5">

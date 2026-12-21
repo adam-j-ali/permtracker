@@ -48,7 +48,7 @@ import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140Processi
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { i140Figures, i140Series } from "@/lib/uscisPosted";
 import { easternDay } from "@/lib/time";
-import { PostedI140History } from "@/components/uscis/PostedI140History";
+import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { formatAsOf } from "@/lib/dolFormat";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -438,7 +438,7 @@ export default async function UscisProcessingTimesPage() {
                   </>
                 }
               >
-                <PostedI140History series={postedSeries} />
+                <PostedHistory series={postedSeries} />
               </FigurePlate>
             </section>
           ) : null}

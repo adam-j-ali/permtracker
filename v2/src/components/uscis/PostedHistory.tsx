@@ -2,16 +2,18 @@ import { Fragment } from "react";
 
 import { ChartHit, hitSpan } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { shortDate } from "@convex/lib/months";
 import type { PostedSeries } from "@/lib/uscisPosted";
 
 /**
- * How USCIS's posted I-140 figure moved, one small line per petition subtype, every posting since the subtype was
- * first posted under Service Center Operations. Each line has its own scale (a subtype at 3 months and one at 33
- * share no axis worth reading), so the line shows direction and the numbers at either end say how far.
+ * How USCIS's posted processing time moved, one small line per posted row (a form's category at one office), every
+ * posting since the row was first posted: the I-140's subtypes on the hub, one row on a form's or an office's page.
+ * Each line has its own scale (a subtype at 3 months and one at 33 share no axis worth reading), so the line shows
+ * direction and the numbers at either end say how far.
  *
- * Server markup with the site's hover readout (`ChartTips`); each row says its newest figure and its change in words,
- * so the lines add detail and carry no figure alone.
+ * Plain markup with the site's hover readout (`ChartTips`), drawn on the server or inside a client chooser alike; each
+ * row says its newest figure and its change in words, so the lines add detail and carry no figure alone.
  */
 
 const W = 220;
@@ -49,11 +51,12 @@ function Spark({ points, name }: { points: [string, number][]; name: string }) {
   );
 }
 
-export function PostedI140History({
+export function PostedHistory({
   series,
   label = "USCIS's posted I-140 figure over time, by subtype",
 }: {
-  series: (PostedSeries & { code: string; name: string })[];
+  /** `code` is printed beside the name where it means something to a reader (the I-140's E21); left out otherwise. */
+  series: (PostedSeries & { code?: string; name: string })[];
   /** What the chart shows, for a screen reader; the I-140 page's own words by default. */
   label?: string;
 }) {
@@ -68,13 +71,19 @@ export function PostedI140History({
             if (!first || !last) return null;
             const change = last[1] - first[1];
             return (
-              <Fragment key={s.code}>
+              <Fragment key={`${s.form}|${s.subtype}|${s.office}`}>
                 {" "}
                 <li className="grid grid-cols-1 items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,9rem)] [&>*]:min-w-0">
                   <span className="text-base">
-                    {s.name} <span className="font-mono text-sm text-muted-foreground">({s.code})</span>
+                    {keepWhole(s.name)}
+                    {s.code ? (
+                      <>
+                        {" "}
+                        <span className="font-mono text-sm text-muted-foreground">({s.code})</span>
+                      </>
+                    ) : null}
                   </span>{" "}
-                  <Spark points={s.points} name={`${s.name} (${s.code})`} />{" "}
+                  <Spark points={s.points} name={s.code ? `${s.name} (${s.code})` : s.name} />{" "}
                   <span className="text-sm tabular-nums sm:text-right">
                     <span className="font-mono font-bold">{months(last[1])} mo</span>{" "}
                     <span className="text-muted-foreground">

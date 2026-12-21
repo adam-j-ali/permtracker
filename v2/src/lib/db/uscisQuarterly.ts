@@ -347,6 +347,39 @@ export const getN400OfficeQuarters = cache(async (code: string): Promise<N400Off
   };
 });
 
+/**
+ * Each form USCIS posts a time for at every field office, the office file that ranks those offices and its column of
+ * cases waiting. USCIS counts no N-600 or N-600K by office, so the N-400's count, the same offices' citizenship work,
+ * ranks them.
+ */
+const OFFICE_PENDING = {
+  "N-400": { table: "uscis_n400_offices", pending: "all_pending" },
+  "N-600": { table: "uscis_n400_offices", pending: "all_pending" },
+  "N-600K": { table: "uscis_n400_offices", pending: "all_pending" },
+  // Family-based: the one I-485 category USCIS posts a time for office by office.
+  "I-485": { table: "uscis_i485_offices", pending: "fam_pending" },
+} as const;
+
+export type OfficeRankedForm = keyof typeof OFFICE_PENDING;
+
+export const isOfficeRankedForm = (form: string): form is OfficeRankedForm => Object.hasOwn(OFFICE_PENDING, form);
+
+/**
+ * Office codes, most cases pending first, in the newest quarter of USCIS's office file for the form: the busiest
+ * office a form page's posted-time line opens on. Offices with a withheld count are left out. Empty before the file's
+ * first load; a failed read throws. A seek on the table's key, a hundred rows.
+ */
+export const getOfficesByPending = cache(async (form: OfficeRankedForm): Promise<string[]> => {
+  const { table, pending } = OFFICE_PENDING[form];
+  const list = await rows<{ code: string }>(
+    `SELECT o.code FROM ${table} o
+       JOIN (SELECT fy, quarter FROM ${table} ORDER BY fy DESC, quarter DESC LIMIT 1) h ON o.fy = h.fy AND o.quarter = h.quarter
+      WHERE o.${pending} IS NOT NULL
+      ORDER BY o.${pending} DESC, o.code`,
+  ).catch(beforeFirstLoad<{ code: string }[]>([]));
+  return list.map((r) => String(r.code));
+});
+
 // ---------------------------------------------------------------------------
 // Awaiting a visa number
 // ---------------------------------------------------------------------------

@@ -48,7 +48,7 @@ import { n400Figures, n400Here, type N400Figure, type N400OfficeRows } from "@/l
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
-import { PostedI140History } from "@/components/uscis/PostedI140History";
+import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
@@ -731,7 +731,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             <section id="posted-time" className="mt-12 scroll-mt-24">
               <h2 className="font-heading text-2xl font-bold">The processing time USCIS posts</h2>{" "}
               <div className="mt-4 max-w-3xl">
-                <PostedI140History
+                <PostedHistory
                   label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
                   series={[
                     {

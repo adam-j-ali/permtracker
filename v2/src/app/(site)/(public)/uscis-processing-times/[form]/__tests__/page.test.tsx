@@ -17,7 +17,13 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/time", async (orig) => ({ ...(await orig<typeof import("@/lib/time")>()), easternDay: () => "2026-11-18" }));
 const getUscisFormRows = vi.fn(async () => []);
 const getHistoricalMedians = vi.fn(async () => null);
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getUscisFormRows, getHistoricalMedians }));
+const getOfficesByPending = vi.fn(async () => [] as string[]);
+vi.mock("@/lib/db/uscisQuarterly", () => ({
+  getUscisFormRows,
+  getHistoricalMedians,
+  getOfficesByPending,
+  isOfficeRankedForm: (form: string) => form === "N-400" || form === "I-485",
+}));
 const getUscisPosted = vi.fn();
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory }));
