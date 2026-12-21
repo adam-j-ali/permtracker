@@ -60,6 +60,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/dateSourcesSampleDay.test.ts",
   "src/lib/db/__tests__/smallStageRecords.test.ts",
   "src/lib/db/__tests__/uscisSampleBlockRows.test.ts",
+  // A receipt range's reads, through a mocked database client (Dec 21 2026).
+  "src/lib/db/__tests__/uscisSampleSlices.test.ts",
   "src/lib/db/__tests__/seasonalWageRequests.test.ts",
   "src/lib/db/__tests__/permCaseDetail.test.ts",
   // Added 2026-11-21: the wage bands by year mock ../client.

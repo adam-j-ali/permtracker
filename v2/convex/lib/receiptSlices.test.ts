@@ -17,13 +17,13 @@ describe("parseSlice", () => {
   });
 
   it("reads exactly the receipts that start with it: its key range ends just past the last digit", () => {
-    const s = parseSlice("IOE000012")!;
-    expect([s.from, s.to]).toEqual(["IOE000012", "IOE000012~"]);
+    const s = parseSlice("IOE000000001")!;
+    expect([s.from, s.to]).toEqual(["IOE000000001", "IOE000000001~"]);
     const inside = (r: string) => r >= s.from && r < s.to;
-    expect(inside("IOE0000120000")).toBe(true);
-    expect(inside("IOE0000129999")).toBe(true);
-    expect(inside("IOE0000119999")).toBe(false);
-    expect(inside("IOE0000130000")).toBe(false);
+    expect(inside("IOE0000000012")).toBe(true);
+    expect(inside("IOE0000000019")).toBe(true);
+    expect(inside("IOE0000000009")).toBe(false);
+    expect(inside("IOE0000000020")).toBe(false);
   });
 
   it("is a block, lies inside one, or holds several, by its series' block length", () => {
