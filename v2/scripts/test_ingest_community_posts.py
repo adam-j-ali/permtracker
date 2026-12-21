@@ -107,6 +107,8 @@ def main() -> int:
     check(rec["source"] == "telegram" and rec["key"] == "a-chat:1" and rec["person"] == "s1"
           and rec["as_of"] == "2026-11-04", f"a chat post is keyed by its chat and id, linked by the reader's salted sender: {rec}")
     check("I-485" not in json.dumps(rec), "no text kept")
+    blank = icp._record("a-chat", msg(2, "PERM filed 3/4/2025"), day, {"kind": "perm"}, {"perm_filed": "2025-03-04", "perm_audit": ""})
+    check(blank.get("perm_filed") == "2025-03-04" and "perm_audit" not in blank, "a step kept with an empty date is no date, never a refused post")
     check(icp.post_key("reddit", "USCIS_EB3", "c41") == "c41" and icp.post_key("whatsapp", "wa1", 7) == "wa1:7",
           "a Reddit item's key is its own id; any other post's is its chat and id")
     named = icp._record("USCIS_EB3", msg(51, "I-485 RD 10/14/2025, transferred to Santa Ana FO, GC approved 11/03/2026"),

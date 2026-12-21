@@ -109,6 +109,9 @@ ADJUSTMENT_STEPS = frozenset({"i485_receipt", "biometrics", "transfer", "intervi
 
 
 def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, source: str = "telegram") -> dict:
+    # A step a reader kept with an empty date ("") says nothing: the merge refused the whole post over it ("perm_audit
+    # must be YYYY-MM-DD or YYYY-MM, got ''", Dec 20 2026).
+    fields = {k: v for k, v in fields.items() if v != ""}
     rec = {"source": source, "key": post_key(source, chat, row["id"]), "as_of": posted.isoformat(), **fields}
     if row.get("sender"):
         rec["person"] = str(row["sender"])

@@ -209,7 +209,9 @@ def app_record(row: dict) -> dict:
     # The steps after the I-140 come only for an account that accepted the policy naming them (Convex's
     # caseFigures.laterDates); absent, these stay None. An I-485 approval wins over a denial, as in the app.
     card_ok, card_no = row.get("i485ApprovalDate"), row.get("i485DenialDate")
-    return {
+    # A field the app saved empty ("") is no date: the merge refused the whole record over it ("perm_audit must be
+    # YYYY-MM-DD or YYYY-MM, got ''", Dec 20 2026).
+    return _no_empty({
         "source": "app", "key": str(row["id"]), "checked": True, "shows": False,
         "as_of": _et_day(row.get("updatedAt")),
         "category": APP_CATEGORIES.get(row.get("i140Category") or ""),
@@ -226,7 +228,12 @@ def app_record(row: dict) -> dict:
         "i485_decision": "approved" if card_ok else ("denied" if card_no else None),
         "ead": row.get("eadApprovalDate"), "ap": row.get("apApprovalDate"), "card": row.get("cardReceivedDate"),
         "consular_interview": row.get("consularInterviewDate"),
-    }
+    })
+
+
+def _no_empty(rec: dict) -> dict:
+    """The record with each empty string as no value."""
+    return {k: (None if v == "" else v) for k, v in rec.items()}
 
 
 def consular_record(row: dict) -> dict:
