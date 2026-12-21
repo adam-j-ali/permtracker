@@ -197,10 +197,13 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         </p>
       </header>
 
-      <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
-      <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} className="mt-3 max-w-4xl" />{" "}
-      {/* State says this post isn't holding immigrant visa interviews: said before any figure from it. */}
-      <PostStatusNote slug={post.slug} className="mt-4 max-w-4xl" />
+      {/* This post's own status first (State says it isn't holding interviews), then the worldwide pause: both before
+          any figure from it. */}
+      <div className="mt-6 max-w-4xl space-y-4">
+        <PostStatusNote slug={post.slug} />{" "}
+        <ConsularPauseNote />{" "}
+        <SincePauseLine entry={sincePause?.posts.find((p) => p.post === post.slug)} />
+      </div>
 
       {now && asOf ? (
         <FigureRow className="mt-8">
