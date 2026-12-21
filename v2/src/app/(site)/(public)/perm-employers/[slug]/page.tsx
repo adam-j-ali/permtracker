@@ -106,6 +106,7 @@ import { searchLcaCases, searchLcaDisclosed } from "@/lib/db/lcaCases";
 import { searchSeasonalCases } from "@/lib/db/seasonalCases";
 import { SeasonalFilings } from "@/components/entities/SeasonalFilings";
 import { getLcaProfile } from "@/lib/db/lcaProfile";
+import { hasLcaDetail } from "@/lib/lcaProfile";
 import { LcaProfile } from "@/components/entities/LcaProfile";
 import { getUscisH1bRecord } from "@/lib/db/uscisH1b";
 import { getAcwiaAnswer } from "@/lib/db/capExempt";
@@ -1038,6 +1039,7 @@ export default async function EmployerPage({
   // Layoff notices and other agencies' records (WHD, OSHA, SAM.gov, TAA, PPP): one part, only when there's one to show.
   const hasRecords = warn.length > 0 || Boolean(whd) || Boolean(osha) || samRows.length > 0 || taaRows.length > 0 || pppRows.length > 0;
   const hasNewest = wageReqs.length > 0 || lcas.length > 0 || seasonalRows.length > 0;
+  const hasH1bDetail = hasLcaDetail(lcaProfile) || (uscisH1b?.years.length ?? 0) > 0 || (lottery?.length ?? 0) > 0;
   const hasPeers = near.peers.length > 0 || (similar.occupation != null && similar.sponsors.length > 0);
   // The queue's line or plate: the tracker holds cases for this sponsor (LiveQueueBand draws nothing otherwise).
   const queueShown = pending !== null && pending.tracked > 0;
@@ -1283,12 +1285,11 @@ export default async function EmployerPage({
               />
             ) : null}
           </div>{" "}
-          <RecruitmentMix
-            papers={facets.newspaper}
-            steps={facets.recruit_step}
-            lead={facets.recruit_lead}
-            className="mt-4"
-          />{" "}
+          {facets.newspaper || facets.recruit_step || facets.recruit_lead ? (
+            <ChapterFold summary="How they recruited" hint="The newspapers and the extra steps named on its applications">
+              <RecruitmentMix papers={facets.newspaper} steps={facets.recruit_step} lead={facets.recruit_lead} />
+            </ChapterFold>
+          ) : null}{" "}
           {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className="mt-4" /> : null}{" "}
           {byName ? (
             <ChapterFold summary="Search their filings by job, state or program">
@@ -1335,9 +1336,17 @@ export default async function EmployerPage({
           className="mt-8"
         />{" "}
         <CapExemptNote industry={facets.industry} acwia={acwia} />{" "}
-        <LcaProfile name={row.name} profile={lcaProfile} />{" "}
-        <UscisH1bRecord record={uscisH1b} through={freshness["uscis-h1b-hub"]?.asOf ?? null} />{" "}
-        <H1bLotteryHistory years={lottery} />{" "}
+        {/* Four to five phone screens on a large sponsor: the program boxes above carry the H-1B figures people come for. */}
+        {hasH1bDetail ? (
+          <ChapterFold
+            summary="Its H-1B record in detail"
+            hint="The jobs and wages on its LCAs, USCIS's approvals and denials by year, and the lottery"
+          >
+            <LcaProfile name={row.name} profile={lcaProfile} />{" "}
+            <UscisH1bRecord record={uscisH1b} through={freshness["uscis-h1b-hub"]?.asOf ?? null} />{" "}
+            <H1bLotteryHistory years={lottery} />
+          </ChapterFold>
+        ) : null}{" "}
         {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
             for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
         {hasNewest ? (
