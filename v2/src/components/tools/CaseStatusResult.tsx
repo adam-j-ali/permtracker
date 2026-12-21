@@ -134,6 +134,9 @@ export interface CaseStatusResultProps {
   publishedFront: string | null;
   /** DOL's own as-of stamp for that position. */
   publishedAsOf: string | null;
+  /** The month DOL is deciding by our daily check, "YYYY-MM", and the day it ran: the month the homepage and the
+   * backlog page name, so the case page's "DOL is here" agrees with them. */
+  deciding?: { month: string; asOf: string } | null;
   wage: CaseWageContext | null;
   duration: CohortDuration | null;
   /** Estimator data for the stage-aware estimate block. Null degrades to no block. */
@@ -189,6 +192,7 @@ export function CaseStatusResult({
   neighbours,
   publishedFront,
   publishedAsOf,
+  deciding = null,
   wage,
   duration,
   estimator,
@@ -289,6 +293,7 @@ export function CaseStatusResult({
         check={check}
         publishedFront={publishedFront}
         publishedAsOf={publishedAsOf}
+        deciding={deciding}
         casesAhead={casesAhead}
         estimate={estimate}
         progress={progress}
@@ -486,6 +491,7 @@ function Answer({
   check,
   publishedFront,
   publishedAsOf,
+  deciding,
   casesAhead,
   estimate,
   progress,
@@ -510,6 +516,7 @@ function Answer({
   check: ReturnType<typeof statusCheckAge>;
   publishedFront: string | null;
   publishedAsOf: string | null;
+  deciding: { month: string; asOf: string } | null;
   /** The estimate the panel below explains, built once by the caller. */
   estimate: Estimate | null;
   /** How far along the case is by that estimate, built with it. */
@@ -544,7 +551,9 @@ function Answer({
   // THE PICTURE: DOL's tape of filing months, its work front flagged and this
   // case's month marked, for a pending case DOL hasn't reached yet. The same
   // tape the homepage draws, so the two teach one picture.
-  const front = publishedFront ?? wall?.frontMonth ?? null;
+  // Where DOL is deciding by our daily check first, as the homepage and the backlog page say it; the oldest month
+  // still open (findFront) is its own fact, named in the sentence above the tape.
+  const front = deciding?.month ?? publishedFront ?? wall?.frontMonth ?? null;
   const filedMonth = filingDate?.slice(0, 7) ?? null;
   const gap = front && filedMonth ? monthsBetween(front, filedMonth) : null;
   const tape =
@@ -654,17 +663,28 @@ function Answer({
         )
       ) : wall && !wall.isPastFront ? (
         <>
-          {/* Our own daily count leads; DOL's table, which can sit weeks old, follows with its own date. */}
-          The oldest month still open is {formatMonth(wall.frontMonth)}
-          {publishedFront && publishedFront !== wall.frontMonth ? (
+          {/* Our own daily check leads, the month every other page names; DOL's table, which can sit weeks old,
+              follows with its own date; the oldest month not substantially decided is its own fact after. */}
+          {deciding && deciding.month !== wall.frontMonth ? (
             <>
-              {" "}
-              (DOL&apos;s own table says {formatMonth(publishedFront)}
-              {publishedAsOf ? <>, as of {formatAsOf(publishedAsOf)}</> : null})
+              DOL is deciding cases filed in {formatMonth(deciding.month)}, by our check of {formatAsOf(deciding.asOf)}, and{" "}
+              <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal queue were
+              filed before this one. The oldest month DOL hasn&apos;t substantially decided is {formatMonth(wall.frontMonth)}.
             </>
-          ) : null}
-          , and <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal
-          queue were filed before this one.
+          ) : (
+            <>
+              The oldest month still open is {formatMonth(wall.frontMonth)}
+              {publishedFront && publishedFront !== wall.frontMonth ? (
+                <>
+                  {" "}
+                  (DOL&apos;s own table says {formatMonth(publishedFront)}
+                  {publishedAsOf ? <>, as of {formatAsOf(publishedAsOf)}</> : null})
+                </>
+              ) : null}
+              , and <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal
+              queue were filed before this one.
+            </>
+          )}
         </>
       ) : wall ? (
         <>DOL has already moved past this filing month, so filing order isn&apos;t what it&apos;s waiting on.</>

@@ -274,6 +274,33 @@ describe("CaseStatusResult, pending case", () => {
     expect(html.indexOf("Estimated decision")).toBeLessThan(html.indexOf("DOL is here"));
   });
 
+  it("marks DOL where our daily check says it's deciding, the month the homepage names, and keeps the oldest open month as its own fact", () => {
+    const month = "2026-05";
+    const wall = buildWall(BACKLOG, month)!;
+    const { container } = render(
+      <CaseStatusResult
+        result={PENDING}
+        backlog={BACKLOG}
+        cohortStatuses={COHORT_STATUSES}
+        wall={wall}
+        neighbours={neighbourMonths(BACKLOG, month, 2)}
+        publishedFront={null}
+        publishedAsOf={null}
+        deciding={{ month: "2026-03", asOf: "2026-12-20" }}
+        wage={null}
+        duration={null}
+        estimator={ESTIMATOR}
+        today={TODAY}
+      />,
+    );
+    const answer = container.querySelector("section")!;
+    expect(wall.frontMonth).not.toBe("2026-03");
+    expect(answer.textContent).toMatch(/DOL is deciding cases filed in March 2026, by our check of December 20, 2026/);
+    expect(answer.textContent).toMatch(/The oldest month DOL hasn.t substantially decided is/);
+    const flag = within(answer).getByText("DOL is here");
+    expect(flag.parentElement?.textContent).toMatch(/Mar/);
+  });
+
   it("puts the record's details below the date and the alert form", () => {
     // The answer card already states the status, filing date and queue; the
     // record cards are reference and sit under the next steps.

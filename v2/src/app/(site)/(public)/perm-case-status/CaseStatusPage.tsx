@@ -355,7 +355,7 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
 async function Lookup({ caseNumber }: { caseNumber: string }) {
   const today = todayUtc();
 
-  const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay] =
+  const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, permLine] =
     await Promise.all([
       lookupCase(caseNumber).catch(softFail("perm-case-status/lookupCase", null)),
       getLiveBacklog().catch(softFail("perm-case-status/getLiveBacklog", [] as CohortMonth[])),
@@ -374,6 +374,8 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       getRfiClock().catch(softFail("perm-case-status/getRfiClock", null)),
       // The line by filing day, for the share of the case's own month ahead of it.
       getPermDayQueue(),
+      // Where DOL is deciding by our daily check: the month the homepage and the backlog page name.
+      getPermLine().catch(softFail("perm-case-status/lookup.getPermLine", null)),
     ]);
   // Only an RFI case is dated from its RFI day; one point read when it is.
   const rfiEntered =
@@ -472,6 +474,7 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       neighbours={neighbours}
       publishedFront={publishedFront}
       publishedAsOf={publishedAsOf}
+      deciding={permLine ? { month: permLine.month, asOf: permLine.asOf } : null}
       wage={wage}
       duration={duration}
       estimator={estimator}
