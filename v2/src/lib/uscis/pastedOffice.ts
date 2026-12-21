@@ -19,7 +19,7 @@ import { caseBody } from "./scrub";
  * (convex/uscisAccountReads.ts). src/lib/uscis/__tests__/pastedOffice.test.ts fails a build that has this on while
  * that line doesn't name the office.
  */
-export const PASTE_OFFICE_SAVE = false;
+export const PASTE_OFFICE_SAVE = true;
 
 export interface PastedOffice {
   /** The whole receipt number: only for the save to the person's own case, never shown. */

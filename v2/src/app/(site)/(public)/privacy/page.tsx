@@ -787,7 +787,9 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"If you're signed in and press Save to my case, the updates you pasted (each update's day, form " +
                     "and code, and the receipt number they belong to) are saved to your own case, as if you had " +
-                    "typed them in. Until you press Save in your account, they wait only in that browser tab"}
+                    "typed them in. Until you press Save in your account, they wait only in that browser tab. If you " +
+                    "paste the receipt details from your USCIS account and press Save to my case, we also keep the USCIS " +
+                    "office holding that case and fill in your I-485's field office when you haven't entered one"}
                 </KeepWhole>
               </li>{" "}
               <li>
