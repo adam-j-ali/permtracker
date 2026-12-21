@@ -24,7 +24,8 @@ describe("VisaChooser", () => {
     render(<VisaChooser />);
     fireEvent.click(screen.getByLabelText("Nobody, I'd file for myself"));
     expect(screen.queryByText("What does the job require at minimum?")).not.toBeInTheDocument();
-    expect(screen.getByText(/EB-1A and the national interest waiver/)).toBeInTheDocument();
+    // The note keeps program names whole (KeepWhole spans), so it is read by its item's whole text.
+    expect(screen.getAllByRole("listitem").some((li) => /EB-1A and the national interest waiver/.test(li.textContent ?? ""))).toBe(true);
   });
 
   it("links each category to its bulletin line and, for EB-2 and EB-3, the people ahead, for the chosen country", () => {

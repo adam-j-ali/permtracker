@@ -933,9 +933,14 @@ def account_code_view(events: list[dict], today: dt.date) -> dict:
         groups.setdefault((form, code), []).append(v)
     rows = []
     for (form, code), seen in groups.items():
+        # Under FLOOR people a code stays off the table: one person's code (maybe typed by hand, maybe on a private
+        # timeline) would point at them. The same floor holds the recent count.
+        if len(seen) < FLOOR:
+            continue
         days = [(on - filed).days for on, filed in seen if filed and 0 <= (on - filed).days <= ACCOUNT_DAYS_MAX]
         q = _quartiles(days) if len(days) >= FLOOR else None
-        rows.append({"form": form, "code": code, "people": len(seen), "last30": sum(on >= since for on, _ in seen),
+        recent = sum(on >= since for on, _ in seen)
+        rows.append({"form": form, "code": code, "people": len(seen), "last30": recent if recent >= FLOOR else None,
                      "dated": len(days), "median": q[1] if q else None, "p25": q[0] if q else None,
                      "p75": q[2] if q else None})
     rows.sort(key=lambda r: (-r["people"], r["form"], r["code"]))

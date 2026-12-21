@@ -450,9 +450,14 @@ def main() -> int:
     fta = by[("I-485", "FTA0")]
     check(fta["people"] == 6 and fta["dated"] == 5, f"each person once, a typo'd filing undated: {fta}")
     check(fta["median"] == 90, f"days from filing to the first update, median: {fta}")
-    check(by[("I-485", "IAF")]["people"] == 2 and by[("I-485", "IAF")]["median"] is None,
-          f"under five people dated, no days: {by[('I-485', 'IAF')]}")
-    check(("I-765", "FTA0") in by, "a work permit's update is its own row")
+    check(("I-485", "IAF") not in by and ("I-765", "FTA0") not in by,
+          f"a code fewer than five people saw stays off the table: {sorted(by)}")
+    check(fta["last30"] == 5, f"the recent count, at the floor: {fta}")
+    few_recent = rs.account_code_view([ev(f"r{i}", "FTA0", ago(60), ago(160)) for i in range(4)]
+                                      + [ev("r9", "FTA0", ago(3), ago(100))], TODAY)["codes"][0]
+    check(few_recent["last30"] is None and few_recent["median"] == 100, f"a recent count under five isn't shown: {few_recent}")
+    six = rs.account_code_view([ev(f"w{i}", "IAF", ago(3), ago(30), form="I-765") for i in range(5)], TODAY)["codes"]
+    check(six and six[0]["form"] == "I-765", "a work permit's update is its own row")
     check(rs.ACCOUNT_CODES_KEY in rs.all_summaries(eads, TODAY, events=events)
           and rs.ACCOUNT_CODES_KEY not in rs.all_summaries(eads, TODAY), "stored only when the export sent the updates")
 

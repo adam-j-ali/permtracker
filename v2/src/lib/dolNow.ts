@@ -126,7 +126,7 @@ export const QUEUE_TITLE = "PERM Backlog and Processing Times";
  * title.
  */
 export function queuePageHead(n: DolNow): { title: string; description: string } {
-  const rest = "Where the backlog stands, today's decisions, every filing month and decisions by day, from DOL's records.";
+  const rest = "The backlog by filing month, from DOL's records.";
   if (n.days === null) {
     return {
       title: QUEUE_TITLE,
@@ -134,7 +134,7 @@ export function queuePageHead(n: DolNow): { title: string; description: string }
     };
   }
   const asOf = n.asOf ? `, as of ${n.asOf}` : "";
-  const month = n.frontier ? ` DOL is deciding cases filed in ${n.frontier}.` : "";
+  const month = n.frontier ? ` DOL is deciding ${n.frontier} filings.` : "";
   return { title: `${QUEUE_TITLE}: ${n.days} Days`, description: `DOL's average PERM wait is ${n.days} days${asOf}.${month} ${rest}` };
 }
 

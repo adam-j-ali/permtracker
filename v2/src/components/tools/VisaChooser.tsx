@@ -263,7 +263,7 @@ export function VisaChooser({
                     </ul>
                   </div>{" "}
                   <div className="flex flex-1 flex-col p-5">
-                    <p className="border-l-4 border-primary pl-3 text-base leading-relaxed">{f.why}</p>{" "}
+                    <p className="border-l-4 border-primary pl-3 text-base leading-relaxed">{keepWhole(f.why)}</p>{" "}
                     {cell ? (
                       <div className="mt-4 border-2 border-foreground bg-foreground px-4 py-3 text-background">
                         <p className="text-sm opacity-90">{`Its line for ${LINE_COUNTRY_LABEL[country]}, ${monthYear(bulletin!.month) ?? bulletin!.month} bulletin`}</p>{" "}
@@ -312,7 +312,7 @@ export function VisaChooser({
             {result.notes.map((n) => (
               <Fragment key={n}>
                 {" "}
-                <li>{n}</li>
+                <li>{keepWhole(n)}</li>
               </Fragment>
             ))}
           </ul>

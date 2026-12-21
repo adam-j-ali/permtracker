@@ -24,8 +24,8 @@ export async function AccountCodeTimes() {
         When people saw each code
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-        From the timelines people shared here, each person counted once per code, as of {longDate(view.asOf)}. Days
-        are counted from the form&apos;s filing, shown once {view.floor} people dated both.
+        From the timelines people shared here, each person counted once per code, as of {longDate(view.asOf)}. A code
+        shows once {view.floor} people saw it, and days from the form&apos;s filing once {view.floor} dated both.
       </p>{" "}
       <ScrollBox label="When people saw each code" className="mt-5">
         <table className="w-full min-w-[36rem] border-collapse text-left text-base">
@@ -49,7 +49,7 @@ export async function AccountCodeTimes() {
                   <KeepWhole>{r.form}</KeepWhole>
                 </td>{" "}
                 <td className="py-2 pr-4 text-right font-mono tabular-nums">{formatInt(r.people)}</td>{" "}
-                <td className="py-2 pr-4 text-right font-mono tabular-nums">{formatInt(r.last30)}</td>{" "}
+                <td className="py-2 pr-4 text-right font-mono tabular-nums">{r.last30 !== null ? formatInt(r.last30) : `Under ${view.floor}`}</td>{" "}
                 <td className="py-2 font-mono tabular-nums">
                   {r.median !== null
                     ? `Day ${formatInt(r.median)}${r.p25 !== null && r.p75 !== null && r.p25 !== r.p75 ? `, middle half ${formatInt(r.p25)} to ${formatInt(r.p75)}` : ""}`

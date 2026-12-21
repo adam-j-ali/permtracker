@@ -166,7 +166,10 @@ describe("the backlog page's title and description", () => {
     const head = queuePageHead(now);
     expect(head.title).toBe("PERM Backlog and Processing Times: 300 Days");
     expect(`${head.title} | PERM Tracker`.length).toBeLessThanOrEqual(60);
-    expect(head.description).toMatch(/^DOL's average PERM wait is 300 days, as of December 12, 2026\. DOL is deciding cases filed in May 2026\./);
+    expect(head.description).toMatch(/^DOL's average PERM wait is 300 days, as of December 12, 2026\. DOL is deciding May 2026 filings\./);
+    // Search results cut a description past 155 characters (the deploy's page check holds it there).
+    expect(head.description.length).toBeLessThanOrEqual(155);
+    expect(queuePageHead({ ...now, asOf: "September 30, 2026", frontier: "December 2026", days: 1000 }).description.length).toBeLessThanOrEqual(155);
   });
 
   it("falls back to the plain title when DOL's figure can't be read", () => {

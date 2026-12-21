@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 
 import { rehypeHangQuotes } from "./rehypeHangQuotes";
 import { rehypeKeepProgramNames } from "./rehypeKeepProgramNames";
+import { rehypeTaskBoxes } from "./rehypeTaskBoxes";
 
 // next-mdx-remote 6 (the Feb 12 2026 fix for CVE-2026-0969) strips every
 // JavaScript expression by default, which is right for untrusted MDX and wrong
@@ -21,6 +22,6 @@ export const MDX_OPTIONS = {
   blockDangerousJS: true,
   mdxOptions: {
     remarkPlugins: [remarkGfm] as import("unified").Pluggable[],
-    rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings, rehypeKeepProgramNames, rehypeHangQuotes] as import("unified").Pluggable[],
+    rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings, rehypeKeepProgramNames, rehypeHangQuotes, rehypeTaskBoxes] as import("unified").Pluggable[],
   },
 };

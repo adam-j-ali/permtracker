@@ -67,7 +67,8 @@ export interface AccountCodeTimes {
   form: string;
   code: string;
   people: number;
-  last30: number;
+  /** How many in the last 30 days, once that's `floor` or more; null below. */
+  last30: number | null;
   /** How many of them dated both the filing and the update. */
   dated: number;
   /** Days from the form's filing to the update, once `floor` people date both; null below. */
@@ -85,7 +86,7 @@ export async function getAccountCodeTimes(): Promise<{ asOf: string; floor: numb
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const codes = d.codes.flatMap((r: Record<string, unknown>) =>
     typeof r.form === "string" && typeof r.code === "string" && typeof r.people === "number"
-      ? [{ form: r.form, code: r.code, people: r.people, last30: num(r.last30) ?? 0, dated: num(r.dated) ?? 0, median: num(r.median), p25: num(r.p25), p75: num(r.p75) }]
+      ? [{ form: r.form, code: r.code, people: r.people, last30: num(r.last30), dated: num(r.dated) ?? 0, median: num(r.median), p25: num(r.p25), p75: num(r.p75) }]
       : [],
   );
   return { asOf: d.asOf, floor: d.floor, codes };
