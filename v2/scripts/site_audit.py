@@ -349,6 +349,18 @@ def page_record(path: str, f: dict, now_ms: int) -> dict:
     return rec
 
 
+# The pages whose title is the entity's name, then a qualifier and the brand while they fit (src/components/tools/
+# EntityContext.tsx entityTitle). A name longer than the limit on its own is printed whole, never cut: it's the phrase
+# people search. Such a title has nothing left to drop, so it isn't a finding (1,191 employer names, Dec 20 2026).
+NAME_TITLE_PATHS = ("/perm-employers/", "/perm-attorneys/", "/perm-wages/")
+
+
+def name_alone(rec: dict) -> bool:
+    """True for an entity page whose title is its name alone (no brand, nothing after the name to drop)."""
+    title = rec.get("title") or ""
+    return str(rec.get("path") or "").startswith(NAME_TITLE_PATHS) and "PERM Tracker" not in title
+
+
 def problems_of(rec: dict) -> list[str]:
     s = rec["status"]
     if s == 429:
@@ -364,7 +376,8 @@ def problems_of(rec: dict) -> list[str]:
         out.add("slow")
     if rec["titleLen"] is not None:  # an HTML page
         t, d = rec["titleLen"], rec["descLen"] or 0
-        out.add("title_missing" if t == 0 else "title_short" if t < TITLE_MIN else "title_long" if t > TITLE_MAX else "")
+        out.add("title_missing" if t == 0 else "title_short" if t < TITLE_MIN else
+                "title_long" if t > TITLE_MAX and not name_alone(rec) else "")
         out.add("desc_missing" if d == 0 else "desc_short" if d < DESC_MIN else "desc_long" if d > DESC_MAX else "")
         if noindex(rec["robots"]):
             out.add("noindex")

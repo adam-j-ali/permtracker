@@ -243,6 +243,14 @@ def test_the_length_rules() -> None:
     spaced = sa.page_record("/x", {**rec_fetch(), "html": "<title>  A &amp;   B  " + "x" * 16 + "</title>"
                                    '<meta name="description" content="' + "d" * 120 + '"><link rel="canonical" href="/x">'}, NOW)
     assert spaced["titleLen"] == 22 and spaced["problems"] == [], spaced
+    # An employer page whose title is DOL's long name alone has nothing to drop; one carrying the brand still counts.
+    def titled(path: str, title: str) -> list:
+        html = f"<title>{title}</title>" + '<meta name="description" content="' + "d" * 120 + f'"><link rel="canonical" href="{path}">'
+        return sa.page_record(path, {**rec_fetch(), "finalPath": path, "html": html}, NOW)["problems"]
+    long_name = "Encompass Health Rehabilitation Hospital of the Mid-Cities, LLC"
+    assert titled("/perm-employers/encompass", long_name) == []
+    assert titled("/perm-employers/encompass", long_name + " | PERM Tracker") == ["title_long"]
+    assert titled("/guides/some-guide", long_name) == ["title_long"]
 
 
 def rec_fetch() -> dict:
