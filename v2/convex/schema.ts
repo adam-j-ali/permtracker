@@ -2414,6 +2414,25 @@ export default defineSchema({
     route: v.optional(v.union(v.literal("adjustment"), v.literal("consular"))),
     /** Whose case: the main applicant or a spouse or child filing with them (lib APPLICANTS). */
     applicant: v.optional(v.union(v.literal("principal"), v.literal("dependent"))),
+    /**
+     * An NIW or EB-1 timeline's details (lib WORK_FIELDS, WORK_SECTORS, FILERS): the field of work, research or industry,
+     * and who filed. Shown only in totals and never with the dates (the Privacy Policy's timelines part): no public read
+     * returns them, and the server's summary reads them through `exportDetails`, which carries no date.
+     */
+    workField: v.optional(
+      v.union(
+        v.literal("computing"),
+        v.literal("engineering"),
+        v.literal("life-sciences"),
+        v.literal("physical-sciences"),
+        v.literal("business"),
+        v.literal("social-sciences"),
+        v.literal("arts"),
+        v.literal("other"),
+      ),
+    ),
+    workSector: v.optional(v.union(v.literal("research"), v.literal("industry"), v.literal("both"))),
+    filedBy: v.optional(v.union(v.literal("self"), v.literal("lawyer"))),
     premium: v.optional(v.boolean()),
     i140Center: v.optional(v.union(v.literal("nebraska"), v.literal("texas"), v.literal("other"))),
     /** The USCIS office holding the I-485: USCIS's three-letter code, one of src/lib/uscisOffices.json. */

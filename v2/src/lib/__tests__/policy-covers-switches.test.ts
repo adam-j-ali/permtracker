@@ -169,6 +169,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
   },
   {
+    // Since Dec 21 2026 the share form asks an NIW or EB-1 timeline three details (convex/lib/communityTimeline.ts WORK_DETAILS).
+    name: "the NIW and EB-1 details on a shared timeline (workField, workSector, filedBy)",
+    on: true,
+    heading: "Timelines You Share",
+    says: phrase(
+      "On an NIW or EB-1 timeline you may also add your field of work, whether your work is research or industry, and whether you or a lawyer filed. They're optional, shown only in totals, and never with your other dates.",
+    ),
+  },
+  {
     name: "HEARING_DATES_OPEN (an immigration court case's court and hearings)",
     on: HEARING_DATES_OPEN,
     heading: "Case Data",

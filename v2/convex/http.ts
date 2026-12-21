@@ -3718,15 +3718,17 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const refused = await watchedGate(req);
     if (refused) return refused;
-    const [timelines, consular, cases, reports] = await Promise.all([
+    const [timelines, consular, cases, reports, details] = await Promise.all([
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.
       ctx.runQuery(internal.caseFigures.exportForMerge, {}),
       // Every consulate report, any kind of visa, for the reports' own figures on each consulate's page.
       ctx.runQuery(internal.consularReports.exportReports, {}),
+      // The NIW and EB-1 details, in their own list with no date, for their totals only.
+      ctx.runQuery(internal.communityTimelines.exportDetails, {}),
     ]);
-    return serverJson({ ok: true, timelines, consular, cases, reports }, 200);
+    return serverJson({ ok: true, timelines, consular, cases, reports, details }, 200);
   }),
 });
 

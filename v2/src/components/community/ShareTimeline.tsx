@@ -8,7 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { PERM_CASE, isPermCategory, mergeIntoTimeline, validateTimeline, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
+import {
+  PERM_CASE,
+  isPermCategory,
+  mergeIntoTimeline,
+  validateTimeline,
+  withoutStrayDetails,
+  type TimelineInput,
+  type TimelineStatus,
+} from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
 import { shortDate } from "@convex/lib/months";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
@@ -222,7 +230,8 @@ export function ShareTimeline({
   if (!usable) return null;
 
   const set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => {
-    setForm((f) => ({ ...f, [k]: v }));
+    // A category that no longer takes the NIW and EB-1 details takes them out of the form with it.
+    setForm((f) => withoutStrayDetails({ ...f, [k]: v }));
     if (state.kind !== "sending") setState({ kind: "idle" });
   };
 

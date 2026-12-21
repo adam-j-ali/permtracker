@@ -228,6 +228,46 @@ describe("the share form posts the same body however it asks", () => {
     `);
   }, WALK_MS);
 
+  it("an NIW timeline with its three details", async () => {
+    render(form());
+    await screen.findByText(/^Question 1 of/);
+    tap(/^A job/);
+    tap("EB-2 with a national interest waiver");
+    tap(/^Adjusting status in the US/);
+    tap("I don't have it");
+    date("I-140 filed", "2025-01-10");
+    date("I-140 approved", "2025-06-02");
+    next();
+    tap("Regular, no premium");
+    skipIn("I-485 filed", "Not yet");
+    tap("India");
+    tap("The main applicant");
+    // The field of work is a menu, its question the label.
+    expect(asked()).toBe(screen.getByLabelText("Your field of work"));
+    pick("Your field of work", "life-sciences");
+    next();
+    tap("Research (a university, hospital or lab)");
+    tap("I did, without a lawyer");
+    expect(asked().textContent).toBe("Anything else to add?");
+    next();
+    expect(await sent()).toMatchInlineSnapshot(`
+      {
+        "applicant": "principal",
+        "category": "eb2-niw",
+        "country": "india",
+        "filedBy": "self",
+        "i140ApprovedOn": "2025-06-02",
+        "i140FiledOn": "2025-01-10",
+        "premium": false,
+        "premiumOn": null,
+        "public": false,
+        "route": "adjustment",
+        "workField": "life-sciences",
+        "workSector": "research",
+      }
+    `);
+  }, WALK_MS);
+
   it("leaves out every step left blank", async () => {
     render(form());
     await screen.findByText(/^Question 1 of/);

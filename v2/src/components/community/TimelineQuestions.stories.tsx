@@ -39,6 +39,25 @@ type Story = StoryObj<typeof meta>;
 /** A new timeline: the road first. */
 export const FirstQuestion: Story = {};
 
+/** An NIW timeline's answers, its three details among them; each Change opens that detail's own screen. */
+export const NiwDetails: Story = {
+  args: {
+    review: "saved",
+    start: {
+      route: "adjustment",
+      category: "eb2-niw",
+      country: "row",
+      applicant: "principal",
+      i140FiledOn: "2025-01-10",
+      i140ApprovedOn: "2025-06-02",
+      workField: "life-sciences",
+      workSector: "research",
+      filedBy: "self",
+      public: false,
+    },
+  },
+};
+
 /** A saved timeline opens on its answers, each with a way back to its question. */
 export const SavedAnswers: Story = {
   args: {
