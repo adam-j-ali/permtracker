@@ -94,11 +94,20 @@ def sh(*cmd: str, stdin: str | None = None, check: bool = True) -> str:
     return r.stdout
 
 
+READ_WHOLE = "read-to-the-end"
+
+
 def read_server() -> dict[str, str]:
     """The three settings as the server's env file holds them."""
-    out = sh("ssh", "-o", "ConnectTimeout=15", "permtracker", f"sudo -n grep '^WITHHELD_' {ENV_FILE} || true")
+    # The reader's last line says it got to the end of the file: with a grep, a sudo that was refused and a file with no
+    # such line answered alike, and "nothing withheld" is the one wrong answer here.
+    out = sh("ssh", "-o", "ConnectTimeout=15", "permtracker",
+             f"sudo -n awk '/^WITHHELD_/ {{ print }} END {{ print \"{READ_WHOLE}\" }}' {ENV_FILE}")
+    lines = out.splitlines()
+    if not lines or lines[-1].strip() != READ_WHOLE:
+        raise SystemExit("the server's settings couldn't be read to the end; nothing was changed")
     values: dict[str, str] = {}
-    for line in out.splitlines():
+    for line in lines[:-1]:
         key, _, value = line.partition("=")
         if key in SERVER_KEYS:
             values[key] = value.strip().strip('"')
@@ -516,7 +525,10 @@ def cmd_purge() -> None:
         print("withheld: none; nothing to purge")
         return
     if not token or not zone:
-        print("withheld: no Cloudflare token here; skipping the purge")
+        # On a deploy that's a failure: the names are masked on the new pages and still on Cloudflare's old copies.
+        print("withheld: no Cloudflare token here; the purge wasn't asked")
+        if os.environ.get("GITHUB_ACTIONS"):
+            raise SystemExit(1)
         return
     from lib_db import Database, query_dicts  # noqa: E402
     db = Database()
@@ -544,6 +556,9 @@ def cmd_purge() -> None:
             failed += 1
         if i + 30 < len(urls):
             time.sleep(0.5)
+    # By the pages' own tags too: the navigation data Cloudflare keeps beside each page has an address nobody can list.
+    from purge_edge import page_tag, purge  # noqa: PLC0415
+    failed += purge([t for p in paths if (t := page_tag(p))], token, zone)[1]
     print(f"withheld: {len(entries)}; {len(urls)} pages purged in {(len(urls) + 29) // 30} requests, {failed} failed")
     if failed:
         raise SystemExit(1)

@@ -233,8 +233,11 @@ def main() -> int:
         def __exit__(self, *a):
             return False
 
+    tags: list = []
+
     def fake_urlopen(req, timeout=0):
-        sent.append(json.loads(req.data)["files"])
+        body = json.loads(req.data)
+        (sent if "files" in body else tags).append(body.get("files") or body["tags"])
         return Resp(json.dumps({"success": True}).encode())
 
     real_urlopen, real_db, real_sleep = w.urllib.request.urlopen, sys.modules.get("lib_db"), w.time.sleep
@@ -261,9 +264,36 @@ def main() -> int:
     asked = sorted(u for batch in sent for u in batch)
     want = sorted({"https://permtracker.app" + p for p in [*epaths, *paths]})
     check(asked == want, "the purge asks for every page either entry reached", f)
+    check(sorted(t for b in tags for t in b) == sorted({f"pg:{p}" for p in [*epaths, *paths]}),
+          "and by each page's own tag, which its navigation data shares", f)
     check(all(len(b) <= 30 for b in sent), "in batches of at most 30, Cloudflare's limit", f)
     check("pages purged" in log and "aren't in the lists" in log, "it reports its count and the spellings to refresh", f)
     check(not any(word in log.lower() for word in SECRET_WORDS), "its log names no one (the deploy's log is public)", f)
+
+    # --- what couldn't be checked is never "nothing withheld": no Cloudflare key on a deploy, a server read cut short
+    os.environ.update({"WITHHELD_EMPLOYERS": numbered_jane.text(), "GITHUB_ACTIONS": "true"})
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            w.cmd_purge()
+        failed = False
+    except SystemExit as e:
+        failed = bool(e.code)
+    finally:
+        for k in ("WITHHELD_EMPLOYERS", "GITHUB_ACTIONS"):
+            os.environ.pop(k, None)
+    check(failed, "a deploy with names withheld and no Cloudflare key fails", f)
+    real_sh = w.sh
+    try:
+        for answer, ok in ((f"WITHHELD_FIRMS=\"x|X|Law firm|\"\n{w.READ_WHOLE}\n", True), (f"{w.READ_WHOLE}\n", True), ("", False), ("WITHHELD_FIRMS=\"x\"\n", False)):
+            w.sh = lambda *a, _x=answer, **k: _x
+            try:
+                w.read_server()
+                read = True
+            except SystemExit:
+                read = False
+            check(read == ok, f"the server's settings read to the end, or refused ({answer[:20]!r})", f)
+    finally:
+        w.sh = real_sh
 
     # --- refresh: an entry from before numbers gets one and its spellings; a page that's gone is kept as listed
     saved: list = []

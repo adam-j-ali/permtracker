@@ -72,6 +72,8 @@ function parseISODateParts(isoDate: string): { year: number; month: number; day:
  */
 export function formatDate(date: Date | string): string {
   const dateObj = typeof date === "string" ? new Date(date) : date;
+  // Text that isn't a date is shown as it was typed, never as "undefined NaN, NaN".
+  if (Number.isNaN(dateObj.getTime())) return typeof date === "string" ? date : "";
   const month = MONTH_ABBR[dateObj.getUTCMonth()];
   const day = dateObj.getUTCDate();
   const year = dateObj.getUTCFullYear();
