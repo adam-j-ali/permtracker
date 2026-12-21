@@ -498,6 +498,17 @@ export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly Shared
   },
 ];
 
+/**
+ * The parts "Share your case" lists for one case: every part, but the employer's only while the case holds an employer
+ * or a job title (a family, asylum or TPS case has neither). A part is never left out while any field of it holds
+ * something, so the card can't under-say what the person invited would see.
+ */
+export function sharedViewPartsFor(c: Record<string, unknown> | null | undefined): typeof SHARED_VIEW_PARTS {
+  if (!c) return SHARED_VIEW_PARTS;
+  const held = (v: unknown) => v !== undefined && v !== null && !(typeof v === "string" && v.trim() === "");
+  return SHARED_VIEW_PARTS.filter((part) => part !== SHARED_VIEW_PARTS[0] || part.fields.some((f) => held(c[f])));
+}
+
 /** What the person invited never sees, in plain words: everything else the case and the account hold. */
 export const SHARED_VIEW_NEVER =
   "They never see your notes, documents or tags, the wage, the job description, the recruitment's details, your country of birth, your consulate, USCIS office or court, the days your passport, I-94 and visa stamp end, the name you gave the case, your family's cases, or anything else in your account.";

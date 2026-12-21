@@ -158,6 +158,18 @@ describe("sharing a person's own case", () => {
     expect(screen.getByLabelText("Their email address")).toBeInTheDocument();
   });
 
+  it("leaves the employer line off a case that holds no employer or job, and keeps it on one that does", () => {
+    state.rows = [];
+    const { unmount } = render(<ClientLinkCard caseId={caseId} own caseData={{ caseBasis: "family", employerName: "", positionTitle: "" }} />);
+    const family = within(screen.getByRole("list", { name: "What they'll see" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(family).not.toContain(SHARED_VIEW_PARTS[0]!.says);
+    expect(family).toHaveLength(SHARED_VIEW_PARTS.length - 1);
+    unmount();
+    render(<ClientLinkCard caseId={caseId} own caseData={{ caseBasis: "family", employerName: "Acme" }} />);
+    const held = within(screen.getByRole("list", { name: "What they'll see" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(held).toContain(SHARED_VIEW_PARTS[0]!.says);
+  });
+
   it("names the person invited, never a client, once their address is gone", () => {
     const ended = row({ status: "ended", email: null, endedAt: AT, endedHow: "declined" });
     expect(linkLine(ended, AT, "the person you invited")).toBe("The person you invited declined the invitation on December 7, 2026.");

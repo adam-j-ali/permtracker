@@ -11,7 +11,7 @@ import {
   INVITE_DAYS,
   LIVE_LINKS_PER_CASE,
   SHARED_VIEW_NEVER,
-  SHARED_VIEW_PARTS,
+  sharedViewPartsFor,
   ownShareRefusal,
 } from "@convex/lib/clientCaseLinks";
 import { longDate } from "@convex/lib/months";
@@ -98,7 +98,7 @@ export function linkLine(row: ClientLinkRow, now: number, someone: string = WORD
  * invitation to someone they choose, and before it, what that person will see and never see (SHARED_VIEW_PARTS, which
  * names every field the shared view carries).
  */
-export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; own?: boolean }) {
+export function ClientLinkCard({ caseId, own = false, caseData }: { caseId: Id<"cases">; own?: boolean; caseData?: Record<string, unknown> }) {
   const words = own ? WORDS.own : WORDS.client;
   const id = useId();
   const rows = useQuery(api.clientCaseLinks.forCase, { caseId });
@@ -189,7 +189,7 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
               What they&apos;ll see
             </h3>{" "}
             <ul aria-labelledby={`${id}-sees`} className="list-disc space-y-1 pl-5 text-base">
-              {SHARED_VIEW_PARTS.map((part) => (
+              {sharedViewPartsFor(caseData).map((part) => (
                 <li key={part.says}>{keepWhole(part.says)}</li>
               ))}
             </ul>{" "}
@@ -358,5 +358,5 @@ export function ClientLinkCard({ caseId, own = false }: { caseId: Id<"cases">; o
 export function ShareYourCaseCard({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }) {
   const open = useOwnCaseSharingOpen();
   if (!open || caseData.isSample === true || ownShareRefusal(caseData) !== null) return null;
-  return <ClientLinkCard caseId={caseId} own />;
+  return <ClientLinkCard caseId={caseId} own caseData={caseData} />;
 }
