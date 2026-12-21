@@ -77,6 +77,13 @@ export const DEFAULT_NOTIFICATION_PREFS: UserNotificationPrefs = {
  */
 export const COUNT_CASES_DEFAULT_FROM = Date.parse("2026-12-10T00:00:00-05:00");
 
+/**
+ * From this day an account whose first role choice is "Waiting on my own case" gets "Case updates" email on: the person
+ * waiting hears when DOL or USCIS moves their own case. Accounts made before keep what they had; an attorney's stays off
+ * (they make the changes themselves); a later role change never flips it.
+ */
+export const CASE_UPDATES_ON_FROM = Date.parse("2026-12-21T00:00:00-05:00");
+
 export function buildDefaultProfile(
   userId: Id<"users">,
   overrides?: {

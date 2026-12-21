@@ -8,7 +8,8 @@
 import type { MutationCtx } from "./_generated/server";
 import { query, mutation, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { sideOf } from "./lib/audience";
+import { OWN_CASE_ROLE, sideOf } from "./lib/audience";
+import { CASE_UPDATES_ON_FROM } from "./lib/userDefaults";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { buildSampleCaseDates } from "./lib/sampleCase";
@@ -131,9 +132,13 @@ export const saveOnboardingRole = mutation({
   },
   handler: async (ctx, args) => {
     const profile = await requireProfile(ctx);
+    // A new account's first choice of the waiting side turns its own case's update emails on (CASE_UPDATES_ON_FROM).
+    const waitingFromStart =
+      !profile.jobTitle && args.role === OWN_CASE_ROLE && profile._creationTime >= CASE_UPDATES_ON_FROM;
 
     await ctx.db.patch(profile._id, {
       jobTitle: args.role,
+      ...(waitingFromStart ? { emailStatusUpdates: true } : {}),
       updatedAt: Date.now(),
     });
   },
