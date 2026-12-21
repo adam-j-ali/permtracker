@@ -16,6 +16,7 @@ import {
   type ExtractedDeadline,
 } from "./dashboardHelpers";
 import { createCaseCardData } from "./caseListTypes";
+import { calculateFilingWindowFromCase } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
 import {
@@ -236,13 +237,12 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     ?.join(" | ")
     ?.substring(0, 200); // Truncate to 200 chars
 
-  // Calculate ETA 9089 window opens date (30 days after recruitment ends)
+  // The day the ETA 9089 window opens
   // Only show when ALL basic recruitment steps are complete (not just end dates)
   let eta9089WindowOpens: string | undefined;
   if (caseData.recruitmentEndDate && isRecruitmentComplete(caseData) && !caseData.eta9089FilingDate) {
-    const endDate = new Date(caseData.recruitmentEndDate);
-    endDate.setDate(endDate.getDate() + 30);
-    eta9089WindowOpens = endDate.toISOString().split("T")[0];
+    // The one window rule, so the card and the case page never name two days.
+    eta9089WindowOpens = calculateFilingWindowFromCase(caseData)?.opens;
   }
 
   return createCaseCardData({
