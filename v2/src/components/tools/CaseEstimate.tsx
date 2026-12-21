@@ -42,11 +42,23 @@ export const ESTIMATE_ANCHOR = "estimate";
  * page builds it once and shows its date in the answer card too, so the two
  * can never name different days.
  */
+/** How the queue estimate has done on real decisions (the scorecard's backtest), for the line under the date. */
+export interface EstimateTrack {
+  /** Share of the backtest's decided cases DOL decided within a week of their date, 0 to 1. */
+  within7Share: number;
+  decided: number;
+  from: string;
+  to: string;
+}
+
 export function CaseEstimatePanel({
   est,
   dateShownAbove = false,
+  track = null,
 }: {
   est: Estimate;
+  /** Shown under a dated estimate only: the scorecard's own figure, dated, linked to how it's checked. */
+  track?: EstimateTrack | null;
   /**
    * The answer card above already names the date in large type, so the
    * panel leads with the window instead of printing the same day twice.
@@ -164,6 +176,14 @@ export function CaseEstimatePanel({
       </p>{" "}
       {est.stage ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(est.stage.note)}</p>
+      ) : null}{" "}
+      {track ? (
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+          {`How these dates have done: DOL decided ${Math.round(track.within7Share * 100)}% of ${track.decided.toLocaleString("en-US")} cases within a week of theirs, between ${fmtDate(track.from)} and ${fmtDate(track.to)}.`}{" "}
+          <Link href="/estimate-scorecard" className="link">
+            How we check
+          </Link>
+        </p>
       ) : null}{" "}
       <FinePrint summary="How this is worked out" className="mt-4">
         <p>

@@ -42,6 +42,7 @@ import { naicsTitle } from "@/lib/naicsTitles";
 import {
   CaseEstimate,
   CaseEstimatePanel,
+  type EstimateTrack,
   ESTIMATE_ANCHOR,
 } from "@/components/tools/CaseEstimate";
 import { CaseNumberPlate } from "@/components/tools/CaseNumberPlate";
@@ -151,6 +152,8 @@ export interface CaseStatusResultProps {
   stragglers?: Parameters<typeof CaseEstimate>[0]["stragglers"];
   /** The nightly backtest's measurement of the printed range, quoted under it. */
   rangeCoverage?: RangeCoverage | null;
+  /** The scorecard's backtest of the queue estimate, for the line under a dated estimate. */
+  estimateTrack?: EstimateTrack | null;
   /** Measured stage ages, so the estimate reads today's numbers not a table. */
   measuredStageAges?: ReadonlyMap<string, number>;
   /** What usually happens next at this case's stage, when measurable. */
@@ -202,6 +205,7 @@ export function CaseStatusResult({
   sweepAgeDays = null,
   stragglers = null,
   rangeCoverage = null,
+  estimateTrack = null,
   measuredStageAges,
   stageExit,
   stageDuration,
@@ -356,7 +360,7 @@ export function CaseStatusResult({
       {!isFinal && status?.trim().toUpperCase() === "ANALYST REVIEW" && lineAhead && lineAhead.length > 0 ? (
         <LineAhead rows={lineAhead} perDay={decisionPace?.pace ?? null} />
       ) : null}{" "}
-      {estimate ? <CaseEstimatePanel est={estimate} dateShownAbove={!isFinal} /> : null}{" "}
+      {estimate ? <CaseEstimatePanel est={estimate} dateShownAbove={!isFinal} track={estimateTrack} /> : null}{" "}
       {estimate ? (
         <EstimateShown
           model={estimate.kind === "date" ? estimate.modelId : "none"}

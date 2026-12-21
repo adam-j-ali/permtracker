@@ -45,6 +45,7 @@ import { getPermDayQueue } from "@/lib/db/permDayQueue";
 import { getDecisionPace } from "@/lib/db/decisionPace";
 import { getStragglerRates } from "@/lib/db/stragglers";
 import { getRangeCoverage } from "@/lib/db/rangeCoverage";
+import { getEstimatorBacktest } from "@/lib/db/predictions";
 import { getRfiClock, rfiEnteredOn } from "@/lib/db/rfiClock";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { getSameDay } from "@/lib/db/sameDay";
@@ -355,7 +356,7 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
 async function Lookup({ caseNumber }: { caseNumber: string }) {
   const today = todayUtc();
 
-  const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, permLine] =
+  const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, permLine, backtest] =
     await Promise.all([
       lookupCase(caseNumber).catch(softFail("perm-case-status/lookupCase", null)),
       getLiveBacklog().catch(softFail("perm-case-status/getLiveBacklog", [] as CohortMonth[])),
@@ -376,7 +377,14 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       getPermDayQueue(),
       // Where DOL is deciding by our daily check: the month the homepage and the backlog page name.
       getPermLine().catch(softFail("perm-case-status/lookup.getPermLine", null)),
+      // The scorecard's backtest of the queue estimate, quoted under a dated estimate. A failure only drops that line.
+      getEstimatorBacktest().catch(softFail("perm-case-status/getEstimatorBacktest", null)),
     ]);
+  const cur = backtest?.current ?? null;
+  const estimateTrack =
+    backtest && cur && cur.within7Share !== null && cur.decided > 0
+      ? { within7Share: cur.within7Share, decided: cur.decided, from: backtest.t0, to: backtest.end }
+      : null;
   // Only an RFI case is dated from its RFI day; one point read when it is.
   const rfiEntered =
     result?.live?.status?.trim().toUpperCase() === "RFI ISSUED"
@@ -483,6 +491,7 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       decisionPace={decisionPace?.pace ?? null}
       stragglers={stragglers}
       rangeCoverage={rangeCoverage}
+      estimateTrack={estimateTrack}
       rfi={{ enteredOn: rfiEntered, clock: rfiClock }}
       sweepAgeDays={sweepAgeDays}
       measuredStageAges={ageByStatusFrom(stageStats)}
