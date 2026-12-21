@@ -1,4 +1,4 @@
-"""Which of our pages Google has indexed, from Search Console's URL Inspection API, a few hundred pages a day.
+"""Which of our pages Google has indexed, from Search Console's URL Inspection API, up to 1,900 pages a day.
 
 Each run inspects the pages that are due: every page in the page record (scripts/known-routes.json) and the pages
 Google showed most over the last 28 days (gsc_pages), each at most once a week, never-inspected ones first. One row per
@@ -6,8 +6,10 @@ page is kept in `gsc_index` (its verdict, coverage, last crawl and both canonica
 perm_docs['gsc_index'] holds the summary the morning report reads: how many of our own pages are indexed, the ones that
 aren't, any that left the index since their last inspection, and any Google files under a different address.
 
-The API allows 2,000 inspections a day per property; a run takes at most BUDGET, so a person can still inspect by hand.
-Run after gsc_pull.py by permtracker-gsc.service on the server (the same key). Runs on the Mac too.
+The API allows 2,000 inspections a day and 600 a minute per property; a run takes at most BUDGET, so a person can still
+inspect by hand, starts its calls at least PACE_S apart, and stops itself after RUN_MINUTES. Its token is renewed before
+the hour it lives runs out. Run after gsc_pull.py by permtracker-gsc.service on the server (the same key). Runs on the
+Mac too.
 
 Usage:
     python3 scripts/gsc_inspect.py                # the pages due today
@@ -31,14 +33,22 @@ import lib_gsc  # noqa: E402
 from lib_db import Database, et_today, query_dicts, query_rows, record_run, write_doc  # noqa: E402
 
 SCRIPT = "gsc_inspect.py"
-ORIGIN = "https://permtracker.app"
-#: Inspections a run may use, of the property's 2,000 a day.
-BUDGET = 400
+ORIGIN = lib_gsc.ORIGIN
+#: Inspections a run may use: Google's URL Inspection quota is 2,000 a day and 600 a minute per property
+#: (developers.google.com/webmaster-tools/limits, read Dec 21 2026), and 100 a day are left for a person inspecting by
+#: hand. A 429 answer ends the run as the daily limit.
+BUDGET = 1900
+#: Calls start at least this many seconds apart: at most 400 a minute, two thirds of the per-minute quota.
+PACE_S = 0.15
+#: A run stops itself after this long, names the cap and records ok. permtracker-gsc.service's TimeoutStartSec sits
+#: above it (test_gsc_inspect.py holds that), so systemd never kills a run before its summary is written.
+RUN_MINUTES = 100
 #: A page is inspected again once its last inspection is this old.
 EVERY_DAYS = 7
-#: Google's busiest pages over this many days join the list, up to TOP_PAGES of them.
+#: Google's busiest pages over this many days join the list, up to TOP_PAGES of them: with our own ~240 pages, about
+#: what a week of BUDGET covers, so each page on the list is inspected about once a week.
 WINDOW_DAYS = 28
-TOP_PAGES = 1500
+TOP_PAGES = 13000
 #: This many failed calls in a row ends the run (the key, the network or the API is down, not one page).
 MAX_FAILS_IN_A_ROW = 5
 ROUTES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-routes.json")
@@ -110,6 +120,38 @@ def store(db, rec: dict) -> None:
                f"prev_verdict = gsc_index.verdict, {updates}", [rec[c] for c in COLUMNS])
 
 
+def run(todo: list[str], inspect, keep, clock=time.monotonic, sleep=time.sleep, pace_s: float = PACE_S,
+        max_s: float = RUN_MINUTES * 60) -> tuple[int, int, str]:
+    """Inspect each page in turn, the calls at least pace_s apart, handing each answer to keep(url, result). Stops at
+    Google's daily limit (a 429), after MAX_FAILS_IN_A_ROW failed calls in a row, or once the run has taken max_s.
+    Returns (inspected, failed, why it stopped early or "")."""
+    done = failed = in_a_row = 0
+    began = clock()
+    last = None
+    for url in todo:
+        now = clock()
+        if now - began >= max_s:
+            return done, failed, f"the run's {max_s / 60:.0f}-minute cap"
+        if last is not None and now - last < pace_s:
+            sleep(pace_s - (now - last))
+        last = clock()
+        try:
+            keep(url, inspect(url))
+            done += 1
+            in_a_row = 0
+        except urllib.error.HTTPError as exc:
+            failed += 1
+            in_a_row += 1
+            if exc.code == 429:
+                return done, failed, "Google's daily inspection limit reached"
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            failed += 1
+            in_a_row += 1
+        if in_a_row >= MAX_FAILS_IN_A_ROW:
+            return done, failed, f"{MAX_FAILS_IN_A_ROW} failed calls in a row"
+    return done, failed, ""
+
+
 def main(argv: list[str] | None = None, db=None, inspect=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--budget", type=int, default=BUDGET)
@@ -131,27 +173,9 @@ def main(argv: list[str] | None = None, db=None, inspect=None) -> int:
     if args.dry_run:
         return 0
     if inspect is None:
-        token = lib_gsc.access_token()
-        inspect = lambda url: lib_gsc.inspect(token, url)  # noqa: E731
-    done = failed = in_a_row = 0
-    stopped = ""
-    for url in todo:
-        try:
-            store(db, as_record(url, today, inspect(url)))
-            done += 1
-            in_a_row = 0
-        except urllib.error.HTTPError as exc:
-            failed += 1
-            in_a_row += 1
-            if exc.code == 429:
-                stopped = "Google's daily inspection limit reached"
-                break
-        except (urllib.error.URLError, TimeoutError, ValueError):
-            failed += 1
-            in_a_row += 1
-        if in_a_row >= MAX_FAILS_IN_A_ROW:
-            stopped = f"{MAX_FAILS_IN_A_ROW} failed calls in a row"
-            break
+        tokens = lib_gsc.Tokens()
+        inspect = lambda url: lib_gsc.inspect(tokens.get(), url)  # noqa: E731
+    done, failed, stopped = run(todo, inspect, lambda url, result: store(db, as_record(url, today, result)))
     rows = query_dicts(db, "SELECT url, day, verdict, prev_verdict, coverage, google_canonical, user_canonical FROM gsc_index")
     doc = {**summary(rows, candidates(routes, []), today), "inspectedToday": done, "failedToday": failed,
            "computedAt": int(time.time() * 1000)}
@@ -159,7 +183,7 @@ def main(argv: list[str] | None = None, db=None, inspect=None) -> int:
     note = (f"{done} inspected, {failed} failed; our pages indexed {doc['routes']['indexed']} of "
             f"{doc['routes']['inspected']}; {len(doc['dropped'])} left the index today" + (f"; stopped: {stopped}" if stopped else ""))
     print(note)
-    # A run that stopped on Google's own daily limit did its job; calls that kept failing are a fault.
+    # A run that stopped on Google's daily limit or its own time cap did its job; calls that kept failing are a fault.
     bad = (stopped and "in a row" in stopped) or (todo and done == 0)
     record_run(db, SCRIPT, status="failed" if bad else "ok", rows_written=done, note=note, started_at=started)
     return 1 if bad else 0
