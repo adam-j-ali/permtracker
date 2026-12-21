@@ -122,9 +122,14 @@ ASSIST_CASES = [
      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot", "", ""),
     ("OpenAI's training crawler", "true",
      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.3; +https://openai.com/gptbot", "GPTBot", ""),
+    # Our own weekly audit: verified, it has the search engines' pace (Dec 21 2026), so no crawler pool.
     ("Ahrefs' site audit", "true",
      "Mozilla/5.0 (Linux; Android 13) Mobile Safari/537.36 (compatible; AhrefsSiteAudit/6.1; +http://ahrefs.com/robot/site-audit)",
-     "robot", ""),
+     "", ""),
+    # Unverified, it's limited per address like any visitor, never given a crawler lane.
+    ("a look-alike AhrefsSiteAudit", "false",
+     "Mozilla/5.0 (Linux; Android 13) Mobile Safari/537.36 (compatible; AhrefsSiteAudit/6.1; +http://ahrefs.com/robot/site-audit)",
+     "", ""),
     ("a verified crawler with no bot word", "true", "SomeVerifiedThing/1.0", "verified", ""),
 ]
 
@@ -539,6 +544,11 @@ def run(conf_text: str) -> None:
           and "Claude-User" not in slow.group(1) and re.search(r"zone=pt_slowcrawl:\S+\s+rate=30r/m;", head) is not None)
     check("Exa's crawlers, pages and images, share one 30-a-minute allowance of their own",
           slow is not None and '"~*ExaSearchBot" exa;' in slow.group(1))
+    fam = re.search(r"map \$http_user_agent \$pt_search_family\s*\{([^}]*)\}", head)
+    allmap = re.search(r"map \$pt_search_key \$pt_search_all\s*\{([^}]*)\}", head)
+    check("Ahrefs' verified site audit runs at the search pace, outside Google's and Bing's slots",
+          fam is not None and '"~*AhrefsSiteAudit" ahrefs;' in fam.group(1)
+          and allmap is not None and 'ahrefs "";' in allmap.group(1))
     fl = re.search(r"map \$request_uri \$pt_filtered_all\s*\{([^}]*)\}", head)
     page = re.search(r"\n    location / \{([^}]*)\}", conf)
     check("filtered decision searches share 8 in-flight slots in the page location, the bare page not counted",
@@ -756,8 +766,8 @@ def probe() -> None:
             r"(location = /perm-case-status \{[^}]*?)\n\s*limit_conn pt_search_conn \d+;\n\s*limit_conn pt_oai_conn \d+;\n\s*limit_conn pt_bots_conn \d+;",
             r"\1", good, count=1),
         "OpenAI's crawler back in the search engines' shared slots": good.replace(
-            'map $pt_search_key $pt_search_all { "" ""; openai ""; default search; }',
-            'map $pt_search_key $pt_search_all { "" ""; default search; }', 1),
+            'map $pt_search_key $pt_search_all { "" ""; openai ""; ahrefs ""; default search; }',
+            'map $pt_search_key $pt_search_all { "" ""; ahrefs ""; default search; }', 1),
         "OpenAI's lane missing from a page location": good.replace("        limit_conn pt_oai_conn 10;\n", "", 1),
         "OpenAI's slots too few for its burst": good.replace("limit_conn pt_oai_conn 10;", "limit_conn pt_oai_conn 6;"),
         "people refused instead of slowed": good.replace("zone=pt_page burst=300 delay=150", "zone=pt_page burst=300 nodelay", 1),
