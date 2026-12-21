@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { EmployerPicker, type PickedEmployer } from "@/components/entities/EmployerPicker";
@@ -8,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
-import { holdAnswer, longDate, type EmployerStageRow } from "@/lib/employerStages";
+import { HOLD_NO_REASON, holdAnswer, holdRecordLine, holdShareLine, type EmployerStageRow } from "@/lib/employerStages";
 import { entityHref } from "@/lib/entityPayload";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,12 @@ import { cn } from "@/lib/utils";
  *
  * A failed name search is the picker's own message ("couldn't be searched just now"), never an answer.
  */
+
+// The answer as a picture, drawn only when asked for, so the page doesn't carry the drawing code.
+const HoldPicture = dynamic(() => import("./HoldPicture").then((m) => m.HoldPicture), {
+  ssr: false,
+  loading: () => <p className="text-base">Drawing the picture&hellip;</p>,
+});
 
 const FOLLOW = buttonVariants({ size: "lg" });
 const QUIET = buttonVariants({ variant: "outline", size: "lg" });
@@ -42,7 +49,8 @@ export function HoldCheck({
   // The picker asks the employer search, which sits behind Cloudflare's browser check.
   useClearanceFor("/api/perm-entities/employer");
   const [picked, setPicked] = useState<PickedEmployer | null>(null);
-  const answer = picked ? holdAnswer(picked, { employers, alsoHeld, logFrom }) : null;
+  const answer = useMemo(() => (picked ? holdAnswer(picked, { employers, alsoHeld, logFrom }) : null), [picked, employers, alsoHeld, logFrom]);
+  const line = answer && picked ? holdShareLine(answer, asOf, entityHref("employer", picked.slug)) : null;
 
   return (
     <div className="mt-4">
@@ -63,7 +71,7 @@ export function HoldCheck({
               )}
             </p>{" "}
             <p className="mt-1.5 text-sm text-muted-foreground">
-              {`DOL's case record, as of ${longDate(asOf)}.${answer.kind === "held" ? " DOL gives no reason with a hold." : ""}`}
+              {`${holdRecordLine(asOf)}${answer.kind === "held" ? ` ${HOLD_NO_REASON}` : ""}`}
             </p>
           </>
         ) : null}
@@ -80,15 +88,16 @@ export function HoldCheck({
           ) : null}
         </div>
       ) : null}{" "}
-      {answer && picked ? (
-        // The answer as one line for a group chat, its date and the employer's page typed out, like the receipt blocks'.
-        // Quiet buttons: following the employer stays the one lime action here.
+      {answer && picked && line ? (
+        // The answer as one line for a group chat, its date and the employer's page typed out, like the receipt blocks',
+        // and the same as a picture. Quiet buttons: following the employer stays the one lime action here.
         <ShareLine
           className="mt-5"
           quiet
-          line={`${answer.text} DOL's case record, as of ${longDate(asOf)}. permtracker.app${entityHref("employer", picked.slug)}`}
+          line={line}
           day={asOf}
           event="hold_line_shared"
+          picture={<HoldPicture name={picked.name} slug={picked.slug} answer={answer} asOf={asOf} line={line} />}
         />
       ) : null}
     </div>

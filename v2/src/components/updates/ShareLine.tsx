@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ShareNetworkIcon } from "@phosphor-icons/react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { ImageSquareIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -14,12 +14,16 @@ import { analytics } from "@/lib/analytics";
  * People pass these counts around in group chats every evening. The line is plain text with the page's address
  * typed out (no link preview needed, and a chat that strips links still shows where it came from), it's on the
  * page as text so it can be selected by hand, and on a phone the Share button hands it to the chat app.
+ *
+ * Where the line's facts also make a picture (`picture`), "Make a picture" opens it under the line. The picture is a
+ * part loaded only when asked for (next/dynamic), so the page carries none of its drawing code until then.
  */
 export function ShareLine({
   line,
   day,
   event = "daily_line_shared",
   quiet = false,
+  picture,
   className,
 }: {
   line: string;
@@ -28,6 +32,8 @@ export function ShareLine({
   event?: string;
   /** Outline buttons, for a page whose one lime action is something else (following, saving). */
   quiet?: boolean;
+  /** The same facts as a square picture to share: a lazily loaded part, mounted only once it's asked for. */
+  picture?: ReactNode;
   className?: string;
 }) {
   // The share sheet exists on phones and a few desktops. Asked after mount: the server can't know.
@@ -35,6 +41,8 @@ export function ShareLine({
   useEffect(() => {
     setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
   }, []);
+  const [showPicture, setShowPicture] = useState(false);
+  const pictureId = useId();
 
   async function share() {
     try {
@@ -60,8 +68,25 @@ export function ShareLine({
           label="Copy this line"
           variant={canShare || quiet ? "outline" : "default"}
           onCopied={() => analytics.capture(event, { day, via: "copy" })}
-        />
-      </div>
+        />{" "}
+        {picture ? (
+          // Never the lime: the line's own share stays the action here.
+          <button
+            type="button"
+            aria-expanded={showPicture}
+            aria-controls={pictureId}
+            onClick={() => setShowPicture((v) => !v)}
+            className={buttonVariants({ variant: "outline", size: "default" })}
+          >
+            <ImageSquareIcon size={16} weight="bold" aria-hidden="true" /> {showPicture ? "Hide the picture" : "Make a picture"}
+          </button>
+        ) : null}
+      </div>{" "}
+      {picture ? (
+        <div id={pictureId} className={showPicture ? "mt-5" : undefined}>
+          {showPicture ? picture : null}
+        </div>
+      ) : null}
     </div>
   );
 }

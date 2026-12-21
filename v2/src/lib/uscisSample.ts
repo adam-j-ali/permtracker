@@ -543,6 +543,20 @@ export function receivedSpan(r: { from: string; to: string }): string {
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
+ * What a block's figures cover, as its share line and its picture both say it: the day they were checked by, the days
+ * its cases were received (when known), and the line's own words for the two.
+ */
+export function blockShareHead(
+  asOf: string,
+  coverage: { every: boolean; received?: { from: string; to: string } },
+): { when: string; received: string | null; text: string } {
+  const when = formatAsOf(asOf) ?? asOf;
+  const received = coverage.received ? receivedSpan(coverage.received) : null;
+  const got = received ? `received about ${received}, ` : "";
+  return { when, received, text: `${got}${coverage.every ? `every number checked by ${when}` : `the cases checked by ${when}`}` };
+}
+
+/**
  * The block in one line to paste into a chat: its cases (one form's, when one is chosen), each group's share, and the
  * page's address typed out, opening on that form.
  */
@@ -553,9 +567,7 @@ export function blockShareLine(
   coverage: { every: boolean; received?: { from: string; to: string } },
   form?: { key: string; label: string },
 ): string {
-  const when = formatAsOf(asOf) ?? asOf;
-  const got = coverage.received ? `received about ${receivedSpan(coverage.received)}, ` : "";
-  const head = `${got}${coverage.every ? `every number checked by ${when}` : `the cases checked by ${when}`}`;
+  const head = blockShareHead(asOf, coverage).text;
   const words = form ? BLOCK_FORM_WORDS[form.key] : undefined;
   const which = form && form.key !== "all" ? `${form.key}${words ? ` (${words})` : ""} cases, ` : "";
   const parts = mix.groups.map((g, i) => `${i === 0 ? g.label : lowerFirst(g.label)} ${formatShareOf(g.n, mix.total)}`);
@@ -679,9 +691,7 @@ export function blockShareLineMany(
   picks: readonly BlockFormChoice[],
   coverage: { every: boolean; received?: { from: string; to: string } },
 ): string {
-  const when = formatAsOf(asOf) ?? asOf;
-  const got = coverage.received ? `received about ${receivedSpan(coverage.received)}, ` : "";
-  const head = `${got}${coverage.every ? `every number checked by ${when}` : `the cases checked by ${when}`}`;
+  const head = blockShareHead(asOf, coverage).text;
   const each = picks.map((c) => {
     const words = BLOCK_FORM_WORDS[c.key];
     const shares = c.mix.groups.map((g) => `${lowerFirst(g.label)} ${formatShareOf(g.n, c.mix.total)}`);

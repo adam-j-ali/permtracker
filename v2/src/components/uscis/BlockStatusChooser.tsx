@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -16,6 +17,12 @@ import {
   togglePick,
   type BlockFormChoice,
 } from "@/lib/uscisSample";
+
+// The card as a picture, drawn only when asked for, so the block pages don't carry the drawing code.
+const BlockPicture = dynamic(() => import("@/components/uscis/BlockPicture").then((m) => m.BlockPicture), {
+  ssr: false,
+  loading: () => <p className="text-base">Drawing the picture&hellip;</p>,
+});
 
 /** The event a form choice sends, so other parts of the page follow it: its detail is the first form picked. */
 export const BLOCK_FORM_EVENT = "pt-block-form";
@@ -71,7 +78,7 @@ export function BlockStatusChooser({
     // The blocks-either-side chart and the follow form lower on the page follow the first form picked.
     window.dispatchEvent(new CustomEvent(BLOCK_FORM_EVENT, { detail: next[0] ?? "all" }));
   };
-  const shown = picks.map((k) => choices.find((c) => c.key === k)).filter((c): c is BlockFormChoice => Boolean(c));
+  const shown = useMemo(() => picks.map((k) => choices.find((c) => c.key === k)).filter((c): c is BlockFormChoice => Boolean(c)), [picks, choices]);
   const first = shown[0] ?? choices[0];
   if (!first) return null;
   const on = new Set(shown.map((c) => c.key));
@@ -168,7 +175,13 @@ export function BlockStatusChooser({
           note={noteFor(first.key)}
         />
       )}{" "}
-      <ShareLine className="mt-5" line={line} day={asOf} event="block_line_shared" />
+      <ShareLine
+        className="mt-5"
+        line={line}
+        day={asOf}
+        event="block_line_shared"
+        picture={<BlockPicture block={block} asOf={asOf} picks={shown.length ? shown : [first]} every={every} received={received} noun={noun} line={line} />}
+      />
     </div>
   );
 }

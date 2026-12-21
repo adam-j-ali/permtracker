@@ -280,7 +280,7 @@ describe("holdAnswer: one employer, in one line", () => {
     // Act
     const a = holdAnswer({ slug: "the-kroger-co", name: "The Kroger Co." }, lookup);
     // Assert
-    expect(a).toEqual({ kind: "held", text: "The Kroger Co.: 20 of 20 pending PERM cases on hold since December 10, 2026." });
+    expect(a).toMatchObject({ kind: "held", text: "The Kroger Co.: 20 of 20 pending PERM cases on hold since December 10, 2026." });
   });
 
   it("says a hold began before the record when it did, and splits a hold the record dates two ways", () => {
@@ -293,7 +293,7 @@ describe("holdAnswer: one employer, in one line", () => {
   });
 
   it("finds a small held employer the census leaves out", () => {
-    expect(holdAnswer({ slug: "small-held", name: "Small Held LLC" }, lookup)).toEqual({
+    expect(holdAnswer({ slug: "small-held", name: "Small Held LLC" }, lookup)).toMatchObject({
       kind: "held",
       text: "Small Held LLC: 2 of 3 pending PERM cases on hold since October 8, 2026.",
     });
@@ -301,11 +301,11 @@ describe("holdAnswer: one employer, in one line", () => {
 
   it("finds a row the census keys by name alone, by its spelling", () => {
     const a = holdAnswer({ slug: "two-cases-llc", name: "two  cases llc" }, lookup);
-    expect(a).toEqual({ kind: "held", text: "two  cases llc: 2 of 2 pending PERM cases on hold." });
+    expect(a).toMatchObject({ kind: "held", text: "two  cases llc: 2 of 2 pending PERM cases on hold." });
   });
 
   it("says not on hold, with where its cases are, for a listed employer with none held", () => {
-    expect(holdAnswer({ slug: "clean-co", name: "Clean Co" }, lookup)).toEqual({
+    expect(holdAnswer({ slug: "clean-co", name: "Clean Co" }, lookup)).toMatchObject({
       kind: "clear",
       text: "Clean Co: not on hold. Its 900 pending PERM cases are in DOL's normal queue.",
     });
@@ -318,7 +318,7 @@ describe("holdAnswer: one employer, in one line", () => {
   });
 
   it("says not on hold for an employer on neither list, when the doc lists every held employer", () => {
-    expect(holdAnswer({ slug: "nobody-inc", name: "Nobody Inc" }, lookup)).toEqual({
+    expect(holdAnswer({ slug: "nobody-inc", name: "Nobody Inc" }, lookup)).toMatchObject({
       kind: "clear",
       text: "Nobody Inc: not on hold. DOL's record shows none of its PERM cases on hold.",
     });

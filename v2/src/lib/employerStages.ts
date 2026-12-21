@@ -297,6 +297,10 @@ export interface HoldLookup {
 export interface HoldAnswer {
   kind: "held" | "clear" | "unlisted";
   text: string;
+  /** "held": the count ("20 of 20") and the words after it, as the line says them; the picture's big figure. */
+  figure?: { value: string; words: string };
+  /** "clear": what the line says after "not on hold." */
+  detail?: string;
 }
 
 const spelling = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -321,9 +325,10 @@ const pendingCases = (n: number) => `${formatInt(n)} pending PERM case${n === 1 
 export function holdAnswer(pick: { slug: string | null; name: string }, lookup: HoldLookup): HoldAnswer {
   const name = pick.name;
   const row = rowFor(lookup.employers, pick) || (lookup.alsoHeld ? rowFor(lookup.alsoHeld, pick) : null);
+  const clear = (detail: string): HoldAnswer => ({ kind: "clear", text: `${name}: not on hold. ${detail}`, detail });
   if (!row) {
     return lookup.alsoHeld
-      ? { kind: "clear", text: `${name}: not on hold. DOL's record shows none of its PERM cases on hold.` }
+      ? clear("DOL's record shows none of its PERM cases on hold.")
       : {
           kind: "unlisted",
           text: `${name} isn't among the ${formatInt(lookup.employers.length)} employers this count lists, the ones with the most PERM cases outside DOL's normal queue.`,
@@ -331,21 +336,35 @@ export function holdAnswer(pick: { slug: string | null; name: string }, lookup: 
   }
   const held = row.byStatus[HOLD_STATUS] ?? 0;
   if (held > 0) {
-    const count = `${formatInt(held)} of ${pendingCases(row.pending)}`;
+    const value = `${formatInt(held)} of ${formatInt(row.pending)}`;
+    const cases = `pending PERM case${row.pending === 1 ? "" : "s"}`;
     const since = holdSincePhrase(row, lookup.logFrom);
-    if (since && since.startsWith("on hold since")) return { kind: "held", text: `${name}: ${count} ${since}.` };
-    return { kind: "held", text: `${name}: ${count} on hold${since ? ` (${since})` : ""}.` };
+    const words = since && since.startsWith("on hold since") ? `${cases} ${since}` : `${cases} on hold${since ? ` (${since})` : ""}`;
+    return { kind: "held", text: `${name}: ${value} ${words}.`, figure: { value, words } };
   }
   const queue = row.byStatus[QUEUE_STATUS] ?? 0;
   if (queue === row.pending) {
-    return { kind: "clear", text: `${name}: not on hold. Its ${pendingCases(row.pending)} ${row.pending === 1 ? "is" : "are"} in DOL's normal queue.` };
+    return clear(`Its ${pendingCases(row.pending)} ${row.pending === 1 ? "is" : "are"} in DOL's normal queue.`);
   }
   const parts = breakdownParts(row);
   const named = (row.byStatus["RFI ISSUED"] ?? 0) + APPEAL_STATUSES.reduce((a, s) => a + (row.byStatus[s] ?? 0), 0);
   const other = row.review - named;
   if (other > 0) parts.push(`${formatInt(other)} at another stage`);
   const inQueue = `${queue === 0 ? "None" : formatInt(queue)} of its ${pendingCases(row.pending)} ${queue === 1 ? "is" : "are"} in DOL's normal queue`;
-  return { kind: "clear", text: `${name}: not on hold. ${inQueue}; ${parts.join(", ")}.` };
+  return clear(`${inQueue}; ${parts.join(", ")}.`);
+}
+
+/** Said beside every hold answer, on the page and its picture: DOL gives none, so neither does the site. */
+export const HOLD_NO_REASON = "DOL gives no reason with a hold.";
+
+/** The day an answer stands on, in the words the check, its line and its picture all print. */
+export function holdRecordLine(asOf: string): string {
+  return `DOL's case record, as of ${longDate(asOf)}.`;
+}
+
+/** An answer as one line for a group chat: the answer, its day and the employer's page (`entityHref`) typed out. */
+export function holdShareLine(answer: HoldAnswer, asOf: string, href: string): string {
+  return `${answer.text} ${holdRecordLine(asOf)} permtracker.app${href}`;
 }
 
 const STATUS_WORDS: Record<string, string> = {
