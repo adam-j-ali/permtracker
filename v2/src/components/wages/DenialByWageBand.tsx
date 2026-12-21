@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
 import {
@@ -10,9 +9,9 @@ import {
   type WageBandRate,
   type WageBandSeries,
 } from "@/lib/wageLadder";
-import { cn } from "@/lib/utils";
-import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
+import { WageBandPanel } from "./WageBandPanel";
+import { WageBandYearPicker } from "./WageBandYearPicker";
 import { MoreText } from "@/components/data/MoreText";
 
 /**
@@ -55,96 +54,6 @@ export interface DenialByWageBandProps {
   /** The pooled window across every year, at FINE resolution. */
   pooled: WageBandRate[];
   className?: string;
-}
-
-function Panel({
-  title,
-  bands,
-  max,
-  note,
-}: {
-  title: string;
-  bands: WageBandRate[];
-  max: number;
-  note: string;
-}) {
-  const worst = worstBand(bands);
-  return (
-    <div className="bg-sage p-4 border-2 border-border">
-      <p className="text-sm font-bold text-muted-foreground">
-        {title}
-      </p>{" "}
-      <p className="mt-0.5 text-sm text-muted-foreground">{note}</p>{" "}
-      <ChartTips label={`Denial rate by wage band, ${title}`} className="mt-3">
-      <ul className="space-y-2">
-        {bands.map((b) => {
-          const isWorst = worst != null && b.from === worst.from;
-          return (
-            // Keyed Fragment with a trailing space: array items render with
-            // NOTHING between them, so "20,120" glues to "FY2025".
-            <Fragment key={b.from}>
-            <li
-              data-tip={[
-                `${title}: ${b.band}`,
-                b.deniedPct === null
-                  ? "Rate withheld, too few decided cases"
-                  : `${b.deniedPct.toFixed(2)}% denied`,
-                `${b.denied.toLocaleString("en-US")} denied of ${b.decided.toLocaleString("en-US")} decided`,
-                b.interval ? `95% interval ${b.interval.lo.toFixed(2)} to ${b.interval.hi.toFixed(2)}%` : null,
-                isWorst ? "The highest rate in this block" : null,
-              ]
-                .filter(Boolean)
-                .join("\n")}
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-bold">{b.band}</span>{" "}
-                <span className="font-mono text-sm font-bold tabular-nums text-muted-foreground">
-                  {b.deniedPct === null ? "withheld" : `${b.deniedPct.toFixed(2)}%`}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <div className="h-3 min-w-0 flex-1 border-input bg-background border">
-                  {b.deniedPct === null ? null : (
-                    <div
-                      // The worst band in each panel is outlined rather than
-                      // recoloured. A second colour would have to mean a
-                      // second thing, and "highest in this panel" is the same
-                      // measurement, marked.
-                      className={cn(
-                        // Denials in the soft red; the worst band edged in the
-                        // red's ink (round 3: no black marks).
-                        "h-full bg-chart-red",
-                        isWorst && "outline-2 outline-offset-0 outline-data-bad-ink",
-                      )}
-                      style={{
-                        width: `${Math.min(100, (b.deniedPct / max) * 100)}%`,
-                      }}
-                    />
-                  )}
-                </div>
-                <span className="w-20 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">
-                  {b.decided.toLocaleString("en-US")}
-                </span>
-              </div>
-              {/* The interval sits with its own rate, not in a footnote. It is
-                  what separates "this band is worse" from "this band looks
-                  worse": in FY2025 and FY2026 the $60k-$80k interval clears
-                  the sub-$60k interval entirely, so the hump is a measurement
-                  rather than an impression. */}
-              {b.interval ? (
-                <p className="mt-0.5 font-mono text-sm tabular-nums text-muted-foreground">
-                  95% interval {b.interval.lo.toFixed(2)} to{" "}
-                  {b.interval.hi.toFixed(2)}%
-                </p>
-              ) : null}
-            </li>{" "}
-            </Fragment>
-          );
-        })}
-      </ul>
-      </ChartTips>
-    </div>
-  );
 }
 
 const yearSpan = (series: readonly WageBandSeries[]) => fiscalYearSpan(series.map((s) => s.fiscalYear));
@@ -212,24 +121,20 @@ export function DenialByWageBand({
       <p className="mt-6 text-sm font-bold text-muted-foreground">
         Eleven bands, by fiscal year and pooled
       </p>
-      <div className="mt-3 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {recent.map((s) => (
-          <Fragment key={s.fiscalYear}>
-            <Panel
-              title={`FY${s.fiscalYear}`}
-              bands={s.bands}
-              max={max}
-              note="Denied, of decided"
-            />{" "}
-          </Fragment>
-        ))}
-        <Panel
-          title={pooledYears ? `${pooledYears}, pooled` : "Pooled"}
-          bands={pooled}
-          max={max}
-          note="The pooled window"
-        />
-      </div>
+      {/* One year at a time beside the pooled window: every year stacked ran past a hundred rows on a phone. */}
+      <WageBandYearPicker
+        years={recent}
+        max={max}
+        className="mt-3"
+        beside={
+          <WageBandPanel
+            title={pooledYears ? `${pooledYears}, pooled` : "Pooled"}
+            bands={pooled}
+            max={max}
+            note="The pooled window"
+          />
+        }
+      />
 
       {/* The summary comes SECOND and says what it costs. */}
       <div className="mt-8 bg-sage p-4 border-2 border-border">
@@ -242,7 +147,7 @@ export function DenialByWageBand({
           neighbours, so a plateau appears where the finer view has a peak.
         </p>
         <div className="mt-4">
-          <Panel
+          <WageBandPanel
             title="Pooled summary"
             bands={coarse}
             max={coarseMax}
@@ -266,18 +171,7 @@ export function DenialByWageBand({
             different part of each year&apos;s range, so compare a year&apos;s bands with each other. These bars
             have a scale of their own.
           </p>{" "}
-          <div className="mt-3 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {earlier.map((s) => (
-              <Fragment key={s.fiscalYear}>
-                <Panel
-                  title={`FY${s.fiscalYear}`}
-                  bands={s.bands}
-                  max={earlierMax}
-                  note="Denied, of decided"
-                />{" "}
-              </Fragment>
-            ))}
-          </div>
+          <WageBandYearPicker years={earlier} max={earlierMax} className="mt-3" />
         </details>
       ) : null}
 
