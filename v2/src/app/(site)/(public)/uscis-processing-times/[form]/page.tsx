@@ -71,7 +71,7 @@ import {
   type LinePoint,
   type Slot,
 } from "@/lib/uscisForms";
-import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
+import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes } from "@/lib/uscisPosted";
 import { postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
@@ -404,6 +404,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The row most people on the I-765 and I-131 pages wait on while an I-485 is pending, answered first.
   const papers = waitPapers(fresh);
   const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
+  // The I-765 page answers the H-4 spouse's work permit too, the other work permit people ask most about.
+  const h4 = page.form === "I-765" ? h4EadTimes(posted, easternDay()) : null;
   // USCIS's posted time at every posting since the first, one row at a time: the rows the bars list, opening on the one
   // the page leads with. The hand-read I-140 figures are newer than any posting held, so no line is drawn beside them.
   const choices = fresh && !i140Read ? postedChoices(fresh, postedForms, busiest) : [];
@@ -624,7 +626,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             Every posting since {formatAsOf(keyHistory[0]?.[0] ?? fresh.published)}
           </a>
         </p>
-      ) : null}{" "}{" "}
+      ) : null}{" "}
+      {h4 && fresh ? (
+        <p className="mt-3 text-lg leading-relaxed">
+          <KeepWhole>{`For an H-4 spouse's work permit (category (c)(26)), USCIS posts ${h4.rows.map((r) => `${r.text} ${r.key === "with-i539" ? "when it's filed with the H-4 extension (I-539)" : "when it's filed on its own"}`).join(" and ")}, as of its ${formatAsOf(h4.published)} posting.`}</KeepWhole>{" "}
+          <a href="#posted" className="link font-bold">
+            Every posted time
+          </a>
+        </p>
+      ) : null}{" "}
       {monthNow && monthNow.approved !== null && monthNow.denied !== null && monthNow.pending !== null && monthRows[0] ? (
         <p className="mt-3 text-lg leading-relaxed">
           {`In ${monthWords(monthRows[0].month)}, USCIS decided ${formatInt(monthNow.approved + monthNow.denied)} ${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}{" "}
