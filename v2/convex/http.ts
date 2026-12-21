@@ -786,7 +786,7 @@ http.route({
     if (!token) return badLinkPage();
     return messagePage(
       "Confirm your receipt alerts",
-      "We&rsquo;ll check each receipt with USCIS every 4 hours and after USCIS&rsquo;s overnight updates, and email you when its status changes. Receipt alerts are a beta.",
+      "We&rsquo;ll check each receipt with USCIS every 4 hours and after USCIS&rsquo;s overnight updates, and email you when its status changes.",
       { post: `/uscis-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );
   }),
@@ -804,7 +804,7 @@ http.route({
     const list = result.receipts.join(", ");
     const waiting = "full" in result && result.full ? result.full.join(", ") : "";
     const fullNote = waiting
-      ? ` The beta is watching as many receipts as it can, so ${waiting} isn&rsquo;t watched yet. This link confirms it once there&rsquo;s room, for 30 days.`
+      ? ` We&rsquo;re watching as many receipts as we can, so ${waiting} isn&rsquo;t watched yet. This link confirms it once there&rsquo;s room, for 30 days.`
       : "";
     if (result.already) {
       return messagePage(

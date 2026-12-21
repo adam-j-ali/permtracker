@@ -107,7 +107,7 @@ export default function TermsPage() {
               </li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
-              Receipt alerts for USCIS cases are a beta: we may change how often we check, pause them, or end them,
+              For receipt alerts on USCIS cases, we may change how often we check, pause them, or end them,
               and we&apos;ll say so by email first when we end them.
             </p>{" "}
             <p className="text-soft leading-relaxed mt-4">

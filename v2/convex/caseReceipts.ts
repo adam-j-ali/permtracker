@@ -243,7 +243,7 @@ export async function startReceiptAlert(
     if (!held) {
       return {
         state: existing ? "pending" : "off",
-        message: "The beta is watching as many receipts as it can right now. Try again in a few days, when we've made room.",
+        message: "We're watching as many receipts as we can right now. Try again in a few days, when we've made room.",
       };
     }
     const now = Date.now();

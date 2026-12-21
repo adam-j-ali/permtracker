@@ -108,7 +108,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-status",
     llms: "data",
     about:
-      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert, in beta, checks the receipt with USCIS every 4 hours and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
+      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert checks the receipt with USCIS every 4 hours and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
     path: "/after-perm",
@@ -355,7 +355,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-case-alerts",
     llms: "data",
     about:
-      "Free email alerts with no account: a PERM, wage request, LCA, H-2A, H-2B or CW-1 case number (checked against DOL's record every 5 minutes on weekdays, a status change emailed at once), a pasted list of up to 100 case numbers confirmed by one email, a USCIS receipt's status (a beta), a receipt block's news or a daily email of the blocks that moved, a filing month DOL reaches, a visa bulletin line that moves, or an employer's PERM cases (every status change of every case, or only the days DOL moves them as a group). A case, a receipt, a receipt block and a bulletin line can send a browser notification instead.",
+      "Free email alerts with no account: a PERM, wage request, LCA, H-2A, H-2B or CW-1 case number (checked against DOL's record every 5 minutes on weekdays, a status change emailed at once), a pasted list of up to 100 case numbers confirmed by one email, a USCIS receipt's status, a receipt block's news or a daily email of the blocks that moved, a filing month DOL reaches, a visa bulletin line that moves, or an employer's PERM cases (every status change of every case, or only the days DOL moves them as a group). A case, a receipt, a receipt block and a bulletin line can send a browser notification instead.",
   },
   {
     path: "/h1b-cap-exempt-employers",

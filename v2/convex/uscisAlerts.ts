@@ -1,5 +1,5 @@
 /**
- * The USCIS receipt tracking beta: an email when USCIS changes the status of a receipt someone watches.
+ * USCIS receipt alerts: an email when USCIS changes the status of a receipt someone watches.
  *
  * ## Who does what
  *
@@ -111,7 +111,7 @@ const log = createLogger("UscisAlerts");
 const NEUTRAL_REPLY = "Check your inbox to confirm.";
 /** The same for every receipt and every address while the beta is full, so it says nothing about either. */
 export const FULL_REPLY =
-  "The beta is watching as many receipts as it can right now. Try again in a few days, when we've made room.";
+  "We're watching as many receipts as we can right now. Try again in a few days, when we've made room.";
 const RECEIPT_REPLY = "That doesn't look like a USCIS receipt number: three letters and ten digits, from the top of an I-797 notice.";
 const DOL_REPLY = "That DOL case number doesn't look right. It's optional, so you can leave it empty.";
 
@@ -384,7 +384,7 @@ export const sendConfirmation = internalAction({
           "",
           "Check the letters and digits against your I-797 notice. A typo watches someone else's receipt, or nothing.",
           "",
-          "Receipt alerts are a beta. We check each watched receipt with USCIS every 4 hours and after USCIS's overnight",
+          "We check each watched receipt with USCIS every 4 hours and after USCIS's overnight",
           "updates, and email you when its status changes. Today's status isn't emailed: you already know it.",
           "",
           "Confirm here:",
