@@ -253,6 +253,25 @@ def _quartiles(xs: list[int]) -> tuple[int, int, int]:
     return round(q[0]), round(statistics.median(s)), round(q[2])
 
 
+#: A histogram's bucket widths, in days: round numbers a reader counts in (a week, a month, a quarter, a year).
+BIN_WIDTHS = (7, 14, 30, 60, 90, 180, 365)
+#: The most buckets before the long tail's own.
+BINS_MAX = 12
+
+
+def histogram(vals: list[int]) -> dict:
+    """People's days in round buckets for a bar chart: the narrowest width that covers nine in ten of them in BINS_MAX
+    buckets, and one more bucket for the long tail (from `top` days on), so every case is counted once."""
+    s = sorted(vals)
+    hi = s[int(0.9 * (len(s) - 1))] + 1
+    width = next((w for w in BIN_WIDTHS if -(-hi // w) <= BINS_MAX), BIN_WIDTHS[-1])
+    n = max(1, -(-hi // width))
+    counts = [0] * (n + 1)
+    for d in s:
+        counts[min(d // width, n)] += 1
+    return {"width": width, "top": n * width, "counts": counts}
+
+
 def _month_key(d: dt.date) -> str:
     return f"{d.year:04d}-{d.month:02d}"
 
@@ -282,6 +301,7 @@ def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
            "note": step.get("note"),
            "n": len(vals) if window else len(wide),
            "windowDays": window, "median": None, "p25": None, "p75": None, "before": None, "allTime": len(done)}
+    fig["bins"] = histogram(vals) if window else None
     if window:
         fig["p25"], fig["median"], fig["p75"] = _quartiles(vals)
     # The direction: the last 6 months against the 6 before, each with PREFER cases.

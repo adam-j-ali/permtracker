@@ -50,6 +50,21 @@ def main() -> int:
     f = rs.step_figure(old + few[:3], step("i485-gc"), TODAY)
     check(f["windowDays"] is None and f["median"] is None and f["n"] == 3, "under the floor: no figure, the count kept")
 
+    # The histogram: every day counted in one bucket of a round width, the long tail in the last one, nothing lost.
+    spread = [i485(d + 10 + k, d) for k, d in enumerate([20, 45, 60, 90, 95, 120, 150, 150, 180, 210, 240, 300,
+                                                      330, 365, 400, 420, 500, 610, 700, 900, 1200])]
+    f = rs.step_figure(spread, step("i485-gc"), TODAY)
+    bins = f["bins"]
+    check(bins["width"] in rs.BIN_WIDTHS and len(bins["counts"]) <= rs.BINS_MAX + 1
+          and sum(bins["counts"]) == f["n"] == 21, f"buckets hold every case in the window, at a round width: {bins}")
+    check(bins["counts"][0] == sum(1 for d in [20, 45, 60] if d < bins["width"]),
+          "the first bucket counts the days under its width")
+    check(bins["counts"][-1] >= 1 and bins["top"] == bins["width"] * (len(bins["counts"]) - 1),
+          "the last bucket is the long tail, from its top day on")
+    check(rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["bins"] is None, "under the floor: no buckets")
+    check(rs.histogram([10] * 6)["counts"] == [6] or sum(rs.histogram([10] * 6)["counts"]) == 6,
+          "a step where everyone took the same days still sums to its count")
+
     # The direction: the last 6 months against the 6 before, each with PREFER cases.
     before = [i485(400 + k, 200) for k in range(25)]           # decided 200 to 225 days ago
     f = rs.step_figure(recent + before, step("i485-gc"), TODAY)

@@ -42,6 +42,16 @@ export interface StepFigure {
    * consulate's own figures.
    */
   mostAt?: { post: string; n: number } | null;
+  /** The window's days in round buckets for a bar chart (scripts/lib_reported_summary.py histogram); null under the
+   *  floor, absent before Dec 21 2026. */
+  bins?: ReportedBins | null;
+}
+
+/** People's days in buckets `width` days wide from day 0; the last bucket holds everyone from `top` days on. */
+export interface ReportedBins {
+  width: number;
+  top: number;
+  counts: number[];
 }
 
 export interface WaitingSummary {

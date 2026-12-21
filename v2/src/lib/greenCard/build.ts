@@ -383,7 +383,7 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
     share: null,
     standing: "waiting",
     // The same figures the sentence reads, drawn: only with both ends of the middle half.
-    ...(r.p25 !== null && r.p75 !== null ? { spread: { p25: r.p25, median: r.median, p75: r.p75, days } } : {}),
+    ...(r.p25 !== null && r.p75 !== null ? { spread: { p25: r.p25, median: r.median, p75: r.p75, days, ...(r.bins ? { bins: r.bins } : {}) } } : {}),
     // Under its "People's reports" label the row adds only what the sentence above doesn't say: when they were decided.
     rows: [{ kind: "community", text: `Decided in ${windowText(r.windowDays)}.` }],
     source: "People's reports",

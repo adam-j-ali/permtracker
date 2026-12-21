@@ -19,7 +19,7 @@ import type {
 } from "@/lib/caseStepEstimates";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import { petitionPostedKey } from "@/lib/caseInquiry";
-import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
+import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
@@ -249,21 +249,26 @@ function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigur
   return months.length ? { asOf: sample.as_of, months } : null;
 }
 
+/** A stored step's figures in the figures' shape, its buckets with them. */
+function reportedStep(s: { median: number | null; p25: number | null; p75: number | null; n: number; windowDays: number | null; bins?: ReportedBins | null }): ReportedStep {
+  return { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays, ...(s.bins ? { bins: s.bins } : {}) };
+}
+
 function community(step: GreenCardStep, summary: ReportedSummary | null): StepFigureSet["community"] {
   const s = summary?.steps.find((x) => x.id === REPORTED_STEP[step]);
-  return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+  return s ? reportedStep(s) : null;
 }
 
 /** One of people's reported side figures (an RFE's answer to approval), in the figures' shape; null when absent. */
 /** One of the main reported steps, null without a median (too few people). */
 function mainStep(summary: ReportedSummary | null, id: string): ReportedStep | null {
   const s = summary?.steps.find((x) => x.id === id);
-  return s && s.median !== null ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+  return s && s.median !== null ? reportedStep(s) : null;
 }
 
 function sideStep(summary: ReportedSummary | null, id: string): ReportedStep | null {
   const s = summary?.side?.find((x) => x.id === id);
-  return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+  return s ? reportedStep(s) : null;
 }
 
 /** People's reported I-140s, lane by lane (scripts/lib_reported_summary.py STEPS); null when nothing could be read. */
@@ -271,7 +276,7 @@ function i140Lanes(summary: ReportedSummary | null): I140Lanes | null {
   if (!summary) return null;
   const lane = (id: string) => {
     const s = summary.steps.find((x) => x.id === id);
-    return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+    return s ? reportedStep(s) : null;
   };
   return { premium: lane("i140-premium"), regular: lane("i140-regular"), premiumNiw: lane("i140-premium-niw"), regularNiw: lane("i140-regular-niw") };
 }
@@ -279,7 +284,7 @@ function i140Lanes(summary: ReportedSummary | null): I140Lanes | null {
 /** A field office's reported step (its PlaceSummary from getOfficeSummary) in the figures' shape. */
 function officeStep(summary: PlaceSummary | null, id: string): ReportedStep | null {
   const s = summary?.steps.find((x) => x.id === id);
-  return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+  return s ? reportedStep(s) : null;
 }
 
 export function buildStepFigures(input: {

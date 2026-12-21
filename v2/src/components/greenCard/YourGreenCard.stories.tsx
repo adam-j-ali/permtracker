@@ -45,3 +45,22 @@ export const PeopleReported: Story = {
     },
   },
 };
+
+/** The same people as bars: how many took each span of days, the person's own bar in lime. */
+export const PeopleReportedBars: Story = {
+  args: {
+    data: {
+      ...PeopleReported.args!.data!,
+      peers: {
+        ...PeopleReported.args!.data!.peers!,
+        spread: {
+          p25: 120,
+          median: 180,
+          p75: 260,
+          days: 210,
+          bins: { width: 30, top: 360, counts: [4, 12, 25, 40, 55, 62, 58, 45, 35, 25, 18, 13, 20] },
+        },
+      },
+    },
+  },
+};

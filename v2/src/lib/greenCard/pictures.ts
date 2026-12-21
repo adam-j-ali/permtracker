@@ -2,6 +2,7 @@ import { DAYS_PER_MONTH_2DP, daysBetween } from "@convex/lib/time";
 import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
 import { parseCutoff, type Cutoff } from "@/lib/perm";
+import type { ReportedBins } from "@/lib/reportedSummary";
 
 /**
  * The two pictures on the waiting side's home, worked out here so the scale and where "You" sits are one tested rule:
@@ -23,6 +24,53 @@ export interface PeerSpread {
   median: number;
   p75: number;
   days: number;
+  /** The same people's days in buckets, for the bar chart (src/lib/reportedSummary.ts); absent before Dec 21 2026. */
+  bins?: ReportedBins | null;
+}
+
+/** One bar of the people-like-you chart: the days it spans (`to` null for the long tail) and how many took that long. */
+export interface PeerBar {
+  from: number;
+  to: number | null;
+  n: number;
+  /** The bar the person's own days so far fall in. */
+  you: boolean;
+}
+
+export interface PeerHistogram {
+  bars: PeerBar[];
+  total: number;
+  /** People decided before the day the person's bar starts, exactly: every bar before theirs. */
+  before: number;
+  beforeDay: number;
+  /** The chart's answer in one sentence. */
+  words: string;
+}
+
+/**
+ * People's days for a step as bars, the person's own bar marked, and the one count that answers "how many were done
+ * sooner than me": everyone in the bars before theirs, decided before the day their bar starts. Null without anyone.
+ */
+export function peerHistogram(bins: ReportedBins | null | undefined, days: number): PeerHistogram | null {
+  if (!bins || bins.width <= 0 || !bins.counts.length) return null;
+  const total = bins.counts.reduce((a, n) => a + n, 0);
+  if (total <= 0) return null;
+  const last = bins.counts.length - 1;
+  const at = Math.min(Math.floor(Math.max(0, days) / bins.width), last);
+  const bars = bins.counts.map((n, i): PeerBar => ({
+    from: i * bins.width,
+    to: i === last ? null : (i + 1) * bins.width - 1,
+    n,
+    you: i === at,
+  }));
+  const before = bins.counts.slice(0, at).reduce((a, n) => a + n, 0);
+  const beforeDay = at * bins.width;
+  // The person's own day is said in the section's line under the chart, so the chart's sentence says only the count.
+  const words =
+    at === 0
+      ? `${formatInt(bins.counts[0]!)} of ${formatInt(total)} people were decided within the first ${formatInt(bins.width)} days.`
+      : `${formatInt(before)} of ${formatInt(total)} people were decided before day ${formatInt(beforeDay)}.`;
+  return { bars, total, before, beforeDay, words };
 }
 
 export interface SpreadPicture {

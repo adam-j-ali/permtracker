@@ -20,7 +20,7 @@ import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
-import { windowText } from "@/lib/reportedSummary";
+import { windowText, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
@@ -58,6 +58,8 @@ export interface ReportedStep {
   p75: number | null;
   n: number;
   windowDays: number | null;
+  /** The same people's days in buckets, for a bar chart; absent before Dec 21 2026. */
+  bins?: ReportedBins | null;
 }
 
 export interface StepFigureSet {
