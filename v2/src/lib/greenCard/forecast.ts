@@ -1,6 +1,6 @@
 import { roadEstimateLines, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
-import { bestWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { estimateScheduling, ivKindOf, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import type { IvCategory } from "@/lib/consular/scheduling";
@@ -623,11 +623,12 @@ function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null
 }
 
 /** USCIS's posted time for the I-485 or the work permit (the case page's figures), else the middle half people reported. */
-function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null): UsualTime | null {
+function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null, c: CaseFields | null): UsualTime | null {
   const set = figures?.steps[step];
-  if (!set) return null;
-  const words = step === "i485" ? "employment-based I-485s" : "work permits for a pending I-485";
-  const o = set.official;
+  if (!figures || !set) return null;
+  const dates = (c ?? {}) as unknown as EstimateCaseDates;
+  const words = step === "i485" ? postedGroup("i485", dates) : "work permits for a pending I-485";
+  const o = officialTimeFor(step, figures, dates);
   if (o) {
     return { kind: "within", limitDays: monthsInDays(o.max), text: monthsText(o.min, o.max), of: `within which USCIS decides 8 in 10 ${words} (its posted time, ${dayWords(o.postedOn)})` };
   }
@@ -695,9 +696,9 @@ export function receiptCompare(
   if (decidedNow && !decidedOnCase) return null;
   const usual =
     r.form === "I-485"
-      ? postedUsual("i485", ctx.stepFigures)
+      ? postedUsual("i485", ctx.stepFigures, c ? fieldsOf(c) : null)
       : r.form === "I-765"
-        ? postedUsual("ead", ctx.stepFigures)
+        ? postedUsual("ead", ctx.stepFigures, c ? fieldsOf(c) : null)
         : r.form === "I-140"
           ? i140Usual(c ? fieldsOf(c) : null, filedOnCase)
           : r.form === "I-131"

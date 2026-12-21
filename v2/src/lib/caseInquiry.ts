@@ -154,6 +154,33 @@ export function petitionPostedRow(c: CaseLike): PetitionPostedRow | null {
   return category ? { step: "i140", form: "I-140", category } : null;
 }
 
+/** The posted row a case's I-485 is timed by: USCIS's category code, and its office code where the case names one. */
+export interface I485PostedRow {
+  /** "131A" employment-based, "131A-FAM" family-based, "131B" based on a grant of asylum. */
+  category: "131A" | "131A-FAM" | "131B";
+  /** Null reads every office USCIS posts the category under. */
+  office: string | null;
+}
+
+/**
+ * The one rule for which posted row a case's I-485 reads, for the question to USCIS (inquiryAsks) and the I-485's
+ * estimate (src/lib/caseStepEstimates.ts). USCIS posts one asylum-based time for every field office; a family-based
+ * one at each field office, so a case with none saved names no office; and an employment-based one twice, for all field
+ * offices together and for the service centers (11 and 47.5 months in its December 15 2026 posting), so a case with no
+ * office saved could sit in either.
+ */
+export function i485PostedRow(c: CaseLike): I485PostedRow {
+  const road = caseRoadOf({ caseBasis: c.caseBasis as never, ebCategory: c.ebCategory as never });
+  if (road === "asylum") return { category: "131B", office: null };
+  const code = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim() : "";
+  const isFieldOffice = code !== "" && !!officeByCode(code)?.state;
+  if (road === "family") return { category: "131A-FAM", office: isFieldOffice ? code : null };
+  return { category: "131A", office: isFieldOffice ? ALL_FIELD_OFFICES : CENTER_CODES.has(code) ? SERVICE_CENTERS : null };
+}
+
+/** The key a posted I-485 time is kept under in the step figures (src/lib/caseStepFigures.ts i485PostedTimes). */
+export const i485PostedKey = (r: { category: string; office: string | null }): string => (r.office ? `${r.category}|${r.office}` : r.category);
+
 /** The key a posted petition time is kept under in the step figures (src/lib/caseStepFigures.ts petitionPostedTimes). */
 export const petitionPostedKey = (r: { form: string; category: string }): string => `${r.form}|${r.category}`;
 
@@ -177,7 +204,6 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
     }
     return null;
   };
-  const road = caseRoadOf({ caseBasis: c.caseBasis as never, ebCategory: c.ebCategory as never });
   const asks: InquiryAsk[] = [];
   const add = (step: InquiryStep, form: string, category: string | null, office: string | null, dates: (string | undefined)[], closers: string[]) => {
     if (closers.some((f) => val(f))) return;
@@ -196,16 +222,11 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
     add("i140", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i140ApprovalDate", "i140DenialDate"]);
   }
 
-  const fieldOffice = val("i485FieldOffice");
-  const isFieldOffice = !!fieldOffice && !!officeByCode(fieldOffice)?.state;
   const i485Dates = RECEIPT_DATE_FIELDS.i485ReceiptNumber;
-  if (road === "asylum") {
-    add("i485", "I-485", "131B", null, [i485Dates.receipt, i485Dates.filed], ["i485DenialDate"]);
-  } else if (road === "family") {
-    if (fieldOffice && isFieldOffice) add("i485", "I-485", "131A-FAM", fieldOffice, [i485Dates.receipt, i485Dates.filed], ["i485DenialDate"]);
-  } else {
-    const office = isFieldOffice ? ALL_FIELD_OFFICES : fieldOffice && CENTER_CODES.has(fieldOffice) ? SERVICE_CENTERS : null;
-    add("i485", "I-485", "131A", office, [i485Dates.receipt, i485Dates.filed], ["i485DenialDate"]);
+  const i485 = i485PostedRow(c);
+  // A family I-485 is asked about at its own field office, so one with none saved isn't asked.
+  if (i485.category !== "131A-FAM" || i485.office) {
+    add("i485", "I-485", i485.category, i485.office, [i485Dates.receipt, i485Dates.filed], ["i485DenialDate"]);
   }
   // The work permit and travel document filed with an I-485: the (c)(9) work permit and advance parole.
   add("ead", "I-765", "147-C9", null, [RECEIPT_DATE_FIELDS.eadReceiptNumber.filed], ["eadApprovalDate"]);

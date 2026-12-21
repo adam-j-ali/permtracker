@@ -18,7 +18,8 @@ import type {
   TpsStepFigures,
 } from "@/lib/caseStepEstimates";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
-import { petitionPostedKey } from "@/lib/caseInquiry";
+import { i485PostedKey, petitionPostedKey } from "@/lib/caseInquiry";
+import { officeByCode } from "@/lib/uscisOffices";
 import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
@@ -204,6 +205,35 @@ export function petitionPostedTimes(posted: UscisPosted | null, today: string): 
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** Where USCIS posts a row: "field offices" for all of them together or any one of them, else the office's own name. */
+const postedPlace = (r: PostedRow): string =>
+  /^all field offices$/i.test(r.officeLabel ?? "") || officeByCode(r.office)?.state ? "field offices" : r.officeLabel ?? r.office;
+
+/**
+ * USCIS's posted times for the I-485 (StepFiguresPayload `i485Posted`), from its newest posting while it's current:
+ * each category across every office it's posted under, and at each office apart where a case can name one (all field
+ * offices together, the service centers, and the field office asked for). In the December 15 2026 posting an
+ * employment-based I-485 read 11 months at field offices and 47.5 at the service centers, one based on asylum 36.5,
+ * and a family-based one 14 to 23 by field office. A row with a note and no figure is left out.
+ */
+export function i485PostedTimes(posted: UscisPosted | null, today: string, office: string | null): Record<string, OfficialTime> | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const rows = posted.newest.filter((r) => r.form === "I-485" && r.posted !== null);
+  const out: Record<string, OfficialTime> = {};
+  for (const cat of postedByCategory(posted, "I-485")) {
+    if (cat.min === null || cat.max === null) continue;
+    const here = rows.filter((r) => r.subtype === cat.subtype);
+    out[cat.subtype] = { min: cat.min, max: cat.max, postedOn: posted.published, where: [...new Set(here.map(postedPlace))].join(" and ") };
+    for (const r of here) {
+      const field = officeByCode(r.office);
+      if (field?.state && r.office !== office) continue;
+      const where = field?.state ? `${field.name} field office` : postedPlace(r);
+      out[i485PostedKey({ category: cat.subtype, office: r.office })] = { min: r.posted!, max: r.posted!, postedOn: posted.published, where };
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /** USCIS's newest quarter of form figures, the parts read here (src/lib/db/uscisQuarterly.ts UscisFormQuarter). */
 export interface FormQuarterRows {
   fy: number;
@@ -221,7 +251,7 @@ export function dacaQuarterOf(q: FormQuarterRows | null): StepFiguresPayload["da
   return q && row && row.medianMonths !== null ? { fy: q.fy, quarter: q.quarter, medianMonths: row.medianMonths } : null;
 }
 
-function official(step: GreenCardStep, posted: UscisPosted | null, today: string, family = false): StepFigureSet["official"] {
+function official(step: GreenCardStep, posted: UscisPosted | null, today: string, basis: "family" | "employment" | null): StepFigureSet["official"] {
   // The I-130's time differs by category, so it comes by the case's own one (`petitions`), never one for all.
   if (step === "i130" || !posted || !isCurrent(posted, today)) return null;
   if (step === "ead") {
@@ -232,10 +262,8 @@ function official(step: GreenCardStep, posted: UscisPosted | null, today: string
     const ap = waitPapers(posted)?.ap;
     return ap ? { min: ap.months, max: ap.months, postedOn: posted.published, where: ap.office } : null;
   }
-  // A family case's I-485 by USCIS's family-based row, every other case's by the employment-based one.
-  const row = postedByCategory(posted, "I-485").find((c) => (family ? /family-based/i : /employment-based/i).test(c.label));
-  if (!row || row.min === null || row.max === null) return null;
-  return { min: row.min, max: row.max, postedOn: posted.published, where: "field offices" };
+  // The group's one, for a page opened before the times came by category; a case reads its own from `i485Posted`.
+  return basis ? i485PostedTimes(posted, today, null)?.[basis === "family" ? "131A-FAM" : "131A"] ?? null : null;
 }
 
 function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
@@ -292,7 +320,7 @@ export function buildStepFigures(input: {
   sample: SampleMonthsDoc | null;
   summary: ReportedSummary | null;
   today: string;
-  /** The reports the figures came from: a family case's I-485 then reads USCIS's family-based posted time. */
+  /** The group whose reports the figures came from; null for a basis with none (asylum). Employment when left out. */
   basis?: "family" | "employment" | null;
   unreadable?: StepFiguresPayload["unreadable"];
   /** The case's field office and its own reported figures, when the page asked for one. */
@@ -303,7 +331,7 @@ export function buildStepFigures(input: {
   formQuarter?: FormQuarterRows | null;
 }): StepFiguresPayload {
   const set = (step: GreenCardStep): StepFigureSet => ({
-    official: official(step, input.posted, input.today, input.basis === "family"),
+    official: official(step, input.posted, input.today, input.basis === undefined ? "employment" : input.basis),
     measured: measured(step, input.sample),
     community: community(step, input.summary),
   });
@@ -344,6 +372,7 @@ export function buildStepFigures(input: {
     opt: optPostedTime(input.posted, input.today),
     i751: i751PostedTime(input.posted, input.today),
     petitions: petitionPostedTimes(input.posted, input.today),
+    i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
     ...(input.formQuarter ? { dacaQuarter: dacaQuarterOf(input.formQuarter) } : {}),
     unreadable: input.unreadable ?? [],

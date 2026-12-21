@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildStepFigures } from "../caseStepFigures";
+import { officialTimeFor, stepEstimates, type EstimateCaseDates } from "../caseStepEstimates";
 import type { UscisPosted } from "../uscisPosted";
 import type { SampleMonthsDoc } from "../uscisSample";
 import type { ReportedSummary, StepFigure } from "../reportedSummary";
@@ -19,10 +20,12 @@ const POSTED: UscisPosted = {
   published: "2026-11-03",
   postings: ["2026-10-01", "2026-11-03"],
   newest: [
-    row("I-485", "131A", "ATL", 9.5, "Employment-based adjustment applications"),
-    row("I-485", "131A", "NYC", 24, "Employment-based adjustment applications"),
-    row("I-485", "131A", "SEA", null, "Employment-based adjustment applications"),
-    row("I-485", "131B", "ATL", 14, "Family-based adjustment applications"),
+    row("I-485", "131A", "FOD", 11, "Employment-based adjustment applications", "All Field Offices"),
+    row("I-485", "131A", "SCD", 47.5, "Employment-based adjustment applications", "Service Center Operations (SCOPS)"),
+    row("I-485", "131B", "FOD", 36.5, "Based on grant of asylum more than 1 year ago", "All Field Offices"),
+    row("I-485", "131A-FAM", "ATL", 14, "Family-based adjustment applications", "Atlanta GA"),
+    row("I-485", "131A-FAM", "PHI", 23, "Family-based adjustment applications", "Philadelphia PA"),
+    row("I-485", "131A-FAM", "SEA", null, "Family-based adjustment applications", "Seattle WA"),
     row("I-765", "765C9", "NBC", 12, "Based on a pending I-485 adjustment application (c)(9)", "National Benefits Center"),
   ],
   series: [],
@@ -68,8 +71,30 @@ const SUMMARY = { steps: [step("i485-gc", 410, 37), step("i485-ead", null, 3), s
 describe("buildStepFigures", () => {
   const built = buildStepFigures({ posted: POSTED, sample: SAMPLE, summary: SUMMARY, today: "2026-11-25" });
 
-  it("takes USCIS's employment-based I-485 time across its field offices, and the (c)(9) work permit's", () => {
-    expect(built.steps.i485.official).toEqual({ min: 9.5, max: 24, postedOn: "2026-11-03", where: "field offices" });
+  it("dates each I-485 by its own basis and office, and names that group", () => {
+    const at = buildStepFigures({ posted: POSTED, sample: null, summary: null, today: "2026-11-25", office: { code: "PHI", name: "Philadelphia", summary: null } });
+    const official = (c: EstimateCaseDates) => stepEstimates("i485", at, { i485FilingDate: "2026-07-15", ...c })[0]!;
+    const asylum = official({ caseBasis: "asylum" });
+    expect(asylum.value).toBe("36.5 months");
+    expect(asylum.note).toContain("USCIS's posted time for I-485s based on asylum at its field offices,");
+    const family = official({ caseBasis: "family", i485FieldOffice: "PHI" });
+    expect(family.value).toBe("23 months");
+    expect(family.note).toContain("family-based I-485s at the Philadelphia field office,");
+    // No office saved: every field office's, and an employment case could sit at the service centers too.
+    expect(official({ caseBasis: "family" }).value).toBe("14 to 23 months");
+    expect(official({ i485FieldOffice: "PHI" })).toMatchObject({ value: "11 months" });
+    expect(official({ i485FieldOffice: "NSC" }).note).toContain("employment-based I-485s at Service Center Operations (SCOPS),");
+    expect(official({}).value).toBe("11 to 47.5 months");
+    expect(official({}).note).toContain("at its field offices and Service Center Operations (SCOPS),");
+  });
+
+  it("gives an asylum case no time from an answer kept before the times came by basis", () => {
+    const old = { ...buildStepFigures({ posted: POSTED, sample: null, summary: null, today: "2026-11-25" }), i485Posted: undefined };
+    expect(officialTimeFor("i485", old, { caseBasis: "asylum" })).toBeNull();
+    expect(officialTimeFor("i485", old, {})).not.toBeNull();
+  });
+
+  it("takes the (c)(9) work permit's posted time", () => {
     expect(built.steps.ead.official).toEqual({ min: 12, max: 12, postedOn: "2026-11-03", where: "National Benefits Center" });
   });
 

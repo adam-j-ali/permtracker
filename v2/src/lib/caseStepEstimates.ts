@@ -15,7 +15,7 @@ import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
 import { i140PremiumClock, petitionFormOf, premiumClock, rfeFormOf, type PremiumEvent, type RfeEntryForm } from "@convex/lib/perm";
-import { petitionPostedKey, petitionPostedRow } from "@/lib/caseInquiry";
+import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, type I485PostedRow } from "@/lib/caseInquiry";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -158,6 +158,13 @@ export interface StepFiguresPayload {
    */
   petitions?: Record<string, OfficialTime> | null;
   /**
+   * USCIS's posted I-485 times, by its category, and by category and office (src/lib/caseInquiry.ts i485PostedKey):
+   * every category across the offices it's posted under, the employment-based one at the field offices and at the
+   * service centers, and the family-based one at the field office the page asked for. The case's own row is picked in
+   * the page (i485PostedRow). Null when the posting can't be read or isn't current.
+   */
+  i485Posted?: Record<string, OfficialTime> | null;
+  /**
    * USCIS's quarterly N-400 counts at the field office the page asked for (src/lib/n400Office.ts n400Here): its newest
    * quarter and the one right before. Sent for a naturalization road only; null with no office asked, or one the
    * newest file doesn't list.
@@ -268,6 +275,21 @@ const shown = (iso: string) => format(parseISO(iso), "MMM d, yyyy");
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
+
+/** The I-485s a case's posted time covers, in a sentence, by USCIS's category code. */
+const I485_POSTED_GROUP: Record<I485PostedRow["category"], string> = {
+  "131A": "employment-based I-485s",
+  "131A-FAM": "family-based I-485s",
+  "131B": "I-485s based on asylum",
+};
+
+/** What USCIS's posted time for a step covers, in a sentence: a case's I-485 by the case's own basis. */
+export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string =>
+  step === "i485" ? I485_POSTED_GROUP[i485PostedRow(c as Record<string, unknown>).category] : WORDS[step].posted;
+
+/** "at its field offices", "at Service Center Operations (SCOPS)", "at the National Benefits Center". */
+const atPlace = (where: string): string =>
+  `at ${where === "field offices" ? "its field offices" : /^(field offices and )?Service Center Operations/.test(where) ? where.replace(/^field offices/, "its field offices") : `the ${where}`}`;
 
 /** What each step is called in a sentence, by kind. */
 const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: string; done: string }> = {
@@ -428,12 +450,20 @@ export function estimatePending(step: EstimateStep, c: EstimateCaseDates): boole
  * an I-360, whose kind the case doesn't keep), or for a TPS road's step the one posted for the case's country (the
  * work permit's TPS category for the country, else USCIS's "All other applications"), or for a DACA road's I-821D the
  * one posted for its kind, a first request or a renewal (none while the kind isn't saved: the two differ), or for a
- * naturalization road's N-400 the one posted at the case's own field office (none at any other office's).
+ * naturalization road's N-400 the one posted at the case's own field office (none at any other office's), or for an
+ * I-485 the one posted for the case's own basis, at its office where USCIS posts it by office (i485PostedRow).
  */
 export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
   if (step === "i130" || step === "i140") {
     const row = petitionPostedRow(c as Record<string, unknown>);
     return row && row.step === step ? figures.petitions?.[petitionPostedKey(row)] ?? null : null;
+  }
+  if (step === "i485") {
+    const row = i485PostedRow(c as Record<string, unknown>);
+    const posted = figures.i485Posted;
+    if (posted) return posted[i485PostedKey(row)] ?? posted[row.category] ?? null;
+    // An answer kept from before the times came by category holds one for its employment or family group alone.
+    return row.category === "131B" ? null : figures.steps.i485.official;
   }
   const country = typeof c.tpsCountry === "string" ? c.tpsCountry : "";
   if (step === "i821") return figures.tps?.i821[country] ?? null;
@@ -656,7 +686,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "official",
       label: KIND_LABELS.official,
       value,
-      note: `USCIS's posted time for ${words.posted} at ${o.where === "field offices" ? "its field offices" : `the ${o.where}`}, within which it decided 8 cases in 10. Posted ${formatAsOf(o.postedOn) ?? o.postedOn}.${yours}`,
+      note: `USCIS's posted time for ${postedGroup(step, c)} ${atPlace(o.where)}, within which it decided 8 cases in 10. Posted ${formatAsOf(o.postedOn) ?? o.postedOn}.${yours}`,
     });
   }
 
