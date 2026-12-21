@@ -134,11 +134,11 @@ describe("dataset coverage", () => {
     // category and by days pending, the net backlog, premium processing and the N-400 by office); 71 with EOIR's
     // immigration court figures (eoir-courts, Dec 6 2026); 72 with a Tampa WhatsApp group's shared sheet, saved by hand
     // (community-posts-tampa-whatsapp-sheet, Dec 13 2026); 73 with the Discord servers' posts (community-posts-discord,
-    // Dec 14 2026).
+    // Dec 14 2026); 74 with EOIR's hearing directory (eoir-hearing-links, Dec 21 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());
-    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(73);
+    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(74);
     const read = new Set<string>();
     for (const f of ["ingest_warn.py", "warn_states.py"]) {
       const src = readFileSync(join(ROOT, "scripts", f), "utf8");

@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule for permtracker-uscis@eoir-hearing-links
+# EOIR's hearing directory (ingest_eoir_hearing_links.py, Dec 21 2026): each immigration judge's Webex room and phone
+# access code for the court pages, read once a day after the night window. Persistent: a morning the server was down is
+# read when it's back.
+[Timer]
+OnCalendar=*-*-* 05:50:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@eoir-hearing-links.service
+
+[Install]
+WantedBy=timers.target

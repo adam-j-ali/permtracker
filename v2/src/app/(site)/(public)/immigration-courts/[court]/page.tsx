@@ -2,7 +2,8 @@
  * /immigration-courts/[court]: one immigration court's backlog from EOIR's monthly case file (perm_docs['eoir_courts']):
  * its cases waiting and rank, its decisions a fiscal year, its median wait beside the national one, how its decisions
  * ended and how often people had a representative, and the judges who decided most of their cases there, each linking
- * the judge's page (perm_docs['eoir_judges']). No person or case is named.
+ * the judge's page (perm_docs['eoir_judges']), and how to join a hearing by video or phone, from EOIR's hearing
+ * directory (perm_docs['eoir_hearing_links']). No person or case is named.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { CourtClock } from "@/components/courts/CourtClock";
+import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -19,9 +21,11 @@ import { ListPages } from "@/components/ui/list-pages";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { getEoirHearingLinks } from "@/lib/db/eoirHearingLinks";
 import { courtNames } from "@/lib/db/eoirDecisions";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
+import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
@@ -86,12 +90,14 @@ const months = (days: number) => Math.round(days / 30.44);
 
 export default async function ImmigrationCourtPage({ params }: { params: Promise<{ court: string }> }) {
   const { court: slug } = await params;
-  // The judges are a section the page can live without: a failed read leaves it out and keeps the court's figures.
-  const [found, doc, judgesDoc, named] = await Promise.all([
+  // The judges and the hearing rooms are sections the page can live without: a failed read leaves each out and keeps
+  // the court's figures.
+  const [found, doc, judgesDoc, named, hearings] = await Promise.all([
     findCourt(slug),
     getEoirCourts(),
     getEoirJudges().catch(softFail("immigrationCourt.judges", null)),
     courtNames().catch(softFail("immigrationCourt.courtNames", null)),
+    getEoirHearingLinks().catch(softFail("immigrationCourt.hearingLinks", null)),
   ]);
   if (!found || !doc) notFound();
   const { court: c, courts } = found;
@@ -111,6 +117,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const name = heading(c);
   const atCourt = judgesDoc ? judgesAt(shownJudges(judgesDoc), c.code) : [];
   const nationalities = named ? nationalityChoices(named.names) : [];
+  const hearingCourts = hearingCourtsFor(hearings, c.code);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -181,6 +188,9 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
             <CourtClock courts={[{ slug: c.slug, title: c.title, median: c.median_days }]} fy={doc.fy} fixed={c.slug} />
           </div>
         </section>
+      ) : null}{" "}
+      {hearings && hearingCourts.length > 0 ? (
+        <HearingLinks doc={hearings} courts={hearingCourts} className="mt-12 scroll-mt-28" />
       ) : null}{" "}
       {decisions > 0 ? (
         <FigurePlate

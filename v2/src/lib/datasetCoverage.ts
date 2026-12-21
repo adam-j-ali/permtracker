@@ -296,6 +296,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- EOIR's immigration courts (added Dec 6 2026) ------------------------------
   "eoir-courts":
     measured("Immigration court totals worked out here from the Justice Department's monthly EOIR case file: cases pending, received and decided at each court in each fiscal year, how the decisions ended, how long they took and how often people had a representative. Court totals only; no judge, person or case is named."),
+  "eoir-hearing-links":
+    official("Each immigration judge's Webex hearing room and phone access code, court by court, as EOIR's hearing directory lists them, with the one number every telephonic hearing is joined from. It says how to join a hearing, not whether a hearing is in person or online."),
   // --- what a job is, pays and costs where it is (added Oct 5 2026) -----------
   onet:
     official("O*NET's account of each occupation: its description, tasks, Job Zone and the education workers report. It describes the job in general. It doesn't describe any one employer's opening."),
@@ -490,6 +492,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-rfe": "USCIS I-129 requests for evidence",
   "sevp-top-employers": "ICE top OPT and CPT employers",
   "eoir-courts": "Immigration court figures",
+  "eoir-hearing-links": "EOIR hearing rooms",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   onet: "O*NET occupation data",
   "bls-oews": "BLS market pay",
