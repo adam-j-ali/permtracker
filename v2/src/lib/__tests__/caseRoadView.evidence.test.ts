@@ -153,8 +153,8 @@ describe("what the month's bulletin means for the case", () => {
 
   it("reads a consular case in State's frame, and never as an I-485, whatever chart USCIS names", () => {
     const at = (current: typeof both) => bulletinSentence({ path: "consular", i485Filed: false, month, current, uscisChart: "Dates for Filing" })!;
-    expect(at(both)).toMatch(/^For December 2026, your priority date is current on the Final Action chart, the one the State Department issues immigrant visas by/);
-    expect(at(filing)).toMatch(/current on the Dates for Filing chart, so you can send NVC your documents once it sends you its instructions\. A visa can be issued only once it's current on the Final Action chart too\.$/);
+    expect(at(both)).toMatch(/^For December 2026, your priority date is current on the Final Action chart\. A visa is ready for issuance, subject to your assigned post's scheduling times and your eligibility\.$/);
+    expect(at(filing)).toMatch(/current on the Dates for Filing chart, so your case is ready for the National Visa Center \(NVC\): NVC issues its welcome letter and begins accepting your visa application\. A visa can be issued once your priority date is current on the Final Action chart too\.$/);
     expect(at(neither)).toMatch(/isn't current on either chart yet/);
     for (const c of [both, filing, neither]) expect(at(c)).not.toMatch(/I-485/);
   });

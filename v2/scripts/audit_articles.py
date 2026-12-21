@@ -35,6 +35,7 @@ BANNED = [
     (r"\bdive into\b|\btapestry\b|\btestament to\b|\bseamless\b|\belevate\b", "marketing filler"),
     (r"!(?!\[)(?![=~])", "exclamation mark"),
     (r"it.s worth noting|\brobust\b|\bunlock(s|ed|ing)?\b|\bleverag(e|es|ed|ing)\b", "filler the house style bans"),
+    (r"\bturns? on (your|the|its|whether|how|which|what|nationality)\b(?! (email )?alerts?\b)", "'turns on' for 'depends on' (the Dec 20 2026 review)"),
 ]
 
 # Article pictures: a photo first (the owner, Nov 2 2026). Every header comes from the photo headers
