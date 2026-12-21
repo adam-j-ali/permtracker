@@ -13,8 +13,8 @@ Type=oneshot
 User=permtracker
 WorkingDirectory=/srv/permtracker/repo/v2
 EnvironmentFile=/srv/permtracker/app/env/uscis.env
+# lib_gsc.py reads it from $CREDENTIALS_DIRECTORY/gsc.
 LoadCredential=gsc:/etc/permtracker/gsc-service-account.json
-Environment=GSC_KEY_FILE=%d/gsc
 ExecStart=/usr/bin/python3 scripts/gsc_pull.py
 TimeoutStartSec=20min
 Nice=10

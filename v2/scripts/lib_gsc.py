@@ -23,7 +23,10 @@ ROW_LIMIT = 25000
 
 
 def key_file() -> str:
-    path = os.environ.get("GSC_KEY_FILE") or next((p for p in KEY_PATHS if os.path.exists(p)), None)
+    """GSC_KEY_FILE, else the copy systemd hands a unit that loads the credential `gsc`, else the usual places."""
+    handed = os.path.join(os.environ.get("CREDENTIALS_DIRECTORY", ""), "gsc")
+    path = (os.environ.get("GSC_KEY_FILE") or (handed if os.environ.get("CREDENTIALS_DIRECTORY") and os.path.exists(handed) else None)
+            or next((p for p in KEY_PATHS if os.path.exists(p)), None))
     if not path:
         raise FileNotFoundError("no Search Console key: set GSC_KEY_FILE or install /etc/permtracker/gsc-service-account.json")
     return path
