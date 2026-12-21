@@ -125,8 +125,8 @@ export default async function PolicyChangesPage() {
         </KeepWhole>
       </p>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-        They come from the White House, the Federal Register, Congress, the courts, USCIS, DOL, OFLC and the State
-        Department, each read as often as it allows. Follow them in a feed reader:{" "}
+        They come from the White House, the Federal Register, Congress, the courts, USCIS, ICE, DOL, OFLC and the
+        State Department, each read as often as it allows. Follow them in a feed reader:{" "}
         <a href={POLICY_RSS} className={LINK}>
           RSS
         </a>{" "}
@@ -205,7 +205,7 @@ export default async function PolicyChangesPage() {
             <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the agencies</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {feed.announcements.length} announcements from USCIS&apos;s newsroom and
-              Policy Manual, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
+              Policy Manual, ICE&apos;s newsroom, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
               and White House actions the Federal Register hasn&apos;t printed
               {ledger.announcementsSince ? `, back to ${ledger.announcementsSince.slice(0, 4)}` : ""}. A change
               often appears here before it reaches the Federal Register.
@@ -277,7 +277,10 @@ export default async function PolicyChangesPage() {
                     "the Register publishes them. White House actions are kept when the title names an immigration " +
                     "subject or the text names a work visa at least three times, and are replaced by the " +
                     "Register's document once it's published. USCIS and DOL announcements are kept when they touch " +
-                    "work-based immigration, and every OFLC announcement is listed. Bills and joint resolutions in " +
+                    "work-based immigration, and every OFLC announcement is listed. ICE's news releases are kept " +
+                    "when they name students (SEVP, F-1, OPT, CPT), worksite enforcement or Form I-9 audits, or a " +
+                    "work visa, or when the title names DACA, TPS or asylum and doesn't report an arrest, a " +
+                    "removal or a prosecution. Bills and joint resolutions in " +
                     "the current Congress are kept when the title names a work visa or an employment-based green " +
                     "card. Federal court opinions come from CourtListener when the passage that matched names " +
                     "labor certification, H-1B, H-2A, H-2B, I-140, ETA 9089, an employment-based category or the " +
@@ -314,6 +317,7 @@ export default async function PolicyChangesPage() {
           "policy-notices-embassies",
           "policy-notices-dol",
           "policy-notices-oig",
+          "policy-notices-ice",
           "policy-notices-doj",
           "policy-notices-oflc",
           "policy-notices-congress",

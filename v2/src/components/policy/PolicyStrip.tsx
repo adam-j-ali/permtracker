@@ -2,6 +2,7 @@ import {
   assignBarLanes,
   assignLanes,
   DOL_TYPE,
+  ICE_TYPE,
   OFLC_TYPE,
   OIG_TYPE,
   PM_TYPE,
@@ -59,6 +60,7 @@ function postWord(type: string): string {
   if (type === PM_TYPE) return "USCIS Policy Manual update";
   if (type === DOL_TYPE) return "DOL news release";
   if (type === OIG_TYPE) return "DOL Inspector General release";
+  if (type === ICE_TYPE) return "ICE news release";
   if (type === OFLC_TYPE) return "OFLC announcement";
   return "Announcement";
 }

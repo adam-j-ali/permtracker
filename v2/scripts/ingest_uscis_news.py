@@ -179,8 +179,9 @@ def _cdata(s: str) -> str:
     return re.sub(r"(?s)^\s*<!\[CDATA\[(.*)\]\]>\s*$", r"\1", s)
 
 
-def parse_rss(text: str) -> list[dict]:
-    """The All News feed's items: title, link, the day (Eastern), summary, kind."""
+def parse_rss(text: str, link_part: str = "/newsroom/") -> list[dict]:
+    """The All News feed's items: title, link, the day (Eastern), summary, kind. An item whose link doesn't hold
+    `link_part` (the agency's own newsroom path; ICE's reader passes its own) is skipped."""
     if "<rss" not in text[:2000] and "<channel" not in text:
         raise LostStructure("feed: not an RSS document")
     blocks = re.findall(r"(?is)<item\b[^>]*>(.*?)</item>", text)
@@ -192,7 +193,7 @@ def parse_rss(text: str) -> list[dict]:
         if not (title and link and when):
             continue
         url = listing_text(link.group(1))
-        if "/newsroom/" not in url:
+        if link_part not in url:
             continue
         desc = re.search(r"(?is)<description>(.*?)</description>", b)
         items.append({

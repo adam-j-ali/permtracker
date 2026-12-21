@@ -1830,6 +1830,7 @@ const POLICY_NOTICES: RecordSet = {
         "uscis-policy-manual": "USCIS Policy Manual",
         "dol-news": "DOL news",
         "dol-oig": "DOL's Inspector General",
+        "ice-news": "ICE news",
         "state-news": "State Department news",
         congress: "Congress",
         courtlistener: "Court opinions",

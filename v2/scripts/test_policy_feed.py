@@ -133,6 +133,18 @@ def main() -> int:
         check(f"the policy page names {d} in its sources", f'"{d}"' in page)
         check(f"{d} has a coverage sentence and a label", coverage.count(f'"{d}"') >= 2, str(coverage.count(f'"{d}"')))
 
+    # Every source the writer accepts is named wherever sources are named for a reader: the news email's sentence
+    # and the master search's "From" choices (the site's own list is held by policy-sources-agree.test.ts).
+    import re
+    from lib_newsworthy import DOC_SOURCES
+    check("the news email names every source", sorted(DOC_SOURCES) == sorted(pf.SOURCES),
+          str(sorted(set(DOC_SOURCES) ^ set(pf.SOURCES))))
+    record_sets = open(os.path.join(root, "src/lib/search/recordSets.ts")).read()
+    block = re.search(r'table: "policy_notices",.*?choices: \{(.*?)\n\s*\},', record_sets, re.S)
+    choices = re.findall(r'^\s*"?([a-z][a-z-]*)"?:', block.group(1), re.M) if block else []
+    check("the master search offers every source", sorted(choices) == sorted(pf.SOURCES),
+          str(sorted(set(choices) ^ set(pf.SOURCES))))
+
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0
 

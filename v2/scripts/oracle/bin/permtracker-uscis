@@ -501,6 +501,9 @@ case "$job" in
     # DOL's Inspector General's press releases on foreign labor and visas (Dec 7 2026): one request for the list,
     # and a kept release's own page once, for its opening paragraph.
     step 4m ingest_oig_news.py
+    # ICE's news releases on students, worksite enforcement and work visas (Dec 21 2026): two RSS feeds ICE lists on
+    # www.ice.gov/rss, its 25 newest releases and its SEVP category, a request each.
+    step 4m ingest_ice_news.py
     # api.data.gov (regulations.gov comment counts, congress.gov bills): every
     # run with the site's key (DATA_GOV_API_KEY, uscis.env, since Oct 27 2026);
     # without it, DEMO_KEY's 50 requests a day allow only the 7:07 AM and
