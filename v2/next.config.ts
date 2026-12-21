@@ -111,11 +111,11 @@ function contentSecurityPolicy(frameAncestors: "'none'" | "*", { ahrefs = true }
     // 'unsafe-eval' only in development, where hot reloading evaluates code.
     // The live site runs nothing that needs it, so an injected string cannot
     // be turned into running code.
-    `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"} https://browser.sentry-cdn.com https://challenges.cloudflare.com${analytics}`,
+    `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"} https://browser.sentry-cdn.com https://challenges.cloudflare.com https://www.googletagmanager.com${analytics}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https:",
     "font-src 'self' https://fonts.gstatic.com",
-    `connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud https://*.sentry.io https://browser.sentry-cdn.com https://fonts.googleapis.com https://fonts.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com https://challenges.cloudflare.com${analytics}`,
+    `connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud https://*.sentry.io https://browser.sentry-cdn.com https://fonts.googleapis.com https://fonts.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com https://challenges.cloudflare.com${analytics} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
     "media-src 'self' blob: data:",
     "frame-src 'self' https://*.convex.cloud https://challenges.cloudflare.com",
     "worker-src 'self' blob:",

@@ -49,3 +49,11 @@ export async function edgeCountry(
     clearTimeout(timer);
   }
 }
+
+let once: Promise<string | null> | null = null;
+
+/** The same answer for every reader on one page load (PostHog's start and Google Analytics' question): one fetch. */
+export function edgeCountryOnce(): Promise<string | null> {
+  if (!once) once = edgeCountry();
+  return once;
+}

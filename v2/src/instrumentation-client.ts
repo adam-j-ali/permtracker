@@ -21,7 +21,7 @@ import {
   isGpcEnabled,
   releaseHeld,
 } from "@/lib/analytics";
-import { edgeCountry } from "@/lib/edgeCountry";
+import { edgeCountryOnce } from "@/lib/edgeCountry";
 import { chunkDiagnostics, isMissingModule } from "@/components/error/recovery";
 import {
   fromBrowserExtension,
@@ -334,7 +334,7 @@ if (posthogKey && !onLocalHost && !onPrivatePage) {
   if (storageGuarded.local || storageGuarded.session) {
     analytics.capture("storage_guard_stepped_in", storageGuarded);
   }
-  void edgeCountry()
+  void edgeCountryOnce()
     .then((country) => startPostHog(posthogKey, country))
     .finally(releaseHeld);
 } else if (process.env.NODE_ENV === "development") {

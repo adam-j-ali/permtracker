@@ -12,6 +12,7 @@
  *   analytics.capture("case_created", { case_id: id });
  */
 
+import { GA4_ID } from "@/lib/ga4";
 import posthog from "posthog-js";
 
 /**
@@ -222,6 +223,7 @@ function optOut(): void {
   } catch {
     // Storage blocked — before_send can't see the flag, nothing else to do
   }
+  stopGoogleAnalytics();
   whenAnalyticsReady(() => {
     try {
       stopRecordingQuietly();
@@ -250,6 +252,16 @@ function hasOptedOut(): boolean {
   return isAccountAnalyticsOff();
 }
 
+/** Google Analytics stops at once for this page load (gtag's own off switch); the next load never starts it. */
+function stopGoogleAnalytics(): void {
+  if (!GA4_ID) return;
+  try {
+    (window as unknown as Record<string, boolean>)[`ga-disable-${GA4_ID}`] = true;
+  } catch {
+    // No window: nothing is running.
+  }
+}
+
 /** The footer switch, off: this browser sends nothing, whoever is signed in. */
 function visitorOptOut(): void {
   try {
@@ -257,6 +269,7 @@ function visitorOptOut(): void {
   } catch {
     // Storage blocked — before_send can't see the flag, nothing else to do
   }
+  stopGoogleAnalytics();
   whenAnalyticsReady(() => {
     try {
       stopRecordingQuietly();

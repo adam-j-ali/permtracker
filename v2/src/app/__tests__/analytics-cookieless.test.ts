@@ -30,7 +30,8 @@ describe("cookie-free analytics", () => {
   it("attaches the edge's country, holding app calls until PostHog starts (Oct 1 2026)", () => {
     // Cookie-free mode drops the IP before PostHog's GeoIP step, so without
     // this every anonymous event has no country.
-    expect(init).toMatch(/import \{ edgeCountry \} from "@\/lib\/edgeCountry"/);
+    // One lookup per page load, shared with Google Analytics' question (edgeCountryOnce).
+    expect(init).toMatch(/import \{ edgeCountryOnce \} from "@\/lib\/edgeCountry"/);
     expect(init).toMatch(/event\.properties\.\$geoip_country_code = country/);
     expect(init).toMatch(/holdUntilStarted\(\);/);
     expect(init).toMatch(/\.finally\(releaseHeld\)/);

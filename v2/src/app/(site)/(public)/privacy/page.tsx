@@ -1230,6 +1230,16 @@ export default function PrivacyPage() {
               We use PostHog (PostHog, Inc.) for product analytics to understand
               how the application is used and to improve features.
             </p>{" "}
+            <p id="google-analytics" className="text-soft leading-relaxed mt-4">
+              We also use Google Analytics (Google LLC) to count visits and see
+              how people reach the site: the page, the site you came from, your
+              browser and device, and your approximate country and city, which
+              Google estimates from your IP address without keeping it. It sets
+              cookies to tell visits apart. In the European Union, the United
+              Kingdom and Switzerland it asks first and sets none until you
+              agree. The analytics switch at the foot of every page turns it
+              off. Google acts as our processor.
+            </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
               What We Collect
@@ -1787,6 +1797,12 @@ export default function PrivacyPage() {
                 your events to your account. Analytics data is routed through
                 our domain (permtracker.app/ingest) rather than directly to
                 PostHog
+              </li>{" "}
+              <li>
+                <strong>Google Analytics:</strong> cookies named _ga and _ga_
+                followed by our measurement ID, to tell visits apart (Section 7).
+                In the European Union, the United Kingdom and Switzerland none is
+                set until you agree, and your answer is kept in your browser
               </li>{" "}
               <li>
                 <strong>Security Cookie:</strong> when your browser passes

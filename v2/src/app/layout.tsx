@@ -1,3 +1,4 @@
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -205,6 +206,8 @@ export default async function RootLayout({
               and the signed-in app alike. */}
           <NavigationProgress />
           <SharedProviders>{children}</SharedProviders>
+          {/* Google Analytics 4: nothing without its measurement ID; asks first where the law does (src/lib/ga4.ts). */}
+          <GoogleAnalytics />
           {/*
             Ahrefs Web Analytics. EXTERNAL-SCRIPT form deliberately - Ahrefs
             also ships an inline injector variant, and this site's CSP is the
