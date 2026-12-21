@@ -1,0 +1,8 @@
+[Unit]
+Description=PERM Tracker sign-in probe, every hour
+[Timer]
+OnCalendar=*-*-* *:23:00
+RandomizedDelaySec=120
+Persistent=true
+[Install]
+WantedBy=timers.target

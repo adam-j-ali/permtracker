@@ -1,0 +1,9 @@
+[Unit]
+Description=PERM Tracker sign-in probe: a real password sign-in on the live site, every hour
+[Service]
+Type=oneshot
+# Reads /etc/permtracker/probe.env (root only). A failure leaves the unit failed, and
+# permtracker-alarm emails the owner with this unit's own lines.
+ExecStart=/usr/local/sbin/permtracker-signin-probe
+TimeoutStartSec=4min
+Nice=5

@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Every hour: sign in to the live site with a real password, the way a person does, then sign out.
+
+WHY. On Dec 19 2026 every password sign-in failed for hours (the password check ran past Convex's 1-second mutation
+limit) and every job on this server stayed green: nothing signed in. This does, through Convex's own sign-in action
+with a dedicated probe account, so a broken sign-in fails this unit and permtracker-alarm emails the owner.
+
+It asks twice, a minute apart, before failing, so one slow answer doesn't page anyone. The account and its password
+come from /etc/permtracker/probe.env (PROBE_EMAIL, PROBE_PASSWORD, CONVEX_URL), never from the command line.
+"""
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ENV = "/etc/permtracker/probe.env"
+
+
+def settings() -> dict[str, str]:
+    out: dict[str, str] = {}
+    with open(ENV, encoding="utf-8") as f:
+        for line in f:
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.rstrip("\n").split("=", 1)
+                out[k.strip()] = v.strip()
+    return out
+
+
+def call(base: str, path: str, args: dict, token: str | None = None) -> dict:
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(f"{base}/api/action", data=json.dumps({"path": path, "args": args, "format": "json"}).encode(),
+                                 headers=headers)
+    with urllib.request.urlopen(req, timeout=45) as r:
+        return json.loads(r.read())
+
+
+def attempt(s: dict[str, str]) -> str | None:
+    """None when a password sign-in works end to end; else what went wrong, in one line (never the password)."""
+    started = time.monotonic()
+    try:
+        res = call(s["CONVEX_URL"], "auth:signIn",
+                   {"provider": "password", "params": {"email": s["PROBE_EMAIL"], "password": s["PROBE_PASSWORD"], "flow": "signIn"}})
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        return f"the sign-in call didn't answer: {type(e).__name__}: {str(e)[:160]}"
+    took = time.monotonic() - started
+    token = ((res.get("value") or {}).get("tokens") or {}).get("token") if res.get("status") == "success" else None
+    if not token:
+        return f"sign-in refused after {took:.1f} s: {str(res.get('errorMessage') or res.get('status'))[:200]}"
+    try:
+        call(s["CONVEX_URL"], "auth:signOut", {}, token)
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        pass  # the session expires on its own; the sign-in itself worked
+    print(f"password sign-in works ({took:.1f} s)")
+    return None
+
+
+def main() -> int:
+    s = settings()
+    first = attempt(s)
+    if first is None:
+        return 0
+    print(f"first try: {first}; asking again in 60 s", flush=True)
+    time.sleep(60)
+    second = attempt(s)
+    if second is None:
+        return 0
+    print(f"PASSWORD SIGN-IN IS BROKEN: {second}. People can't sign in with a password. Check Convex's logs for "
+          "auth:signIn and auth:store (npx convex logs --prod) and the last Convex deploy.")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
