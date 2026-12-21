@@ -763,11 +763,16 @@ const mergeRowV = v.object({
    * (the summary's `nvc_complete`); sent only while NVC_TIMELINE_OPEN is on.
    */
   nvcDocumentarilyCompleteOn: v.optional(v.string()),
+  /**
+   * The account updates listed with a code (form, code, day), for the account codes' figures in the server's summary.
+   * Always sent, empty when none, so the builder can tell this export from an older one.
+   */
+  accountEvents: v.optional(v.array(v.object({ on: v.string(), form: v.optional(v.string()), code: v.string() }))),
 });
 
 /**
  * Every shown timeline's dates, for scripts/build_reported_cases.py (GET /reported-export, the server's secret).
- * Internal, and narrower than any page's read: dates, categories and offices only. The server's summary
+ * Internal, and narrower than any page's read: dates, categories, offices and coded account updates only. The server's summary
  * (scripts/lib_reported_summary.py) works out every figure from them; nothing here counts.
  */
 export const exportForMerge = internalQuery({
@@ -810,6 +815,7 @@ export const exportForMerge = internalQuery({
       h4EadApprovedOn: r.h4EadApprovedOn,
       h4EadRoute: h4EadRoute(r) ?? undefined,
       nvcDocumentarilyCompleteOn: NVC_TIMELINE_OPEN && r.route === "consular" ? r.nvcDocumentarilyCompleteOn : undefined,
+      accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
     }));
   },
 });

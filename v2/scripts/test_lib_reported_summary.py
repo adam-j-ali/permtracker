@@ -437,6 +437,25 @@ def main() -> int:
     months = {c["month"] for c in rs.priority_date_view(typos + eads, TODAY)["cohorts"]}
     check(months == {"2024-11"}, f"a priority date before 1995 or after today is a typo, in no line: {sorted(months)}")
 
+    # The account updates people saw (Dec 21 2026): each person once per form and code, at the first; days from the
+    # form's filing only when plausible, and no days under FLOOR people.
+    ev = lambda key, code, on, filed, form="I-485": {"key": key, "form": form, "code": code, "on": on, "filed": filed}  # noqa: E731
+    events = [ev(f"t{i}", "FTA0", ago(10 + i), ago(100 + i)) for i in range(5)]
+    events += [ev("t0", "FTA0", ago(5), ago(100))]                       # the same person again: counted once
+    events += [ev("t9", "FTA0", ago(40), "0019-01-01")]                  # a typo'd filing: counted, never dated
+    events += [ev("t8", "IAF", ago(3), ago(20)), ev("t7", "IAF", ago(2), None)]
+    events += [ev("t6", "FTA0", ago(1), ago(30), form="I-765")]
+    view = rs.account_code_view(events, TODAY)
+    by = {(r["form"], r["code"]): r for r in view["codes"]}
+    fta = by[("I-485", "FTA0")]
+    check(fta["people"] == 6 and fta["dated"] == 5, f"each person once, a typo'd filing undated: {fta}")
+    check(fta["median"] == 90, f"days from filing to the first update, median: {fta}")
+    check(by[("I-485", "IAF")]["people"] == 2 and by[("I-485", "IAF")]["median"] is None,
+          f"under five people dated, no days: {by[('I-485', 'IAF')]}")
+    check(("I-765", "FTA0") in by, "a work permit's update is its own row")
+    check(rs.ACCOUNT_CODES_KEY in rs.all_summaries(eads, TODAY, events=events)
+          and rs.ACCOUNT_CODES_KEY not in rs.all_summaries(eads, TODAY), "stored only when the export sent the updates")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

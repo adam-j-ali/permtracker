@@ -308,6 +308,18 @@ def main() -> int:
     cases, counts = b.build_cases({"sheets": [sheet_row(), sheet_row(row_no=3, transfer_date="9/24/2026")]})
     check(len(cases) == 1 and counts["left_out"] == 1, "a row the merge can't read is left out and counted")
 
+    # The timelines' account updates: each coded one with its form's filing day; none at all from an older export.
+    rows = [{"id": "t1", "i485FiledOn": "2026-01-02", "i140FiledOn": "2025-05-01",
+             "accountEvents": [{"on": "2026-03-01", "code": "fta0"}, {"on": "2026-02-01", "form": "I-140", "code": "IAF"},
+                               {"on": "2026-02-02", "form": "N-400", "code": "X1"}]},
+            {"id": "t2", "accountEvents": []}]
+    got = b.account_events(rows)
+    check(got == [{"key": "t1", "form": "I-485", "code": "FTA0", "on": "2026-03-01", "filed": "2026-01-02"},
+                  {"key": "t1", "form": "I-140", "code": "IAF", "on": "2026-02-01", "filed": "2025-05-01"}],
+          f"coded updates with their form's filing day, a form with no filing day left out: {got}")
+    check(b.account_events([{"id": "t1", "i485FiledOn": "2026-01-02"}]) is None,
+          "an export with no accountEvents field leaves the stored figures as they are")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

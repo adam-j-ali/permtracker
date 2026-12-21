@@ -193,6 +193,29 @@ def timeline_record(row: dict) -> dict:
     }
 
 
+# The form an account update belongs to, and the timeline's filing day it's counted from: a work permit and a travel
+# document are filed with the I-485, so their updates count from its filing.
+EVENT_FILED = {"I-485": "i485FiledOn", "I-765": "i485FiledOn", "I-131": "i485FiledOn", "I-140": "i140FiledOn",
+               "I-130": "i130FiledOn"}
+
+
+def account_events(timelines: list[dict]) -> list[dict] | None:
+    """The account updates people listed on the timelines they shared, each with its form's filing day, for the
+    account codes' figures (lib_reported_summary.account_code_view). None when no row carries the field (a Convex
+    deployment older than the export's accountEvents), so the stored figures stay as they were."""
+    if not any("accountEvents" in r for r in timelines):
+        return None
+    out = []
+    for r in timelines:
+        for e in r.get("accountEvents") or []:
+            form = e.get("form") or "I-485"
+            if not e.get("code") or not e.get("on") or form not in EVENT_FILED:
+                continue
+            out.append({"key": str(r["id"]), "form": form, "code": str(e["code"]).upper(), "on": e["on"],
+                        "filed": r.get(EVENT_FILED[form])})
+    return out
+
+
 APP_CATEGORIES = {"EB-1": "EB-1", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}
 
 
@@ -430,9 +453,12 @@ def write(db, rows: list[dict], force: bool = False) -> Changes:
 SUMMARY_TABLE = "reported_summary"
 # The interviews people report since the pause, every consulate in one (lib_reported_summary.SINCE_PAUSE_KEY).
 SINCE_PAUSE = "since-pause"
+# The account updates' figures (lib_reported_summary.ACCOUNT_CODES_KEY).
+ACCOUNT_CODES = "account-codes"
 
 
-def summary_rows(cases: list[dict], today, reports: list[dict] | None = None) -> dict[str, str]:
+def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
+                 events: list[dict] | None = None) -> dict[str, str]:
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
     member's dates, a private timeline's too, which no figure can trace back to a person. `reports`: the consulate
     reports as report rows, or None when the export didn't send them (no "reports:" or "since-pause" summary is
@@ -441,7 +467,7 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None) ->
     import lib_reported_summary as rs
     once = [c["figures"] for c in cases if not c["adds_nothing"]]
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in rs.all_summaries(once, today, reports=reports).items()}
+            for k, v in rs.all_summaries(once, today, reports=reports, events=events).items()}
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:
@@ -496,8 +522,10 @@ def main() -> int:
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
         reports = [report_row(r) for r in raw_reports] if raw_reports is not None else None
-        # The parts made only with Convex's reports stay as they were when it didn't send them.
-        keep = () if reports is not None else ("reports:", SINCE_PAUSE)
+        # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
+        events = account_events(sources["timelines"]) if sources.get("timelines") else None
+        # The parts made only with Convex's lists stay as they were when it didn't send them.
+        keep = (() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
         cases, counts = build_cases(sources)
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
@@ -505,7 +533,7 @@ def main() -> int:
         print(line, flush=True)
         if a.dry_run:
             from lib_db import et_today
-            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports)
+            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events)
             whole = json.loads(bodies["all"])
             print(f"summaries: {len(bodies)} ({sum(k.startswith('office:') for k in bodies)} offices, "
                   f"{sum(k.startswith('post:') for k in bodies)} consulates, "
@@ -517,7 +545,7 @@ def main() -> int:
         built = int(time.time() * 1000)
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
         from lib_db import et_today
-        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports)
+        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events)
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
                         cadence="hourly", note=line, max_age_days=3)

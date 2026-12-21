@@ -61,3 +61,32 @@ export async function getEveryPostReports(): Promise<{ all: ReportView; busiest:
   const stored = parseReportView(await read("reports:all"));
   return stored ? { all: reportView(stored), busiest: stored.busiest ?? [] } : null;
 }
+
+/** One form and code's row in the account updates' figures (scripts/lib_reported_summary.py account_code_view). */
+export interface AccountCodeTimes {
+  form: string;
+  code: string;
+  people: number;
+  last30: number;
+  /** How many of them dated both the filing and the update. */
+  dated: number;
+  /** Days from the form's filing to the update, once `floor` people date both; null below. */
+  median: number | null;
+  p25: number | null;
+  p75: number | null;
+}
+
+/** The account updates people listed on the timelines they shared; null before the build makes them. */
+export async function getAccountCodeTimes(): Promise<{ asOf: string; floor: number; codes: AccountCodeTimes[] } | null> {
+  const body = await read("account-codes");
+  if (!body) return null;
+  const d = JSON.parse(body) as { asOf?: unknown; floor?: unknown; codes?: unknown };
+  if (typeof d.asOf !== "string" || typeof d.floor !== "number" || !Array.isArray(d.codes)) return null;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const codes = d.codes.flatMap((r: Record<string, unknown>) =>
+    typeof r.form === "string" && typeof r.code === "string" && typeof r.people === "number"
+      ? [{ form: r.form, code: r.code, people: r.people, last30: num(r.last30) ?? 0, dated: num(r.dated) ?? 0, median: num(r.median), p25: num(r.p25), p75: num(r.p75) }]
+      : [],
+  );
+  return { asOf: d.asOf, floor: d.floor, codes };
+}

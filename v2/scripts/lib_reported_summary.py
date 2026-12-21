@@ -909,9 +909,44 @@ def priority_date_view(cases: list[dict], today: dt.date) -> dict:
             "steps": [{"id": sid, "label": label} for sid, label, _ in PD_STEPS], "cohorts": cohorts}
 
 
-def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None) -> dict[str, dict]:
+ACCOUNT_CODES_KEY = "account-codes"
+#: A day an update came more than ten years after its filing is a typo, never a figure.
+ACCOUNT_DAYS_MAX = 3650
+
+
+def account_code_view(events: list[dict], today: dt.date) -> dict:
+    """The updates people saw in their USCIS accounts, from the timelines they shared (scripts/build_reported_cases.py
+    account_events): for each form and code, how many people saw it, how many in the last 30 days, and the days from
+    the form's filing to the update (median and middle half) once FLOOR people date both. Each person counts once per
+    form and code, at their first such update. Nothing names a person or a case."""
+    since = today - dt.timedelta(days=29)
+    first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None]] = {}
+    for e in events:
+        on, form, code, key = _day(e.get("on")), str(e.get("form") or ""), str(e.get("code") or ""), str(e.get("key") or "")
+        if not (on and form and code and key) or on > today:
+            continue
+        held = first.get((form, code, key))
+        if held is None or on < held[0]:
+            first[(form, code, key)] = (on, _day(e.get("filed")))
+    groups: dict[tuple[str, str], list[tuple[dt.date, dt.date | None]]] = {}
+    for (form, code, _key), v in first.items():
+        groups.setdefault((form, code), []).append(v)
+    rows = []
+    for (form, code), seen in groups.items():
+        days = [(on - filed).days for on, filed in seen if filed and 0 <= (on - filed).days <= ACCOUNT_DAYS_MAX]
+        q = _quartiles(days) if len(days) >= FLOOR else None
+        rows.append({"form": form, "code": code, "people": len(seen), "last30": sum(on >= since for on, _ in seen),
+                     "dated": len(days), "median": q[1] if q else None, "p25": q[0] if q else None,
+                     "p75": q[2] if q else None})
+    rows.sort(key=lambda r: (-r["people"], r["form"], r["code"]))
+    return {"asOf": today.isoformat(), "floor": FLOOR, "codes": rows}
+
+
+def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,
+                  events: list[dict] | None = None) -> dict[str, dict]:
     """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
-    they were read ("reports:..." and "since-pause"; None when the export didn't send them)."""
+    they were read ("reports:..." and "since-pause"; None when the export didn't send them), and the account updates'
+    ("account-codes", when the export sent the timelines' updates)."""
     cases = prepared(cases)
     out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
            "priority-dates": priority_date_view(cases, today)}
@@ -922,4 +957,6 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
         out.update(report_summaries(reports, today))
         # It reads the reports too, so it's made with them, and kept as it was when they weren't sent.
         out[SINCE_PAUSE_KEY] = since_pause(cases, reports, today)
+    if events is not None:
+        out[ACCOUNT_CODES_KEY] = account_code_view(events, today)
     return out

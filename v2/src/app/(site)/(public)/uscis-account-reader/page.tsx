@@ -9,6 +9,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
 import { AccountCodeList } from "@/components/tools/AccountCodeList";
 import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
+import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -79,6 +80,9 @@ const ENTRIES: BasicsEntry[] = FAQS.map((f) => ({ q: f.q, a: f.a }));
 
 // No WebApplication node: Google's Software App check requires a rating or review on one, and a tool with neither
 // would be an invalid item (src/lib/__tests__/structured-data-gate.test.ts). The FAQ carries what the page answers.
+// The account codes' figures come from the hourly summary of people's timelines.
+export const revalidate = 3600;
+
 export default function UscisAccountReaderPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -175,6 +179,9 @@ export default function UscisAccountReaderPage() {
           </p>
         </FinePrint>
       </section>{" "}
+
+      {/* When people saw each code, from the timelines they shared (the hourly summary). */}
+      <AccountCodeTimes />{" "}
 
       <section className="mt-12" aria-labelledby="next-h">
         <h2 id="next-h" className="font-heading text-2xl font-bold">
