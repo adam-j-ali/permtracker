@@ -584,12 +584,15 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       q: "Which USCIS field office handles my I-485?",
       a: (
         <>
-          The one USCIS assigns by the applicant&apos;s address. Employment-based
-          applications are received at a service center and routed from there,
-          and many are decided at the National Benefits Center without an
-          interview. A field office decides the cases sent to it for one. USCIS
-          publishes each office&apos;s counts every quarter, which is what this
-          page shows.
+          Usually the one that covers your home address, but not always. Many
+          employment-based applications start at the National Benefits Center,
+          and some are decided there without an interview. USCIS moves others to
+          a field office, and people report being sent to one that isn&apos;t
+          their local office. The transfer or interview notice names yours.{" "}
+          <Link href="/guides/i485-transferred-to-field-office" className={link}>
+            What a transfer means
+          </Link>
+          .
         </>
       ),
     },
