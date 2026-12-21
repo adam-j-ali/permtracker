@@ -25,6 +25,8 @@ import "server-only";
  */
 
 import { rows } from "./client";
+import { unstable_cache } from "next/cache";
+
 import { getFamilyBulletinSeries, getVisaBulletins } from "./publicData";
 import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff, type PaceBasis } from "@/lib/perm";
 import { DAYS_PER_MONTH, daysBetween } from "@/lib/time";
@@ -272,13 +274,21 @@ export interface FamilyLinePace {
 
 /**
  * The family charts' pace for every line, by the board's own measure (the movement /visa-bulletin/family prints), for
- * the place-in-line card on a family road. Null when the archive holds no family chart. A failed read throws.
+ * the place-in-line card on a family road. Null when the archive holds no family chart. A failed read throws, and a
+ * throw is never cached.
+ *
+ * Kept six hours in Next's data cache: the signed-in dashboard asks on every visit, the read parses every family chart
+ * the archive holds, and the bulletin changes once a month.
  */
-export async function getFamilyLinePace(): Promise<FamilyLinePace | null> {
-  const board = summariseBulletins(await getFamilyBulletinSeries());
-  if (!board) return null;
-  return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`) };
-}
+export const getFamilyLinePace = unstable_cache(
+  async (): Promise<FamilyLinePace | null> => {
+    const board = summariseBulletins(await getFamilyBulletinSeries());
+    if (!board) return null;
+    return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`) };
+  },
+  ["family-line-pace"],
+  { revalidate: 6 * 60 * 60 },
+);
 
 /** The board, read from the archive. Null when the archive is empty. */
 export async function getBulletinBoard(): Promise<BulletinBoard | null> {
