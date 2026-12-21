@@ -43,7 +43,9 @@ export type DateSource =
   /** The Eastern day State's refusals-by-ground table last changed here (a new year, or a corrected one). */
   | "refusals"
   /** The day the USCIS sample's newest load is for (its `as_of`). */
-  | "uscisSample";
+  | "uscisSample"
+  /** The Eastern day people's reported timelines were last summed (scripts/lib_reported_summary.py, nightly). */
+  | "reported";
 
 export type DateSources = { readonly [K in DateSource]?: string | null };
 
@@ -198,6 +200,12 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/consular-posts/[post]": "consular",
 
   "/visa-refusals": "refusals",
+
+  "/uscis-processing-times/[form]": "uscisSample",
+  "/green-card-timelines": "reported",
+  "/uscis-account-reader": "reported",
+  "/i485-by-field-office": "reported",
+  "/i485-by-field-office/[office]": "reported",
 };
 
 /**

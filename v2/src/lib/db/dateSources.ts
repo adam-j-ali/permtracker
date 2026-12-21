@@ -78,8 +78,20 @@ async function uscisSampleDay(): Promise<string | null> {
   return r?.d ? String(r.d) : null;
 }
 
+/** The Eastern day people's reported timelines were last summed: the summary's own integer stamp, no JSON parsed. */
+async function reportedDay(): Promise<string | null> {
+  try {
+    const r = await one<{ at: number | string | null }>("SELECT built_at AS at FROM reported_summary WHERE key = 'all'");
+    const ms = Number(r?.at);
+    return Number.isFinite(ms) && ms > 0 ? easternDay(ms) : null;
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return null;
+    throw e;
+  }
+}
+
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [dol, sweep, corpus, bulletin, consular, refusals, uscisSample] = await Promise.all([
+  const [dol, sweep, corpus, bulletin, consular, refusals, uscisSample, reported] = await Promise.all([
     safely("dol", dolAsOf),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
@@ -87,6 +99,7 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
     safely("consular", async () => (await getFreshness())["iv-scheduling"]?.asOf ?? null),
     safely("refusals", refusalsDay),
     safely("uscisSample", uscisSampleDay),
+    safely("reported", reportedDay),
   ]);
-  return { dol, sweep, corpus, bulletin, consular, refusals, uscisSample, posts: postsDay() };
+  return { dol, sweep, corpus, bulletin, consular, refusals, uscisSample, reported, posts: postsDay() };
 });
