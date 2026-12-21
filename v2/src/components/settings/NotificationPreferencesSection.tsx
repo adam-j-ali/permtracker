@@ -575,7 +575,7 @@ export default function NotificationPreferencesSection({
             <ToggleRow
               id="email-weekly-digest"
               label={MAIL_KINDS.digest.name}
-              description={`${MAIL_KINDS.digest.when}: ${MAIL_KINDS.digest.what}`}
+              description={`On ${MAIL_KINDS.digest.when}, ${MAIL_KINDS.digest.what.charAt(0).toLowerCase()}${MAIL_KINDS.digest.what.slice(1)}`}
               checked={weeklyDigest}
               onCheckedChange={handleWeeklyDigestToggle}
               disabled={!emailEnabled}
