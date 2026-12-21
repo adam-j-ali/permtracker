@@ -849,9 +849,19 @@ PD_STEPS = (
 PD_NEWEST = 6  # the newest months of reports a line lists
 
 
-def _pd_month(v) -> str | None:
+#: No priority date still waiting is older than this (the oldest bulletin cutoffs, family lines from Mexico and the
+#: Philippines, sit in the early 2000s); an earlier month is a typo ("0019-01", "1986-05" stood as groups, Dec 21 2026).
+PD_FLOOR = "1995-01"
+
+
+def _pd_month(v, today: dt.date | None = None) -> str | None:
     t = str(v or "")
-    return t[:7] if re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", t) else None
+    if not re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", t):
+        return None
+    month = t[:7]
+    if month < PD_FLOOR or (today is not None and month > today.isoformat()[:7]):
+        return None
+    return month
 
 
 def priority_date_view(cases: list[dict], today: dt.date) -> dict:
@@ -859,7 +869,7 @@ def priority_date_view(cases: list[dict], today: dt.date) -> dict:
     for c in cases:
         cat = CATEGORY_LABELS.get(c.get("category") or "")
         ctry = _country(c.get("chargeability"))
-        month = _pd_month(c.get("priority_date"))
+        month = _pd_month(c.get("priority_date"), today)
         if cat and ctry and month:
             lines.setdefault((cat, ctry, month), []).append(c)
     cohorts = []

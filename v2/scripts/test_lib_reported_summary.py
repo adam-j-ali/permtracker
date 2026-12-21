@@ -433,6 +433,9 @@ def main() -> int:
     denied = [pd_case(i, i485_receipt=ago(300), i485_decided=ago(30), i485_decision="denied") for i in range(5)]
     d_by = {s["id"]: s for s in rs.priority_date_view(denied, TODAY)["cohorts"][0]["steps"]}
     check(d_by["gc"]["n"] == 0, "a denial is never counted as a green card")
+    typos = [pd_case(0, priority_date=d, i485_receipt=ago(40)) for d in ("0019-01-04", "1986-05-02", "2099-01-01")]
+    months = {c["month"] for c in rs.priority_date_view(typos + eads, TODAY)["cohorts"]}
+    check(months == {"2024-11"}, f"a priority date before 1995 or after today is a typo, in no line: {sorted(months)}")
 
     print(f"{failures} failed")
     return 1 if failures else 0
