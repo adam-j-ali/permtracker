@@ -370,6 +370,7 @@ import type * as lib_telegramWords from "../lib/telegramWords.js";
 import type * as lib_textFooter from "../lib/textFooter.js";
 import type * as lib_throttleReply from "../lib/throttleReply.js";
 import type * as lib_time from "../lib/time.js";
+import type * as lib_timelineRange from "../lib/timelineRange.js";
 import type * as lib_timelineShareRoads from "../lib/timelineShareRoads.js";
 import type * as lib_timelineShow from "../lib/timelineShow.js";
 import type * as lib_tps from "../lib/tps.js";
@@ -820,6 +821,7 @@ declare const fullApi: ApiFromModules<{
   "lib/textFooter": typeof lib_textFooter;
   "lib/throttleReply": typeof lib_throttleReply;
   "lib/time": typeof lib_time;
+  "lib/timelineRange": typeof lib_timelineRange;
   "lib/timelineShareRoads": typeof lib_timelineShareRoads;
   "lib/timelineShow": typeof lib_timelineShow;
   "lib/tps": typeof lib_tps;
