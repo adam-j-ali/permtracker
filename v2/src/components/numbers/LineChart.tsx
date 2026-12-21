@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
 import { shortDate, monthDay } from "@convex/lib/months";
-import { ChartHoverLayer, type HoverPoint } from "@/components/tools/ChartHoverLayer";
+import {
+  ChartHoverLayer,
+  type HoverPoint,
+} from "@/components/tools/ChartHoverLayer";
 import { evenTickIndices, tickAnchor } from "@/components/tools/chartTicks";
 import { OpenAtEnd } from "@/components/ui/open-at-end";
 import { formatInt } from "@/lib/format";
@@ -14,14 +17,24 @@ import { formatInt } from "@/lib/format";
  * that moved by 1,500 is a flat line on a zero axis. The scale runs from just
  * under the lowest day to just over the highest, and its labels say so; the
  * newest point, when it's today's live count, is drawn lime (lime marks now).
+ *
+ * THE LABELS ARE PAGE TEXT, NOT SVG TEXT. SVG text shrinks with the drawing, so on a phone the axis read at 9 to 12px;
+ * these are 14px wherever the chart is. The value labels sit in a column pinned to the left edge, so they stay in view
+ * while a wide chart scrolls sideways; the date labels run under the plot.
  */
 
 const W = 720;
-const H = 240;
-const PAD_L = 72;
+const H = 220;
+const PAD_L = 8;
 const PAD_R = 16;
 const PAD_T = 16;
-const PAD_B = 36;
+const PAD_B = 8;
+/** Where a date label hangs from its point: the first from its left, the last from its right, the rest centred. */
+const ANCHOR = {
+  start: "translate-x-0",
+  middle: "-translate-x-1/2",
+  end: "-translate-x-full",
+} as const;
 /** Space above and below the line, as a share of its range. */
 const HEADROOM = 0.12;
 
@@ -41,6 +54,8 @@ export function LineChart({
   valueName,
   axisFormat,
   minWidth = "min-w-[36rem]",
+  xTicks = 6,
+  surface = "page",
 }: {
   points: readonly LinePoint[];
   /** What the chart shows: the summary, the slider's name and the table caption. */
@@ -60,6 +75,10 @@ export function LineChart({
   axisFormat?: (v: number) => string;
   /** The narrowest the chart draws before it scrolls sideways; smaller for a chart in a narrow column. */
   minWidth?: string;
+  /** How many dates the bottom axis names at most; fewer for a narrow chart. */
+  xTicks?: number;
+  /** What's behind the chart, so the pinned value labels cover the line with the same colour as it scrolls. */
+  surface?: "page" | "card";
 }) {
   if (points.length < 2) return null;
   const values = points.map((p) => p.value);
@@ -72,11 +91,18 @@ export function LineChart({
   const plotH = H - PAD_T - PAD_B;
   const x = (i: number) => PAD_L + (i * plotW) / (points.length - 1);
   const y = (v: number) => PAD_T + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
-  const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
-  const ticks = evenTickIndices(points.length, 6);
+  const line = points
+    .map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
+    .join(" ");
+  const ticks = evenTickIndices(points.length, xTicks);
   const yTicks = [lo, (lo + hi) / 2, hi];
   const last = points.length - 1;
-  const dayName = (p: LinePoint, i: number) => (i === last && nowLabel ? nowLabel : dateLabel ? dateLabel(p.date) : (shortDate(p.date) ?? p.date));
+  const dayName = (p: LinePoint, i: number) =>
+    i === last && nowLabel
+      ? nowLabel
+      : dateLabel
+        ? dateLabel(p.date)
+        : (shortDate(p.date) ?? p.date);
   const said = (v: number) => (noun ? `${format(v)} ${noun}` : format(v));
   const hover: HoverPoint[] = points.map((p, i) => ({
     x: x(i),
@@ -88,37 +114,100 @@ export function LineChart({
   return (
     <div className={className}>
       <OpenAtEnd className="-mx-1 px-1">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className={cn("block h-auto w-full", minWidth)}
-          role="group"
-          aria-label={`${label}: ${format(points[0]!.value)} on ${dayName(points[0]!, 0)}, ${format(points[last]!.value)} ${nowLabel ? nowLabel.toLowerCase() : `on ${dayName(points[last]!, last)}`}.`}
-        >
-          {yTicks.map((v) => (
-            <g key={v}>
-              <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth={1} opacity={0.35} />
-              <text x={PAD_L - 8} y={y(v) + 5} textAnchor="end" fontSize="15" fill="var(--muted-foreground)" className="font-mono">
-                {`${(axisFormat ?? format)(v)} `}
-              </text>
-            </g>
-          ))}
-          <line x1={PAD_L} x2={W - PAD_R} y1={PAD_T + plotH} y2={PAD_T + plotH} stroke="var(--input)" strokeWidth={2} />
-          <polyline points={line} fill="none" stroke="var(--data-warn-ink)" strokeWidth="2.5" strokeLinejoin="round" />
-          {nowLabel ? (
-            <circle cx={x(last)} cy={y(points[last]!.value)} r="6" fill="var(--primary)" stroke="var(--foreground)" strokeWidth="2" />
-          ) : null}
-          {ticks.map((i, n) => (
-            <text key={i} x={x(i)} y={H - 10} textAnchor={tickAnchor(n, ticks.length)} fontSize="15" fill="var(--muted-foreground)" className="font-mono">
-              {`${i === last && nowLabel ? nowLabel : dateLabel ? dateLabel(points[i]!.date) : (monthDay(points[i]!.date) ?? points[i]!.date)} `}
-            </text>
-          ))}
-          <ChartHoverLayer
-            points={hover}
-            plot={{ x: PAD_L, y: PAD_T, width: plotW, height: plotH }}
-            viewBox={{ width: W, height: H }}
-            label={`${label}. Use the arrow keys to step through the days.`}
-          />
-        </svg>
+        <div className={minWidth}>
+          <div className="flex">
+            <div
+              aria-hidden="true"
+              className={cn(
+                "relative sticky -left-1 z-10 -ml-1 w-21 shrink-0 pl-1",
+                surface === "card" ? "bg-card" : "bg-background",
+              )}
+            >
+              {yTicks.map((v) => (
+                <span
+                  key={v}
+                  className="absolute right-2 -translate-y-1/2 whitespace-nowrap font-mono text-sm text-muted-foreground"
+                  style={{ top: `${(y(v) / H) * 100}%` }}
+                >
+                  {`${(axisFormat ?? format)(v)} `}
+                </span>
+              ))}
+            </div>
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="block h-auto min-w-0 flex-1"
+              role="group"
+              aria-label={`${label}: ${format(points[0]!.value)} on ${dayName(points[0]!, 0)}, ${format(points[last]!.value)} ${nowLabel ? nowLabel.toLowerCase() : `on ${dayName(points[last]!, last)}`}.`}
+            >
+              {yTicks.map((v) => (
+                <line
+                  key={v}
+                  x1={PAD_L}
+                  x2={W - PAD_R}
+                  y1={y(v)}
+                  y2={y(v)}
+                  stroke="var(--border)"
+                  strokeWidth={1}
+                  opacity={0.35}
+                />
+              ))}
+              <line
+                x1={PAD_L}
+                x2={W - PAD_R}
+                y1={PAD_T + plotH}
+                y2={PAD_T + plotH}
+                stroke="var(--input)"
+                strokeWidth={2}
+              />
+              <polyline
+                points={line}
+                fill="none"
+                stroke="var(--data-warn-ink)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              {nowLabel ? (
+                <circle
+                  cx={x(last)}
+                  cy={y(points[last]!.value)}
+                  r="6"
+                  fill="var(--primary)"
+                  stroke="var(--foreground)"
+                  strokeWidth="2"
+                />
+              ) : null}
+              <ChartHoverLayer
+                points={hover}
+                plot={{ x: PAD_L, y: PAD_T, width: plotW, height: plotH }}
+                viewBox={{ width: W, height: H }}
+                label={`${label}. Use the arrow keys to step through the days.`}
+              />
+            </svg>
+          </div>
+          <div aria-hidden="true" className="flex">
+            {/* The same pinned column under the plot, so no date shows below a part of the line the labels cover. */}
+            <div
+              className={cn(
+                "sticky -left-1 z-10 -ml-1 w-21 shrink-0",
+                surface === "card" ? "bg-card" : "bg-background",
+              )}
+            />
+            <div className="relative h-7 min-w-0 flex-1">
+              {ticks.map((i, n) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "absolute top-1 whitespace-nowrap font-mono text-sm text-muted-foreground",
+                    ANCHOR[tickAnchor(n, ticks.length)],
+                  )}
+                  style={{ left: `${(x(i) / W) * 100}%` }}
+                >
+                  {`${i === last && nowLabel ? nowLabel : dateLabel ? dateLabel(points[i]!.date) : (monthDay(points[i]!.date) ?? points[i]!.date)} `}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
       </OpenAtEnd>
       {/* sr-only on a <table> can't shrink it below its content; a div can. */}
       <div className="sr-only">
@@ -126,7 +215,7 @@ export function LineChart({
           <caption>{label}</caption>
           <thead>
             <tr>
-              <th scope="col">Day{" "}</th>
+              <th scope="col">Day </th>
               <th scope="col">{`${valueName ?? (noun ? `${noun[0]!.toUpperCase()}${noun.slice(1)}` : "Value")} `}</th>
             </tr>
           </thead>

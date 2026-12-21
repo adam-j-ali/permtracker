@@ -1009,7 +1009,9 @@ function GapColumns({ r }: { r: FinalActionReading }) {
           valueName="Cutoff"
           format={(v) => shortDate(new Date(Math.round(v) * 86_400_000).toISOString().slice(0, 10)) ?? ""}
           axisFormat={(v) => monthTick(new Date(Math.round(v) * 86_400_000).toISOString().slice(0, 7)) ?? ""}
-          minWidth="min-w-[26rem]"
+          minWidth="min-w-0"
+          xTicks={3}
+          surface="card"
           dateLabel={(d) => monthTick(d.slice(0, 7)) ?? d}
           className="mt-3"
         />{" "}

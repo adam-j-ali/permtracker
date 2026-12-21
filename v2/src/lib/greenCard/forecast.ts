@@ -418,12 +418,14 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       const pace = corpus.decisionPace?.pace ?? null;
       if (ahead !== null) place.ahead = { figure: formatInt(Math.round(ahead)), words: "cases ahead of yours" };
       const checked = corpus.sweepFinishedOn ? ` on ${dayWords(corpus.sweepFinishedOn)}` : "";
-      place.lines = [lines.perm!, `Counted from our check of DOL's case records${checked}.${pace ? ` DOL decides about ${formatInt(Math.round(pace))} cases a day.` : ""}`];
       const live = dol.liveStatus ? canonicalStatus(dol.liveStatus) : null;
       if (live === "ANALYST REVIEW" && dol.perm.lineAhead && dol.perm.lineAhead.length > 0) {
         place.months = dol.perm.lineAhead;
         place.perDay = pace;
       }
+      // The card prints the daily pace beside its months; the source line says it only when the card doesn't.
+      const paceWords = pace && place.perDay == null ? ` DOL decides about ${formatInt(Math.round(pace))} cases a day.` : "";
+      place.lines = [lines.perm!, `Counted from our check of DOL's case records${checked}.${paceWords}`];
     } else if (dol.step === "perm" && dol.perm.estimate?.kind === "no-date") place.lines = [dol.perm.estimate.note];
     else place.lines = ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."];
     out.push(place);

@@ -209,8 +209,11 @@ describe("the person's place in line", () => {
     expect(place.ahead).toEqual({ figure: formatInt(Math.round(own.perm.casesAhead)), words: "cases ahead of yours" });
     expect(place.lines).toEqual([
       roadEstimateLines(own, (d) => shortDate(d) ?? d).perm,
-      "Counted from our check of DOL's case records on Oct 28, 2026. DOL decides about 620 cases a day.",
+      "Counted from our check of DOL's case records on Oct 28, 2026.",
     ]);
+    // The card prints the daily pace beside the months ahead, so the source line never says it a second time.
+    expect(place.months?.length).toBeGreaterThan(0);
+    expect(place.perDay).toBe(620);
   });
 
   it("says what to add when a PERM can't be placed, and says so when DOL's line couldn't be read", () => {
