@@ -102,7 +102,10 @@ def calls() -> None:
     real = g.urllib.request.urlopen
     try:
         g.urllib.request.urlopen = busy_then_fine
-        got = g.run_report("tok", {"limit": 1}, sleep=waits.append)
+        try:
+            got = g.run_report("tok", {"limit": 1}, sleep=waits.append)
+        except urllib.error.HTTPError as e:
+            got = f"raised HTTP {e.code}"
         check(got == {"rows": []} and len(sent) == 2 and waits == [g.RETRY_WAIT_S],
               f"a busy answer is tried once more after a wait: {len(sent)} calls, waits {waits}")
         req, timeout = sent[0]
