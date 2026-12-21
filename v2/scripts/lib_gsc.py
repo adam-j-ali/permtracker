@@ -73,3 +73,16 @@ def all_rows(token: str, start: str, end: str, dimensions: list[str], max_pages:
         if len(rows) < ROW_LIMIT:
             break
     return out
+
+
+INSPECT_API = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
+
+
+def inspect(token: str, url: str) -> dict:
+    """Google's URL Inspection answer for one page of the property (its inspectionResult). The API allows 2,000 a day
+    and 600 a minute per property."""
+    body = {"inspectionUrl": url, "siteUrl": SITE, "languageCode": "en-US"}
+    req = urllib.request.Request(INSPECT_API, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read()).get("inspectionResult") or {}

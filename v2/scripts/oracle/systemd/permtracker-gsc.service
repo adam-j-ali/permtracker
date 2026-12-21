@@ -5,7 +5,7 @@
 # Install: sudo install -m 600 -o root gsc-service-account.json /etc/permtracker/gsc-service-account.json, then the unit
 # and timer from this folder, daemon-reload, enable --now the timer.
 [Unit]
-Description=PERM Tracker Search Console pull: clicks and impressions by page and query, and the weekly read
+Description=PERM Tracker Search Console pull: clicks and impressions by page and query, the weekly read, and the index check
 After=network-online.target permtracker-db.service
 
 [Service]
@@ -16,7 +16,9 @@ EnvironmentFile=/srv/permtracker/app/env/uscis.env
 # lib_gsc.py reads it from $CREDENTIALS_DIRECTORY/gsc.
 LoadCredential=gsc:/etc/permtracker/gsc-service-account.json
 ExecStart=/usr/bin/python3 scripts/gsc_pull.py
-TimeoutStartSec=20min
+# Then which of our pages Google has indexed, a few hundred a day (gsc_inspect.py, perm_docs['gsc_index']).
+ExecStart=/usr/bin/python3 scripts/gsc_inspect.py
+TimeoutStartSec=40min
 Nice=10
 CPUWeight=25
 IOWeight=25

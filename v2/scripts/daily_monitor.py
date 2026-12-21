@@ -2539,6 +2539,33 @@ def gsc_section(now_ms: int) -> dict:
     return gsc_verdict(read_doc(Database(), "gsc_weekly"), now_ms)
 
 
+def gsc_index_verdict(doc: dict | None, now_ms: int) -> dict:
+    """Judge perm_docs['gsc_index'] (scripts/gsc_inspect.py): how many of our own pages Google has indexed. A page that
+    left the index on its latest inspection, or one Google files under another address, warns; an old read warns."""
+    key, title = "gscindex", "Google's index (URL Inspection)"
+    if not doc:
+        return section(key, title, "warn", "The index check hasn't run yet: it runs after the Search Console pull "
+                       "(permtracker-gsc.service).")
+    age = now_ms - int(doc.get("computedAt") or 0)
+    if age > 4 * 24 * HOUR_MS:
+        return section(key, title, "warn", f"The index check last ran {age // HOUR_MS} hours ago: "
+                       "journalctl -u permtracker-gsc on the server.")
+    routes = doc.get("routes") or {}
+    dropped, canonical = doc.get("dropped") or [], doc.get("canonical") or []
+    summary = (f"Our own pages indexed: {routes.get('indexed', 0):,} of {routes.get('inspected', 0):,} inspected; "
+               f"{doc.get('pages', 0):,} pages checked in all, {doc.get('inspectedToday', 0):,} today.")
+    lines = [summary] + [f"Left the index: {d['url']} ({d.get('coverage') or 'no reason given'})" for d in dropped[:10]]
+    lines += [f"Filed under another address: {d['url']} as {d['google']}" for d in canonical[:5]]
+    lines += [f"Not indexed: {d['url']} ({d.get('coverage') or 'no reason given'})" for d in (doc.get("notIndexed") or [])[:10]]
+    return section(key, title, "warn" if dropped or canonical else "ok", summary, lines)
+
+
+def gsc_index_section(now_ms: int) -> dict:
+    from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
+
+    return gsc_index_verdict(read_doc(Database(), "gsc_index"), now_ms)
+
+
 def site_audit_section(now_ms: int) -> dict:
     from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
 
@@ -2630,6 +2657,7 @@ def build(now: dt.datetime) -> dict:
         guarded("pagechecks", "The live pages, checked", page_checks_section, now_ms),
         guarded("siteaudit", "Site audit (every page, weekly)", site_audit_section, now_ms),
         guarded("gsc", "Google Search (Search Console, weekly)", gsc_section, now_ms),
+        guarded("gscindex", "Google's index (URL Inspection)", gsc_index_section, now_ms),
         guarded("data", "The data", data_section, now_ms),
         guarded("traffic", "Traffic", traffic_section),
         guarded("api", "The API and assistants", api_section),
