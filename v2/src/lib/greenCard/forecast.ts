@@ -477,7 +477,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     return place;
   }
   if (run.category === null) {
-    place.lines = ["This line isn't counted here yet. The visa bulletin page shows its cutoff."];
+    place.lines = ["We don't estimate yet when this category's cutoff reaches your date. The bar shows where it is this month."];
     place.href = "/visa-bulletin";
     return place;
   }
