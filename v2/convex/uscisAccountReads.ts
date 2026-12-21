@@ -61,6 +61,14 @@ type ReadArg = typeof readArg.type;
 const open = () => readingEnabled(process.env.USCIS_ACCOUNT_READING);
 /** Notices and the office are kept only while their own switch is on too (convex/lib/uscisAccountReads.ts). */
 const noticesOn = () => open() && noticesEnabled(process.env.USCIS_ACCOUNT_NOTICES);
+/** Saving a pasted account history to the person's own cases, on once its Privacy Policy line is live: PASTE_SAVE_OPEN=on. */
+const pasteSaveOpen = () => process.env.PASTE_SAVE_OPEN === "on";
+/**
+ * The office a pasted receipt detail names, kept and filled into the case's field office like the extension's, only
+ * once the Privacy Policy's line on saving a paste names it: PASTE_OFFICE_OPEN=on. A paste never keeps notices: that
+ * line doesn't name them.
+ */
+const pasteOfficeOpen = () => pasteSaveOpen() && process.env.PASTE_OFFICE_OPEN === "on";
 
 async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisReadingConsents"> | null> {
   const rows = await ctx.db
@@ -94,7 +102,8 @@ async function receiptAlertOn(ctx: QueryCtx, email: string, receipt: string): Pr
 /**
  * Save what was read; a status that changed on a saved case raises that case's alert. `paste`: what the person pasted
  * into the account reader and chose to save to their own case (savePaste): pressing Save is their consent, so the
- * extension's reading switch and consent aren't asked.
+ * extension's reading switch and consent aren't asked. A paste keeps no notices, and its office only while
+ * `pasteOfficeOpen`.
  */
 export async function saveReads(
   ctx: MutationCtx,
@@ -110,7 +119,8 @@ export async function saveReads(
   if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400 || (r.notices?.length ?? 0) > 200 || (r.notices ?? []).some((n) => n.title.length > 200) || (r.office?.length ?? 0) > 20)) {
     return { ok: false, message: "That's more than a USCIS account sends." };
   }
-  const keepNotices = noticesOn();
+  const keepNotices = how.paste ? false : noticesOn();
+  const keepOffice = how.paste ? pasteOfficeOpen() : keepNotices;
   const reads = raw.flatMap((r) => {
     const c = cleanRead(r);
     return c ? [c] : [];
@@ -122,6 +132,7 @@ export async function saveReads(
   const roadsOpen = openRoads();
   let changed = 0;
   let silentCount = 0;
+  let officesFilled = 0;
 
   for (const read of reads) {
     const existing = await ctx.db
@@ -147,13 +158,14 @@ export async function saveReads(
       }
     }
     // An I-485's office fills the case's field office by `officeFill`: never over what the person typed.
-    if (keepNotices && read.office && caseId && !stale) {
+    if (keepOffice && read.office && caseId && !stale) {
       const caseDoc = await ctx.db.get(caseId);
       if (caseDoc && caseDoc.userId === userId && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
         const to = officeFill(read, caseDoc[OFFICE_FIELD], existing ? { office: existing.office, filled } : null);
         if (to) {
           await ctx.db.patch(caseId, { [OFFICE_FIELD]: to, updatedAt: now });
           filled = [...new Set([...filled, OFFICE_FIELD])];
+          officesFilled++;
         }
       }
     }
@@ -165,7 +177,7 @@ export async function saveReads(
       : null;
     // A stale read's own values fill only what nothing newer has said.
     const newer = <T>(mine: T | null | undefined, kept: T | undefined): T | undefined => (stale ? kept ?? mine ?? undefined : mine ?? kept);
-    const office = keepNotices ? newer(read.office, existing?.office) ?? null : null;
+    const office = keepOffice ? newer(read.office, existing?.office) ?? null : null;
 
     const statusChanged = !stale && !!existing?.status && !!read.status && existing.status !== read.status;
     const silent = existing && !stale ? silentUpdate(existing, read) : null;
@@ -232,7 +244,8 @@ export async function saveReads(
   const saved = reads.length === 1 ? "Saved 1 receipt to your account." : `Saved ${reads.length} receipts to your account.`;
   const moved = changed === 0 ? "" : ` ${changed === 1 ? "1 status" : `${changed} statuses`} changed.`;
   const quiet = silentCount === 0 ? "" : ` ${silentCount === 1 ? "1 silent update" : `${silentCount} silent updates`} found.`;
-  return { ok: true, message: `${saved}${moved}${quiet}` };
+  const filledOffice = officesFilled === 0 ? "" : " Filled in your I-485's field office.";
+  return { ok: true, message: `${saved}${moved}${quiet}${filledOffice}` };
 }
 
 /**
@@ -456,9 +469,6 @@ export const noticesMine = query({
     }));
   },
 });
-
-/** Saving a pasted account history to the person's own cases, on once its Privacy Policy line is live: PASTE_SAVE_OPEN=on. */
-const pasteSaveOpen = () => process.env.PASTE_SAVE_OPEN === "on";
 
 const updateLine = v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean() });
 

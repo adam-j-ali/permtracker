@@ -62,7 +62,7 @@ import {
   standing,
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
-import { USCIS_OFFICES, isCenter, officeBySlug, officePlace, type UscisOffice } from "@/lib/uscisOffices";
+import { USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt } from "@/lib/format";
@@ -92,9 +92,6 @@ export const dynamicParams = false;
 export function generateStaticParams() {
   return USCIS_OFFICES.map((o) => ({ office: o.slug }));
 }
-
-/** "the Hartford field office", "the National Benefits Center", "the Texas Service Center". */
-const theOffice = (o: UscisOffice) => (isCenter(o) ? `the ${o.name}` : `the ${o.name} field office`);
 
 /** The searched phrase first ("Hartford USCIS field office"), then what the page holds; short enough to keep the site's name. */
 function titleOf(o: UscisOffice): string {

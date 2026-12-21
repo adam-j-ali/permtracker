@@ -448,4 +448,34 @@ describe("saving a pasted account history to your own case", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ userId: a, receipt: R1, caseId });
   });
+
+  it("keeps a pasted office only while its own switch is on, fills only the person's own case, and never keeps notices", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    // The extension's switches don't open a paste's office or notices.
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    vi.stubEnv("USCIS_ACCOUNT_NOTICES", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "paste@example.com");
+    const b = await makeUser(t, "other@example.com");
+    const mine = await ownRoadAt(t, a, "i485");
+    // Someone else's case holding the same receipt is never written.
+    const theirs = await ownRoadAt(t, b, "i485");
+    await t.run((ctx) => ctx.db.patch(theirs, { i485ReceiptNumber: R1 }));
+    const pasted = { receipt: R1, form: "I-485", status: null, receivedOn: null, updates: [], office: "NBC", notices: [{ on: "2026-06-19", title: "Appointment Scheduled" }] };
+    const rowOf = (userId: Id<"users">) => t.run((ctx) => ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId)).first());
+
+    expect((await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [pasted] })).ok).toBe(true);
+    expect((await t.run((ctx) => ctx.db.get(mine)))?.i485FieldOffice).toBeUndefined();
+    expect((await rowOf(a))?.office).toBeUndefined();
+
+    vi.stubEnv("PASTE_OFFICE_OPEN", "on");
+    const saved = await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [pasted] });
+    expect(saved).toMatchObject({ ok: true, message: expect.stringContaining("Filled in your I-485's field office.") });
+    expect((await t.run((ctx) => ctx.db.get(mine)))?.i485FieldOffice).toBe("NBC");
+    const row = await rowOf(a);
+    expect(row).toMatchObject({ receipt: R1, caseId: mine, office: "NBC" });
+    expect(row?.notices).toBeUndefined();
+    expect((await t.run((ctx) => ctx.db.get(theirs)))?.i485FieldOffice).toBeUndefined();
+    expect(await rowOf(b)).toBeNull();
+  });
 });

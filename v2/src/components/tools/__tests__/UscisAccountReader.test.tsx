@@ -134,6 +134,21 @@ describe("the USCIS account reader", () => {
     }
   });
 
+  it("reads a pasted receipt detail as the office holding the case, linked to its page, and sends nothing", () => {
+    // Invented, in the shape of the account's receipt_info answer; the receipt is from the IOE00000000xx family.
+    const info = JSON.stringify({
+      data: { receipt_details: { receipt_number: "IOE0000000000", form: "I-485", location: "NBC", applicant_name: "EXAMPLE, JANE" } },
+    });
+    render(<UscisAccountReader />);
+    fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: info } });
+    const reading = screen.getByTestId("reading");
+    expect(within(reading).getByRole("heading", { level: 3 }).textContent).toBe("Your case is at the National Benefits Center");
+    expect(within(reading).getByRole("link", { name: "the National Benefits Center" }).getAttribute("href")).toBe("/i485-by-field-office/national-benefits-center");
+    expect(reading.textContent).not.toMatch(/0 updates|JANE|IOE0000000000/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(beaconSpy).not.toHaveBeenCalled();
+  });
+
   it("says it found nothing rather than guessing", () => {
     render(<UscisAccountReader />);
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: "still waiting, no news" } });

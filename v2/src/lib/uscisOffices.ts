@@ -58,3 +58,6 @@ export const officePlace = (o: UscisOffice): string => (o.state ? `${o.name}, ${
 
 /** A field office (it holds interviews) or one of the centers that decide cases on paper. */
 export const isCenter = (o: UscisOffice): boolean => o.state === "";
+
+/** The office in a sentence: "the National Benefits Center", "the Hartford field office". */
+export const theOffice = (o: UscisOffice): string => (isCenter(o) ? `the ${o.name}` : `the ${o.name} field office`);

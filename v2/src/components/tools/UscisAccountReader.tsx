@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
-import { LockSimpleIcon } from "@phosphor-icons/react";
+import { LockSimpleIcon, MapPinIcon } from "@phosphor-icons/react";
 
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { TimelinePictureSvg } from "@/components/tools/TimelinePictureSvg";
@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TimelineInput } from "@/lib/communityTimeline";
 import { NOT_LISTED, NO_CODE, accountCode } from "@/lib/uscis/accountCodes";
-import { accountRoad, pastedReads, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
+import { accountRoad, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
 import { PASTED_SAVE_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
+import { PASTE_OFFICE_SAVE, pastedOffices, pastedSaves, type PastedOffice } from "@/lib/uscis/pastedOffice";
 import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { longDate } from "@convex/lib/months";
-import { officeByCode } from "@/lib/uscisOffices";
+import { officeByCode, officeHref, theOffice } from "@/lib/uscisOffices";
 import { easternDay } from "@/lib/time";
 import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePicture";
 import { layoutPicture } from "@/lib/timelinePictureLayout";
@@ -35,6 +36,10 @@ import { layoutPicture } from "@/lib/timelinePictureLayout";
  * the form below. The form's save (ShareTimeline, the one every timeline uses) then asks SAVE_CONSENT, unticked, and
  * sends nothing until it's ticked. What it can send is timelineFrom's: each update's day, form and code, and the
  * I-485's center and filing day. Never the receipt number, the name, the A-Number, the birthday or the address.
+ *
+ * A pasted receipt detail (the request named receipt_info) shows the office holding the case, read through the
+ * extension's own allowlist (src/lib/uscis/pastedOffice.ts). Save to my case carries that office only while
+ * PASTE_OFFICE_SAVE is on.
  */
 
 /** The yes the form asks before it saves the updates, and its line on what's kept and how to delete it. */
@@ -53,6 +58,52 @@ function caseName(c: ReadCase): string {
   const parts = [c.formLabel ?? "A case", c.receipt ? `receipt ${c.receipt}` : null];
   const center = c.center ? officeByCode(c.center)?.name : null;
   return [parts.filter(Boolean).join(", "), center ? `taken in at the ${center}` : null].filter(Boolean).join(", ");
+}
+
+/**
+ * The office each pasted receipt detail names, linked to its own page, and Save to my case when the paste is receipt
+ * details alone and saving the office is on (`onSave`); a paste with updates has its own Save beside them.
+ */
+function OfficesFound({ offices, uid, onSave }: { offices: readonly PastedOffice[]; uid: string; onSave: (() => void) | null }) {
+  return (
+    <>
+      {offices.map((o, i) => {
+        const place = officeByCode(o.office);
+        const href = officeHref(o.office);
+        const name = place ? theOffice(place) : o.office;
+        return (
+          <section key={o.receipt} className="mt-5 border-2 border-border bg-card p-4" aria-labelledby={`${uid}-office-${i}`}>
+            <h3 id={`${uid}-office-${i}`} className="flex items-start gap-2 font-heading text-lg font-bold">
+              <MapPinIcon className="mt-1 size-5 shrink-0" weight="bold" aria-hidden="true" />
+              <span>
+                Your case is at{" "}
+                {href ? (
+                  <Link href={href} className="link">
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
+              </span>
+            </h3>{" "}
+            <p className="mt-1 text-sm text-muted-foreground">{keepWhole(`${o.form ?? "A case"}, receipt ${o.masked}`)}</p>{" "}
+          </section>
+        );
+      })}
+      {onSave ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" onClick={onSave}>
+            Save to my case
+          </Button>{" "}
+          <p className="text-sm text-muted-foreground">
+            {keepWhole(
+              "It fills in the field office on your own I-485 that holds this receipt, unless you've entered one. You sign in first if you need to, and nothing is saved until you press Save there.",
+            )}
+          </p>
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 /**
@@ -95,7 +146,14 @@ export function UscisAccountReader() {
   // A picture per form, made in this tab from the reading: never the receipt number, never anything sent.
   const pictures = useMemo(() => picturesFromAccount(reading.cases, easternDay()), [reading]);
   // The receipts a save to the person's own case can carry: only those the paste names whole (its JSON).
-  const ownReads = useMemo(() => pastedReads(text), [text]);
+  const ownReads = useMemo(() => pastedSaves(text), [text]);
+  // The office a pasted receipt detail names. A paste of receipt details alone shows its office, not an empty list.
+  const offices = useMemo(() => pastedOffices(text), [text]);
+  const showUpdates = total > 0 || offices.length === 0;
+  const officeSave = PASTE_OFFICE_SAVE && ownReads.some((r) => r.office && r.form === "I-485");
+  const saveToCase = () => {
+    if (carryPasted(ownReads)) window.location.assign(PASTED_SAVE_PATH);
+  };
 
   return (
     <div className="ph-no-capture" data-ph-no-capture>
@@ -125,13 +183,16 @@ export function UscisAccountReader() {
       </p>{" "}
 
       <div aria-live="polite" data-testid="reading" className="mt-6">
-        {text.trim() === "" ? null : reading.kind === "none" ? (
+        {text.trim() === "" ? null : reading.kind === "none" && offices.length === 0 ? (
           <p className="text-base">
             No updates found in that. Paste the case data your browser received from your USCIS account, or lines that each
             hold a date and a code.
           </p>
+        ) : !showUpdates ? (
+          <OfficesFound offices={offices} uid={uid} onSave={officeSave ? saveToCase : null} />
         ) : (
           <>
+            {offices.length > 0 ? <OfficesFound offices={offices} uid={uid} onSave={null} /> : null}
             <p className="text-base font-semibold">
               {total} {total === 1 ? "update" : "updates"} on {reading.cases.length} {reading.cases.length === 1 ? "case" : "cases"}
             </p>{" "}
@@ -171,13 +232,7 @@ export function UscisAccountReader() {
                 Add these to my timeline
               </Button>{" "}
               {ownReads.length > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    if (carryPasted(ownReads)) window.location.assign(PASTED_SAVE_PATH);
-                  }}
-                >
+                <Button type="button" variant="outline" onClick={saveToCase}>
                   Save to my case
                 </Button>
               ) : null}{" "}
