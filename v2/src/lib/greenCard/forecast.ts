@@ -496,7 +496,12 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     return place;
   }
   if (run.category === null) {
-    place.lines = ["We don't estimate yet when this category's cutoff reaches your date. The bar shows where it is this month."];
+    // The bar is drawn only once the line's bulletin has been read (place.bulletin); until then the words point to the page.
+    place.lines = [
+      place.bulletin
+        ? "We don't estimate yet when this category's cutoff reaches your date. The bar shows where it is this month."
+        : "We don't estimate yet when this category's cutoff reaches your date. The visa bulletin page shows where it is this month.",
+    ];
     place.href = "/visa-bulletin";
     return place;
   }
