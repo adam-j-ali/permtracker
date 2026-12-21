@@ -1,8 +1,8 @@
 import type { PictureFont } from "@/lib/pictureFontMetrics";
-import type { PictureLayout } from "@/lib/timelinePictureLayout";
+import type { PictureLayout } from "@/lib/pictureFrame";
 
 /**
- * A timeline picture drawn as an SVG from its layout (src/lib/timelinePictureLayout.ts): the preview beside the
+ * A share picture drawn as an SVG from its layout (src/lib/pictureFrame.ts): the preview beside the
  * buttons that save it, and the example on the pages that link to the picture maker. The PNG a person saves is the
  * same layout drawn on a canvas (src/lib/timelinePictureCanvas.ts).
  *

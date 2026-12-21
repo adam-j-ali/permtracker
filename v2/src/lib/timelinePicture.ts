@@ -20,7 +20,10 @@ import type { ReadCase } from "@/lib/uscis/accountReader";
 import { BLOCK_FORM_WORDS } from "@/lib/uscisSample";
 import { isCenter, officeByCode, officePlace } from "@/lib/uscisOffices";
 import { daysBetween } from "@/lib/time";
+import { asciiOnly } from "@/lib/pictureFontMetrics";
 import { longDate } from "@convex/lib/months";
+
+export { asciiOnly };
 
 /** The picture's foot and the last sentence of its description. */
 export const FOOT_LINE = "Track your case free at permtracker.app";
@@ -72,19 +75,6 @@ export interface TimelineCard {
 
 /** Words for a code we have no meaning for yet: the account reader's own. */
 export const NO_READING = NOT_LISTED;
-
-/** Strip accents and drop anything else outside printable ASCII, so the picture's fonts draw every letter. */
-export function asciiOnly(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/[^\x20-\x7e]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 const capital = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 

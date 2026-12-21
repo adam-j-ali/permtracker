@@ -5,7 +5,7 @@
  * two can't wrap a line differently, and neither has to measure.
  *
  * Read from each file's own advance widths with fontTools (hmtx over unitsPerEm). The files carry ASCII only, so a
- * picture's words are held to ASCII too (timelinePicture.ts `asciiOnly`). Kerning only tightens a line, so a width
+ * picture's words are held to ASCII too (`asciiOnly`, below). Kerning only tightens a line, so a width
  * from this table is never short.
  */
 export type PictureFont = "heading" | "body" | "bold";
@@ -46,4 +46,17 @@ export function wrapText(font: PictureFont, size: number, text: string, width: n
   }
   if (line) lines.push(line);
   return lines;
+}
+
+/** Strip accents and drop anything else outside printable ASCII, so the picture's fonts draw every letter. */
+export function asciiOnly(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-")
+    .replace(/[^\x20-\x7e]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }

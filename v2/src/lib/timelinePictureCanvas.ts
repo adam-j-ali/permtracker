@@ -1,12 +1,12 @@
 /**
- * The timeline picture as a PNG file, drawn in the person's browser from the layout (src/lib/timelinePictureLayout.ts).
+ * A share picture as a PNG file, drawn in the person's browser from its layout (src/lib/pictureFrame.ts).
  * Nothing is sent anywhere: the picture is made on a canvas in this tab, from what's already on the page.
  *
  * The fonts are the site's own TTF files (public/fonts, ASCII only, the social cards' files), loaded under names of
  * their own, so the canvas measures what the layout measured. A browser that can't load them still draws the picture
  * in its plain face.
  */
-import type { PictureLayout } from "@/lib/timelinePictureLayout";
+import type { PictureLayout } from "@/lib/pictureFrame";
 import type { PictureFont } from "@/lib/pictureFontMetrics";
 
 const FAMILY: Record<PictureFont, { family: string; weight: string; fallback: string }> = {

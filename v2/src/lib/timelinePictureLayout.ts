@@ -1,57 +1,24 @@
 /**
  * Where everything on a timeline picture goes: one list of shapes and words, 1080 pixels wide and as tall as the
- * card's updates need. The canvas painter (the PNG a person saves) and the SVG painter (the example on the pages that
- * link here) draw this list as it is, so the two can't drift.
+ * card's updates need, inside the share pictures' frame (src/lib/pictureFrame.ts). The canvas painter (the PNG a person
+ * saves) and the SVG painter (the example on the pages that link here) draw this list as it is, so the two can't drift.
  *
- * The look is the site's: paper and the sage tint, ink text, one object with the house edge (a 2px ink line and a hard
- * offset, scaled to the picture), the big figure on the ink card, status colours only where they mean something
- * (amber for the wait, green for a decision), and "permtracker.app" at the foot. Light colours only: a saved picture
- * looks the same in every app it's shared to.
+ * The look is the site's: the big figure on the ink card, status colours only where they mean something (amber for
+ * the wait, green for a decision), and "permtracker.app" at the foot.
  */
 import { shortDate } from "@convex/lib/months";
 
 import { textWidth, wrapText, type PictureFont } from "@/lib/pictureFontMetrics";
+import { CONTENT, PICTURE_COLORS, framePicture, type PictureLayout, type PictureOp } from "@/lib/pictureFrame";
 import { daysBetween } from "@/lib/time";
 import { FOOT_LINE, figureOf, sourceLine, type TimelineCard } from "@/lib/timelinePicture";
 
-export type PictureOp =
-  | { op: "rect"; x: number; y: number; w: number; h: number; fill: string; stroke?: string; strokeWidth?: number }
-  | { op: "text"; x: number; y: number; text: string; font: PictureFont; size: number; fill: string; align?: "left" | "right" }
-  | { op: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string; strokeWidth?: number };
-
-export interface PictureLayout {
-  width: number;
-  height: number;
-  ops: PictureOp[];
-}
-
-/** The site's light tokens (src/app/globals.css), fixed here: a picture leaves the page and its theme behind. */
-export const PICTURE_COLORS = {
-  ink: "#141414",
-  paper: "#FFFFFF",
-  tint: "#EDF2E9",
-  soft: "#3D3D3D",
-  muted: "#5E5E5E",
-  rule: "#D4D4D4",
-  track: "#E5E5E5",
-  lime: "#2ECC40",
-  good: "#2ECC40",
-  goodInk: "#1A7A25",
-  warn: "#E8A33D",
-  warnInk: "#A84D08",
-  onInk: "#D4D4D4",
-} as const;
+export { PICTURE_COLORS, PICTURE_WIDTH } from "@/lib/pictureFrame";
+export type { PictureLayout, PictureOp } from "@/lib/pictureFrame";
 
 const C = PICTURE_COLORS;
-export const PICTURE_WIDTH = 1080;
-/** The picture's last line, also the last sentence of its description. */
-const OUT = 48;
-const SHADOW = 10;
-const EDGE = 5;
-const PAD = 64;
-const CARD_W = PICTURE_WIDTH - 2 * OUT - SHADOW;
-const X0 = OUT + PAD;
-const CW = CARD_W - 2 * PAD;
+const X0 = CONTENT.x;
+const CW = CONTENT.width;
 const X1 = X0 + CW;
 /** The most update rows a picture lists; older ones are counted in one line. */
 export const MAX_ROWS = 40;
@@ -64,7 +31,7 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
   const rect = (x: number, y: number, w: number, h: number, fill: string, stroke?: string, strokeWidth?: number) =>
     body.push({ op: "rect", x, y, w, h, fill, ...(stroke ? { stroke, strokeWidth } : {}) });
 
-  let y = OUT + PAD;
+  let y = CONTENT.top;
 
   // The chip at the top right: "Example case" on the pages' example, or the decision as a status chip.
   const chip = card.example
@@ -218,20 +185,5 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
     y += 36;
     text(X0, y, l, "body", 26, C.muted);
   }
-  y += PAD - 12;
-
-  const cardH = y - OUT;
-  const footBase = OUT + cardH + SHADOW + 36 + 52;
-  const height = footBase + 52;
-  const ops: PictureOp[] = [
-    { op: "rect", x: 0, y: 0, w: PICTURE_WIDTH, h: height, fill: C.tint },
-    { op: "rect", x: OUT + SHADOW, y: OUT + SHADOW, w: CARD_W, h: cardH, fill: C.ink },
-    { op: "rect", x: OUT, y: OUT, w: CARD_W, h: cardH, fill: C.paper, stroke: C.ink, strokeWidth: EDGE },
-    ...body,
-    // The foot: an invitation to track your own, with the address, beside a lime square edged in ink. Measured: 866 px
-    // at 44 in the 924 px beside the square.
-    { op: "rect", x: OUT, y: footBase - 38, w: 40, h: 40, fill: C.lime, stroke: C.ink, strokeWidth: 3 },
-    { op: "text", x: OUT + 60, y: footBase, text: FOOT_LINE, font: "heading", size: 44, fill: C.ink },
-  ];
-  return { width: PICTURE_WIDTH, height, ops };
+  return framePicture(body, y, { left: FOOT_LINE });
 }
