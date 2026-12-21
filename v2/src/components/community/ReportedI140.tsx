@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatInt, formatShare } from "@/lib/format";
@@ -56,13 +57,9 @@ export function ReportedI140({
       lede={`${formatInt(reported)} I-140s people reported themselves, ${formatInt(decided)} of them decided in the last ${wide ? "6 to 12" : "6"} months. Older decisions are left out of every figure, so past years don't outvote this one.`}
     >
       {steps.length ? <StepFigures steps={steps} className="mb-6" /> : null}{" "}
+      {/* That nothing is checked changes how every figure reads, so it stays open; the sources and thresholds fold below. */}
       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
-        Nothing here is checked, and people with a fast approval or a denial are likelier to report one. A figure needs 5
-        cases behind it. They come from{" "}
-        <a href={VISASTATS} target="_blank" rel="noopener noreferrer" className="link">
-          VisaStats&apos; community tracker
-        </a>
-        {`, ${REPORTED_COMMUNITY_PLACES} and the timelines shared here, each case counted once. Premium added later is counted from the filing day too, so its bar includes the wait before premium was asked for.`}
+        Nothing here is checked, and people with a fast approval or a denial are likelier to report one.
       </p>{" "}
       {bars.length > 0 ? (
         <div className="object mt-4 p-4 sm:p-5">
@@ -102,6 +99,15 @@ export function ReportedI140({
           </tbody>
         </table>
       </ScrollBox>{" "}
+      <FinePrint summary="Where these come from, and how they're counted" className="mt-4">
+        <p>
+          A figure needs 5 cases behind it. They come from{" "}
+          <a href={VISASTATS} target="_blank" rel="noopener noreferrer" className="link">
+            VisaStats&apos; community tracker
+          </a>
+          {`, ${REPORTED_COMMUNITY_PLACES} and the timelines shared here, each case counted once. Premium added later is counted from the filing day too, so its bar includes the wait before premium was asked for.`}
+        </p>
+      </FinePrint>{" "}
       {share ? (
         <p className="mt-4 text-base">
           <Link href={shareTimelineHref({ basis: "employment", route: null })} className="link inline-flex min-h-11 items-center font-bold">

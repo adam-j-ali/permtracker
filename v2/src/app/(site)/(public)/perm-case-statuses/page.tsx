@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import { FinePrint } from "@/components/data/FinePrint";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { stageFromSlug } from "@/components/rfi/stageMeta";
@@ -528,7 +529,6 @@ export default async function PermCaseStatusesPage() {
           Where in a PERM case&apos;s life each status shows up
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
-          Each case is read once, so what can be measured is how old a case tends to be when it&apos;s found at a stage.
           This is our scan of every pending case on November 1, 2026.{" "}
           <Link href="/perm-rfi-audit" className="link">
             The RFI and audit page
@@ -563,10 +563,16 @@ export default async function PermCaseStatusesPage() {
             </tbody>
           </table>
         </ScrollBox>{" "}
-        <p className="mt-4 text-base leading-relaxed text-soft">
-          The ladder holds for a mechanical reason: a case can&apos;t be at BALCA without first being filed, reviewed and
-          denied. Read it as a map of where a status sits. It doesn&apos;t say how long a stage lasts.
-        </p>
+        {/* What the table can and can't measure sits under it, folded. */}
+        <FinePrint summary="What this measures, and what it doesn't" className="mt-4">
+          <p>
+            Each case is read once, so what can be measured is how old a case tends to be when it&apos;s found at a stage.
+          </p>{" "}
+          <p>
+            The ladder holds for a mechanical reason: a case can&apos;t be at BALCA without first being filed, reviewed and
+            denied. Read it as a map of where a status sits. It doesn&apos;t say how long a stage lasts.
+          </p>
+        </FinePrint>
       </section>
 
       <section aria-labelledby="status-limits" className="mt-14 max-w-3xl">

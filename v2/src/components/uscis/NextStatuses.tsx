@@ -26,11 +26,14 @@ import {
 
 const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
-/** Which moves the figures count, in words: the window, so a long status reads as its quicker cases so far. */
+/**
+ * Which moves the figures count, in words: the window, a one-line credit under the figures. What the window means for
+ * a long status is in the method fold.
+ */
 function windowLine(doc: NextStatusesDoc): string {
   const from = formatAsOf(doc.from) ?? doc.from;
   const to = formatAsOf(doc.as_of) ?? doc.as_of;
-  return `From the moves our sample saw in the ${days(doc.days)} from ${from} to ${to}. A status that usually lasts longer than that shows only its quicker cases so far.`;
+  return `From the moves our sample saw in the ${days(doc.days)} from ${from} to ${to}.`;
 }
 
 /** How the figures are counted, folded under them. */
@@ -38,6 +41,9 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
   return (
     <FinePrint summary="How we count what comes next" className={className}>
       <p>
+        {`The figures count the moves our sample saw in its last ${days(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
+      </p>{" "}
+      <p className="mt-2">
         Our sample checks a spread of USCIS receipt numbers on USCIS&apos;s case status page every few days. When a
         case&apos;s status changes, that&apos;s a move from the old status to the new one. Each case counts once for
         each status it leaves, and only moves made in the last {formatInt(doc.window)} days count, so the figures

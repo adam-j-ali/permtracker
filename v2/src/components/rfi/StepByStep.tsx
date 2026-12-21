@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, HourglassMediumIcon, SealCheckIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { kindsOf, type FigureKind } from "@/lib/sourceKind";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -239,18 +240,23 @@ export function RfiJourney({
           </dl>
         </div>
       ) : null}{" "}
+      {/* The credit line stays open under the figures; what they leave out is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         {path ? (
           <>
             Decided so far, out of RFIs our sweep of every PERM case saw DOL issue
-            {path.since ? ` since ${formatAsOf(path.since)}` : ""}. The slow cases are still open and some of them
-            will be denied, so these shares will move.
+            {path.since ? ` since ${formatAsOf(path.since)}` : ""}.
           </>
         ) : (
           <>Measured over the RFIs our sweep of every PERM case saw DOL issue{clock ? ` since ${formatAsOf(clock.watchedFrom)}` : ""}.</>
-        )}{" "}
-        A case already at an RFI when our record began is left out: its start isn&apos;t known.
-      </p>
+        )}
+      </p>{" "}
+      <FinePrint summary="What these figures leave out" className="mt-1">
+        <p>
+          {path ? <>The slow cases are still open and some of them will be denied, so these shares will move.{" "}</> : null}
+          A case already at an RFI when our record began is left out: its start isn&apos;t known.
+        </p>
+      </FinePrint>
     </div>
   );
 }
@@ -310,10 +316,14 @@ export function StageMoves({
       </ol>{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Every status change our sweep has seen{since ? ` since ${formatAsOf(since)}` : ""}, from DOL&apos;s case-status
-        service, for every PERM case. A move is counted whether or not we saw the case arrive at the step, so this
-        says where cases go. It doesn&apos;t say how long they stay, and the typical stay is shown only where we watched
-        enough cases arrive.
-      </p>
+        service, for every PERM case.
+      </p>{" "}
+      <FinePrint summary="What these moves can't tell you" className="mt-1">
+        <p>
+          A move is counted whether or not we saw the case arrive at the step, so this says where cases go. It
+          doesn&apos;t say how long they stay, and the typical stay is shown only where we watched enough cases arrive.
+        </p>
+      </FinePrint>
     </div>
   );
 }

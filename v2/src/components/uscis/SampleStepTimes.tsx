@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -39,13 +40,12 @@ export function SampleStepTimes({
       <h2 id={headingId} className="font-heading text-2xl font-bold sm:text-3xl">
         How long each step takes, from the receipts we watch
       </h2>{" "}
-      <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        Our sample looks again every week at each pending case it has read, so a change shows within a week. A case
-        still waiting counts as at least that long, so the slow cases count too.{" "}
-        {isYoung(doc)
-          ? `We began on ${formatAsOf(doc.since)}, so this is measured over ${days(doc.days)} so far: a long step shows once enough weeks pass.`
-          : null}
-      </p>{" "}
+      {/* A young sample's span changes how its figures read, so it stays open; how a step is timed is folded below. */}
+      {isYoung(doc) ? (
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          {`We began on ${formatAsOf(doc.since)}, so this is measured over ${days(doc.days)} so far: a long step shows once enough weeks pass.`}
+        </p>
+      ) : null}{" "}
       {shown.length === 0 ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed">
           Too few of the cases we watch have finished a step for a figure yet.
@@ -85,6 +85,12 @@ export function SampleStepTimes({
           ))}
         </div>
       )}{" "}
+      <FinePrint summary="How these are counted" className="mt-4">
+        <p>
+          Our sample looks again every week at each pending case it has read, so a change shows within a week. A case
+          still waiting counts as at least that long, so the slow cases count too.
+        </p>
+      </FinePrint>{" "}
       <p className="mt-5 max-w-2xl text-base leading-relaxed">
         {"Your own receipt's road, step by step: "}
         <Link href="/uscis-case-status" className="link font-bold">

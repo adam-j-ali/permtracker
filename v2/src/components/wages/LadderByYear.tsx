@@ -9,7 +9,7 @@ import {
 } from "@/lib/wageLadder";
 import { formatDollars } from "@/lib/format";
 import { ChartTips } from "@/components/data/ChartTips";
-import { cn } from "@/lib/utils";
+import { FinePrint } from "@/components/data/FinePrint";
 
 import { WageAxis } from "./WageAxis";
 import { WageLadderKey, WageLadderRow } from "./WageLadderRow";
@@ -123,30 +123,27 @@ export function LadderByYear({
         })}{" "}
       </dl>
 
-      <p
-        className={cn(
-          "mt-4 text-sm leading-relaxed",
-          composition ? "border-2 border-data-warn bg-data-warn/8 p-3 text-soft" : "text-muted-foreground",
-        )}
-      >
-        {composition ? (
-          <>
-            <b className="font-bold text-data-warn-ink">
-              These years aren&apos;t measuring the same group of filings.
-            </b>{" "}
-            The count moves by {ratio.toFixed(1)} times between the largest year
-            and the smallest, so a change in the ladder is at least partly a
-            change in which employers filed. It isn&apos;t only a change in what the
-            work pays. Read the shape of each year, because the difference between years can mislead.
-          </>
-        ) : (
-          <>
+      {/* A warning that the years count different groups changes how the ladder reads, so it stays open; the plain
+          note on how each year is counted is folded. */}
+      {composition ? (
+        <p className="mt-4 border-2 border-data-warn bg-data-warn/8 p-3 text-sm leading-relaxed text-soft">
+          <b className="font-bold text-data-warn-ink">
+            These years aren&apos;t measuring the same group of filings.
+          </b>{" "}
+          The count moves by {ratio.toFixed(1)} times between the largest year
+          and the smallest, so a change in the ladder is at least partly a
+          change in which employers filed. It isn&apos;t only a change in what the
+          work pays. Read the shape of each year, because the difference between years can mislead.
+        </p>
+      ) : (
+        <FinePrint summary="How each year is counted" className="mt-4">
+          <p>
             Each row is that fiscal year&apos;s certified filings, counted on
             their own. A percentile is over the year, so a year resting on far fewer
             cases is a thinner measurement than one with more.
-          </>
-        )}
-      </p>
+          </p>
+        </FinePrint>
+      )}
     </div>
   );
 }

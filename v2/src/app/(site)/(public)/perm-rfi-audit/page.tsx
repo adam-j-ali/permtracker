@@ -415,15 +415,17 @@ export default async function PermRfiAuditPage() {
               <StageCohortsTable cohorts={cohortsRaw} statuses={REVIEW_STATUSES} />
             }
           />
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            This counts cases by filing month, one reading per case. It
-            doesn&rsquo;t count RFIs issued per month, so nothing here shows a
-            case entering or leaving a stage. Those are on the{" "}
-            <Link href="/perm-decision-activity" className="link">
-              decision activity
-            </Link>{" "}
-            page, from when the sweep started.
-          </p>
+          <FinePrint summary="What this counts" className="mt-4">
+            <p>
+              This counts cases by filing month, one reading per case. It
+              doesn&rsquo;t count RFIs issued per month, so nothing here shows a
+              case entering or leaving a stage. Those are on the{" "}
+              <Link href="/perm-decision-activity" className="link">
+                decision activity
+              </Link>{" "}
+              page, from when the sweep started.
+            </p>
+          </FinePrint>
         </Section>
 
         {/* 5. OCCUPATIONS ------------------------------------------------- */}

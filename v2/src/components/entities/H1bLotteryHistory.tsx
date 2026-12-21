@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
 import type { LotteryYear } from "@/lib/db/h1bLotteryFoia";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
@@ -54,15 +55,21 @@ export function H1bLotteryHistory({ years, className }: { years: LotteryYear[] |
         })}
       </ul>
       </ChartTips>{" "}
+      {/* The key and the source credit stay open under the bars; how the records were checked and matched is folded. */}
       <p className="mt-3 text-sm text-muted-foreground">
         Green: selected. Yellow: not selected. From USCIS&apos;s registration records, obtained by Bloomberg News under
         FOIA and{" "}
         <a target="_blank" href={SOURCE} rel="noopener noreferrer" className="link">
           published by Bloomberg
         </a>{" "}
-        (Apache-2.0). USCIS queried them in May 2024, and each year matches USCIS&apos;s own registration totals. Matched by
-        employer name, like the figures above.
-      </p>
+        (Apache-2.0).
+      </p>{" "}
+      <FinePrint summary="How these are matched" className="mt-1">
+        <p>
+          USCIS queried them in May 2024, and each year matches USCIS&apos;s own registration totals. Matched by
+          employer name, like the figures above.
+        </p>
+      </FinePrint>
     </section>
   );
 }

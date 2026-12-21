@@ -69,7 +69,7 @@ import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { trackEstimateShown } from "@/lib/funnelEvents";
 import { buttonVariants } from "@/components/ui/button";
-import { CaveatBox } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { ISO_MONTH_RE, longDate, monthDay } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -1065,11 +1065,9 @@ export function PermTimelineEstimator({
 
       {/* Caveats. Not boilerplate: each one is generated for this case. */}
       {hasDate && notes.length > 0 ? (
-        // The soft yellow caveat box the queue page uses (round 3, Oct 15
-        // 2026), the heading kept as an h3 for the outline.
+        // The site's caveat fold: what the estimate can't say sits one tap away, folded, under the figures.
         <div className="border-t-2 border-border p-6 sm:p-8">
-          <CaveatBox>
-            <h3 className="font-heading text-base font-bold">What this can’t tell you</h3>{" "}
+          <CaveatFold title="What this can’t tell you">
             <ul className="mt-3 space-y-2">
               {notes.map((c) => (
                 <li key={c} className="text-base leading-relaxed">
@@ -1077,7 +1075,7 @@ export function PermTimelineEstimator({
                 </li>
               ))}
             </ul>
-          </CaveatBox>
+          </CaveatFold>
         </div>
       ) : null}
 

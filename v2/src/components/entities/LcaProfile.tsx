@@ -175,14 +175,20 @@ export function LcaProfile({
               </ul>
               </ChartTips>
             ) : null}{" "}
+            {/* What the bars count and the levels' key stay open; why an LCA names no level is folded. */}
             <p className="mt-3 text-sm text-muted-foreground">
               {leveled > 0
                 ? `Shares of the ${formatInt(leveled)} certified LCAs that named an OES level. `
                 : "None of its certified LCAs named an OES level. "}
-              The form asks for the level only when the employer set the wage from the OES survey itself.{" "}
-              {formatInt(p.levelBlank)} of {formatInt(p.levelRows)} used another source, such as a DOL wage
-              determination or another survey. Level I is entry, Level IV fully competent.
-            </p>
+              Level I is entry, Level IV fully competent.
+            </p>{" "}
+            <FinePrint summary="Why some LCAs name no level" className="mt-1">
+              <p>
+                The form asks for the level only when the employer set the wage from the OES survey itself.{" "}
+                {formatInt(p.levelBlank)} of {formatInt(p.levelRows)} used another source, such as a DOL wage
+                determination or another survey.
+              </p>
+            </FinePrint>
           </div>
           ) : null}
         </div>

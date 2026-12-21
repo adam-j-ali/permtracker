@@ -22,7 +22,7 @@ import { PageBasics } from "@/components/data/PageBasics";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
-import { CaveatBox } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -385,8 +385,9 @@ export default async function UscisRfeRatesPage() {
       </section>
 
       <section id="limits" className="mt-12 scroll-mt-24">
-        <CaveatBox title="What this can't tell you">
-          <ul className="list-disc space-y-2 pl-5">
+        {/* What the counts can't say sits one tap away, folded, between the figures and the next section. */}
+        <CaveatFold title="What this can't tell you">
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
             <li>
               <KeepWhole>
                 {"RFE rates for the I-140, the I-485 or any one employer. USCIS publishes these counts for the " +
@@ -411,7 +412,7 @@ export default async function UscisRfeRatesPage() {
               isn&apos;t in them. Extensions and new petitions are counted together.
             </li>
           </ul>
-        </CaveatBox>
+        </CaveatFold>
       </section>
 
       <section className="mt-12 border-2 border-border bg-card p-6 shadow-hard sm:p-8">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
 import { LandOn } from "@/components/ui/land-on";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NoteBanner } from "@/components/ui/note";
@@ -157,14 +158,21 @@ export function SampleMonthProgress({
         </ol>
       </ChartTips>{" "}
       {landOn ? <LandOn id={monthRowId(landOn)} /> : null}{" "}
+      {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
-          `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}. A month our check read number by number is a full count. The rest come from a random daily draw, with the range the draw allows.`,
+          `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
         )}{" "}
         <Link href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block
         </Link>
-      </p>
+      </p>{" "}
+      <FinePrint summary="How these are counted" className="mt-1">
+        <p>
+          A month our check read number by number is a full count. The rest come from a random daily draw, with the
+          range the draw allows.
+        </p>
+      </FinePrint>
     </div>
   );
 }

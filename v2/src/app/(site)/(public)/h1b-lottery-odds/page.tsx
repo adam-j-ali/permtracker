@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
@@ -110,15 +111,20 @@ export default function H1bLotteryOddsPage() {
           {formatPercent(newestRate, 1)}
         </h2>{" "}
         <p className="mt-1 font-heading text-xl font-bold">of eligible registrations selected</p>{" "}
+        {/* The count and its source stay open under the figure; what the rate counts is folded. */}
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
           {newest.selected.toLocaleString("en-US")} of {newest.eligible.toLocaleString("en-US")}, from USCIS&apos;s own
           table.
-          {newest.uniqueBeneficiaries && perBen
-            ? ` USCIS counted about ${newest.uniqueBeneficiaries.toLocaleString("en-US")} unique beneficiaries, with ${perBen.toFixed(2)} registrations each on average, so one person's chance was close to this rate.`
-            : ""}{" "}
-          The FY{WEIGHTED_FROM} lottery was the first weighted by wage. USCIS hasn&apos;t added it to its table (last revised{" "}
-          {H1B_REGISTRATION_REVISED}).
-        </p>
+        </p>{" "}
+        <FinePrint summary="What this rate counts" className="mt-1">
+          <p>
+            {newest.uniqueBeneficiaries && perBen
+              ? `USCIS counted about ${newest.uniqueBeneficiaries.toLocaleString("en-US")} unique beneficiaries, with ${perBen.toFixed(2)} registrations each on average, so one person's chance was close to this rate. `
+              : ""}
+            The FY{WEIGHTED_FROM} lottery was the first weighted by wage. USCIS hasn&apos;t added it to its table (last revised{" "}
+            {H1B_REGISTRATION_REVISED}).
+          </p>
+        </FinePrint>
 
         <ChartTips label="Eligible and selected H-1B registrations by fiscal year" className="mt-6" scroll="">
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px] text-foreground" role="img" aria-labelledby="years-title">
@@ -162,10 +168,15 @@ export default function H1bLotteryOddsPage() {
           </svg>
         </ChartTips>{" "}
         <p className="mt-3 text-base text-soft">
-          Yellow, the whole bar: eligible registrations. Green, the part inside it: selected. The share above each bar is selected over eligible. From FY
-          {BENEFICIARY_CENTRIC_FROM} USCIS drew people, where before it drew registrations, which is why the FY2024 pile of
-          repeat registrations disappears.
-        </p>
+          Yellow, the whole bar: eligible registrations. Green, the part inside it: selected. The share above each bar is selected over eligible.
+        </p>{" "}
+        <FinePrint summary="Why the repeat registrations drop away" className="mt-1">
+          <p>
+            From FY
+            {BENEFICIARY_CENTRIC_FROM} USCIS drew people, where before it drew registrations, which is why the FY2024 pile of
+            repeat registrations disappears.
+          </p>
+        </FinePrint>
       </section>
 
       <section className="mt-12" aria-labelledby="weighted">

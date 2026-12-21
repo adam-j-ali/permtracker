@@ -26,6 +26,7 @@ import { TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { ReceiptMonths } from "@/components/board/uscis/ReceiptMonths";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepPage } from "@/components/board/step/StepPage";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -303,12 +304,20 @@ export default async function UscisReceiptBlocksPage() {
               </h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
                 {keepWhole(
-                  `Every online case of a form by the month USCIS received it, each at its newest status on ${formatAsOf(monthsDoc.as_of)}. A decided case's page shows only the day of the decision, so its month comes from the receipt numbers around it. A month's share approved climbs as the month ages. Set each month or quarter against the one before or a year earlier, and open one to its receipt blocks.`,
+                  `Every online case of a form by the month USCIS received it, each at its newest status on ${formatAsOf(monthsDoc.as_of)}. Set each month or quarter against the one before or a year earlier, and open one to its receipt blocks.`,
                 )}
               </p>{" "}
               <div className="mt-6">
                 <ReceiptMonths forms={packed} blocks={packedBlocks} table={table} today={today} />
-              </div>
+              </div>{" "}
+              {/* How a month is counted sits under the months, folded. */}
+              <FinePrint summary="How a case's month is counted" className="mt-4">
+                <p>
+                  {keepWhole(
+                    "A decided case's page shows only the day of the decision, so its month comes from the receipt numbers around it. A month's share approved climbs as the month ages.",
+                  )}
+                </p>
+              </FinePrint>
             </section>
           ) : null}
         </div>
@@ -363,7 +372,7 @@ export default async function UscisReceiptBlocksPage() {
                 </h2>{" "}
                 <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
                   {keepWhole(
-                    `Each card is a form's newest receipt month that USCIS has decided at least half of, and how long ago its cases were filed. The figures are as of ${formatAsOf(monthsDoc.as_of)}. Every kind of each form counts, since USCIS's status page doesn't say which kind a case is. USCIS's own figures are on each form's processing times page.`,
+                    `Each card is a form's newest receipt month that USCIS has decided at least half of, and how long ago its cases were filed. The figures are as of ${formatAsOf(monthsDoc.as_of)}.`,
                   )}
                 </p>{" "}
                 <FigureRow className="mt-4">
@@ -391,7 +400,14 @@ export default async function UscisReceiptBlocksPage() {
                       />
                     </Fragment>
                   ))}
-                </FigureRow>
+                </FigureRow>{" "}
+                <FinePrint summary="Which cases count" className="mt-4">
+                  <p>
+                    {keepWhole(
+                      "Every kind of each form counts, since USCIS's status page doesn't say which kind a case is. USCIS's own figures are on each form's processing times page.",
+                    )}
+                  </p>
+                </FinePrint>
               </section>
             ) : null}
 

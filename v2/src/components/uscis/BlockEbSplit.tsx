@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
@@ -80,25 +81,28 @@ export function BlockEbSplit({
           {allApproved !== null ? ` in ${block}: ${pct(allApproved)} approved.` : null}
         </p>
       </div>{" "}
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        {"An employment-based case with a job offer files Supplement J, the "}
-        {keepWhole("I-485J")}
-        {", and an online filing's forms take receipt numbers in a row: the "}
-        {keepWhole("I-485")}
-        {" two numbers before an "}
-        {keepWhole("I-485J")}
-        {
-          " is that applicant's own far more often than chance. So this is an estimate for the block, never for one case, with the coincidences taken out. A spouse's or child's "
-        }
-        {keepWhole("I-485")}
-        {", and national interest waiver and "}
-        {keepWhole("EB-1A")}
-        {" cases, file no "}
-        {keepWhole("I-485J")}
-        {" and count with the rest. "}
-        {officeLink}
-        {" split employment-based and family cases too."}
-      </p>
+      {/* How the split is inferred sits under the box, folded; the box's own line says what it counts. */}
+      <FinePrint summary="How this is worked out" className="mt-3">
+        <p>
+          {"An employment-based case with a job offer files Supplement J, the "}
+          {keepWhole("I-485J")}
+          {", and an online filing's forms take receipt numbers in a row: the "}
+          {keepWhole("I-485")}
+          {" two numbers before an "}
+          {keepWhole("I-485J")}
+          {
+            " is that applicant's own far more often than chance. So this is an estimate for the block, never for one case, with the coincidences taken out. A spouse's or child's "
+          }
+          {keepWhole("I-485")}
+          {", and national interest waiver and "}
+          {keepWhole("EB-1A")}
+          {" cases, file no "}
+          {keepWhole("I-485J")}
+          {" and count with the rest. "}
+          {officeLink}
+          {" split employment-based and family cases too."}
+        </p>
+      </FinePrint>
     </section>
   );
 }

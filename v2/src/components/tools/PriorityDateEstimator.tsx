@@ -37,7 +37,7 @@ import {
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { CaveatBox } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
 import { MS_PER_DAY, daysBetween } from "@/lib/time";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -1286,9 +1286,10 @@ export function PriorityDateEstimator({
       ) : null}
 
       <div className="p-6 sm:p-8">
-        {/* The site's caveat box (round 3, Oct 15 2026: a grey panel read as a wall). */}
-        <CaveatBox title={<span role="heading" aria-level={3}>What this can’t tell you</span>}>
-            <ul className="space-y-2">
+        {/* The site's caveat fold: what the estimate can't say sits one tap away, under the figures, never open
+            between them and the next section. */}
+        <CaveatFold title="What this can’t tell you">
+            <ul className="mt-3 space-y-2">
               {(estimate?.caveats ?? [
                 "Enter a priority date to see where it sits against the cutoff.",
               ]).map((c) => (
@@ -1314,7 +1315,7 @@ export function PriorityDateEstimator({
               </li>
               ) : null}
             </ul>
-        </CaveatBox>
+        </CaveatFold>
       </div>
     </div>
   );

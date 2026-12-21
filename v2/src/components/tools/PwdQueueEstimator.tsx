@@ -21,7 +21,7 @@ import { formatMonth } from "@/lib/dolFormat";
 import { longDate } from "@convex/lib/months";
 import { PwdBacklogChart } from "@/components/tools/PwdBacklogChart";
 import { Label } from "@/components/ui/label";
-import { CaveatBox } from "@/components/ui/note";
+import { CaveatFold } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -242,11 +242,9 @@ export function PwdQueueEstimator({
         </div>
       ) : null}
 
-      {/* The soft yellow box the queue page uses for its caveat (round 3,
-          Oct 15 2026), the heading kept as an h3 for the outline. */}
+      {/* The site's caveat fold: what the estimate can't say sits one tap away, under the figures. */}
       <div className="p-6 sm:p-8">
-        <CaveatBox>
-          <h3 className="font-heading text-base font-bold">What this can’t tell you</h3>{" "}
+        <CaveatFold title="What this can’t tell you">
           <ul className="mt-3 space-y-2">
             {estimate.caveats.map((c) => (
               <li key={c} className="text-base leading-relaxed">
@@ -254,7 +252,7 @@ export function PwdQueueEstimator({
               </li>
             ))}
           </ul>
-        </CaveatBox>
+        </CaveatFold>
       </div>
     </div>
   );

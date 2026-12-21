@@ -16,6 +16,7 @@ import {
   type RecentApprovals,
 } from "@/lib/communityTimeline";
 import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
 import { StepFigures } from "@/components/community/StepFigures";
 import type { SideFigure } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
@@ -88,12 +89,6 @@ export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefine
       <h3 className="font-heading text-xl font-bold">
         <KeepWhole>{"Beside the case: RFEs and a spouse's H-4"}</KeepWhole>
       </h3>{" "}
-      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-        <KeepWhole>
-          {"Each RFE counts once, on the I-140 or the I-485, from every source that reports one. The H-4 dates come " +
-            "only from the timelines people saved here. Each figure counts the last 6 months, or 12 when 6 hold too few."}
-        </KeepWhole>
-      </p>{" "}
       <StepFigures steps={measured} className="mt-4" />{" "}
       {waiting.length ? (
         <div className="mt-3 max-w-3xl text-base text-muted-foreground">
@@ -106,7 +101,16 @@ export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefine
             ))}
           </ul>
         </div>
-      ) : null}
+      ) : null}{" "}
+      {/* Where each figure's cases come from sits under the figures, folded. */}
+      <FinePrint summary="How these are counted" className="mt-3">
+        <p>
+          <KeepWhole>
+            {"Each RFE counts once, on the I-140 or the I-485, from every source that reports one. The H-4 dates come " +
+              "only from the timelines people saved here. Each figure counts the last 6 months, or 12 when 6 hold too few."}
+          </KeepWhole>
+        </p>
+      </FinePrint>
     </div>
   );
 }
