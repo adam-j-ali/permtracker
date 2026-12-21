@@ -102,7 +102,7 @@ describe("the chat's public-record tools", () => {
     });
     const result = await generateText({ model, tools: createTools("token"), prompt: "I don't have my case number. Acme Robotics filed it on January 30.", stopWhen: stepCountIs(4) });
     // What the model left out goes to the read as missing: every part of the ask is optional.
-    expect(findCases).toHaveBeenCalledExactlyOnceWith({ employer: "Acme Robotics", job: null, firm: null, filed: "2026-01-30", from: null, to: null, program: null });
+    expect(findCases).toHaveBeenCalledExactlyOnceWith({ employer: "Acme Robotics", job: null, firm: null, filed: "2026-01-30", from: null, to: null, program: null, state: null, city: null, decidedFrom: null, decidedTo: null, wageMin: null, wageMax: null, sort: null });
     expect(result.text).toContain("G-100-26030-000123");
     const second = JSON.stringify(model.doGenerateCalls[1]!.prompt);
     expect(second).toContain("G-100-26030-000123");

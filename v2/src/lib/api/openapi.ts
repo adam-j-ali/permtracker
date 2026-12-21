@@ -21,6 +21,8 @@ import { API_PLANS } from "@convex/lib/apiPlans";
 import { USCIS_GROUPS } from "@convex/lib/uscisWatch";
 import { BLOCK_NEWS_KINDS, WEBHOOK_EVENT_LABELS, WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION, type WebhookEvent } from "@convex/lib/webhookSign";
 import { FLAG_PROGRAMS } from "@/lib/flagCaseNumber";
+import { FINDER_PROGRAMS } from "@/lib/caseFinder";
+import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { API_ERRORS, errorAnchor, errorsWithStatus } from "./errors";
@@ -62,7 +64,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.4.0";
+export const API_VERSION = "1.5.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -415,7 +417,14 @@ export const ENDPOINTS: EndpointDoc[] = [
       { name: "filed", in: "query", required: false, description: "One filing day, from 2019-10-01 to today. Not with from or to.", example: "2026-01-30", format: "date" },
       { name: "from", in: "query", required: false, description: "The first filing day of a range. Alone, it is that one day.", example: "2026-01-05", format: "date" },
       { name: "to", in: "query", required: false, description: "The last filing day of a range. A range longer than three months needs an employer or a firm.", example: "2026-01-31", format: "date" },
-      { name: "program", in: "query", required: false, description: "Which program to search.", example: "perm", enum: PROGRAMS, default: "perm" },
+      { name: "program", in: "query", required: false, description: "Which program to search: perm, pwd, lca, seasonal (H-2A, H-2B and CW-1 together) or one seasonal program alone.", example: "perm", enum: [...FINDER_PROGRAMS], default: "perm" },
+      { name: "state", in: "query", required: false, description: "The worksite's state, two letters. Enough alone.", example: "TX", maxLength: 2 },
+      { name: "city", in: "query", required: false, description: "The worksite's city. It narrows another ask and is never read alone.", example: "Austin", maxLength: 60 },
+      { name: "decidedFrom", in: "query", required: false, description: "The first day of a range DOL decided cases in. Alone, it is that one day.", example: "2026-11-02", format: "date" },
+      { name: "decidedTo", in: "query", required: false, description: "The last day of a range DOL decided cases in.", example: "2026-11-30", format: "date" },
+      { name: "wageMin", in: "query", required: false, description: "The lowest yearly wage, whole dollars.", example: "150000" },
+      { name: "wageMax", in: "query", required: false, description: "The highest yearly wage, whole dollars.", example: "250000" },
+      { name: "sort", in: "query", required: false, description: "The order of the list. Left out, the newest filing first; an ask by decision days alone defaults to the newest decision.", example: "wage-desc", enum: [...FINDER_SORTS] },
     ],
     counted: true,
     response: { schema: CaseSearchSchema, schemaName: "CaseSearch", ...sample("/cases?employer=Example&filed=2026-02-10") },

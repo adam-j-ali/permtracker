@@ -659,11 +659,27 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     findDolCase: {
-      description: "Find a DOL case without its number, from what the person knows: any of the employer's name, the job title and the law firm, with one filing day, a range of days or no date. One of them is enough.",
+      description:
+        "Find a DOL case without its number, from what the person knows: any of the employer's name, the job title and the law firm, with one filing day, a range of days or no date; or the worksite's state (and city with another ask), the days DOL decided it, the yearly wage or an order, in any program, each seasonal one alone too. One ask is enough.",
       inputSchema: FindDolCaseInputSchema,
-      execute: async ({ employer, job, firm, filed, from, to, program }: { employer?: string; job?: string; firm?: string; filed?: string; from?: string; to?: string; program?: string }) =>
+      execute: async (a: z.infer<typeof FindDolCaseInputSchema>) =>
         publicRecord(() =>
-          findCases({ employer: employer ?? null, job: job ?? null, firm: firm ?? null, filed: filed ?? null, from: from ?? null, to: to ?? null, program: program ?? null }),
+          findCases({
+            employer: a.employer ?? null,
+            job: a.job ?? null,
+            firm: a.firm ?? null,
+            filed: a.filed ?? null,
+            from: a.from ?? null,
+            to: a.to ?? null,
+            program: a.program ?? null,
+            state: a.state ?? null,
+            city: a.city ?? null,
+            decidedFrom: a.decidedFrom ?? null,
+            decidedTo: a.decidedTo ?? null,
+            wageMin: a.wageMin ?? null,
+            wageMax: a.wageMax ?? null,
+            sort: a.sort ?? null,
+          }),
         ),
     },
 

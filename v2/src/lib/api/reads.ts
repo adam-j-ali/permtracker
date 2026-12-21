@@ -29,7 +29,8 @@ import { lookupSeasonalPosting, lookupSeasonalRecord, seasonal } from "@/lib/db/
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { rfiEnteredOn } from "@/lib/db/rfiClock";
 import { softFail } from "@/lib/softRead";
-import { enoughTyped } from "@/lib/caseFinder";
+import { enoughTyped, FINDER_PROGRAMS, isFinderProgram, type FinderProgram } from "@/lib/caseFinder";
+import { FINDER_SORTS } from "@/lib/finderQuery";
 import { findCase } from "@/lib/findCase";
 import { FILING_PROGRAMS, dayHref, type FilingProgram } from "@/lib/filingsByDay";
 import { easternDay } from "@convex/lib/time";
@@ -56,6 +57,13 @@ const PROGRAM_NAMES: Record<FlagProgram, string> = {
   seasonal: "H-2A, H-2B or CW-1 seasonal program",
 };
 const FLAG_PROGRAMS = { pwd, lca, seasonal } as const;
+/** The finder's programs: the four above, and each seasonal program alone. */
+const FINDER_PROGRAM_NAMES: Record<FinderProgram, string> = {
+  ...PROGRAM_NAMES,
+  h2a: "H-2A seasonal farm work",
+  h2b: "H-2B seasonal non-farm work",
+  cw1: "CW-1 Northern Mariana Islands work",
+};
 
 const bad = (message: string): ReadResult<never> => ({ ok: false, status: 400, code: "bad_request", message });
 const day = (v: string | null | undefined) => (v ? v.slice(0, 10) : null);
@@ -537,8 +545,9 @@ const FOUND_MAX = 50;
 
 /**
  * A case found from what a caller knows about it, with no case number: any of the employer's name, words of the
- * job title and the law firm, with one filing day (`filed`), a range of days (`from` and `to`) or no date at all.
- * One of them is enough. The same read and the same matching as the site's finder (src/lib/findCase.ts), so the
+ * job title and the law firm, with one filing day (`filed`), a range of days (`from` and `to`) or no date at all;
+ * or by the worksite's state (and city with another box), the days DOL decided it, the yearly wage or an order, alone
+ * or together, in any program, each seasonal one (H-2A, H-2B, CW-1) alone too. One ask is enough. The same read and the same matching as the site's finder (src/lib/findCase.ts), so the
  * API, the MCP tool, the chat and the page answer the same ask the same way. A failed read throws to the route's
  * 500, never "none".
  */
@@ -551,6 +560,17 @@ export async function findCases(args: {
   program?: string | null;
   job?: string | null;
   firm?: string | null;
+  /** The worksite's state, two letters. */
+  state?: string | null;
+  /** The worksite's city: it narrows another ask, never read alone. */
+  city?: string | null;
+  decidedFrom?: string | null;
+  decidedTo?: string | null;
+  /** The yearly wage between these, whole dollars, as text from a query or a number from a tool. */
+  wageMin?: string | number | null;
+  wageMax?: string | number | null;
+  /** The order (src/lib/finderQuery.ts FINDER_SORTS). */
+  sort?: string | null;
 }): Promise<ReadResult<Record<string, unknown>>> {
   // Lengths first, then shapes: nothing below walks a string it hasn't capped.
   const employer = (args.employer ?? "").slice(0, 121).trim();
@@ -560,17 +580,38 @@ export async function findCases(args: {
   const from = (args.from ?? "").slice(0, 11).trim();
   const to = (args.to ?? "").slice(0, 11).trim();
   const program = (args.program ?? "perm").slice(0, 12).trim().toLowerCase();
+  const state = (args.state ?? "").slice(0, 3).trim().toUpperCase();
+  const city = (args.city ?? "").slice(0, 61).trim();
+  const decidedFrom = (args.decidedFrom ?? "").slice(0, 11).trim();
+  const decidedTo = (args.decidedTo ?? "").slice(0, 11).trim();
+  const sort = (args.sort ?? "").slice(0, 20).trim();
+  const wage = (v: string | number | null | undefined): number | null | "bad" => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = typeof v === "number" ? v : /^\d{1,9}$/.test(String(v).trim()) ? Number(String(v).trim()) : NaN;
+    return Number.isInteger(n) && n >= 0 ? n : "bad";
+  };
+  const wageMin = wage(args.wageMin);
+  const wageMax = wage(args.wageMax);
   if (employer.length > 120 || (employer !== "" && !enoughTyped(employer))) return bad("employer must be 2 to 120 characters of the employer's name.");
   if (job.length > 80) return bad("job must be at most 80 characters.");
   if (firm.length > 120 || (firm !== "" && !enoughTyped(firm))) return bad("firm must be 2 to 120 characters of the law firm's name.");
   if (filed && !DATE_RE.test(filed)) return bad("filed must be the filing day, like 2026-01-30.");
   if ((from && !DATE_RE.test(from)) || (to && !DATE_RE.test(to))) return bad("from and to must be days, like 2026-01-30.");
   if (filed && (from || to)) return bad("Give filed for one day, or from and to for a range of days, not both.");
-  if (!(FILING_PROGRAMS as readonly string[]).includes(program)) return bad(`program must be one of ${FILING_PROGRAMS.join(", ")}.`);
+  if (!isFinderProgram(program)) return bad(`program must be one of ${FINDER_PROGRAMS.join(", ")}.`);
+  if (state && !/^[A-Z]{2}$/.test(state)) return bad("state must be two letters, like TX.");
+  if (city.length > 60) return bad("city must be at most 60 characters.");
+  if ((decidedFrom && !DATE_RE.test(decidedFrom)) || (decidedTo && !DATE_RE.test(decidedTo))) return bad("decidedFrom and decidedTo must be days, like 2026-01-30.");
+  if (wageMin === "bad" || wageMax === "bad") return bad("wageMin and wageMax must be whole dollars a year, like 120000.");
+  if (sort && !(FINDER_SORTS as readonly string[]).includes(sort)) return bad(`sort must be one of ${FINDER_SORTS.join(", ")}.`);
   const today = easternDay();
 
-  const kind = program as FilingProgram;
-  const got = await findCase(kind, { employer, title: job, firm, from: filed || from, to: filed || to }, today);
+  const kind = program as FinderProgram;
+  const got = await findCase(
+    kind,
+    { employer, title: job, firm, from: filed || from, to: filed || to, state, city, decidedFrom, decidedTo, wageMin, wageMax, ...(sort ? { sort } : {}) },
+    today,
+  );
   if (!got.ok) return bad(got.message);
   const a = got.answer;
   const oneDay = a.window && !a.window.assumed && a.window.from === a.window.to ? a.window.from : null;
@@ -578,7 +619,7 @@ export async function findCases(args: {
     ok: true,
     data: {
       program: kind,
-      programName: PROGRAM_NAMES[kind],
+      programName: FINDER_PROGRAM_NAMES[kind],
       // "window": every case filed in the days read, matched by any word of the employer's name. "index": the
       // case search's index for the employer (by the start of its name) or the law firm, over any dates.
       readBy: a.by,
@@ -617,7 +658,8 @@ export async function findCases(args: {
     meta: {
       source: DOL_SOURCE,
       asOf: today,
-      url: oneDay ? `${SITE_URL}${dayHref(oneDay, kind)}` : `${SITE_URL}/case-search${employer ? `?q=${encodeURIComponent(employer)}` : ""}`,
+      // A seasonal program alone shares the seasonal programs' day page.
+      url: oneDay ? `${SITE_URL}${dayHref(oneDay, (FILING_PROGRAMS as readonly string[]).includes(kind) ? (kind as FilingProgram) : "seasonal")}` : `${SITE_URL}/case-search${employer ? `?q=${encodeURIComponent(employer)}` : ""}`,
     },
   };
 }

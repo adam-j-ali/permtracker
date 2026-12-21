@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-21",
+    changes: [
+      "/cases finds a case by more than its employer, job, law firm and filing days: the worksite's state (and city, beside another ask), the days DOL decided it (decidedFrom, decidedTo), the yearly wage (wageMin, wageMax) and an order (sort), alone or together. program also takes h2a, h2b or cw1 for one seasonal program alone. Assistants get the same through find_cases.",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-14",
     changes: [

@@ -124,7 +124,22 @@ const str = (v: string | number | undefined): string | null => (v === undefined 
 const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getCase: (a) => readCase(String(a.caseNumber ?? "")),
   findCases: (a) =>
-    findCases({ employer: str(a.employer), job: str(a.job), firm: str(a.firm), filed: str(a.filed), from: str(a.from), to: str(a.to), program: str(a.program) }),
+    findCases({
+      employer: str(a.employer),
+      job: str(a.job),
+      firm: str(a.firm),
+      filed: str(a.filed),
+      from: str(a.from),
+      to: str(a.to),
+      program: str(a.program),
+      state: str(a.state),
+      city: str(a.city),
+      decidedFrom: str(a.decidedFrom),
+      decidedTo: str(a.decidedTo),
+      wageMin: str(a.wageMin),
+      wageMax: str(a.wageMax),
+      sort: str(a.sort),
+    }),
   estimateDecision: (a) => readEstimate({ caseNumber: str(a.case), filed: str(a.filed) }),
   getQueue: () => readQueue(),
   getVisaBulletin: (a) => readBulletin(str(a.month)),

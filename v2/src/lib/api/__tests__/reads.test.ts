@@ -370,7 +370,7 @@ describe("findCases", () => {
     );
     const out = await findCases({ employer: " Acme Robotics ", filed: "2026-01-30" });
     // PERM unless another kind is asked for; one day is both ends of the window.
-    expect(findCase).toHaveBeenCalledWith("perm", { employer: "Acme Robotics", title: "", firm: "", from: "2026-01-30", to: "2026-01-30" }, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(findCase).toHaveBeenCalledWith("perm", { employer: "Acme Robotics", title: "", firm: "", from: "2026-01-30", to: "2026-01-30", state: "", city: "", decidedFrom: "", decidedTo: "", wageMin: null, wageMax: null }, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
     expect(out.ok && out.data).toMatchObject({
       filed: "2026-01-30",
       program: "perm",
@@ -413,7 +413,7 @@ describe("findCases", () => {
       }),
     );
     const out = await findCases({ employer: "acme", from: "2026-01-05", to: "2026-06-30", program: "PWD", job: "controls", firm: "smith" });
-    expect(findCase).toHaveBeenCalledWith("pwd", { employer: "acme", title: "controls", firm: "smith", from: "2026-01-05", to: "2026-06-30" }, expect.any(String));
+    expect(findCase).toHaveBeenCalledWith("pwd", { employer: "acme", title: "controls", firm: "smith", from: "2026-01-05", to: "2026-06-30", state: "", city: "", decidedFrom: "", decidedTo: "", wageMin: null, wageMax: null }, expect.any(String));
     expect(out.ok && out.data).toMatchObject({
       program: "pwd", readBy: "index", matched: 1, decidedOnly: true, dayListCapped: true, truncated: true,
       lawFirm: { name: "Smith Immigration PC", alternatives: ["Smith Law LLC"] },
@@ -427,7 +427,7 @@ describe("findCases", () => {
   it("needs no employer: a job title alone is an ask", async () => {
     findCase.mockResolvedValue(answer({ window: { from: "2026-08-11", to: "2026-11-10", assumed: true }, matched: 0 }));
     const out = await findCases({ job: "controls engineer" });
-    expect(findCase).toHaveBeenCalledWith("perm", { employer: "", title: "controls engineer", firm: "", from: "", to: "" }, expect.any(String));
+    expect(findCase).toHaveBeenCalledWith("perm", { employer: "", title: "controls engineer", firm: "", from: "", to: "", state: "", city: "", decidedFrom: "", decidedTo: "", wageMin: null, wageMax: null }, expect.any(String));
     expect(out.ok && out.data).toMatchObject({ window: { assumed: true } });
     expect(out.ok && out.meta.url).toBe("https://permtracker.app/case-search");
   });

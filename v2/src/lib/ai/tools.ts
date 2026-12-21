@@ -24,6 +24,8 @@ import {
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
 import { isSocCode } from '@convex/lib/socCode';
+import { FINDER_PROGRAMS } from '@/lib/caseFinder';
+import { FINDER_SORTS } from '@/lib/finderQuery';
 import { INPUT_LIMITS } from '@convex/lib/validation';
 
 /**
@@ -2176,7 +2178,17 @@ export const FindDolCaseInputSchema = z.object({
   filed: z.string().max(10).optional().describe('One filing day, YYYY-MM-DD. Not with from or to.'),
   from: z.string().max(10).optional().describe('The first filing day of a range, YYYY-MM-DD.'),
   to: z.string().max(10).optional().describe('The last filing day of a range, YYYY-MM-DD.'),
-  program: z.enum(['perm', 'pwd', 'lca', 'seasonal']).optional().describe('perm (the default), pwd (wage request), lca (H-1B) or seasonal (H-2A, H-2B, CW-1).'),
+  program: z
+    .enum(FINDER_PROGRAMS)
+    .optional()
+    .describe('perm (the default), pwd (wage request), lca (H-1B), seasonal (H-2A, H-2B and CW-1 together), or h2a, h2b or cw1 alone.'),
+  state: z.string().max(2).optional().describe("The worksite's state, two letters. Enough alone."),
+  city: z.string().max(60).optional().describe("The worksite's city; it narrows another ask, never alone."),
+  decidedFrom: z.string().max(10).optional().describe('The first day DOL decided cases in, YYYY-MM-DD.'),
+  decidedTo: z.string().max(10).optional().describe('The last day DOL decided cases in, YYYY-MM-DD.'),
+  wageMin: z.number().int().min(0).optional().describe('The lowest yearly wage, whole dollars.'),
+  wageMax: z.number().int().min(0).optional().describe('The highest yearly wage, whole dollars.'),
+  sort: z.enum(FINDER_SORTS).optional().describe('The order, by a column and asc or desc: newest filing first by default.'),
 });
 export const EstimateDecisionInputSchema = z.object({
   caseNumber: z.string().max(40).optional().describe('A PERM case number.'),
