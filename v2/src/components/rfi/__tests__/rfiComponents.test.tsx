@@ -281,7 +281,8 @@ describe("OccupationRates", () => {
     const { container } = render(<OccupationRates cut={cut} />);
     const text = container.textContent ?? "";
     expect(text).toContain("1.70%");
-    expect(text).toContain("15 of 51 filed");
+    expect(text).toContain("15 of 51 reviewed");
+    expect(text).toContain("that DOL has reviewed");
     expect(text).toContain("10 employers");
   });
 

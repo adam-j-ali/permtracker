@@ -1095,9 +1095,10 @@ export interface RfiOccupation {
   rfi: number;
   /** Distinct employer names among the RFI cases. */
   rfiEmployers: number;
+  /** Cases filed with this title in the window that DOL has reviewed (left analyst review). */
   filed: number;
   filedEmployers: number;
-  /** Open RFIs as a percentage of cases filed with this title in the window. */
+  /** Open RFIs as a percentage of those reviewed cases. */
   rate: number;
   /** 95% Wilson interval on that rate, in percent. */
   ci: { lo: number; hi: number } | null;
@@ -1109,7 +1110,7 @@ export interface RfiOccupationCut {
   to: string;
   filed: number;
   rfi: number;
-  /** Open RFIs over all filings in the window, as a percentage. */
+  /** Open RFIs over every reviewed filing in the window, as a percentage. */
   baseline: number;
   rows: RfiOccupation[];
   /** Titles that cleared the case floor and failed an employer floor. */
@@ -1157,6 +1158,12 @@ export function occupationIsPublishable(
  * text the employer typed: `COOK` and `Cook` are one title only because this
  * upper-cases them, while `Cook` and `Line Cook` stay two.
  */
+/**
+ * A case still in analyst review hasn't had the chance to draw an RFI, so it stays out of every rate's denominator,
+ * the field's and each title's alike; a title whose cases are mostly still queued would otherwise read as low-risk.
+ */
+const REVIEWED = "current_status <> 'ANALYST REVIEW'";
+
 export async function getRfiOccupations(): Promise<RfiOccupationCut | null> {
   const win = await one<Record<string, unknown>>(
     `WITH win AS (${RFI_WINDOW})
@@ -1165,6 +1172,7 @@ export async function getRfiOccupations(): Promise<RfiOccupationCut | null> {
             SUM(CASE WHEN current_status = 'RFI ISSUED' THEN 1 ELSE 0 END) AS rfi
        FROM perm_case_status, win
       WHERE substr(filing_date, 1, 7) BETWEEN win.lo AND win.hi
+        AND ${REVIEWED}
         AND ${NOT_FIXTURE}`,
     [TEST_FIXTURE_EMPLOYER, TEST_FIXTURE_EMPLOYER],
   );
@@ -1182,6 +1190,7 @@ export async function getRfiOccupations(): Promise<RfiOccupationCut | null> {
          FROM perm_case_status, win
         WHERE job_title IS NOT NULL AND TRIM(job_title) <> ''
           AND substr(filing_date, 1, 7) BETWEEN win.lo AND win.hi
+          AND ${REVIEWED}
           AND ${NOT_FIXTURE}
      ),
      agg AS (

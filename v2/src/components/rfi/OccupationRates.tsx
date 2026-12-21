@@ -48,10 +48,11 @@ export function OccupationRates({ cut }: { cut: RfiOccupationCut }) {
         */}
         <p className="mb-4 border-b-2 border-border pb-3 text-sm">
           <b className="font-bold">
-            {cut.baseline.toFixed(2)}% of all {cut.filed.toLocaleString()} cases
-            filed between {monthName(cut.from)} and {monthName(cut.to)}
+            {cut.baseline.toFixed(2)}% of the {cut.filed.toLocaleString()} cases
+            filed between {monthName(cut.from)} and {monthName(cut.to)} that DOL has reviewed
           </b>{" "}
-          are sitting at an RFI today. Every rate below is against that.
+          are sitting at an RFI today. Cases still in analyst review are left out, since they
+          haven&apos;t had the chance. Every rate below is counted the same way.
         </p>
 
         <ChartTips label="Share of each occupation's cases at an RFI">
@@ -62,7 +63,7 @@ export function OccupationRates({ cut }: { cut: RfiOccupationCut }) {
               data-tip={[
                 titleCase(r.title),
                 `${r.rate.toFixed(1)}% at an RFI, ${(r.rate / cut.baseline).toFixed(1)}x the field's ${cut.baseline.toFixed(2)}%`,
-                `${r.rfi.toLocaleString()} of ${r.filed.toLocaleString()} filed`,
+                `${r.rfi.toLocaleString()} of ${r.filed.toLocaleString()} reviewed`,
                 `${r.rfiEmployers.toLocaleString()} employers`,
                 r.ci ? `95% interval ${r.ci.lo.toFixed(1)} to ${r.ci.hi.toFixed(1)}%` : null,
               ]
@@ -94,7 +95,7 @@ export function OccupationRates({ cut }: { cut: RfiOccupationCut }) {
                 batch of filings.
               */}
               <span className="order-4 col-span-2 text-sm tabular-nums text-muted-foreground sm:col-span-3">
-                {r.rfi.toLocaleString()} of {r.filed.toLocaleString()} filed
+                {r.rfi.toLocaleString()} of {r.filed.toLocaleString()} reviewed
                 {", "}
                 {r.rfiEmployers.toLocaleString()} employers
                 {r.ci ? (
