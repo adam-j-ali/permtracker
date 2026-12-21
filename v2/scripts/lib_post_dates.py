@@ -7,7 +7,8 @@ Status: Approved Approval date: 8/18/23"), sometimes in a sentence ("my perm is 
 A date counts only when a label sits right before it ("Filing:", "I-140 approved", "RD", "Bio"), the nearest label
 winning. What makes a post unreadable, so it gives nothing rather than a wrong date:
 
-- someone else's case (a friend's, a colleague's), or two values for one step (a roundup of other people's cases);
+- someone else's case (a friend's, a colleague's), or two values for one step (a roundup of other people's cases),
+  apart from one form's filing and its receipt up to 14 days apart, which are one filing (`_one_filing`);
 - a filing day with no year (an approval day without one takes the post's year when that's within 120 days);
 - a day that reads both ways (05/06) in a chat with no settled order, unless another date in the post settles it;
 - a date after the post was written (an interview or biometrics appointment may be up to 180 days ahead);
@@ -434,6 +435,8 @@ def _bare_step(label: str, form: str | None, kind: str) -> list[tuple[str, str |
     if form == "perm":
         return _targets(label, "perm") if label != "received" else []
     named = re.sub(r"[^0-9]", "", form)
+    if label in ("decided", "denied") and re.fullmatch(r"gc|green\s*card", form):
+        named = "485"  # the green card approved or denied is the I-485's decision; its arriving is the "card" label's
     if named not in ("140", "485"):
         return []
     step = {"decided": "decided", "denied": "decided", "filed": "receipt", "received": "receipt"}[label]
@@ -526,9 +529,9 @@ def _starts_line(t: str, m: re.Match) -> bool:
     return bool(LINE_LEAD.fullmatch(t[t.rfind("\n", 0, m.start()) + 1:m.start()]))
 
 
-def _label_after(t: str, matches: list, i: int, kind: str):
-    """The step written right after date i, in a date-first timeline ("Oct 2023 - Perm approved", or a line that starts
-    with its date: "Mar 2, 2025 I-140 filed"), or None."""
+def _after_labels(t: str, matches: list, i: int) -> tuple[str, list[re.Match]]:
+    """The words written right after date i on its own line when the date comes first, and the labels among them that
+    start within STEP_NEAR; ("", []) when the date isn't written first."""
     m = matches[i]
     end = matches[i + 1].start() if i + 1 < len(matches) else len(t)
     seg = t[m.end():end][:60]
@@ -536,11 +539,17 @@ def _label_after(t: str, matches: list, i: int, kind: str):
     if sep and sep.group(0).strip():
         seg = seg[sep.end():]
     elif not _starts_line(t, m):
-        return None
+        return "", []
     # The step is on the date's own line (with no dash or colon, the rest of that line).
     line_end = seg.find("\n")
     seg = (seg if line_end == -1 else seg[:line_end]).lstrip(" *")
-    labels = [lb for lb in LABEL_RE.finditer(seg) if lb.start() <= STEP_NEAR]
+    return seg, [lb for lb in LABEL_RE.finditer(seg) if lb.start() <= STEP_NEAR]
+
+
+def _label_after(t: str, matches: list, i: int, kind: str):
+    """The step written right after date i, in a date-first timeline ("Oct 2023 - Perm approved", or a line that starts
+    with its date: "Mar 2, 2025 I-140 filed"), or None."""
+    seg, labels = _after_labels(t, matches, i)
     if not labels:
         return None
     label = labels[0].lastgroup
@@ -557,6 +566,33 @@ def _label_after(t: str, matches: list, i: int, kind: str):
 def _is_pd_label(t: str, matches: list, i: int) -> bool:
     labels = list(LABEL_RE.finditer(_window(t, matches, i)))
     return bool(labels) and labels[-1].lastgroup == "pd"
+
+
+RECEIPT_WORD = re.compile(r"\b(?:receipt|received|rd|rcvd)\b", re.I)
+
+
+def _says_receipt(t: str, matches: list, i: int, after: bool) -> bool:
+    """Whether the label that gave date i its step calls it a receipt ("Receipt letter", "I-485 RD"), rather than the
+    day it was filed or sent ("Application filed")."""
+    labels = _after_labels(t, matches, i)[1][:1] if after else list(LABEL_RE.finditer(_window(t, matches, i)))[-1:]
+    return bool(labels) and bool(RECEIPT_WORD.search(labels[0].group(0)))
+
+
+# One form's filing day, which a post may give twice: the day it was sent and the day USCIS's receipt says.
+RECEIPT_FIELDS = frozenset({"i140_receipt", "i485_receipt", "i130_receipt", "h1b_filed"})
+ONE_FILING_DAYS = 14
+
+
+def _one_filing(old: tuple[str, bool], new: tuple[str, bool]) -> tuple[str, bool] | None:
+    """Two days one post gives for one form's filing, each (day, labelled a receipt). A filing and its receipt this
+    close are one filing: the receipt's day when just one is labelled a receipt (USCIS's received date, which the
+    figures time from), else the earlier. Further apart, or either not a full day, they contradict: None."""
+    (a, a_receipt), (b, b_receipt) = old, new
+    if len(a) != 10 or len(b) != 10 or abs((dt.date.fromisoformat(a) - dt.date.fromisoformat(b)).days) > ONE_FILING_DAYS:
+        return None
+    if a_receipt != b_receipt:
+        return old if a_receipt else new
+    return min(old, new)
 
 
 DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided", "priority_date", "i140_receipt",
@@ -720,6 +756,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     post_order = settles.pop() if settles else order
     out: dict[str, str] = {}
     at: dict[str, int] = {}  # where in the post each step's date is written, for a year slip (_year_slip)
+    as_receipt: dict[str, bool] = {}  # whether a filing field's day was labelled a receipt (_one_filing)
 
     def put(field: str, value: str) -> bool:
         if out.get(field, value) != value:
@@ -736,13 +773,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     date_first = sum(voted(a) for a in after) >= 2 and sum(voted(a) for a in after) > sum(voted(b) for b in before)
     for i, m in enumerate(matches):
         if date_first:
-            targets = after[i]
+            targets, from_after = after[i], True
             # A date inside a line ("PERM approved Jan 5, 2025") keeps the label before it, as a PD label does.
             if targets is None and (_is_pd_label(t, matches, i) or not _starts_line(t, m)):
-                targets = before[i]
+                targets, from_after = before[i], False
         else:
             # A date that starts its line, its step after it, is never labelled by the line above.
-            targets = after[i] if after[i] and _starts_line(t, m) else before[i]
+            from_after = bool(after[i] and _starts_line(t, m))
+            targets = after[i] if from_after else before[i]
         if not targets:
             continue
         targets = _with_twins(targets, t, m, _is_pd_label(t, matches, i), matches[i - 1].end() if i else 0,
@@ -763,6 +801,17 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                     return None
             elif v > posted.isoformat()[:7] and field not in AHEAD_OK:
                 return None
+            if field in RECEIPT_FIELDS:
+                mine = (v, _says_receipt(t, matches, i, from_after))
+                if field in out:
+                    have = (out[field], as_receipt.get(field, False))
+                    mine = (v, have[1] or mine[1]) if have[0] == v else _one_filing(have, mine)
+                    if mine is None:
+                        return None
+                    if mine[0] != v:
+                        continue  # the day already read stands
+                    del out[field]
+                as_receipt[field] = mine[1]
             if not put(field, v):
                 return None
             at[field] = i

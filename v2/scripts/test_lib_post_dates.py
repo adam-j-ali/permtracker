@@ -416,6 +416,31 @@ def main() -> int:
     check(r is not None and r.get("premium") == "yes" and "h1b_premium" not in r,
           f"the I-140's premium is never the H-1B's: {r}")
 
+    # A timeline giving the I-485's filing and its receipt a few days apart (a Telegram post, Dec 17 2026): one filing,
+    # never two values for one step. The receipt's day is kept, since the figures time from USCIS's received date.
+    # "Case approved" beside "Green Card being processed" is the I-485's approval: the green card is the I-485's form.
+    dec17 = dt.date(2026, 12, 17)
+    cleaned = ("from top to Bottom for better reading:\nHere's your I-485 timeline, cleaned up:\n"
+               "March 18, 2026 — Application filed and submitted to USCIS.\n"
+               "March 20, 2026 — Receipt letter emailed; USCIS officially accepted the case.\n"
+               "April 23, 2026 — Background database checks received (FBI, biometrics, name checks).\n"
+               "November 6, 2026 — Interview scheduled; interview notice ordered.\n"
+               "December 15, 2026 — Interview day in Cincinnati.\n"
+               "December 16, 2026 — Case approved. Green Card being processed.")
+    r = read(cleaned, "i485", dec17)
+    # The background checks line names biometrics among the checks, never an appointment day.
+    check(r == {"i485_receipt": "2026-03-20", "interview": "2026-12-15", "i485_decided": "2026-12-16",
+                "i485_decision": "approved"}, f"a filing and its receipt two days apart are one filing: {r}")
+    check(read(cleaned.replace("March 20, 2026", "April 27, 2026"), "i485", dec17) is None,
+          "a filing and a receipt 40 days apart still contradict")
+    r = read("I-485 RD 03/20/2026\nI-485 filed 03/18/2026\nI-485 approved 12/16/2026", "i485", dec17)
+    check(r is not None and r.get("i485_receipt") == "2026-03-20", f"the receipt's day wins written first too: {r}")
+    r = read("I-485 filed 03/18/2026\nI-485 submitted 03/20/2026\nI-485 approved 12/16/2026", "i485", dec17)
+    check(r is not None and r.get("i485_receipt") == "2026-03-18", f"with no receipt named, the earlier day: {r}")
+    r = read("I-485 approved 11/03/2026. Green card arrived, received 11/20/2026", "i485", dt.date(2026, 11, 21))
+    check(r == {"i485_decided": "2026-11-03", "i485_decision": "approved"},
+          f"the green card received is its arriving, never the I-485's receipt: {r}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
