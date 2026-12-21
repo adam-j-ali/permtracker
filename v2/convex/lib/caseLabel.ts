@@ -52,10 +52,15 @@ export function caseInSentence(c: CaseNameParts, fallback: string): string {
  * by its person and employer. A spouse's deleted case read "The case for you was deleted" (Dec 20 2026).
  */
 export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown }): string {
+  return whoseCaseTitle(c) ?? `The case for ${caseInSentence(c, "you")}`;
+}
+
+/** A family member's case or the person's own road, named by whose it is; null for a firm's case. */
+export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown }): string | null {
   if (c.householdRole === "spouse") return "Your spouse's case";
   if (c.householdRole === "child") return "Your child's case";
   if (c.ownRoad === true) return "Your case";
-  return `The case for ${caseInSentence(c, "you")}`;
+  return null;
 }
 
 /**

@@ -38,6 +38,8 @@ type Deleted = {
   employerName: string;
   positionTitle: string;
   beneficiaryIdentifier: string | null;
+  /** Absent from a server older than this page. */
+  whose?: string | null;
   deletedAt: number;
   restoreBy: number;
 };
@@ -105,7 +107,7 @@ export default function RecentlyDeletedCases() {
                 className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 space-y-1">
-                  <p className="break-words font-medium text-foreground" data-private>{caseTitle(c, "No employer name")}</p>{" "}
+                  <p className="break-words font-medium text-foreground" data-private>{c.whose ?? caseTitle(c, "No employer name")}</p>{" "}
                   {caseSubtitle(c) ? (
                     <p className="break-words text-sm text-muted-foreground" data-private>
                       {caseSubtitle(c)}

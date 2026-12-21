@@ -59,6 +59,7 @@ export const listRecentlyDeleted = query({
         employerName: v.string(),
         positionTitle: v.string(),
         beneficiaryIdentifier: v.union(v.string(), v.null()),
+        whose: v.union(v.string(), v.null()),
         deletedAt: v.number(),
         restoreBy: v.number(),
       }),
@@ -75,6 +76,7 @@ export const listRecentlyDeleted = query({
       employerName: string;
       positionTitle: string;
       beneficiaryIdentifier: string | null;
+      whose: string | null;
       deletedAt: number;
       restoreBy: number;
     }[] = [];

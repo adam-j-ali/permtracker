@@ -10,6 +10,7 @@
  */
 import type { Doc } from "../_generated/dataModel";
 import { MS_PER_DAY } from "./time";
+import { whoseCaseTitle } from "./caseLabel";
 
 /** Days a deleted case can be restored, and then its copy is erased. The Privacy Policy says the same number. */
 export const DELETED_CASE_DAYS = 30;
@@ -41,11 +42,14 @@ export function deletedCaseLabel(copy: Record<string, unknown>): {
   employerName: string;
   positionTitle: string;
   beneficiaryIdentifier: string | null;
+  /** "Your spouse's case", "Your case": a person's own or family case by whose it is; null for a firm's case. */
+  whose: string | null;
 } {
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   return {
     employerName: text(copy.employerName),
     positionTitle: text(copy.positionTitle),
     beneficiaryIdentifier: text(copy.beneficiaryIdentifier) || null,
+    whose: whoseCaseTitle(copy),
   };
 }
