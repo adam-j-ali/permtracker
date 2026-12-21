@@ -46,6 +46,16 @@ describe("ReportedI140ForCase", () => {
     expect(screen.getByText(/This one took 273 days, longer than the median of 240/)).toBeInTheDocument();
   });
 
+  it("shows the average beside the median, and USCIS's posted time where too few people reported one like it", async () => {
+    const rows = ROWS.map((r) => ({ ...r, ...(r.medianDays === null ? {} : { meanDays: 260, p90Days: 410 }) }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, i140: rows }))));
+    const { unmount } = render(<ReportedI140ForCase category="EB-3" premium={false} />);
+    expect(await screen.findByText(/The average is 260 days, and 9 in 10 were decided within 410\. The median is the middle case/)).toBeInTheDocument();
+    unmount();
+    render(<ReportedI140ForCase category="EB-2" premium={false} posted="USCIS's posted time for this category is 22 months." />);
+    expect(await screen.findByText(/too few for a typical wait\. USCIS's posted time for this category is 22 months\./)).toBeInTheDocument();
+  });
+
   it("asks for the category instead of guessing, and fetches nothing", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);

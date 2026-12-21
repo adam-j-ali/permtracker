@@ -9,6 +9,9 @@ import { fmtISODate, computeWindowStatus } from "./case-detail-utils";
 import { WindowCard } from "./WindowCard";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { ReportedI140ForCase } from "./ReportedI140ForCase";
+import { useStepFigures } from "@/hooks/useStepFigures";
+import { officialTimeFor, type EstimateCaseDates } from "@/lib/caseStepEstimates";
+import { formatAsOf } from "@/lib/dolFormat";
 import { I140PremiumNote } from "./I140PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
@@ -27,6 +30,12 @@ export function I140Tab({ caseData }: I140TabProps) {
 
   const isFiled = !!caseData.i140FilingDate;
   const isApproved = !!caseData.i140ApprovalDate;
+  // USCIS's posted time for the case's own category, said where too few people reported an I-140 like it.
+  const { figures } = useStepFigures(form === "I-140", null, null);
+  const o = figures ? officialTimeFor("i140", figures, caseData as unknown as EstimateCaseDates) : null;
+  const posted = o
+    ? `USCIS's posted time for this category is ${o.min === o.max ? o.min : `${o.min} to ${o.max}`} months: it decided 8 in 10 within that (posted ${formatAsOf(o.postedOn) ?? o.postedOn}).`
+    : null;
 
   // I-140 filing window: from ETA 9089 certification to expiration. A case whose category needs no labor
   // certification has none, whatever certification it kept from before its category changed.
@@ -69,6 +78,7 @@ export function I140Tab({ caseData }: I140TabProps) {
           premium={caseData.i140PremiumProcessing}
           filedOn={caseData.i140FilingDate}
           decidedOn={caseData.i140ApprovalDate || caseData.i140DenialDate}
+          posted={posted}
         />
       ) : null}{" "}
 

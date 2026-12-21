@@ -255,6 +255,13 @@ def _quartiles(xs: list[int]) -> tuple[int, int, int]:
     return round(q[0]), round(statistics.median(s)), round(q[2])
 
 
+def _average(xs: list[int]) -> dict:
+    """The average beside the median, and the days nine in ten were done within: the smallest number of days that at
+    least 90% of the cases took or less, so the sentence is true of the cases it counts."""
+    s = sorted(xs)
+    return {"mean": round(statistics.fmean(s)), "p90": s[-(-9 * len(s) // 10) - 1]}
+
+
 #: A histogram's bucket widths, in days: round numbers a reader counts in (a week, a month, a quarter, a year).
 BIN_WIDTHS = (7, 14, 30, 60, 90, 180, 365)
 #: The most buckets before the long tail's own.
@@ -306,6 +313,7 @@ def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
     fig["bins"] = histogram(vals) if window else None
     if window:
         fig["p25"], fig["median"], fig["p75"] = _quartiles(vals)
+        fig.update(_average(vals))
     # The direction: the last 6 months against the 6 before, each with PREFER cases.
     before = [d for e, d in done if RECENT_DAYS <= (today - e).days < 2 * RECENT_DAYS]
     if len(recent) >= PREFER and len(before) >= PREFER:
@@ -447,6 +455,8 @@ def i140_figures(cases: list[dict], today: dt.date) -> list[dict]:
                 "windowDays": window, "decided": len(pool),
                 "approvedShare": approved / len(pool) if len(pool) >= FLOOR else None,
                 "medianDays": round(statistics.median(waits)) if len(waits) >= FLOOR else None,
+                "meanDays": _average(waits)["mean"] if len(waits) >= FLOOR else None,
+                "p90Days": _average(waits)["p90"] if len(waits) >= FLOOR else None,
                 "rfeShare": sum(1 for c in told if c["i140_rfe"] != "none") / len(told) if len(told) >= FLOOR else None,
             })
     return out

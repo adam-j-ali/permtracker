@@ -5,11 +5,11 @@ import Link from "next/link";
 import { UsersThreeIcon } from "@phosphor-icons/react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 
-import { formatShare } from "@/lib/format";
+import { formatInt, formatShare } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedPlaces";
 import { easternDay } from "@/lib/time";
 import type { Premium } from "@/lib/reportedI140";
-import { windowText, type I140Summary } from "@/lib/reportedSummary";
+import { WHY_MEDIAN, windowText, type I140Summary } from "@/lib/reportedSummary";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
 
@@ -66,6 +66,7 @@ export function ReportedI140ForCase({
   premium,
   filedOn,
   decidedOn,
+  posted,
 }: {
   category?: string;
   premium?: boolean;
@@ -73,6 +74,8 @@ export function ReportedI140ForCase({
   filedOn?: string;
   /** Its approval or denial day, YYYY-MM-DD. */
   decidedOn?: string;
+  /** USCIS's posted time for this case's own category, in a sentence, where too few people reported one like it. */
+  posted?: string | null;
 }) {
   const [got, setGot] = useState<Got>({ kind: "loading" });
 
@@ -117,7 +120,7 @@ export function ReportedI140ForCase({
             <KeepWhole>{"The reported I-140 figures couldn't be read just now. Try again in a minute."}</KeepWhole>
           </p>
         ) : (
-          <Rows rows={pickI140Rows(got.rows, category, premium)} cat={cat} days={days} decided={!!decidedOn} />
+          <Rows rows={pickI140Rows(got.rows, category, premium)} cat={cat} days={days} decided={!!decidedOn} posted={posted ?? null} />
         )}{" "}
         <p className="text-sm text-muted-foreground">
           <KeepWhole>{`From the I-140s people reported in ${REPORTED_PLACES} and on PERM Tracker, updated each hour. USCIS posts its own processing times as well.`}</KeepWhole>{" "}
@@ -130,7 +133,7 @@ export function ReportedI140ForCase({
   );
 }
 
-function Rows({ rows, cat, days, decided }: { rows: I140Summary[]; cat: string; days: number | null; decided: boolean }) {
+function Rows({ rows, cat, days, decided, posted }: { rows: I140Summary[]; cat: string; days: number | null; decided: boolean; posted: string | null }) {
   return (
     <>
       {rows.map((r) => (
@@ -138,7 +141,7 @@ function Rows({ rows, cat, days, decided }: { rows: I140Summary[]; cat: string; 
           <p className="text-sm font-bold">{`${cat} ${KIND[r.premium]}`}</p>{" "}
           {r.medianDays === null ? (
             <p className="text-base text-muted-foreground">
-              {`${r.decided === 0 ? "None were reported decided" : `Only ${r.decided} were reported decided`} in ${windowText(r.windowDays)}, too few for a typical wait. USCIS's posted processing time is the better guide here.`}
+              {`${r.decided === 0 ? "None were reported decided" : `Only ${r.decided} were reported decided`} in ${windowText(r.windowDays)}, too few for a typical wait. ${posted && (r.premium === "none" || r.premium === "not given") ? posted : "USCIS's posted processing time is the better guide here."}`}
             </p>
           ) : (
             <>
@@ -146,6 +149,9 @@ function Rows({ rows, cat, days, decided }: { rows: I140Summary[]; cat: string; 
                 <span className="font-heading text-2xl font-bold tabular-nums">{`${r.medianDays} days`}</span>{" "}
                 <span className="text-muted-foreground">{"from filing to a decision, the median"}</span>
               </p>{" "}
+              {typeof r.meanDays === "number" && typeof r.p90Days === "number" ? (
+                <p className="text-base">{`The average is ${formatInt(r.meanDays)} days, and 9 in 10 were decided within ${formatInt(r.p90Days)}. ${WHY_MEDIAN}`}</p>
+              ) : null}{" "}
               <p className="text-sm text-muted-foreground">
                 {[
                   `${r.decided} decided in ${windowText(r.windowDays)}`,

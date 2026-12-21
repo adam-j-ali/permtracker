@@ -7,6 +7,8 @@
  * past years never outvote this one. Self-reported and unchecked, apart from the timelines the owner reviewed.
  */
 
+import { formatInt } from "../../convex/lib/format";
+
 export type StepGroup = "i130" | "h1b" | "pwd" | "perm" | "i140" | "i485" | "consular";
 
 export interface StepMonth {
@@ -31,6 +33,9 @@ export interface StepFigure {
   median: number | null;
   p25: number | null;
   p75: number | null;
+  /** The average of the same cases, and the days nine in ten of them were done within; absent before Dec 21 2026. */
+  mean?: number | null;
+  p90?: number | null;
   /** The 6 months before the last 6, when both hold enough cases: the way the step is moving. */
   before: { median: number; n: number } | null;
   /** Every case ever reported for the step, any year. */
@@ -74,6 +79,9 @@ export interface I140Summary {
   decided: number;
   approvedShare: number | null;
   medianDays: number | null;
+  /** The same waits' average, and the days nine in ten were decided within; absent before Dec 21 2026. */
+  meanDays?: number | null;
+  p90Days?: number | null;
   rfeShare: number | null;
 }
 
@@ -105,6 +113,20 @@ export interface PlaceSummary {
 }
 
 /** "the last 6 months" or "the last 12 months". */
+/**
+ * The average beside a median, from the same cases, and the days nine in ten took or less: "average 240 days, 9 in 10
+ * within 410". The median leads everywhere because a few very long waits pull the average up. Null for a figure with
+ * too few cases, or one stored before the average was counted.
+ */
+export function averageWords(s: { mean?: number | null; p90?: number | null }): string | null {
+  if (typeof s.mean !== "number" || typeof s.p90 !== "number") return null;
+  return `average ${formatInt(s.mean)} ${s.mean === 1 ? "day" : "days"}, 9 in 10 within ${formatInt(s.p90)}`;
+}
+
+/** Why the median comes first, in the words every page that shows both uses. */
+export const WHY_MEDIAN =
+  "The median is the middle case: half took less, half took more. A few very long waits pull an average up, so it reads longer than most people waited. Both come from the same cases.";
+
 export function windowText(days: number | null): string {
   return days !== null && days > 200 ? "the last 12 months" : "the last 6 months";
 }

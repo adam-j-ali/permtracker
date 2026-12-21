@@ -20,7 +20,7 @@ import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
-import { windowText, type ReportedBins } from "@/lib/reportedSummary";
+import { averageWords, windowText, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
@@ -58,6 +58,9 @@ export interface ReportedStep {
   p75: number | null;
   n: number;
   windowDays: number | null;
+  /** The same people's average, and the days nine in ten were done within; absent before Dec 21 2026. */
+  mean?: number | null;
+  p90?: number | null;
   /** The same people's days in buckets, for a bar chart; absent before Dec 21 2026. */
   bins?: ReportedBins | null;
 }
@@ -720,7 +723,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "community",
       label: KIND_LABELS.community,
       value: `${formatInt(r.median)} days`,
-      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days, ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${yours}`,
+      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}, ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${yours}`,
     });
   }
 

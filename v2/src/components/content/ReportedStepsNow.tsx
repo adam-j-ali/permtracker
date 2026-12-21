@@ -4,7 +4,7 @@ import { StepFigures } from "@/components/community/StepFigures";
 import { getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
-import { windowText, type StepFigure } from "@/lib/reportedSummary";
+import { averageWords, windowText, type StepFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
@@ -95,5 +95,5 @@ export async function ReportedMedianNow({ step, place }: { step: string; place?:
   // A step still short of cases reads as a span nobody can give yet, never as a number.
   if (!s || s.median === null) return <>{"some time (too few people have reported this step yet to measure it)"}</>;
   const days = `${formatInt(s.median)} ${s.median === 1 ? "day" : "days"}`;
-  return <>{`${days} (the median of ${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"} that finished it in ${windowText(s.windowDays)})`}</>;
+  return <>{`${days} (the median of ${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"} that finished it in ${windowText(s.windowDays)}${averageWords(s) ? `, ${averageWords(s)}` : ""})`}</>;
 }

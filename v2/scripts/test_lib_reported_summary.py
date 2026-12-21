@@ -62,6 +62,12 @@ def main() -> int:
     check(bins["counts"][-1] >= 1 and bins["top"] == bins["width"] * (len(bins["counts"]) - 1),
           "the last bucket is the long tail, from its top day on")
     check(rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["bins"] is None, "under the floor: no buckets")
+    # The average beside the median, and the days nine in ten took or less: true of the very cases counted.
+    check(rs._average([10, 20, 30, 40, 50, 60, 70, 80, 90, 1000]) == {"mean": 145, "p90": 90}, "nine of ten within 90, one long wait lifts the average")
+    check(rs._average([5]) == {"mean": 5, "p90": 5} and rs._average(list(range(1, 12)))["p90"] == 10, "one case, and eleven (ten of them within 10)")
+    f = rs.step_figure(spread, step("i485-gc"), TODAY)
+    check(f["mean"] >= 1 and f["median"] <= f["p90"], "a drawn step carries both")
+    check("mean" not in rs.step_figure(old + few[:3], step("i485-gc"), TODAY), "under the floor: no average either")
     check(rs.histogram([10] * 6)["counts"] == [6] or sum(rs.histogram([10] * 6)["counts"]) == 6,
           "a step where everyone took the same days still sums to its count")
 

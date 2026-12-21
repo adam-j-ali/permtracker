@@ -5,7 +5,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { TrendChip } from "@/components/data/FigureRow";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt } from "@/lib/format";
-import { stepTrend, stepsIn, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
+import { averageWords, stepTrend, stepsIn, WHY_MEDIAN, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
@@ -134,6 +134,7 @@ function StepRow({
   // A figure over every consulate that is mostly one consulate's cases says which, in the open: that consulate's
   // wait isn't everyone's (lib_reported_summary.most_at).
   const most = s.mostAt ? { ...s.mostAt, name: placeName(s.mostAt.post) } : null;
+  const average = averageWords(s);
   return (
     // Every row here is a median of the cases people reported, so its kind is fixed: community.
     <li data-source-kind="community" className="bg-tint">
@@ -156,6 +157,7 @@ function StepRow({
             <MiddleHalfBar s={s} pct={pct} marks={own} />{" "}
             <MonthBars months={s.months} />
           </span>{" "}
+          {average ? <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft sm:text-right">{average}</span> : null}{" "}
           {most ? (
             <span className="mt-1.5 block pl-5 text-sm text-muted-foreground">
               {`${formatInt(most.n)} of these ${formatInt(s.n)} are at ${most.name}`}
@@ -175,6 +177,7 @@ function StepRow({
             </p>
           ) : null}{" "}
           <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
+          {average ? <p>{WHY_MEDIAN}</p> : null}{" "}
           {trend ? <p>{`${trend.text} than the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>

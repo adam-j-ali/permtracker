@@ -67,11 +67,11 @@ export function ReportedI140({
         </div>
       ) : null}{" "}
       <ScrollBox label="Every category and kind of premium processing people reported" className="mt-6">
-        <table className="w-full min-w-[640px] border-collapse text-left text-base">
+        <table className="w-full min-w-[820px] border-collapse text-left text-base">
           <caption className="sr-only">
             <KeepWhole>
               {"I-140s people reported, by category and premium processing: how many, how many decided, the share " +
-                "approved, the median days to a decision and the share that got an RFE or a notice of intent to " +
+                "approved, the median and average days to a decision, the days 9 in 10 were decided within, and the share that got an RFE or a notice of intent to " +
                 "deny"}
             </KeepWhole>
           </caption>
@@ -82,6 +82,8 @@ export function ReportedI140({
               <th scope="col" className={TH}>Decided lately{" "}</th>
               <th scope="col" className={TH}>Approved{" "}</th>
               <th scope="col" className={TH}>Median days{" "}</th>
+              <th scope="col" className={TH}>Average days{" "}</th>
+              <th scope="col" className={TH}>9 in 10 within{" "}</th>
               <th scope="col" className={TH}>Got an RFE or a NOID{" "}</th>
             </tr>
           </thead>
@@ -93,6 +95,8 @@ export function ReportedI140({
                 <td className={TD}>{formatInt(f.decided)}{" "}</td>
                 <td className={TD}>{pct(f.approvedShare)}{" "}</td>
                 <td className={TD}>{f.medianDays === null ? "Too few" : formatInt(f.medianDays)}{" "}</td>
+                <td className={TD}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
+                <td className={TD}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
                 <td className={TD}>{pct(f.rfeShare)}{" "}</td>
               </tr>
             ))}

@@ -278,8 +278,8 @@ function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigur
 }
 
 /** A stored step's figures in the figures' shape, its buckets with them. */
-function reportedStep(s: { median: number | null; p25: number | null; p75: number | null; n: number; windowDays: number | null; bins?: ReportedBins | null }): ReportedStep {
-  return { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays, ...(s.bins ? { bins: s.bins } : {}) };
+function reportedStep(s: { median: number | null; p25: number | null; p75: number | null; n: number; windowDays: number | null; mean?: number | null; p90?: number | null; bins?: ReportedBins | null }): ReportedStep {
+  return { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays, ...(typeof s.mean === "number" ? { mean: s.mean, p90: s.p90 ?? null } : {}), ...(s.bins ? { bins: s.bins } : {}) };
 }
 
 function community(step: GreenCardStep, summary: ReportedSummary | null): StepFigureSet["community"] {
