@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { PwdLikelySection } from "@/components/tools/PwdLikelySection";
 import { AddToMyCases } from "@/components/tools/AddToMyCases";
+import { LookupQuestion } from "@/components/tools/LookupQuestion";
 import { getPwdDetail, type PwdDetail } from "@/lib/db/pwdDetail";
 import { getPwdLikely } from "@/lib/db/pwdLikely";
 import { naicsTitle } from "@/lib/naicsTitles";
@@ -238,8 +239,12 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   const roadNumber = isPermWageRequest(caseNumber) ? cleanCarriedNumber(caseNumber) : null;
   // The answer above shows the email alert in every case that has one, and an action is offered once a page, so the
   // box offers the road.
+  // One optional question, then the box.
   const followBox = (onRoad: boolean = true) => (
-    <LookupFollowBox kind="pwd" carried={onRoad ? roadNumber : null} road={onRoad && roadNumber !== null} />
+    <>
+      <LookupQuestion source="pwd-case" className="mt-10" />{" "}
+      <LookupFollowBox kind="pwd" carried={onRoad ? roadNumber : null} road={onRoad && roadNumber !== null} />
+    </>
   );
 
   if (!row && disclosed) {

@@ -36,6 +36,7 @@ import { CertifiedNextWatch } from "@/components/tools/CertifiedNextWatch";
 import { RecordList, type RecordRow } from "@/components/data/RecordList";
 import { AddToMyCases } from "@/components/tools/AddToMyCases";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
+import { LookupQuestion } from "@/components/tools/LookupQuestion";
 import { cleanCarriedNumber } from "@/lib/carriedCase";
 import type { PermCaseDetail } from "@/lib/db/permCaseDetail";
 import { naicsTitle } from "@/lib/naicsTitles";
@@ -435,6 +436,8 @@ export function CaseStatusResult({
         </Fold>
       </FoldList>
 
+      {/* One optional question, then the result's one box. */}
+      <LookupQuestion source="perm-case" className="mt-10" />{" "}
       {/* The result ends with one box: an email when it moves, or the case on the person's road. A decided case has
           no email left to offer (its alert above is over), so its road stands alone. */}
       <LookupFollowBox

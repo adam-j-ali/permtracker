@@ -26,6 +26,7 @@ import { TypedReceiptBeacon } from "@/components/uscis/TypedReceiptBeacon";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
+import { LookupQuestion } from "@/components/tools/LookupQuestion";
 import { carriedReceipt } from "@/lib/carriedCase";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -292,6 +293,8 @@ export default async function UscisCaseStatusPage({
       ) : null}
       {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
+      {/* One optional question, then the lookup's box. */}
+      {watchable ? <LookupQuestion source="uscis-receipt" className="mt-10" /> : null}{" "}
       {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the
           receipt on the person's road, with its form when the sample read one. */}
       {watchable ? (

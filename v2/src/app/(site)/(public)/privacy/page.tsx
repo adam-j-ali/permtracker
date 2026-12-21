@@ -1370,6 +1370,11 @@ export default function PrivacyPage() {
               in-app feedback, responses you choose to give are processed by
               PostHog as our data processor, and taking part is always
               optional.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-3">
+              After a case lookup we may ask one optional question, such as which step you&apos;re at. Your answer is
+              counted with everyone else&apos;s through PostHog, our analytics provider, and isn&apos;t joined to the case
+              number you looked up or to your email.
             </p>
           </details>{" "}
 
