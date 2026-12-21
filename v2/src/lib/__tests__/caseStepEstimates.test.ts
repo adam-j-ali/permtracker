@@ -228,7 +228,7 @@ describe("bestWindow: a family road's pending I-130", () => {
   it("dates it from the people who reported an I-130 once 20 or more did, counted from the filing", () => {
     const w = bestWindow("i130", figures({ median: 300, p25: 250, p75: 400, n: 24, windowDays: 365 }), pending, "2026-12-05");
     expect(w).toMatchObject({ basis: "reported", from: "2026-11-07", to: "2027-04-06" });
-    expect(w?.note).toBe("The middle half of 24 people's reported cases, counted from your filing");
+    expect(w?.note).toBe("24 people's reported cases");
   });
 
   it("else by USCIS's posted time for the case's own category, from the filing", () => {
@@ -300,7 +300,7 @@ describe("bestWindow: a field office with too few people to stand alone is weigh
   });
 
   it("takes the office alone from 8 people, and ignores it under 3", () => {
-    expect(bestWindow("i485", { ...FIGURES, office: office(8) }, c, "2026-06-01")?.note).toMatch(/^The middle half of 8 people's reported cases at Tampa/);
+    expect(bestWindow("i485", { ...FIGURES, office: office(8) }, c, "2026-06-01")?.note).toMatch(/^8 people's reported cases at Tampa/);
     expect(bestWindow("i485", { ...FIGURES, office: office(2) }, c, "2026-06-01")?.basis).toBe("reported");
   });
 });

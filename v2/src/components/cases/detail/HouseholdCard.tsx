@@ -172,7 +172,9 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
       </div>
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground">
-          Link derivative applications to the main applicant&apos;s case. Linking changes nothing in any case.
+          {own
+            ? "Your spouse and unmarried children under 21 can usually get their green cards through your case. Add theirs to follow each one here; every case keeps its own dates and alerts."
+            : "Link derivative applications to the main applicant's case. Linking changes nothing in any case."}
         </p>{" "}
         {view.members.length > 0 ? (
           <ul className="divide-y-2 divide-border border-y-2 border-border">

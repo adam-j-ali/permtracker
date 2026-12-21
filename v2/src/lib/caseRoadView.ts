@@ -101,7 +101,7 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
 function windowLine(w: BestWindow, day: (iso: string) => string): string {
   if (w.basis === "posted") return `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
-  return `Likely decided between ${day(w.from)} and ${day(w.to)}, from ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
+  return `Likely decided between ${day(w.from)} and ${day(w.to)}, based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
 }
 
 /** A step an estimate dates; `whileNow` shows it only while the step is where the person is. */

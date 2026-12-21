@@ -494,7 +494,8 @@ export function bestWindow(
   if (step === "o1") return o1Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;
   const interview = day(c.i485InterviewDate);
-  const people = (n: number, where: string) => `The middle half of ${formatInt(n)} people's reported cases${where}`;
+  // "24 people's reported cases at Tampa": the window is the middle half of those cases, named by its count alone.
+  const people = (n: number, where: string) => `${formatInt(n)} people's reported ${n === 1 ? "case" : "cases"}${where}`;
   if (office) {
     const afterInterview = interview ? reportedSpan(office.interview, interview, OFFICE_MIN_PEOPLE) : null;
     if (afterInterview) {
@@ -507,17 +508,19 @@ export function bestWindow(
       return { ...afterMove, basis: "office-transfer", note: `${people(office.transfer!.n, ` at ${office.name}`)}, counted from your move to ${office.name}` };
     }
     const fromFiling = reportedSpan(office.i485, filed, OFFICE_MIN_PEOPLE);
-    if (fromFiling) return { ...fromFiling, basis: "office", note: `${people(office.i485!.n, ` at ${office.name}`)}, counted from your filing` };
+    if (fromFiling) return { ...fromFiling, basis: "office", note: people(office.i485!.n, ` at ${office.name}`) };
     // Too few at the office to stand alone: its figure weighted with everyone's by how many people stand behind it.
     const blended = blendSpan(office.i485, figures.steps[step]?.community, filed);
     if (blended) {
-      return { ...blended, basis: "office", note: `${formatInt(office.i485!.n)} people's reported cases at ${office.name}, weighted with everyone's, counted from your filing` };
+      return { ...blended, basis: "office", note: `${formatInt(office.i485!.n)} people's reported cases at ${office.name}, weighted with everyone's` };
     }
   }
   const everyone = reportedSpan(figures.steps[step]?.community, reportedFrom, REPORTED_MIN_PEOPLE);
   // People report the I-485's papers from the I-485's filing, and an I-130 from its own.
-  const fromWords = step === "i130" ? "your filing" : "your I-485 filing";
-  if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from ${fromWords}` };
+  if (everyone) {
+    const n = figures.steps[step]!.community!.n;
+    return { ...everyone, basis: "reported", note: step === "i130" ? people(n, "") : `${people(n, "")}, counted from your I-485 filing` };
+  }
   const posted = officialWindow(step, figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
 }
@@ -556,7 +559,7 @@ function rfeWindow(figures: StepFiguresPayload, answered: string): BestWindow | 
   const r = figures.rfeDecision;
   const span = reportedSpan(r, answered, OFFICE_MIN_PEOPLE);
   if (!span || !r) return null;
-  return { ...span, basis: "rfe", note: `The middle half of ${formatInt(r.n)} people's reported cases approved after answering a request for evidence, counted from your answer` };
+  return { ...span, basis: "rfe", note: `${formatInt(r.n)} people's reported cases approved after answering a request for evidence, counted from your answer` };
 }
 
 /**
@@ -582,11 +585,11 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
     );
     if (!clock || clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
     const from = clock.restarts > 0 ? "your answer" : c.i140I907ReceivedDate ? "USCIS receiving the I-907" : "filing";
-    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Premium processing: USCIS acts within ${clock.days} business days of ${from}, unless it asks for evidence` };
+    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Under premium processing, USCIS decides within ${clock.days} business days of ${from}, unless USCIS requests further evidence` };
   }
   const lane = i140LaneOf(figures, c);
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
-  if (span && lane) return { ...span, basis: "reported", note: `The middle half of ${formatInt(lane.step.n)} people's reported ${lane.who}, counted from your filing` };
+  if (span && lane) return { ...span, basis: "reported", note: `${formatInt(lane.step.n)} people's reported ${lane.who}` };
   const posted = officialWindow("i140", figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
 }
@@ -609,7 +612,7 @@ function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: stri
     if (asked && answered && answered >= asked) events.push({ kind: "restart", on: answered });
     const clock = premiumClock(events, O_PREMIUM.businessDays, today);
     if (clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
-    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Premium processing: USCIS acts within ${O_PREMIUM.businessDays} business days of ${clock.restarts > 0 ? "your answer" : "filing"}, unless it asks for evidence` };
+    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Under premium processing, USCIS decides within ${O_PREMIUM.businessDays} business days of ${clock.restarts > 0 ? "your answer" : "filing"}, unless USCIS requests further evidence` };
   }
   const posted = officialWindow("o1", figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
@@ -627,8 +630,8 @@ export function i140LaneOf(figures: StepFiguresPayload, c: EstimateCaseDates): {
   const premium = Boolean(c.i140PremiumProcessing);
   const lanes = figures.i140;
   const step = !lanes ? null : niw ? (premium ? lanes.premiumNiw : lanes.regularNiw) : premium ? lanes.premium : lanes.regular;
-  const kind = niw ? "waiver petitions" : "PERM-based I-140s";
-  return step ? { step, who: `${kind} ${premium ? "with" : "without"} premium` } : null;
+  const kind = niw ? "national interest waiver petitions" : "PERM-based I-140 cases";
+  return step ? { step, who: `${kind}, ${premium ? "with" : "without"} premium processing` } : null;
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */

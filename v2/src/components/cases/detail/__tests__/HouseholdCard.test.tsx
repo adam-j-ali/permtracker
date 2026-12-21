@@ -44,7 +44,7 @@ describe("HouseholdCard", () => {
   it("starts a spouse's or child's case from the main applicant's case when there's none to link, linked to it", async () => {
     view.value = { isMain: true, main: { ...main, name: "A case", receipts: [] }, members: [], candidates: [] };
     render(<HouseholdCard caseId={"c1" as never} own />);
-    expect(screen.getByText("Link derivative applications to the main applicant's case. Linking changes nothing in any case.")).toBeInTheDocument();
+    expect(screen.getByText(/can usually get their green cards through your case/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add your child’s case" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "child", mainCaseId: "c1" }));
   });

@@ -276,7 +276,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
     const { road, line } = emailed(i485);
     // The bulletin isn't read for the email, so the visa step stays under way beside the I-485 (never ticked unread).
     expect(road.step).toBe("Now: Visa availability and I-485");
-    expect(line).toBe("Likely decided between Jul 10, 2027 and Oct 28, 2027, from the middle half of 37 people's reported cases, counted from your I-485 filing.");
+    expect(line).toBe("Likely decided between Jul 10, 2027 and Oct 28, 2027, based on 37 people's reported cases, counted from your I-485 filing.");
     expect(line).toBe(onScreen(i485));
   });
 
@@ -292,7 +292,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
     });
     const { road, line } = emailed(premium);
     expect(road.step).toBe("Now: I-140");
-    expect(line).toMatch(/^Likely decided by [A-Z][a-z]{2} \d{1,2}, 2026\. Premium processing: USCIS acts within 15 business days of filing, unless it asks for evidence\.$/);
+    expect(line).toMatch(/^Likely decided by [A-Z][a-z]{2} \d{1,2}, 2026\. Under premium processing, USCIS decides within 15 business days of filing, unless USCIS requests further evidence\.$/);
     expect(line).not.toMatch(/posted|people's/);
     expect(line).toBe(onScreen(premium));
   });
@@ -316,10 +316,10 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
 
   it("dates a family I-485 from family cases' reports, and its office's family cases, never employment ones", () => {
     const family = { ...i485, caseBasis: "family" };
-    expect(emailed(family).line).toBe("Likely decided between Mar 22, 2027 and Jun 20, 2027, from the middle half of 21 people's reported cases, counted from your I-485 filing.");
+    expect(emailed(family).line).toBe("Likely decided between Mar 22, 2027 and Jun 20, 2027, based on 21 people's reported cases, counted from your I-485 filing.");
     const atPhiladelphia = { ...family, i485FieldOffice: "PHI" };
     expect(emailed(atPhiladelphia).line).toBe(
-      "Likely decided between Dec 12, 2026 and Apr 1, 2027, from the middle half of 9 people's reported cases at Philadelphia, counted from your filing.",
+      "Likely decided between Dec 12, 2026 and Apr 1, 2027, based on 9 people's reported cases at Philadelphia.",
     );
     expect(emailed(atPhiladelphia).line).toBe(onScreen(atPhiladelphia));
   });
