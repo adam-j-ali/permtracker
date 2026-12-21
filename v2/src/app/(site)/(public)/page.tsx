@@ -92,9 +92,10 @@ export const metadata: Metadata = withSocialCard({
   // brand-signals.test.ts: without the name, Google printed scraped page text).
   // Both halves, like the definition under the H1 (owner, Oct 16 2026: the
   // snippet named only the case lookup). No figure, so it can't go stale. Since Oct 28 2026 tracking
-  // and the email alert lead, the two things "track" searches want. 155 characters.
+  // and the email alert lead, the two things "track" searches want. Since Dec 20 2026 it names USCIS receipts and the
+  // green card too (the brand result read PERM-only beside a rival's "USCIS case tracker"). 140 characters.
   description:
-    "PERM Tracker tracks any PERM case for free: its status, when DOL will likely decide it, and an email the moment it changes. Attorneys track every deadline.",
+    "PERM Tracker follows your PERM case, USCIS receipts and green card for free: when each step is likely done, and an email the moment it moves.",
   alternates: {
     canonical: "/",
   },
@@ -110,7 +111,7 @@ export const metadata: Metadata = withSocialCard({
     // thing and every shared link said another, and the shared link is the one
     // a person waiting on a case actually receives.
     description:
-      "PERM Tracker tracks any PERM case for free: its status, when DOL will likely decide it, and an email the moment it changes. Attorneys track every deadline.",
+      "PERM Tracker follows your PERM case, USCIS receipts and green card for free: when each step is likely done, and an email the moment it moves.",
     url: "/",
   },
 }, "home");
