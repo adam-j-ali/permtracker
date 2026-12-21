@@ -116,6 +116,9 @@ describe("GET /api/search, a list of records", () => {
       "view=records&format=csv&programs=perm-employers&perm-employers.name=jane q example",
     ];
     const { rows } = await import("@/lib/db/client");
+    // The first search of a run reads which indexes are built (PRAGMA index_list, held ten minutes), a read that
+    // carries no name; an ordinary search fills it first, so the check below is about the data whatever the order.
+    await GET(get("view=records&programs=perm-employers&q=acme"));
     for (const qs of asks) {
       vi.mocked(rows).mockClear();
       const r = await GET(get(qs));
