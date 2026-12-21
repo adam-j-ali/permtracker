@@ -675,6 +675,11 @@
    "kind": "pruned",
    "rule": "the list budgets' shared count, its own SQLite file on the server (/var/lib/permtracker-paging, not libSQL): rows past their day are swept, and the file is trimmed to MAX_TRACKED addresses, oldest first",
    "by": "src/lib/net/listPagingStore.ts"
+  },
+  "main:gsc_index": {
+   "kind": "mirror",
+   "rule": "Google's latest URL Inspection answer for each of our pages, one row a page, replaced at each inspection; bounded by the pages inspected (our page record and Google's 1,500 busiest)",
+   "by": "scripts/gsc_inspect.py"
   }
  }
 }
