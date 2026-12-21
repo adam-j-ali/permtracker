@@ -120,10 +120,11 @@ export function WaitingSetup(): ReactNode {
 
   const stage: Exclude<SetupStage, "account"> = screen === "goal" ? "goal" : screen === "number" ? "number" : "line";
   const within = screen === "line" && asks ? (at + 1) / (asks.length + 1) : 0;
+  const leftInStage = screen === "line" && asks ? asks.length - at : undefined;
 
   return (
     <div className="flex flex-col">
-      <SetupBar stage={stage} within={within} />{" "}
+      <SetupBar stage={stage} within={within} leftInStage={leftInStage} />{" "}
       <div className="mt-6">
         {screen === "goal" ? (
           <GoalScreen
@@ -182,12 +183,15 @@ export function SetupBar({
   stage,
   within = 0,
   stages,
+  leftInStage,
 }: {
   stage: Exclude<SetupStage, "account"> | Exclude<ManagingStage, "account">;
   within?: number;
   stages?: readonly string[];
+  /** Questions still to answer inside this stage, the current one included. */
+  leftInStage?: number;
 }): ReactNode {
-  const p = setupProgress(stage, within, stages);
+  const p = setupProgress(stage, within, stages, leftInStage);
   const pct = Math.round(p.share * 100);
   const donePct = Math.round(p.done * 100);
   const text = p.question ? `${p.words}. Question ${p.question.at} of ${p.question.of}.` : p.words;

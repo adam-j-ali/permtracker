@@ -38,7 +38,11 @@ export interface SetupProgress {
  * "2 to go", then "Last one", then "All set". `stages` is the side's list (the waiting side's by default): the account
  * first, the home last, the screens between them asked in turn.
  */
-export function setupProgress(stage: string, within = 0, stages: readonly string[] = SETUP_STAGES): SetupProgress {
+/**
+ * `leftInStage`: questions still to answer inside the stage, the current one included. The last stage can hold two or
+ * three optional questions, and each one read "Last one" (Dec 20 2026); with it the words count them down.
+ */
+export function setupProgress(stage: string, within = 0, stages: readonly string[] = SETUP_STAGES, leftInStage?: number): SetupProgress {
   const total = stages.length;
   const last = stages[total - 1];
   // A stage the list doesn't hold is read as its first question, so the bar is never empty.
@@ -49,7 +53,8 @@ export function setupProgress(stage: string, within = 0, stages: readonly string
   const asked = stages.slice(1, -1);
   const at = done;
   const left = asked.length - at + 1;
-  const words = at === 1 ? "Account made" : left === 1 ? "Last one" : `${left} to go`;
+  const counted = left === 1 && leftInStage !== undefined && leftInStage > 1 ? leftInStage : left;
+  const words = at === 1 ? "Account made" : counted === 1 ? "Last one" : `${counted} to go`;
   return { share, done: done / total, words, question: { at, of: asked.length } };
 }
 
