@@ -7,6 +7,8 @@
  * site imports this module too, so the app and the server never name a case two ways.
  */
 
+import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
+
 /** The parts of a case its names are built from. Any may be missing, empty or null. */
 export interface CaseNameParts {
   employerName?: string | null;
@@ -51,22 +53,30 @@ export function caseInSentence(c: CaseNameParts, fallback: string): string {
  * A case as a notice names it after it's gone: a family member's or the person's own road by whose it is, a firm's case
  * by its person and employer. A spouse's deleted case read "The case for you was deleted" (Dec 20 2026).
  */
-export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown }): string {
+export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string {
   const phrase = caseGonePhrase(c);
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
 /** The same inside a sentence: "your spouse's case", "the case for Ana at Acme". */
-export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown }): string {
+export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string {
   const whose = whoseCaseTitle(c);
   return whose ? whose.charAt(0).toLowerCase() + whose.slice(1) : `the case for ${caseInSentence(c, "you")}`;
 }
 
-/** A family member's case or the person's own road, named by whose it is; null for a firm's case. */
-export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown }): string | null {
+/**
+ * A family member's case or the person's own, named by whose it is; null for a firm's case. A second case of the
+ * person's own beside their road is named by its kind ("Your green card through family"), as its card names it, and a
+ * name the person gave either one stays as typed.
+ */
+export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string | null {
   if (c.householdRole === "spouse") return "Your spouse's case";
   if (c.householdRole === "child") return "Your child's case";
-  if (c.ownRoad === true) return "Your case";
+  if (c.ownRoad === true) return roadNameOf(c, "Your case");
+  if (c.ownCase === true) {
+    const kind = greenCardKindName(c.caseBasis);
+    return roadNameOf(c, `Your ${kind.charAt(0).toLowerCase()}${kind.slice(1)}`);
+  }
   return null;
 }
 
@@ -87,3 +97,4 @@ export function duplicateKey(c: { employerName?: string | null; beneficiaryIdent
 export function personKey(identifier: string | null | undefined): string | null {
   return part(identifier).toLowerCase() || null;
 }
+

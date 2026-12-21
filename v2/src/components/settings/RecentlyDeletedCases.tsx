@@ -45,7 +45,8 @@ type Deleted = {
 };
 
 /** The name a person knows the case by: the employer and the job. */
-const caseName = (c: Deleted) => [c.employerName, c.positionTitle].filter(Boolean).join(", ") || "This case";
+// Named as the list names it, so a family or second case of one's own isn't "This case" beside another.
+const caseName = (c: Deleted) => c.whose ?? ([c.employerName, c.positionTitle].filter(Boolean).join(", ") || "This case");
 
 export default function RecentlyDeletedCases() {
   const { isSigningOut } = useAuthContext();
