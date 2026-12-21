@@ -15,7 +15,7 @@ import {
   type PremiumForm,
 } from "@convex/lib/perm";
 import { wilsonInterval } from "@convex/lib/wilson";
-import { formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 
 export interface PremiumPeriod {
   /** The period's last business day (15, 30 or 45). */
@@ -28,6 +28,42 @@ export interface PremiumPeriod {
   high: number | null;
   /** Clocks still open past the day at our last look. */
   open_past: number;
+  /**
+   * What USCIS did on the clocks it acted on by the day: approved, denied, or asked for evidence (with a notice of
+   * intent to deny), which meets the clock and decides nothing. They add up to `acted`. Absent from a doc written
+   * before they were counted.
+   */
+  approved?: number;
+  denied?: number;
+  evidence?: number;
+  /** The clocks watched through the day that USCIS hadn't acted on by then, each followed to what came next. */
+  missed?: PremiumMissed;
+}
+
+/** The clocks missed (watched - acted), and what came after: they split into decided, evidence, closed and waiting. */
+export interface PremiumMissed {
+  n: number;
+  /** How many of them showed "Premium Processing Fee Will Be Refunded". */
+  refunded: number;
+  decided: number;
+  evidence: number;
+  closed: number;
+  waiting: number;
+  /** The middle of the decided ones' business days past the period's last day; null when none is decided. */
+  median_days_past: number | null;
+}
+
+/**
+ * How long a premium case usually takes to be decided: each receipt's first clock watched from its start, timed to
+ * its first approval or denial, whatever came between. `days` is the first business day by which half were decided,
+ * with the days its 95% range crosses half; null under the floor or while fewer than half are decided.
+ */
+export interface PremiumDecidedIn {
+  cases: number;
+  decided: number;
+  days: number | null;
+  low: number | null;
+  high: number | null;
 }
 
 export interface PremiumFormFigures {
@@ -50,6 +86,8 @@ export interface PremiumFormFigures {
   checks: { days: number; watched: number; acted: number }[];
   /** Receipts whose newest status is the refund, and how long ago USCIS's words dated it. */
   refunds_now: { n: number; oldest: string | null; median_days: number | null; over_a_year: number };
+  /** Absent from a doc written before it was counted. */
+  decided_in?: PremiumDecidedIn;
 }
 
 export interface PremiumClocksDoc {
@@ -75,6 +113,140 @@ export function clockShare(acted: number, watched: number, floor: number): { sha
 /** One form's figures, or null when the doc holds none. */
 export function premiumFigures(doc: PremiumClocksDoc | null, form: string): PremiumFormFigures | null {
   return doc?.forms.find((f) => f.form === form) ?? null;
+}
+
+/** A count's share of the clocks watched, or "none" for none ("0.0%" reads as a measurement). */
+const shareOrNone = (n: number, of: number) => (n > 0 ? formatShareOf(n, of) : "none");
+
+/**
+ * The three figures a form's premium section leads with, in this order: how long a premium case usually takes to be
+ * decided; how often USCIS met the clock, an approval counted apart from a request for evidence (which meets the
+ * clock and decides nothing); and how often it missed, how many of those showed the refund, and how far past the
+ * clock those since decided were decided. Each is null when the sample can't support it. Every share is of the clocks
+ * watched to the period's last day, so met and missed add up to all of them.
+ */
+export interface PremiumLead {
+  form: PremiumForm;
+  /** The period read, in business days (an I-140's is read at 15: USCIS's page never says its class). */
+  period: number;
+  decidedIn: { days: number; low: number | null; high: number | null; cases: number } | null;
+  met: {
+    watched: number;
+    acted: number;
+    share: string;
+    low: string;
+    high: string;
+    /** Each a share of the clocks watched; null in a doc that doesn't split them, or whose parts don't add up. */
+    split: { approved: number; denied: number; evidence: number; approvedShare: string; deniedShare: string; evidenceShare: string } | null;
+  } | null;
+  missed: {
+    watched: number;
+    n: number;
+    share: string;
+    /** What came after; null in a doc that doesn't follow them. */
+    after: PremiumMissed | null;
+  } | null;
+}
+
+export function premiumLead(f: PremiumFormFigures | null, floor: number): PremiumLead | null {
+  const period = f?.periods[0];
+  if (!f || !period) return null;
+  const d = f.decided_in;
+  const decidedIn = d && d.days !== null && d.days >= 0 ? { days: d.days, low: d.low, high: d.high, cases: d.cases } : null;
+  const met = clockShare(period.acted, period.watched, floor);
+  const { approved, denied, evidence } = period;
+  const parts =
+    approved !== undefined && denied !== undefined && evidence !== undefined && approved + denied + evidence === period.acted
+      ? { approved, denied, evidence }
+      : null;
+  const missedN = period.watched - period.acted;
+  return {
+    form: f.form,
+    period: period.days,
+    decidedIn,
+    met: met
+      ? {
+          watched: period.watched,
+          acted: period.acted,
+          ...met,
+          split: parts
+            ? {
+                ...parts,
+                approvedShare: shareOrNone(parts.approved, period.watched),
+                deniedShare: shareOrNone(parts.denied, period.watched),
+                evidenceShare: shareOrNone(parts.evidence, period.watched),
+              }
+            : null,
+        }
+      : null,
+    missed: met
+      ? {
+          watched: period.watched,
+          n: missedN,
+          share: shareOrNone(missedN, period.watched),
+          after: period.missed && period.missed.n === missedN ? period.missed : null,
+        }
+      : null,
+  };
+}
+
+const plural = (n: number, one: string, many: string) => `${formatInt(n)} ${n === 1 ? one : many}`;
+
+/** "likely 5 to 7 business days", or null when the range is the day itself. */
+export function decidedRange(d: NonNullable<PremiumLead["decidedIn"]>): string | null {
+  if (d.low === null || d.high === null || (d.low === d.days && d.high === d.days)) return null;
+  return `likely ${d.low} to ${d.high} business days`;
+}
+
+/** "about 6 business days", with its range when the range is wider than the day. */
+export function decidedInWords(d: NonNullable<PremiumLead["decidedIn"]>): string {
+  const range = decidedRange(d);
+  return `about ${plural(d.days, "business day", "business days")}${range ? ` (${range})` : ""}`;
+}
+
+/** What USCIS did on the clocks it met, each a share of all watched: "approved 80%, asked for evidence on 17%". */
+export function metSplitWords(split: NonNullable<NonNullable<PremiumLead["met"]>["split"]>): string {
+  const denied = split.denied > 0 ? `, denied ${split.deniedShare}` : "";
+  return `approved ${split.approvedShare}${denied}, asked for evidence on ${split.evidenceShare} (a request for evidence isn't a decision)`;
+}
+
+/** What came of the clocks missed: the refunds shown, the decisions since and how late, and those still waiting. */
+export function missedAfterWords(a: PremiumMissed): string {
+  const parts = [
+    a.refunded > 0 ? `${formatInt(a.refunded)} showed the refund` : "none showed the refund",
+    a.decided > 0 && a.median_days_past !== null
+      ? `${formatInt(a.decided)} decided since, a median of ${plural(a.median_days_past, "business day", "business days")} past the clock`
+      : "none decided yet",
+    ...(a.evidence > 0 ? [`${formatInt(a.evidence)} asked for evidence after it`] : []),
+    ...(a.closed > 0 ? [`${formatInt(a.closed)} closed`] : []),
+    ...(a.waiting > 0 && a.decided > 0 ? [`${formatInt(a.waiting)} still waiting`] : []),
+  ];
+  return parts.join(", ");
+}
+
+/**
+ * The lead's three figures in one plain sentence each, for the page's structured data and llms.txt: the same counts
+ * the section's cards show, with the window they were measured over. Empty when the sample supports none.
+ */
+export function premiumLeadSentences(lead: PremiumLead): string[] {
+  const out: string[] = [];
+  const form = lead.form;
+  if (lead.decidedIn) {
+    out.push(
+      `A premium ${form} is usually decided in ${decidedInWords(lead.decidedIn)} from the premium clock's start: half of the ${formatInt(lead.decidedIn.cases)} our sample watched from their start were approved or denied by then.`,
+    );
+  }
+  if (lead.met) {
+    const split = lead.met.split ? `: ${metSplitWords(lead.met.split)}` : "";
+    out.push(
+      `USCIS met its ${lead.period}-business-day premium clock on ${lead.met.share} of the ${formatInt(lead.met.watched)} premium ${form} clocks our sample watched to their last day${split}.`,
+    );
+  }
+  if (lead.missed) {
+    const after = lead.missed.after && lead.missed.n > 0 ? `: ${missedAfterWords(lead.missed.after)}` : "";
+    out.push(`It missed ${lead.missed.n > 0 ? `${lead.missed.share} (${formatInt(lead.missed.n)})` : "none of them"}${after}.`);
+  }
+  return out;
 }
 
 /**
