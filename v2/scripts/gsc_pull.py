@@ -1,9 +1,11 @@
 """Google Search Console's figures for permtracker.app, kept day by day, and the weekly read of what lost or gained.
 
 Each run reads the last few days whose figures Google calls final (they settle about two to three days late): clicks,
-impressions and the average position, by page and by query, into `gsc_pages` and `gsc_queries`. Then it compares the
-last seven stored days with the seven before them, page by page, and writes perm_docs['gsc_weekly']: the pages that
-lost the most impressions, the ones that gained, and the queries that moved. The morning report reads that document.
+impressions and the average position, by page and by query, into `gsc_pages` and `gsc_queries`, and each page's figures
+split by country and by device into `gsc_page_segments`. Then it compares the last seven stored days with the seven
+before them and writes perm_docs['gsc_weekly']: the pages that lost the most impressions and the ones that gained, the
+queries that lost and gained, and the pages on Google's first page that few people click. The morning report reads that
+document.
 
 Run by permtracker-gsc.timer on the server, the key handed over by systemd (lib_gsc.py). Runs on the Mac too.
 
@@ -19,23 +21,34 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
+import statistics
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_gsc  # noqa: E402
-from lib_db import Database, et_today, query_rows, record_run, write_doc  # noqa: E402
+from lib_db import Database, et_today, query_dicts, record_run, write_doc  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 
 SCRIPT = "gsc_pull.py"
 #: Google's final figures trail by about this many days.
 SETTLE_DAYS = 3
 WEEK = 7
-#: Google keeps 16 months of figures; so do we (about 3 million rows a year across both tables).
+#: Google keeps 16 months of figures; so do we (about 3 million rows a year across pages and queries).
 KEEP_DAYS = 490
-#: A page counts in the weekly read once it had this many impressions in either week.
+#: A page or query counts in the weekly read once it had this many impressions in either week.
 MIN_IMPRESSIONS = 100
 TOP = 20
+#: A page's countries past its busiest COUNTRIES_PER_PAGE on a day are kept as one OTHER row, so a page holds at most
+#: COUNTRIES_PER_PAGE + 1 country rows and 3 device rows (desktop, mobile, tablet) a day, however many countries saw it.
+COUNTRIES_PER_PAGE = 5
+OTHER = "other"
+#: Google's first page: an average position of 10 or better.
+PAGE_ONE = 10.0
+#: A first-page page is named when its click-through is under this share of the typical one at its position.
+LOW_CTR_SHARE = 0.5
+#: The typical click-through at a position is the median of our own pages there that week, once this many share it.
+MIN_PEERS = 5
 
 DDL = [
     """CREATE TABLE IF NOT EXISTS gsc_pages (
@@ -44,7 +57,14 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS gsc_queries (
         day TEXT NOT NULL, query TEXT NOT NULL, clicks INTEGER NOT NULL, impressions INTEGER NOT NULL,
         position REAL NOT NULL, PRIMARY KEY (day, query))""",
+    """CREATE TABLE IF NOT EXISTS gsc_page_segments (
+        day TEXT NOT NULL, page TEXT NOT NULL, kind TEXT NOT NULL, segment TEXT NOT NULL, clicks INTEGER NOT NULL,
+        impressions INTEGER NOT NULL, position REAL NOT NULL, PRIMARY KEY (day, page, kind, segment))""",
 ]
+SEGMENT_COLS = ("day", "page", "kind", "segment", "clicks", "impressions", "position")
+#: Each split the API is asked for: the kind stored, its dimensions, and how many of a page's rows are kept by name.
+SEGMENTS = (("country", ["page", "country"], COUNTRIES_PER_PAGE), ("device", ["page", "device"], None))
+TABLES = ("gsc_pages", "gsc_queries", "gsc_page_segments")
 
 
 def settled_days(today: dt.date, days: int) -> list[str]:
@@ -58,34 +78,95 @@ def as_rows(day: str, api_rows: list[dict]) -> list[tuple]:
     return [(day, r["keys"][0], int(r["clicks"]), int(r["impressions"]), round(float(r["position"]), 2)) for r in api_rows]
 
 
-def weekly(pages: list[dict], end: str) -> dict:
-    """Last seven days against the seven before, by page: what lost the most impressions and what gained."""
-    end_day = dt.date.fromisoformat(end)
-    this_from = (end_day - dt.timedelta(days=WEEK - 1)).isoformat()
-    last_from = (end_day - dt.timedelta(days=2 * WEEK - 1)).isoformat()
-    now: dict[str, list[int]] = {}
-    before: dict[str, list[int]] = {}
-    for r in pages:
+def segment_rows(day: str, kind: str, api_rows: list[dict], keep: int | None = None) -> list[tuple]:
+    """The API's (page, segment) rows for one day as (day, page, kind, segment, clicks, impressions, position). With
+    `keep`, a page's segments past its `keep` busiest (by impressions, then clicks) become one OTHER row: clicks and
+    impressions summed, the position averaged over impressions, as Google averages it. One segment past `keep` stays
+    as itself, since folding it saves no row."""
+    by_page: dict[str, list[tuple]] = {}
+    for r in api_rows:
+        page, segment = r["keys"][0], r["keys"][1]
+        by_page.setdefault(page, []).append((segment, int(r["clicks"]), int(r["impressions"]), float(r["position"])))
+    out: list[tuple] = []
+    for page, segs in by_page.items():
+        segs.sort(key=lambda s: (-s[2], -s[1], s[0]))
+        named, rest = (segs, []) if keep is None or len(segs) <= keep + 1 else (segs[:keep], segs[keep:])
+        out.extend((day, page, kind, s, c, i, round(p, 2)) for s, c, i, p in named)
+        if rest:
+            shown = sum(s[2] for s in rest)
+            position = sum(s[3] * s[2] for s in rest) / shown if shown else sum(s[3] for s in rest) / len(rest)
+            out.append((day, page, kind, OTHER, sum(s[1] for s in rest), shown, round(position, 2)))
+    return out
+
+
+def _weeks(rows: list[dict], key: str, this_from: str, last_from: str, end: str) -> tuple[dict, dict]:
+    """Each key's [impressions, clicks, impressions times position] in the week before and in this week."""
+    before: dict[str, list] = {}
+    now: dict[str, list] = {}
+    for r in rows:
         day = str(r["day"])
         if day < last_from or day > end:
             continue
-        bucket = now if day >= this_from else before
-        got = bucket.setdefault(str(r["page"]), [0, 0])
-        got[0] += int(r["impressions"])
+        got = (now if day >= this_from else before).setdefault(str(r[key]), [0, 0, 0.0])
+        shown = int(r["impressions"])
+        got[0] += shown
         got[1] += int(r["clicks"])
+        got[2] += shown * float(r.get("position") or 0)
+    return before, now
+
+
+def _moves(before: dict, now: dict, key: str) -> tuple[list[dict], list[dict]]:
+    """The keys that lost the most impressions and the ones that gained the most, each over the floor in either week."""
     moves = []
-    for page in set(now) | set(before):
-        a, b = before.get(page, [0, 0]), now.get(page, [0, 0])
+    for k in set(now) | set(before):
+        a, b = before.get(k, [0, 0, 0.0]), now.get(k, [0, 0, 0.0])
         if max(a[0], b[0]) < MIN_IMPRESSIONS:
             continue
-        moves.append({"page": page, "before": a[0], "after": b[0], "change": b[0] - a[0], "clicksBefore": a[1], "clicksAfter": b[1]})
-    moves.sort(key=lambda m: m["change"])
+        moves.append({key: k, "before": a[0], "after": b[0], "change": b[0] - a[0], "clicksBefore": a[1], "clicksAfter": b[1]})
+    moves.sort(key=lambda m: (m["change"], m[key]))
+    return [m for m in moves if m["change"] < 0][:TOP], [m for m in reversed(moves) if m["change"] > 0][:TOP]
+
+
+def low_click_through(now: dict) -> list[dict]:
+    """This week's pages on Google's first page whose click-through is under LOW_CTR_SHARE of the typical one at their
+    position. Typical is our own pages' median at the same whole position, so no outside table of click rates is
+    assumed. A page Google shows as a sitelink under a search for the site's own name reads this way too: read its
+    queries before changing it."""
+    pages = []
+    for page, (shown, clicks, weighted) in now.items():
+        position = weighted / shown if shown else 0.0
+        if shown >= MIN_IMPRESSIONS and 0 < position <= PAGE_ONE:
+            pages.append((page, shown, clicks, position, clicks / shown))
+    spots: dict[int, list[float]] = {}
+    for p in pages:
+        spots.setdefault(int(p[3] + 0.5), []).append(p[4])
+    typical = {spot: statistics.median(rates) for spot, rates in spots.items() if len(rates) >= MIN_PEERS}
+    out = []
+    for page, shown, clicks, position, rate in pages:
+        usual = typical.get(int(position + 0.5))
+        if usual is None or rate >= LOW_CTR_SHARE * usual:
+            continue
+        out.append({"page": page, "position": round(position, 1), "impressions": shown, "clicks": clicks,
+                    "ctr": round(rate, 4), "typicalCtr": round(usual, 4), "missedClicks": round(usual * shown - clicks)})
+    out.sort(key=lambda m: (-m["missedClicks"], m["page"]))
+    return out[:TOP]
+
+
+def weekly(pages: list[dict], end: str, queries: list[dict] = ()) -> dict:
+    """Last seven days against the seven before, ending on `end` (an Eastern day): the pages and queries that lost the
+    most impressions and those that gained, and the first-page pages few people click."""
+    end_day = dt.date.fromisoformat(end)
+    this_from = (end_day - dt.timedelta(days=WEEK - 1)).isoformat()
+    last_from = (end_day - dt.timedelta(days=2 * WEEK - 1)).isoformat()
+    before, now = _weeks(pages, "page", this_from, last_from, end)
+    lost, gained = _moves(before, now, "page")
+    queries_lost, queries_gained = _moves(*_weeks(list(queries), "query", this_from, last_from, end), "query")
     total = lambda d, i: sum(v[i] for v in d.values())  # noqa: E731
     return {
         "week": [this_from, end], "weekBefore": [last_from, (end_day - dt.timedelta(days=WEEK)).isoformat()],
         "impressions": [total(before, 0), total(now, 0)], "clicks": [total(before, 1), total(now, 1)],
-        "lost": [m for m in moves if m["change"] < 0][:TOP],
-        "gained": [m for m in reversed(moves) if m["change"] > 0][:TOP],
+        "lost": lost, "gained": gained, "queriesLost": queries_lost, "queriesGained": queries_gained,
+        "lowClickThrough": low_click_through(now),
     }
 
 
@@ -98,32 +179,43 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
     days = settled_days(dt.date.fromisoformat(et_today()), args.days)
     if fetch is None:
         token = lib_gsc.access_token()
-        fetch = lambda day, dim: lib_gsc.all_rows(token, day, day, [dim])  # noqa: E731
-    read = {day: (as_rows(day, fetch(day, "page")), as_rows(day, fetch(day, "query"))) for day in days}
-    for day, (p, q) in read.items():
-        print(f"{day}: {len(p):,} pages, {len(q):,} queries, {sum(r[2] for r in p):,} clicks")
+        fetch = lambda day, dims: lib_gsc.all_rows(token, day, day, dims)  # noqa: E731
+    read = {}
+    for day in days:
+        segments = [r for kind, dims, keep in SEGMENTS for r in segment_rows(day, kind, fetch(day, dims), keep)]
+        read[day] = (as_rows(day, fetch(day, ["page"])), as_rows(day, fetch(day, ["query"])), segments)
+    for day, (p, q, s) in read.items():
+        print(f"{day}: {len(p):,} pages, {len(q):,} queries, {len(s):,} page rows by country and device, "
+              f"{sum(r[2] for r in p):,} clicks")
     if args.dry_run:
         return 0
     db = db or Database()
     db.script(DDL)
     written = 0
-    for day, (p, q) in read.items():
-        for table, rows in (("gsc_pages", p), ("gsc_queries", q)):
-            key = "page" if table == "gsc_pages" else "query"
+    for day, (p, q, s) in read.items():
+        for table, key, rows in (("gsc_pages", "page", p), ("gsc_queries", "query", q)):
             got = sync_rows(db, table, ("day", key), ("day", key, "clicks", "impressions", "position"), rows,
                             scope_sql="day = ?", scope_args=[day])
             written += got["written"] + got["deleted"]
+        got = sync_rows(db, "gsc_page_segments", SEGMENT_COLS[:4], SEGMENT_COLS, s, scope_sql="day = ?", scope_args=[day])
+        written += got["written"] + got["deleted"]
     horizon = (dt.date.fromisoformat(days[-1]) - dt.timedelta(days=KEEP_DAYS)).isoformat()
-    for table in ("gsc_pages", "gsc_queries"):
+    for table in TABLES:
         db.execute(f"DELETE FROM {table} WHERE day < ?", [horizon])
     end = days[-1]
     since = (dt.date.fromisoformat(end) - dt.timedelta(days=2 * WEEK - 1)).isoformat()
-    cols = ("day", "page", "clicks", "impressions")
-    pages = [dict(zip(cols, r)) for r in query_rows(db, "SELECT day, page, clicks, impressions FROM gsc_pages WHERE day >= ? AND day <= ?", [since, end])]
-    doc = {**weekly(pages, end), "computedAt": int(time.time() * 1000)}
+    pages = query_dicts(db, "SELECT day, page, clicks, impressions, position FROM gsc_pages WHERE day >= ? AND day <= ?",
+                        [since, end])
+    queries = query_dicts(db, "SELECT day, query, clicks, impressions FROM gsc_queries WHERE day >= ? AND day <= ?",
+                          [since, end])
+    doc = {**weekly(pages, end, queries), "computedAt": int(time.time() * 1000)}
     write_doc(db, "gsc_weekly", doc)
     note = (f"{days[0]} to {end}; week {doc['week'][0]} to {end}: {doc['impressions'][1]:,} impressions "
             f"({doc['impressions'][1] - doc['impressions'][0]:+,}), {len(doc['lost'])} pages lost, {len(doc['gained'])} gained")
+    if doc["queriesLost"]:
+        note += f", {len(doc['queriesLost'])} queries lost"
+    if doc["lowClickThrough"]:
+        note += f", {len(doc['lowClickThrough'])} first-page pages with few clicks"
     print(note)
     record_run(db, SCRIPT, status="ok", rows_written=written, note=note, started_at=started)
     return 0

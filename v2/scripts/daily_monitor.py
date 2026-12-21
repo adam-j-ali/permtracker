@@ -2512,8 +2512,9 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
 
 
 def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
-    """Judge perm_docs['gsc_weekly'] (scripts/gsc_pull.py): Google's impressions this week against last, and the pages
-    that lost the most. A week down by a fifth or more warns; a read older than four days fails (the timer stopped)."""
+    """Judge perm_docs['gsc_weekly'] (scripts/gsc_pull.py): Google's impressions this week against last, the pages and
+    searches that lost the most, and first-page pages few people click. A week down by a fifth or more warns; a read
+    older than four days fails (the timer stopped)."""
     key, title = "gsc", "Google Search (Search Console, weekly)"
     if not doc:
         return section(key, title, "warn", "The Search Console pull hasn't run yet: permtracker-gsc.timer isn't "
@@ -2530,6 +2531,11 @@ def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
                f"({(ca - cb) / cb if cb else 0:+.0%}).")
     lines = [summary] + [f"Lost: {m['page']} {m['before']:,} to {m['after']:,} impressions" for m in (doc.get("lost") or [])[:5]]
     lines += [f"Gained: {m['page']} {m['before']:,} to {m['after']:,}" for m in (doc.get("gained") or [])[:3]]
+    lines += [f"Search that lost: \"{m['query']}\" {m['before']:,} to {m['after']:,} impressions"
+              for m in (doc.get("queriesLost") or [])[:5]]
+    lines += [f"On Google's first page, few clicks: {m['page']} at position {m['position']}, {m['ctr']:.1%} of "
+              f"{m['impressions']:,} impressions clicked (our pages at that position: {m['typicalCtr']:.1%})"
+              for m in (doc.get("lowClickThrough") or [])[:5]]
     return section(key, title, "warn" if before and change <= -0.2 else "ok", summary, lines)
 
 

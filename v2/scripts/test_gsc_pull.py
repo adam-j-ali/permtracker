@@ -1,8 +1,10 @@
-"""Tests for gsc_pull.py: which days are read, how rows are kept, and the weekly read of lost and gained pages."""
+"""Tests for gsc_pull.py: which days are read, how rows are kept (pages, queries, and each page by country and device),
+and the weekly read of lost and gained pages and queries and of first-page pages few people click."""
 from __future__ import annotations
 
 import datetime as dt
 import os
+import sqlite3
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,11 +19,50 @@ def check(ok: bool, what: str) -> None:
         FAILS.append(what)
 
 
-def main() -> int:
-    check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")
-    rows = g.as_rows("2026-12-18", [{"keys": ["https://permtracker.app/"], "clicks": 7.0, "impressions": 90, "position": 2.345}])
-    check(rows == [("2026-12-18", "https://permtracker.app/", 7, 90, 2.35)], f"keeps a row's figures as numbers: {rows}")
+def api(page: str, segment: str, clicks: int, impressions: int, position: float) -> dict:
+    return {"keys": [page, segment], "clicks": float(clicks), "impressions": impressions, "position": position}
 
+
+def segments() -> None:
+    home = "https://permtracker.app/"
+    devices = g.segment_rows("2026-12-18", "device", [api(home, "MOBILE", 3, 60, 2.0), api(home, "DESKTOP", 4, 30, 1.5)])
+    check(devices == [("2026-12-18", home, "device", "MOBILE", 3, 60, 2.0), ("2026-12-18", home, "device", "DESKTOP", 4, 30, 1.5)],
+          f"keeps every device row by name: {devices}")
+
+    countries = [api(home, "usa", 10, 500, 2.0), api(home, "ind", 8, 300, 3.0), api(home, "can", 1, 40, 4.0),
+                 api(home, "gbr", 0, 30, 6.0), api(home, "deu", 0, 10, 9.0)]
+    folded = g.segment_rows("2026-12-18", "country", countries, keep=2)
+    check(folded[:2] == [("2026-12-18", home, "country", "usa", 10, 500, 2.0), ("2026-12-18", home, "country", "ind", 8, 300, 3.0)],
+          f"keeps a page's busiest countries by name: {folded[:2]}")
+    # 40 at 4.0, 30 at 6.0 and 10 at 9.0 average to (160 + 180 + 90) / 80 = 5.375 over impressions.
+    check(folded[2:] == [("2026-12-18", home, "country", g.OTHER, 1, 80, 5.38)],
+          f"folds the rest into one row, clicks and impressions summed, position averaged over impressions: {folded[2:]}")
+    one_over = g.segment_rows("2026-12-18", "country", countries[:3], keep=2)
+    check([r[3] for r in one_over] == ["usa", "ind", "can"], f"one country past the limit stays by name: {one_over}")
+    two_pages = g.segment_rows("2026-12-18", "country", countries + [api("https://permtracker.app/x", "usa", 1, 5, 7.0)], keep=2)
+    check(len(two_pages) == 4 and two_pages[3][1] == "https://permtracker.app/x", f"folds each page apart: {two_pages}")
+
+    db = sqlite3.connect(":memory:")
+    for ddl in g.DDL:
+        db.execute(ddl)
+    db.executemany(f"INSERT INTO gsc_page_segments ({', '.join(g.SEGMENT_COLS)}) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   devices + folded + two_pages[3:])
+    check(db.execute("SELECT COUNT(*) FROM gsc_page_segments").fetchone()[0] == 6,
+          "the table takes a day's country and device rows for one page under its key")
+
+
+def pulls() -> None:
+    asked: list[tuple] = []
+
+    def fetch(day: str, dims: list[str]) -> list[dict]:
+        asked.append(tuple(dims))
+        return []
+    rc = g.main(["--days", "1", "--dry-run"], fetch=fetch)
+    check(rc == 0 and sorted(asked) == [("page",), ("page", "country"), ("page", "device"), ("query",)],
+          f"each day asks for pages, queries, and pages by country and by device: {asked}")
+
+
+def week() -> None:
     def day(n: int) -> str:
         return (dt.date(2026, 12, 18) - dt.timedelta(days=n)).isoformat()
     pages = ([{"day": day(n), "page": "/a", "clicks": 5, "impressions": 100} for n in range(7, 14)]
@@ -33,6 +74,39 @@ def main() -> int:
     check(w["lost"][0] == {"page": "/a", "before": 700, "after": 140, "change": -560, "clicksBefore": 35, "clicksAfter": 7}, f"names the page that lost: {w['lost']}")
     check([m["page"] for m in w["gained"]] == ["/b"], f"names the page that gained: {w['gained']}")
     check(all(m["page"] != "/tiny" for m in w["lost"] + w["gained"]), "leaves out a page under the floor")
+    check(w["queriesLost"] == [] and w["lowClickThrough"] == [], "no queries given, no query or click-through lines")
+
+    queries = ([{"day": day(n), "query": "perm processing time", "clicks": 9, "impressions": 300} for n in range(7, 14)]
+               + [{"day": day(n), "query": "perm processing time", "clicks": 4, "impressions": 120} for n in range(0, 7)]
+               + [{"day": day(n), "query": "perm tracker", "clicks": 30, "impressions": 90} for n in range(0, 14)])
+    w = g.weekly(pages, "2026-12-18", queries)
+    check(w["queriesLost"] == [{"query": "perm processing time", "before": 2100, "after": 840, "change": -1260,
+                                "clicksBefore": 63, "clicksAfter": 28}], f"names the query that lost impressions: {w['queriesLost']}")
+
+    # Six pages near position 3 this week, 200 impressions a day: five are clicked about 10% of the time, one 1%.
+    # Day-weighted position: 2.6 and 3.4 on alternate days still read as position 3.
+    near = []
+    for i, rate in enumerate([0.10, 0.09, 0.11, 0.10, 0.12, 0.01]):
+        for n in range(0, 7):
+            near.append({"day": day(n), "page": f"/p{i}", "clicks": round(200 * rate), "impressions": 200,
+                         "position": 2.6 if n % 2 else 3.4})
+    far = [{"day": day(n), "page": "/deep", "clicks": 0, "impressions": 400, "position": 14.0} for n in range(0, 7)]
+    w = g.weekly(near + far, "2026-12-18")
+    low = w["lowClickThrough"]
+    check([m["page"] for m in low] == ["/p5"], f"names the first-page page clicked far less than its peers: {low}")
+    check(low and low[0]["position"] == 3.1 and low[0]["typicalCtr"] == 0.1 and low[0]["missedClicks"] == 126,
+          f"gives its position, the typical click-through there and the clicks it missed: {low}")
+    w = g.weekly([r for r in near if r["page"] in ("/p0", "/p1", "/p5")], "2026-12-18")
+    check(w["lowClickThrough"] == [], "too few pages at a position to say what's typical: no verdict")
+
+
+def main() -> int:
+    check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")
+    rows = g.as_rows("2026-12-18", [{"keys": ["https://permtracker.app/"], "clicks": 7.0, "impressions": 90, "position": 2.345}])
+    check(rows == [("2026-12-18", "https://permtracker.app/", 7, 90, 2.35)], f"keeps a row's figures as numbers: {rows}")
+    segments()
+    pulls()
+    week()
     print(f"{len(FAILS)} failed")
     return 1 if FAILS else 0
 
