@@ -44,7 +44,7 @@ describe("RecentlyDeletedCases", () => {
     listed = { cases: [], more: false };
     render(<RecentlyDeletedCases />);
     expect(screen.getByRole("heading", { name: "Recently deleted" })).toBeInTheDocument();
-    expect(screen.getByText(/You haven’t deleted a case in the last 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing to restore\. A case you delete stays here for 30 days/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Restore/ })).not.toBeInTheDocument();
   });
 

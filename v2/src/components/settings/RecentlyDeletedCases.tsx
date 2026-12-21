@@ -91,8 +91,7 @@ export default function RecentlyDeletedCases() {
     >
       {cases.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          You haven’t deleted a case in the last {DELETED_CASE_DAYS} days. A case you delete stays here for{" "}
-          {DELETED_CASE_DAYS} days, so you can restore it.
+          Nothing to restore. A case you delete stays here for {DELETED_CASE_DAYS} days, so you can restore it.
         </p>
       ) : (
         <div className="space-y-4">
