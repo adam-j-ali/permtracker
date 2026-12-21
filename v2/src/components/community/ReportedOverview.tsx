@@ -51,7 +51,9 @@ export function ReportedOverview({
         reports join only when three of their dates match. Only the timelines shared here are checked.
         {unlisted > 0
           ? ` The step figures above also count ${formatInt(unlisted)} more, timelines and saved cases their owners shared privately, which are never listed.`
-          : ""}
+          : counted !== null && counted < overview.people
+            ? " The step figures above count the employment-based cases only; the family-based ones are listed here and never mixed into them."
+            : ""}
       </p>{" "}
       <FigureRow className="mt-5">
         <Figure kind="community" label="People's cases" value={formatInt(overview.people)} note="listed, every source, each person once" />
