@@ -600,7 +600,10 @@ def run(conf_text: str) -> None:
         check(f"{sel}: no limits on files from disk", not zones_in(b, "limit_req") and not zones_in(b, "limit_conn"))
 
     # A refusal keeps its status (no "=" in error_page) and reaches a page that
-    # reloads itself, with Retry-After and no-store.
+    # reloads itself, with Retry-After and no-store. The reload is a script the
+    # reader can switch off (WCAG 2.2.1, axe's meta-refresh rule): a meta
+    # refresh can't be stopped, and the morning accessibility check met it on
+    # every page the full app turned away.
     check("429 keeps its status", re.search(r"error_page 429 @pt_slow_down;", server) is not None)
     check("503 keeps its status", re.search(r"error_page 503 @pt_busy;", server) is not None)
     api = locs.get("/api/", "")
@@ -610,14 +613,22 @@ def run(conf_text: str) -> None:
         check(f"{loc}: JSON {code} with Retry-After {secs}", "default_type application/json;" in b
               and f"return {code} '{{" in b and f"Retry-After {secs} always" in b and 'Cache-Control "no-store" always' in b)
     check("proxy time limit covers the 300 s scorecard job", re.search(r"proxy_read_timeout\s+300s;", server) is not None)
-    for loc, code, secs in (("@pt_slow_down", 429, 30), ("@pt_busy", 503, 15)):
+    for loc, code, secs, reload_ms in (("@pt_slow_down", 429, 30, 10000), ("@pt_busy", 503, 15, 15000)):
         b = locs.get(loc, "")
         check(f"{loc}: serves {code}.html", f"try_files /{code}.html ={code};" in b)
         check(f"{loc}: Retry-After {secs}", f"Retry-After {secs} always" in b)
         check(f"{loc}: never cached", 'Cache-Control "no-store" always' in b)
         page = ERRORS_DIR / f"{code}.html"
         text = page.read_text() if page.exists() else ""
-        check(f"{code}.html exists and reloads itself", 'http-equiv="refresh"' in text)
+        check(f"{code}.html exists", bool(text))
+        check(f"{code}.html has no timed meta refresh (WCAG 2.2.1)",
+              re.search(r"http-equiv\s*=\s*[\"']?refresh", text, re.I) is None)
+        check(f"{code}.html reloads itself by script after {reload_ms} ms",
+              f"setTimeout(function () {{ location.reload(); }}, {reload_ms});" in text)
+        stay = re.search(r'<button type="button" class="stay" id="pt-stay" hidden>([^<]+)</button>', text)
+        check(f"{code}.html offers a button that stops the reload",
+              stay is not None and "clearTimeout(timer);" in text
+              and 'getElementById("pt-stay")' in text and "stay.hidden = false;" in text)
         check(f"{code}.html has no em dash", "—" not in text)
         # The counting image: only a browser that draws the page fetches it.
         check(f"{code}.html carries the counting image", f'src="/__pt/busy-seen?k={code}"' in text)

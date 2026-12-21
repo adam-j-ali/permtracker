@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="10">
 <title>One moment | PERM Tracker</title>
 <style>
 :root{--bg:#fafafa;--fg:#141414;--card:#fff;--soft:#5e5e5e;--lime:#2ecc40;--ink:#166b25;--edge:#141414}
 @media (prefers-color-scheme:dark){:root{--bg:#0f0f0f;--fg:#f2f2f2;--card:#1b1b1b;--soft:#bdbdbd;--ink:#6fe07c;--edge:#8a8a8a}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:#141414;color:#fff;border-bottom:2px solid #000;padding:14px 20px;font-weight:700;font-size:1.05rem}
 header b{color:var(--lime)}
@@ -17,7 +17,11 @@ main{max-width:34rem;width:100%;background:var(--card);border:2px solid var(--ed
 .mark{display:inline-grid;place-items:center;width:44px;height:44px;background:#e8a33d;border:2px solid #000;color:#000;font-weight:800;font-size:1.4rem;margin-bottom:14px}
 h1{margin:0 0 8px;font-size:1.6rem;line-height:1.2}
 p{margin:0 0 18px;color:var(--soft)}
-a.go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--lime);color:#000;font-weight:700;text-decoration:none;border:2px solid #000;box-shadow:3px 3px 0 #000}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+a.go,button.stay{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;font:inherit;font-weight:700;text-decoration:none;border:2px solid #000;cursor:pointer}
+a.go{background:var(--lime);color:#000;box-shadow:3px 3px 0 #000}
+button.stay{background:transparent;color:var(--fg);border-color:var(--edge)}
+a.go:focus-visible,button.stay:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 a.go:active{box-shadow:none;transform:translate(2px,2px)}
 @media (prefers-reduced-motion:reduce){a.go:active{transform:none}}
 </style>
@@ -28,10 +32,26 @@ a.go:active{box-shadow:none;transform:translate(2px,2px)}
 <main>
 <div class="mark" aria-hidden="true">!</div>
 <h1>One moment</h1>
-<p>Your connection asked for a lot of pages in a short time, so this one is waiting its turn. It'll load again by itself in a few seconds.</p>
-<p><a class="go" href="">Load it now</a></p>
+<p id="pt-when" aria-live="polite">Your connection asked for a lot of pages in a short time, so this one is waiting its turn. Try it again in a few seconds.</p>
+<p class="row"><a class="go" id="pt-go" href="">Load it now</a> <button type="button" class="stay" id="pt-stay" hidden>Don't reload by itself</button></p>
 </main>
 </div>
 <img src="/__pt/busy-seen?k=429" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script>
+// A timed reload the reader can switch off (WCAG 2.2.1). Never a meta refresh, which nobody can stop.
+(function () {
+  var when = document.getElementById("pt-when");
+  var stay = document.getElementById("pt-stay");
+  var timer = setTimeout(function () { location.reload(); }, 10000);
+  when.textContent = "Your connection asked for a lot of pages in a short time, so this one is waiting its turn. It'll load again by itself in a few seconds.";
+  stay.hidden = false;
+  stay.addEventListener("click", function () {
+    clearTimeout(timer);
+    when.textContent = "It won't reload by itself now. Load it when you're ready.";
+    stay.hidden = true;
+    document.getElementById("pt-go").focus();
+  });
+})();
+</script>
 </body>
 </html>

@@ -9,7 +9,8 @@
  * One browser, one page at a time. Each page is checked in light and dark at
  * 1440 and at 390, since a phone layout can hide or crowd what a desktop one
  * doesn't. Prints each rule broken with how many elements and an example, and
- * exits 1 when anything is serious or critical, or a page didn't load. Run it against a dev server
+ * exits 1 when anything is serious or critical, or a page didn't load (a page answered
+ * with the front door's busy page, 429 or 503, didn't load). Run it against a dev server
  * on production data, or against production for a short list of pages (scripts/page_checks.py, each
  * morning); never against production in bulk.
  *
@@ -28,6 +29,8 @@ const VIEWS = [
   { w: 1440, h: 900 },
   { w: 390, h: 844 },
 ];
+/** The statuses nginx answers with its own refusal pages (scripts/oracle/nginx/errors). */
+const REFUSED = new Set([429, 503]);
 
 const args = process.argv.slice(2);
 const jsonAt = args.indexOf("--json");
@@ -57,7 +60,11 @@ async function checkPage(path) {
         const page = await ctx.newPage();
         const where = `${path} ${scheme} ${v.w}`;
         try {
-          await page.goto(base + path, { waitUntil: "load", timeout: 300_000 });
+          const response = await page.goto(base + path, { waitUntil: "load", timeout: 300_000 });
+          // A refusal (the front door's busy or slow-down page) isn't the page: checking it would pin the busy
+          // page's findings on this page, or pass this page unread. It counts as not checked.
+          const status = response?.status() ?? 0;
+          if (REFUSED.has(status)) throw new Error(`answered ${status}, the site's busy page: not checked`);
           await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
           await page.waitForTimeout(1500);
           const r = await new AxeBuilder({ page }).withTags(TAGS).exclude("nextjs-portal").analyze();
