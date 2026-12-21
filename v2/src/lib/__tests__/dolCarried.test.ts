@@ -40,4 +40,12 @@ describe("Add to my cases, from a public case page", () => {
     expect(back).toEqual({ caseNumber: "G-100-25318-409609", decided: "2026-09-11" });
     expect(readDolCarry(new URLSearchParams("add=not-a-case"))).toBeNull();
   });
+
+  it("never stores the day our checks saw a decision as the certification day, since it can be later than DOL's", () => {
+    const f = dolCarriedFields({ caseNumber: "G-200-26148-958224", filed: "2026-05-28", seenDecided: "2026-12-19", outcome: "CERTIFIED" });
+    expect(f.eta9089CertificationDate).toBeUndefined();
+    expect(f).toMatchObject({ caseNumber: "G-200-26148-958224", eta9089FilingDate: "2026-05-28" });
+    // DOL's own day still fills it.
+    expect(dolCarriedFields({ caseNumber: "G-200-26148-958224", decided: "2026-12-18", outcome: "CERTIFIED" }).eta9089CertificationDate).toBe("2026-12-18");
+  });
 });

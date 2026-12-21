@@ -17,8 +17,14 @@ export interface DolCarried {
   title?: string;
   /** DOL's filing day, YYYY-MM-DD. */
   filed?: string;
-  /** DOL's decision day, YYYY-MM-DD. */
+  /** DOL's decision day, YYYY-MM-DD, as DOL's own file prints it. */
   decided?: string;
+  /**
+   * The day our checks saw the decision, YYYY-MM-DD, while DOL's file doesn't hold it yet: DOL decided on that day or
+   * just before. Shown in words only, never stored as the decision's day: it can be later than the true day, and the
+   * I-140's 180 days run from the certification.
+   */
+  seenDecided?: string;
   /** DOL's status word as its record prints it ("CERTIFIED", "DETERMINATION ISSUED"). */
   outcome?: string;
   /** A wage request's level and yearly wage, from DOL's file. */

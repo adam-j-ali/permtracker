@@ -62,11 +62,12 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
     const filed = got.record.filed ? longDate(got.record.filed) : null;
     if (!got.fromDol) return filed ? `DOL hasn't listed it yet, so its filing day comes from the number: ${filed}.` : null;
     const decided = got.record.decided ? longDate(got.record.decided) : null;
+    const seen = !decided && got.record.seenDecided ? longDate(got.record.seenDecided) : null;
     const status = got.record.outcome ? got.record.outcome.toLowerCase() : null;
     return [
       "Filled in from DOL's record:",
       filed ? `filed ${filed}` : null,
-      decided && status ? `${status} ${decided}` : status ? `now ${status}` : null,
+      decided && status ? `${status} ${decided}` : seen && status ? `${status} on or just before ${seen}` : status ? `now ${status}` : null,
     ]
       .filter(Boolean)
       .join(" ")

@@ -63,7 +63,7 @@ export async function GET(req: Request): Promise<Response> {
       const status = live?.status ?? (decided ? decided.status.toUpperCase() : null);
       const filed = live?.filingDate ?? decided?.receivedDate ?? null;
       // A decision DOL's published files don't hold yet: the day the hourly checks saw it become final (perm_case_events),
-      // so a certified case gets its day on the road instead of staying "at PERM" with no date.
+      // said in words beside the record; the person adds the day printed on their own papers.
       const seenFinal =
         !decided?.decisionDate && live?.isFinal
           ? await one<{ at: number | string | null }>(
@@ -77,7 +77,8 @@ export async function GET(req: Request): Promise<Response> {
         ...(live?.employerName || decided?.employerName ? { employer: (live?.employerName ?? decided?.employerName)! } : {}),
         ...(live?.jobTitle || decided?.jobTitle ? { title: (live?.jobTitle ?? decided?.jobTitle)! } : {}),
         ...(filed ? { filed: filed.slice(0, 10) } : {}),
-        ...(decided?.decisionDate ? { decided: decided.decisionDate.slice(0, 10) } : seenDay ? { decided: seenDay } : {}),
+        // The day our checks saw it is never the decision's day: it travels apart (DolCarried.seenDecided).
+        ...(decided?.decisionDate ? { decided: decided.decisionDate.slice(0, 10) } : seenDay ? { seenDecided: seenDay } : {}),
         ...(status ? { outcome: status } : {}),
       };
     }
