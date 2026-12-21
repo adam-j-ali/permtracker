@@ -604,9 +604,21 @@ def load_connecticut(f: str | None) -> list[dict]:
 # --- North Carolina ------------------------------------------------------------
 # The Department of Commerce publishes the year's notices on a page and in a
 # Tableau view on its own server, which serves the view as CSV. The CSV carries
-# the WARN number, which the page's table does not.
+# the WARN number, which the page's table does not. The view's address is read
+# off the dashboard page that embeds it on every run: the state moved its
+# Tableau server from bi.nc.gov to bidashboards.nc.gov in November 2026, and the
+# old host has answered 521 on every run since.
 NC_PAGE = "https://www.commerce.nc.gov/data-tools-reports/labor-market-data-tools/workforce-warn-reports"
-NC_CSV = "https://bi.nc.gov/t/COM-LEAD/views/WARNdashSaleforcedata/WARN.csv"
+NC_DASHBOARD = NC_PAGE + "/data-dashboard-workforce-warn-reports"
+
+
+def nc_csv_link(page: str) -> str | None:
+    """The CSV of the WARN view the dashboard page embeds, under whatever host the state serves it from."""
+    for m in re.finditer(r'<tableau-viz\b[^>]*?\bsrc\s*=\s*["\']([^"\']+)["\']', page, re.I):
+        view = urllib.parse.urljoin(NC_DASHBOARD, html_unescape(m[1]).strip()).split("?")[0].split("#")[0]
+        if re.search(r"/views/[^/]*warn", view, re.I):
+            return view + ".csv?:showVizHome=no"
+    return None
 
 
 def parse_north_carolina(data: bytes) -> list[dict]:
@@ -675,7 +687,10 @@ def parse_north_carolina_archive(data: bytes, source_url: str = NC_ARCHIVE) -> l
 def load_north_carolina(f: str | None) -> list[dict]:
     if f:
         return parse_north_carolina(read(f))
-    out = parse_north_carolina(get(NC_CSV + "?:showVizHome=no", referer=NC_PAGE))
+    csv_url = nc_csv_link(get_text(NC_DASHBOARD, referer=NC_PAGE))
+    if not csv_url:
+        raise ValueError("North Carolina's dashboard page no longer embeds a WARN view")
+    out = parse_north_carolina(get(csv_url, referer=NC_DASHBOARD))
     years = [y for y in years_to_read("NC") if y < today_et().year]
     if years:
         pause()

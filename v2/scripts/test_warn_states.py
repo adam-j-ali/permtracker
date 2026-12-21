@@ -660,6 +660,28 @@ def main() -> int:
     check(ws.ri_report_link(page) == "https://dlt.ri.gov/sites/g/files/xkgbur571/files/2026-10/Warn%20Report_0.xlsx",
           "Rhode Island's workbook is read off the page, under whatever address DLT gives it", f)
 
+    # North Carolina's dashboard page as it embeds the view since the state's Tableau server moved (Dec 2026).
+    nc_page = ('<h1>Data Dashboard | Workforce WARN Reports</h1>'
+               '<tableau-viz id="tableau-viz" src="https://bidashboards.nc.gov/t/COM-LEAD/views/WARNdashSaleforcedata/WARN"'
+               ' width="2400" height="1527" hide-tabs toolbar="bottom"></tableau-viz>')
+    check(ws.nc_csv_link(nc_page) == "https://bidashboards.nc.gov/t/COM-LEAD/views/WARNdashSaleforcedata/WARN.csv?:showVizHome=no",
+          "North Carolina's CSV is read off its dashboard page, under whatever host the state serves the view from", f)
+    check(ws.nc_csv_link("<p>The dashboard is being updated.</p>") is None,
+          "a North Carolina page without its view gives no address, so the read fails rather than guess one", f)
+    real_get, real_get_text = ws.get, ws.get_text
+    asked = []
+    try:
+        ws.get_text = lambda url, referer=None: (asked.append(url), nc_page)[1]
+        ws.get = lambda url, referer=None: (asked.append(url), b("nc_tableau_2026-10-25.csv"))[1]
+        # A day it reads only this year (no archive years asked): the page, then the CSV it names.
+        real_years = ws.years_to_read
+        ws.years_to_read = lambda st, today=None: [today_et().year]
+        nc = ws.load_north_carolina(None)
+    finally:
+        ws.get, ws.get_text, ws.years_to_read = real_get, real_get_text, real_years
+    check(asked == [ws.NC_DASHBOARD, "https://bidashboards.nc.gov/t/COM-LEAD/views/WARNdashSaleforcedata/WARN.csv?:showVizHome=no"]
+          and len(nc) == 5, f"North Carolina reads its dashboard page, then the view's CSV from it (asked {asked})", f)
+
     la = {r["company"]: r for r in ws.parse_louisiana(js("la_tables.json"))}
     check(la["Lost Boys Interactive, LLC"]["employees"] == 1 and la["ADT Solar"]["employees"] == 40,
           "Louisiana's \"Only one\" and \"Only forty (40)\" employees in Louisiana keep Louisiana's share", f)
