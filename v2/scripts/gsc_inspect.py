@@ -168,8 +168,10 @@ def main(argv: list[str] | None = None, db=None, inspect=None) -> int:
                                         "ORDER BY SUM(impressions) DESC LIMIT ?", [since, TOP_PAGES])]
     urls = candidates(routes, top)
     last = {str(r[0]): str(r[1]) for r in query_rows(db, "SELECT url, day FROM gsc_index")}
-    todo = due(urls, last, today, args.budget)
-    print(f"{len(urls):,} pages on the list, {len(todo):,} due today")
+    # A second run on one day spends only what the first left of the day's allowance.
+    already = sum(1 for day in last.values() if day == today)
+    todo = due(urls, last, today, max(0, args.budget - already))
+    print(f"{len(urls):,} pages on the list, {already:,} inspected earlier today, {len(todo):,} due now")
     if args.dry_run:
         return 0
     if inspect is None:
