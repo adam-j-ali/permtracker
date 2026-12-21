@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { lookupCase } from "@/lib/db/caseLookup";
 import { one } from "@/lib/db/client";
+import { softFail } from "@/lib/softRead";
 import { easternDay } from "@convex/lib/time";
 import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
 import { carriesToMyCases, type DolCarried } from "@/lib/dolCarried";
@@ -68,7 +69,7 @@ export async function GET(req: Request): Promise<Response> {
           ? await one<{ at: number | string | null }>(
               "SELECT MAX(changed_at) AS at FROM perm_case_events WHERE case_number = ? AND to_final = 1",
               [caseNumber],
-            ).catch(() => null)
+            ).catch(softFail("my-road/record.seenFinal", null))
           : null;
       const seenDay = seenFinal?.at ? easternDay(Number(seenFinal.at)) : null;
       record = {
