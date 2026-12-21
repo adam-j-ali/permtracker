@@ -652,6 +652,16 @@ def rank_of(source_url: str) -> int:
     return 0
 
 
+def keep_parse(cats: int, month: str, held: int | None) -> str | None:
+    """Why a parsed month mustn't be written, or None: fewer categories than its era's whole chart, or fewer than the
+    row already held for it."""
+    if cats < expected_categories(month):
+        return f"only {cats} of {expected_categories(month)} categories in that capture; not stored"
+    if held is not None and cats < held:
+        return f"{cats} categories, fewer than the {held} held; the held row stays"
+    return None
+
+
 def backfill_from_archive(years: list[int], limit: int, dry_run: bool = False) -> int:
     """Re-parse every bulletin the archive can still serve, straight to the database.
 
@@ -700,6 +710,13 @@ def backfill_from_archive(years: list[int], limit: int, dry_run: bool = False) -
             failed += 1
             continue
         cats = len(parsed["finalAction"])
+        # A capture cut short reads as a few rows: never stored as a month, and never over a fuller one (Dec 21 2026:
+        # eight 2005 to 2007 fragments of two or three rows were added and taken out again).
+        why = keep_parse(cats, month, current[1] if current is not None else None)
+        if why:
+            log(f"  {month}: {why}")
+            failed += 1
+            continue
         if dry_run:
             fa, dff = parsed["finalAction"], parsed["datesForFiling"]
             log(f"  {month}: WOULD {'ADD' if current is None else 'RE-PARSE'} "

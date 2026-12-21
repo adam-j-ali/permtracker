@@ -261,6 +261,10 @@ def main() -> int:
     check("Sep 2008 layout: EB-5 read from the bare 5th row, every category its era had",
           old is not None and old["finalAction"].get("EB5", {}).get("worldwide") == "01JAN08"
           and len(old["finalAction"]) == vb.expected_categories("2008-09"), str(old and sorted(old["finalAction"])))
+    check("a capture cut short is never stored as a month",
+          vb.keep_parse(2, "2006-04", None) is not None and vb.keep_parse(7, "2006-04", None) is None)
+    check("a re-parse never replaces a fuller row", vb.keep_parse(9, "2024-01", 10) is not None
+          and vb.keep_parse(10, "2024-01", 9) is None)
     check("one chart is refused for a month that printed two",
           vb.parse_bulletin(jan15, "2016-01") is None)
     check("one chart is refused when the month is unknown",
