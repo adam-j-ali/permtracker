@@ -17,8 +17,12 @@
 # upload, and the report says so rather than passing quietly.
 set -euo pipefail
 B=/srv/permtracker/backups; f="$B/db-$(date -u +%Y%m%d-%H%M).sql.zst"; tmp="$f.part"
+# Level 6, not 10 (Dec 21 2026): the dump runs inside the database server, so it stays open as long as the compressor
+# takes, and at level 10 under the job's quarter CPU weight that was 25 minutes of turned-away visitors (309 and 353
+# per ten minutes on Dec 20, against under 15 either side). Level 6 compresses several times faster for a file a few
+# percent larger.
 curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker/secrets/db_ro.jwt)" \
-  http://127.0.0.1:8080/dump | zstd -q -T2 -10 -o "$tmp"
+  http://127.0.0.1:8080/dump | zstd -q -T2 -6 -o "$tmp"
 zstd -dc "$tmp" | tail -c 200 | grep -q "COMMIT;" || { echo "dump incomplete; kept nothing"; rm -f "$tmp"; exit 1; }
 mv "$tmp" "$f"
 # The newest 4 days stay here (Dec 13 2026: 7 held 4.5 GB on a disk at 89%); R2 keeps its own copies.
@@ -81,7 +85,7 @@ if systemctl is-enabled --quiet permtracker-db-lca 2>/dev/null && [ -f "$L/data"
     lca_file="$B/lca-$(date -u +%Y%m%d-%H%M).sql.zst"
     trap 'rm -f "$lca_file.part"' EXIT
     curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker/secrets/db_ro.jwt)" \
-      http://127.0.0.1:8082/dump | zstd -q -T2 -10 -o "$lca_file.part"
+      http://127.0.0.1:8082/dump | zstd -q -T2 -6 -o "$lca_file.part"
     zstd -dc "$lca_file.part" | tail -c 200 | grep -q "COMMIT;" || { echo "lca dump incomplete; kept nothing"; exit 1; }
     mv "$lca_file.part" "$lca_file"
     ls -1t "$B"/lca-*.sql.zst | tail -n +3 | xargs -r rm -f
