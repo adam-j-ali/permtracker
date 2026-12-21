@@ -95,6 +95,21 @@ describe("notices for a person's own case changes: in the app, never by email", 
         expect(await statusEmailsQueued(t)).toHaveLength(0);
       });
 
+      it("a run of saves to one case leaves one notice, its message the newest", async () => {
+        const t = createTestContext();
+        const { authT, userId } = await account(t, "Answerer", emailStatusUpdates);
+        const id = await authT.mutation(api.cases.create, newCase);
+        await finishScheduledFunctions(t);
+        const before = (await noticesOf(t, userId)).length;
+
+        await authT.mutation(api.cases.update, { id, positionTitle: "Senior Engineer" });
+        await authT.mutation(api.cases.update, { id, positionTitle: "Staff Engineer" });
+        await authT.mutation(api.cases.update, { id, positionTitle: "Principal Engineer" });
+        const after = await noticesOf(t, userId);
+        expect(after).toHaveLength(before + 1);
+        expect(after.filter((n) => n.title === "Case updated" && n.caseId === id)).toHaveLength(1);
+      });
+
       it("closing cases in bulk leaves a notice for each and no email", async () => {
         const t = createTestContext();
         const { authT, userId } = await account(t, "Closer", emailStatusUpdates);

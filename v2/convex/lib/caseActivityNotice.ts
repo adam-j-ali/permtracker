@@ -21,9 +21,27 @@ export interface OwnChangeNotice {
   priority: "low" | "normal";
 }
 
-/** Raise the notice, in the app only. */
+/** How long a burst of saves to one case folds into one notice: setup's answers raised one each (Dec 20 2026). */
+export const OWN_CHANGE_FOLD_MS = 10 * 60_000;
+
+/**
+ * Raise the notice, in the app only. A save to a case that still has an unread notice of the same kind from the last
+ * few minutes updates that notice instead of adding another, so a run of answers reads as one change.
+ */
 export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Promise<Id<"notifications">> {
   const now = Date.now();
+  if (n.caseId) {
+    const recent = await ctx.db
+      .query("notifications")
+      .withIndex("by_case_id", (q) => q.eq("caseId", n.caseId))
+      .order("desc")
+      .take(5);
+    const same = recent.find((r) => r.userId === n.userId && !r.isRead && r.title === n.title && now - r.createdAt < OWN_CHANGE_FOLD_MS);
+    if (same) {
+      await ctx.db.patch(same._id, { message: n.message, priority: n.priority, updatedAt: now });
+      return same._id;
+    }
+  }
   return ctx.db.insert("notifications", {
     userId: n.userId,
     ...(n.caseId ? { caseId: n.caseId } : {}),
