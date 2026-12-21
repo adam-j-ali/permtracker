@@ -399,7 +399,7 @@ export function TemplateManagementModal({
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setDeleteConfirmId(selectedTemplate._id)}
-                                className="text-destructive hover:text-destructive min-h-[44px] min-w-[44px]"
+                                className="text-destructive hover:text-destructive-text min-h-[44px] min-w-[44px]"
                               >
                                 <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
                               </Button>
@@ -441,7 +441,7 @@ export function TemplateManagementModal({
                             variant="ghost"
                             size="sm"
                             onClick={() => setDeleteConfirmId(selectedTemplate._id)}
-                            className="text-destructive hover:text-destructive gap-1.5 min-h-[44px]"
+                            className="text-destructive hover:text-destructive-text gap-1.5 min-h-[44px]"
                           >
                             <Trash2 className="h-5 w-5" />
                             <span className="text-sm">Delete</span>
