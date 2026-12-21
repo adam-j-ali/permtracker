@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { REVIEW_PAGES } from "./paths";
+import { dropEdgeCopies } from "@/lib/edgePurge";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -19,5 +20,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   for (const path of REVIEW_PAGES) revalidatePath(path);
-  return NextResponse.json({ revalidated: REVIEW_PAGES, now: Date.now() });
+  await dropEdgeCopies(request, REVIEW_PAGES);
+  return NextResponse.json({ revalidated: REVIEW_PAGES, paths: REVIEW_PAGES, now: Date.now() });
 }

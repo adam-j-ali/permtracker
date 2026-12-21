@@ -151,7 +151,7 @@ def scripts_run(calls: list[str]) -> list[str]:
     out = []
     for c in calls:
         m = re.match(r"python3 scripts/(\S+\.py)((?: --[a-z-]+(?: \d+)?)*)", c)
-        if m and m.group(1) not in ("record_ingest_failure.py", "purge_edge.py", "indexnow_submit.py"):
+        if m and m.group(1) not in ("record_ingest_failure.py", "purge_edge.py", "indexnow_submit.py", "check_in_step.py"):
             out.append((m.group(1) + m.group(2)).strip())
     return out
 
@@ -203,6 +203,19 @@ def main() -> int:
           f"{code} {out[-300:]}")
 
 
+    # 0a. Every pass moves the pages and the search showing its moved cases, before the fixed pages; a refused one ends red.
+    for job, least in (("case-status-active", 20), ("pwd-active", 40), ("pwd-pending", 180)):
+        code, calls, out = run(job, next_sweep_min=600)
+        check(f"{job} follows its changes, reading back past its own length",
+              code == 0 and f"follow_changes.py --overlap {least}" in scripts_run(calls), f"{code} {scripts_run(calls)}")
+    code, calls, out = run("case-status-active", next_sweep_min=600, fail="check_in_step.py")
+    check("a copy left behind ends the run red, read after the pages were refreshed",
+          code != 0 and next(i for i, c in enumerate(calls) if "check_in_step.py" in c)
+          > next(i for i, c in enumerate(calls) if "revalidate-sweep" in c), f"{code} {out[-200:]}")
+    code, calls, out = run("case-status-active", next_sweep_min=600, fail="follow_changes.py")
+    check("a follow that stopped short ends the run red and still expires the fixed pages",
+          code != 0 and "revalidate-sweep" in expired(calls), f"{code} {out[-200:]}")
+
     # 0. After the sweep's pages are expired, Cloudflare's copies of them are dropped (purge_edge.py), and a refused
     # purge ends the run red while every step before it still ran.
     code, calls, out = run("case-status-active", next_sweep_min=600)
@@ -228,7 +241,7 @@ def main() -> int:
     # 1. The passes keep their order.
     code, calls, out = run("case-status-pending")
     check("a pending pass runs the pass, the builders, the filings by day, in that order",
-          scripts_run(calls) == ["ingest_case_status_direct.py --pending", *BUILDERS, "build_filings_by_day.py"],
+          scripts_run(calls) == ["ingest_case_status_direct.py --pending", *BUILDERS, "build_filings_by_day.py", "follow_changes.py --overlap 200"],
           str(scripts_run(calls)))
     check("then expires the sweep's pages and ends clean",
           code == 0 and expired(calls) == ["revalidate-sweep"] and "every step finished clean" in out, f"{code} {out[-200:]}")
@@ -236,11 +249,12 @@ def main() -> int:
     check("a full pass adds its own steps between the builders and the filings by day",
           scripts_run(calls) == ["ingest_case_status_direct.py --full", *BUILDERS,
                                  "sweep_serial_gaps.py --window 90 --cap 600", "sync_published_live.py --cap 400", *DERIVED,
-                                 "backtest_queue.py --write", "backtest_pwd.py --write", "build_filings_by_day.py"],
+                                 "backtest_queue.py --write", "backtest_pwd.py --write", "build_filings_by_day.py", "follow_changes.py --overlap 200"],
           str(scripts_run(calls)))
     code, calls, out = run("case-status-full", weekday=1)
     check("and on a Monday the two weekly backtests",
-          scripts_run(calls)[-3:] == ["backtest_seasonal.py --write", "backtest_bulletin.py --write", "build_filings_by_day.py"],
+          scripts_run(calls)[-4:] == ["backtest_seasonal.py --write", "backtest_bulletin.py --write", "build_filings_by_day.py",
+                                    "follow_changes.py --overlap 200"],
           str(scripts_run(calls)[-4:]))
 
     # 2. The rebuild after a deploy: every stored document, and nothing asked of DOL.
@@ -311,7 +325,7 @@ def main() -> int:
     # 4b. The daytime pass (Nov 19 2026): only the cases DOL is deciding, the day's pages, nothing heavy.
     code, calls, out = run("case-status-active", next_sweep_min=60)
     check("a daytime pass asks DOL about the cases it's deciding, rebuilds nothing, and refreshes the day's pages",
-          code == 0 and scripts_run(calls) == ["ingest_case_status_direct.py --active"]
+          code == 0 and scripts_run(calls) == ["ingest_case_status_direct.py --active", "follow_changes.py --overlap 20"]
           and expired(calls) == ["revalidate-sweep"], f"{code} {scripts_run(calls)} {expired(calls)}")
     code, calls, out = run("case-status-active", next_sweep_min=10)
     check("and steps aside when one of the four passes is due within 15 minutes",

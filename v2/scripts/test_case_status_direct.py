@@ -143,8 +143,10 @@ def main() -> int:
     db.script(["CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, current_status TEXT, is_final INTEGER, "
                "employer_name TEXT, job_title TEXT, source TEXT, fetched_at INTEGER)",
                "CREATE TABLE perm_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT, "
-               "to_status TEXT, to_final INTEGER, source TEXT, PRIMARY KEY (case_number, changed_at))"])
+               "to_status TEXT, to_final INTEGER, source TEXT, PRIMARY KEY (case_number, changed_at))",
+               "CREATE TABLE perm_live_recent (case_number TEXT PRIMARY KEY, status TEXT, is_final INTEGER, decided_seen TEXT)"])
     for i in range(5):
+        db.execute("INSERT INTO perm_live_recent VALUES (?,?,?,?)", [f"G-{i}", "A", 0, None])
         db.execute("INSERT INTO perm_case_status VALUES (?,?,?,?,?,?,?)", [f"G-{i}", "A", 0, "E", "J", "s", 0])
     # The watched check got to G-1 first: it's already B, with its own event.
     db.execute("UPDATE perm_case_status SET current_status = 'B' WHERE case_number = 'G-1'")
@@ -160,6 +162,8 @@ def main() -> int:
     check("a move another writer already recorded gets no second event", g1 == 1, str(g1))
     moved = db.conn.execute("SELECT COUNT(*) FROM perm_case_status WHERE current_status = 'B'").fetchone()[0]
     check("every case ends at DOL's status", moved == 5, str(moved))
+    behind = db.conn.execute("SELECT COUNT(*) FROM perm_live_recent WHERE status <> 'B' AND case_number IN ('G-0', 'G-2')").fetchone()[0]
+    check("the employer pages' copy moves in the same write", behind == 0, str(behind))
     csd.flush(db, ups, evs)
     check("a second flush of empty lists adds nothing",
           csd.written["u"] == 4 and csd.written["e"] == 2, str(csd.written))

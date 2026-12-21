@@ -16,4 +16,10 @@ fi
 set -a; . /srv/permtracker/app/env/uscis.env; set +a
 export WATCHED_CASES_SECRET_FILE=/srv/permtracker/secrets/watched_cases_secret
 export NEXT_PUBLIC_CONVEX_URL="$(sed -n 's/^NEXT_PUBLIC_CONVEX_URL=//p' /srv/permtracker/app/env/production.env | tr -d '"' | head -1)"
-cd "$V2" && exec python3 scripts/check_watched_cases.py --from-convex --cadence --sweep
+cd "$V2" || exit 1
+python3 scripts/check_watched_cases.py --from-convex --cadence --sweep; code=$?
+# Then every page and the search showing a moved case, whoever moved it (scripts/follow_changes.py). A run that stops
+# short leaves its mark where it was, and the next one, five minutes on, makes it up.
+REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1 | tr -d '"')" \
+  timeout 100s nice -n 5 python3 scripts/follow_changes.py || code=1
+exit "$code"

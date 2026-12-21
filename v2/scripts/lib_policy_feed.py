@@ -361,6 +361,28 @@ def record_quiet_run(db: Database, script: str, *, written: int, note: str = "",
     return record_run(db, script, status="ok", rows_written=written, note=note, started_at=started_at)
 
 
+def drop_edge_copies(answer: bytes, log=print) -> None:
+    """Drop Cloudflare's copies of the pages a refresh route says it expired (its `paths`), so a reader gets the new page
+    now and not up to 10 minutes later (purge_edge.py). Without the server's purge token nothing is asked; a refusal is
+    a warning, since those copies age out on their own."""
+    import purge_edge
+    paths = purge_edge.paths_from_answer(answer.decode("utf-8", "replace"))
+    if not paths:
+        return
+    import json
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+        json.dump({"paths": paths}, f)
+        f.flush()
+        try:
+            refused = purge_edge.main([f.name])
+        except Exception as e:  # noqa: BLE001 - the pages themselves are refreshed; only the copies wait
+            refused = 1
+            log(f"::warning::edge purge: {type(e).__name__}")
+    if refused:
+        log("::warning::Cloudflare kept its copies; they refresh within 10 minutes")
+
+
 def expire_policy_page(log=print, route: str = "/api/revalidate-policy", body: dict | None = None) -> bool | None:
     """Ask the site to rebuild the policy page now, after a write. `route` names another
     refresh route a source's rows also show on (the embassies' notices: the consulate pages). `body` is sent as JSON
@@ -391,6 +413,8 @@ def expire_policy_page(log=print, route: str = "/api/revalidate-policy", body: d
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             ok = r.status == 200
+            answer = r.read()
+        drop_edge_copies(answer, log)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             log(f"::warning::{route} answered 404; the route isn't live yet")

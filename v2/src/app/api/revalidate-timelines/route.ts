@@ -16,6 +16,7 @@ import { NextResponse } from "next/server";
 
 import { FIXED_PAGES, MAX_OFFICES, MAX_POSTS, OFFICE_PAGES, POST_PAGES } from "./paths";
 import { postCountry } from "@/lib/consular/postCountries";
+import { dropEdgeCopies } from "@/lib/edgePurge";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
 import { officeByCode } from "@/lib/uscisOffices";
@@ -59,5 +60,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     revalidatePath(path);
     refreshed.push(path);
   }
-  return NextResponse.json({ revalidated: refreshed, unknown, now: Date.now() });
+  await dropEdgeCopies(request, refreshed);
+  return NextResponse.json({ revalidated: refreshed, paths: refreshed, unknown, now: Date.now() });
 }

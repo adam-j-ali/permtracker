@@ -128,7 +128,11 @@ def main() -> int:
         rc, out, ran, recorded = run(root, "reported-cases", "build_reported_cases.py")
         check("a failed build fails the unit and records why", rc == 1 and len(recorded) == 1, out[-300:])
         timer = (HERE / "systemd" / "permtracker-uscis@reported-cases.timer").read_text()
-        check("it runs hourly at :35, after GitHub's :05 sheet ingest", "OnCalendar=*-*-* *:35:00 America/New_York" in timer)
+        check("the timer looks every ten minutes, :35 among them, after GitHub's :05 sheet ingest",
+              "OnCalendar=*-*-* *:05/10:00 America/New_York" in timer)
+        whole = SCRIPT.read_text()
+        check("the whole build runs once an hour, and the runs between only when something shared changed",
+              "flag=--if-shared-changed" in whole and '[ "$m" -ge 35 ] && [ "$m" -lt 45 ] && flag=--from-convex' in whole)
 
         print("flag-notice")
         rc, out, _, _ = run(root, "flag-notice", "")

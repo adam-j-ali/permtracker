@@ -33,5 +33,5 @@ export async function POST(request: Request): Promise<NextResponse> {
   const pages = [...POLICY_PAGES, ...postsUsing(RULE_PARTS)];
   for (const path of pages) revalidatePath(path);
 
-  return NextResponse.json({ revalidated: pages.length, now: Date.now() });
+  return NextResponse.json({ revalidated: pages.length, paths: pages, now: Date.now() });
 }

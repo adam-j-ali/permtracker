@@ -196,7 +196,10 @@ case "$job" in
     # 12 minutes: the build took 3.7 to 5 minutes by Dec 7 2026 (40,599 records), and two runs that day were killed at
     # the old 5. A kill says so, apart from the build failing.
     brc=0
-    timeout 12m python3 scripts/build_reported_cases.py --from-convex || brc=$?
+    # The whole build runs hourly, in the ten minutes from :35. The timer's other runs, every ten minutes, build only when
+    # something shared on the site changed: a report hidden or deleted leaves the pages within minutes.
+    flag=--if-shared-changed; m=$(date +%-M); [ "$m" -ge 35 ] && [ "$m" -lt 45 ] && flag=--from-convex
+    timeout 12m python3 scripts/build_reported_cases.py "${PT_REPORTED_CASES:-$flag}" || brc=$?
     if [ "$brc" -eq 124 ]; then rc=1; fail build_reported_cases.py "the hourly reported-cases build ran past 12m and was stopped"
     elif [ "$brc" -ne 0 ]; then rc=1; fail build_reported_cases.py "the hourly reported-cases build failed"; fi ;;
   # The months of nonimmigrant issuances by post that only the Internet Archive still serves (State's PDFs, March

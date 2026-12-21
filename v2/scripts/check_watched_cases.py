@@ -57,6 +57,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib_flag_serials import PERM_OFFICE_PREFIXES  # noqa: E402
 from lib_db import Database, query_rows, read_doc, record_run, run_stmts, stmt, write_doc  # noqa: E402
+from lib_live_copy import live_copy_sql  # noqa: E402
 import ingest_case_status_direct as perm  # noqa: E402
 import ingest_pwd_status_direct as flag  # noqa: E402
 
@@ -135,6 +136,10 @@ def plan_changes(program: str, stored: dict[str, list], answers: list[dict], sta
             "args": [cn, stamp, was, new, fin, perm.SOURCE],
             "case": cn,
         })
+        # The employer pages' copy of a PERM case moves in the same request (lib_live_copy.py).
+        if program == "perm":
+            sql, args = live_copy_sql(cn, was, new, fin, stamp)
+            stmts.append({"sql": sql, "args": args, "case": cn, "copy": True})
     return stmts
 
 
@@ -227,14 +232,20 @@ def heal_dates(db: Database, program: str, numbers: list[str], dry: bool) -> dic
 
 
 # Even, so an UPDATE and the INSERT that tests its changes() share a request.
-STMTS_PER_REQUEST = 100
+# Every case's statements share a request (`changes()` reads the one before), whether it plans two or three.
+STMTS_PER_REQUEST = 96
+
+
+def is_move(s: dict) -> bool:
+    """Whether a planned statement is a case's own move, never its event or its copy's."""
+    return s["sql"].startswith("UPDATE") and not s.get("copy")
 
 
 def apply(db: Database, stmts: list[dict]) -> int:
     """Run the planned pairs in order on one connection (so `changes()` refers
     to the UPDATE just before each INSERT); returns updates that applied."""
     counts = run_stmts(db, [stmt(s["sql"], s["args"]) for s in stmts], STMTS_PER_REQUEST)
-    return sum(1 for s, n in zip(stmts, counts) if s["sql"].startswith("UPDATE") and n)
+    return sum(1 for s, n in zip(stmts, counts) if is_move(s) and n)
 
 
 def check(db: Database, program: str, numbers: list[str], dry: bool) -> dict:
@@ -262,7 +273,7 @@ def check(db: Database, program: str, numbers: list[str], dry: bool) -> dict:
         unknown_hits += [v for v in got if v.get("caseNumber") not in stored]
         stmts += plan_changes(program, stored, got, stamp)
         time.sleep(PACE_S)
-    moved = sum(1 for s in stmts if s["sql"].startswith("UPDATE"))
+    moved = sum(1 for s in stmts if is_move(s))
     applied = 0 if dry else apply(db, stmts)
     inserted = 0
     if unknown_hits and not dry:

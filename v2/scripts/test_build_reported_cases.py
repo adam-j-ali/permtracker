@@ -336,6 +336,14 @@ def main() -> int:
     check(silent == [{"key": "sheet-a:7", "on": "2026-11-03"}, {"key": "sheet-a:7", "on": "2026-11-10"}],
           f"each listed day one silent update, an unreadable cell skipped: {silent}")
 
+    # The runs between the hourly ones build only when something shared changed: a report hidden, edited or deleted.
+    shared = {"timelines": [{"id": "t1", "hidden": False}], "reports": [{"id": "r1"}, {"id": "r2"}]}
+    same = {"reports": [{"id": "r1"}, {"id": "r2"}], "timelines": [{"hidden": False, "id": "t1"}]}
+    check(b.shared_digest(shared) == b.shared_digest(same), "the same lists make the same fingerprint, whatever the key order")
+    check(b.shared_digest(shared) != b.shared_digest({**shared, "reports": [{"id": "r1"}]})
+          and b.shared_digest(shared) != b.shared_digest({**shared, "timelines": [{"id": "t1", "hidden": True}]}),
+          "a report deleted or a timeline hidden changes it")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

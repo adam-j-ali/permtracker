@@ -123,13 +123,13 @@ describe("the list covers every cached page that reads a sweep-written figure", 
   ];
   const EXCLUDED: Record<string, string> = {
     "/perm-queue/[month]":
-      "~40 generated pages on a six-hour window; expiring a generated tail in one call is the cost the employer endpoint exists to avoid",
-    "/perm-queue/[month]/[day]": "thousands of noindex day pages on a six-hour window, read only when someone opens one",
+      "a page a month; the months of the cases that moved are expired after every pass by /api/revalidate-changes",
+    "/perm-queue/[month]/[day]": "a page a day; the filing days of the cases that moved are expired after every pass by /api/revalidate-changes",
     "/perm-case-status": "fully dynamic, so there is no cached copy to expire",
     "/perm-employers/[slug]":
       "a 30-day tail of ~100,000 pages; the ones whose figures moved are expired one by one by /api/revalidate-live-employers",
-    "/perm-queue/[month]/share.png": "a social card per month on a six-hour window, generated per month like the month pages",
-    "/perm-updates/[day]": "one page per day on a half-hour window, read only when someone opens one",
+    "/perm-queue/[month]/share.png": "a card a month, expired with its month by /api/revalidate-changes",
+    "/perm-updates/[day]": "a page a day; the days cases moved on are expired after every pass by /api/revalidate-changes",
     "/visa-bulletin/[month]":
       "reads the sweep only for the date its page carries (getDateSources); its figures are the bulletin's, expired with each bulletin",
   };

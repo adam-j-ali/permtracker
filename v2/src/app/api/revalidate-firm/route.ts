@@ -14,6 +14,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { entityHref } from "@/lib/entityPayload";
+import { dropEdgeCopies } from "@/lib/edgePurge";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
 
@@ -31,8 +32,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (typeof slug !== "string" || slug.length > 120 || !SLUG_RE.test(slug)) {
     return NextResponse.json({ error: "Expected { slug: string }" }, { status: 400 });
   }
-  revalidatePath(entityHref("attorney", slug));
+  const page = entityHref("attorney", slug);
+  const paths = [page, ...[`${slug}.svg`, `${slug}.light.svg`, `${slug}.dark.svg`].map((file) => `/badge/firm/${file}`)];
+  for (const path of paths) revalidatePath(path);
+  await dropEdgeCopies(request, paths);
   // The badge the firm embeds on its own site says "Verified firm" from the same profile, so it changes with it.
-  for (const file of [`${slug}.svg`, `${slug}.light.svg`, `${slug}.dark.svg`]) revalidatePath(`/badge/firm/${file}`);
-  return NextResponse.json({ revalidated: entityHref("attorney", slug), now: Date.now() });
+  return NextResponse.json({ revalidated: page, paths, now: Date.now() });
 }

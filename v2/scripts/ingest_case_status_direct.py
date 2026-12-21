@@ -45,6 +45,7 @@ from lib_db import (  # noqa: E402
     run_groups, run_independently, stamp_freshness, stmt, write_doc,
 )
 from lib_housekeeping import prune as prune_old_rows  # noqa: E402
+from lib_live_copy import live_copy_stmt  # noqa: E402
 from lib_flag_serials import (  # noqa: E402
     CASE_RE, PERM_OFFICE_PREFIXES, RARE_PREFIXES, WALK_PREFIXES,
     case_number, code_of,
@@ -559,6 +560,8 @@ def flush(db, updates: list, events: list) -> None:
         if e is not None:
             group.append(stmt("INSERT OR IGNORE INTO perm_case_events (case_number, changed_at, from_status, "
                               "to_status, to_final, source) SELECT ?,?,?,?,?,? WHERE changes() > 0", e))
+            # e: case number, changed_at, from, to, final. The employer pages' copy moves in the same request.
+            group.append(live_copy_stmt(e[0], e[2], e[3], e[4], e[1]))
         groups.append(group)
     if by_case:  # an event with no update can't happen; refuse rather than write it unconditionally
         raise RuntimeError(f"{len(by_case)} event(s) with no status update, e.g. {next(iter(by_case))}")

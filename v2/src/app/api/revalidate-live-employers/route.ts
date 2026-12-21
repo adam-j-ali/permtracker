@@ -92,11 +92,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   // form. The pattern form invalidates all 12,240 published pages AND all
   // 21,495 live-only ones in one call, which is the catastrophic version of
   // this endpoint rather than a shortcut.
-  for (const slug of slugs) revalidatePath(entityHref("employer", slug));
-  for (const slug of attorneys) revalidatePath(entityHref("attorney", slug));
+  const paths = [...slugs.map((s) => entityHref("employer", s)), ...attorneys.map((s) => entityHref("attorney", s))];
+  for (const path of paths) revalidatePath(path);
 
   return NextResponse.json({
-    revalidated: slugs.length + attorneys.length,
+    revalidated: paths.length,
+    // Every address expired, so the caller can drop Cloudflare's copies of the same pages (scripts/purge_edge.py).
+    paths,
     skipped: raw.length + rawAttorneys.length - slugs.length - attorneys.length,
     now: Date.now(),
   });

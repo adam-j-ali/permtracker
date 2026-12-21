@@ -214,7 +214,7 @@ const postedPlace = (r: PostedRow): string =>
  * each category across every office it's posted under, and at each office apart where a case can name one (all field
  * offices together, the service centers, and the field office asked for). In the December 15 2026 posting an
  * employment-based I-485 read 11 months at field offices and 47.5 at the service centers, one based on asylum 36.5,
- * and a family-based one 14 to 23 by field office. A row with a note and no figure is left out.
+ * and a family-based one 10 to 35.5 by field office. A row with a note and no figure is left out.
  */
 export function i485PostedTimes(posted: UscisPosted | null, today: string, office: string | null): Record<string, OfficialTime> | null {
   if (!posted || !isCurrent(posted, today)) return null;

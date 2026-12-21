@@ -70,7 +70,8 @@ describe("the route handlers", () => {
   it("route every secret check through the helper", () => {
     const checking = files.filter(([, src]) => /process\.env\.(?:REVALIDATE_SECRET|SENTRY_CHECK_SECRET|CRON_SECRET)/.test(src));
     // 21 since Dec 21 2026: the Telegram bot's lookups (/api/telegram-lookup) joined the evening message's figures.
-    expect(checking.length).toBe(21);
+    // 22 the same day: the pages a moved case appears on (/api/revalidate-changes).
+    expect(checking.length).toBe(22);
     for (const [path, src] of checking) {
       expect(src, path).toMatch(/\b(?:secretMatches|bearerMatches)\(/);
     }

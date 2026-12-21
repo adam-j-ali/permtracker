@@ -17,5 +17,5 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   for (const path of USCIS_TIMES_PAGES) revalidatePath(path);
   for (const family of USCIS_TIMES_PAGE_FAMILIES) revalidatePath(family, "page");
-  return NextResponse.json({ revalidated: USCIS_TIMES_PAGES.length + USCIS_TIMES_PAGE_FAMILIES.length, now: Date.now() });
+  return NextResponse.json({ revalidated: USCIS_TIMES_PAGES.length + USCIS_TIMES_PAGE_FAMILIES.length, paths: USCIS_TIMES_PAGES, now: Date.now() });
 }

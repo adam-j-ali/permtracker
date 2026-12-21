@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -419,9 +420,19 @@ def read_convex() -> dict[str, list[dict]]:
     return export_lists(convex_call("/reported-export"))
 
 
-def read_sources(db, convex: bool = False) -> dict[str, list[dict]]:
+SHARED_DOC = "reported_cases_shared"
+
+
+def shared_digest(shared: dict[str, list[dict]]) -> str:
+    """A fingerprint of everything shared on this site as it stands: a report or timeline added, edited, hidden or
+    deleted changes it."""
+    return hashlib.sha256(json.dumps(shared, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def read_sources(db, shared: dict[str, list[dict]] | None = None) -> dict[str, list[dict]]:
+    """Every source's rows; `shared` is what read_convex sent, for the server's run."""
     from lib_db import query_dicts
-    out: dict[str, list[dict]] = read_convex() if convex else {}
+    out: dict[str, list[dict]] = dict(shared or {})
     for name, table in (("sheets", "community_case_reports"), ("visastats", "community_i140_reports"),
                         ("posts", "community_post_reports")):
         if table_exists(db, table):
@@ -548,12 +559,19 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="store a list that lost more than half its cases")
     ap.add_argument("--from-convex", action="store_true",
                     help="also merge the timelines and consulate reports shared on this site (the server's run)")
+    ap.add_argument("--if-shared-changed", action="store_true",
+                    help="build only when something shared on this site was added, edited, hidden or deleted since the last build")
     a = ap.parse_args()
     started = time.time()
-    from lib_db import Database, record_run, stamp_freshness
+    from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc
     db = Database()
     try:
-        sources = read_sources(db, convex=a.from_convex)
+        shared = read_convex() if a.from_convex or a.if_shared_changed else None
+        digest = shared_digest(shared) if shared is not None else ""
+        if a.if_shared_changed and (read_doc(db, SHARED_DOC) or {}).get("digest") == digest:
+            print("nothing shared on the site changed since the last build", flush=True)
+            return 0
+        sources = read_sources(db, shared)
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
         reports = [report_row(r) for r in raw_reports] if raw_reports is not None else None
@@ -601,6 +619,8 @@ def main() -> int:
                 ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p}) and ok
             notes.append(f"refreshed the list's pages{' and ' + ', '.join(offices) if offices else ''}"
                          if ok else "the pages weren't refreshed; their own window will")
+        if digest:
+            write_doc(db, SHARED_DOC, {"digest": digest})
         record_run(db, SCRIPT, status="ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
         return 0
     except Exception as e:  # noqa: BLE001

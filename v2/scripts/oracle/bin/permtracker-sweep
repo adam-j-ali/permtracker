@@ -49,6 +49,19 @@ expire_sweep(){
   fi
   rm -f "$answer"
 }
+# follow_changes <minutes>: everything that shows a moved case, moved together: the search index, and the filing days,
+# months, employers and change days it appears on, here and at Cloudflare (scripts/follow_changes.py). <minutes> is how
+# long the pass may have run: a move is stamped as it's read, and the watched-case check moves the mark meanwhile.
+follow_changes(){
+  REVALIDATE_SECRET="$secret" timeout 15m nice -n 10 python3 scripts/follow_changes.py --overlap "$1" || {
+    fail follow_changes.py "the pages and the search showing the moved cases weren't all refreshed; the next run makes it up"
+    failed+=("follow"); }
+}
+# in_step: read the copies back once the pages are refreshed; one that says another status than the case ends the run red.
+in_step(){
+  timeout 5m python3 scripts/check_in_step.py --base http://127.0.0.1:8081 || {
+    fail check_in_step.py "a page or the search shows a case's older status"; failed+=("in-step"); }
+}
 # tell_indexnow <--answer|--paths> <file>: Bing and the other IndexNow engines hear which public pages changed, once
 # the pages are expired. indexnow_submit.py never fails the pass: it records each outcome in ingest_runs, where the
 # morning health check reads it. Only a crash or a timeout of the step itself lands here, and is recorded the same way.
@@ -114,7 +127,12 @@ case_status(){  # case_status <full|pending>
   if [ -s changed-employer-slugs.json ]; then
     n=$(python3 -c "import json;print(len(json.load(open('changed-employer-slugs.json'))['slugs']))" 2>/dev/null || echo 0)
     if [ "$n" -gt 0 ]; then
-      echo "expiring $n employer pages"; expire revalidate-live-employers changed-employer-slugs.json
+      local answer; answer="$(mktemp)"
+      echo "expiring $n employer pages"
+      # Cloudflare may answer an employer page from a copy a day old, so the ones that moved are dropped there too.
+      expire revalidate-live-employers changed-employer-slugs.json "$answer" && { timeout 2m python3 scripts/purge_edge.py "$answer" || {
+        fail purge_edge.py "Cloudflare refused the purge of the changed employer pages"; failed+=("edge-purge"); }; }
+      rm -f "$answer"
       urls=$(mktemp)
       if python3 -c "import json;[print('/perm-employers/'+s) for s in json.load(open('changed-employer-slugs.json'))['slugs']]" > "$urls"; then
         tell_indexnow --paths "$urls"
@@ -122,7 +140,9 @@ case_status(){  # case_status <full|pending>
       rm -f "$urls"
     else echo "no employer pages changed"; fi
   fi
+  follow_changes 200
   expire_sweep
+  in_step
 }
 
 # A sweep due within this many minutes rebuilds every document itself. The rebuild's own unit is stopped at 75
@@ -183,7 +203,9 @@ active_pass(){
   if ! timeout 14m nice -n 10 python3 scripts/ingest_case_status_direct.py --active; then
     fail "ingest_case_status_direct.py --active" "the daytime pass failed or ran past 14m"; failed+=("sweep")
   fi
+  follow_changes 20
   expire_sweep
+  in_step
 }
 pwd_status(){  # pwd_status <pending|full|active>
   local mode="$1" limit=170m
@@ -191,7 +213,9 @@ pwd_status(){  # pwd_status <pending|full|active>
   if ! timeout "$limit" nice -n 10 python3 scripts/ingest_pwd_status_direct.py --"$mode"; then
     fail "ingest_pwd_status_direct.py --$mode" "the pass failed or ran past $limit"; failed+=("sweep")
   fi
+  follow_changes $(( ${limit%m} + 10 ))
   expire_sweep
+  in_step
   # An unfinished backfill leg is run here, in the same unit, rather than dispatched to GitHub.
   if [ "$mode" = pending ]; then
     decision="$(python3 scripts/ingest_pwd_status_direct.py --resume-check)"; echo "$decision"

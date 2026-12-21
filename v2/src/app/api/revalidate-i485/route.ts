@@ -18,5 +18,5 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   for (const path of I485_PAGES) revalidatePath(path);
   for (const family of I485_PAGE_FAMILIES) revalidatePath(family, "page");
-  return NextResponse.json({ revalidated: I485_PAGES.length + I485_PAGE_FAMILIES.length, now: Date.now() });
+  return NextResponse.json({ revalidated: I485_PAGES.length + I485_PAGE_FAMILIES.length, paths: I485_PAGES, now: Date.now() });
 }

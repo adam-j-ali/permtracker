@@ -5,7 +5,8 @@ exercised for real."""
 from __future__ import annotations
 import pathlib, sqlite3, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from check_watched_cases import due, plan_changes, plan_date_heals, split_programs
+from check_watched_cases import due, is_move, plan_changes, plan_date_heals, split_programs
+from lib_live_copy import live_copy_sql  # noqa: E402
 
 fails: list[str] = []
 def check(cond, msg):
@@ -29,7 +30,8 @@ answers = [
     {"caseNumber": "G-100-26001-000555", "caseStatus": "CERTIFIED"},        # not stored
 ]
 plan = plan_changes("perm", stored, answers, 1_790_000_000_000)
-check(len(plan) == 2, "one UPDATE and one guarded INSERT for the one case that moved")
+check(len(plan) == 3 and [is_move(s) for s in plan] == [True, False, False],
+      "the case's own move, one guarded INSERT and its live copy's move, for the one case that moved")
 check("AND current_status=?" in plan[0]["sql"] and plan[0]["args"][-1] == "ANALYST REVIEW",
       "the UPDATE applies only while the row still holds the status it read")
 check("WHERE changes() > 0" in plan[1]["sql"], "the event is inserted only when that UPDATE changed a row")
@@ -42,6 +44,8 @@ def db():
     c.execute("CREATE TABLE perm_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT,"
               " to_status TEXT, to_final INTEGER, source TEXT, PRIMARY KEY (case_number, changed_at))")
     c.execute("INSERT INTO perm_case_status VALUES ('G-100-26001-000001','ANALYST REVIEW',0,'ACME','Engineer','x',0)")
+    c.execute("CREATE TABLE perm_live_recent (case_number TEXT PRIMARY KEY, status TEXT, is_final INTEGER, decided_seen TEXT)")
+    c.execute("INSERT INTO perm_live_recent VALUES ('G-100-26001-000001','ANALYST REVIEW',0,NULL)")
     return c
 
 def run(c, stmts):
@@ -54,6 +58,17 @@ row = c.execute("SELECT current_status, is_final FROM perm_case_status").fetchon
 ev = c.execute("SELECT from_status, to_status, to_final FROM perm_case_events").fetchall()
 check(row == ("CERTIFIED", 1), "the move is written, final flag set")
 check(ev == [("ANALYST REVIEW", "CERTIFIED", 1)], "exactly one event for it")
+copy = c.execute("SELECT status, is_final, decided_seen FROM perm_live_recent").fetchone()
+check(copy == ("CERTIFIED", 1, "2026-09-21"), "the employer page's copy moves with it, dated the Eastern day it was seen")
+# An expiry later is no decision: the day the decision was seen stays.
+sql, args = live_copy_sql("G-100-26001-000001", "CERTIFIED", "CERTIFIED - EXPIRED", 1, 1_800_000_000_000)
+c.execute("UPDATE perm_case_status SET current_status='CERTIFIED - EXPIRED'")
+c.execute(sql, args)
+check(c.execute("SELECT status, decided_seen FROM perm_live_recent").fetchone() == ("CERTIFIED - EXPIRED", "2026-09-21"),
+      "an expiry keeps the decision's day")
+# A write that lost to another job's leaves the copy alone: the case holds something else.
+c.execute(*live_copy_sql("G-100-26001-000001", "ANALYST REVIEW", "DENIED", 1, 1_800_000_000_000))
+check(c.execute("SELECT status FROM perm_live_recent").fetchone() == ("CERTIFIED - EXPIRED",), "the copy only ever says what the case says")
 
 # A sweep got there first: the row already reads CERTIFIED when this runs.
 c = db()
