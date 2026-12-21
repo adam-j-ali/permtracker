@@ -67,6 +67,9 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
   );
 }
 
+/** The pages a range wider than a block lists; its blocks list the rest. */
+const WIDE_PAGES = 100;
+
 export default async function BlockNumbersPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
   const { block } = await params;
   const slice = parseSlice(block);
@@ -74,15 +77,21 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   const read = readBlockNumbersAsk(await searchParams);
   // A range wider than a block lists in receipt order only: any other order would sort every one of its rows each visit.
   const wide = slice.kind === "wide";
-  const ask: BlockNumbersAsk = wide ? { ...read, sort: "receipt", desc: false } : read;
+  // It also takes no status or form there, and lists its first WIDE_PAGES pages: a filter or a deep page on up to a
+  // million numbers walks them all in key order on every visit. Its blocks list the rest, with every filter.
+  const asked: BlockNumbersAsk = wide ? { ...read, sort: "receipt", desc: false, group: null, form: null } : read;
   const isOne = slice.kind === "block";
   const noun = isOne ? "block" : "range";
   const where = isOne ? `in block ${block}` : `starting ${block}`;
-  const [meta, counts, asked] = await Promise.all([getSampleMeta(), getBlockCaseCounts(block), getBlockCases(block, ask)]);
-  const facets = blockNumbersFacets(counts, ask);
-  const pageCount = Math.max(1, Math.ceil(facets.total / ask.per));
-  const page = clampPage(ask.page, pageCount);
-  const rows = page === ask.page ? asked : await getBlockCases(block, { ...ask, page });
+  // The counts first, so the page is clamped before the list is read: no address can ask for a page past the end.
+  const [meta, counts] = await Promise.all([getSampleMeta(), getBlockCaseCounts(block)]);
+  const facets = blockNumbersFacets(counts, asked);
+  const fullCount = Math.max(1, Math.ceil(facets.total / asked.per));
+  const pageCount = wide ? Math.min(WIDE_PAGES, fullCount) : fullCount;
+  const page = clampPage(asked.page, pageCount);
+  const ask: BlockNumbersAsk = { ...asked, page };
+  const rows = await getBlockCases(block, ask);
+  const cutShort = wide && fullCount > WIDE_PAGES;
   const href = (change: Partial<BlockNumbersAsk>) => blockNumbersHref(block, ask, change);
   const mark = ask.at && ask.at.startsWith(block) ? ask.at : undefined;
   const narrowed = Boolean(ask.group || ask.form);
@@ -129,6 +138,13 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
           <h2 id="numbers-title" className="font-heading text-2xl font-bold">
             {`${int(facets.all)} numbers checked`}
           </h2>{" "}
+          {wide ? (
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
+              {cutShort
+                ? `In receipt order, the first ${int(WIDE_PAGES * ask.per)}. To pick a status or a form, or to see the rest, open one of its blocks.`
+                : "In receipt order. To pick a status or a form, open one of its blocks."}
+            </p>
+          ) : (
           <div className="mt-4 space-y-4">
             <nav aria-label="Status">
               <h3 className="text-base font-semibold">Last status we saw</h3>{" "}
@@ -171,7 +187,8 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 </ul>
               </nav>
             ) : null}
-          </div>{" "}
+          </div>
+          )}{" "}
           {facets.total === 0 ? (
             <p className="mt-6 text-base">
               {`No number in this ${noun} matches these choices.`}{" "}
