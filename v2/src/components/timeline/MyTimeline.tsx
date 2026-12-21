@@ -12,26 +12,10 @@ import { dayNumber, daysBetween } from "@convex/lib/time";
 import { restingLabel, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
+import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { cn } from "@/lib/utils";
-
-/** The road's estimate names the I-485 step "i485"; the timeline's row for it is "adjustment". */
-const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = {
-  pwd: "pwd",
-  perm: "perm",
-  i485: "adjustment",
-  tpsWorkPermit: "tpsWorkPermit",
-  tpsDecision: "tpsDecision",
-  dacaWorkPermit: "dacaWorkPermit",
-  dacaDecision: "dacaDecision",
-  n400Biometrics: "n400Biometrics",
-  n400Interview: "n400Interview",
-  o1Decision: "o1Decision",
-  optDecision: "optDecision",
-  i751Biometrics: "i751Biometrics",
-  i751Interview: "i751Interview",
-};
 
 const day = (iso: string) => shortDate(iso) ?? iso;
 
@@ -65,7 +49,7 @@ export function MyTimeline({
   const ownForm = !timeline && hasNoGreenCard(caseData) ? uscisFormOf(OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM]) : null;
   // The estimate belongs to the green card road; an H-1B has none.
   const window = useRoadWindow(caseData, !timeline);
-  const windowRow = window ? (WINDOW_ROW[window.step] ?? null) : null;
+  const windowRow = window ? (WINDOW_STEP[window.step] ?? null) : null;
   const path = timelinePath(t, today, { until: window?.to });
   const glance = roadGlance(
     path.steps.map((s) => ({ id: s.key, name: s.title, state: s.state, events: s.events.map((e) => ({ label: e.phrase, date: e.date })) })),
@@ -144,7 +128,7 @@ function Answer({ glance, path, window, finished }: { glance: RoadGlance; path: 
   const soonWords = soon ? (here && soon.step === here.title ? (here.events.find((e) => e.date === soon.date)?.label ?? soon.label) : soon.label) : "";
   const facts: { key: string; term: string; body: ReactNode }[] = [];
   // The estimate is said in the answer only when it's for the step they're at; the path draws it on its own step.
-  if (window && here && WINDOW_ROW[window.step] === here.key) {
+  if (window && here && WINDOW_STEP[window.step] === here.key) {
     facts.push({
       key: "window",
       term: window.source === "posted" ? "USCIS's posted time" : "Likely decided",

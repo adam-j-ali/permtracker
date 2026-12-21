@@ -1,0 +1,23 @@
+/**
+ * Which step of a person's own road an estimate's window belongs to. The estimate names its steps one way
+ * (src/lib/caseRoadView.ts, the I-485 is "i485"), the road another (src/lib/myCase/road.ts, "adjustment"); the case
+ * page's step box and the timeline's path both place the window by this one map.
+ */
+import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import type { MyRoadStep } from "./road";
+
+export const WINDOW_STEP: Partial<Record<CaseRoadStepId, MyRoadStep["key"]>> = {
+  pwd: "pwd",
+  perm: "perm",
+  i485: "adjustment",
+  tpsWorkPermit: "tpsWorkPermit",
+  tpsDecision: "tpsDecision",
+  dacaWorkPermit: "dacaWorkPermit",
+  dacaDecision: "dacaDecision",
+  n400Biometrics: "n400Biometrics",
+  n400Interview: "n400Interview",
+  o1Decision: "o1Decision",
+  optDecision: "optDecision",
+  i751Biometrics: "i751Biometrics",
+  i751Interview: "i751Interview",
+};

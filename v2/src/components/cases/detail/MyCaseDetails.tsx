@@ -71,6 +71,10 @@ import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
 import { isNvcCaseNumber } from "@convex/lib/perm/greenCard";
 import { easternDay } from "@convex/lib/time";
+import { WindowBar } from "@/components/data/WindowBar";
+import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import type { RoadWindow } from "@/lib/caseRoadView";
+import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { asylumClock } from "@/lib/asylumClock";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
@@ -463,6 +467,10 @@ export function MyCaseDetails({
   // own "To do now" rule, first on the page.
   const today = easternDay();
   const deadlines = roadDeadlines(caseData, today);
+  // When the step they're at is likely decided: the cases list's and the timeline's own estimate. The DOL card above
+  // the road draws the PERM's and the wage request's, so the step box draws every other step's.
+  const estimate = useRoadWindow(caseData);
+  const window = estimate && estimate.step !== "perm" && estimate.step !== "pwd" && estimate.from < estimate.to ? estimate : null;
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
   const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), caseRoadView(roadData as never));
@@ -513,6 +521,8 @@ export function MyCaseDetails({
                 updates={updates}
                 // The sample's numbers are never the person's: nothing is offered to add to them.
                 doors={caseData.isSample === true ? null : accountUpdates.doors}
+                window={s.state === "now" && window && WINDOW_STEP[window.step] === s.key ? window : null}
+                today={today}
               />
             ))}
           </ol>
@@ -849,7 +859,12 @@ function RoadStep({
   lineCard = false,
   updates = {},
   doors = null,
+  window = null,
+  today,
 }: {
+  /** The step's likely window while the person is at it, drawn against today (src/components/data/WindowBar.tsx). */
+  window?: RoadWindow | null;
+  today: string;
   /** The updates saved from the person's own USCIS account, by the receipt field on this case that holds each. */
   updates?: UpdatesByField;
   /** The ways in open to add them; null where nothing is offered. */
@@ -978,6 +993,13 @@ function RoadStep({
             </button>
           ) : null}
         </div>{" "}
+        {window ? (
+          <WindowBar
+            w={{ started: step.dates.find((d) => /FilingDate$/.test(d.field) && d.value)?.value ?? null, from: window.from, to: window.to, likely: null }}
+            today={today}
+            className="mt-4 max-w-xl"
+          />
+        ) : null}{" "}
         {lineCard && caseData ? (
           // Where the person is in line: their category and country, their priority date and where it came from, both
           // charts against it, the chart USCIS takes I-485s by this month, and the alert (the attorney side's own card).

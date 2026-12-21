@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { getFunctionName } from "convex/server";
 
 const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
+// The road's estimate for the step box's bar is read from the server's figures (useRoadWindow); none here.
+vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: () => null }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
   // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
