@@ -436,6 +436,8 @@ case "$job" in
   # Then the busiest H-1B employers by year and state, which read the hub's rows.
   h1b-hub) site_refresh_env; watch_pages
     nice -n 10 python3 scripts/ingest_uscis_h1b_hub.py || { rc=1; fail ingest_uscis_h1b_hub.py "ingest exited non-zero"; }
+    # The H-2A hub on the same server: the newest year's export each run, the older years only until held.
+    nice -n 10 python3 scripts/ingest_uscis_h2a_hub.py --refresh || { rc=1; fail ingest_uscis_h2a_hub.py "ingest exited non-zero"; }
     nice -n 10 python3 scripts/build_h1b_ranks.py || { rc=1; fail build_h1b_ranks.py "builder exited non-zero"; }
     refresh_if_changed revalidate-uscis-quarterly ingest_uscis_h1b_hub.py ;;
   # ICE's yearly top-200 OPT and CPT employer lists (a handful of small PDFs).

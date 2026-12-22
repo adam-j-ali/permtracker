@@ -162,6 +162,7 @@ HISTORY_SPELLINGS = "history_lca_spellings"
 # Aggregate tables: they map to a page, they never make one.
 NAME_SOURCES = [
     ("uscis_h1b_employers", "employer"),
+    ("uscis_h2a_employers", "employer"),
     ("h1b_lottery_employers", "employer"),
 ]
 
