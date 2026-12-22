@@ -63,7 +63,7 @@ Page Layout:
 - Responsive grid showing case cards (1-4 columns based on screen size)
 - Each card shows: Beneficiary name, Employer, Status badge, Progress status, Next deadline
 - Click any card to open the full case detail view
-- Favorite star icon in top-right corner of each card
+- Bookmark icon in the top-right corner of each card
 
 2. Pagination Controls
 - Page numbers at bottom of grid
@@ -79,14 +79,14 @@ Page Layout:
 4. Filter Sidebar (if expanded)
 - Status filter checkboxes (PWD, Recruitment, ETA 9089, I-140)
 - Progress status filter
-- Favorites only toggle
+- Bookmarks only toggle
 - Clear all filters button
 
 To find a specific case:
 1. Use the search box to search by beneficiary or employer name
 2. Apply status/progress filters to narrow results
 3. Sort by deadline to see most urgent cases first
-4. Check "Favorites only" to see starred cases
+4. Check "Bookmarks only" to see bookmarked cases
 
 Related: Case Detail, Filtering and Sorting, Bulk Operations`,
     metadata: {
@@ -106,7 +106,7 @@ Page Structure:
 - Beneficiary and employer names prominently displayed
 - Status badge (PWD, Recruitment, ETA 9089, I-140, Closed)
 - Progress status tag (Working on it, Waiting period with the days left until the ETA 9089 may be filed, Filed, Approved, RFI/RFE)
-- Favorite star toggle
+- Bookmark toggle
 - Actions menu (Edit, Export, Close, Delete)
 
 2. Timeline (Inline or Side Panel)
@@ -563,8 +563,8 @@ Filter Options:
 - Real-time filtering as you type
 - Clear button to reset search
 
-4. Favorites Filter
-- Toggle to show only starred/favorite cases
+4. Bookmarks Filter
+- Toggle to show only bookmarked cases
 - Combines with other filters
 
 5. Date Range Filter (if available)
@@ -589,7 +589,7 @@ Using Filters Effectively:
 2. Select desired status checkboxes
 3. Add progress status filter if needed
 4. Type in search box for name search
-5. Toggle "Favorites only" if needed
+5. Toggle "Bookmarks only" if needed
 6. Use sort dropdown to order results
 7. Click "Clear All Filters" to reset
 
@@ -598,7 +598,7 @@ Filter Persistence:
 - Returning to cases list remembers your filters
 - Page refresh may reset filters (depends on settings)
 
-Related: Cases List, Bulk Operations, Favorites`,
+Related: Cases List, Bulk Operations, Bookmarks`,
     metadata: {
       source: "app_guide",
       section: "app-filtering-sorting",
@@ -946,60 +946,60 @@ Related: PWD Expiration, Deadline Tracking, Notifications`,
     },
   },
 
-  // Section 18: Favorites
+  // Section 18: Bookmarks
   {
-    title: "Favorites and Starred Cases",
-    content: `The Favorites feature allows you to star important cases for quick access and priority tracking.
+    title: "Bookmarked Cases",
+    content: `Bookmarks let you mark important cases for quick access and priority tracking. A bookmark used to be called a favorite or a star.
 
-Starring a Case:
+Bookmarking a Case:
 
 1. From Cases List
-- Click the star icon in the top-right corner of any case card
-- Filled star = favorited, Empty star = not favorited
+- Click the bookmark icon in the top-right corner of any case card
+- Filled bookmark = bookmarked, outline = not bookmarked
 - Toggle with a single click
 
 2. From Case Detail
-- Star icon in the case header
+- Bookmark icon in the case header
 - Same toggle behavior as list view
 
-Using Favorites:
+Using Bookmarks:
 
-1. Favorites Filter
-- In cases list, toggle "Favorites Only" filter
-- Shows only starred cases
-- Combines with other filters (e.g., favorites in PWD status)
+1. Bookmarks Filter
+- In cases list, toggle "Bookmarks Only" filter
+- Shows only bookmarked cases
+- Combines with other filters (e.g., bookmarks in PWD status)
 
-2. Sort by Favorites
-- Sort option to show favorites first
+2. Sort by Bookmarks
+- The "Bookmarks first" sort shows bookmarked cases first
 - Then sorted by secondary criteria (name, deadline)
 
 3. Dashboard Integration
-- Favorites may appear in a dedicated section
+- Bookmarks may appear in a dedicated section
 - Priority visibility on dashboard
 
 Visual Indicators:
-- Filled gold/yellow star: Favorited
-- Empty/outline star: Not favorited
-- Star visible on cards and in detail view
+- Filled gold/yellow bookmark: Bookmarked
+- Empty/outline bookmark: Not bookmarked
+- Bookmark visible on cards and in detail view
 
 Best Practices:
-- Star cases with imminent deadlines
-- Star high-priority clients or complex cases
-- Use favorites filter for focused work sessions
-- Un-star completed cases to keep list manageable
+- Bookmark cases with imminent deadlines
+- Bookmark high-priority clients or complex cases
+- Use the bookmarks filter for focused work sessions
+- Remove the bookmark from completed cases to keep the list manageable
 
-Favorites Persistence:
-- Favorites saved to your account
+Bookmark Persistence:
+- Bookmarks are saved to your account
 - Persist across devices and sessions
 - Not affected by filters or sorting
 
-To Quick-Filter Favorites:
+To Quick-Filter Bookmarks:
 1. Navigate to Cases list
-2. Click "Favorites Only" toggle or filter checkbox
-3. Only starred cases display
-4. Combine with search for specific favorite
+2. Click "Bookmarks Only" toggle or filter checkbox
+3. Only bookmarked cases display
+4. Combine with search for a specific bookmarked case
 
-Note: Favorites are personal to your account. Other users (if applicable) have their own favorites.
+Note: Bookmarks are personal to your account. Other users (if applicable) have their own bookmarks.
 
 Related: Cases List, Filtering and Sorting, Dashboard`,
     metadata: {
@@ -1746,8 +1746,8 @@ Step 3: Apply Progress Filter
 - Select progress status: Working on it, Filed, Approved, RFI/RFE, etc.
 - Narrows within the status filter
 
-Step 4: Use Favorites Filter
-- Toggle "Favorites Only" to show only starred cases
+Step 4: Use Bookmarks Filter
+- Toggle "Bookmarks Only" to show only bookmarked cases
 - Great for focusing on priority cases
 
 Step 5: Set Sort Order
@@ -1774,7 +1774,7 @@ Find cases ready to file:
 - Status filter: ETA 9089 > Look for "Ready to File" indicator
 
 Find high-priority cases:
-- Toggle "Favorites Only" > sorted by deadline
+- Toggle "Bookmarks Only" > sorted by deadline
 
 Clear and Reset:
 - Click "Clear All Filters" to reset

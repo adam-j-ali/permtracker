@@ -62,7 +62,7 @@ const TABS: ReadonlyArray<{ id: ShowByTab; label: string }> = [
 const SORT_FIELD_LABELS: Record<CaseListSortField, string> = {
   deadline: "Next deadline",
   updated: "Recently updated",
-  favorites: "Favorites first",
+  favorites: "Bookmarks first",
   employer: "Employer name",
   status: "Stage",
   pwdFiled: "PWD filed",

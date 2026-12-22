@@ -138,7 +138,7 @@ export const FIELD_LABELS: Record<string, string> = {
   progressStatus: 'Progress',
   priorityLevel: 'Priority',
   isProfessionalOccupation: 'Professional occupation',
-  isFavorite: 'Favorite',
+  isFavorite: 'Bookmarked',
   isPinned: 'Pinned',
   calendarSyncEnabled: 'Calendar sync',
   showOnTimeline: 'Show on timeline',

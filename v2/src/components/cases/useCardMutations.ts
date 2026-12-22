@@ -35,7 +35,7 @@ export function useCardMutations(caseId: Id<"cases">) {
   return {
     busy,
     toggleFavorite: () =>
-      run("favorite", async () => void (await toggleFavorite({ id: caseId })), "Couldn’t update the favorite. Try again."),
+      run("favorite", async () => void (await toggleFavorite({ id: caseId })), "Couldn’t update the bookmark. Try again."),
     togglePinned: () =>
       run("pinned", async () => void (await togglePinned({ id: caseId })), "Couldn’t update the case. Try again."),
     reopen: () =>

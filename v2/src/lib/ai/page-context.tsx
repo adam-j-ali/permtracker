@@ -453,7 +453,7 @@ export function summarizePageContext(context: PageContext): string {
     if (context.filters.status) filterParts.push(`status=${context.filters.status}`);
     if (context.filters.progressStatus) filterParts.push(`progress=${context.filters.progressStatus}`);
     if (context.filters.searchText) filterParts.push(`search="${context.filters.searchText}"`);
-    if (context.filters.favoritesOnly) filterParts.push('favorites only');
+    if (context.filters.favoritesOnly) filterParts.push('bookmarked only');
     if (filterParts.length > 0) {
       lines.push(`Active filters: ${filterParts.join(', ')}`);
     }

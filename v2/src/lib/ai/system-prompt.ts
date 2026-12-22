@@ -392,7 +392,7 @@ export function buildSystemPromptWithContext(context?: {
       if (f.status) filterParts.push(`status=${f.status}`);
       if (f.progressStatus) filterParts.push(`progress=${f.progressStatus}`);
       if (f.searchText) filterParts.push(`search="${f.searchText}"`);
-      if (f.favoritesOnly) filterParts.push('favorites only');
+      if (f.favoritesOnly) filterParts.push('bookmarked only');
       if (filterParts.length > 0) {
         contextLines.push(`- Active filters: ${filterParts.join(', ')}`);
       }

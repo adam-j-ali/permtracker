@@ -122,13 +122,13 @@ describe("CaseCard - Badges", () => {
   });
 });
 
-describe("CaseCard - Favorite Star", () => {
+describe("CaseCard - Bookmark", () => {
   it.each([
     [true, "true"],
     [false, "false"],
-  ])("shows star with aria-pressed=%s when isFavorite=%s", (isFavorite, pressed) => {
+  ])("shows the bookmark with aria-pressed=%s when isFavorite=%s", (isFavorite, pressed) => {
     renderWithProviders(<CaseCard case={createMockCaseCardData({ isFavorite })} />);
-    expect(screen.getByRole("button", { name: /favorite/i })).toHaveAttribute("aria-pressed", pressed);
+    expect(screen.getByRole("button", { name: "Bookmark" })).toHaveAttribute("aria-pressed", pressed);
   });
 });
 
