@@ -157,7 +157,7 @@ function Strip({
       }
     >
       <div className="min-w-0 pb-1">
-        <div className="truncate font-heading text-sm font-bold leading-tight">
+        <div className="font-heading text-sm font-bold leading-tight">
           {label}
         </div>{" "}
         <div className="font-mono text-sm tabular-nums text-muted-foreground">

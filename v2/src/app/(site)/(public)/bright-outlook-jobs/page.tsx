@@ -181,6 +181,9 @@ export default async function Page() {
                 visual={<ShareOfJobs n={totals.withLca} of={totals.jobs} what="have certified H-1B LCAs" />}
                 note={lcaFloor ? `${lcaFloor} or more certified` : undefined}
               />{" "}
+            </FigureRow>{" "}
+            {/* The kinds in a row of their own: six in one row left the last alone on a wide screen. */}
+            <FigureRow className="mt-4">
               {BRIGHT_CATEGORIES.map((c) => {
                 const CategoryIcon = CATEGORY_ICON[c];
                 return <Figure kind="official" key={c} label={c} icon={<CategoryIcon weight="bold" className="text-primary-text" />} value={formatInt(totals.byCategory[c])} />;

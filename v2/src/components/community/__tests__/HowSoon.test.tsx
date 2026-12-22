@@ -54,18 +54,6 @@ describe("how soon a step comes, over any time", () => {
     expect(screen.queryByLabelText("Cases")).toBeNull();
   });
 
-  it("writes a pick into the address without asking the server for the page again, and adds no history step", () => {
-    window.history.replaceState(null, "", "/green-card-timelines#how-soon");
-    const steps = window.history.length;
-    const view = render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" />);
-    fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "3" } });
-    expect(window.location.search + window.location.hash).toBe("?time=3#how-soon");
-    expect(window.history.length).toBe(steps);
-    expect(replace).not.toHaveBeenCalled();
-    view.unmount();
-    window.history.replaceState(null, "", "/");
-  });
-
   it("answers only for a step the section offers, whatever the address asks", () => {
     window.history.replaceState(null, "", "/?step=i485-gc&time=1");
     render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" />);
@@ -77,5 +65,17 @@ describe("how soon a step comes, over any time", () => {
     window.history.replaceState(null, "", "/?time=1");
     render(<HowSoon step={choices[0]!} figure={figure} choices={null} today="2026-12-22" />);
     expect(document.body.textContent).toContain("finished in the last 6 months");
+  });
+
+  it("writes a pick into the address without asking the server for the page again, and adds no history step", () => {
+    window.history.replaceState(null, "", "/green-card-timelines#how-soon");
+    const steps = window.history.length;
+    const view = render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" />);
+    fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "3" } });
+    expect(window.location.search + window.location.hash).toBe("?time=3#how-soon");
+    expect(window.history.length).toBe(steps);
+    expect(replace).not.toHaveBeenCalled();
+    view.unmount();
+    window.history.replaceState(null, "", "/");
   });
 });
