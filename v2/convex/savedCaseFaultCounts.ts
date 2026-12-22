@@ -13,6 +13,7 @@ import { v } from "convex/values";
 
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { internalQuery } from "./_generated/server";
+import { daysBetween } from "./lib/time";
 import { watchedNumberOf } from "./lib/watchedNumber";
 
 /** Midnight UTC on Nov 9 2026, the day CSV import was written: no case before it can hold the misplaced wage. */
@@ -71,7 +72,7 @@ export const count = internalQuery({
       }
       if (c.isSample === true || !c.lcaCaseNumber || !c.lcaCertificationDate) continue;
       lca.withCertifiedDay += 1;
-      const late = !!c.lcaFilingDate && Date.parse(c.lcaCertificationDate) - Date.parse(c.lcaFilingDate) > LATE_DAYS * 86_400_000;
+      const late = !!c.lcaFilingDate && daysBetween(c.lcaFilingDate, c.lcaCertificationDate) > LATE_DAYS;
       const own = normaliseFlagCaseNumber(c.lcaCaseNumber)?.caseNumber;
       if (!c.liveStatus || !own || watchedNumberOf(c) !== own) {
         lca.statusUnknown += 1;
