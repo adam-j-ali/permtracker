@@ -92,6 +92,7 @@ import { softFail } from "@/lib/softRead";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
@@ -615,6 +616,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       </PageSection>
     ) : null;
 
+  // The page's answer as a line for a group chat; only a dated answer is shared.
+  const shareWords =
+    lead && leadNow?.row?.medianMonths != null
+      ? medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
+      : postedFirst;
+
   return (
     <StepPage
       answer={
@@ -767,7 +774,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               before the long record. */}
           {reported}{" "}
           {/* A form USCIS offers premium on: how often it meets that clock in our sample (PremiumSample). */}
-          <PremiumSample form={page.form} />
+          <PremiumSample form={page.form} />{" "}
+          {shareWords ? (
+            <ShareLine quiet className="mt-8" event="board_line_shared" line={`${shareWords} ${SITE_URL}${path}`} day={fresh?.published ?? ""} />
+          ) : null}
         </>
       }
       pick={
