@@ -7,8 +7,10 @@ import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { PremiumClock } from "@/components/tools/PremiumClock";
+import { PremiumRequests } from "@/components/uscis/PremiumRequests";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { getPremiumRequests } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -16,6 +18,10 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FEE_SCHEDULE } from "@/lib/perm";
 import { PREMIUM_GUIDE, PREMIUM_PAGE_FAQS, PREMIUM_ROWS } from "@/lib/premiumPage";
 import { DHS_PREMIUM_REFUNDS } from "@/lib/premiumSample";
+import { softFail } from "@/lib/softRead";
+import { packPremium } from "@/lib/uscisLoads";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { longDate } from "@convex/lib/months";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 
@@ -51,8 +57,13 @@ const NEXT = [
   { href: "/uscis-case-status", label: "Look up a receipt and see where its premium clock stands" },
 ] as const;
 
-export default function PremiumProcessingPage() {
+// USCIS posts the requests file once a quarter.
+export const revalidate = 604800;
+
+export default async function PremiumProcessingPage() {
   const total = DHS_PREMIUM_REFUNDS.total;
+  const requests = packPremium(await getPremiumRequests().catch(softFail("premium-processing.getPremiumRequests", [])));
+  const newest = requests.at(-1);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -130,6 +141,17 @@ export default function PremiumProcessingPage() {
           ))}
         </dl>
       </PageSection>{" "}
+      {newest ? (
+        <PageSection
+          id="requests"
+          title="Premium requests USCIS received"
+          lede={`In the quarter ending ${longDate(newest.end)}, USCIS received ${formatInt(newest.total)} premium processing requests: ${formatInt(newest.concurrent)} filed with the petition and ${formatInt(newest.upgrade)} added to one already pending.`}
+        >
+          <SearchParamsBoundary>
+            <PremiumRequests quarters={requests} />
+          </SearchParamsBoundary>
+        </PageSection>
+      ) : null}{" "}
       <PageSection id="clock" title="Count your own last day" lede="Enter the day the clock started. Weekends and federal holidays are left out.">
         <PremiumClock everyForm />
       </PageSection>{" "}
@@ -150,7 +172,7 @@ export default function PremiumProcessingPage() {
         </h2>{" "}
         <FaqList items={[...PREMIUM_PAGE_FAQS]} />
       </section>{" "}
-      <DataProvenance datasets={["uscis-posted-times"]} />
+      <DataProvenance datasets={["uscis-posted-times", ...(newest ? (["uscis-i907-premium"] as const) : [])]} />
     </div>
   );
 }

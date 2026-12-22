@@ -232,7 +232,7 @@ const SOURCES = [
     every: "Quarterly",
     seal: "/agency/dhs-seal.png",
     sealAlt: "Seal of the US Department of Homeland Security",
-    what: "Every form's median months to a decision, and the I-485 by field office. Approved I-140s awaiting a visa number by category and country, and I-140 approvals by class and country. Each sheet is reconciled against USCIS's own totals before it's written.",
+    what: "Every form's median months to a decision, and the I-485 by field office. Approved I-140s awaiting a visa number by category and country, and I-140 approvals by class and country. The net backlog by form, premium processing requests by form, and pending work permits by days waited. Each sheet is reconciled against USCIS's own totals before it's written.",
     cadence: "Quarterly, when USCIS publishes. Each file's address is taken from USCIS's own listing.",
     href: "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data",
   },
@@ -618,6 +618,9 @@ export default async function MethodologyPage() {
           "visa-bulletin",
           "i485-inventory",
           "i140-trends",
+          "uscis-net-backlog",
+          "uscis-i907-premium",
+          "uscis-i765-pending-days",
         ]}
       />
     </div>

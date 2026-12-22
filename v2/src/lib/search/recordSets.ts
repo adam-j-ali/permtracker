@@ -765,6 +765,86 @@ const FORM_QUARTERS: RecordSet = {
     "From USCIS's quarterly data on every form (FY2024 on): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time.",
 };
 
+/** USCIS's net backlog by form and the frontlog of unopened applications, each quarter (`uscis_net_backlog`). */
+const NET_BACKLOG: RecordSet = {
+  key: "uscis-net-backlog",
+  label: "USCIS net backlog by form",
+  one: "form and quarter",
+  many: "forms and quarters",
+  shelf: USCIS,
+  table: "uscis_net_backlog",
+  base: "form <> 'TOTAL'",
+  fields: [
+    { key: "form", label: "Form", kind: "text", sql: "form", words: true, group: true },
+    { key: "line", label: "Line", kind: "text", sql: "title", words: true, group: true },
+    { key: "measure", label: "Count", kind: "choice", sql: "measure", choices: { net_backlog: "Net backlog", frontlog: "Not yet opened" } },
+    fiscalYear(2023),
+    QUARTER,
+    { key: "as_of", label: "Quarter ending", kind: "date", sql: "as_of" },
+    count("value", "Cases", { bands: PENDING_BANDS }),
+  ],
+  title: "line",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["fy", "quarter", "measure", "form", "title"],
+  sort: { key: "as_of", dir: "desc" },
+  lead: ["form", "as_of", "measure", "value"],
+  source:
+    "From USCIS's quarterly net backlog and frontlog file (FY2023 Q4 on): cases pending longer than USCIS's target time, less those waiting on the applicant or a visa number, by form and rounded to the hundred, and the applications not yet opened. A blank cell is a form USCIS doesn't track. USCIS's total row is left out.",
+};
+
+/** USCIS's premium processing requests by form, each quarter (`uscis_i907_premium`). */
+const PREMIUM_REQUESTS: RecordSet = {
+  key: "uscis-i907-premium",
+  label: "Premium processing requests by form",
+  one: "form and quarter",
+  many: "forms and quarters",
+  shelf: USCIS,
+  table: "uscis_i907_premium",
+  base: "form <> 'ALL'",
+  fields: [
+    { key: "form", label: "Form", kind: "text", sql: "form", words: true, group: true },
+    fiscalYear(2024),
+    QUARTER,
+    QUARTER_END,
+    count("concurrent", "Filed with the petition"),
+    count("upgrade", "Added later"),
+    count("total", "Requests"),
+  ],
+  title: "form",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["fy", "quarter", "form"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["form", "quarter_end", "concurrent", "total"],
+  source:
+    "From USCIS's quarterly premium processing file: the I-907 requests it received, by the form they were for, filed with the petition or added to one already pending. Requests only, with no decisions or times. USCIS's total row is left out.",
+};
+
+/** USCIS's pending I-765s by days waited, each quarter's last day (`uscis_i765_pending_days`). */
+const PENDING_DAYS: RecordSet = {
+  key: "uscis-i765-pending-days",
+  label: "Pending work permits by days waited",
+  one: "range",
+  many: "ranges",
+  shelf: USCIS,
+  table: "uscis_i765_pending_days",
+  fields: [
+    { key: "filing", label: "Card", kind: "choice", sql: "filing", choices: { initial: "First card", renewal: "Renewal" } },
+    { key: "scope", label: "Category", kind: "choice", sql: "scope", choices: { all: "Every category", c8: "Pending asylum (c)(8)" } },
+    { key: "bucket", label: "Days waited", kind: "text", sql: "bucket", group: true },
+    fiscalYear(2023),
+    QUARTER,
+    { key: "as_of", label: "Quarter ending", kind: "date", sql: "as_of" },
+    { key: "days_min", label: "From day", kind: "number", sql: "days_min", unit: "days" },
+    count("count", "Pending"),
+  ],
+  title: "bucket",
+  tie: ["fy", "quarter", "filing", "scope", "days_min"],
+  sort: { key: "as_of", dir: "desc" },
+  lead: ["filing", "scope", "bucket", "count"],
+  source:
+    "From USCIS's file of pending I-765s by days waited (FY2023 on): for every category and for asylum applicants, first cards and renewals, how many were pending on the quarter's last day in each range of days. USCIS counts these in a different system than its I-765 figures by category, so the totals don't match.",
+};
+
 /**
  * USCIS's monthly report to Congress since November 2022: six forms, the I-485 by basis (scripts/
  * ingest_uscis_monthly_forms.py writes `uscis_monthly_forms`).
@@ -2355,6 +2435,9 @@ export const RECORD_SETS: readonly RecordSet[] = [
   BULLETIN_CUTOFFS,
   POSTED_TIMES,
   FORM_QUARTERS,
+  NET_BACKLOG,
+  PREMIUM_REQUESTS,
+  PENDING_DAYS,
   MONTHLY_FORMS,
   I485_OFFICES,
   N400_OFFICES,
