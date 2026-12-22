@@ -115,6 +115,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **K-1 visas by consulate (1.11.0).** `/v1/consulates/{slug}` answers `k1Visas` from State's monthly nonimmigrant
 > tables (`niv_issuances`, the consulate page's own read, `postNiv`). A count of visas issued, with no wait estimate.
+>
+> **Work-visa consulates and 221(g) times (1.13.0).** `/v1/consulates` answers `workVisaPosts` (`getWorkPosts`, the
+> consulates State's nonimmigrant tables list and its immigrant ones don't) and `/v1/consulates/{slug}` answers for each
+> of them, `issuesImmigrantVisas` false. `nextInterviews` is State's wait table (`visa_wait_times`).
+> `administrativeProcessing` is `perm_docs['visa_holds']`, self-reported, null until it's loaded and under 5 people.
 
 ### Function Summary
 

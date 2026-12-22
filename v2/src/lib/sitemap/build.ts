@@ -48,7 +48,7 @@ import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
-import { getConsularIndex } from "@/lib/db/consularPosts";
+import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { shownCourts } from "@/lib/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
@@ -182,7 +182,7 @@ export async function pagesEntries(): Promise<Entry[]> {
   // and keeps the rest of the file.
   let consularPosts: { slug: string }[] = [];
   try {
-    consularPosts = (await getConsularIndex()).posts;
+    consularPosts = [...(await getConsularIndex()).posts, ...(await getWorkPosts())];
   } catch {
     consularPosts = [];
   }

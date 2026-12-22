@@ -73,6 +73,12 @@ describe("questionFor", () => {
     ["is there anyway we can track my case through this FO?", "/uscis-case-status"],
     ["does standalone h4 ead really takes 18.5 month ?", "/uscis-processing-times/i-765#waits"],
     ["What is the current time line of I-140 filed under premium processing. My H1B expires on 1/1/2027 and the premium was filed on Dec 16 th", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
+    ["Has anyone experienced administrative processing because of social media check? How long did it take for your visa to be issued and to receive your passport?", "/221g-administrative-processing#what-to-do"],
+    ["H4 interview at Hyderabad on Dec 9, got 221g for social media screening, how long does it take", "/consular-posts/hyderabad#221g"],
+    ["221(g) at chennai how long", "/consular-posts/chennai#221g"],
+    ["administrative processing new delhi", "/consular-posts/new-delhi#221g"],
+    ["administrative processing timeline", "/221g-administrative-processing"],
+    ["how many days to get passport back after visa interview", "/221g-administrative-processing#questions"],
   ])("%s opens %s", (line, page) => {
     expect(questionFor(line)?.page).toBe(page);
   });

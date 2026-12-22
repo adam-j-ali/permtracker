@@ -22,6 +22,7 @@ import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons
 import { NvcNow } from "@/components/consular/NvcNow";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
+import { WorkPostList } from "@/components/consular/WorkPostList";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
 import { InterviewPostPicker } from "@/components/consular/InterviewPostPicker";
@@ -37,7 +38,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { ListPages } from "@/components/ui/list-pages";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
-import { getCaughtUpHistory, getConsularIndex } from "@/lib/db/consularPosts";
+import { getCaughtUpHistory, getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -79,7 +80,7 @@ export const metadata: Metadata = withSocialCard(
 export default async function ConsularPostsPage() {
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): the page renders State's
   // figures without them.
-  const [index, reports, summary, caughtHistory, sincePause] = await Promise.all([
+  const [index, reports, summary, caughtHistory, sincePause, workPosts] = await Promise.all([
     getConsularIndex(),
     getEveryPostReports().catch(softFail("consular-posts.reports", null)),
     // The consulate steps from every case people reported (community sheets and reports, merged hourly).
@@ -87,6 +88,7 @@ export default async function ConsularPostsPage() {
     getCaughtUpHistory().catch(softFail("consular-posts.caughtUpHistory", [])),
     // The consulates where people report interviews held since the pause (the same hourly build).
     getSincePause().catch(softFail("consular-posts.sincePause", null)),
+    getWorkPosts(),
   ]);
   // The caught-up count at each State update, the newest twelve: the figure's own history, by the same rule.
   const caughtLine = caughtHistory.slice(-12);
@@ -244,7 +246,7 @@ export default async function ConsularPostsPage() {
         </FigurePlate>
       ) : null}
 
-      <NivByPost pages={new Map(posts.map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
+      <NivByPost pages={new Map([...posts, ...workPosts].map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
       {reports ? <ReportedPosts busiest={reports.busiest} posts={posts} className="mt-10" /> : null}{" "}
       {consularSteps.some((st) => st.median !== null) ? (
         <section className="mt-10" aria-labelledby="reported-steps-h">
@@ -279,6 +281,8 @@ export default async function ConsularPostsPage() {
           <ConsularPostsTable posts={posts} asOf={asOf} />
         </div>
       </section>
+
+      <WorkPostList posts={workPosts} className="mt-12" />
 
       <FinePrint summary="How to read State's table" className="mt-8">
         <p className="max-w-3xl text-base leading-relaxed">
@@ -325,6 +329,7 @@ export default async function ConsularPostsPage() {
           { href: "/guides/immigrant-visa-interview-pause", label: "The interview pause, explained", note: "what changed, who it reaches, and the court cases" },
           { href: "/visa-issuances", label: "Visas issued abroad", note: "every category, month by month" },
           { href: "/nvc-waiting-list", label: "NVC waiting list", note: "how many wait at the consular stage" },
+          { href: "/221g-administrative-processing", label: "221(g) administrative processing", note: "how long it takes, and what to do" },
         ]}
       />
       <DataProvenance datasets={["iv-scheduling", "visa-issuances", "niv-issuances", "nvc-timeframes"]} />

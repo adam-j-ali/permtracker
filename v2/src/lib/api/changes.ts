@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.14.0",
+    date: "2026-12-22",
+    changes: [
+      "The consulate endpoints cover the consulates that issue work, student and visitor visas alone, such as Hyderabad and Chennai: the list gains workVisaPosts, and one consulate gains issuesImmigrantVisas and nextInterviews, State's wait for the next interview. Both gain administrativeProcessing, how long a 221(g) lasted as people reported it, null until enough have.",
+    ],
+  },
+  {
     version: "1.13.0",
     date: "2026-12-22",
     changes: [

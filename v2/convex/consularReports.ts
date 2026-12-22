@@ -66,23 +66,28 @@ const ADMIN_ROWS = 100;
 const POST_NAMES_READ = 5_000;
 
 /**
- * Whether a report's consulate is one the site lists: a post State's scheduling tool or issuance tables name,
+ * Whether a report's consulate is one the site lists: a post State's scheduling tool or either issuance table names,
  * slugged as its page is (`postName`, `postSlug`). Looser than the pages' own list, which counts only the newest
  * update and the last year's issuances: it refuses an invented slug and never a real page. Null when a read hit
  * its cap without finding the slug, so the list may be cut. A failed read throws: the route lets the report
  * through and records it, because reports post at once and are moderated after.
  */
 export async function consulateListed(slug: string): Promise<boolean | null> {
-  const [scheduling = [], issuances = []] = await mirrorQuery([
+  const [scheduling = [], issuances = [], work = []] = await mirrorQuery([
     { sql: `SELECT DISTINCT post_key, post FROM iv_scheduling LIMIT ${POST_NAMES_READ}` },
     { sql: `SELECT DISTINCT group_key, key FROM visa_issuances WHERE dim = 'post' LIMIT ${POST_NAMES_READ}` },
+    // The consulates with work, student and visitor visas alone (Hyderabad): the newest 12 months, as their pages read it.
+    {
+      sql: `SELECT DISTINCT post_key, post FROM niv_issuances WHERE month >= strftime('%Y-%m', (SELECT max(month) FROM niv_issuances) || '-01', '-11 months') LIMIT ${POST_NAMES_READ}`,
+    },
   ]);
   const text = (x: unknown) => (typeof x === "string" && x.length > 0 ? x : null);
   const slugs = new Set<string>();
   for (const r of scheduling) slugs.add(postSlug(postName(String(r.post_key), null, text(r.post))));
   for (const r of issuances) slugs.add(postSlug(postName(String(r.group_key), text(r.key), null)));
+  for (const r of work) slugs.add(postSlug(postName(String(r.post_key), text(r.post), null)));
   if (slugs.has(slug)) return true;
-  return scheduling.length >= POST_NAMES_READ || issuances.length >= POST_NAMES_READ ? null : false;
+  return [scheduling, issuances, work].some((list) => list.length >= POST_NAMES_READ) ? null : false;
 }
 
 const HEX64 = /^[0-9a-f]{64}$/;

@@ -18,6 +18,8 @@ import { ArrowSquareOutIcon, BriefcaseIcon, CalendarBlankIcon, HeartIcon, Megaph
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
 import { ConsularReports } from "@/components/consular/ConsularReports";
+import { HoldsAtPost } from "@/components/consular/HoldsAtPost";
+import { WorkPostPage } from "@/components/consular/WorkPostPage";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
@@ -34,12 +36,13 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { SITE_URL } from "@/lib/constants/site";
+import { getVisaHolds } from "@/lib/db/visaHolds";
 import { softFail } from "@/lib/softRead";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
 import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
 import { embassyVisasUrl, shortExcerpt } from "@/lib/consular/embassies";
-import { getConsularIndex, getEmbassyNotices, getPostDetail, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
+import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
@@ -47,7 +50,7 @@ import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { consularDescription } from "@/lib/consular/describe";
+import { consularDescription, workPostDescription } from "@/lib/consular/describe";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
@@ -78,10 +81,34 @@ const TITLE_FRAMES = [
 export async function generateMetadata({ params }: { params: Promise<{ post: string }> }): Promise<Metadata> {
   const { post: slug } = await params;
   const post = (await getConsularIndex()).posts.find((p) => p.slug === slug);
-  if (!post) notFound();
+  if (!post) return workPostMetadata(slug);
   const path = `/consular-posts/${post.slug}`;
   const fitted = fitTitle(post.name, TITLE_FRAMES);
   const description = consularDescription(post.name);
+  return withSocialCard(
+    {
+      title: metadataTitle(fitted),
+      description,
+      alternates: { canonical: path },
+      openGraph: { ...openGraphBase, title: `${fitted.title} | PERM Tracker`, description, url: path },
+    },
+    "consular-posts",
+  );
+}
+
+const WORK_TITLE_FRAMES = [
+  (n: string) => `${n} Visa Interview Wait Times and 221(g)`,
+  (n: string) => `${n} Visa Interview Wait Times`,
+  (n: string) => `${n} Visa Wait Times`,
+];
+
+/** A consulate with no immigrant visas (WorkPostPage), or the 404. */
+async function workPostMetadata(slug: string): Promise<Metadata> {
+  const post = (await getWorkPosts()).find((p) => p.slug === slug);
+  if (!post) notFound();
+  const path = `/consular-posts/${post.slug}`;
+  const fitted = fitTitle(post.name, WORK_TITLE_FRAMES);
+  const description = workPostDescription(post.name);
   return withSocialCard(
     {
       title: metadataTitle(fitted),
@@ -152,10 +179,14 @@ function issuedColumns(post: PostDetail, to: string | null): Column[] {
 export default async function ConsularPostPage({ params }: { params: Promise<{ post: string }> }) {
   const { post: slug } = await params;
   const [post, index] = await Promise.all([getPostDetail(slug), getConsularIndex()]);
-  if (!post) notFound();
+  if (!post) {
+    const work = (await getWorkPosts()).find((p) => p.slug === slug);
+    if (!work) notFound();
+    return <WorkPostPage post={work} revalidate={revalidate} />;
+  }
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, monthFollowsOpen] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, monthFollowsOpen, holds] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -170,6 +201,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     queryStatic(api.consularReports.extrasOpen, {}, revalidate).catch(softFail("consular-posts/post.extrasOpen", false)),
     // Whether a month can be followed here by email (CONSULATE_MONTH_ALERTS_OPEN): closed when it can't be read.
     queryStatic(api.monthAlerts.consulateOpen, {}, revalidate).catch(softFail("consular-posts/post.monthFollowsOpen", false)),
+    getVisaHolds().catch(softFail("consular-posts/post.holds", null)),
   ]);
   const postMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const everyConsulate = postMeasured
@@ -415,6 +447,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           </FinePrint>
         </section>
       ) : null}
+
+      <HoldsAtPost holds={holds} post={post.slug} />
 
       <ConsularReports
         name={post.name}

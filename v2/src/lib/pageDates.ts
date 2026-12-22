@@ -204,6 +204,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/consular-posts/[post]": "consular",
 
   "/visa-refusals": "refusals",
+  "/221g-administrative-processing": "refusals",
 
   "/uscis-decisions/[form]": "uscisSample",
   "/uscis-processing-times/[form]": "uscisSample",

@@ -839,6 +839,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "State's yearly table of visa ineligibilities by ground of the law, from the Report of the Visa Office, with each year reconciled against State's own total line. It covers public charge (212(a)(4)), 221(g) and 214(b) across the years, and every ground, for immigrant and nonimmigrant visas apart, found ineligible and overcome. Worldwide and yearly only. State's dash (not applicable) is never shown as zero.",
   },
   {
+    path: "/221g-administrative-processing",
+    sitemap: 131,
+    llms: "data",
+    about:
+      "What a visa refusal under section 221(g) means and how long administrative processing takes. The State Department gives no time for it. The page has State's own words on it (Refused is what an open case shows, and there's one year to send the documents asked for), its yearly worldwide count of 221(g) refusals of nonimmigrant visas and how many were overcome, the online presence review of H-1B and H-4 applicants since December 15 2025, and what to do while waiting. Each consulate's page has a 221(g) part and a form to add how long it took.",
+  },
+  {
     path: "/premium-processing",
     sitemap: 130,
     llms: "data",

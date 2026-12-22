@@ -59,6 +59,16 @@ const getPostDetail = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: () => getConsularIndex(),
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
+  getWorkPosts: async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }],
+}));
+const getVisaHolds = vi.fn();
+vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds: () => getVisaHolds() }));
+vi.mock("@/lib/db/visaWaits", () => ({
+  getVisaWaits: async () => ({
+    readings: ["2026-12-05"],
+    newest: [{ post: "Hyderabad", visaClass: "H,L,O,P,Q", measure: "next", waitText: "2.5 Months", kind: "value", amount: 2.5, unit: "month", bound: null, days: 75 }],
+    history: [],
+  }),
 }));
 const refusalSummary = vi.fn();
 const refusalsYear = vi.fn();
@@ -452,6 +462,7 @@ beforeEach(() => {
     { asOf: "2026-09-01", total: 120, available: 40, awaiting: 80 },
   ]);
   getConsularIndex.mockReset().mockResolvedValue({ asOf: "2026-11-20", readings: ["2026-11-20"], posts: [POST], issuedFrom: "2025-09", issuedTo: "2026-08" });
+  getVisaHolds.mockReset().mockResolvedValue(null);
   getPostDetail.mockReset().mockImplementation(async (slug: string) =>
     slug === "mumbai" ? { ...POST, history: [{ asOf: "2026-11-20", cells: POST.now }], months: [{ month: "2026-08", byCategory: { "EB-2": 30 } }] } : null,
   );
@@ -724,6 +735,22 @@ describe("the consulates", () => {
     expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("answers for a consulate with work visas alone, and how long a 221(g) lasted there", async () => {
+    const f = { people: 28, approved: 11, approvedMedian: 26, median: 72, byDay: [{ day: 30, share: 0.3 }] };
+    getVisaHolds.mockResolvedValue({ ...f, asOf: "2026-12-22", since: "2024-12-22", floor: 5, passport: null, groups: { visa: [], reason: [], post: [{ id: "hyderabad", ...f }] } });
+    const r = await readConsulate("hyderabad");
+    fits("getConsulate", r);
+    expect(r.ok && r.data).toMatchObject({
+      name: "Hyderabad", issuesImmigrantVisas: false, scheduling: null, history: [],
+      nextInterviews: { asOf: "2026-12-05", classes: [{ kind: "work", days: 75 }] },
+      administrativeProcessing: { basis: "self-reported", people: 28, medianDaysOfApproved: 26 },
+    });
+    const list = await readConsulates();
+    fits("listConsulates", list);
+    expect(list.ok && list.data.workVisaPosts).toMatchObject([{ slug: "hyderabad" }]);
+    expect((await readConsulate("mumbai"))).toMatchObject({ data: { administrativeProcessing: null, issuesImmigrantVisas: true } });
   });
 
   it("names the K-1 visas as unread rather than sending none", async () => {
