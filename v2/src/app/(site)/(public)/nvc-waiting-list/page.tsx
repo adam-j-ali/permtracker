@@ -159,15 +159,11 @@ export default async function NvcWaitingListPage() {
       <header>
         <h1 className={PAGE_TITLE}>The NVC waiting list for immigrant visas</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          <KeepWhole>{"This is State's yearly head count, not a wait time. For your interview's scheduling month, pick your consulate."}</KeepWhole>
+          <KeepWhole>{"The State Department's yearly count of people with approved petitions waiting for an immigrant visa at the National Visa Center. It isn't a wait time: for your interview's scheduling month, pick your consulate."}</KeepWhole>
         </p>{" "}
         <Link href="/consular-posts" className={`${buttonVariants()} mt-4`}>
           Pick your consulate
-        </Link>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          The State Department&apos;s yearly count of people with approved petitions waiting for an immigrant visa at the
-          National Visa Center, by category.
-        </p>
+        </Link>
       </header>
       {/* What the list leaves out comes before any number (a test holds it): the totals would mislead without it. */}
       <div className="mt-8 border-l-4 border-primary bg-card p-5 shadow-hard">
