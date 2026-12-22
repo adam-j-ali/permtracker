@@ -186,9 +186,8 @@ const PICTURE_MONTHS = 13;
  * processing says its bars hold both kinds, or its newest months would read as how fast a regular case goes.
  */
 export function turnShare(pace: MonthPace, t: WhoseTurn, address: string, premium: boolean): { line: string; picture: BarsSpec } {
-  // Convex reads this file too, and its typecheck stops at ES2021: no findLastIndex, no at().
-  const small = t.months.reduce((last, m, i) => (m.approved / t.counted >= 0.01 ? i : last), -1);
-  const shown = t.months.slice(0, Math.min(PICTURE_MONTHS, small + 1));
+  const last = t.months.reduce((at, m, i) => (m.approved / t.counted >= 0.01 ? i : at), 0);
+  const shown = t.months.slice(0, Math.min(PICTURE_MONTHS, last + 1));
   const older = t.counted - shown.reduce((n, m) => n + m.approved, 0);
   const through = longDate(pace.to) ?? pace.to;
   const both = premium ? " Premium and regular cases are counted together." : "";

@@ -182,3 +182,14 @@ describe("an O-1 case's privacy and its saves", () => {
     expect(codes({ o1ApprovalDate: "2026-08-01", o1ValidFromDate: "2026-08-01", o1ValidUntilDate: "2029-07-31" })).toEqual([]);
   });
 });
+
+describe("a request for evidence on a case whose kind stays with the person", () => {
+  const entry = { id: "r1", form: "I-129", title: "O-1 evidence", description: "awards", notes: "O-1", receivedDate: "2026-12-01", responseDueDate: "2027-02-23", createdAt: 1 };
+
+  it("reaches the assistant as its dates alone, since its form and words name the kind", () => {
+    const read = withoutPersonalOnlyDetails({ caseBasis: "o1" as const, rfeEntries: [entry] });
+    expect(read).toEqual({ rfeEntries: [{ id: "r1", receivedDate: "2026-12-01", responseDueDate: "2027-02-23", createdAt: 1 }] });
+    // An employment case keeps its own.
+    expect(withoutPersonalOnlyDetails({ caseBasis: "employment" as const, rfeEntries: [entry] }).rfeEntries).toEqual([entry]);
+  });
+});

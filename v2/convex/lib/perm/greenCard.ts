@@ -447,8 +447,18 @@ export const PERSONAL_ONLY_FIELDS = [
 export const PERSONAL_ONLY_COPIES = ["receiptChecks", "calendarEventIds"] as const;
 
 /**
+ * USCIS's requests for evidence as the assistant may read them on a case whose kind is the person's own business
+ * (PERSONAL_ONLY_BASES): their dates. The form a request was about names the kind, and so can its words.
+ */
+export function requestsInDates<T>(basis: unknown, entries: T): T {
+  if (!isCaseBasis(basis) || !PERSONAL_ONLY_BASES.has(basis) || !Array.isArray(entries)) return entries;
+  return entries.map(({ form: _form, title: _title, description: _description, notes: _notes, ...dates }) => dates) as T;
+}
+
+/**
  * A case without what its Privacy Policy lines keep for the person's own case page and reminders alone: every
- * PERSONAL_ONLY_FIELDS field, and the kind itself when it's one of PERSONAL_ONLY_BASES. What the assistant reads.
+ * PERSONAL_ONLY_FIELDS field, and the kind itself when it's one of PERSONAL_ONLY_BASES, with the words on its requests
+ * for evidence that would name it. What the assistant reads.
  */
 export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   const out = { ...c } as Record<string, unknown>;
@@ -456,6 +466,7 @@ export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   // And the records that repeat them: each receipt check holds its receipt's number and status under the field's name,
   // and the calendar's event ids are keyed by the kind of day.
   for (const f of PERSONAL_ONLY_COPIES) delete out[f];
+  if ("rfeEntries" in out) out.rfeEntries = requestsInDates(out.caseBasis, out.rfeEntries);
   if (isCaseBasis(out.caseBasis) && PERSONAL_ONLY_BASES.has(out.caseBasis)) delete out.caseBasis;
   return out as T;
 }

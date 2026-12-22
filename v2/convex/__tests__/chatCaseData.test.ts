@@ -652,6 +652,7 @@ describe("queryCases", () => {
           premiumStartDate: "2026-11-23",
           // The receipt check repeats the receipt under its field's name.
           receiptChecks: { i589ReceiptNumber: { receipt: "ZLA0000000000", checkedAt: 1, form: "I-589", status: "Case Was Received" } },
+          rfeEntries: [{ id: "r1", form: "I-765", title: "ZLA request", receivedDate: "2026-12-01", responseDueDate: "2027-02-23", createdAt: 1 }],
           userId: asUser.userId,
         });
       });
@@ -659,9 +660,13 @@ describe("queryCases", () => {
       expect(all).toHaveProperty("employerName", "Road");
       for (const f of [...PRIVATE, "caseBasis"]) expect(all).not.toHaveProperty(f);
       expect(JSON.stringify(all)).not.toContain("ZLA");
-      const asked = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: [...PRIVATE, "receiptChecks", "caseBasis", "employerName"] }))[0];
+      const asked = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: [...PRIVATE, "receiptChecks", "rfeEntries", "caseBasis", "employerName"] }))[0];
       expect(JSON.stringify(asked)).not.toContain("ZLA");
       for (const f of [...PRIVATE, "caseBasis"]) expect(asked).not.toHaveProperty(f);
+      // A request for evidence keeps its dates and loses the form and the words, which name the kind.
+      for (const read of [all, asked]) {
+        expect((read as { rfeEntries: unknown[] }).rfeEntries).toEqual([{ id: "r1", receivedDate: "2026-12-01", responseDueDate: "2027-02-23", createdAt: 1 }]);
+      }
     });
 
     it("multiple filters combine correctly", async () => {
