@@ -21,7 +21,7 @@ describe('BasicInfoSection', () => {
   it('renders section title and all fields', () => {
     renderWithProviders(<BasicInfoSection values={mockValues} onChange={mockOnChange} />);
     expect(screen.getByText('Basic information')).toBeInTheDocument();
-    for (const label of ['Employer name', 'Foreign worker ID', 'Position title', 'SOC code', 'DOL case number', 'Internal reference', 'Case status', 'Progress status']) {
+    for (const label of ['Employer name', 'Foreign worker ID', 'Position title', 'SOC code', 'DOL case number', 'Internal reference', 'Stage', 'Progress status']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
@@ -30,7 +30,7 @@ describe('BasicInfoSection', () => {
     it.each([
       ['Employer name', false],
       ['Position title', false],
-      ['Case status', true],
+      ['Stage', true],
       ['Progress status', true],
       ['Foreign worker ID', false],
       ['DOL case number', false],

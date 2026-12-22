@@ -162,7 +162,7 @@ export function FormHelpPanel() {
               <li><strong className="text-foreground">Red asterisks (*)</strong>: Required fields. Must be filled before saving.</li>{" "}
               <li><strong className="text-data-warn-ink">Orange warnings</strong>: Advisory. They flag potential issues but don&rsquo;t prevent saving.</li>{" "}
               <li><strong className="text-foreground">Date constraints</strong>: The date picker greys out invalid dates (e.g., can&rsquo;t set certification before filing).</li>{" "}
-              <li><strong className="text-foreground">Auto-status</strong>: Case status and progress auto-update based on your dates. Toggle off in Basic Info to set manually.</li>
+              <li><strong className="text-foreground">Auto-status</strong>: Stage and progress auto-update based on your dates. Toggle off in Basic Info to set manually.</li>
             </ul>
           </section>
 

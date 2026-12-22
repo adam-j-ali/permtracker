@@ -149,7 +149,7 @@ describe('CaseForm', () => {
       );
 
       // Check default values
-      const caseStatusInput = screen.getByLabelText(/case status/i) as HTMLSelectElement;
+      const caseStatusInput = screen.getByLabelText(/^stage/i) as HTMLSelectElement;
       expect(caseStatusInput.value).toBe('pwd');
 
       const progressStatusInput = screen.getByLabelText(/progress status/i) as HTMLSelectElement;
