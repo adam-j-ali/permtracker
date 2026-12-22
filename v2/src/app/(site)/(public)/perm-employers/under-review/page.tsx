@@ -178,13 +178,21 @@ function OctoberSuspensions() {
 
 /** The day's holds as counts: the picture is about no one employer, so it names none. */
 function holdDaySpec(day: HoldDay): FigureSpec {
-  const under = (["on", "off"] as const).flatMap((dir) => {
+  const counts = (["on", "off"] as const).flatMap((dir) => {
     const moves = day.moves.filter((m) => m.dir === dir);
     const cases = moves.reduce((n, m) => n + m.n, 0);
     const firms = `${formatInt(moves.length)} ${moves.length === 1 ? "employer" : "employers"}`;
-    return cases ? [`${formatInt(cases)} PERM ${cases === 1 ? "case" : "cases"} ${dir === "on" ? "put on hold" : "off hold"} at ${firms}`] : [];
+    const words = `PERM ${cases === 1 ? "case" : "cases"} ${dir === "on" ? "put on hold" : "off hold"}`;
+    return cases ? [{ cases, words, at: `at ${firms}` }] : [];
   });
-  return { kind: "figure", kicker: "PERM cases on hold at DOL", title: longDate(day.date) ?? day.date, under };
+  const [first, ...rest] = counts;
+  return {
+    kind: "figure",
+    kicker: "PERM cases on hold at DOL",
+    title: longDate(day.date) ?? day.date,
+    ...(first ? { value: formatInt(first.cases), unit: first.words } : {}),
+    under: [...(first ? [first.at] : []), ...rest.map((c) => `${formatInt(c.cases)} ${c.words} ${c.at}`)],
+  };
 }
 
 export default async function EmployersUnderReviewPage() {

@@ -218,7 +218,18 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
               day={line.asOf}
               picture={
                 <LinePicture
-                  spec={{ kind: "figure", kicker: "DOL is deciding H-1B LCAs filed", title: lineDay ?? "", under: [where] }}
+                  spec={{
+                    kind: "figure",
+                    kicker: "H-1B LCAs at DOL",
+                    title: "DOL is deciding ones filed",
+                    value: lineDay ?? undefined,
+                    under: line
+                      ? [
+                          `By our check of ${longDate(line.asOf)}`,
+                          ...(line.before ? [`${formatShareOf(line.before.decidedShare, 1)} of those filed ${longDate(line.before.day)} are decided`] : []),
+                        ]
+                      : [],
+                  }}
                   line={where}
                   file="lca-queue"
                   event="board_line_shared"

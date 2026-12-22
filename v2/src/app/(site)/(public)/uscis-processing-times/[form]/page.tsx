@@ -981,7 +981,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     kicker: "USCIS processing time",
                     title: `Form ${page.form}`,
                     value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
-                    under: [shareWords],
+                    under:
+                      lead && leadNow?.row?.medianMonths != null
+                        ? [`USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
+                        : [shareWords],
                   }}
                   line={shareWords}
                   file={`uscis-${page.slug}-time`}
