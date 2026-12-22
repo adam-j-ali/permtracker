@@ -179,7 +179,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-eta9089Certified-2024-11-01",
@@ -195,7 +198,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-rfeDue-2025-03-30",
@@ -211,7 +217,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-eta9089Expires-2025-04-30",
@@ -227,7 +236,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "calendarRow": {
@@ -292,7 +304,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-eta9089Certified-2024-11-01",
@@ -308,7 +323,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-rfeDue-2025-03-30",
@@ -324,7 +342,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-eta9089Expires-2025-04-30",
@@ -340,7 +361,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i140",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "google": [

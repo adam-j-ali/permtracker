@@ -194,7 +194,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-jobOrderStart-2025-01-05",
@@ -210,7 +213,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-sundayAdFirst-2025-01-12",
@@ -226,7 +232,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-noticeOfFilingStartDeadline-2025-05-20",
@@ -242,7 +251,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-secondSundayAdDeadline-2025-06-01",
@@ -258,7 +270,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-recruitmentWindowCloses-2025-06-04",
@@ -274,7 +289,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "calendarRow": {
@@ -332,7 +350,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-jobOrderStart-2025-01-05",
@@ -348,7 +369,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-sundayAdFirst-2025-01-12",
@@ -364,7 +388,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-noticeOfFilingStartDeadline-2025-05-20",
@@ -380,7 +407,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-secondSundayAdDeadline-2025-06-01",
@@ -396,7 +426,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-recruitmentWindowCloses-2025-06-04",
@@ -412,7 +445,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "google": [
