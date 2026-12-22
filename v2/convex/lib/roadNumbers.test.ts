@@ -33,7 +33,7 @@ describe("a number added to a person's road", () => {
   });
 
   it("says plainly what it can't place", () => {
-    expect(classifyRoadNumber("H-300-26045-123456").kind).toBe("other");
+    expect(classifyRoadNumber("JO-A-300-26045-123456").kind).toBe("other");
     expect(classifyRoadNumber("hello").kind).toBe("other");
     expect(classifyRoadNumber("x".repeat(200)).kind).toBe("other");
   });

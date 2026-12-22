@@ -46,6 +46,7 @@ const figures = vi.hoisted(() => ({
   readAccuracy: vi.fn(),
   readUscisProcessingTimes: vi.fn(),
   readUscisRfeRates: vi.fn(),
+  readLcaWages: vi.fn(),
   readUscisFilingCharts: vi.fn(),
 }));
 vi.mock("../figureReads", () =>

@@ -19,6 +19,9 @@ import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { longDate } from "@convex/lib/months";
 import {
   WORK_VISA_FIELD_LABELS,
+  CW1_EXTENSION_OPENS_DAYS,
+  cw1ApplicationOpens,
+  cw1GraceEnd,
   extensionFilingOpens,
   gracePeriodEnd,
   h1bPetitionFilingOpens,
@@ -88,20 +91,20 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, appealOpen = false, ...props }: WorkVisaSectionProps) {
   const section = useI140Section(props);
   const { values: v, errors, onChange } = section;
-  const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section);
-  // An H-2A petition can't have premium processing (8 CFR 106.4(c)). A day the case already holds stays on the form.
+  const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section, kind);
+  // An H-2A or CW-1 petition can't have premium processing (8 CFR 106.4(c)). A day the case already holds stays on the form.
   const premiumDay =
-    kind !== "h2a" && (premiumOpen || v.premiumStartDate)
+    kind !== "h2a" && kind !== "cw1" && (premiumOpen || v.premiumStartDate)
       ? dateField("premiumStartDate", `Only with premium processing: USCIS's ${premiumBusinessDays("I-129")} business days count from this day`)
       : null;
 
-  /** The last day at the job, and the grace period's end it sets: 60 days, or the end of the stay if that's sooner. */
+  /** The last day at the job, and the grace period's end it sets: 60 days (a CW-1's is 30), or the end of the stay if that's sooner. */
   const jobEnded = (field: "h1bJobEndedDate" | "h2JobEndedDate", stayEnds: string | undefined) => {
     const last = v[field];
     if (!detailsOpen && !last) return null;
-    const ends = last && stayEnds ? dayFrom(() => gracePeriodEnd({ jobEnded: last, validityEnd: stayEnds })) : null;
+    const ends = last && stayEnds ? dayFrom(() => (kind === "cw1" ? cw1GraceEnd(last, stayEnds) : gracePeriodEnd({ jobEnded: last, validityEnd: stayEnds }))) : null;
     const missing = last && !stayEnds ? `Add the ${kind === "h1b" ? "H-1B end" : "end of the season"} and the grace period's last day shows.` : null;
-    return dateField(field, hintOf([ends && `The grace period runs through ${ends}.`, missing], "Only if the job ended before the stay does"));
+    return dateField(field, hintOf([ends && (kind === "cw1" ? `A new employer's petition has to be filed by ${ends}.` : `The grace period runs through ${ends}.`), missing], "Only if the job ended before the stay does"));
   };
 
   if (kind === "h1b") {
@@ -177,7 +180,10 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
   const h2bWindow = need && kind === "h2b" ? tryRule(() => h2bApplicationWindow(need)) : null;
   const jobOrder = need && kind === "h2a" ? tryRule(() => h2aJobOrderWindow(need)) : null;
   const applicationDue = need && kind === "h2a" ? dayFrom(() => h2aApplicationDue(need)) : null;
-  const needHint = h2bWindow
+  const cw1Opens = need && kind === "cw1" ? dayFrom(() => cw1ApplicationOpens(need)) : null;
+  const needHint = cw1Opens
+    ? `The application can go to DOL from ${cw1Opens}. To extend a worker's CW-1, it can go in up to ${CW1_EXTENSION_OPENS_DAYS} days before that status ends.`
+    : h2bWindow
     ? `The application goes to DOL from ${longDate(h2bWindow.opens)} to ${longDate(h2bWindow.closes)}.`
     : jobOrder && applicationDue
       ? `The job order goes to the state from ${longDate(jobOrder.opens)} to ${longDate(jobOrder.closes)}, and the application to DOL by ${applicationDue}.`
@@ -191,7 +197,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {dateField(
           "h2DenialDate",
           hintOf(
-            [appealBy && (kind === "h2a" ? `DOL's judges and the officer who decided must have your appeal by ${appealBy}.` : `Your appeal must be sent by ${appealBy}.`)],
+            [appealBy && (kind !== "h2b" ? `DOL's judges and the officer who decided must have your appeal by ${appealBy}.` : `Your appeal must be sent by ${appealBy}.`)],
             "Only if DOL denied it or granted part of it: the date on the decision",
           ),
         )}
@@ -214,25 +220,25 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
   return (
     <div className="space-y-8">
       <Group title="The labor certification">
-        {dolNumberField("h2CaseNumber", kind === "h2a" ? "H-300-26001-123456" : "H-400-26001-123456")}
+        {dolNumberField("h2CaseNumber", { h2a: "H-300-26001-123456", h2b: "H-400-26001-123456", cw1: "C-500-26001-123456" }[kind])}
         {dateField("h2DateOfNeed", hintOf([needHint], "The first day the workers are needed"))}
         {dateField("h2EndDate", "The last day of the season on the application")}
-        {dateField("h2JobOrderDate", "When the job order went to the state workforce agency")}
+        {kind === "cw1" ? null : dateField("h2JobOrderDate", "When the job order went to the state workforce agency")}
         {dateField("h2ApplicationDate", "When the application went to DOL")}
         {deficiency}
         {appeal}
         {dateField("h2RecruitmentReportDue", "The day DOL set in its notice of acceptance")}
         {dateField("h2CertificationDate", "The date DOL certified it")}
       </Group>{" "}
-      <Group title={kind === "h2a" ? "The H-2A petition (I-129)" : "The H-2B petition (I-129)"}>
+      <Group title={{ h2a: "The H-2A petition (I-129)", h2b: "The H-2B petition (I-129)", cw1: "The CW-1 petition (I-129CW)" }[kind]}>
         {receiptField("h2ReceiptNumber")}
         {dateField("h2PetitionFilingDate", "When USCIS received the petition")}
         {premiumDay}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
-        {dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
+        {kind === "cw1" ? null : dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
         {jobEnded("h2JobEndedDate", v.h2EndDate)}
       </Group>{" "}
-      <FormRfes form="I-129" filed={v.h2PetitionFilingDate} />
+      <FormRfes form="I-129" filed={v.h2PetitionFilingDate} {...(kind === "cw1" ? { on: "the petition (I-129CW)" } : {})} />
     </div>
   );
 }

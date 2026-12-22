@@ -2246,6 +2246,11 @@ export const UscisProcessingTimesInputSchema = z.object({
     .optional()
     .describe('The code USCIS posts an office\'s times under, like NBC or SCD. With it, each time\'s history since March 2022 comes too.'),
 });
+export const LcaWagesInputSchema = z.object({
+  soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),
+  state: z.string().max(2).optional().describe('The worksite state, as two letters.'),
+  fiscalYear: z.string().max(4).optional().describe('One fiscal year. Every year when left out.'),
+});
 export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
 
@@ -2306,6 +2311,11 @@ export const uscisProcessingTimesTool = tool({
 Use for: "what's USCIS's posted time for an I-130 at my office?". These are USCIS's figures; uscisStepTimes is what the sample measured.`,
   inputSchema: UscisProcessingTimesInputSchema,
 });
+export const lcaWagesTool = tool({
+  description: `What employers offered in certified H-1B LCAs for one occupation (by SOC code): the number of filings, the median, the middle half and the 5th and 95th percentiles, in dollars a year, by worksite state and fiscal year.
+Use for: H-1B wages and whether an offer is high or low for the job. It's an offer on a form, never what a person was paid.`,
+  inputSchema: LcaWagesInputSchema,
+});
 export const uscisFilingChartsTool = tool({
   description: `Which visa bulletin chart (final action dates or dates for filing) USCIS accepts I-485 filings by this month and, once posted, next month, employment-based and family-sponsored apart, from USCIS's own notice.
 Use for: "can I file my I-485 this month?" beside visaBulletin's dates.`,
@@ -2343,6 +2353,7 @@ export const chatTools = {
   receiptSample: receiptSampleTool,
   uscisStepTimes: uscisStepTimesTool,
   uscisProcessingTimes: uscisProcessingTimesTool,
+  lcaWages: lcaWagesTool,
   uscisFilingCharts: uscisFilingChartsTool,
   consulates: consulatesTool,
   reportedTimelines: reportedTimelinesTool,

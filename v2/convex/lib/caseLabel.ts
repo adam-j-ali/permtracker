@@ -74,13 +74,13 @@ export function caseInSentence(c: CaseNameParts, fallback: string): string {
  * A case as a notice names it after it's gone: a family member's or the person's own road by whose it is, a firm's case
  * by its person and employer. A spouse's deleted case read "The case for you was deleted" (Dec 20 2026).
  */
-export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string {
+export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string {
   const phrase = caseGonePhrase(c);
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
 /** The same inside a sentence: "your spouse's case", "the case for Ana at Acme". A given name keeps its own capital. */
-export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string {
+export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string {
   if (given(c)) return given(c);
   const whose = whoseCaseTitle(c);
   return whose ? whose.charAt(0).toLowerCase() + whose.slice(1) : `the case for ${caseInSentence(c, "you")}`;
@@ -91,11 +91,12 @@ export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; own
  * person's own beside their road is named by its kind ("Your green card through family"), as its card names it, and a
  * name the person gave either one stays as typed.
  */
-export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string | null {
+export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string | null {
   if (c.householdRole === "spouse") return roadNameOf(c, "Your spouse's case");
   if (c.householdRole === "child") return roadNameOf(c, "Your child's case");
   if (c.ownRoad === true) return roadNameOf(c, "Your case");
   if (c.ownCase === true) {
+    if (isCaseType(c.caseType) && c.caseType !== "green-card") return roadNameOf(c, `Your ${CASE_TYPE_LABELS[c.caseType]}`);
     const kind = greenCardKindName(c.caseBasis);
     return roadNameOf(c, `Your ${kind.charAt(0).toLowerCase()}${kind.slice(1)}`);
   }

@@ -313,6 +313,23 @@ const rfeCounts = {
   approvedShareAfterRfe: share("The share approved, of the petitions decided after a request for evidence").nullable(),
 };
 
+const dollars = (what: string) => z.number().int().nullable().describe(`${what}, in dollars a year. Null when too few filings match to say.`);
+export const LcaWagesSchema = z
+  .looseObject({
+    soc: z.string().describe("The occupation's SOC code."),
+    state: z.string().nullable().describe("The worksite's state asked for, or null for the whole country."),
+    fiscalYear: z.number().int().nullable().describe("The fiscal year asked for, or null for every year held."),
+    filings: count("How many certified LCAs with a usable wage match."),
+    average: dollars("The average wage offered"),
+    p5: dollars("The 5th percentile"),
+    p25: dollars("The 25th percentile"),
+    median: dollars("The median wage offered"),
+    p75: dollars("The 75th percentile"),
+    p95: dollars("The 95th percentile"),
+    note: z.string().nullable().describe("Why a figure is withheld, or null when every one is given."),
+  })
+  .describe("What employers offered in certified H-1B LCAs for one occupation.");
+
 export const UscisRfeRatesSchema = z
   .looseObject({
     visa: z.string().nullable().describe("The visa asked for, by its key, or null for every visa."),

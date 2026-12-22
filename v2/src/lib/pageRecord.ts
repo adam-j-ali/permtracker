@@ -839,6 +839,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "State's yearly table of visa ineligibilities by ground of the law, from the Report of the Visa Office, with each year reconciled against State's own total line. It covers public charge (212(a)(4)), 221(g) and 214(b) across the years, and every ground, for immigrant and nonimmigrant visas apart, found ineligible and overcome. Worldwide and yearly only. State's dash (not applicable) is never shown as zero.",
   },
   {
+    path: "/premium-processing",
+    sitemap: 130,
+    llms: "data",
+    about:
+      "Premium processing on every USCIS form that has it, side by side: the business days USCIS gives itself to act (15 for a work visa petition on Form I-129 and most I-140s, 45 for an EB-1C or national interest waiver I-140, 30 for a student's I-539 or OPT I-765), the day the clock starts, the I-907 fee from USCIS's fee schedule, and when USCIS refunds it, with DHS's own count of refunds by form. A request for evidence stops the clock and a whole new period starts with the answer. A calculator counts the last day from a date.",
+  },
+  {
     path: "/niw-processing-time",
     sitemap: 19,
     llms: "data",

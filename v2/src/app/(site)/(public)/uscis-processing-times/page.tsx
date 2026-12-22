@@ -624,6 +624,11 @@ export default async function UscisProcessingTimesPage() {
             </Link>
           </li>{" "}
           <li>
+            <Link href="/premium-processing" className="link inline-flex min-h-11 items-center">
+              Premium processing by form: days, fee and refund
+            </Link>
+          </li>{" "}
+          <li>
             <Link href="/tools/i140-calculator" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
             </Link>

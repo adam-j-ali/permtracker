@@ -386,8 +386,8 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "premium-processing",
     aka: ["I-907"],
     definition:
-      "USCIS's paid faster decision on an I-140, requested on Form I-907. It shortens the petition's wait and nothing else. The PERM, the visa bulletin and the I-485 keep their own pace, and it isn't offered for the I-485.",
-    see: [{ label: "Green card fees", href: "/tools/green-card-fees" }],
+      "USCIS's paid faster decision on a work visa petition, an I-140 or a student's work permit, requested on Form I-907. It shortens the petition's wait and nothing else. The PERM, the visa bulletin and the I-485 keep their own pace, and it isn't offered for the I-485.",
+    see: [{ label: "Premium processing by form", href: "/premium-processing" }],
   },
   {
     term: "Prevailing wage determination",

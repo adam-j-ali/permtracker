@@ -72,6 +72,7 @@ import {
   ReportedTimelinesInputSchema,
   UscisStepTimesInputSchema,
   UscisProcessingTimesInputSchema,
+  LcaWagesInputSchema,
   UscisFilingChartsInputSchema,
   EstimateAccuracyInputSchema,
 } from '@/lib/ai/tools';
@@ -90,6 +91,7 @@ import {
   readUscisI140,
   readUscisI485,
   readUscisProcessingTimes,
+  readLcaWages,
   readUscisRfeRates,
 } from '@/lib/api/figureReads';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -196,6 +198,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_step_times: 'uscisStepTimes',
   get_uscis_processing_times: 'uscisProcessingTimes',
   get_uscis_filing_charts: 'uscisFilingCharts',
+  get_lca_wages: 'lcaWages',
   list_consulates: 'consulates',
   get_consulate: 'consulates',
   get_timelines: 'reportedTimelines',
@@ -750,6 +753,12 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: UscisProcessingTimesInputSchema,
       execute: async ({ form, office }: { form?: string; office?: string }) =>
         publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null })),
+    },
+
+    lcaWages: {
+      description: "What employers offered in certified H-1B LCAs for one SOC code: the median, the middle half and the ends, by state and fiscal year.",
+      inputSchema: LcaWagesInputSchema,
+      execute: async ({ soc, state, fiscalYear }: { soc: string; state?: string; fiscalYear?: string }) => publicRecord(() => readLcaWages({ soc, state, fiscalYear })),
     },
 
     uscisFilingCharts: {

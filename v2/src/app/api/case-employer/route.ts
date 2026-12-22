@@ -12,13 +12,15 @@ import { WAGE_FLOOR } from "@/lib/employerPrograms";
 import { employerMatch } from "@/lib/db/employerSlugs";
 import { jobOrderMatch } from "@/lib/db/seasonalCases";
 import { softFail } from "@/lib/softRead";
+import { lcaWagePlace } from "@/lib/db/lcaWageSpread";
 import { lcaYears } from "@/lib/db/lcaYears";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/case-employer?case=<id>
- * An H-2A case also gets its job order and application, once DOL's SeasonalJobs feed shows them matched.
+ * An H-2A case also gets its job order and application, once DOL's SeasonalJobs feed shows them matched, and an H-1B
+ * case its LCA's wage among the certified LCAs for the same job, once DOL's files hold the LCA.
  *
  * The employer's own record for a signed-in person's H-1B or H-2 case (src/lib/caseEmployerRecord.ts): its H-1B LCAs
  * by fiscal year, or its H-2A, H-2B and CW-1 line, read by the same readers as its public employer page. The case
@@ -63,7 +65,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   // An H-2A case's job order and application, matched by DOL's number, so the employer's name plays no part. The card
   // can live without it: a read that fails is logged and the line is left out.
   const match = kind === "h2a" && c.h2CaseNumber ? await jobOrderMatch(c.h2CaseNumber).catch(softFail("caseEmployer.jobOrderMatch", null)) : null;
-  const matched = match ? { match } : {};
+  const wages = kind === "h1b" && c.lcaCaseNumber ? await lcaWagePlace(c.lcaCaseNumber).catch(softFail("caseEmployer.lcaWagePlace", null)) : null;
+  const matched = { ...(match ? { match } : {}), ...(wages ? { wages } : {}) };
   if (name.length < 2) return answer({ ok: true, employer: null, ...matched });
 
   try {

@@ -101,7 +101,8 @@ export type RoadAsk<T> = { kind: "none" } | { kind: "one"; cases: T[] } | { kind
  * again until a while after "Not now". Nothing is marked until the person answers (myRoad.chooseRoad).
  */
 export function roadAskOf<T extends OwnRoadCandidate>(cases: readonly T[], asked: RoadAskAnswer | undefined, nowMs: number): RoadAsk<T> {
-  if (cases.some((c) => c.ownRoad === true || c.ownCase === true)) return { kind: "none" };
+  // Their own H-2 or CW-1 case says nothing about which green card case is theirs.
+  if (cases.some((c) => c.ownRoad === true || (c.ownCase === true && (c.caseType ?? "green-card") === "green-card"))) return { kind: "none" };
   if (asked && (asked.answer !== "later" || nowMs - asked.at < ROAD_ASK_LATER_DAYS * 86_400_000)) return { kind: "none" };
   const mine = ownRoadCandidates(cases);
   if (mine.length === 0) return { kind: "none" };

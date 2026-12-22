@@ -43,6 +43,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getTimelines: { js: "timelines", py: "timelines" },
   getUscisStepTimes: { js: "stepTimes", py: "step_times" },
   getUscisProcessingTimes: { js: "processingTimes", py: "processing_times" },
+  getLcaWages: { js: "lcaWages", py: "lca_wages" },
   getUscisRfeRates: { js: "rfeRates", py: "rfe_rates" },
   getAccuracy: { js: "accuracy", py: "accuracy" },
   exportRecords: { js: "export", py: "export" },

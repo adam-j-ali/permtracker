@@ -166,6 +166,7 @@ import type * as lib_contactMessageRef from "../lib/contactMessageRef.js";
 import type * as lib_countedCaseDates from "../lib/countedCaseDates.js";
 import type * as lib_courtHearings from "../lib/courtHearings.js";
 import type * as lib_crypto from "../lib/crypto.js";
+import type * as lib_cw1Cases from "../lib/cw1Cases.js";
 import type * as lib_daca from "../lib/daca.js";
 import type * as lib_dailyReportCompose from "../lib/dailyReportCompose.js";
 import type * as lib_dashboardHelpers from "../lib/dashboardHelpers.js";
@@ -664,6 +665,7 @@ declare const fullApi: ApiFromModules<{
   "lib/countedCaseDates": typeof lib_countedCaseDates;
   "lib/courtHearings": typeof lib_courtHearings;
   "lib/crypto": typeof lib_crypto;
+  "lib/cw1Cases": typeof lib_cw1Cases;
   "lib/daca": typeof lib_daca;
   "lib/dailyReportCompose": typeof lib_dailyReportCompose;
   "lib/dashboardHelpers": typeof lib_dashboardHelpers;

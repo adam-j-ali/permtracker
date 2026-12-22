@@ -3,6 +3,8 @@
 import { caseRoadView, restingLabel, roadWindowWords } from "@/lib/caseRoadView";
 import { caseKindOf, caseNameOf, type CaseName } from "@/lib/myCase/whose";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
+import { SeasonalCard } from "@/components/greenCard/SeasonalCard";
+import { isOwnSeasonal } from "@/lib/myCase/seasonalSteps";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -66,6 +68,15 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
               <li key={c._id} className="relative md:col-span-2">
                 <PickBox id={c._id} name={pickName(c)} />
                 <H1bCard c={c as unknown as Parameters<typeof H1bCard>[0]["c"]} titled />
+              </li>
+            );
+          }
+          // Their own H-2 or CW-1 case has two steps of its own, never a green card road's.
+          if (isOwnSeasonal(c)) {
+            return (
+              <li key={c._id} className="relative md:col-span-2">
+                <PickBox id={c._id} name={pickName(c)} />
+                <SeasonalCard c={c} title={caseNameOf(c, cases).title} />
               </li>
             );
           }

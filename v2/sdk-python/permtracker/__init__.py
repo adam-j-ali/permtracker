@@ -277,6 +277,10 @@ class PermTracker:
         history)."""
         return self.get("/uscis/processing-times", {"form": form, "office": office})
 
+    def lca_wages(self, soc: str, state: Optional[str] = None, fiscal_year: Optional[int] = None) -> Answer:
+        """What employers offered in certified H-1B LCAs for one SOC code, in one state or fiscal year if asked."""
+        return self.get("/wages/lca", {"soc": soc, "state": state, "fiscalYear": fiscal_year})
+
     def rfe_rates(self, visa: Optional[str] = None) -> Answer:
         """How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with
         visa, like h1b."""

@@ -43,6 +43,8 @@ vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted() 
 const getRfeMonths = vi.fn();
 const getRfeSummary = vi.fn();
 vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
+const lcaWageSpread = vi.fn();
+vi.mock("@/lib/db/lcaWageSpread", () => ({ lcaWageSpread: (f: unknown) => lcaWageSpread(f) }));
 const getConsularIndex = vi.fn();
 const getPostDetail = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({
@@ -89,6 +91,7 @@ import {
   readUscisI140,
   readUscisI485, readUscisProcessingTimes,
   readUscisRfeRates,
+  readLcaWages,
 } from "../figureReads";
 import type { ReadResult } from "../reads";
 
@@ -277,6 +280,33 @@ describe("USCIS's request for evidence rates", () => {
   it("says the counts aren't loaded when the table is empty, never that there were none", async () => {
     getRfeMonths.mockResolvedValue([]);
     expect(await readUscisRfeRates()).toMatchObject({ ok: false, status: 503 });
+  });
+});
+
+describe("the H-1B wage spread", () => {
+  const stats = (n: number) => ({ stats: { n, avg: 150_000.4, p5: 90_000, p25: 120_000, p50: 148_000, p75: 180_000, p95: 230_000 }, bins: [], binWidth: 0, below: 0, above: 0 });
+
+  it("gives certified LCAs' percentiles for a code, a state and a year", async () => {
+    lcaWageSpread.mockResolvedValue(stats(500));
+    const r = await readLcaWages({ soc: "15-1252.00", state: "ca", fiscalYear: "2026" });
+    fits("getLcaWages", r);
+    expect(lcaWageSpread).toHaveBeenLastCalledWith({ socCode: "15-1252", state: "CA", fiscalYear: "2026", status: "certified" });
+    expect(r).toMatchObject({ data: { filings: 500, average: 150_000, p5: 90_000, median: 148_000, note: null } });
+  });
+
+  it("withholds every figure under 30 filings and the ends under 100, saying why", async () => {
+    lcaWageSpread.mockResolvedValue(stats(29));
+    const thin = await readLcaWages({ soc: "15-1252" });
+    fits("getLcaWages", thin);
+    expect(thin).toMatchObject({ data: { filings: 29, average: null, median: null, p5: null, note: expect.stringContaining("29") } });
+    lcaWageSpread.mockResolvedValue(stats(60));
+    expect(await readLcaWages({ soc: "15-1253" })).toMatchObject({ data: { median: 148_000, p5: null, p95: null } });
+  });
+
+  it("refuses a call with no code, or a state or year that isn't one", async () => {
+    for (const q of [{}, { soc: "software" }, { soc: "15-1252", state: "ZZ" }, { soc: "15-1252", fiscalYear: "abcd" }]) {
+      expect(await readLcaWages(q)).toMatchObject({ ok: false, status: 400 });
+    }
   });
 });
 

@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 
 import {
   getLcaWageByState,
-  getLcaWageHistogram,
-  getLcaWageStats,
   type LcaWageFilters,
   type LcaWageStatusFilter,
 } from "@/lib/db/lcaWages";
-import { binWidth, clampBins, MIN_FOR_MEDIAN } from "@/lib/wageStats";
+import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
+import { MIN_FOR_MEDIAN } from "@/lib/wageStats";
 
 /**
  * The H-1B salary explorer's data route: the sibling of /api/perm-wages over
@@ -54,17 +53,7 @@ export async function GET(request: Request) {
     fiscalYear: fiscalYear || null,
     status: statusRaw as LcaWageStatusFilter,
   };
-  const stats = await getLcaWageStats(filters);
-  if (stats.n < MIN_FOR_MEDIAN) {
-    return NextResponse.json({ stats, bins: [], binWidth: 0, below: 0, above: 0, byState: [] }, { headers: CACHE_HEADERS });
-  }
-  const width = binWidth(stats.p5, stats.p95);
-  const [raw, byState] = await Promise.all([
-    getLcaWageHistogram(filters, width),
-    filters.state ? Promise.resolve([]) : getLcaWageByState(filters, MIN_FOR_MEDIAN),
-  ]);
-  const lo = stats.p5 !== null ? Math.floor(stats.p5 / width) * width : 0;
-  const hi = stats.p95 !== null ? Math.floor(stats.p95 / width) * width : 0;
-  const { bins, below, above } = clampBins(raw, lo, hi);
-  return NextResponse.json({ stats, bins, binWidth: width, below, above, byState }, { headers: CACHE_HEADERS });
+  const spread = await lcaWageSpread(filters);
+  const byState = spread.stats.n < MIN_FOR_MEDIAN || filters.state ? [] : await getLcaWageByState(filters, MIN_FOR_MEDIAN);
+  return NextResponse.json({ ...spread, byState }, { headers: CACHE_HEADERS });
 }

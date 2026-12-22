@@ -17,7 +17,7 @@ import { daysBetween } from "../../time";
 import { calendarDay, extensionFilingOpens, gracePeriodEnd, h1bPetitionFilingOpens, lcaFilingOpens, sixYearEnd, timelyExtensionWorkThrough } from "../calculators/h1b";
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
-import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2AppealDue, h2ThreeYearEnd } from "../calculators/h2";
+import { cw1ApplicationOpens, cw1GraceEnd, h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2AppealDue, h2ThreeYearEnd } from "../calculators/h2";
 import { rfeEntriesOn, WORK_VISA_RFE_FORMS, type RfeEntryForm } from "../rfeForms";
 import { caseTypeOf, h1bDeniedOn, type CaseType, type WorkVisaTextField } from "../workVisa";
 
@@ -51,7 +51,7 @@ export const WORK_VISA_DEADLINE_LABELS: Record<WorkVisaDeadlineType, string> = {
   h1b_six_years_end: "Six years in H-1B end",
   h2_job_order_opens: "H-2A job order window opens",
   h2_job_order_closes: "H-2A job order window closes",
-  h2_application_opens: "H-2B application window opens",
+  h2_application_opens: "Labor certification filing opens",
   h2_application_closes: "H-2B application window closes",
   h2a_application_due: "H-2A application due",
   h2_recruitment_report_due: "Recruitment report due",
@@ -144,11 +144,11 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
 
   /**
    * The grace period after the job ends, 60 days or the end of the stay, whichever comes first: an H-1B's by 8 CFR
-   * 214.1(l)(2), an H-2's by 8 CFR 214.2(h)(13)(i)(C). Unsaid until the case holds that end, which can be the sooner.
+   * 214.1(l)(2), an H-2's by 8 CFR 214.2(h)(13)(i)(C). A CW-1's is 30 days (cw1GraceEnd). Unsaid until the case holds that end, which can be the sooner.
    */
   const grace = (jobEnded: string | null | undefined, field: string, validityEnd: string | null) => {
     const last = held(jobEnded, field);
-    const ends = last && validityEnd ? gracePeriodEnd({ jobEnded: last, validityEnd }) : null;
+    const ends = last && validityEnd ? (kind === "cw1" ? cw1GraceEnd(last, validityEnd) : gracePeriodEnd({ jobEnded: last, validityEnd })) : null;
     put("work_visa_grace_ends", ends, notPast(ends));
   };
 
@@ -167,19 +167,24 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     grace(c.h1bJobEndedDate, "h1bJobEndedDate", denied ? null : endDay);
     const sixYears = first ? ruled(() => sixYearEnd({ firstStatusDay: first, recapturedDays: c.h1bRecapturedDays ?? 0 })) : null;
     put("h1b_six_years_end", sixYears, notPast(sixYears));
-  } else if (kind === "h2a" || kind === "h2b") {
+  } else if (kind === "h2a" || kind === "h2b" || kind === "cw1") {
     const need = c.h2DateOfNeed;
+    // DOL gives the application its own number when it's filed, so a case holding one has no window left to file in.
+    const filed = !!c.h2ApplicationDate || /^[HC]-\d/i.test(c.h2CaseNumber ?? "");
     if (kind === "h2a") {
       const jobOrder = need ? ruled(() => h2aJobOrderWindow(need)) : null;
-      put("h2_job_order_opens", jobOrder?.opens ?? null, !c.h2JobOrderDate);
-      put("h2_job_order_closes", jobOrder?.closes ?? null, !c.h2JobOrderDate);
-      put("h2a_application_due", need ? ruled(() => h2aApplicationDue(need)) : null, !c.h2ApplicationDate);
+      put("h2_job_order_opens", jobOrder?.opens ?? null, !c.h2JobOrderDate && !filed);
+      put("h2_job_order_closes", jobOrder?.closes ?? null, !c.h2JobOrderDate && !filed);
+      put("h2a_application_due", need ? ruled(() => h2aApplicationDue(need)) : null, !filed);
+    } else if (kind === "cw1") {
+      // A CW-1 application has a first day and no last one (20 CFR 655.420(b)).
+      put("h2_application_opens", need ? ruled(() => cw1ApplicationOpens(need)) : null, !filed);
     } else {
       const window = need ? ruled(() => h2bApplicationWindow(need)) : null;
-      put("h2_application_opens", window?.opens ?? null, !c.h2ApplicationDate);
-      put("h2_application_closes", window?.closes ?? null, !c.h2ApplicationDate);
+      put("h2_application_opens", window?.opens ?? null, !filed);
+      put("h2_application_closes", window?.closes ?? null, !filed);
     }
-    // Late, it stays: DOL denies an application whose notice goes unanswered (20 CFR 655.32(a)), so a miss is a real one.
+    // Late, it stays: DOL denies an application whose notice goes unanswered (20 CFR 655.32(a), 655.432(a)), so a miss is a real one.
     const notice = c.h2DeficiencyDate;
     put(
       "h2_deficiency_response_due",
@@ -195,7 +200,8 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     const report = held(c.h2RecruitmentReportDue, "h2RecruitmentReportDue");
     put("h2_recruitment_report_due", report, notPast(report));
     grace(c.h2JobEndedDate, "h2JobEndedDate", held(c.h2EndDate, "h2EndDate"));
-    const first = c.h2FirstStatusDate;
+    // The three years are an H-2's; a CW-1 is limited by its petitions, not by years (8 CFR 214.2(w)(18)(v)).
+    const first = kind === "cw1" ? null : c.h2FirstStatusDate;
     const threeYears = first ? ruled(() => h2ThreeYearEnd(first)) : null;
     put("h2_three_years_end", threeYears, notPast(threeYears));
   }
@@ -210,7 +216,7 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
       const open = rfeEntriesOn(c.rfeEntries, form).find((e) => e.receivedDate && !e.responseSubmittedDate);
       const due = held(open?.responseDueDate, "responseDueDate");
       if (open && due && !denied) {
-        out.push({ type: "rfe_due", label: `${form} RFE response due`, date: due, daysUntil: daysBetween(today, due), ...(open.id ? { entryId: open.id } : {}), requestForm: form });
+        out.push({ type: "rfe_due", label: `${kind === "cw1" ? "I-129CW" : form} RFE response due`, date: due, daysUntil: daysBetween(today, due), ...(open.id ? { entryId: open.id } : {}), requestForm: form });
       }
     }
   }

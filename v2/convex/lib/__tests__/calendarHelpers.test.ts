@@ -411,7 +411,7 @@ describe("getEventTypeLabel", () => {
     h1b_six_years_end: "Six years in H-1B end",
     h2_job_order_opens: "H-2A job order window opens",
     h2_job_order_closes: "H-2A job order window closes",
-    h2_application_opens: "H-2B application window opens",
+    h2_application_opens: "Labor certification filing opens",
     h2_application_closes: "H-2B application window closes",
     h2a_application_due: "H-2A application due",
     h2_recruitment_report_due: "Recruitment report due",

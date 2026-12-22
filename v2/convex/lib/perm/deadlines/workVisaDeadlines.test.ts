@@ -115,7 +115,7 @@ describe("an H-2 case's dates", () => {
   it("gives an H-2B case its application window until the application is filed", () => {
     const list = workVisaDeadlines({ caseType: "h2b", h2DateOfNeed: "2027-04-01", h2RecruitmentReportDue: "2027-02-20" }, "2026-12-15");
     expect(list).toEqual([
-      { type: "h2_application_opens", label: "H-2B application window opens", date: "2027-01-01", daysUntil: 17 },
+      { type: "h2_application_opens", label: "Labor certification filing opens", date: "2027-01-01", daysUntil: 17 },
       { type: "h2_application_closes", label: "H-2B application window closes", date: "2027-01-16", daysUntil: 32 },
       { type: "h2_recruitment_report_due", label: "Recruitment report due", date: "2027-02-20", daysUntil: 67 },
     ]);
@@ -191,4 +191,31 @@ describe("the appeal of DOL's decision on an H-2 application", () => {
     const d = workVisaDeadlines({ ...c, h2DeficiencyDate: "2026-12-10" }, "2026-12-18");
     expect(d.map((x) => x.type)).not.toContain("h2_deficiency_response_due");
   });
+});
+
+describe("a CW-1 case's dates", () => {
+  const cw1 = { caseType: "cw1", h2DateOfNeed: "2027-10-01", h2EndDate: "2028-09-30" } as const;
+
+  it("opens the application 120 days before the date of need and names no last day (20 CFR 655.420(b)(1))", () => {
+    expect(workVisaDeadlines(cw1, "2027-05-01")).toEqual([
+      { type: "h2_application_opens", label: "Labor certification filing opens", date: "2027-06-03", daysUntil: 33 },
+    ]);
+  });
+
+  it("answers a notice within 10 business days of its date, and appeals within 10 of the decision's (655.431, 655.461)", () => {
+    const list = workVisaDeadlines({ ...cw1, h2ApplicationDate: "2027-06-10", h2DeficiencyDate: "2027-07-01" }, "2027-07-02");
+    expect(list.map((d) => [d.type, d.date])).toEqual([["h2_deficiency_response_due", "2027-07-16"]]);
+    const denied = workVisaDeadlines({ ...cw1, h2ApplicationDate: "2027-06-10", h2DenialDate: "2027-07-01" }, "2027-07-02");
+    expect(denied.map((d) => [d.type, d.date])).toEqual([["h2_appeal_due", "2027-07-16"]]);
+  });
+
+  it("gives 30 days after the job ends, never past its own end, and no three-year limit (8 CFR 214.2(w)(7)(v), (18)(v))", () => {
+    const on = { ...cw1, h2ApplicationDate: "2027-06-10", h2FirstStatusDate: "2027-10-01" };
+    expect(workVisaDeadlines({ ...on, h2JobEndedDate: "2027-12-01" }, "2027-12-02").map((d) => [d.type, d.date])).toEqual([["work_visa_grace_ends", "2027-12-31"]]);
+    expect(workVisaDeadlines({ ...on, h2JobEndedDate: "2028-09-20" }, "2028-09-21").map((d) => d.date)).toEqual(["2028-09-30"]);
+  });
+});
+
+it("a case holding DOL's application number has no window left to file in", () => {
+  expect(workVisaDeadlines({ caseType: "h2b", h2DateOfNeed: "2027-10-01", h2CaseNumber: "H-400-27190-123456" }, "2027-07-15")).toEqual([]);
 });
