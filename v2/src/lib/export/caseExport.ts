@@ -144,6 +144,8 @@ export interface ExportedCase {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdNewspaper?: string;
+  sundayAdSecondInJournal?: boolean;
+  sundayAdJournalName?: string;
 
   // Recruitment - Additional Methods
   additionalRecruitmentStartDate?: string;
@@ -320,6 +322,8 @@ export interface FullCaseData {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdNewspaper?: string;
+  sundayAdSecondInJournal?: boolean;
+  sundayAdJournalName?: string;
   additionalRecruitmentStartDate?: string;
   additionalRecruitmentEndDate?: string;
   additionalRecruitmentMethods: Array<{
@@ -518,6 +522,8 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     sundayAdFirstDate: caseData.sundayAdFirstDate,
     sundayAdSecondDate: caseData.sundayAdSecondDate,
     sundayAdNewspaper: caseData.sundayAdNewspaper,
+    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
+    sundayAdJournalName: caseData.sundayAdJournalName,
 
     // Recruitment - Additional Methods
     additionalRecruitmentStartDate: caseData.additionalRecruitmentStartDate,
@@ -800,6 +806,9 @@ const FULL_CSV_COLUMNS = [
   "i485FieldOffice",
   // The wage the employer offers (convex/lib/offeredWage.ts)
   "offeredWageAmount",
+  // A professional journal ad in place of the second Sunday ad, after every older column
+  "sundayAdSecondInJournal",
+  "sundayAdJournalName",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

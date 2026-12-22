@@ -29,6 +29,8 @@ export interface RecruitmentDeadlineIndicatorProps {
   pwdDeterminationDate?: string;
   pwdExpirationDate?: string;
   sundayAdFirstDate?: string;
+  sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   jobOrderStartDate?: string;
   noticeOfFilingStartDate?: string;
   isProfessionalOccupation?: boolean;
@@ -59,6 +61,8 @@ export function RecruitmentDeadlineIndicator({
   pwdDeterminationDate,
   pwdExpirationDate,
   sundayAdFirstDate,
+  sundayAdSecondDate,
+  sundayAdSecondInJournal,
   jobOrderStartDate,
   noticeOfFilingStartDate,
   isProfessionalOccupation,
@@ -78,6 +82,8 @@ export function RecruitmentDeadlineIndicator({
     pwdDeterminationDate,
     pwdExpirationDate,
     sundayAdFirstDate,
+    sundayAdSecondDate,
+    sundayAdSecondInJournal,
     jobOrderStartDate,
     additionalRecruitmentStartDate,
     additionalRecruitmentMethods,

@@ -45,6 +45,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
   const recruitment = {
     sundayAdFirstDate: date(c.sundayAdFirstDate),
     sundayAdSecondDate: date(c.sundayAdSecondDate),
+    ...(c.sundayAdSecondInJournal ? { sundayAdSecondInJournal: true } : {}),
     jobOrderStartDate: date(c.jobOrderStartDate),
     jobOrderEndDate: date(c.jobOrderEndDate),
     noticeOfFilingStartDate: date(c.noticeOfFilingStartDate),

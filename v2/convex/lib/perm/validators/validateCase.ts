@@ -98,6 +98,8 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
     validateRecruitment({
       sunday_ad_first_date: caseData.sunday_ad_first_date,
       sunday_ad_second_date: caseData.sunday_ad_second_date,
+      is_professional_occupation: caseData.is_professional_occupation,
+      sunday_ad_second_in_journal: caseData.sunday_ad_second_in_journal,
       job_order_start_date: caseData.job_order_start_date,
       job_order_end_date: caseData.job_order_end_date,
       notice_of_filing_start_date: caseData.notice_of_filing_start_date,

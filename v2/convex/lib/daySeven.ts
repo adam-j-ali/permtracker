@@ -158,7 +158,7 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
 
 /** The soonest deadline on or after today across the live cases, by the central rules. */
 function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: string | undefined, switches: SavedFactSwitches): DaySevenDeadline | null {
-  let best: { date: string; type: string; form?: string; c: DaySevenCase } | null = null;
+  let best: { date: string; type: string; form?: string; journalAd?: boolean; c: DaySevenCase } | null = null;
   for (const c of cases) {
     if (c.caseStatus === "closed") continue;
     // The case as stored: the central rules read its date fields by name. Its id is a plain string here and a typed
@@ -166,12 +166,12 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
     // The personal document days and an N-400's first day only while their switches are on (personalDocDates.ts, naturalization.ts).
     for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone), switches)) {
       if (d.date < today) continue;
-      if (!best || d.date < best.date) best = { date: d.date, type: d.type, form: d.requestForm, c };
+      if (!best || d.date < best.date) best = { date: d.date, type: d.type, form: d.requestForm, journalAd: d.journalAd, c };
     }
   }
   if (!best) return null;
   return {
-    what: formatDeadlineType(best.type, best.form),
+    what: formatDeadlineType(best.type, best.form, best.journalAd),
     caseName: caseInSentence(best.c, "your case"),
     day: formatWeekdayDay(best.date) ?? best.date,
     href: `/cases/${String(best.c._id)}`,

@@ -59,6 +59,7 @@ export const recompute = internalMutation({
       const derived = calculateDerivedDates({
         sundayAdFirstDate: c.sundayAdFirstDate,
         sundayAdSecondDate: c.sundayAdSecondDate,
+        sundayAdSecondInJournal: c.sundayAdSecondInJournal,
         jobOrderStartDate: c.jobOrderStartDate,
         jobOrderEndDate: c.jobOrderEndDate,
         noticeOfFilingStartDate: c.noticeOfFilingStartDate,
@@ -132,6 +133,7 @@ export const closedUnderOldRule = internalQuery({
       const derived = calculateDerivedDates({
         sundayAdFirstDate: c.sundayAdFirstDate,
         sundayAdSecondDate: c.sundayAdSecondDate,
+        sundayAdSecondInJournal: c.sundayAdSecondInJournal,
         jobOrderStartDate: c.jobOrderStartDate,
         jobOrderEndDate: c.jobOrderEndDate,
         noticeOfFilingStartDate: c.noticeOfFilingStartDate,

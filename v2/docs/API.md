@@ -926,6 +926,7 @@ update(args: {
   // jobOrderState, pwdFilingDate, pwdDeterminationDate, pwdExpirationDate,
   // pwdCaseNumber, pwdWageLevel, jobOrderStartDate, jobOrderEndDate,
   // sundayAdFirstDate, sundayAdSecondDate, sundayAdNewspaper,
+  // sundayAdJournalName,
   // additionalRecruitmentStartDate, additionalRecruitmentEndDate,
   // recruitmentNotes, recruitmentSummaryCustom, noticeOfFilingStartDate,
   // noticeOfFilingEndDate, eta9089FilingDate, eta9089AuditDate,

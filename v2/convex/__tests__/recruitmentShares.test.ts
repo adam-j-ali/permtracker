@@ -28,6 +28,7 @@ const caseRow = (userId: Id<"users">) => ({
   sundayAdFirstDate: "2026-01-11",
   sundayAdSecondDate: "2026-01-18",
   sundayAdNewspaper: "NEWSPAPER-PRIVATE",
+  sundayAdJournalName: "NEWSPAPER-PRIVATE",
   noticeOfFilingStartDate: "2026-01-06",
   noticeOfFilingEndDate: "2026-01-20",
   filingWindowOpens: "2026-03-08",

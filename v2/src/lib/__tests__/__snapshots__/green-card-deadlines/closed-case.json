@@ -219,6 +219,7 @@
   "jobOrderEndDate": "2025-01-01",
   "sundayAdFirstDate": "2024-12-01",
   "sundayAdSecondDate": "2024-12-08",
+  "sundayAdSecondInJournal": "<undefined>",
   "additionalRecruitmentStartDate": "<undefined>",
   "additionalRecruitmentEndDate": "<undefined>",
   "noticeOfFilingStartDate": "2024-12-01",

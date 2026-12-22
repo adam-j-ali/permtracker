@@ -140,6 +140,7 @@ export function caseToCalendarEvents(
     pwdExpirationDate: caseData.pwdExpirationDate,
     sundayAdFirstDate: caseData.sundayAdFirstDate,
     sundayAdSecondDate: caseData.sundayAdSecondDate,
+    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
     jobOrderStartDate: caseData.jobOrderStartDate,
     jobOrderEndDate: caseData.jobOrderEndDate,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate,
@@ -294,7 +295,7 @@ function deadlineToCalendarEvent(
   const rfeForm = type === "rfeDue" ? namedRfeForm(entry as { form?: string } | undefined) : null;
   const label = rfeForm
     ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
-    : entryTitle || DEADLINE_TYPE_LABELS[type];
+    : deadline.journalAd ? deadline.label : entryTitle || DEADLINE_TYPE_LABELS[type];
 
   return createCalendarEvent({
     id: generateEventId(caseData._id as string, type, deadline.date),

@@ -106,6 +106,8 @@ export function initializeFormData(
     sundayAdFirstDate: base.sundayAdFirstDate,
     sundayAdSecondDate: base.sundayAdSecondDate,
     sundayAdNewspaper: base.sundayAdNewspaper,
+    sundayAdSecondInJournal: base.sundayAdSecondInJournal,
+    sundayAdJournalName: base.sundayAdJournalName,
     additionalRecruitmentStartDate: base.additionalRecruitmentStartDate,
     additionalRecruitmentEndDate: base.additionalRecruitmentEndDate,
     recruitmentNotes: base.recruitmentNotes,

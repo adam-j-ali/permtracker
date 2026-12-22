@@ -27,6 +27,7 @@
  */
 
 import type { MethodDateFields } from "./filingWindow";
+import { secondAdInJournal } from "../recruitment/journalAd";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,20 +46,25 @@ function methodFirstDay(m: MethodDateFields): string | undefined {
 }
 
 /**
- * The first 20 CFR 656.17(e) recruitment step: the job order, the first
- * Sunday ad and, for a professional occupation, the additional steps. Never
- * the Notice of Filing.
+ * The first 20 CFR 656.17(e) recruitment step: the job order, the earlier of
+ * the two ads (a professional journal ad may run before the Sunday ad it
+ * stands beside, recruitment/journalAd.ts) and, for a professional
+ * occupation, the additional steps. Never the Notice of Filing.
  */
 export function getFirstRecruitmentStepForPwd(data: {
   jobOrderStartDate?: string | null;
   sundayAdFirstDate?: string | null;
+  sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   additionalRecruitmentStartDate?: string | null;
   additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields> | null;
   isProfessionalOccupation?: boolean | null;
   /** Accepted and ignored: the Notice of Filing doesn't begin recruitment for this test. */
   noticeOfFilingStartDate?: string | null;
 }): string | undefined {
-  const days = [day(data.jobOrderStartDate), day(data.sundayAdFirstDate)];
+  // A second newspaper ad with no first one says only that an earlier ad isn't entered yet, so it starts nothing.
+  const secondAd = data.sundayAdFirstDate || secondAdInJournal(data) ? data.sundayAdSecondDate : undefined;
+  const days = [day(data.jobOrderStartDate), day(data.sundayAdFirstDate), day(secondAd)];
   if (data.isProfessionalOccupation) {
     days.push(day(data.additionalRecruitmentStartDate));
     for (const m of data.additionalRecruitmentMethods ?? []) days.push(methodFirstDay(m));
@@ -122,6 +128,8 @@ export function pwdFilingLimitFromCase(c: {
   pwdExpirationDate?: string | null;
   jobOrderStartDate?: string | null;
   sundayAdFirstDate?: string | null;
+  sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   additionalRecruitmentStartDate?: string | null;
   additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields> | null;
   isProfessionalOccupation?: boolean | null;

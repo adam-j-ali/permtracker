@@ -180,6 +180,7 @@ function openPermitRfe(input: StatusCalculationInput): boolean {
 function getRecruitmentEndDate(input: StatusCalculationInput): string | null {
   return getLastRecruitmentDate(
     {
+      sundayAdFirstDate: input.sundayAdFirstDate || undefined,
       sundayAdSecondDate: input.sundayAdSecondDate || undefined,
       jobOrderEndDate: input.jobOrderEndDate || undefined,
       noticeOfFilingEndDate: input.noticeOfFilingEndDate || undefined,

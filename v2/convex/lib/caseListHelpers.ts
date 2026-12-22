@@ -45,6 +45,8 @@ export interface NextDeadline {
   date: string;
   daysUntil: number;
   urgency: UrgencyGroup;
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
+  journalAd?: true;
 }
 
 /**
@@ -92,6 +94,7 @@ export function calculateNextDeadline(
     date: mostUrgent.date,
     daysUntil: mostUrgent.daysUntil,
     urgency: calculateUrgency(mostUrgent.daysUntil),
+    ...(mostUrgent.journalAd ? { journalAd: mostUrgent.journalAd } : {}),
   };
 }
 
@@ -268,7 +271,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
     nextDeadline: workVisaNext ? workVisaNext.date : nextDeadline?.date,
-    nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? getDeadlineCardLabel(nextDeadline.type) : undefined,
+    nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? (nextDeadline.journalAd ? "Journal ad by" : getDeadlineCardLabel(nextDeadline.type)) : undefined,
     isFavorite: caseData.isFavorite ?? false,
     isPinned: caseData.isPinned ?? false,
     isProfessionalOccupation: caseData.isProfessionalOccupation,

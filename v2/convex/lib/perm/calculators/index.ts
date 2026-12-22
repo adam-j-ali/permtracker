@@ -16,6 +16,7 @@ export {
   calculateRecruitmentDeadlines,
   calculateStepDeadline,
   calculateStepDeadlineUnderPwd,
+  stepDeadlineConfigFor,
   STEP_DEADLINE_CONFIGS,
   lastSundayOnOrBefore,
   calculateNoticeOfFilingEnd,

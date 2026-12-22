@@ -133,6 +133,8 @@ The job order must include all required job information matching the ETA 9089 ap
     title: "Sunday Newspaper Advertisement Requirements",
     content: `Two Sunday newspaper advertisements are required for all PERM cases. Both ads must appear on Sundays and must be at least 7 days apart.
 
+The one exception is a professional journal ad. Under 20 CFR 656.17(e)(1)(i)(B)(4), if the job is a professional occupation that requires experience and an advanced degree, and a professional journal normally would be used to advertise it, the employer may place an ad in that journal in lieu of one of the Sunday ads. It can run on any day, and it still counts toward the 30 to 180 days before filing. On the case form, mark the case as a professional occupation, then tick the box under the Sunday ads.
+
 First Sunday Ad Rules:
 - Must be published on a Sunday
 - Deadline: The last Sunday on or before 143 days after first recruitment (also on or before 37 days before PWD expiration, whichever comes first, while the PWD still limits the case)

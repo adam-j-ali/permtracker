@@ -57,6 +57,7 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   // Recruitment dates
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
   noticeOfFilingStartDate?: string | null;
@@ -245,6 +246,7 @@ export function mapToValidatorFormat(
 
     // Professional occupation flag
     is_professional_occupation: fields.isProfessionalOccupation ?? false,
+    sunday_ad_second_in_journal: fields.sundayAdSecondInJournal ?? false,
 
     // ETA 9089 dates
     eta9089_filing_date: fields.eta9089FilingDate || null,

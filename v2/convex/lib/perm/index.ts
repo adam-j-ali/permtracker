@@ -251,6 +251,7 @@ export {
   calculateRecruitmentDeadlines,
   calculateStepDeadline,
   calculateStepDeadlineUnderPwd,
+  stepDeadlineConfigFor,
   STEP_DEADLINE_CONFIGS,
   lastSundayOnOrBefore,
   calculateNoticeOfFilingEnd,
@@ -677,6 +678,8 @@ export {
   type RecruitmentCheckInput,
 } from './recruitment/isRecruitmentComplete';
 
+export { secondAdInJournal, JOURNAL_AD_RULE, type SecondAdChoice } from './recruitment/journalAd';
+
 // ============================================================================
 // METHOD CATEGORIES
 // ============================================================================
@@ -720,6 +723,7 @@ export {
   type SupersessionReason,
   type TimezoneRule,
   DEADLINE_LABELS,
+  JOURNAL_AD_DEADLINE_LABEL,
   SUPERSESSION_REASONS,
   // Supersession logic
   isDeadlineActive,

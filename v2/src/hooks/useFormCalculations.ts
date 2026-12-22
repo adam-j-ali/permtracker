@@ -11,6 +11,7 @@ import {
   calculateETA9089Expiration,
   calculateAutoStatus as calculateAutoStatusFromPerm,
   pickGreenCardFields,
+  secondAdInJournal,
 } from "@/lib/perm";
 import type { CaseFormData } from "@/lib/forms";
 import type { CaseStatus, ProgressStatus } from "@/lib/perm";
@@ -154,6 +155,11 @@ function calculateDependentValue(
     // When denial date is set, clear approval date
     if (sourceField === "i140DenialDate" && dependentField === "i140ApprovalDate") {
       return formData.i140DenialDate ? undefined : formData.i140ApprovalDate;
+    }
+
+    // A professional journal ad stands without the Sunday ad's date
+    if (sourceField === "sundayAdFirstDate" && secondAdInJournal(formData)) {
+      return formData.sundayAdSecondDate;
     }
 
     // Default clear-only behavior: clear dependent when source is cleared, keep value otherwise

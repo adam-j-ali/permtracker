@@ -30,7 +30,7 @@ export const NULLABLE_FIELDS = new Set([
   'pwdCaseNumber', 'pwdWageLevel',
   // Recruitment stage
   'jobOrderStartDate', 'jobOrderEndDate',
-  'sundayAdFirstDate', 'sundayAdSecondDate', 'sundayAdNewspaper',
+  'sundayAdFirstDate', 'sundayAdSecondDate', 'sundayAdNewspaper', 'sundayAdJournalName',
   'additionalRecruitmentStartDate', 'additionalRecruitmentEndDate',
   'recruitmentNotes', 'recruitmentSummaryCustom',
   'noticeOfFilingStartDate', 'noticeOfFilingEndDate',

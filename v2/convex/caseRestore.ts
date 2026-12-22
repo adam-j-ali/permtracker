@@ -233,6 +233,8 @@ export const RESTORABLE_FIELDS = [
   "sundayAdFirstDate",
   "sundayAdSecondDate",
   "sundayAdNewspaper",
+  "sundayAdSecondInJournal",
+  "sundayAdJournalName",
   "jobOrderStartDate",
   "jobOrderEndDate",
   "jobOrderState",
@@ -325,6 +327,7 @@ export const fromDeletedCopy = internalMutation({
     const derived = calculateDerivedDates({
       sundayAdFirstDate: merged.sundayAdFirstDate,
       sundayAdSecondDate: merged.sundayAdSecondDate,
+      sundayAdSecondInJournal: merged.sundayAdSecondInJournal,
       jobOrderStartDate: merged.jobOrderStartDate,
       jobOrderEndDate: merged.jobOrderEndDate,
       noticeOfFilingStartDate: merged.noticeOfFilingStartDate,

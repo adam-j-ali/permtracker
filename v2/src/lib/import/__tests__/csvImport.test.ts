@@ -81,6 +81,12 @@ describe("fieldForHeader", () => {
 });
 
 describe("csvToCases", () => {
+  it("reads a professional journal ad's column and its journal, and assumes neither", () => {
+    const { cases } = csvToCases("Employer,Professional,Second ad,Journal ad,Journal name\nAcme Inc,yes,3/4/2026,yes,Physics Letters\nBeta LLC,yes,3/8/2026,,");
+    expect(cases[0]).toMatchObject({ sundayAdSecondDate: "2026-03-04", sundayAdSecondInJournal: true, sundayAdJournalName: "Physics Letters" });
+    expect(cases[1]).not.toHaveProperty("sundayAdSecondInJournal");
+  });
+
   it("turns each row into a case with typed fields", () => {
     // Arrange
     const text = [

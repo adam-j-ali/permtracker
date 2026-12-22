@@ -6,7 +6,7 @@
  */
 
 import { format, parseISO, differenceInDays } from "date-fns";
-import { countBusinessDays } from "../perm";
+import { countBusinessDays, secondAdInJournal } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -179,6 +179,8 @@ export interface RecruitmentResultsCaseData {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdNewspaper?: string;
+  sundayAdSecondInJournal?: boolean;
+  sundayAdJournalName?: string;
 
   // Additional recruitment methods
   additionalRecruitmentMethods?: Array<{
@@ -390,7 +392,9 @@ export function generateRecruitmentResultsText(
   if (data.sundayAdFirstDate && data.sundayAdSecondDate) {
     const newspaper = data.sundayAdNewspaper || "[NEWSPAPER NAME]";
     lines.push(
-      `${lineNumber}. Two Sunday newspaper advertisements were published in ${newspaper} on ${formatDate(data.sundayAdFirstDate)} and ${formatDate(data.sundayAdSecondDate)}.`
+      secondAdInJournal(data)
+        ? `${lineNumber}. A Sunday newspaper advertisement was published in ${newspaper} on ${formatDate(data.sundayAdFirstDate)}, and an advertisement was published in the professional journal ${data.sundayAdJournalName || "[JOURNAL NAME]"} on ${formatDate(data.sundayAdSecondDate)}, in lieu of a second Sunday advertisement.`
+        : `${lineNumber}. Two Sunday newspaper advertisements were published in ${newspaper} on ${formatDate(data.sundayAdFirstDate)} and ${formatDate(data.sundayAdSecondDate)}.`
     );
     lineNumber++;
   }
