@@ -220,3 +220,32 @@ export function filingMonthDays(
     });
   return out.length ? out : null;
 }
+
+/** DOL's words for a finished wage request that isn't a determination, a redetermination or an appeal's outcome. */
+const NOT_ISSUED: Readonly<Record<string, "withdrawn" | "denied" | "returned">> = {
+  WITHDRAWN: "withdrawn",
+  DENIED: "denied",
+  "RETURNED UNPROCESSED": "returned",
+};
+
+/**
+ * How a filing month's requests stand by our check: issued, still open, denied, withdrawn and returned unprocessed.
+ * Null when the summary predates the finished split, or has nothing for the month.
+ */
+export function pwdMonthOutcomes(
+  perm: { openByMonth: Record<string, Record<string, number>>; closedByMonth?: Record<string, Record<string, number>> } | undefined,
+  month: string,
+): { label: string; n: number }[] | null {
+  const closed = perm?.closedByMonth?.[month];
+  const open = perm?.openByMonth[month];
+  if (!perm?.closedByMonth || (!closed && !open)) return null;
+  const counts = { issued: 0, withdrawn: 0, denied: 0, returned: 0 };
+  for (const [status, n] of Object.entries(closed ?? {})) counts[NOT_ISSUED[status] ?? "issued"] += n;
+  return [
+    { label: "Issued", n: counts.issued },
+    { label: "Still open", n: Object.values(open ?? {}).reduce((a, b) => a + b, 0) },
+    { label: "Denied", n: counts.denied },
+    { label: "Withdrawn", n: counts.withdrawn },
+    { label: "Returned unprocessed", n: counts.returned },
+  ];
+}

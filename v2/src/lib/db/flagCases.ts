@@ -376,6 +376,8 @@ export interface FlagPermBlock {
   byMonth: FlagMonth[];
   /** "2026-07" to {"IN PROCESS": 53, "RFI ISSUED": 111, ...}: open requests only. */
   openByMonth: Record<string, Record<string, number>>;
+  /** The same for finished requests: issued, withdrawn, denied or returned. Absent on a doc written before the field. */
+  closedByMonth?: Record<string, Record<string, number>>;
 }
 
 /** The PERM block, or undefined when it's missing or any part of it is malformed. */
@@ -396,7 +398,13 @@ function parsePermBlock(v: unknown): FlagPermBlock | undefined {
     if (!isCountMap(counts)) return undefined;
     openByMonth[month] = counts;
   }
-  return { total: o.total, pending: o.pending, decided: o.decided, byMonth, openByMonth };
+  const closed = o.closedByMonth;
+  let closedByMonth: Record<string, Record<string, number>> | undefined;
+  if (closed && typeof closed === "object") {
+    const read = Object.entries(closed as Record<string, unknown>);
+    if (read.every(([, counts]) => isCountMap(counts))) closedByMonth = Object.fromEntries(read) as Record<string, Record<string, number>>;
+  }
+  return { total: o.total, pending: o.pending, decided: o.decided, byMonth, openByMonth, ...(closedByMonth ? { closedByMonth } : {}) };
 }
 
 /** A doc older than eight days is absent: a stale "live" count is the misleading case. */
