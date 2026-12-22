@@ -92,6 +92,11 @@ def check_live_only_rows() -> None:
         live + [{"employer_slug": "big-published-co", "filing_date": "2026-03-01", "changed_on": "2026-12-18"}],
         {"big-published-co"})
     check("a published employer's newest live change, and only published employers", got, {"big-published-co": "2026-12-18"})
+    got = build_entity_detail.published_last_changed(
+        [{"employer_slug": "a-co", "changed_on": "2026-10-08"}, {"employer_slug": "b-co", "changed_on": "2026-12-20"}],
+        {"a-co", "b-co", "c-co"}, {"a-co": "2026-12-22", "b-co": "2026-12-01", "c-co": "2026-11-02", "unlisted-co": "2026-12-22"})
+    check("its newest wage request moves the day too, never back, and never for an employer with no page",
+          got, {"a-co": "2026-12-22", "b-co": "2026-12-20", "c-co": "2026-11-02"})
 
 
 def check_et_date() -> None:
