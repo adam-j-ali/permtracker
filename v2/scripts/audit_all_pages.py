@@ -196,6 +196,29 @@ def page_dates(html: str) -> list[str]:
     return found
 
 
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+# How a page says the day its figures run to: a source line's "data through Dec 22, 2026", "as of December 22, 2026".
+# "Checked December 22, 2026" isn't here: it's the day a source was read again, which moves while no figure does.
+FIGURES_DAY = re.compile(
+    r"\b(?:through|as of|counted)(?: on)? (?P<month>[A-Z][a-z]{2,8})\.? (?P<day>\d{1,2}), (?P<year>20\d\d)\b")
+
+
+def freshest_figure(html: str, today: date) -> str | None:
+    """The newest day the page's own words give its figures, today or before (a later one is a deadline or a plan)."""
+    days = []
+    for m in FIGURES_DAY.finditer(text_of(html)):
+        month = m["month"][:3].lower()
+        if month not in _MONTHS:
+            continue
+        try:
+            day = date(int(m["year"]), _MONTHS.index(month) + 1, int(m["day"]))
+        except ValueError:
+            continue
+        if day <= today:
+            days.append(day)
+    return max(days).isoformat() if days else None
+
+
 def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     """The page's day: in its structured data, on the page, and in the sitemap.
 
@@ -217,6 +240,12 @@ def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
             gap = 0
         if gap > DATE_SLACK_DAYS:
             out.append(f"{path}: page says {day}, sitemap says {lastmod[:10]}")
+    # A page's figures newer than its own day (/perm-cases read "Updated December 14" over a count checked that day).
+    # An article is dated by its writing, and may print a live figure beside it; a closed day's page is dated the morning
+    # its counts settled (updatesDayDate in lib/pageDates.ts), whatever its sources have read since. Both are left out.
+    fresh = None if re.match(r"/(guides|blog|changelog|perm-updates)/", path) else freshest_figure(html, date.fromisoformat(str(today_et())))
+    if fresh and (date.fromisoformat(fresh) - date.fromisoformat(day)).days > DATE_SLACK_DAYS:
+        out.append(f"{path}: Updated {day}, but its figures run to {fresh}")
     return out
 
 
@@ -288,6 +317,7 @@ FIXES: tuple[tuple[str, str], ...] = (
     (r"^HTTP 404", "restore the page, redirect its address, or take it out of the sitemap"),
     (r"^HTTP ", "read the server's log for this address and fix the error"),
     (r"^page is ", "cut the page's weight: fewer rows per page, or smaller props"),
+    (r"but its figures run to", "name the figures' source for the route in DATE_SOURCE (lib/pageDates.ts)"),
     (r"dateModified|sitemap says", "set the page's one date in lib/pageDates.ts (scripts/page_dates.mjs) and show it"),
     (r"^no (og|twitter):", "name the page's social card through withSocialCard"),
     (r"^no <title>", "give the page a title in its metadata"),

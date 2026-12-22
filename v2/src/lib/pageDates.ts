@@ -89,7 +89,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/perm-rfi-audit/[stage]": "2026-11-17",
   // Oct 29 2026: every occupation page gained the job titles employers filed under its code.
   // Nov 20 2026: and a link to every job title page whose main code is its own.
-  "/perm-wages/[slug]": "2026-11-20",
+  // Nov 26 2026: O*NET's newer occupation figures were loaded.
+  "/perm-wages/[slug]": "2026-11-26",
   "/perm-wages/browse/[letter]": "2026-10-15",
   // Oct 29 2026: the job title pages are new.
   "/soc-codes/[title]": "2026-10-29",
@@ -175,6 +176,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/case-search": "sweep",
   "/perm-by-the-numbers": "sweep",
   "/today": "sweep",
+  "/perm-employers/compare": "sweep",
 
   "/h1b-employers": "h1b",
   "/h1b-employers/[state]": "h1b",
@@ -203,6 +205,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
 
   "/uscis-processing-times/[form]": "uscisSample",
   "/green-card-timelines": "reported",
+  "/niw-processing-time": "reported",
   "/uscis-account-reader": "reported",
   "/i485-by-field-office": "reported",
   "/i485-by-field-office/[office]": "reported",

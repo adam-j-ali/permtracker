@@ -55,6 +55,13 @@ def main() -> int:
     for kind in ("CollectionPage", "ProfilePage", "ContactPage", "FAQPage", "ItemPage", "QAPage", "SearchResultsPage"):
         node = ld('{"@type":"%s","dateModified":"2026-11-12"}' % kind)
         check(ap.page_dates(node) == ["2026-11-12"], f"a {kind} is a WebPage too")
+    # The page's day against the day its figures run to.
+    stale = "<p>Source: DOL, data through <b>Oct 20, 2026</b></p>"
+    check(any("figures run to 2026-10-20" in f for f in ap.check_dates("/x", WEBPAGE + SHOWN + stale, None)),
+          "figures days newer than the page's own day are caught")
+    check(ap.check_dates("/x", WEBPAGE + SHOWN + "<p>as of October 17, 2026</p>", None) == [], "a day newer passes")
+    check(ap.check_dates("/x", WEBPAGE + SHOWN + "<p>valid through December 31, 2099</p>", None) == [], "a day still ahead isn't a figure's")
+    check(ap.check_dates("/x", WEBPAGE + SHOWN + "<p>Filed on October 20, 2026</p>", None) == [], "a date that isn't a figure's own day passes")
     sm = "<urlset><url><loc>https://permtracker.app/a</loc><lastmod>2026-10-01</lastmod></url><url><loc>https://permtracker.app/</loc><lastmod>2026-10-02</lastmod></url></urlset>"
     check(ap.url_lastmods(sm) == {"/a": "2026-10-01", "/": "2026-10-02"}, "lastmods are read per URL path")
     print(f"\n{len(FAILS)} failed")
