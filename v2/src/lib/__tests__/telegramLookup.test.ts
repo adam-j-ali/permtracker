@@ -119,8 +119,8 @@ describe("which consulate the words name", () => {
     }
   });
 
-  it("answers the names it could be when the words name no one consulate", () => {
-    expect(lookUpConsulate("India", { asOf: "2026-12-01", issuedFrom: null, issuedTo: null, posts: POSTS })).toEqual({
+  it("answers the names it could be when the words name no one consulate", async () => {
+    expect(await lookUpConsulate("India", { asOf: "2026-12-01", issuedFrom: null, issuedTo: null, posts: POSTS })).toEqual({
       found: false,
       why: "several",
       asked: "India",
@@ -128,12 +128,12 @@ describe("which consulate the words name", () => {
       more: 0,
       index: { label: "Consulates", path: "/consular-posts" },
     });
-    expect(lookUpConsulate("San", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({
+    expect(await lookUpConsulate("San", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({
       found: false,
       why: "near",
       choices: ["San Jose, Costa Rica", "San Salvador, El Salvador"],
     });
-    expect(lookUpConsulate("xyz", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({ found: false, why: "none", choices: [] });
+    expect(await lookUpConsulate("xyz", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({ found: false, why: "none", choices: [] });
   });
 });
 
@@ -282,5 +282,21 @@ describe("a form's posted time", () => {
   it("quotes no months from a posting too old to stand for now", () => {
     const a = formTimeAnswer(page, doc, "2027-06-01");
     expect(a.lines.join(" ")).not.toContain("14.5");
+  });
+});
+
+describe("a consulate's K-1 visas", () => {
+  const post = { key: "manila", slug: "manila", name: "Manila", now: null, issued: null, employment: null };
+  const index = { asOf: null, issuedFrom: null, issuedTo: null };
+
+  it("says the newest month State's table is held for, with its month", () => {
+    const niv = { months: ["2026-10", "2026-11"], held: ["2026-10", "2026-11"], byMonth: new Map([["2026-11", { K1: 412 }]]) };
+    const a = consulateAnswer(post, index, undefined, { niv });
+    expect(a.lines.some((l) => l.startsWith("K-1 fiancé(e) visas issued here in November 2026: 412"))).toBe(true);
+  });
+
+  it("says nothing for a post State's tables don't list", () => {
+    const niv = { months: ["2026-11"], held: ["2026-11"], byMonth: new Map() };
+    expect(consulateAnswer(post, index, undefined, { niv }).lines.join(" ")).not.toContain("K-1");
   });
 });

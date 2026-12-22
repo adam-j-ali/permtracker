@@ -627,6 +627,13 @@ export const ConsulateSchema = z
           .describe("One month of the post's issuances."),
       )
       .describe("Immigrant visas the post issued each month, by category, the newest 36 months, oldest first."),
+    k1Visas: z
+      .array(z.looseObject({ month: month("The month"), issued: count("K-1 fiancé(e) visas issued that month.") }).describe("One month."))
+      .nullable()
+      .describe(
+        "K-1 fiancé(e) visas the post issued, from State's monthly nonimmigrant tables, the newest 12 months held, oldest first. It's a count of visas issued, never a wait. Null when the tables don't list the post or couldn't be read.",
+      ),
+    unreadable,
   })
   .describe("One consulate: its interview line now and over time, and the immigrant visas it issued each month.");
 

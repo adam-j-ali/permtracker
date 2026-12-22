@@ -100,6 +100,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Wage request estimates (1.9.0).** `/v1/estimate?case=P-100-...` answers through the rule the request's own page uses
 > (`src/lib/pwdCaseEstimate.ts`): `kind: "date"` with a range, or `kind: "month"` with `estimatedMonth`.
 
+> **K-1 visas by consulate (1.11.0).** `/v1/consulates/{slug}` answers `k1Visas` from State's monthly nonimmigrant
+> tables (`niv_issuances`, the consulate page's own read, `postNiv`). A count of visas issued, with no wait estimate.
+
 ### Function Summary
 
 Counted on 2026-11-25 as the lines of the form `export const <name> = <kind>(` in the 14 modules listed under

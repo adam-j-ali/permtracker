@@ -18,6 +18,8 @@ import "server-only";
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, type IvCell } from "@/lib/consular/scheduling";
 import { getConsularIndex, getPostDetail, type PostSummary } from "@/lib/db/consularPosts";
+import { postNiv } from "@/lib/db/nivIssuances";
+import { k1Months } from "@/lib/consular/niv";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
@@ -878,12 +880,16 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
       return { ok: false, status: 404, code: "not_found", message: "No consulate by that slug. The consulates list gives each one's.", url: `${SITE_URL}/consular-posts` };
     }
     const asOf = post.history.length ? post.history[post.history.length - 1]!.asOf : null;
+    const { unreadable, soft } = partsReader("readConsulate");
+    const k1 = k1Months(await soft("k1Visas", postNiv(post.key)));
     return {
       ok: true,
       data: {
         ...postOut(post, asOf),
         history: post.history.map((h) => ({ asOf: h.asOf, ...cellsOut(h.cells, h.asOf) })),
         monthlyIssuances: post.months,
+        k1Visas: k1,
+        unreadable,
       },
       meta: { source: STATE_SOURCE, asOf, url: `${SITE_URL}/consular-posts/${post.slug}` },
     };

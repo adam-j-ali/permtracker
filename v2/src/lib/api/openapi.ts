@@ -76,7 +76,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.9.0";
+export const API_VERSION = "1.11.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -779,7 +779,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/consulates/{slug}",
     summary: "Get one consulate's line and issuances",
     description:
-      "One consulate: its immigrant visa interview line now and in every update State made that PERM Tracker holds, and the immigrant visas it issued each month by category over the newest 36 months. Find the slug in the list first.",
+      "One consulate: its immigrant visa interview line now and in every update State made that PERM Tracker holds, and the immigrant visas it issued each month by category over the newest 36 months. Also the K-1 fiancé(e) visas it issued each month, from State's monthly nonimmigrant tables; there's no interview wait estimate for a K-1. Find the slug in the list first.",
     example: "/consulates/mumbai",
     params: [SLUG("mumbai")],
     counted: true,

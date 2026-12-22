@@ -625,6 +625,8 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
             ...SAMPLE_POST,
             history: [{ asOf: AS_OF, ...SAMPLE_POST.scheduling }],
             monthlyIssuances: [{ month: "2026-08", byCategory: { "EB-2": 30, "EB-3": 10 } }],
+            k1Visas: [{ month: "2026-08", issued: 12 }],
+            unreadable: [],
           },
           meta: meta(`/consular-posts/${SAMPLE_POST.slug}`),
         }

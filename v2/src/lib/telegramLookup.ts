@@ -23,6 +23,7 @@ import { formatInt } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
+import { k1Months } from "@/lib/consular/niv";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
@@ -360,6 +361,11 @@ export function nvcAnswer(r: NvcReadingLike | null): LookupFound {
 
 export const CONSULATE_INDEX = { label: "Consulates", path: "/consular-posts" } as const;
 
+/** What a consulate's answer adds beside its scheduling: each left out when it couldn't be read. */
+export interface ConsulateExtras {
+  niv?: Parameters<typeof k1Months>[0];
+}
+
 /** "Mar-2023, 14 months back", or that State shows no month. */
 function cellWords(cell: IvCell, asOf: string): string {
   if (!cell.month) return "no month shown";
@@ -376,6 +382,7 @@ export function consulateAnswer(
   p: ConsulateRow,
   index: { asOf: string | null; issuedFrom: string | null; issuedTo: string | null },
   pause: ConsularPause = CONSULAR_PAUSE,
+  extras: ConsulateExtras = {},
 ): LookupFound {
   const lines: string[] = [];
   const asOf = index.asOf;
@@ -406,6 +413,8 @@ export function consulateAnswer(
   } else if (pauseActive(pause)) {
     lines.push(`Consulate interviews are paused at most posts: State postponed immigrant visa interviews worldwide from ${pause.sinceLabel} and has named no end date.`);
   }
+  const k1 = k1Months(extras.niv ?? null)?.at(-1);
+  if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);
   return { found: true, title: consulateChoice(p), lines, link: { label: `${p.name}: immigrant visas`, path: `${CONSULATE_INDEX.path}/${p.slug}` } };
 }
 
@@ -421,11 +430,12 @@ export async function lookUpOffice(asked: string, read: (o: UscisOffice) => Prom
 }
 
 /** The consulate the words name, worded from the consulates' index, or the names it could be. */
-export function lookUpConsulate(
+export async function lookUpConsulate(
   asked: string,
   index: { asOf: string | null; issuedFrom: string | null; issuedTo: string | null; posts: readonly ConsulateRow[] },
-): LookupAnswer {
+  read: (p: ConsulateRow) => Promise<ConsulateExtras> = async () => ({}),
+): Promise<LookupAnswer> {
   const picked = pickPlace(asked, consulatePlaces(index.posts));
   if (!("one" in picked)) return choicesAnswer(picked, asked, consulateChoice, CONSULATE_INDEX);
-  return consulateAnswer(picked.one, index);
+  return consulateAnswer(picked.one, index, CONSULAR_PAUSE, await read(picked.one));
 }

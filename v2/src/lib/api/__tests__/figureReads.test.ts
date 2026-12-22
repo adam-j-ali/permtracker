@@ -55,6 +55,8 @@ vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: () => getConsularIndex(),
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
 }));
+const postNiv = vi.fn();
+vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: (...a: unknown[]) => postNiv(...a) }));
 const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
 const getOfficeFamilySummary = vi.fn();
@@ -389,6 +391,7 @@ function fits(id: string, r: ReadResult<unknown>) {
 
 beforeEach(() => {
   forgetKeptFigures();
+  postNiv.mockReset().mockResolvedValue({ months: ["2026-08"], held: ["2026-08"], byMonth: new Map([["2026-08", { K1: 3 }]]) });
   getSampleBlocks.mockReset().mockResolvedValue(BLOCKS);
   getRfeMonths.mockReset().mockResolvedValue(RFE_MONTHS);
   getRfeSummary.mockReset().mockResolvedValue({ quarterLabel: "FY2026 Q1", asOf: "2025-12-31" });
@@ -672,8 +675,16 @@ describe("the consulates", () => {
     const r = await readConsulate("Mumbai");
     fits("getConsulate", r);
     expect(r.ok && r.data.monthlyIssuances).toEqual([{ month: "2026-08", byCategory: { "EB-2": 30 } }]);
+    expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("names the K-1 visas as unread rather than sending none", async () => {
+    postNiv.mockRejectedValue(new Error("down"));
+    const r = await readConsulate("mumbai");
+    fits("getConsulate", r);
+    expect(r.ok && r.data.unreadable).toEqual(["k1Visas"]);
   });
 });
 
