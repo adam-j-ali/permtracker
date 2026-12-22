@@ -16,6 +16,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { FinePrint } from "@/components/data/FinePrint";
+import { ChapterFold } from "@/components/entities/ChapterFold";
+import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
 import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
@@ -452,6 +454,7 @@ export default async function OccupationPage({
       />
 
       <ChapterNav items={chapters} className="mt-10" />
+      <OpenOnHash />
 
       <Chapter
         id="pay"
@@ -503,12 +506,12 @@ export default async function OccupationPage({
       ) : null}
 
       {stateLadders.length >= 2 ? (
+        <ChapterFold summary="The same job, state by state" hint={`${stateLadders.length} states, each with its own range`} anchored className="mt-10">
         <FigurePlate
           title="The same job, state by state"
           subject={`${stateLadders.length} states filing enough of this occupation to publish a ladder`}
           caption="One SOC code, one federal process, and a wage range that moves with the state. A state is included only when it files enough certified cases of this occupation to support seven percentiles. The rest are left out, so no state is drawn from too few cases."
           source="DOL PERM disclosure files, certified cases only"
-          className="mt-10"
         >
           <LadderCombViews
             label={`${displayTitle(row)} wage ladder by state`}
@@ -516,6 +519,7 @@ export default async function OccupationPage({
             ladders={stateLadders}
           />
         </FigurePlate>
+        </ChapterFold>
       ) : null}
 
       </Chapter>
@@ -573,6 +577,7 @@ export default async function OccupationPage({
         states={facets.state ?? []}
         className="mt-6 border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6"
       />{" "}
+      <ChapterFold summary="Sponsors, law firms, recruitment and workers" anchored>
       {facets.employer || facets.attorney ? (
         <section className="mt-6">
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -627,15 +632,19 @@ export default async function OccupationPage({
         className="mt-6"
       />{" "}
       <WorkerMix facets={workers} subject="occupation" />
+      </ChapterFold>
       </Chapter>
 
       {makeup ? (
         <Chapter id="history" title="History">
-          <HistoryMakeup makeup={makeup} subject="occupation" className="mt-0" />
+          <ChapterFold summary="Its filings year by year" anchored className="mt-0">
+            <HistoryMakeup makeup={makeup} subject="occupation" className="mt-0" />
+          </ChapterFold>
         </Chapter>
       ) : null}
 
       <Chapter id="the-job" title="The job itself" dek="What O*NET says the work is, what the market pays it by BLS's survey, its outlook, and DOL's wage levels year by year.">
+      <ChapterFold summary="What the job is, with its pay survey and outlook" anchored>
       <CodeTitles code={row.code} className="mt-6" />{" "}
       <OccupationReference
         code={row.code}
@@ -643,7 +652,7 @@ export default async function OccupationPage({
         permMedian={row.medianAnnualWage}
         cities={facets.city ?? []}
       />
-
+      </ChapterFold>
       </Chapter>
 
       <Chapter id="compare" title="Against other jobs">
