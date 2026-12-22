@@ -13,6 +13,9 @@ import type { ContentType } from "@/lib/content/types";
 import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { keepWhole } from "@/components/ui/keep-whole";
 
+/** What one post of a kind is called in its count; anything else is an article. */
+const NOUN: Partial<Record<ContentType, string>> = { changelog: "update", guides: "guide" };
+
 interface ContentHeroProps {
   type: ContentType;
   /** Override the default title */
@@ -37,7 +40,7 @@ export default function ContentHero({ type, title, description, postCount }: Con
         {postCount !== undefined ? (
           <p className="mt-5">
             <span className="inline-flex items-center border-2 border-black bg-primary px-3 py-1 font-heading text-sm font-bold text-black shadow-[3px_3px_0_0_rgba(255,255,255,0.35)]">
-              {postCount} {postCount === 1 ? "article" : "articles"}
+              {postCount} {`${NOUN[type] ?? "article"}${postCount === 1 ? "" : "s"}`}
             </span>
           </p>
         ) : null}

@@ -268,7 +268,7 @@ export default async function ComparePage() {
                           <div className="flex flex-col gap-4 p-5 sm:p-6">
                             <p className="text-sm text-soft">
                               {t.url.replace(/^https?:\/\//, "")}
-                              {t.operator ? <>, run by {t.operator}</> : null}{" "}
+                              {t.operator ? <>, run by {t.operator}</> : null}. We read it on {formatLongDate(t.checkedOn) ?? t.checkedOn}.{" "}
                             </p>{" "}
                             <div className={t.beatsUs.length ? "grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0" : undefined}>
                               {t.strengths.length ? (

@@ -88,7 +88,7 @@ export default function ContactPage() {
 
           {/* Feature Requests */}
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center border-black bg-secondary border">
+            <div className="flex size-12 shrink-0 items-center justify-center border-black bg-secondary border">
               <ChatTextIcon className="h-6 w-6 text-secondary-foreground" />
             </div>{" "}
             <div>
