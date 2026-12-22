@@ -75,6 +75,17 @@ export async function redactEmails(text: string): Promise<string> {
   return out + text.slice(from);
 }
 
+/** `text` with every address in it replaced by "email#hidden": for a hook that can't wait for the label's hash. */
+export function hideEmails(text: string): string {
+  let out = "";
+  let from = 0;
+  for (const [start, end] of addressSpans(text)) {
+    out += text.slice(from, start) + "email#hidden";
+    from = end;
+  }
+  return out + text.slice(from);
+}
+
 /** A value with every string inside it redacted: strings, arrays and plain objects, to a few levels. */
 export async function redactDeep(value: unknown, depth = 0): Promise<unknown> {
   if (typeof value === "string") return redactEmails(value);

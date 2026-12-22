@@ -30,8 +30,10 @@ describe("the browser's Sentry setup (SentryClientInit)", () => {
     await vi.waitFor(() => expect(sentry.init).toHaveBeenCalledTimes(1), { timeout: 6000 });
     const options = sentry.init.mock.calls[0]![0] as Record<string, unknown> & {
       beforeSendSpan: (span: Record<string, unknown>) => Record<string, unknown>;
+      beforeSendLog: (log: Record<string, unknown>) => Record<string, unknown>;
       integrations: Array<{ name: string; options: unknown }>;
     };
+    expect(options.beforeSendLog({ message: "no mail for a@b.co" })).toEqual({ message: "no mail for email#hidden" });
 
     expect(options.dataCollection).toBe(SENTRY_DATA_COLLECTION);
     expect(options.traceLifecycle).toBe("stream");

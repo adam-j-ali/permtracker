@@ -1,6 +1,6 @@
 import type { getClient } from "@sentry/nextjs";
 
-import { redactDeep, redactEmails } from "@convex/lib/redactEmails";
+import { hideEmails, redactDeep, redactEmails } from "@convex/lib/redactEmails";
 import { redactShareKey } from "@/lib/analyticsRedact";
 
 /**
@@ -49,9 +49,22 @@ const SCRUB_DEPTH = 16;
  * once.
  */
 export function scrubShareKeys<E>(event: E): E {
+  return mapStrings(event, redactShareKey);
+}
+
+/**
+ * A log line carries neither a share key nor an email address (beforeSendLog, browser and server). Sentry waits for
+ * no promise there, so an address becomes "email#hidden" rather than its label.
+ */
+export function scrubLog<L>(log: L): L {
+  return mapStrings(log, (text) => hideEmails(redactShareKey(text)));
+}
+
+/** Every string inside `event`, at any depth, passed through `change`, in place. */
+function mapStrings<E>(event: E, change: (text: string) => string): E {
   const seen = new WeakSet<object>();
   const walk = (value: unknown, depth: number): unknown => {
-    if (typeof value === "string") return redactShareKey(value);
+    if (typeof value === "string") return change(value);
     if (!value || typeof value !== "object" || depth > SCRUB_DEPTH || seen.has(value)) return value;
     seen.add(value);
     if (Array.isArray(value)) {
