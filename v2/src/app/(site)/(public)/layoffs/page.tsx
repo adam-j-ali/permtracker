@@ -4,7 +4,8 @@ import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 
 import { getFreshness } from "@/lib/db/publicData";
-import { matchedWarn, warnTotals } from "@/lib/db/warn";
+import { matchedWarn, warnIndustries, warnTotals } from "@/lib/db/warn";
+import { WarnByIndustry } from "@/components/warn/WarnByIndustry";
 import { WarnTable } from "@/components/warn/WarnTable";
 import { WarnOverview } from "@/components/warn/WarnOverview";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -38,7 +39,7 @@ export const revalidate = 21600;
 
 
 export default async function LayoffsPage() {
-  const [matched, totals, freshness] = await Promise.all([matchedWarn(), warnTotals(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
+  const [matched, totals, industries, freshness] = await Promise.all([matchedWarn(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
   const asOf = freshness["warn-notices"]?.asOf ?? null;
 
   return (
@@ -94,6 +95,8 @@ export default async function LayoffsPage() {
           employer, site or county, filter by state, kind, size or year, and sort on any column.
         </p>
       </section>
+
+      {industries.sectors.length > 0 ? <WarnByIndustry totals={industries} notices={totals.notices} asOf={asOf} /> : null}{" "}
 
       <section className="mt-10 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">Laid off on a work visa: up to 60 days</h2>{" "}

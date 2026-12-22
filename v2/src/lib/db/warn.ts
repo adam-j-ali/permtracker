@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "@/lib/db/client";
+import { sectorTotals, type WarnSectorTotals } from "@/lib/warnIndustry";
 import { beforeFirstLoad } from "./firstLoad";
 
 /**
@@ -131,4 +132,16 @@ export const matchedWarn = cache(async (limit = 2000): Promise<WarnNotice[]> => 
     [Math.min(limit, 5000)],
   ).catch(beforeFirstLoad<DbRow[]>([]));
   return r.map(hydrate);
+});
+
+/**
+ * Every notice that names an industry, by NAICS sector. Only some states print one, so the totals carry how many
+ * notices and states they cover.
+ */
+export const warnIndustries = cache(async (): Promise<WarnSectorTotals> => {
+  const r = await rows<{ industry: string; state: string; notices: number | string; workers: number | string }>(
+    `SELECT industry, state, COUNT(*) AS notices, COALESCE(SUM(employees), 0) AS workers
+       FROM warn_notices WHERE industry IS NOT NULL AND industry != '' GROUP BY industry, state`,
+  ).catch(beforeFirstLoad<{ industry: string; state: string; notices: number; workers: number }[]>([]));
+  return sectorTotals(r.map((x) => ({ industry: x.industry, state: x.state, notices: Number(x.notices), workers: Number(x.workers) })));
 });
