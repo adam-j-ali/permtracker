@@ -45,6 +45,21 @@ describe("a receipt held against USCIS's record", () => {
     expect(r.notices[0]!.title).toBe("Receipt moved to your I-485");
   });
 
+  it("never moves an H-1B or H-2 petition's receipt into a green card step", () => {
+    for (const field of ["h1bReceiptNumber", "h2ReceiptNumber"]) {
+      const out = reconcileCase({ [field]: "IOE0000000001" }, { receipt: "IOE0000000001", form: "I-485", status: null, receivedOn: "2026-09-01", checkedAt: 1 }, { correct: true });
+      expect(out.patch).not.toHaveProperty("i485ReceiptNumber");
+      expect(out.patch).not.toHaveProperty("i485FilingDate");
+      expect((out.patch.receiptChecks as Record<string, { wrongForm?: string }>)[field]?.wrongForm).toBe("I-485");
+    }
+  });
+
+  it("dates an H-1B petition from USCIS's own record", () => {
+    const out = reconcileCase({ h1bReceiptNumber: "IOE0000000001" }, { receipt: "IOE0000000001", form: "I-129", status: null, receivedOn: "2026-09-01", checkedAt: 1 }, { correct: true });
+    expect(out.patch).toMatchObject({ h1bFilingDate: "2026-09-01" });
+    expect(out.patch).not.toHaveProperty("o1ReceiptNumber");
+  });
+
   it("flags a receipt for a form the road has no step for, and never dates it", () => {
     const r = reconcileCase({ i130ReceiptNumber: STRANGER }, fact({ receipt: STRANGER, form: "N-400" }), { correct: true });
     expect(r.patch.i130ReceiptNumber).toBeUndefined();

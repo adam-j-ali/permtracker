@@ -9,7 +9,7 @@
  *
  * Pure: the caller reads the case and applies the patch (convex/lib/receiptReconcileStore.ts).
  */
-import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
+import { CASE_RECEIPT_FIELDS, WORK_VISA_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
 import { I485J_RECEIPT_FIELD, i485jReceiptsOpen } from "./i485jReceipts";
 import { ownRoadOfReceiptField, ownRoadOfUscisForm } from "./roadNumbers";
 
@@ -34,6 +34,8 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   o1ReceiptNumber: { filed: "o1FilingDate" },
   optReceiptNumber: { filed: "optFilingDate" },
   i751ReceiptNumber: { filed: "i751FilingDate" },
+  h1bReceiptNumber: { filed: "h1bFilingDate" },
+  h2ReceiptNumber: { filed: "h2PetitionFilingDate" },
 };
 
 /** What USCIS's record says about one receipt. */
@@ -130,7 +132,9 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
       // A receipt never crosses between a TPS road's I-821, a DACA road's I-821D, a naturalization road's N-400, an O-1
       // road's I-129, an OPT road's I-765 and a green card road's forms (OWN_ROAD_FORM): it's flagged where it is. The field it sits in names
       // its road, and USCIS's form name the road that alone files it.
-      const crossRoad = ownRoadOfReceiptField(field) !== ownRoadOfUscisForm(fact.form);
+      // An H-1B or H-2 case's petition stays put the same way: that case has no green card step to move it to.
+      const crossRoad =
+        WORK_VISA_RECEIPT_FIELDS.has(field) || ownRoadOfReceiptField(field) !== ownRoadOfUscisForm(fact.form);
       const target = crossRoad
         ? undefined
         : CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form && (i485jOpen || f.field !== I485J_RECEIPT_FIELD));

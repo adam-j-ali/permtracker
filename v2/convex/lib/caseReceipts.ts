@@ -39,7 +39,14 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "optReceiptNumber", form: "I-765" },
   // An I-751 case's petition to remove the conditions (convex/lib/i751Road.ts), watched like the others once it's saved.
   { field: "i751ReceiptNumber", form: "I-751" },
+  // An H-1B or H-2 case's petition (convex/lib/perm/workVisa.ts), filed on Form I-129 as well; last, so a road's own
+  // I-129 is always found first by its form.
+  { field: "h1bReceiptNumber", form: "I-129" },
+  { field: "h2ReceiptNumber", form: "I-129" },
 ] as const;
+
+/** The petitions of a case kept for a work visa: no green card road's receipt is ever moved in or out of them. */
+export const WORK_VISA_RECEIPT_FIELDS: ReadonlySet<string> = new Set(["h1bReceiptNumber", "h2ReceiptNumber"]);
 
 export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];
 

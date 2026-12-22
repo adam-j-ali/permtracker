@@ -62,6 +62,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { Ac21Card } from "@/components/cases/detail/Ac21Card";
 import { EmployerRecordCard } from "@/components/cases/detail/EmployerRecordCard";
@@ -757,6 +758,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} /> : null}
               </WorkVisaOverview>{" "}
+              {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}
+              <CaseReceiptsCard caseId={caseId} />{" "}
               <EmployerRecordCard caseId={caseId} kind={kind} />
             </div>
           ) : mine ? (
