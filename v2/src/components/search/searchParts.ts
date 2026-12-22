@@ -93,6 +93,8 @@ export interface ListAnswer {
   per: number;
   refused: string[];
   direct?: { caseNumber: string; kind: "dol" | "receipt" };
+  /** What a wage request's number brought in: the PERM cases that used it, in words (search/usedOn.ts). */
+  linked?: string[];
   /** When the case index was last brought up to date (ms), or null when that isn't known. */
   updatedAt?: number | null;
   /** The search's shortest address, as the route read it. */

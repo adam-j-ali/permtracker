@@ -448,6 +448,9 @@ export function MasterSearch({
               }}
             />
           ) : null}{" "}
+          {dol && view.mode === "list" && answer?.linked?.length ? (
+            <p className="mt-4 bg-tint p-4 text-sm">{`${answer.linked.join(". ")}.`}</p>
+          ) : null}{" "}
           {refused.length > 0 ? (
             <ul className="mt-4 space-y-1 bg-tint p-4 text-sm" aria-label="What this search left out">
               {refused.map((r) => (

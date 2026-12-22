@@ -8,11 +8,12 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, letterLed, letterWindow, tablesFor, type FacetField, type Lens } from "@/lib/search/plan";
+import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
 import { indexUpdatedAt } from "@/lib/search/freshness";
+import { withPermsUsing } from "@/lib/search/usedOn";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
 import { courtCsv, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/search/courts";
@@ -231,7 +232,10 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built), indexUpdatedAt()]);
+      // A wage request's number lists the PERM cases that used it too; the address keeps what was typed.
+      const used = await withPermsUsing(query);
+      const [answer, updatedAt] = await Promise.all([searchCases(used.query, read, built), indexUpdatedAt()]);
+      const direct = idOf(query.text) ?? answer.direct;
       // How long each case has held its status, from DOL's live record. A decided PERM row already prints its day.
       const cases = answer.rows.map(caseOf);
       const since = await statusSinceOf(cases.filter((c) => c.program !== "perm" || !c.decidedOn));
@@ -243,7 +247,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           page: answer.page,
           per: query.per,
           refused: [...refused, ...answer.refused],
-          ...(answer.direct ? { direct: answer.direct } : {}),
+          ...(used.linked.length > 0 ? { linked: used.linked } : {}),
+          ...(direct ? { direct } : {}),
           query: searchToParams(query).toString(),
         },
         { headers: { ...CACHE, ...robotsFor(query) } },
