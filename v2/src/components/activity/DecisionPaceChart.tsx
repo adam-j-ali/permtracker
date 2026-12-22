@@ -175,7 +175,7 @@ export function DecisionPaceChart({
         ))}
       </ul>{" "}
       <p className="mb-2 text-sm text-muted-foreground sm:hidden">The weekly average, a point a quarter.</p>{" "}
-      <ChartTips label="Decisions per week" scroll="-mx-1 px-1">
+      <ChartTips label="Decisions per week" scroll="-mx-1 px-1" startAtEnd>
         <svg
           viewBox={`0 0 ${NARROW} ${H}`}
           className="block h-auto w-full sm:hidden"
@@ -282,8 +282,10 @@ export function DecisionPaceChart({
                   strokeDasharray="4 3"
                 />
                 <text
-                  x={x(i) + 6}
+                  // A label near the newest end reads back to the left, so it stays on the drawing.
+                  x={x(i) + (x(i) > W / 2 ? -6 : 6)}
                   y={PAD_T + 12}
+                  textAnchor={x(i) > W / 2 ? "end" : "start"}
                   fontSize="14"
                   fill="var(--data-none-ink)"
                   className="font-mono"
