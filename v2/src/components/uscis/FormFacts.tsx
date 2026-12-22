@@ -67,6 +67,13 @@ export function FormFacts({ form }: { form: string }) {
           <dd className="text-sm leading-snug text-muted-foreground">The form, its instructions and how to file online.</dd>
         </div>
       </dl>{" "}
+      {f.change ? (
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          {keepWhole(f.change.words)}{" "}
+          <NewTabLink href={f.change.source}>{keepWhole(f.change.label)}</NewTabLink>
+          {`, read ${formatAsOf(f.change.read)}.`}
+        </p>
+      ) : null}{" "}
       <FinePrint summary="Where these come from" className="mt-2">
         <p>
           {`Read on USCIS's own pages${newest ? ` on ${formatAsOf(newest)}` : ""}: the edition and where to file on its page for the form${
