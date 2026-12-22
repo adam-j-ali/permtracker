@@ -16,22 +16,26 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
-  WORK_VISA_FIELD_LABELS,
   rfeEntriesOn,
   workVisaDeadlines,
+  workVisaFieldLabel,
   type CaseType,
   type WorkVisaDeadline,
   type WorkVisaDeadlineCase,
   type WorkVisaTextField,
 } from "@/lib/perm";
 import { PREMIUM_START_LABELS, type PremiumStartField } from "@convex/lib/premiumForms";
-import { WORK_VISA_DETAIL_FIELDS } from "@convex/lib/workVisaDetails";
+import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "@convex/lib/workVisaDetails";
+import { NewTabLink } from "@/components/ui/new-tab-link";
+import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
+import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
+import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
 import { cn } from "@/lib/utils";
 
 type Field = WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField;
 
-const LABELS: Record<Field, string> = { ...WORK_VISA_FIELD_LABELS, premiumStartDate: PREMIUM_START_LABELS["I-129"] };
+const labelOf = (field: Field, kind: CaseType): string => (field === "premiumStartDate" ? PREMIUM_START_LABELS["I-129"] : workVisaFieldLabel(field, kind));
 
 const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
   h1b: [
@@ -41,14 +45,55 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
     { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
   ],
   h2a: [
-    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
     { title: "The H-2A petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
+  cw1: [
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The CW-1 petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2JobEndedDate"] },
+  ],
   h2b: [
-    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
     { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "premiumStartDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
 };
+
+/**
+ * An H-1B's LCA and its petition are two numbers on one case: under the LCA, where the petition stands and its
+ * receipt's page, or the box to add the receipt to. Nothing before there's an LCA number.
+ */
+function LcaPetition({ caseId, c }: { caseId: string; c: WorkVisaDeadlineCase }) {
+  if (!c.lcaCaseNumber) return null;
+  const lcaPage = dolCasePageHref(c.lcaCaseNumber);
+  const stands = h1bDeniedOn(c)
+    ? `denied ${fmtISODate(h1bDeniedOn(c)!)}`
+    : c.h1bApprovalDate
+      ? `approved ${fmtISODate(c.h1bApprovalDate)}`
+      : c.h1bFilingDate
+        ? `filed ${fmtISODate(c.h1bFilingDate)}`
+        : null;
+  return (
+    <div className="mt-2 text-sm">
+      {lcaPage ? (
+        <p>
+          <NewTabLink href={lcaPage} className="link inline-flex min-h-11 items-center">
+            {"DOL's record of this LCA"}
+          </NewTabLink>
+        </p>
+      ) : null}{" "}
+      <p className="flex min-h-11 flex-wrap items-center gap-x-1.5">
+        <span>{keepWhole(`Its H-1B petition${stands ? `, ${stands}` : ""}:`)}</span>{" "}
+        {c.h1bReceiptNumber ? (
+          <PublicNumber value={c.h1bReceiptNumber} href={receiptPageHref(c.h1bReceiptNumber)} className="link font-mono" isPrivate />
+        ) : (
+          <Link className="link inline-flex min-h-11 items-center" href={buildEditUrl(caseId, "h1bReceiptNumber")}>
+            Add its receipt number
+          </Link>
+        )}
+      </p>
+    </div>
+  );
+}
 
 /** A date's kind, for its dot: an opening (blue, information), a window's close or a due day (yellow), an end (ink). */
 function kindOf(d: Pick<WorkVisaDeadline, "type">): "opens" | "due" | "ends" {
@@ -100,18 +145,20 @@ export interface WorkVisaOverviewProps {
   premiumOpen?: boolean;
   /** Whether it may keep the facts the Privacy Policy doesn't name yet (convex/lib/workVisaDetails.ts). */
   detailsOpen?: boolean;
+  /** Whether it may keep DOL's decision against the application and its appeal (the same file). */
+  appealOpen?: boolean;
   /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
   children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, children }: WorkVisaOverviewProps) {
+export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, children }: WorkVisaOverviewProps) {
   const visaCase = { ...caseData, caseType: kind };
   // USCIS's premium day has its own note under the list: it isn't among the days sent to a calendar and reminded ahead.
   const ahead = workVisaDeadlines(visaCase, today).filter((d) => d.type !== "premium_action_due");
   const name = CASE_TYPE_LABELS[kind];
   // A fact whose switch is off shows only on a case that already holds it.
   const offered = (f: Field) =>
-    f === "premiumStartDate" ? premiumOpen || !!caseData.premiumStartDate : (WORK_VISA_DETAIL_FIELDS as readonly string[]).includes(f) ? detailsOpen || !!shown(caseData, f) : true;
+    f === "premiumStartDate" ? premiumOpen || !!caseData.premiumStartDate : (WORK_VISA_DETAIL_FIELDS as readonly string[]).includes(f) ? detailsOpen || !!shown(caseData, f) : (H2_APPEAL_FIELDS as readonly string[]).includes(f) ? appealOpen || !!shown(caseData, f) : true;
   // What USCIS asked for on the petition (rfeForms.ts), once one is recorded; the case form's petition part adds them.
   const requests = rfeEntriesOn(caseData.rfeEntries, "I-129");
 
@@ -126,7 +173,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
         </p>{" "}
         {kind === "h1b" ? (
           <div className="mt-3">
-            <H1bWaitNote caseData={caseData as Record<string, unknown>} />
+            <H1bWaitNote caseData={caseData as Record<string, unknown>} premiumKept={premiumOpen} />
           </div>
         ) : null}{" "}
         {ahead.length === 0 ? (
@@ -182,19 +229,20 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
                   const value = shown(caseData, field);
                   return (
                     <div key={field} className="flex items-center justify-between gap-4">
-                      <dt className="text-sm">{keepWhole(LABELS[field])}</dt>{" "}
+                      <dt className="text-sm">{keepWhole(labelOf(field, kind))}</dt>{" "}
                       <dd className="text-right">
                         <Link className="link inline-flex min-h-11 items-center font-mono text-sm" href={buildEditUrl(caseId, field)}>
                           {/* A receipt or case number is the client's: the privacy mask blurs it. */}
                           {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
                           {/* The visible words first, so a spoken name holds what the eye reads. */}
-                          <span className="sr-only">{value ? `, change ${LABELS[field]}` : ` ${LABELS[field]}`}</span>
+                          <span className="sr-only">{value ? `, change ${labelOf(field, kind)}` : ` ${labelOf(field, kind)}`}</span>
                         </Link>
                       </dd>
                     </div>
                   );
                 })}
-              </dl>
+              </dl>{" "}
+              {kind === "h1b" && group.fields[0] === "lcaCaseNumber" ? <LcaPetition caseId={caseId} c={caseData} /> : null}
             </div>
           ))}
         </div>

@@ -18,6 +18,7 @@ import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { WAIT_COLUMNS } from "@/lib/visaWaits";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { RFE_VISAS } from "@/lib/uscisRfe";
+import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
@@ -1080,6 +1081,57 @@ const I129_RFE: RecordSet = {
   lead: ["month", "completions", "rfe_completions", "rfe_share"],
   source:
     "From USCIS's quarterly I-129 request for evidence data: each visa's petitions received, decided and pending in each month since FY2015, those decided after a request for evidence, and how many of those were approved. L-1A and L-1B together is a line of its own beside each, so a sum over visas counts an L-1 petition twice.",
+};
+
+/** A fixed text as SQL writes it. */
+const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;
+
+/**
+ * Premium processing, one row per filing that can have it: the premium page's own rows (src/lib/premiumPage.ts) beside
+ * the sample's nightly figures (perm_docs `uscis_sample_premium`, scripts/lib_premium_clock.py). A share needs the
+ * document's own floor of clocks watched, as on the form pages, and USCIS's page never says an I-140's class, so a
+ * filing whose period isn't the one read has none.
+ */
+const PREMIUM_FROM =
+  "(SELECT p.*, s.days AS decided_in, CASE WHEN s.watched >= s.floor THEN s.watched END AS watched, " +
+  "CASE WHEN s.watched >= s.floor THEN s.acted END AS acted FROM (" +
+  PREMIUM_ROWS.map(
+    (r, i) =>
+      `SELECT ${i} AS place, ${literal(r.form)} AS form, ${literal(r.name)} AS name, ${literal(r.who)} AS who, ` +
+      `${r.days} AS business_days, ${r.fee} AS fee, ${literal(r.fromPrerequisites ? "everything" : "i907")} AS starts`,
+  ).join(" UNION ALL ") +
+  ") AS p LEFT JOIN (SELECT json_extract(f.value, '$.form') AS form, json_extract(f.value, '$.decided_in.days') AS days, " +
+  "json_extract(f.value, '$.periods[0].days') AS period, json_extract(f.value, '$.periods[0].watched') AS watched, " +
+  "json_extract(f.value, '$.periods[0].acted') AS acted, json_extract(d.json, '$.floor') AS floor " +
+  "FROM perm_docs AS d, json_each(d.json, '$.forms') AS f WHERE d.key = 'uscis_sample_premium') AS s " +
+  "ON s.form = p.form AND s.period = p.business_days) AS premium";
+
+const PREMIUM: RecordSet = {
+  key: "premium-processing",
+  label: "Premium processing by form",
+  one: "filing",
+  many: "filings",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: PREMIUM_FROM,
+  fields: [
+    { key: "name", label: "Filing", kind: "text", sql: "name", words: true },
+    { key: "who", label: "Who it covers", kind: "text", sql: "who", words: true },
+    { key: "form", label: "Form", kind: "choice", sql: "form", choices: Object.fromEntries(PREMIUM_ROWS.map((r) => [r.form, r.form])) },
+    count("business_days", "Business days USCIS has", { sum: false }),
+    { key: "fee", label: "Premium fee", kind: "number", sql: "fee", unit: "dollars" },
+    { key: "starts", label: "The clock starts", kind: "choice", sql: "starts", choices: { i907: "USCIS gets the I-907", everything: "USCIS has all it needs" } },
+    count("decided_in", "Business days by which half were decided", { sum: false }),
+    count("watched", "Clocks our sample watched", { sum: false }),
+    { key: "met_share", label: "Share acted on in time", kind: "number", sql: "ROUND(100.0 * acted / watched, 1)", unit: "percent" },
+  ],
+  title: "name",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["place"],
+  sort: { key: "business_days", dir: "asc" },
+  lead: ["business_days", "fee", "met_share"],
+  source:
+    "The periods are 8 CFR 106.4's and the fees USCIS's fee schedule's. The rest is our sample of USCIS's Case Status page: a request for evidence counts as acting in time, and USCIS's page can't tell a 45-day I-140 apart, so that row has no share. Both I-129 rows show every premium I-129 together.",
 };
 
 /** The I-765 by eligibility category and kind of filing, each quarter from FY2025 (`uscis_i765_categories`). */
@@ -2311,6 +2363,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   EB_AWAITING,
   FAMILY_AWAITING,
   I129_RFE,
+  PREMIUM,
   I765_CATEGORIES,
   IV_ISSUED,
   NIV_ISSUED,

@@ -942,3 +942,81 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
     expect(await client.query(api.clientCaseLinks.sharedCase, { linkId })).not.toBeNull();
   });
 });
+
+// ============================================================================
+// THE CLIENT'S USCIS ACCOUNT BESIDE THE FIRM'S DATES
+// ============================================================================
+
+describe("showing the firm what the client's USCIS account says", () => {
+  const ON_CASE = "IOE0000000021";
+  const LATER = "IOE0000000022";
+  const ELSEWHERE = "IOE0000000023";
+
+  async function withReads() {
+    vi.stubEnv("FIRM_SEES_ACCOUNT_OPEN", "on");
+    const s = await accepted();
+    await s.t.run(async (ctx) => {
+      await ctx.db.patch("cases", s.caseId, { i485ReceiptNumber: ON_CASE, i485FilingDate: "2026-08-03" });
+      const read = (receipt: string, over: Record<string, unknown> = {}) => ({
+        userId: s.client.userId, receipt, form: "I-485", status: "Case Was Received", receivedOn: "2026-08-05",
+        updates: [{ on: "2026-08-05" }], firstReadAt: 1, readAt: 1, ...over,
+      });
+      await ctx.db.insert("uscisAccountReads", read(ON_CASE, { silentAt: ["2026-09-01T15:00:00Z"], notices: [{ on: "2026-08-06", title: "NOTICE-PRIVATE" }], office: "NBC" }) as never);
+      await ctx.db.insert("uscisAccountReads", read(LATER) as never);
+      await ctx.db.insert("uscisAccountReads", read(ELSEWHERE) as never);
+    });
+    const forFirm = () => s.owner.query(api.clientCaseLinks.accountForFirm, { caseId: s.caseId });
+    const forClient = () => s.client.query(api.clientCaseLinks.accountForClient, { linkId: s.linkId });
+    const show = (receipts: string[]) => s.client.mutation(api.clientCaseLinks.setAccountShown, { linkId: s.linkId, receipts });
+    return { ...s, forFirm, forClient, show };
+  }
+
+  it("shows the firm nothing until the client says so, then exactly the rows the client saw, silent updates included", async () => {
+    const { forFirm, forClient, show } = await withReads();
+    expect(await forFirm()).toEqual([]);
+    const preview = (await forClient())!;
+    expect(preview.map((r) => [r.receipt, r.shared])).toEqual([[ON_CASE, false]]);
+    await show([ON_CASE, ELSEWHERE]);
+    const [seen] = await forFirm();
+    expect(seen!.receipts).toEqual(preview.map(({ shared: _shared, ...row }) => row));
+    expect(seen!.receipts[0]!.firm).toEqual([{ label: "Filed", date: "2026-08-03" }]);
+    expect(seen!.receipts[0]!.account.updates[0]).toMatchObject({ on: "2026-09-01", silent: true });
+    const whole = JSON.stringify([preview, seen]);
+    for (const secret of [ELSEWHERE, LATER, "NOTICE-PRIVATE", "NBC"]) expect(whole, secret).not.toContain(secret);
+  });
+
+  it("never shares a receipt the firm adds later until the client agrees to that one", async () => {
+    const { t, caseId, forFirm, forClient, show } = await withReads();
+    await show([ON_CASE]);
+    await t.run((ctx) => ctx.db.patch("cases", caseId, { eadReceiptNumber: LATER }));
+    expect((await forFirm())[0]!.receipts.map((r) => r.receipt)).toEqual([ON_CASE]);
+    expect((await forClient())!.map((r) => [r.receipt, r.shared])).toEqual([[ON_CASE, true], [LATER, false]]);
+  });
+
+  it("stops at once when the client turns it off, leaves, or the switch closes, and off works with the switch closed", async () => {
+    const { t, client, linkId, forFirm, show } = await withReads();
+    await show([ON_CASE]);
+    expect(await forFirm()).toHaveLength(1);
+    vi.stubEnv("FIRM_SEES_ACCOUNT_OPEN", "");
+    expect(await forFirm()).toEqual([]);
+    await expect(show([ON_CASE])).rejects.toThrow(/isn't available/);
+    await show([]);
+    vi.stubEnv("FIRM_SEES_ACCOUNT_OPEN", "on");
+    expect(await forFirm()).toEqual([]);
+    await show([ON_CASE]);
+    await client.mutation(api.clientCaseLinks.leave, { linkId });
+    expect(await forFirm()).toEqual([]);
+    expect((await links(t))[0]!.accountReceipts).toBeUndefined();
+  });
+
+  it("is the client's choice alone, and no other account reads either side", async () => {
+    const { owner, other, linkId, caseId, show, forFirm } = await withReads();
+    for (const who of [owner, other]) {
+      await expect(who.mutation(api.clientCaseLinks.setAccountShown, { linkId, receipts: [ON_CASE] })).rejects.toThrow();
+      expect(await who.query(api.clientCaseLinks.accountForClient, { linkId })).toBeNull();
+    }
+    await show([ON_CASE]);
+    expect(await other.query(api.clientCaseLinks.accountForFirm, { caseId })).toEqual([]);
+    expect(await forFirm()).toHaveLength(1);
+  });
+});

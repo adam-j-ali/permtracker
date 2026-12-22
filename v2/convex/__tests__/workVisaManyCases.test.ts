@@ -51,6 +51,6 @@ describe("an account with green card, H-1B and H-2 cases", () => {
     expect(by(greenCard).caseType).toBeUndefined();
     expect(by(h1b)).toMatchObject({ caseType: "h1b", nextDeadline: "2030-04-01", nextDeadlineLabel: "H-1B petition filing opens" });
     // 90 days before April 1, 2030 (20 CFR 655.15(b)): January 1, 2030.
-    expect(by(h2b)).toMatchObject({ caseType: "h2b", nextDeadline: "2030-01-01", nextDeadlineLabel: "H-2B application window opens" });
+    expect(by(h2b)).toMatchObject({ caseType: "h2b", nextDeadline: "2030-01-01", nextDeadlineLabel: "Labor certification filing opens" });
   });
 });

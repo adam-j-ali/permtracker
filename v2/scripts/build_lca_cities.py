@@ -31,6 +31,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_entity_detail import city_key, city_labels  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
+from lib_soc import pages_by_group  # noqa: E402
 from lib_db import SLUG_WINDOWS, Database, record_run, rows_of, slug_window  # noqa: E402
 
 TABLE = "lca_cities"
@@ -149,8 +150,8 @@ def read(db: Database) -> dict:
     except Exception as e:  # noqa: BLE001
         if "no such table" not in str(e):
             raise
-    occ_pages = {str(c): str(s) for s, c in rows_of(db.execute(
-        "SELECT slug, code FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL"))}
+    occ_pages = pages_by_group(rows_of(db.execute(
+        "SELECT code, slug, name, total FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL")))
     perm_city_slugs: dict[str, str] = {}
     try:
         for key, slug in rows_of(db.execute("SELECT key, slug FROM perm_groups WHERE kind = 'city'")):

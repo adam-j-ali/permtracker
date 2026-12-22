@@ -30,12 +30,16 @@ export function EmployerFollowForm({
   slug,
   source,
   defaultScope = "group",
+  kind = "employer",
 }: {
   slug: string;
   source: string;
   /** Whether the form opens with "every case" ticked (`defaultFollowScope`). */
   defaultScope?: FollowScope;
+  /** A law firm is followed one way, by DOL's quarterly file (convex/lib/firmFollow.ts), and by email only. */
+  kind?: "employer" | "firm";
 }) {
+  const firm = kind === "firm";
   const { observe, onFocusCapture } = useAlertFormTelemetry("employer", source);
   const emailId = useId();
   const noteId = useId();
@@ -66,7 +70,7 @@ export function EmployerFollowForm({
       const res = await fetch(endpoint!, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, slug, source, scope }),
+        body: JSON.stringify({ email: address, slug, source, ...(firm ? { kind } : { scope }) }),
       });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
@@ -85,9 +89,11 @@ export function EmployerFollowForm({
 
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className="print:hidden">
-      <TickRow id={everyId} checked={scope === "each"} onChange={(on) => setScope(on ? "each" : "group")} className="mb-1">
-        {EVERY_CASE_LABEL}
-      </TickRow>{" "}
+      {firm ? null : (
+        <TickRow id={everyId} checked={scope === "each"} onChange={(on) => setScope(on ? "each" : "group")} className="mb-1">
+          {EVERY_CASE_LABEL}
+        </TickRow>
+      )}{" "}
       <label htmlFor={emailId} className="block text-base font-semibold">
         Your email address
       </label>{" "}
@@ -111,8 +117,12 @@ export function EmployerFollowForm({
         <AlertNote id={noteId} className="mt-2" />
       )}{" "}
       {/* The group follow with no email: the days DOL moves the employer's cases as a group, never every case. */}
-      <EmployerPushAlert slug={slug} className="mt-2" />{" "}
-      <EmployerTelegramAlert slug={slug} />
+      {firm ? null : (
+        <>
+          <EmployerPushAlert slug={slug} className="mt-2" />{" "}
+          <EmployerTelegramAlert slug={slug} />
+        </>
+      )}
     </form>
   );
 }

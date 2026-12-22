@@ -96,6 +96,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM.",
     lines: [{ key: "all", label: "Every I-140", inSentence: "I-140s", titles: ["Immigrant Petition for Alien Workers"] }],
     links: [
+      { href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },
       { href: "/niw-processing-time", label: "The NIW's posted time at every posting, premium processing and people's reports" },
       { href: "/tools/i140-calculator", label: "When to file the I-140, and its deadline" },
       { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa number" },
@@ -188,7 +189,7 @@ export const FORM_PAGES: readonly FormPage[] = [
         factsheet: "Based on a pending asylum application",
       },
     ],
-    links: [{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE],
+    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE],
     terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time backlog pending waiting how many",
   },
   {
@@ -251,6 +252,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       },
     ],
     links: [
+      { href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },
       { href: "/o1-visa-processing-time", label: "An O-1 petition's posted time at every posting, and premium processing" },
       { href: "/uscis-rfe-rates", label: "How often USCIS asks for more evidence on an I-129" },
       { href: "/h1b-employers", label: "The busiest H-1B employers" },
@@ -268,7 +270,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Application to Extend or Change Nonimmigrant Status",
     who: "Filed to extend a stay or change to another status, often by an H-4 or L-2 spouse beside the worker's I-129.",
     lines: [{ key: "all", label: "Every I-539", inSentence: "I-539s", titles: ["Application To Extend/Change Nonimmigrant Status"] }],
-    links: [{ href: "/uscis-processing-times", label: "Every form's median, side by side" }],
+    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/uscis-processing-times", label: "Every form's median, side by side" }],
     terms: "i-539 i539 extend change status h-4 extension processing time backlog pending waiting how many",
   },
   {

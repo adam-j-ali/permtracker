@@ -95,6 +95,44 @@ def main() -> int:
               str(int(before)))
         db.close()
 
+    # Another writer holding the index's file: asked again on the server's schedule, and only that failure is.
+    import lib_db  # noqa: PLC0415
+    from lib_local_db import SearchFileLocked, open_search_file  # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "search.db"
+        mine = lib_db.Database("https://main.example", "t", search_path=str(path))
+        mine.execute("CREATE TABLE case_search (program TEXT, case_number TEXT)")
+        mine._search_conn.execute("PRAGMA busy_timeout=1")  # a real one waits 30 seconds first
+        other = open_search_file(path)
+        other.execute("BEGIN IMMEDIATE")
+        waits: list[float] = []
+
+        def let_go(seconds: float) -> None:
+            waits.append(seconds)
+            if len(waits) == 2:
+                other.execute("ROLLBACK")
+
+        real, lib_db.time.sleep = lib_db.time.sleep, let_go
+        try:
+            put = "INSERT INTO case_search VALUES ('perm', 'G-1')"
+            mine.execute(put)
+            check("a write waits out another writer", waits, [3, 10])
+            check("and lands once", mine.scalar("SELECT COUNT(*) FROM case_search"), "1")
+            other.execute("BEGIN IMMEDIATE")
+            lib_db.time.sleep = waits.append
+            raises("a file that never frees says what was refused", lambda: mine.execute(put), "SQLITE_BUSY, at: INSERT INTO")
+            waits.clear()
+            try:
+                mine.execute(put, retry_transient=False)
+            except SearchFileLocked:
+                pass
+            check("a caller that asked for no retry gets none", waits, [])
+            other.execute("ROLLBACK")
+            raises("any other error is raised at once", lambda: mine.execute("INSERT INTO case_search (nope) VALUES (1)"), "nope")
+            check("without a wait", waits, [])
+        finally:
+            lib_db.time.sleep = real
+
     print(f"\n{len(FAILS)} failure(s)")
     return 1 if FAILS else 0
 

@@ -11,9 +11,19 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.10.0",
+    date: "2026-12-22",
+    changes: [
+      "/estimate takes an H-2A, H-2B or CW-1 application's number (H-300-, H-400-, C-500-...) and gives the date and range its own page shows, with how often that range held on applications DOL has finished. Where the test doesn't support a date, or DOL is past its first decision, note says why.",
+      "A new endpoint, /uscis/premium: premium processing's clock, fee and what starts it for every filing that can have it, with how often USCIS met the clock in our sample. Assistants get it as get_uscis_premium.",
+      "/queue has seasonal: the H-2A, H-2B and CW-1 applications waiting, by filing month, and why DOL gives no month for each.",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-22",
     changes: [
+      "A new endpoint, /wages/lca: what employers offered in certified H-1B LCAs for one occupation, by state and fiscal year. Assistants get it as get_lca_wages.",
       "/estimate takes a PERM wage request's number (P-100-...) too, and gives the date the request's own page shows: a day with its range, or a new kind, month, with estimatedMonth when only a month can be given. Assistants get it through estimate_decision.",
     ],
   },

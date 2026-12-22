@@ -19,6 +19,7 @@ import { caseTitle } from "@convex/lib/caseLabel";
 import { inviterAtStart } from "@convex/lib/clientCaseLinks";
 import { longDate, shortDate } from "@convex/lib/months";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
+import { YourAccountBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
 import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
 import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
@@ -304,6 +305,8 @@ function SharedCase({ shared }: { shared: Shared }) {
           </dl>
         </section>
       ) : null}
+
+      <YourAccountBesideFirm linkId={shared.linkId} sharedBy={shared.sharedBy} />
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
         <AlertsCard linkId={shared.linkId} alerts={shared.alerts} sharedBy={shared.sharedBy} />

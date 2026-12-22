@@ -23,7 +23,9 @@ import {
   FAMILY_CATEGORY_LABELS,
   GREEN_CARD_FIELD_LABELS,
   isFamilyCategory,
+  rfeEntriesOn,
 } from "@/lib/perm";
+import { FormRfes } from "./FormRfes";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 
 export interface I130SectionProps {
@@ -81,6 +83,12 @@ export function I130Section(props: I130SectionProps) {
         {dateField("i130ApprovalDate", "The date on the approval notice")}
         {dateField("i130DenialDate", "Only if USCIS denied it: the date on the denial notice")}
       </div>
+
+      <FormRfes form="I-130" filed={values.i130FilingDate} />
+      {/* Only a US citizen files for a fiancé(e), so only an immediate relative's case can have come from one. */}
+      {values.familyCategory === "IR" || rfeEntriesOn(values.rfeEntries, "I-129F").length > 0 ? (
+        <FormRfes form="I-129F" filed={undefined} />
+      ) : null}
     </div>
   );
 }

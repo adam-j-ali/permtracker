@@ -9,12 +9,14 @@
  *
  * The words are the ones the next-day reminder uses (convex/confirmReminder.ts), so the two name a request one way.
  */
+import { firmOfFollow } from "./firmFollow";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
 import { blockFollowName } from "./blockUpdate";
 import { seriesLabel, type WaitingKind, type WaitingSignups } from "./mailKinds";
 import { longDate, monthYear } from "./months";
+import { consulateOfKey, formMonthWords } from "./monthAlerts";
 import { groupWords } from "./policyAlerts";
 import { followWords } from "./postedAlerts";
 import { followScope } from "../../src/lib/employerCaseMoves";
@@ -47,14 +49,17 @@ export const SIGNUP_WORDS = {
     `When DOL reaches ${(r.queue ?? "perm") === "perm" ? "PERM cases" : "wage requests"} filed in ${inMonth(r.pendingFilingMonth ?? r.filingMonth)}`,
   bulletin: (r: Doc<"bulletinAlerts">) => {
     const own = longDate(r.pendingPriorityDate);
-    return `When the visa bulletin moves ${seriesLabel(r.category, r.country)}${own ? `, read against the priority date ${own}` : ""}`;
+    return `When the visa bulletin moves ${seriesLabel(r.category, r.country, r.chart)}${own ? `, read against the priority date ${own}` : ""}`;
   },
-  employer: (r: Doc<"employerAlerts">) => `Case updates at ${r.pendingName ?? r.employerName}`,
+  employer: (r: Doc<"employerAlerts">) =>
+    firmOfFollow(r.pendingSlug ?? r.slug) !== null
+      ? `DOL's quarterly results for ${r.pendingName ?? r.employerName}`
+      : `Case updates at ${r.pendingName ?? r.employerName}`,
   block: (r: Doc<"blockAlerts">) => {
     const form = r.pendingBlock !== undefined ? r.pendingForm : r.form;
     return `Moves in ${blockFollowName(r.pendingBlock ?? r.block)}${form ? `, ${form} cases` : ""}`;
   },
-  month: (r: Doc<"monthAlerts">) => `When USCIS reaches ${r.form}s filed in ${inMonth(r.pendingMonth ?? r.month)}`,
+  month: (r: Doc<"monthAlerts">) => `When ${consulateOfKey(r.form) ? "NVC" : "USCIS"} reaches ${formMonthWords(r.form, r.pendingMonth ?? r.month)}`,
   posted: (r: Doc<"postedAlerts">) => `New USCIS times for ${followWords(r)}`,
   policy: (r: Doc<"policyAlerts">) => `New ${groupWords(r.pendingGroups ?? r.groups)}`,
   newsletter: "The weekly digest",

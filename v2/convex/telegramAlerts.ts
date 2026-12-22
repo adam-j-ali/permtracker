@@ -234,7 +234,7 @@ const MONTH_WORDS = new Map<string, number>(
 
 /**
  * The words after /queue as the queue form's fields: one of DOL's queues and the month the person filed, as
- * "PERM 2025-11", "OEWS November 2025", "pwd non-oews Nov 2025" or "H-1B OEWS Aug 2026". Null when either is missing
+ * "PERM 2025-11", "OEWS November 2025", "pwd non-oews Nov 2025", "H-1B OEWS Aug 2026" or "H-2B Oct 2026". Null when either is missing
  * or a word is neither.
  * Read only for its shape: `checkTarget` then runs the form's own checks on what this returns.
  */
@@ -243,11 +243,17 @@ export function parseQueueText(text: string): { queue: string; filingMonth: stri
   let queue: string | undefined;
   let filingMonth: string | undefined;
   let h1b = false;
+  let seasonal: string | undefined;
   for (let i = 0; i < words.length; i++) {
     const w = words[i]!;
     if (w === "pwd" || w === "queue") continue;
     if (/^h-?1b1?$/.test(w)) {
       h1b = true;
+      continue;
+    }
+    if (/^h-?2b$/.test(w) || /^cw-?1$/.test(w)) {
+      if (seasonal) return null;
+      seasonal = w.startsWith("h") ? "h2b-oews" : "cw1-oews";
       continue;
     }
     if (w === "non" && words[i + 1] === "oews") {
@@ -274,6 +280,8 @@ export function parseQueueText(text: string): { queue: string; filingMonth: stri
     }
     return null;
   }
+  // DOL prints one wage row for an H-2B or CW-1 job, so the visa alone names it; the PERM queue isn't its.
+  if (seasonal) queue = !h1b && (queue === undefined || queue === "pwd-oews") ? seasonal : undefined;
   // "H-1B" names which of DOL's two wage rows, so it needs a survey beside it and never goes with the PERM queue.
   if (h1b) queue = queue?.startsWith("pwd-") ? queue.replace("pwd-", "h1b-") : undefined;
   return queue && filingMonth ? { queue, filingMonth } : null;

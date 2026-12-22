@@ -4,12 +4,13 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 
 import type { WageOption } from "@/lib/db/publicData";
+import { OfferStrip } from "@/components/data/OfferStrip";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { socGroup } from "@/lib/socCode";
 import { MIN_FOR_MEDIAN, placeOffer, type OfferPayload as Payload, type PlacedOffer as Placed } from "@/lib/wageStats";
-import { formatDollars } from "@/lib/format";
+import { ordinal } from "@/lib/firmRanks";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 import { buttonVariants } from "@/components/ui/button";
 import { dataFetch } from "@/lib/net/dataFetch";
@@ -31,60 +32,9 @@ import { dataFetch } from "@/lib/net/dataFetch";
  * rather than blending them.
  */
 
-const usd = (v: number | null) =>
-  v === null ? "n/a" : formatDollars(v);
-
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"] as const;
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-}
-
 const field =
   "min-h-11 w-full border-2 border-input bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const label = "block text-sm font-bold text-muted-foreground";
-
-/**
- * One population as a strip: the middle half as a block, the median as a
- * rule, the offer as a marker above. Hatched before an offer is placed, so
- * the frame shows the shape of the answer.
- */
-function OfferStrip({ placed, offer }: { placed: Placed | null; offer: number | null }) {
-  const ok = placed && placed.p25 !== null && placed.p50 !== null && placed.p75 !== null && offer !== null;
-  if (!ok) {
-    return (
-      <div aria-hidden="true" className="relative mt-3 h-12">
-        <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-input" />
-        <span className="absolute inset-y-1 left-[30%] w-[38%] border-dashed border-data-good-ink text-chart-green bg-hatch border" />
-        <span className="absolute inset-y-0 left-[48%] w-0.5 bg-data-good-ink" />
-      </div>
-    );
-  }
-  const { p25, p50, p75 } = placed as { p25: number; p50: number; p75: number };
-  const spread = Math.max(1, p75 - p25);
-  const lo = Math.min(offer, p25 - spread);
-  const hi = Math.max(offer, p75 + spread);
-  const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
-  const mark = at(offer);
-  return (
-    <div className="mt-3">
-      <div aria-hidden="true" className="relative h-12">
-        {/* The axis stays a control-grey rule; the marks take the wage bands'
-            colours (round 3): the middle half soft green with its dark green
-            edge, the median dark green, the offer in amber ink. */}
-        <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-input" />
-        <span className="absolute inset-y-1 border-2 border-data-good-ink bg-chart-green" style={{ left: `${at(p25)}%`, width: `${at(p75) - at(p25)}%` }} />
-        <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-data-good-ink" style={{ left: `${at(p50)}%` }} />
-        <span className="absolute -top-1 bottom-[-4px] w-1.5 -translate-x-1/2 bg-data-warn-ink" style={{ left: `${mark}%` }} />
-      </div>{" "}
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <li><span aria-hidden="true" className="mr-1.5 inline-block size-2.5 bg-data-warn-ink align-middle" />Your offer <b className="tabular-nums">{usd(offer)}</b>{" "}</li>{" "}
-        <li><span aria-hidden="true" className="mr-1.5 inline-block size-2.5 bg-data-good-ink align-middle" />Median <b className="tabular-nums">{usd(p50)}</b>{" "}</li>{" "}
-        <li><span aria-hidden="true" className="mr-1.5 inline-block size-2.5 border-data-good-ink bg-chart-green align-middle border" />Middle half <b className="tabular-nums">{usd(p25)} to {usd(p75)}</b>{" "}</li>
-      </ul>
-    </div>
-  );
-}
 
 interface Props {
   occupations: readonly WageOption[];

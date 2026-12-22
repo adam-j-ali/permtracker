@@ -14,6 +14,7 @@ const getEbSplit = vi.fn();
 const getPaperBlockFigures = vi.fn();
 const getMixBlockTotals = vi.fn();
 const getSampleSteps = vi.fn();
+const getSamplePremium = vi.fn();
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleBlocks: () => getSampleBlocks(),
   getSampleMeta: () => getSampleMeta(),
@@ -23,6 +24,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getEbSplit: (...a: unknown[]) => getEbSplit(...a),
   getMixBlockTotals: (...a: unknown[]) => getMixBlockTotals(...a),
   getSampleSteps: () => getSampleSteps(),
+  getSamplePremium: () => getSamplePremium(),
   getPaperBlockFigures: (...a: unknown[]) => getPaperBlockFigures(...a),
 }));
 const getI140Snapshot = vi.fn();
@@ -43,6 +45,8 @@ vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted() 
 const getRfeMonths = vi.fn();
 const getRfeSummary = vi.fn();
 vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
+const lcaWageSpread = vi.fn();
+vi.mock("@/lib/db/lcaWageSpread", () => ({ lcaWageSpread: (f: unknown) => lcaWageSpread(f) }));
 const getConsularIndex = vi.fn();
 const getPostDetail = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({
@@ -72,6 +76,7 @@ vi.mock("@/lib/db/predictions", () => ({
   getScorecardSummary: () => getScorecardSummary(),
 }));
 
+import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { ENDPOINTS } from "../openapi";
 import {
   RECEIPT_SHAPE,
@@ -88,7 +93,9 @@ import {
   readTimelines,
   readUscisI140,
   readUscisI485, readUscisProcessingTimes,
+  readUscisPremium,
   readUscisRfeRates,
+  readLcaWages,
 } from "../figureReads";
 import type { ReadResult } from "../reads";
 
@@ -128,6 +135,16 @@ const MONTHS = {
     "2026-01": { _walked_share: 0.5, "I-485": form(40, 30) },
     "2026-02": { _walked_share: 0, "I-485": form(30, 10), "I-765": form(5, 5) },
   },
+};
+const PREMIUM_DOC = {
+  as_of: "2026-12-21",
+  window_from: "2026-11-25",
+  floor: 100,
+  slack: 2,
+  forms: [
+    { form: "I-140", periods: [{ days: 15, watched: 200, acted: 190 }], decided_in: { cases: 180, decided: 170, days: 7, low: 6, high: 8 } },
+    { form: "I-765", periods: [{ days: 30, watched: 99, acted: 99 }] },
+  ],
 };
 const MOVES = [{ on_day: "2026-11-24", form: "I-485", to_grp: "approved", n: 2 }];
 /** A block's stored counts (perm_docs 'uscis_sample_block_mix'), as getBlockMix reads them: form by form, by status. */
@@ -280,6 +297,62 @@ describe("USCIS's request for evidence rates", () => {
   });
 });
 
+describe("premium processing", () => {
+  type Filing = { form: string; businessDays: number; fee: number; startsWhen: string; sample: Record<string, unknown> | null };
+  const filings = (r: Awaited<ReturnType<typeof readUscisPremium>>) => (r.ok ? (r.data.filings as Filing[]) : []);
+
+  it("gives every filing the premium page lists, with the sample only where it can speak", async () => {
+    const r = await readUscisPremium(null);
+    fits("getUscisPremium", r);
+    expect(filings(r).map((f) => [f.form, f.businessDays, f.fee])).toEqual(PREMIUM_ROWS.map((p) => [p.form, p.days, p.fee]));
+    const [standard, long] = filings(r).filter((f) => f.form === "I-140");
+    expect(standard).toMatchObject({ businessDays: 15, startsWhen: "i907_received", sample: { watched: 200, actedInTime: 190, actedInTimeShare: 0.95, decidedInBusinessDays: 7 } });
+    // USCIS's page never says the class, so the 45-day filings carry no sample; under the floor there's none either.
+    expect(long).toMatchObject({ businessDays: 45, startsWhen: "everything_received", sample: null });
+    expect(filings(r).find((f) => f.form === "I-765")!.sample).toBeNull();
+  });
+
+  it("takes one form however it's typed, and refuses one USCIS sells no premium for", async () => {
+    expect(new Set(filings(await readUscisPremium("i765")).map((f) => f.form))).toEqual(new Set(["I-765"]));
+    expect(await readUscisPremium("I-485")).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it("keeps the rule when the sample can't be read, and names what's missing", async () => {
+    getSamplePremium.mockRejectedValue(new Error("down"));
+    const r = await readUscisPremium("I-140");
+    fits("getUscisPremium", r);
+    expect(r).toMatchObject({ data: { unreadable: ["sample"], sampleTo: null } });
+    expect(filings(r)[0]).toMatchObject({ businessDays: 15, sample: null });
+  });
+});
+
+describe("the H-1B wage spread", () => {
+  const stats = (n: number) => ({ stats: { n, avg: 150_000.4, p5: 90_000, p25: 120_000, p50: 148_000, p75: 180_000, p95: 230_000 }, bins: [], binWidth: 0, below: 0, above: 0 });
+
+  it("gives certified LCAs' percentiles for a code, a state and a year", async () => {
+    lcaWageSpread.mockResolvedValue(stats(500));
+    const r = await readLcaWages({ soc: "15-1252.00", state: "ca", fiscalYear: "2026" });
+    fits("getLcaWages", r);
+    expect(lcaWageSpread).toHaveBeenLastCalledWith({ socCode: "15-1252", state: "CA", fiscalYear: "2026", status: "certified" });
+    expect(r).toMatchObject({ data: { filings: 500, average: 150_000, p5: 90_000, median: 148_000, note: null } });
+  });
+
+  it("withholds every figure under 30 filings and the ends under 100, saying why", async () => {
+    lcaWageSpread.mockResolvedValue(stats(29));
+    const thin = await readLcaWages({ soc: "15-1252" });
+    fits("getLcaWages", thin);
+    expect(thin).toMatchObject({ data: { filings: 29, average: null, median: null, p5: null, note: expect.stringContaining("29") } });
+    lcaWageSpread.mockResolvedValue(stats(60));
+    expect(await readLcaWages({ soc: "15-1253" })).toMatchObject({ data: { median: 148_000, p5: null, p95: null } });
+  });
+
+  it("refuses a call with no code, or a state or year that isn't one", async () => {
+    for (const q of [{}, { soc: "software" }, { soc: "15-1252", state: "ZZ" }, { soc: "15-1252", fiscalYear: "abcd" }]) {
+      expect(await readLcaWages(q)).toMatchObject({ ok: false, status: 400 });
+    }
+  });
+});
+
 function fits(id: string, r: ReadResult<unknown>) {
   expect(r.ok, JSON.stringify(r)).toBe(true);
   if (!r.ok) return;
@@ -300,6 +373,7 @@ beforeEach(() => {
   getMixBlockTotals.mockReset().mockResolvedValue({});
   getPaperBlockFigures.mockReset().mockResolvedValue(null);
   getSampleSteps.mockReset().mockResolvedValue(STEPS_DOC);
+  getSamplePremium.mockReset().mockResolvedValue(PREMIUM_DOC);
   getOfficeFamilySummary.mockReset().mockImplementation(async (code: string) => (code === "SFV" ? { today: "2026-11-25", cases: 12, steps: [STEP] } : null));
   getI140Snapshot.mockReset().mockResolvedValue({
     sourceFile: "i140_fy2026_q3.xlsx", asOfQuarter: "FY2026 Q3", computedAt: 1,
@@ -698,6 +772,7 @@ describe("no answer holds a receipt number", () => {
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],
     ["getAccuracy", () => readAccuracy()],
+    ["getUscisPremium", () => readUscisPremium(null)],
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
   ];

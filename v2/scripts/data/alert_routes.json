@@ -275,6 +275,13 @@
       "repeat": "Once an hour at most."
     },
     {
+      "id": "notice.signup-quiet",
+      "runs": "notices",
+      "channel": "email",
+      "what": "Nobody has signed up by email, or through Google, for longer than the usual pace explains.",
+      "repeat": "Once when it starts, once when someone gets through."
+    },
+    {
       "id": "notice.email-queue",
       "runs": "notices",
       "channel": "email",

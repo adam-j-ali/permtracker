@@ -47,7 +47,9 @@ import { prefsLink } from "./lib/prefsLink";
 import { seriesLabel } from "./lib/mailKinds";
 import { longDate } from "./lib/months";
 import { ALERT_CATEGORIES, linePath } from "./lib/bulletinLineNames";
-import { latestFinalAction, type LatestBulletin } from "./lib/bulletinChart";
+import { chartCells, latestFinalAction, type LatestBulletin } from "./lib/bulletinChart";
+import { alertChartValidator, cutoffName, FILING_CHART, uscisChartSentence, type AlertChart, type UscisChartMonth } from "./lib/bulletinChartWords";
+import { readUscisCharts } from "./lib/uscisChartNotice";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import {
   makeUnsubscribeToken,
@@ -107,6 +109,7 @@ export const subscribe = internalMutation({
     email: v.string(),
     category: categoryValidator,
     country: countryValidator,
+    chart: alertChartValidator,
     source: v.optional(v.string()),
     /** The reader's own priority date, "YYYY-MM-DD" (lib/bulletinDate.ts). Refused while that's closed. */
     priorityDate: v.optional(v.string()),
@@ -161,7 +164,7 @@ export const subscribe = internalMutation({
     const existing = await ctx.db
       .query("bulletinAlerts")
       .withIndex("by_email_series", (q) =>
-        q.eq("email", email).eq("category", args.category).eq("country", args.country),
+        q.eq("email", email).eq("category", args.category).eq("country", args.country).eq("chart", args.chart),
       )
       .first();
 
@@ -215,6 +218,7 @@ export const subscribe = internalMutation({
         email,
         category: args.category,
         country: args.country,
+        chart: args.chart,
         pendingSeries: series,
         pendingPriorityDate: priorityDate,
         createdAt: now,
@@ -242,6 +246,7 @@ export const subscribe = internalMutation({
       email,
       category: args.category,
       country: args.country,
+      chart: args.chart,
       includesNews,
       includesNewsletter,
       priorityDate,
@@ -252,13 +257,13 @@ export const subscribe = internalMutation({
 });
 
 export const clearConfirmationCooldown = internalMutation({
-  args: { email: v.string(), category: v.string(), country: v.string() },
+  args: { email: v.string(), category: v.string(), country: v.string(), chart: alertChartValidator },
   returns: v.null(),
   handler: async (ctx, args) => {
     const row = await ctx.db
       .query("bulletinAlerts")
       .withIndex("by_email_series", (q) =>
-        q.eq("email", args.email).eq("category", args.category).eq("country", args.country),
+        q.eq("email", args.email).eq("category", args.category).eq("country", args.country).eq("chart", args.chart),
       )
       .first();
     if (row) {
@@ -273,6 +278,7 @@ export const sendConfirmation = internalAction({
     email: v.string(),
     category: categoryValidator,
     country: countryValidator,
+    chart: alertChartValidator,
     /**
      * Whether `subscribe` also staged a product-news opt-in for this address.
      *
@@ -298,7 +304,7 @@ export const sendConfirmation = internalAction({
         "bulletin-confirm",
       );
       const confirmUrl = actionUrl("/bulletin-alert/confirm", token);
-      const label = seriesLabel(args.category, args.country);
+      const label = seriesLabel(args.category, args.country, args.chart);
       const ownDate = longDate(args.priorityDate);
 
       const html = await renderOrTextOnly(
@@ -309,7 +315,8 @@ export const sendConfirmation = internalAction({
             "../src/emails/BulletinAlertConfirm"
           );
           return BulletinAlertConfirm({
-            seriesLabel: label,
+            seriesLabel: seriesLabel(args.category, args.country),
+            chart: args.chart,
             confirmUrl,
             includesNews,
             includesNewsletter,
@@ -324,7 +331,7 @@ export const sendConfirmation = internalAction({
         subject: `Confirm your visa bulletin alert for ${label}`,
         html,
         text: [
-          `You asked to be told when the State Department's final-action cutoff for ${label} moves.`,
+          `You asked to be told when the State Department's ${cutoffName(args.chart)} for ${seriesLabel(args.category, args.country)} moves.`,
           "",
           "Confirm here and we'll email you when a new bulletin changes it:",
           confirmUrl,
@@ -367,6 +374,7 @@ export const sendConfirmation = internalAction({
           email: args.email,
           category: args.category,
           country: args.country,
+          chart: args.chart,
         });
       }
     } catch (error) {
@@ -375,6 +383,7 @@ export const sendConfirmation = internalAction({
         email: args.email,
         category: args.category,
         country: args.country,
+        chart: args.chart,
       });
     }
     return null;
@@ -425,7 +434,7 @@ export const confirmByToken = internalMutation({
         unsubscribedAt: undefined,
       });
       await recordConsentAtConfirm(ctx, row.email);
-      confirmed.push(seriesLabel(row.category, row.country));
+      confirmed.push(`the ${cutoffName(row.chart)} for ${seriesLabel(row.category, row.country)}`);
       email = row.email;
     }
 
@@ -465,6 +474,7 @@ export const liveSubscriptions = internalQuery({
       email: v.string(),
       category: v.string(),
       country: v.string(),
+      chart: alertChartValidator,
       lastSeenCutoff: v.optional(v.string()),
       lastSeenBulletin: v.optional(v.string()),
       priorityDate: v.optional(v.string()),
@@ -476,6 +486,7 @@ export const liveSubscriptions = internalQuery({
       email: string;
       category: string;
       country: string;
+      chart?: AlertChart;
       lastSeenCutoff?: string;
       lastSeenBulletin?: string;
       priorityDate?: string;
@@ -489,6 +500,7 @@ export const liveSubscriptions = internalQuery({
         email: row.email,
         category: row.category,
         country: row.country,
+        chart: row.chart,
         lastSeenCutoff: row.lastSeenCutoff,
         lastSeenBulletin: row.lastSeenBulletin,
         priorityDate: row.priorityDate,
@@ -609,9 +621,11 @@ export const sweep = internalAction({
     let sent = 0;
     let failed = 0;
     let baselined = 0;
+    // USCIS's chart choice, asked once and only when a line has moved: null (not read) leaves the sentence out.
+    let charts: UscisChartMonth[] | null | undefined;
 
     for (const sub of subs) {
-      const cutoff = latest.finalAction[sub.category]?.[sub.country];
+      const cutoff = chartCells(latest, sub.chart)[sub.category]?.[sub.country];
       if (cutoff === undefined) continue; // series absent from this bulletin
 
       // First sighting after confirmation: baseline silently. The subscriber
@@ -667,10 +681,12 @@ export const sweep = internalAction({
         );
         const unsubUrl = actionUrl("/bulletin-alert/unsubscribe", token);
         const prefsUrl = await prefsLink(sub.email, unsubscribeSecret(), `bulletin:${sub._id}`);
-        const label = seriesLabel(sub.category, sub.country);
+        const label = seriesLabel(sub.category, sub.country, sub.chart);
+        if (charts === undefined) charts = await readUscisCharts();
+        const accepted = uscisChartSentence(charts, latest.month, sub.category);
         const fromWords = cutoffInWords(sub.lastSeenCutoff);
         const toWords = cutoffInWords(cutoff);
-        const own = BULLETIN_DATE_OPEN && sub.priorityDate ? ownDateVerdict(sub.priorityDate, cutoff) : null;
+        const own = BULLETIN_DATE_OPEN && sub.priorityDate ? ownDateVerdict(sub.priorityDate, cutoff, sub.chart) : null;
 
         const html = await renderOrTextOnly(
           ctx,
@@ -678,12 +694,14 @@ export const sweep = internalAction({
           async () => {
             const { BulletinMoved } = await import("../src/emails/BulletinMoved");
             return BulletinMoved({
-              seriesLabel: label,
+              seriesLabel: seriesLabel(sub.category, sub.country),
               category: sub.category,
+              chart: sub.chart,
               bulletinMonth: monthLabel(latest.month),
               fromCutoff: fromWords,
               toCutoff: toWords,
               ownDate: own?.line,
+              acceptedChart: accepted ?? undefined,
               unsubscribeUrl: unsubUrl,
               prefsUrl,
             });
@@ -696,7 +714,7 @@ export const sweep = internalAction({
           kind: "bulletin",
           ref: `bulletin:${sub._id}`,
           subject: own?.current
-            ? `Your date is current: ${label}, ${monthLabel(latest.month)} visa bulletin`
+            ? `Your date is ${sub.chart === FILING_CHART ? "open for filing" : "current"}: ${seriesLabel(sub.category, sub.country)}, ${monthLabel(latest.month)} visa bulletin`
             : `${label} moved in the ${monthLabel(latest.month)} visa bulletin`,
           html,
           listUnsubscribe: unsubUrl,
@@ -707,8 +725,9 @@ export const sweep = internalAction({
             tone: "neutral",
           },
           text: [
-            ...bulletinChangeLines({ month: latest.month, category: sub.category, country: sub.country, from: sub.lastSeenCutoff, to: cutoff }),
+            ...bulletinChangeLines({ month: latest.month, category: sub.category, country: sub.country, chart: sub.chart, from: sub.lastSeenCutoff, to: cutoff }),
             ...(own ? ["", own.line] : []),
+            ...(accepted ? ["", accepted] : []),
             "",
             "This is the State Department's own published figure. It isn't advice",
             "and it isn't a prediction of your case.",

@@ -14,6 +14,7 @@
  * the file's columns. A plain module: the page, the route and the tests read it. The reads are src/lib/db/records.ts.
  */
 
+import { normalizeText } from "@/lib/fuzzy";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 import { monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { RECORD_SETS } from "./recordSets";
@@ -276,7 +277,8 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
     case "number": {
       const [lo, hi] = rangeOf(v);
       if ((lo && !NUMBER_RE.test(lo)) || (hi && !NUMBER_RE.test(hi)) || (!lo && !hi)) return null;
-      if (lo && hi && Number(lo) > Number(hi)) return null;
+      // Given backwards: the smaller first.
+      if (lo && hi && Number(lo) > Number(hi)) return `${hi}..${lo}`;
       return lo === hi ? lo : `${lo}..${hi}`;
     }
     case "date": {
@@ -284,7 +286,9 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
       const [lo, hi] = rangeOf(v);
       const from = lo ? dayOf(lo, false) : "";
       const to = hi ? dayOf(hi, true) : "";
-      if (from === null || to === null || (!from && !to) || (from && to && from > to)) return null;
+      if (from === null || to === null || (!from && !to)) return null;
+      // Given backwards: the earlier first, each widened to its own end.
+      if (from && to && from > to) return `${dayOf(hi, false)}..${dayOf(lo, true)}`;
       return `${from}..${to}`;
     }
     case "choice": {
@@ -511,10 +515,20 @@ export interface RecordPlan {
 
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 
-/** "Contains each word": one LIKE per word, every one escaped. */
+/**
+ * "Contains each word": one LIKE per word, every one escaped. A word typed with accents matches the name printed with or
+ * without them, since the government's files mostly drop them ("café" finds "Solo Cafe").
+ */
 function containsAll(sql: string, ws: readonly string[], args: Arg[]): string {
-  args.push(...ws.map(likeContains));
-  return ws.map(() => `${sql} LIKE ? ${LIKE_ESCAPE}`).join(" AND ");
+  const has = `${sql} LIKE ? ${LIKE_ESCAPE}`;
+  return ws
+    .map((w) => {
+      const plain = normalizeText(w);
+      const spellings = plain && plain !== w.toLowerCase() ? [w, plain] : [w];
+      args.push(...spellings.map(likeContains));
+      return spellings.length === 1 ? has : `(${has} OR ${has})`;
+    })
+    .join(" AND ");
 }
 
 /** A grouped number's band, by its lower bound, as SQL. */
@@ -718,8 +732,7 @@ export function planRecords(
   const textFields = set.fields.filter((f) => f.words);
   for (const word of words(text ?? "")) {
     if (!textFields.length) break;
-    const either = textFields.map((f) => `${f.sql} LIKE ? ${LIKE_ESCAPE}`);
-    args.push(...textFields.map(() => likeContains(word)));
+    const either = textFields.map((f) => containsAll(f.sql, [word], args));
     parts.push(either.length === 1 ? either[0]! : `(${either.join(" OR ")})`);
   }
 

@@ -10,11 +10,11 @@ import { RecruitmentProof } from "./recruitment/RecruitmentProof";
 import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
 import { SameMonthLine } from "./recruitment/SameMonthLine";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
-import { format, parseISO, differenceInDays, addDays } from "date-fns";
+import { format, parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, FILING_WINDOW_WAIT_DAYS, calculateRecruitmentWindowFromCase, pwdBearingFromCase } from "@/lib/perm";
+import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase } from "@/lib/perm";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
 import { RuleHint } from "./RuleHint";
@@ -167,14 +167,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
       ? PWD_LIMITED_RULE
       : [recruitmentCompleteRule(), pwdBearingFromCase(caseData) === "began-inside" ? BEGAN_INSIDE_RULE : ""].filter(Boolean).join(" ");
 
-  const quietPeriodEndDate = useMemo(() => {
-    if (!recruitEndDate) return null;
-    try {
-      return format(addDays(parseISO(recruitEndDate), FILING_WINDOW_WAIT_DAYS), "yyyy-MM-dd");
-    } catch {
-      return null;
-    }
-  }, [recruitEndDate]);
+  // The quiet period ends on the day the filing window opens, the engine's own.
+  const quietPeriodEndDate = calculateFilingWindowFromCase(caseData)?.opens ?? null;
 
   return (
     <div className="space-y-6">

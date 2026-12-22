@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadWindowWords } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -372,5 +372,16 @@ describe("requests for evidence on the road, each on the step its form belongs t
     const opt = { caseBasis: "opt", optFilingDate: "2026-01-05" };
     expect(events({ ...opt, rfeEntries }, "optDecision").join()).toMatch(/RFE[^,]* 2026-03-01/);
     expect(caseRoadView({ ...opt, rfeEntries } as never).map((s) => s.state)).toEqual(caseRoadView(opt as never).map((s) => s.state));
+  });
+});
+
+describe("roadWindowWords", () => {
+  const w = { step: "i485", from: "2026-12-11", to: "2027-04-12" } as unknown as Parameters<typeof roadWindowWords>[0];
+  const words = (today: string) => roadWindowWords(w, (d) => d, today);
+  it("gives both ends before the range opens, and only its end once it has", () => {
+    expect(words("2026-12-10")).toBe("2026-12-11 to 2027-04-12");
+    expect(words("2026-12-11")).toBe("Any day now, likely by 2027-04-12");
+    expect(words("2027-04-12")).toBe("Any day now, likely by 2027-04-12");
+    expect(words("2027-04-13")).toBe("2026-12-11 to 2027-04-12");
   });
 });

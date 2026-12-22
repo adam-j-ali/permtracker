@@ -46,7 +46,9 @@ import {
   UscisFilingChartsSchema,
   UscisI140Schema,
   UscisI485Schema,
+  UscisPremiumSchema,
   UscisProcessingTimesSchema,
+  LcaWagesSchema,
   UscisRfeRatesSchema,
 } from "./figureSchemas";
 import { sandboxAnswer } from "./sandbox";
@@ -464,17 +466,17 @@ export const ENDPOINTS: EndpointDoc[] = [
     id: "estimateDecision",
     tag: "Timing",
     path: "/estimate",
-    summary: "Estimate a PERM decision date",
+    summary: "Estimate a decision date",
     description:
-      "When a pending PERM case or PERM wage request is likely to be decided, with the range, how it was worked out and its caveats. Send a case number, or a filing date for a PERM case in analyst review. It's an estimate from DOL's measured pace and makes no promise: show the caveats with the date.",
+      "When a pending PERM case, PERM wage request, or H-2A, H-2B or CW-1 application is likely to be decided, with the range, how it was worked out and its caveats. Send a case number, or a filing date for a PERM case in analyst review. Where past decisions don't support a date, the answer says why in note. It's an estimate from DOL's measured pace and makes no promise: show the caveats with the date.",
     example: "/estimate?filed=2026-02-15",
     params: [
-      { name: "case", in: "query", required: false, description: "A PERM case number, or a PERM wage request's (P-100-...). Its own status and filing date are used.", example: "G-100-26045-123456", maxLength: 40 },
+      { name: "case", in: "query", required: false, description: "A PERM case number, a PERM wage request's (P-100-...), or an H-2A, H-2B or CW-1 application's (H-300-, H-400-, C-500-...). Its own status and filing date are used.", example: "G-100-26045-123456", maxLength: 40 },
       { name: "filed", in: "query", required: false, description: "A filing date, for a case in analyst review, when there's no case number.", example: "2026-02-15", format: "date" },
     ],
     counted: true,
     response: { schema: EstimateSchema, schemaName: "Estimate", ...sample("/estimate?filed=2026-02-10") },
-    tool: { title: "Estimate a PERM decision date" },
+    tool: { title: "Estimate a decision date" },
   },
   {
     id: "getQueue",
@@ -482,7 +484,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/queue",
     summary: "Get DOL's processing times and the pending queue",
     description:
-      "DOL's processing times (average days, and the month each queue is working on when DOL prints one), the filing month DOL is deciding by PERM Tracker's daily check of case statuses (perm.decidingNow: DOL stopped printing a PERM month on Oct 31 2026), the oldest month still open, and the pending PERM cases by filing month.",
+      "DOL's processing times (average days, and the month each queue is working on when DOL prints one), the filing month DOL is deciding by PERM Tracker's daily check of case statuses (perm.decidingNow: DOL stopped printing a PERM month on Oct 31 2026), the oldest month still open, the pending PERM cases by filing month, and the H-2A, H-2B and CW-1 applications waiting.",
     example: "/queue",
     counted: true,
     response: { schema: QueueSchema, schemaName: "Queue", ...sample("/queue") },
@@ -585,6 +587,23 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: EntitySchema, schemaName: "Entity", ...SAMPLE_ENTITY("occupations", "software-developers") },
     tool: { title: "Get an occupation's PERM record" },
+  },
+  {
+    id: "getLcaWages",
+    tag: "Employers, law firms and occupations",
+    path: "/wages/lca",
+    summary: "Get the H-1B wage spread for an occupation",
+    description:
+      "What employers offered in certified H-1B LCAs for one occupation: how many filings, the average, the median, the middle half and the 5th and 95th percentiles, in dollars a year. Send state for one worksite state and fiscalYear for one year. No figure comes from fewer than 30 filings. An LCA states an offer for a job, never what a person was paid.",
+    example: "/wages/lca?soc=15-1252&state=CA",
+    params: [
+      { name: "soc", in: "query", required: true, description: "The occupation's SOC code. Find it with /lookup/soc.", example: "15-1252", minLength: 7, maxLength: 10 },
+      { name: "state", in: "query", required: false, description: "The worksite's state, as two letters. The whole country when left out.", example: "CA", minLength: 2, maxLength: 2 },
+      { name: "fiscalYear", in: "query", required: false, description: "One fiscal year. Every year held when left out.", example: "2026", minLength: 4, maxLength: 4 },
+    ],
+    counted: true,
+    response: { schema: LcaWagesSchema, schemaName: "LcaWages", ...sample("/wages/lca?soc=15-1252&state=CA") },
+    tool: { title: "Get the H-1B wage spread for an occupation" },
   },
   {
     id: "getReceiptBlocks",
@@ -693,6 +712,21 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: UscisI485Schema, schemaName: "UscisI485", ...sample("/uscis/i485") },
     tool: { title: "Get USCIS's I-485 figures" },
+  },
+  {
+    id: "getUscisPremium",
+    tag: "USCIS",
+    path: "/uscis/premium",
+    summary: "Get premium processing's clock, fee and record",
+    description:
+      "Every filing USCIS sells premium processing for (Form I-907): the business days USCIS has to act, the fee, and what starts the clock, with how often PERM Tracker's sample saw USCIS act by the last day and how long a decision took. A request for evidence stops the clock, and a new period starts with the answer. Past the last day with no action, USCIS refunds the premium fee. Send form for one form.",
+    example: "/uscis/premium?form=I-140",
+    params: [
+      { name: "form", in: "query", required: false, description: "I-129, I-140, I-539 or I-765. Every one when left out.", example: "I-140", minLength: 3, maxLength: 8 },
+    ],
+    counted: true,
+    response: { schema: UscisPremiumSchema, schemaName: "UscisPremium", ...sample("/uscis/premium?form=I-140") },
+    tool: { title: "Get premium processing's clock, fee and record" },
   },
   {
     id: "getUscisRfeRates",

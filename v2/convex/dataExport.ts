@@ -7,6 +7,8 @@
  * SOC 2 P4 — Privacy: Right to access personal data.
  */
 
+import { loggedFilesWithoutAddresses, withFileAddresses } from "./lib/documents";
+import { SITE_URL } from "./lib/links";
 import { query } from "./_generated/server";
 import { Doc } from "./_generated/dataModel";
 import { getCurrentUserId } from "./lib/auth";
@@ -60,7 +62,7 @@ export const getFullAccountData = query({
     // Decrypt FEINs for export
     const casesWithDecryptedFein = await Promise.all(
       activeCases.map(async (c) => ({
-        ...c,
+        ...withFileAddresses(c, SITE_URL),
         employerFein: await decryptFeinForExport(c.employerFein),
       }))
     );
@@ -123,7 +125,15 @@ export const getFullAccountData = query({
           .sort((a, b) => a.createdAt - b.createdAt),
       })),
       notifications,
-      auditLogs,
+      // Entries from before storage addresses were kept out of the change log still hold them.
+      auditLogs: auditLogs.map((l) => ({
+        ...l,
+        changes: l.changes?.map((c) =>
+          c.field === "documents"
+            ? { ...c, oldValue: loggedFilesWithoutAddresses(c.oldValue), newValue: loggedFilesWithoutAddresses(c.newValue) }
+            : c,
+        ),
+      })),
     };
   },
 });

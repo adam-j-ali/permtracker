@@ -351,6 +351,9 @@ export {
   I751_FILING_WINDOW_DAYS,
   type I751WindowInput,
   type I751WindowResult,
+  k1MarriageDeadline,
+  K1_MARRIAGE_DAYS,
+  type K1MarriageResult,
   // A USCIS request for evidence or notice of intent to deny: the day the answer must arrive
   rfeResponseDeadline,
   RFE_MAX_RESPONSE_DAYS,

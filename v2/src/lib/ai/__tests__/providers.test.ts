@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Helper to create a mock model
 const makeMockModel = (provider: string) => (model: string) => ({
@@ -27,6 +27,21 @@ vi.mock('@/lib/sentry', () => ({
 vi.mock('@openrouter/ai-sdk-provider', () => ({
   createOpenRouter: vi.fn(() => vi.fn(makeMockModel('openrouter'))),
 }));
+
+/** A model's stream that opens, then says `text`. */
+const says = (text: string) => ({
+  stream: new ReadableStream({
+    start(c) {
+      for (const part of [{ type: 'stream-start', warnings: [] }, { type: 'text-start', id: '1' }, { type: 'text-delta', id: '1', delta: text }]) c.enqueue(part);
+      c.close();
+    },
+  }),
+});
+const heard = async (result: { stream: ReadableStream<any> }) => {
+  let text = '';
+  for await (const part of result.stream as any) if (part.type === 'text-delta') text += part.delta;
+  return text;
+};
 
 describe('AI Providers', { timeout: 15_000 }, () => {
   it('exports chatModel', async () => {
@@ -157,7 +172,7 @@ describe('FallbackModel', () => {
       modelId: 'model-3',
       supportedUrls: {},
       doGenerate: vi.fn(),
-      doStream: vi.fn().mockResolvedValue({ stream: 'mock-stream' }),
+      doStream: vi.fn().mockImplementation(async () => says('mock-stream')),
     };
 
     const fallback = new FallbackModel([
@@ -169,7 +184,7 @@ describe('FallbackModel', () => {
     const options = { prompt: [] } as any;
     const result = await fallback.doStream(options);
 
-    expect(result).toEqual({ stream: 'mock-stream' });
+    expect(await heard(result)).toBe('mock-stream');
     expect(model1.doStream).toHaveBeenCalledTimes(1);
     expect(model2.doStream).toHaveBeenCalledTimes(1);
     expect(model3.doStream).toHaveBeenCalledTimes(1);
@@ -282,7 +297,7 @@ describe('FallbackModel', () => {
       modelId: 'model-working',
       supportedUrls: {},
       doGenerate: vi.fn(),
-      doStream: vi.fn().mockResolvedValue({ stream: 'success' }),
+      doStream: vi.fn().mockImplementation(async () => says('success')),
     };
 
     const configs = [
@@ -294,7 +309,7 @@ describe('FallbackModel', () => {
     const options = { prompt: [] } as any;
     const result = await fallback.doStream(options);
 
-    expect(result).toEqual({ stream: 'success' });
+    expect(await heard(result)).toBe('success');
     // All failing models were tried
     for (const m of models) {
       expect(m.doStream).toHaveBeenCalledTimes(1);
@@ -328,7 +343,7 @@ describe('FallbackModel', () => {
       modelId: 'model-2',
       supportedUrls: {},
       doGenerate: vi.fn(),
-      doStream: vi.fn().mockResolvedValue({ stream: 'from-model-2' }),
+      doStream: vi.fn().mockImplementation(async () => says('from-model-2')),
     };
 
     const fallback = new FallbackModel([
@@ -340,16 +355,47 @@ describe('FallbackModel', () => {
 
     // Request 1: model 1 fails, falls back to model 2
     const result1 = await fallback.doStream(options);
-    expect(result1).toEqual({ stream: 'from-model-2' });
+    expect(await heard(result1)).toBe('from-model-2');
 
     // Request 2: model 1 still fails, falls back to model 2
     // (no shared state — starts from model 1 again)
     const result2 = await fallback.doStream(options);
-    expect(result2).toEqual({ stream: 'from-model-2' });
+    expect(await heard(result2)).toBe('from-model-2');
 
     // Both requests tried model 1 first (no skipping)
     expect(model1.doStream).toHaveBeenCalledTimes(2);
     expect(model2.doStream).toHaveBeenCalledTimes(2);
+  });
+
+  describe('a model that is slow to begin', () => {
+    const model = (doStream: any) => ({
+      model: { specificationVersion: 'v4' as const, provider: 'test', modelId: 'm', supportedUrls: {}, doGenerate: vi.fn(), doStream } as any,
+    });
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it.each([
+      ['never connects', () => new Promise(() => {})],
+      ['connects and says nothing', async () => ({ stream: new ReadableStream({ start: (c) => c.enqueue({ type: 'stream-start', warnings: [] }) }) })],
+    ])('hands over to the next one when it %s, and is not waited on again in that reply', async (_what, hang) => {
+      const { FallbackModel, MODEL_START_LIMIT_MS } = await import('../providers');
+      const slow = vi.fn(hang as any);
+      const chain = new FallbackModel([{ ...model(slow), name: 'Slow' }, { ...model(vi.fn(async () => says('here'))), name: 'Quick' }]).forRequest();
+      const first = chain.doStream({ prompt: [] } as any);
+      await vi.advanceTimersByTimeAsync(MODEL_START_LIMIT_MS);
+      expect(await heard(await first)).toBe('here');
+      expect(chain.lastUsedModel).toBe('Quick');
+      expect((slow.mock.calls[0] as any)[0].abortSignal.aborted).toBe(true);
+      expect(await heard(await chain.doStream({ prompt: [] } as any))).toBe('here');
+      expect(slow).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the next model when the first answers with an error instead of a word', async () => {
+      const { FallbackModel } = await import('../providers');
+      const broken = vi.fn(async () => ({ stream: new ReadableStream({ start: (c) => c.enqueue({ type: 'error', error: new Error('overloaded') }) }) }));
+      const chain = new FallbackModel([{ ...model(broken), name: 'Broken' }, { ...model(vi.fn(async () => says('here'))), name: 'Quick' }]);
+      expect(await heard(await chain.doStream({ prompt: [] } as any))).toBe('here');
+    });
   });
 
   it('throws if constructed with empty configs', async () => {
@@ -366,7 +412,7 @@ describe('FallbackModel', () => {
       modelId: 'model-1',
       supportedUrls: {},
       doGenerate: vi.fn().mockResolvedValue({ text: 'ok' }),
-      doStream: vi.fn().mockResolvedValue({ stream: 'ok' }),
+      doStream: vi.fn().mockImplementation(async () => says('ok')),
     };
     const model2 = {
       specificationVersion: 'v4' as const,
@@ -374,7 +420,7 @@ describe('FallbackModel', () => {
       modelId: 'model-2',
       supportedUrls: {},
       doGenerate: vi.fn().mockResolvedValue({ text: 'fallback' }),
-      doStream: vi.fn().mockResolvedValue({ stream: 'fallback' }),
+      doStream: vi.fn().mockImplementation(async () => says('fallback')),
     };
 
     const parent = new FallbackModel([
@@ -427,7 +473,7 @@ describe('FallbackModel', () => {
       modelId: 'model-2',
       supportedUrls: {},
       doGenerate: vi.fn(),
-      doStream: vi.fn().mockResolvedValue({ stream: 'ok' }),
+      doStream: vi.fn().mockImplementation(async () => says('ok')),
     };
 
     const fallback = new FallbackModel([
@@ -464,7 +510,7 @@ describe('FallbackModel', () => {
     };
     const open = {
       specificationVersion: 'v4' as const, provider: 'test', modelId: 'open', supportedUrls: {},
-      doGenerate: vi.fn(), doStream: vi.fn().mockResolvedValue({ stream: 'ok' }),
+      doGenerate: vi.fn(), doStream: vi.fn().mockImplementation(async () => says('ok')),
     };
     const fallback = new FallbackModel([
       { model: capped, name: 'Capped', maxOutputTokens: 4000 },
@@ -475,7 +521,7 @@ describe('FallbackModel', () => {
 
     expect(capped.doStream.mock.calls[0][0].maxOutputTokens).toBe(4000);
     // The uncapped model sees the caller's own options object.
-    expect(open.doStream.mock.calls[0][0]).toBe(options);
+    expect(open.doStream.mock.calls[0][0]).toMatchObject(options);
     // And the caller's object was not changed.
     expect(options.maxOutputTokens).toBe(8000);
   });
@@ -503,7 +549,7 @@ describe('FallbackModel', () => {
     };
     const live = {
       specificationVersion: 'v4' as const, provider: 'test', modelId: 'live', supportedUrls: {},
-      doGenerate: vi.fn(), doStream: vi.fn().mockResolvedValue({ stream: 'ok' }),
+      doGenerate: vi.fn(), doStream: vi.fn().mockImplementation(async () => says('ok')),
     };
     const fallback = new FallbackModel([
       { model: retired, name: 'Retired' },
@@ -531,7 +577,7 @@ describe('FallbackModel', () => {
     });
     const live = {
       specificationVersion: 'v4' as const, provider: 'test', modelId: 'live', supportedUrls: {},
-      doGenerate: vi.fn(), doStream: vi.fn().mockResolvedValue({ stream: 'ok' }),
+      doGenerate: vi.fn(), doStream: vi.fn().mockImplementation(async () => says('ok')),
     };
     const fallback = new FallbackModel([
       { model: refusing(401), name: 'Revoked' },

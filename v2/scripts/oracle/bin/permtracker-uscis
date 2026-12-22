@@ -155,6 +155,12 @@ case "$job" in
       [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
         -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
         http://127.0.0.1:8081/api/revalidate-consular || true
+      # The people following a consulate's month hear when the table reaches it (convex/monthAlerts.ts).
+      if ( convex_export_env && timeout 3m python3 scripts/consulate_update.py ); then
+        ok consulate_update.py "State's scheduling table to Convex"
+      else
+        rc=1; fail consulate_update.py "State's scheduling table didn't reach Convex; consulate month alerts wait for the next run"
+      fi
     else
       rc=1; fail ingest_iv_scheduling.py "the IV scheduling table ($f) was refused"
     fi ;;
@@ -194,13 +200,15 @@ case "$job" in
     site_refresh_env
     convex_export_env
     # 12 minutes: the build took 3.7 to 5 minutes by Dec 7 2026 (40,599 records), and two runs that day were killed at
-    # the old 5. A kill says so, apart from the build failing.
+    # the old 5. 30 since Dec 22 2026: the site comes first now (systemd/dropins/slice-*.conf), so the build that took
+    # both processors for 3 minutes each hour, with five times the usual refusals, is spread over 10 or more. A kill
+    # says so, apart from the build failing.
     brc=0
     # The whole build runs hourly, in the ten minutes from :35. The timer's other runs, every ten minutes, build only when
     # something shared on the site changed: a report hidden or deleted leaves the pages within minutes.
     flag=--if-shared-changed; m=$(date +%-M); [ "$m" -ge 35 ] && [ "$m" -lt 45 ] && flag=--from-convex
-    timeout 12m python3 scripts/build_reported_cases.py "${PT_REPORTED_CASES:-$flag}" || brc=$?
-    if [ "$brc" -eq 124 ]; then rc=1; fail build_reported_cases.py "the hourly reported-cases build ran past 12m and was stopped"
+    timeout 30m python3 scripts/build_reported_cases.py "${PT_REPORTED_CASES:-$flag}" || brc=$?
+    if [ "$brc" -eq 124 ]; then rc=1; fail build_reported_cases.py "the hourly reported-cases build ran past 30m and was stopped"
     elif [ "$brc" -ne 0 ]; then rc=1; fail build_reported_cases.py "the hourly reported-cases build failed"; fi ;;
   # The months of nonimmigrant issuances by post that only the Internet Archive still serves (State's PDFs, March
   # 2017 to September 2022; Nov 5 2026). Run by hand: it loads only months not held, waits between requests, refuses
@@ -333,6 +341,9 @@ case "$job" in
       else
         rc=1; fail posted_update.py "the posted-times update to Convex failed; posted time alerts wait for the next run"
       fi
+      # State's scheduling table again, for the consulate month follows a spent pool left owed.
+      ( convex_export_env && timeout 3m python3 scripts/consulate_update.py ) \
+        || { rc=1; fail consulate_update.py "State's scheduling table didn't reach Convex; consulate month alerts wait for the next run"; }
     else
       rc=1; fail ingest_uscis_posted_times.py "exited non-zero or ran past 20m"
     fi ;;

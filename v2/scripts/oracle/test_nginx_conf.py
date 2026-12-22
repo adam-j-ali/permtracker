@@ -131,6 +131,20 @@ ASSIST_CASES = [
      "Mozilla/5.0 (Linux; Android 13) Mobile Safari/537.36 (compatible; AhrefsSiteAudit/6.1; +http://ahrefs.com/robot/site-audit)",
      "", ""),
     ("a verified crawler with no bot word", "true", "SomeVerifiedThing/1.0", "verified", ""),
+    ("Meta's personal agent", "true", "Muse-PersonalAgent/0.3", "", "assist"),
+    ("a person's browsing agent", "true", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+     "", ""),
+    ("a crawler inside a browser's label", "true",
+     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 "
+     "(compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))", "crawler", ""),
+]
+
+# (who, Cloudflare's verdict, the audit key, user agent, whether the per-address limits apply)
+PERSON_CASES = [
+    ("a visitor", "false", "", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", True),
+    ("a person's browsing agent", "true", "", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", True),
+    ("a verified crawler", "true", "", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", False),
+    ("the site's own audit", "false", "1", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", False),
 ]
 
 
@@ -573,6 +587,9 @@ def run(conf_text: str) -> None:
     for name, verified, ua, want_bot, want_assist in ASSIST_CASES:
         bot, assist = crawler_keys(head, verified, ua)
         check(f"pools for {name}", (bot, assist) == (want_bot, want_assist), f"bot={bot!r} assist={assist!r}")
+    for name, verified, audit, ua, limited in PERSON_CASES:
+        key = eval_map(head, "pt_key", {"http_x_pt_verified_bot": verified, "pt_audit": audit, "http_user_agent": ua, "binary_remote_addr": "ADDR", "remote_addr": "ADDR"})
+        check(f"per-address limits for {name}", (key in ("ADDR", "$binary_remote_addr")) == limited, key)
     oai_ua = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
     for verified, want_lane, want_slots in (("true", "openai", "openai"), ("false", "", "")):
         env = {"http_x_pt_verified_bot": verified, "http_user_agent": oai_ua}
@@ -679,6 +696,10 @@ def run(conf_text: str) -> None:
           "root /srv/permtracker/app/live/.next/server/app;" in robots and "try_files /robots.txt.body @app;" in robots)
     check("robots.txt: no limit can refuse it",
           robots != "" and not zones_in(robots, "limit_req") and not zones_in(robots, "limit_conn"))
+    for path, body in (("/manifest.webmanifest", "manifest.webmanifest.body"), ("/icon.png", "icon.png.body")):
+        loc = locs.get(f"= {path}", "")
+        check(f"{path}: from the built file, and no limit can refuse it",
+              f"try_files /{body} @app;" in loc and not zones_in(loc, "limit_req") and not zones_in(loc, "limit_conn"))
 
     # The automatic defense's log (bin/permtracker-defend reads it every
     # minute). Declared at server level, beside the main log: an access_log
@@ -866,8 +887,12 @@ def probe() -> None:
         "ClaudeBot's allowance dropped from a page": good.replace("        limit_req zone=pt_slowcrawl burst=15 nodelay;\n", "", 1),
         "pre-load cap dropped from a page": good.replace("        limit_conn pt_prefetch_conn 16;\n", "", 1),
         "assistants back in the crawlers' pool": good.replace(
-            '"$http_x_pt_verified_bot:$pt_search_family:$pt_assist_ua:$http_user_agent"',
-            '"$http_x_pt_verified_bot:$pt_search_family::$http_user_agent"', 1),
+            '"$http_x_pt_verified_bot:$pt_search_family:$pt_assist_ua$pt_plain_browser:$http_user_agent"',
+            '"$http_x_pt_verified_bot:$pt_search_family:$pt_plain_browser:$http_user_agent"', 1),
+        "a person's browsing agent back in the crawlers' pool": good.replace(
+            '"$http_x_pt_verified_bot:$pt_search_family:$pt_assist_ua$pt_plain_browser:$http_user_agent"',
+            '"$http_x_pt_verified_bot:$pt_search_family:$pt_assist_ua:$http_user_agent"', 1),
+        "a person's browsing agent with no limit of its own": good.replace('    "~^true:.*:1$" $binary_remote_addr;\n', "", 1),
         "a look-alike assistant gets their allowance": good.replace('{ "true:1" assist; default ""; }', '{ "~:1$" assist; default ""; }', 1),
         "assistants' cap dropped from a page": good.replace("        limit_conn pt_assist_conn 12;\n", "", 1),
         "robots.txt back behind the app's limits": good.replace(

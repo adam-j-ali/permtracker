@@ -43,7 +43,8 @@
  * signed-in person gets for their own case (watchCaseForUser), sent to their own address.
  *
  * WHAT THE OWNER SEES. `forCase` gives each link's state: the address it typed, when it was sent, and whether and when
- * it was accepted or ended. Never the client's account, name or address.
+ * it was accepted or ended. Never the client's account, name or address. One thing more once the client chooses it, while
+ * FIRM_SEES_ACCOUNT_OPEN is on: what their USCIS account shows for this case's own receipts (lib/accountBesideFirm.ts).
  *
  * ENDING. The owner's `end` deletes the row. The client's `leave` (or `decline`) erases the address, the key and the
  * client from it, and the row stays ENDED_KEEP_DAYS so the owner's card says it ended. Either way the case leaves the
@@ -72,10 +73,12 @@ import { admitConfirmation, confirmationWouldWait } from "./confirmationQueue";
 import { disableForEmail } from "./emailPrefs";
 import { inviterFor } from "./reminderRecipients";
 import { CLIENT_INVITES_PER_ACCOUNT, noteRefusal } from "./lib/alertBudgets";
+import { accountBesideFirm } from "./lib/accountBesideFirm";
 import { sideOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
+import { receiptsOfCase } from "./lib/caseReceipts";
 import {
   CLIENT_INVITE_KIND,
   CLIENT_LINK_OPEN,
@@ -89,6 +92,7 @@ import {
   clientCaseView,
   clientInviteSubject,
   clientInviterLabel,
+  firmSeesAccountOpen,
   hashClientLinkKey,
   inviteText,
   isClientLinkKey,
@@ -502,7 +506,7 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
       const { render } = await import("react-email");
       const { ClientCaseInvite } = await import("../src/emails/ClientCaseInvite");
       html = await render(
-        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own }),
+        ClientCaseInvite({ inviter: admitted.inviter, caseLine: admitted.caseLine, acceptUrl: link, worksUntil, own: admitted.own, mayShow: !admitted.own && firmSeesAccountOpen() }),
       );
     } catch (error) {
       await recordError(ctx, "action", "clientCaseLinks.sendInvitation.render", error);
@@ -611,7 +615,7 @@ const invitationV = v.union(
   /** Another account accepted it. */
   v.object({ state: v.literal("used") }),
   /** Waiting for an answer. Past `expiresAt`, the page says it expired and `accept` refuses it. */
-  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number() }),
+  v.object({ state: v.literal("open"), inviter: v.string(), caseLine: v.string(), expiresAt: v.number(), mayShowAccount: v.boolean() }),
 );
 
 /**
@@ -639,6 +643,7 @@ export const invitation = query({
       inviter: row.sharedBy,
       caseLine: sharedCaseLine(caseDoc, row.ownShare === true),
       expiresAt: row.expiresAt,
+      mayShowAccount: row.ownShare !== true && firmSeesAccountOpen(),
     };
   },
 });
@@ -867,6 +872,94 @@ export const setAlerts = mutation({
     if (email && current && wasOn) await disableForEmail(ctx, email, "case", current._id);
     if (found.row.alertNumber !== undefined) await ctx.db.patch("clientCaseLinks", found.row._id, { alertNumber: undefined });
     return { ok: true, message: "Alerts for this case are off." };
+  },
+});
+
+// ============================================================================
+// THE CLIENT'S USCIS ACCOUNT BESIDE THE FIRM'S DATES (lib/accountBesideFirm.ts)
+// ============================================================================
+
+const besideV = v.object({
+  receipt: v.string(),
+  form: v.string(),
+  firm: v.array(v.object({ label: v.string(), date: v.string() })),
+  account: v.object({
+    status: v.union(v.string(), v.null()),
+    changedOn: v.union(v.string(), v.null()),
+    receivedOn: v.union(v.string(), v.null()),
+    updates: v.array(v.object({ on: v.string(), meaning: v.string(), silent: v.boolean() })),
+  }),
+});
+
+/** The rows an accepted link compares: the shared case's receipts that `clientId`'s account also holds. */
+async function besideFor(ctx: QueryCtx | MutationCtx, clientId: Id<"users">, caseDoc: Doc<"cases">) {
+  const reads: Doc<"uscisAccountReads">[] = [];
+  // By receipt, so a row of the client's that isn't on this case is never even read.
+  for (const { receipt } of receiptsOfCase(clientCaseView(caseDoc))) {
+    const read = await ctx.db
+      .query("uscisAccountReads")
+      .withIndex("by_user_receipt", (q) => q.eq("userId", clientId).eq("receipt", receipt))
+      .first();
+    if (read) reads.push(read);
+  }
+  return accountBesideFirm(caseDoc, reads);
+}
+
+/** For the client: each receipt's comparison, and whether they show it to the firm. Null while it's closed or not theirs. */
+export const accountForClient = query({
+  args: { linkId: v.string() },
+  returns: v.union(v.null(), v.array(v.object({ ...besideV.fields, shared: v.boolean() }))),
+  handler: async (ctx, { linkId }) => {
+    if (!CLIENT_LINK_OPEN || !firmSeesAccountOpen()) return null;
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const found = userId ? await myLink(ctx, userId, linkId) : null;
+    if (!userId || !found || found.row.ownShare === true) return null;
+    const agreed = new Set(found.row.accountReceipts ?? []);
+    return (await besideFor(ctx, userId, found.caseDoc)).map((b) => ({ ...b, shared: agreed.has(b.receipt) }));
+  },
+});
+
+/**
+ * The client shows the firm the receipts the page listed to them, or stops showing any. Only receipts the page listed
+ * and the case still holds are kept, so nothing the client didn't see is shared.
+ */
+export const setAccountShown = mutation({
+  args: { linkId: v.id("clientCaseLinks"), receipts: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { linkId, receipts }) => {
+    const userId = await getCurrentUserId(ctx);
+    const found = await myLink(ctx, userId, linkId);
+    if (!found || found.row.ownShare === true) throw new ConvexError(NOT_SHARED);
+    // Turning it off always works, the switch open or not.
+    if (receipts.length === 0) {
+      await ctx.db.patch("clientCaseLinks", linkId, { accountReceipts: undefined });
+      return null;
+    }
+    if (!CLIENT_LINK_OPEN || !firmSeesAccountOpen()) throw new ConvexError("Showing your USCIS account isn't available yet.");
+    const asked = new Set(receipts.slice(0, 50));
+    const kept = (await besideFor(ctx, userId, found.caseDoc)).map((b) => b.receipt).filter((r) => asked.has(r));
+    await ctx.db.patch("clientCaseLinks", linkId, { accountReceipts: kept.length > 0 ? kept : undefined });
+    return null;
+  },
+});
+
+/** For the firm: what each client who chose to shows beside the firm's dates, named by the address the firm invited. */
+export const accountForFirm = query({
+  args: { caseId: v.id("cases") },
+  returns: v.array(v.object({ linkId: v.id("clientCaseLinks"), email: v.union(v.string(), v.null()), receipts: v.array(besideV) })),
+  handler: async (ctx, { caseId }) => {
+    if (!CLIENT_LINK_OPEN || !firmSeesAccountOpen()) return [];
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const caseDoc = userId ? await ctx.db.get("cases", caseId) : null;
+    if (!caseDoc || caseDoc.userId !== userId || caseDoc.deletedAt !== undefined) return [];
+    const out = [];
+    for (const row of await rowsOf(ctx, caseId)) {
+      if (row.status !== "accepted" || row.ownerId !== userId || row.ownShare === true || !row.clientId || !row.accountReceipts?.length) continue;
+      const agreed = new Set(row.accountReceipts);
+      const receipts = (await besideFor(ctx, row.clientId, caseDoc)).filter((b) => agreed.has(b.receipt));
+      if (receipts.length > 0) out.push({ linkId: row._id, email: row.email ?? null, receipts });
+    }
+    return out;
   },
 });
 

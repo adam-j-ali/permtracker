@@ -208,6 +208,9 @@ function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
 type Entry = { form?: string; receivedDate?: string; responseSubmittedDate?: string };
 const entries = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]) : []);
 
+/** The petitions a request can be on: it sits on the case's own petition step. */
+const PETITION_RFE_FORMS: ReadonlySet<string> = new Set(["I-140", "I-130", "I-129F"]);
+
 /**
  * DOL's RFIs on PERM, and USCIS's RFEs on the step of the form each names (rfeForms.ts): the work permit's and the
  * travel document's ride on the I-485's step, or on the work permit's own step on a road that has one. One naming none
@@ -224,8 +227,8 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
     const i485 = dateOf(c, "i485FilingDate");
     for (const e of entries(c.rfeEntries)) {
       const named = namedRfeForm(e);
-      const onI485 = named ? named !== "I-140" : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
-      if ((id === "i485") === onI485) push(e, named === "I-765" ? "Work permit RFE" : named === "I-131" ? "Travel document RFE" : "RFE");
+      const onI485 = named ? !PETITION_RFE_FORMS.has(named) : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
+      if ((id === "i485") === onI485) push(e, named === "I-765" ? "Work permit RFE" : named === "I-131" ? "Travel document RFE" : named === "I-129F" ? "Fiancé(e) petition RFE" : "RFE");
     }
   }
   if (id === "tpsWorkPermit" || id === "dacaWorkPermit" || id === "optDecision" || id === "h4Decision") {

@@ -17,7 +17,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { FinePrint } from "@/components/data/FinePrint";
 import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { getLcaWageStats } from "@/lib/db/lcaWages";
@@ -170,7 +170,8 @@ export async function generateMetadata({
     // slugs answering 200 (a soft 404, and a cold render per crawler guess).
     // Metadata resolves before the first byte; throwing here yields a real 404.
     if (!target) notFound();
-    return { alternates: { canonical: `${BASE}/${target}` } };
+    // One job, one page: a second spelling's old address goes to the page that holds its filings.
+    permanentRedirect(`${BASE}/${target}`);
   }
   const name = displayTitle(row);
   // SOC titles are themselves the searched phrase and run to 79 characters,
@@ -234,7 +235,11 @@ export default async function OccupationPage({
 }) {
   const { slug } = await params;
   const row = await loadSubject(slug);
-  if (!row) notFound();
+  if (!row) {
+    const target = await aliasTarget(KIND, slug);
+    if (target) permanentRedirect(`${BASE}/${target}`);
+    notFound();
+  }
   // Below the page threshold the page still RENDERS - an attorney searched a
   // two-case firm she knows, found it, and a result that 404s on click is
   // worse than absence. The doorway-page defense moved to metadata: sub-floor

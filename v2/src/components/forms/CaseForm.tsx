@@ -82,9 +82,10 @@ import { GreenCardSection } from "./sections/GreenCardSection";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
-import { useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
+import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
+import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { WorkVisaSection } from "./sections/WorkVisaSection";
@@ -599,6 +600,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const premiumOpen = usePremiumFormsOpen();
   // An H-1B or H-2 case's facts the Privacy Policy doesn't name yet, the same way (convex/lib/workVisaDetails.ts).
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
+  const h2AppealOpen = useH2AppealOpen();
+  const cw1Open = useCw1CasesOpen();
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!caseId) return;
@@ -746,7 +749,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         <FormHelpPanel />
 
         {/* Green card, H-1B, H-2A or H-2B: chosen once, when the case is made, while WORK_VISA_CASES_OPEN is on. */}
-        {WORK_VISA_CASES_OPEN || workVisa ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} /> : null}
+        {WORK_VISA_CASES_OPEN || workVisa ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} cw1Open={cw1Open} /> : null}
 
         {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
         {workVisa ? null : FAMILY_CASES_OPEN || family ? (
@@ -762,7 +765,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
               {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
             </h2>{" "}
-            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} />
+            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} />
           </section>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */

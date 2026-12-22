@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { averagePhrase, dolNow, dolPwdNow, howLongSentence, pwdLine, pwdSentence, pwdWaitPhrase, queueLine, queuePageHead, queueSentence } from "@/lib/dolNow";
+import { averagePhrase, dolNow, dolPwdNow, dolPwdQueue, howLongSentence, pwdLine, pwdSentence, pwdWaitPhrase, queueLine, queuePageHead, queueSentence } from "@/lib/dolNow";
 import type { ProcessingTimesSnapshot } from "@/lib/db/processingTimes";
 
 // DOL's snapshot as stored on Oct 9 2026 (perm_as_of 2026-10-05), the fields this reads.
@@ -125,6 +125,19 @@ describe("DOL's wage-request queue in prose", () => {
     const other = { ...SEP_30_PWD, pwdQueues: [{ program: "PERM", oewsReceiptDate: "2026-06", nonOewsReceiptDate: "2026-05" }] } as unknown as ProcessingTimesSnapshot;
     expect(dolPwdNow(other).otherFrontier).toBe("May 2026");
     expect(dolPwdNow(null).otherFrontier).toBeNull();
+  });
+
+  it("gives another visa's wait from its own month, and none where DOL prints no month", () => {
+    const t = {
+      ...SEP_30_PWD,
+      pwdAsOf: "2026-11-30",
+      pwdQueues: [
+        { program: "H-2B", oewsReceiptDate: "2026-10", nonOewsReceiptDate: null },
+        { program: "CW-1", oewsReceiptDate: null, nonOewsReceiptDate: null },
+      ],
+    } as unknown as ProcessingTimesSnapshot;
+    expect(dolPwdQueue(t, "H2B")).toEqual({ month: "2026-10", wait: "1 to 2 months", asOf: "2026-11-30" });
+    expect(dolPwdQueue(t, "CW-1")).toEqual({ month: null, wait: null, asOf: "2026-11-30" });
   });
 
   it("never prints a number DOL didn't publish", () => {

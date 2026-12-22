@@ -41,6 +41,8 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { dolQueueValidator } from "./lib/dolQueueValidator";
+import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
@@ -945,6 +947,7 @@ export default defineSchema({
         h2a_application_due: v.optional(v.string()),
         h2_recruitment_report_due: v.optional(v.string()),
         h2_deficiency_response_due: v.optional(v.string()),
+        h2_appeal_due: v.optional(v.string()),
         h2_three_years_end: v.optional(v.string()),
         work_visa_grace_ends: v.optional(v.string()),
         // A green card case's work permit renewal and the two permits' ends, one slot each (EVENT_TYPE_TO_SLOT)
@@ -981,7 +984,10 @@ export default defineSchema({
       v.object({
         id: v.string(),
         name: v.string(),
-        url: v.string(), // Convex file storage serving URL
+        // A storage address opens for anyone who holds it, so none is written or returned any more: a file is read
+        // through /api/case-documents by its case's owner (convex/lib/documents.ts). Rows from before keep theirs
+        // until documents.renewCaseFiles moves the file.
+        url: v.optional(v.string()),
         storageId: v.optional(v.string()), // Convex _storage ID for deletion
         mimeType: v.string(),
         size: v.number(), // File size in bytes
@@ -1213,6 +1219,11 @@ export default defineSchema({
      * case kept for a client: opens only while OWN_CASE_SHARING_OPEN is on (convex/lib/clientCaseLinks.ts).
      */
     ownShare: v.optional(v.literal(true)),
+    /**
+     * The receipts on this case the client chose to show the firm from their own USCIS account, each after seeing what
+     * it shows (convex/lib/accountBesideFirm.ts). Absent: nothing is shown. Only while FIRM_SEES_ACCOUNT_OPEN is on.
+     */
+    accountReceipts: v.optional(v.array(v.string())),
   })
     .index("by_caseId", ["caseId"])
     .index("by_ownerId", ["ownerId"])
@@ -1364,7 +1375,7 @@ export default defineSchema({
         tokenCount: v.optional(v.number()),
         // Why a reply stopped early, so a saved reply still says so
         // (the output cap, or the tool-step cap). Sep 29 2026.
-        cutShort: v.optional(v.union(v.literal("length"), v.literal("steps"))),
+        cutShort: v.optional(v.union(v.literal("length"), v.literal("steps"), v.literal("time"))),
         // The reply was interrupted (stopped, a dropped connection, a failed
         // model) after some of its actions had run; saved so they're on record.
         incomplete: v.optional(v.boolean()),
@@ -1832,15 +1843,7 @@ export default defineSchema({
      * "YYYY-MM" month against the OEWS / non-OEWS receipt-date frontiers
      * from the same DOL snapshot.
      */
-    queue: v.optional(
-      v.union(
-        v.literal("perm"),
-        v.literal("pwd-oews"),
-        v.literal("pwd-nonoews"),
-        v.literal("h1b-oews"),
-        v.literal("h1b-nonoews"),
-      ),
-    ),
+    queue: v.optional(dolQueueValidator),
     /** Optional, and the only segmentation we collect. */
     role: v.optional(
       v.union(v.literal("attorney"), v.literal("applicant"), v.literal("employer")),
@@ -2311,8 +2314,10 @@ export default defineSchema({
     category: v.string(),
     /** Country column: ALL, CHINA, INDIA, MEXICO, PHILIPPINES. */
     country: v.string(),
+    /** The chart followed: absent is final action, "filing" is dates for filing (lib/bulletinChartWords.ts). */
+    chart: alertChartValidator,
     /**
-     * The final-action cutoff we last told them about, as the bulletin
+     * The cutoff we last told them about, as the bulletin
      * prints it ("C", "U", or "01JAN23"-style). Absent until the first
      * confirmed sweep baselines it, so the first alert is a real movement
      * rather than "here is the current value you already saw when you
@@ -2354,8 +2359,8 @@ export default defineSchema({
     source: v.optional(v.string()),
   })
     .index("by_email", ["email"])
-    /** The upsert key: one row per (address, series). */
-    .index("by_email_series", ["email", "category", "country"])
+    /** The upsert key: one row per (address, series, chart). Every read names the chart, undefined for final action. */
+    .index("by_email_series", ["email", "category", "country", "chart"])
     /**
      * Drives the monthly sweep. The table is small (hundreds, not hundreds of
      * thousands), so live rows are the only cut that matters; `confirmedAt`
@@ -2853,13 +2858,7 @@ export default defineSchema({
    * browser: a new month replaces the old one.
    */
   queuePushAlerts: defineTable({
-    queue: v.union(
-      v.literal("perm"),
-      v.literal("pwd-oews"),
-      v.literal("pwd-nonoews"),
-      v.literal("h1b-oews"),
-      v.literal("h1b-nonoews"),
-    ),
+    queue: dolQueueValidator,
     /** The month the case or wage request was filed, "YYYY-MM". */
     filingMonth: v.string(),
     subscription: v.string(),

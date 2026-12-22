@@ -5,7 +5,8 @@
  * every file its list names. Each test below fails on the code before that review.
  */
 import { describe, expect, it, vi } from "vitest";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
+import { calculateChanges } from "../lib/audit";
 import type { Id } from "../_generated/dataModel";
 import {
   createAuthenticatedContext,
@@ -84,6 +85,88 @@ describe("changing a saved document's category", () => {
     const other = await createAuthenticatedContext(t, "Someone else");
     await expect(other.mutation(api.documents.setDocumentCategory, { caseId, documentId: id, category: "pwd" })).rejects.toThrow();
     expect((await caseDocs(t, caseId))[0]?.category).toBe("i140");
+  });
+});
+
+describe("opening a saved document", () => {
+  const STORAGE_ADDRESS = "https://example.convex.cloud/api/storage/0f0f0f0f-aaaa-bbbb-cccc-000000000000";
+  const open = (who: { fetch: T["fetch"] }, caseId: string, documentId: string) =>
+    who.fetch(`/case-file?${new URLSearchParams({ case: caseId, document: documentId })}`);
+
+  /** A saved file whose row also holds an address from before, as the stored rows do. */
+  async function saved() {
+    const { t, owner, caseId } = await seed();
+    await save(owner, caseId, await upload(t, 10));
+    const doc = (await caseDocs(t, caseId))[0]!;
+    expect(doc).not.toHaveProperty("url");
+    await t.run((ctx) => ctx.db.patch(caseId, { documents: [{ ...doc, url: STORAGE_ADDRESS }] }));
+    return { t, owner, caseId, id: doc.id, storageId: doc.storageId as Id<"_storage"> };
+  }
+
+  it("answers its owner with the bytes, kept by no cache", async () => {
+    const { owner, caseId, id } = await saved();
+    const r = await open(owner, caseId, id);
+    expect(r.status).toBe(200);
+    expect((await r.arrayBuffer()).byteLength).toBe(10);
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+    expect(r.headers.get("content-type")).toBe("application/pdf");
+    expect(r.headers.get("content-disposition")).toBe("inline; filename*=UTF-8''letter.pdf");
+  });
+
+  it("gives nothing to a signed-out visitor, another account, or anyone once the case is deleted", async () => {
+    const { t, owner, caseId, id } = await saved();
+    const signedOut = await open(t, caseId, id);
+    expect([signedOut.status, await signedOut.text()]).toEqual([401, "Sign in to open this file."]);
+    const other = await open(await createAuthenticatedContext(t, "Someone else"), caseId, id);
+    const missing = await open(owner, caseId, "doc-none");
+    expect(other.status).toBe(404);
+    // The same answer as a file that isn't there, so nobody learns the case exists.
+    expect(await other.text()).toBe(await missing.text());
+    await t.run((ctx) => ctx.db.patch(caseId, { deletedAt: Date.now() }));
+    expect((await open(owner, caseId, id)).status).toBe(404);
+  });
+
+  it("no query, export or change log hands out the storage address, a row from before included", async () => {
+    const { t, owner, caseId, id } = await saved();
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.get(caseId))!;
+      await ctx.db.insert("auditLogs", {
+        userId: row.userId, tableName: "cases", documentId: caseId, action: "update", timestamp: Date.now(),
+        changes: [{ field: "documents", oldValue: "[]", newValue: JSON.stringify(row.documents) }],
+      });
+    });
+    await owner.mutation(api.cases.update, { id: caseId, positionTitle: "Senior engineer" });
+    const answers = {
+      get: await owner.query(api.cases.get, { id: caseId }),
+      list: await owner.query(api.cases.list, {}),
+      listByIds: await owner.query(api.cases.listByIds, { ids: [caseId] }),
+      listFiltered: await owner.query(api.cases.listFiltered, {}),
+      export: await owner.query(api.dataExport.getFullAccountData, {}),
+    };
+    for (const [name, answer] of Object.entries(answers)) expect(JSON.stringify(answer), name).not.toContain("/api/storage/");
+    expect(answers.get?.documents[0]?.url).toBe(`/api/case-documents/${caseId}/${id}`);
+    expect(calculateChanges(null, { documents: [{ id, url: STORAGE_ADDRESS }] })[0]?.newValue).not.toContain("storage");
+  });
+
+  it("the assistant reads a file's name and never an address or storage's id for it", async () => {
+    const { owner, storageId } = await saved();
+    for (const args of [{ returnAllFields: true }, { fields: ["employerName", "documents"] }]) {
+      const said = JSON.stringify(await owner.query(api.chatCaseData.queryCases, args));
+      expect(said).toContain("letter.pdf");
+      expect(said).not.toContain("/api/storage/");
+      expect(said).not.toContain(storageId);
+    }
+  });
+
+  it("moving a file to a new copy deletes the one an old address opens, and the owner still opens it", async () => {
+    const { t, owner, caseId, id, storageId } = await saved();
+    expect(await t.action(internal.documents.renewCaseFiles, { dryRun: true })).toEqual({ found: 1, moved: 0, unreadable: 0 });
+    expect(await t.run((ctx) => ctx.storage.getUrl(storageId))).not.toBeNull();
+    expect(await t.action(internal.documents.renewCaseFiles, { dryRun: false })).toEqual({ found: 1, moved: 1, unreadable: 0 });
+    expect(await t.run((ctx) => ctx.storage.getUrl(storageId))).toBeNull();
+    expect((await caseDocs(t, caseId))[0]).not.toHaveProperty("url");
+    expect((await open(owner, caseId, id)).status).toBe(200);
+    expect(await t.action(internal.documents.renewCaseFiles, { dryRun: false })).toEqual({ found: 0, moved: 0, unreadable: 0 });
   });
 });
 

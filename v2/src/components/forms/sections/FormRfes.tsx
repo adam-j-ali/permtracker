@@ -11,6 +11,9 @@ const RFE_LIST_WORDS = {
   "I-765": { on: "the work permit (I-765)", first: "Enter the work permit filing date first" },
   "I-131": { on: "the travel document (I-131)", first: "Enter the travel document filing date first" },
   "I-129": { on: "the petition (I-129)", first: "Enter the petition's filing date first" },
+  "I-130": { on: "the I-130", first: "Enter the I-130 filing date first" },
+  // No case keeps the I-129F's own days, so nothing waits for one.
+  "I-129F": { on: "the fiancé(e) petition (I-129F)", first: null },
 } as const;
 
 /**
@@ -19,18 +22,18 @@ const RFE_LIST_WORDS = {
  * I-140's stay as they are in the I-140 section. Drawn outside the case form (the section's own tests) it has no
  * entries to hold, so it isn't drawn.
  */
-export function FormRfes({ form, filed }: { form: keyof typeof RFE_LIST_WORDS; filed: string | undefined }) {
+export function FormRfes({ form, filed, on }: { form: keyof typeof RFE_LIST_WORDS; filed: string | undefined; /** The form's own name where it differs, a CW-1 petition's I-129CW. */ on?: string }) {
   if (!useHasRequestArrays()) return null;
   const words = RFE_LIST_WORDS[form];
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold">{keepWhole(`Request for Evidence (RFE) on ${words.on}`)}</h3>
+      <h3 className="text-sm font-semibold">{keepWhole(`Request for Evidence (RFE) on ${on ?? words.on}`)}</h3>
       <RequestEntryList
         kind="rfe"
         form={form}
         minReceivedDate={addDaysToISOSafe(filed, 1) ?? undefined}
-        receivedDisabled={filed ? undefined : { disabled: true, reason: words.first }}
-        quietWhenEmpty={form !== "I-485"}
+        receivedDisabled={filed || words.first === null ? undefined : { disabled: true, reason: words.first }}
+        quietWhenEmpty={form !== "I-485" && form !== "I-130"}
       />
     </div>
   );

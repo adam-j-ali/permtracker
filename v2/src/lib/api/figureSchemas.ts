@@ -313,6 +313,23 @@ const rfeCounts = {
   approvedShareAfterRfe: share("The share approved, of the petitions decided after a request for evidence").nullable(),
 };
 
+const dollars = (what: string) => z.number().int().nullable().describe(`${what}, in dollars a year. Null when too few filings match to say.`);
+export const LcaWagesSchema = z
+  .looseObject({
+    soc: z.string().describe("The occupation's SOC code."),
+    state: z.string().nullable().describe("The worksite's state asked for, or null for the whole country."),
+    fiscalYear: z.number().int().nullable().describe("The fiscal year asked for, or null for every year held."),
+    filings: count("How many certified LCAs with a usable wage match."),
+    average: dollars("The average wage offered"),
+    p5: dollars("The 5th percentile"),
+    p25: dollars("The 25th percentile"),
+    median: dollars("The median wage offered"),
+    p75: dollars("The 75th percentile"),
+    p95: dollars("The 95th percentile"),
+    note: z.string().nullable().describe("Why a figure is withheld, or null when every one is given."),
+  })
+  .describe("What employers offered in certified H-1B LCAs for one occupation.");
+
 export const UscisRfeRatesSchema = z
   .looseObject({
     visa: z.string().nullable().describe("The visa asked for, by its key, or null for every visa."),
@@ -344,6 +361,43 @@ const uscisChart = z
   .enum(["Final Action Dates", "Dates for Filing"])
   .nullable()
   .describe("The chart USCIS says to use. Null when its notice for that month couldn't be read.");
+
+export const UscisPremiumSchema = z
+  .looseObject({
+    form: z.string().nullable().describe("The form asked for, or null for every one."),
+    filings: z
+      .array(
+        z
+          .looseObject({
+            form: z.string().describe("The USCIS form premium is asked for on, e.g. I-129."),
+            name: z.string().describe("The filing in words."),
+            who: z.string().describe("Which visas or categories the row covers."),
+            businessDays: count("The business days USCIS has to approve, deny, or ask for evidence (8 CFR 106.4(e))."),
+            fee: count("The Form I-907 fee, in dollars, on top of the form's own."),
+            startsWhen: z
+              .enum(["i907_received", "everything_received"])
+              .describe("What starts the clock: USCIS receiving the I-907, or USCIS having everything it needs to decide."),
+            sample: z
+              .looseObject({
+                watched: count("Premium clocks the sample watched to their last day.").nullable(),
+                actedInTime: count("Those USCIS acted on by then: an approval, a denial or a request for evidence.").nullable(),
+                actedInTimeShare: share("Their share").nullable(),
+                decidedInBusinessDays: count("The business days by which half were approved or denied.").nullable(),
+                decidedInCases: count("How many cases that rests on.").nullable(),
+              })
+              .nullable()
+              .describe("From PERM Tracker's sample of USCIS's Case Status page. Null where it's too small, or can't tell the filing apart. Both I-129 filings carry every premium I-129 together."),
+            url: z.string().describe("The page with more on it."),
+          })
+          .describe("One kind of filing that can have premium processing."),
+      )
+      .describe("Every filing that can have premium processing, or the asked form's."),
+    feeSchedule: z.string().describe("The USCIS fee schedule the fees come from."),
+    sampleFrom: z.string().nullable().describe("The first day a premium clock in the sample began, as YYYY-MM-DD."),
+    sampleTo: z.string().nullable().describe("The day the sample was last worked out, as YYYY-MM-DD."),
+    unreadable,
+  })
+  .describe("Premium processing: the period, the fee and how often USCIS meets the clock.");
 
 export const UscisFilingChartsSchema = z
   .looseObject({

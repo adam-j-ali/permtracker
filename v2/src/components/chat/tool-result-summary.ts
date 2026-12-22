@@ -84,6 +84,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'receiptSample':
       case 'uscisStepTimes':
       case 'uscisProcessingTimes':
+      case 'lcaWages':
       case 'uscisFilingCharts':
       case 'consulates':
       case 'reportedTimelines':

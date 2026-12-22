@@ -33,7 +33,27 @@ export interface MonthFollowChoice {
   months: readonly string[];
 }
 
-export function MonthFollowForm({ forms, source, className }: { forms: readonly MonthFollowChoice[]; source: string; className?: string }) {
+/** The form's words where the month isn't a USCIS form's (a consulate's month). */
+export interface MonthFollowWords {
+  intro: string;
+  /** The first picker's label, and the month picker's. */
+  pick: string;
+  month: string;
+  missing: string;
+  button: string;
+}
+
+export function MonthFollowForm({
+  forms,
+  source,
+  className,
+  words,
+}: {
+  forms: readonly MonthFollowChoice[];
+  source: string;
+  className?: string;
+  words?: MonthFollowWords;
+}) {
   const { observe, onFocusCapture } = useAlertFormTelemetry("month", source);
   const formId = useId();
   const monthId = useId();
@@ -58,7 +78,7 @@ export function MonthFollowForm({ forms, source, className }: { forms: readonly 
     const address = formText(e.currentTarget, "email", email).trim();
     setEmail(address);
     if (!month) {
-      setMessage("Pick the month you filed.");
+      setMessage(words?.missing ?? "Pick the month you filed.");
       setStatus("error");
       return;
     }
@@ -95,13 +115,13 @@ export function MonthFollowForm({ forms, source, className }: { forms: readonly 
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
       <p className="max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          `No receipt number yet, or lost the notice? Pick the month you filed ${choices.length > 1 ? "your form" : `your ${picked.form}`} online. We'll email you once, when our sample shows USCIS has reached that month: at least half its cases decided.`,
+          words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${choices.length > 1 ? "your form" : `your ${picked.form}`} online. We'll email you once, when our sample shows USCIS has reached that month: at least half its cases decided.`,
         )}
       </p>{" "}
       <div className={cn("mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0", choices.length > 1 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {choices.length > 1 ? (
           <div>
-            <Label htmlFor={formId}>Form</Label>{" "}
+            <Label htmlFor={formId}>{words?.pick ?? "Form"}</Label>{" "}
             <SelectInput
               id={formId}
               name="form"
@@ -116,7 +136,7 @@ export function MonthFollowForm({ forms, source, className }: { forms: readonly 
           </div>
         ) : null}{" "}
         <div>
-          <Label htmlFor={monthId}>Month you filed</Label>{" "}
+          <Label htmlFor={monthId}>{words?.month ?? "Month you filed"}</Label>{" "}
           <SelectInput
             id={monthId}
             name="month"
@@ -135,7 +155,7 @@ export function MonthFollowForm({ forms, source, className }: { forms: readonly 
       </div>{" "}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="submit" size="lg" loading={status === "sending"} data-ph-capture-attribute-cta="month-follow">
-          Email me when USCIS gets there
+          {words?.button ?? "Email me when USCIS gets there"}
         </Button>{" "}
         {status === "error" && message ? (
           <p id={noteId} className="text-sm font-semibold text-data-warn-ink" role="alert">

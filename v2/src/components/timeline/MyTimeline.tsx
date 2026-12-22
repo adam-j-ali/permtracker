@@ -92,7 +92,7 @@ export function MyTimeline({
         </div>
       ) : (
         <>
-          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : ownForm ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} />{" "}
+          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : ownForm ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} today={today} />{" "}
           <section aria-label={`${title}, step by step`}>
             <Scale path={path} today={today} />
             <ol className="mt-2">
@@ -116,7 +116,7 @@ export function MyTimeline({
 }
 
 /** Where the person is, how long it's run, and what's dated next: the answer before the path. */
-function Answer({ glance, path, window, finished }: { glance: RoadGlance; path: TimelinePath; window: RoadWindow | null; finished: string }) {
+function Answer({ glance, path, window, finished, today }: { glance: RoadGlance; path: TimelinePath; window: RoadWindow | null; finished: string; today: string }) {
   const here = glance.here ? path.steps[glance.here.index]! : null;
   // A step a denial stopped says so.
   const where = here ? (here.state === "stopped" ? `${here.title} denied` : here.title) : glance.finished ? finished : null;
@@ -132,7 +132,7 @@ function Answer({ glance, path, window, finished }: { glance: RoadGlance; path: 
     facts.push({
       key: "window",
       term: window.source === "posted" ? "USCIS's posted time" : "Likely decided",
-      body: <span className="font-mono font-bold">{roadWindowWords(window, day)}</span>,
+      body: <span className="font-mono font-bold">{roadWindowWords(window, day, today)}</span>,
     });
   }
   if (glance.comingUp) {

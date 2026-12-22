@@ -70,6 +70,7 @@ import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
+import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { type DolQueue, queueLabel, wageQueue } from "./lib/mailKinds";
 import { formatAsOf, formatMonth, monthsMoved } from "../src/lib/dolFormat";
 import { measureQueuePace, paceSentence } from "../src/lib/queuePace";
@@ -136,13 +137,7 @@ const roleValidator = v.union(
  * snapshot, PERM's row or H-1B's. Absent on a row means "perm": every subscription that predates
  * the field has no value and rewriting them would churn rows for nothing.
  */
-const queueValidator = v.union(
-  v.literal("perm"),
-  v.literal("pwd-oews"),
-  v.literal("pwd-nonoews"),
-  v.literal("h1b-oews"),
-  v.literal("h1b-nonoews"),
-);
+const queueValidator = dolQueueValidator;
 
 /** The frontier month for one queue, from a stored DOL snapshot. */
 export function frontierFor(

@@ -114,8 +114,14 @@ def main() -> int:
     check("the note leads with the pages behind, then the unread, then what no page showed",
           note.startswith("1 page date(s) behind the database: /stale shows uscis-h1b-hub 2026-06-30, the database holds 2026-09-30")
           and "1 page(s) not read: /gone (503)" in note and "nvc-waiting-list" in note.split("no page in the list shows")[1], note)
-    unserved = [p for p in cpd.PAGES if not served(p)]
-    check("every page it reads is a page the site serves", len(cpd.PAGES) >= 20 and not unserved, str(unserved))
+    unserved = [p for p in cpd.SAMPLES if not served(p)]
+    check("every sample it reads is a page the site serves", not unserved, str(unserved))
+    listed = cpd.pages()
+    check("every public page is read, once", {"/today", "/perm-queue", "/", *cpd.SAMPLES} <= set(listed) and len(listed) == len(set(listed)) > 200,
+          str(len(listed)))
+    check("a page that stamps a dataset twice is judged by its older stamp, wherever it stands",
+          all(cpd.compare({"/p": pair}, {"dol": "2026-12-20"})[0][0]["days"] == 10
+              for pair in ([("dol", "2026-12-10"), ("dol", "2026-12-20")], [("dol", "2026-12-20"), ("dol", "2026-12-10")])))
 
     # The probe: the real script, its exit code, against a stub of the site.
     server = HTTPServer(("127.0.0.1", 0), Site)

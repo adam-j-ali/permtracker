@@ -18,7 +18,7 @@ import type { CountryKey } from "./calculators/priorityDate";
 import { I539_FIELDS } from "../i539";
 import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 import { STEM_REPORT_FIELDS } from "../stemReports";
-import { WORK_VISA_DETAIL_FIELDS } from "../workVisaDetails";
+import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "../workVisaDetails";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
 import { PREMIUM_START_FIELDS } from "../premiumForms";
 
@@ -399,6 +399,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...PREMIUM_START_FIELDS,
   ...STEM_REPORT_FIELDS,
   ...WORK_VISA_DETAIL_FIELDS,
+  ...H2_APPEAL_FIELDS,
   ...I539_FIELDS,
 ] as const;
 

@@ -55,7 +55,7 @@ const WORDS = {
   client: {
     heading: "Share with your client",
     intro:
-      "Invite your client by email to see this case in their own PERM Tracker account. They can read it and turn on its alerts, but they can't change anything. You'll see only that they accepted, and when.",
+      "Invite your client by email to see this case in their own PERM Tracker account. They can read it and turn on its alerts, but they can't change anything. You'll see that they accepted, and when.",
     label: "Your client's email address",
     someone: "your client",
   },

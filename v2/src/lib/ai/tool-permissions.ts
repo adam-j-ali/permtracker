@@ -59,6 +59,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   receiptSample: 'autonomous',
   uscisStepTimes: 'autonomous',
   uscisProcessingTimes: 'autonomous',
+  lcaWages: 'autonomous',
   uscisFilingCharts: 'autonomous',
   consulates: 'autonomous',
   reportedTimelines: 'autonomous',

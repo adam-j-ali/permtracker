@@ -72,6 +72,7 @@ import {
   ReportedTimelinesInputSchema,
   UscisStepTimesInputSchema,
   UscisProcessingTimesInputSchema,
+  LcaWagesInputSchema,
   UscisFilingChartsInputSchema,
   EstimateAccuracyInputSchema,
 } from '@/lib/ai/tools';
@@ -89,7 +90,9 @@ import {
   readUscisFilingCharts,
   readUscisI140,
   readUscisI485,
+  readUscisPremium,
   readUscisProcessingTimes,
+  readLcaWages,
   readUscisRfeRates,
 } from '@/lib/api/figureReads';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -189,6 +192,7 @@ export const PUBLIC_RECORD_TOOLS = {
   lookup_soc: 'findSocCode',
   get_uscis_petitions: 'uscisFigures',
   get_uscis_adjustments: 'uscisFigures',
+  get_uscis_premium: 'uscisFigures',
   get_uscis_rfe_rates: 'uscisFigures',
   get_receipt_blocks: 'receiptSample',
   get_receipt_block: 'receiptSample',
@@ -196,6 +200,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_step_times: 'uscisStepTimes',
   get_uscis_processing_times: 'uscisProcessingTimes',
   get_uscis_filing_charts: 'uscisFilingCharts',
+  get_lca_wages: 'lcaWages',
   list_consulates: 'consulates',
   get_consulate: 'consulates',
   get_timelines: 'reportedTimelines',
@@ -725,10 +730,10 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     uscisFigures: {
-      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-129, how often it sent a request for evidence, by visa.",
+      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record.",
       inputSchema: UscisFiguresInputSchema,
-      execute: async ({ form, visa }: { form: 'I-140' | 'I-485' | 'I-129'; visa?: string }) =>
-        publicRecord(() => (form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-485' ? readUscisI485() : readUscisI140())),
+      execute: async ({ form, visa, premium }: { form?: 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean }) =>
+        publicRecord(() => (premium ? readUscisPremium(null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     receiptSample: {
@@ -750,6 +755,12 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: UscisProcessingTimesInputSchema,
       execute: async ({ form, office }: { form?: string; office?: string }) =>
         publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null })),
+    },
+
+    lcaWages: {
+      description: "What employers offered in certified H-1B LCAs for one SOC code: the median, the middle half and the ends, by state and fiscal year.",
+      inputSchema: LcaWagesInputSchema,
+      execute: async ({ soc, state, fiscalYear }: { soc: string; state?: string; fiscalYear?: string }) => publicRecord(() => readLcaWages({ soc, state, fiscalYear })),
     },
 
     uscisFilingCharts: {

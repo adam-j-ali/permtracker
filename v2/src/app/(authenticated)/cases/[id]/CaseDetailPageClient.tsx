@@ -62,8 +62,8 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
-import { useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
-import { caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
+import { CASE_TYPE_LABELS, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { Ac21Card } from "@/components/cases/detail/Ac21Card";
@@ -237,6 +237,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const userProfile = useQuery(api.users.currentUserProfile);
   const premiumOpen = usePremiumFormsOpen();
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
+  const h2AppealOpen = useH2AppealOpen();
   const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
   // Until the profile loads the connection is unknown: the button says it's checking rather than flashing "not
   // connected" at a synced case (owner, Nov 2 2026).
@@ -549,14 +550,14 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // A spouse's or child's case in the household is named as theirs, as Your cases names it.
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
   const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
-  // The person's own H-1B is "Your H-1B", as the home names it.
+  // The person's own H-1B is "Your H-1B", as the home names it, and an H-2 or CW-1 case by its kind.
   const ownTitle =
     caseData.householdRole === "spouse"
       ? "Your spouse's case"
       : caseData.householdRole === "child"
         ? "Your child's case"
-        : kind === "h1b"
-          ? "Your H-1B"
+        : kind !== "green-card"
+          ? `Your ${CASE_TYPE_LABELS[kind]}`
           : "Your case";
   const caseTitleText = mine ? roadNameOf(caseData, ownTitle) : caseTitle(caseData);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
@@ -754,7 +755,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
             <div className="space-y-6">
-              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen}>
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}

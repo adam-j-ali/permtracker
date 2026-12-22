@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { redactBrowserEvent, scrubShareKeys, scrubShareKeysOnSend } from "../sentryRedact";
+import { redactBrowserEvent, scrubLog, scrubShareKeys, scrubShareKeysOnSend } from "../sentryRedact";
 
 /** No email address leaves the browser for Sentry (Nov 4 2026: the signed-in person's address went as the user). */
 describe("redactBrowserEvent", () => {
@@ -112,5 +112,16 @@ describe("scrubShareKeys", () => {
   it("is part of what every browser event goes through", async () => {
     const e = await redactBrowserEvent({ request: { url: `https://permtracker.app${PATH}` }, breadcrumbs: [{ data: { to: PATH } }] });
     expect(JSON.stringify(e)).not.toContain(KEY);
+  });
+});
+
+describe("scrubLog", () => {
+  it("takes every address out of a log line and its attributes, and leaves the rest", () => {
+    const log = { level: "warn" as const, message: "Couldn't send to Ana.Lee+x@mail.example.com.", attributes: { "sentry.message.parameter.0": "a@b.co", n: 3, at: "2 @ 5" } };
+    expect(scrubLog(log)).toEqual({
+      level: "warn",
+      message: "Couldn't send to email#hidden.",
+      attributes: { "sentry.message.parameter.0": "email#hidden", n: 3, at: "2 @ 5" },
+    });
   });
 });

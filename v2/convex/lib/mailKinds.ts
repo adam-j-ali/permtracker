@@ -1,7 +1,9 @@
 import { monthLabel } from "./newsletterCompose";
+import { firmOfFollow } from "./firmFollow";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
 import { formMonthWords } from "./monthAlerts";
+import { FILING_CHART, type AlertChart } from "./bulletinChartWords";
 import { LINE_COUNTRY_SHORT, lineName } from "./bulletinLineNames";
 import type { CountryKey } from "./perm/calculators/priorityDate";
 
@@ -88,7 +90,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   month: {
     name: "Filing month alerts",
     one: "Filing month you follow",
-    what: "One email when our sample shows USCIS has reached the month you filed a form online: at least half that month's cases decided. For anyone without a receipt number yet.",
+    what: "One email when the month you follow is reached. For a form, that's when our sample shows at least half that month's online cases decided.",
     when: "Once",
     start: { label: "Which receipt month USCIS has reached", href: "/uscis-receipt-blocks#reached-title" },
   },
@@ -178,9 +180,13 @@ export const MAIL_RULES = [
  * Which DOL queue a queue alert measures its month against. "perm" is the
  * analyst-review queue; the prevailing-wage queues are DOL's OEWS and
  * non-OEWS receipt-date frontiers from the same snapshot, one pair for PERM
- * jobs and one for H-1B, H-1B1 and E-3 jobs, as DOL prints them apart.
+ * jobs and one for H-1B, H-1B1 and E-3 jobs, as DOL prints them apart, and
+ * the OEWS one alone for H-2B and CW-1 jobs: DOL prints no other for them.
+ * The H-2A, H-2B and CW-1 applications have no queue here, because DOL prints
+ * no filing month for them and works H-2A by the first day of work and H-2B by
+ * assignment group.
  */
-export const DOL_QUEUES = ["perm", "pwd-oews", "pwd-nonoews", "h1b-oews", "h1b-nonoews"] as const;
+export const DOL_QUEUES = ["perm", "pwd-oews", "pwd-nonoews", "h1b-oews", "h1b-nonoews", "h2b-oews", "cw1-oews"] as const;
 export type DolQueue = (typeof DOL_QUEUES)[number];
 
 export function isDolQueue(q: unknown): q is DolQueue {
@@ -188,10 +194,10 @@ export function isDolQueue(q: unknown): q is DolQueue {
 }
 
 /** A wage queue's row on DOL's page and its column there; null for the PERM queue. */
-export function wageQueue(queue: DolQueue): { program: "PERM" | "H-1B"; survey: "oews" | "nonOews" } | null {
+export function wageQueue(queue: DolQueue): { program: "PERM" | "H-1B" | "H-2B" | "CW-1"; survey: "oews" | "nonOews" } | null {
   if (queue === "perm") return null;
   return {
-    program: queue.startsWith("h1b") ? "H-1B" : "PERM",
+    program: queue.startsWith("h1b") ? "H-1B" : queue.startsWith("h2b") ? "H-2B" : queue.startsWith("cw1") ? "CW-1" : "PERM",
     survey: queue.endsWith("nonoews") ? "nonOews" : "oews",
   };
 }
@@ -209,16 +215,21 @@ export function queueLabel(queue: DolQueue): string {
       return "H-1B prevailing-wage queue (OEWS)";
     case "h1b-nonoews":
       return "H-1B prevailing-wage queue (non-OEWS)";
+    case "h2b-oews":
+      return "H-2B prevailing-wage queue";
+    case "cw1-oews":
+      return "CW-1 prevailing-wage queue";
   }
 }
 
 /**
  * "EB-2 India", "EB-3 Other Workers, Rest of World": one visa bulletin line in words, the name its page, its browser
- * notification and its Telegram message use too (`lineName`), never the bulletin's own code ("EW3").
+ * notification and its Telegram message use too (`lineName`), never the bulletin's own code ("EW3"). An alert on the
+ * dates-for-filing chart names it; no chart named is final action.
  */
-export function seriesLabel(category: string, country: string): string {
-  if (country in LINE_COUNTRY_SHORT) return lineName(category, country as CountryKey);
-  return `${category} ${country}`;
+export function seriesLabel(category: string, country: string, chart?: AlertChart): string {
+  const line = country in LINE_COUNTRY_SHORT ? lineName(category, country as CountryKey) : `${category} ${country}`;
+  return chart === FILING_CHART ? `${line} (dates for filing)` : line;
 }
 
 // ============================================================================
@@ -239,8 +250,9 @@ export interface SubscriptionState {
     checkedAt: number | null;
     notFound: boolean;
   }[];
-  bulletinAlerts: { id: string; category: string; country: string; active: boolean }[];
-  employerAlerts: { id: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
+  bulletinAlerts: { id: string; category: string; country: string; chart?: AlertChart; active: boolean }[];
+  /** Employers followed, and law firms (a `slug` under firmFollow.ts's key). */
+  employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
   /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */
@@ -339,13 +351,18 @@ export function subscriptionRows(state: SubscriptionState): {
       })),
     ...state.bulletinAlerts
       .filter((a) => a.active)
-      .map((a) => ({ kind: "bulletin" as const, id: a.id, detail: seriesLabel(a.category, a.country) })),
+      .map((a) => ({ kind: "bulletin" as const, id: a.id, detail: seriesLabel(a.category, a.country, a.chart) })),
     ...state.employerAlerts
       .filter((a) => a.active)
       .map((a) => ({
         kind: "employer" as const,
         id: a.id,
-        detail: a.scope === "each" ? `${a.employerName}, every case` : `${a.employerName}, group moves`,
+        detail:
+          firmOfFollow(a.slug ?? "") !== null
+            ? `${a.employerName}, a law firm: DOL's quarterly results`
+            : a.scope === "each"
+              ? `${a.employerName}, every case`
+              : `${a.employerName}, group moves`,
       })),
   ];
   const digests: SubscriptionRow[] = [];

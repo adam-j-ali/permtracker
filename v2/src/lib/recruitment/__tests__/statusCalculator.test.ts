@@ -211,6 +211,17 @@ describe("calculateRecruitmentStatus", () => {
       expect(result.professionalMethods.allComplete).toBe(false);
     });
 
+    it("doesn't count a method picked with no date, so three undated ones never read as ready to file", () => {
+      const data = {
+        ...createCompleteMandatorySteps(),
+        isProfessionalOccupation: true,
+        additionalRecruitmentMethods: ["job_fair", "employee_referral", "campus_placement"].map((method) => ({ method, date: "" })),
+      };
+      const result = calculateRecruitmentStatus(data);
+      expect(result.status).toBe("incomplete");
+      expect(result.message).toContain("3 additional recruitment methods");
+    });
+
     it("returns incomplete when professional occupation has only 2 additional methods", () => {
       vi.setSystemTime(new Date("2024-06-01T12:00:00"));
 

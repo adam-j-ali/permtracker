@@ -22,6 +22,9 @@ vi.mock("@/lib/db/employerPrograms", () => ({ seasonalLine: (m: unknown) => seas
 const jobOrderMatch = vi.fn();
 vi.mock("@/lib/db/seasonalCases", () => ({ jobOrderMatch: (n: string) => jobOrderMatch(n) }));
 
+const lcaWagePlace = vi.fn();
+vi.mock("@/lib/db/lcaWageSpread", () => ({ lcaWagePlace: (n: string) => lcaWagePlace(n) }));
+
 const { GET } = await import("../route");
 
 const req = (q = "?case=c1") => new Request(`http://localhost/api/case-employer${q}`);
@@ -64,6 +67,16 @@ describe("GET /api/case-employer", () => {
     jobOrderMatch.mockResolvedValueOnce(match).mockRejectedValueOnce(new Error("timeout"));
     expect(await (await GET(req())).json()).toEqual({ ok: true, employer: null, match });
     expect(jobOrderMatch).toHaveBeenCalledWith("H-300-26290-300100");
+    expect(await (await GET(req())).json()).toEqual({ ok: true, employer: null });
+  });
+
+  it("places an H-1B case's own LCA wage with no employer page too, and leaves it out when the read fails", async () => {
+    fetchQuery.mockResolvedValue({ ...H1B, lcaCaseNumber: "I-200-26212-123456" });
+    lookupEmployer.mockResolvedValue({ ok: true, data: { query: "Acme Robotics", shareFloor: 30, match: "none", employer: null } });
+    const wages = { soc: "15-1252", title: "Software Developers", state: "CA", offered: 150_000, placed: { percentile: 50, n: 500, p25: 1, p50: 2, p75: 3 } };
+    lcaWagePlace.mockResolvedValueOnce(wages).mockRejectedValueOnce(new Error("timeout"));
+    expect(await (await GET(req())).json()).toEqual({ ok: true, employer: null, wages });
+    expect(lcaWagePlace).toHaveBeenCalledWith("I-200-26212-123456");
     expect(await (await GET(req())).json()).toEqual({ ok: true, employer: null });
   });
 

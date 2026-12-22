@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { TimelineWire } from "./communityTimelines";
 import { PERM_LINES } from "./bulletinStart";
 import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
+import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NVC_TIMELINE_OPEN, timelineTextFields } from "./lib/communityTimeline";
@@ -40,7 +41,7 @@ import { bulletinAlertUrl, confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE 
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
 import { yearNotStarted } from "./lib/receiptBlocks";
-import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMonthForm, parseMonthUpdate } from "./lib/monthAlerts";
+import { FILING_MONTH_ALERTS_CLOSED, consulateMonthAlertsOpen, consulateOfKey, filingMonthAlertsOpen, monthTarget, parseConsulateUpdate, parseMonthUpdate } from "./lib/monthAlerts";
 import { cleanGroups, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
@@ -50,6 +51,7 @@ import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from
 const isWaitingKind = (k: string): k is WaitingKind => (SUBSCRIBER_KINDS as readonly string[]).includes(k);
 const isPrefsKind = (k: string): k is PrefsKind => (PREFS_KINDS as readonly string[]).includes(k);
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
+import { FIRM_FOLLOW_PROMISE, firmFollowKey, firmFollowOpen } from "./lib/firmFollow";
 import { followPromise, followScope, type FollowScope } from "../src/lib/employerCaseMoves";
 import { FIRM_SLUG_RE, firmNameFor, verdictFor } from "./firmClaims";
 import { verifyExpiringToken } from "./lib/expiringToken";
@@ -69,6 +71,7 @@ import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
 import { OFF_REPLY as QUEUE_PUSH_OFF_REPLY } from "./queuePushAlerts";
 import { OFF_REPLY as EMPLOYER_PUSH_OFF_REPLY } from "./employerPushAlerts";
 import { serveFeed } from "./calendarFeeds";
+import { serveCaseFile } from "./documents";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
 import { reviewViaOf, type ReviewVia } from "./lib/reviewSources";
 
@@ -1508,7 +1511,7 @@ http.route({
       return json({ ok: false, message: "Malformed request." }, 400);
     }
 
-    const { email, category, country, source, news, newsletter, priorityDate } = body as Record<string, unknown>;
+    const { email, category, country, chart, source, news, newsletter, priorityDate } = body as Record<string, unknown>;
     if (
       typeof email !== "string" ||
       typeof category !== "string" ||
@@ -1526,6 +1529,8 @@ http.route({
       email: email.slice(0, 320),
       category: category as "EB1" | "EB2" | "EB3" | "EW3" | "EB4" | "EB5",
       country: country as "worldwide" | "china" | "india" | "mexico" | "philippines",
+      // Anything but the filing chart is final action, which a form drawn before the choice sends as nothing.
+      chart: chart === FILING_CHART ? FILING_CHART : undefined,
       priorityDate: typeof priorityDate === "string" && priorityDate ? priorityDate.slice(0, 10) : undefined,
       source: typeof source === "string" ? source.slice(0, 64) : undefined,
       // Same staged news opt-in as the sibling routes; the bulletin-alert
@@ -1568,9 +1573,9 @@ http.route({
     }
     return messagePage(
       "You're on the list",
-      `We'll email you when the State Department moves the final-action cutoff for ${result.series
+      `We'll email you when the State Department moves ${result.series
         .map(escapeHtml)
-        .join(", ")}. The full board is always on permtracker.app/tools/i485-queue-position.`,
+        .join(" and ")}. The full board is always on permtracker.app/tools/i485-queue-position.`,
       undefined,
       confirmOffers("bulletin"),
     );
@@ -1778,32 +1783,36 @@ http.route({
     if (typeof body !== "object" || body === null) {
       return json({ ok: false, message: "Malformed request." }, 400);
     }
-    const { email, slug, source, news, newsletter, scope } = body as Record<string, unknown>;
+    const { email, slug, source, news, newsletter, scope, kind } = body as Record<string, unknown>;
+    // A law firm is the same follow under its own key (convex/lib/firmFollow.ts); anything else is an employer.
+    const firm = kind === "firm";
+    if (firm && !firmFollowOpen()) return json({ ok: false, message: "Law firms can't be followed yet." }, 400);
+    const thing = firm ? "law firm" : "employer";
     if (typeof email !== "string" || typeof slug !== "string") {
-      return json({ ok: false, message: "An email address and an employer are both required." }, 400);
+      return json({ ok: false, message: `An email address and ${firm ? "a law firm" : "an employer"} are both required.` }, 400);
     }
     const cleanSlug = slug.slice(0, 120);
     if (!EMPLOYER_SLUG_RE.test(cleanSlug)) {
-      return json({ ok: false, message: "We don't know that employer." }, 400);
+      return json({ ok: false, message: `We don't know that ${thing}.` }, 400);
     }
     let employerName: string | null;
     try {
-      employerName = await employerNameFor(cleanSlug);
+      employerName = await (firm ? firmNameFor(cleanSlug) : employerNameFor(cleanSlug));
     } catch (error) {
       await recordError(ctx, "webhook", "http.employerAlert.lookup", error);
-      return json({ ok: false, message: "We can't check that employer right now. Please try again shortly.", throttled: true }, 503);
+      return json({ ok: false, message: `We can't check that ${thing} right now. Please try again shortly.`, throttled: true }, 503);
     }
     if (!employerName) {
-      return json({ ok: false, message: "We don't know that employer." }, 400);
+      return json({ ok: false, message: `We don't know that ${thing}.` }, 400);
     }
 
     const result = await ctx.runMutation(internal.employerAlerts.subscribe, {
       email: email.slice(0, 320),
-      slug: cleanSlug,
+      slug: firm ? firmFollowKey(cleanSlug) : cleanSlug,
       employerName: employerName.slice(0, 200),
       source: typeof source === "string" ? source.slice(0, 64) : undefined,
       // Two sizes and nothing else: any other value is the group follow.
-      scope: followScope(scope),
+      scope: firm ? "group" : followScope(scope),
       news: news === true,
       newsletter: newsletter === true,
       ip: callerIp(req),
@@ -1820,10 +1829,10 @@ http.route({
     if (!token) return badLinkPage();
     // A read, never a write: the page says which size of follow the button confirms.
     const staged = await ctx.runQuery(internal.employerAlerts.pendingForToken, { token });
-    const sizes: FollowScope[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
+    const sizes: (FollowScope | "firm")[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
     return messagePage(
-      "Follow this employer?",
-      sizes.map(followPromise).join(" "),
+      sizes.every((s) => s === "firm") ? "Follow this law firm?" : sizes.includes("firm") ? "Confirm these follows?" : "Follow this employer?",
+      sizes.map((s) => (s === "firm" ? FIRM_FOLLOW_PROMISE : followPromise(s))).join(" "),
       {
         post: `/employer-alert/confirm?token=${encodeURIComponent(token)}`,
         label: "Confirm",
@@ -1844,11 +1853,12 @@ http.route({
     // own endings ("ADOBE INC."), so "ADOBE INC.'s" and "INC.." are both out.
     const at = (list: string[]) =>
       escapeHtml(list.length === 1 ? list[0]! : `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}`);
-    const byGroup = result.employers.filter((n) => !result.everyCase.includes(n));
+    const byGroup = result.employers.filter((n) => !result.everyCase.includes(n) && !result.firms.includes(n));
     // One sentence per size, each naming its employers, so the page says exactly what was confirmed.
     const promise = [
       result.everyCase.length > 0 ? `we'll write each time the status of a PERM case at ${at(result.everyCase)} changes` : "",
       byGroup.length > 0 ? `we'll write when DOL moves PERM cases at ${at(byGroup)} as a group` : "",
+      result.firms.length > 0 ? `we'll write when DOL's quarterly file adds PERM cases filed by ${at(result.firms)}` : "",
     ]
       .filter(Boolean)
       .join(", and ");
@@ -1862,7 +1872,7 @@ http.route({
     }
     return messagePage(
       "You're following",
-      `${promise.charAt(0).toUpperCase()}${promise.slice(1)}. Every figure is on permtracker.app/perm-employers/under-review.`,
+      `${promise.charAt(0).toUpperCase()}${promise.slice(1)}.${result.firms.length < result.employers.length ? " Every figure is on permtracker.app/perm-employers/under-review." : ""}`,
       undefined,
       confirmOffers("employer"),
     );
@@ -1879,7 +1889,7 @@ http.route({
     if (!ok) return badLinkPage("This link has expired or was changed.");
     return messagePage(
       "You're unsubscribed",
-      "You won't receive employer alerts from us. That covers every employer this address was following.",
+      "You won't receive employer or law firm alerts from us. That covers every employer and law firm this address was following.",
     );
   }),
 });
@@ -1892,7 +1902,7 @@ http.route({
     if (!token) return badLinkPage();
     return messagePage(
       "Stop your employer alerts?",
-      "You'll stop receiving alerts for every employer this address follows.",
+      "You'll stop receiving alerts for every employer and law firm this address follows.",
       { post: `/employer-alert/unsubscribe?token=${encodeURIComponent(token)}` },
     );
   }),
@@ -2065,7 +2075,11 @@ http.route({
 // months follow and the month a month, so nothing the caller types reaches an inbox. Behind FILING_MONTH_ALERTS_OPEN:
 // while it's off the sign-up and the confirm link refuse in a plain sentence before anything is read. GET pages only
 // render; every change is a POST. /month-update is the server's, after each sample load, behind the checker's secret.
+// A consulate's month (CONSULATE_MONTH_ALERTS_OPEN) uses the same three routes; /consulate-update brings State's table.
 // ============================================================================
+
+/** Whether any kind of month can be followed; each kind's own switch is read once its key is. */
+const monthFollowsOpen = () => filingMonthAlertsOpen() || consulateMonthAlertsOpen();
 
 http.route({
   path: "/month-alert/subscribe",
@@ -2082,7 +2096,7 @@ http.route({
     const cors = corsHeaders(req.headers.get("Origin"));
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-    if (!filingMonthAlertsOpen()) return json({ ok: false, message: FILING_MONTH_ALERTS_CLOSED }, 403);
+    if (!monthFollowsOpen()) return json({ ok: false, message: FILING_MONTH_ALERTS_CLOSED }, 403);
     const raw = await req.text();
     if (raw.length > 2000) return json({ ok: false, message: "Malformed request." }, 413);
     let body: unknown;
@@ -2097,11 +2111,14 @@ http.route({
       return json({ ok: false, message: "An email address, a form and the month you filed are all required." }, 400);
     }
     // Lengths cut before any pattern reads them.
-    const cleanForm = form.slice(0, 10).toUpperCase();
+    const key = form.slice(0, 80).toLowerCase();
+    const cleanForm = consulateOfKey(key) ? key : form.slice(0, 10).toUpperCase();
     const cleanMonth = month.slice(0, 7);
-    if (!isMonthForm(cleanForm) || !ISO_MONTH_RE.test(cleanMonth)) {
+    const target = monthTarget(cleanForm);
+    if (!target || !ISO_MONTH_RE.test(cleanMonth)) {
       return json({ ok: false, message: "Pick a form and the month you filed it." }, 400);
     }
+    if (!target.open) return json({ ok: false, message: target.closed }, 403);
     const result = await ctx.runMutation(internal.monthAlerts.subscribe, {
       email: email.slice(0, 320),
       form: cleanForm,
@@ -2113,9 +2130,12 @@ http.route({
   }),
 });
 
-/** The months a confirm link names, in words: "I-765s filed online in October 2026". */
+/** The months a confirm link names, in words: "USCIS reaches I-765s filed online in October 2026". */
 const monthFollowList = (follows: readonly { form: string; month: string }[]) =>
-  escapeHtml(follows.map((f) => formMonthWords(f.form, f.month)).join(", "));
+  escapeHtml(follows.flatMap((f) => {
+    const t = monthTarget(f.form);
+    return t ? [t.reaches(f.month)] : [];
+  }).join(", and when "));
 
 http.route({
   path: "/month-alert/confirm",
@@ -2123,12 +2143,13 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const token = new URL(req.url).searchParams.get("token");
     if (!token) return badLinkPage();
-    if (!filingMonthAlertsOpen()) return messagePage("Not open yet", escapeHtml(FILING_MONTH_ALERTS_CLOSED));
+    if (!monthFollowsOpen()) return messagePage("Not open yet", escapeHtml(FILING_MONTH_ALERTS_CLOSED));
     const staged = await ctx.runQuery(internal.monthAlerts.pendingForToken, { token });
-    const which = staged.length > 0 ? monthFollowList(staged) : "the month you filed";
+    const which = staged.length > 0 ? monthFollowList(staged) : "the month you picked is reached";
+    const promises = [...new Set(staged.flatMap((f) => monthTarget(f.form)?.promise ?? []))].map(escapeHtml).join(" ");
     return messagePage(
-      "Get an email when USCIS reaches your month?",
-      `We'll send one email when our sample shows USCIS has reached ${which}: at least half that month's online cases decided.`,
+      "Get an email when your month is reached?",
+      `This is for when ${which}. ${promises || "We'll send one email."}`,
       { post: `/month-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );
   }),
@@ -2140,20 +2161,20 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const token = new URL(req.url).searchParams.get("token");
     if (!token) return badLinkPage();
-    if (!filingMonthAlertsOpen()) return messagePage("Not open yet", escapeHtml(FILING_MONTH_ALERTS_CLOSED));
+    if (!monthFollowsOpen()) return messagePage("Not open yet", escapeHtml(FILING_MONTH_ALERTS_CLOSED));
     const result = await ctx.runMutation(internal.monthAlerts.confirmByToken, { token });
     if (!result) return badLinkPage("This confirmation link is no longer valid.");
     const waiting = result.follows.filter((f) => f.reached === null);
     const done = result.follows.filter((f) => f.reached !== null);
     const lines = [
       ...(waiting.length > 0
-        ? [result.already ? `Nothing more to do: we'll email you when USCIS reaches ${monthFollowList(waiting)}.` : `We'll email you once, when USCIS reaches ${monthFollowList(waiting)}.`]
+        ? [result.already ? `Nothing more to do: we'll email you when ${monthFollowList(waiting)}.` : `We'll email you once, when ${monthFollowList(waiting)}.`]
         : []),
-      ...(done.length > 0 ? [`USCIS has already reached ${monthFollowList(done)}, so there's nothing to wait for.`] : []),
+      ...(done.length > 0 ? [`${done.map((f) => escapeHtml((monthTarget(f.form)?.hasReached(f.month) ?? "").replace(" has reached ", " has already reached "))).join(", and ")}, so there's nothing to wait for.`] : []),
     ];
     return messagePage(
       result.already ? "You're already following" : "You're following",
-      `${lines.join(" ")} Every month is on permtracker.app/uscis-receipt-blocks.`,
+      `${lines.join(" ")} The figures are on permtracker.app${result.follows[0] ? monthTarget(result.follows[0].form)?.page(result.follows[0].month) ?? "" : ""}.`,
       undefined,
       confirmOffers("month"),
     );
@@ -2177,6 +2198,28 @@ http.route({
     }
     // The reached rule runs here, on the body, before the mutation: it's the pages' own (convex/lib/sampleMonths.ts).
     const parsed = parseMonthUpdate(body);
+    if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
+    const got = await ctx.runMutation(internal.monthAlerts.recordReached, parsed);
+    return serverJson({ ok: true, ...got }, 200);
+  }),
+});
+
+/** State's scheduling table, from the server (scripts/consulate_update.py): each consulate's month by kind of case. */
+http.route({
+  path: "/consulate-update",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const gate = await uscisCheckerGate(req);
+    if (gate) return gate;
+    const raw = await req.text();
+    if (raw.length > 100_000) return serverJson({ ok: false, message: "Too large." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Malformed request." }, 400);
+    }
+    const parsed = parseConsulateUpdate(body);
     if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
     const got = await ctx.runMutation(internal.monthAlerts.recordReached, parsed);
     return serverJson({ ok: true, ...got }, 200);
@@ -4101,5 +4144,8 @@ http.route({
   method: "GET",
   handler: serveFeed,
 });
+
+// A case's own file, for the site's /api/case-documents with the person's session.
+http.route({ path: "/case-file", method: "GET", handler: serveCaseFile });
 
 export default http;

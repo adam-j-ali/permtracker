@@ -24,6 +24,7 @@ import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions"
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
+import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
 import { RFE_VISAS, monthKey, monthsFor, totals, visaLabel, yearsFor, type RfeTotals } from "@/lib/uscisRfe";
@@ -40,11 +41,17 @@ import {
   getPaperBlockFigures,
   getSampleMeta,
   getSampleMonths,
+  getSamplePremium,
   getSampleSteps,
 } from "@/lib/db/uscisSample";
+import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
+import { PREMIUM_FORMS, isPremiumForm, premiumBusinessDays } from "@convex/lib/perm/calculators/premiumClock";
+import { PREMIUM_ROWS } from "@/lib/premiumPage";
+import { premiumFigures, premiumLead, type PremiumClocksDoc } from "@/lib/premiumSample";
 import { shortSourceName } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
+import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
 import { officeHref } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
@@ -66,6 +73,8 @@ import {
   type BlockFormChoice,
   type FormFigure,
 } from "@/lib/uscisSample";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
+import { reportability } from "@/lib/wageStats";
 
 import type { ReadResult } from "./reads";
 
@@ -661,6 +670,103 @@ export async function readUscisRfeRates(visaInput?: string | null): Promise<Read
         url: `${SITE_URL}/uscis-rfe-rates`,
       },
     };
+  });
+}
+
+/**
+ * What employers offered in certified H-1B LCAs for one occupation, in one state or fiscal year if asked: the spread the
+ * wage explorer draws (src/lib/db/lcaWageSpread.ts), under its floors (src/lib/wageStats.ts): no figure from fewer than
+ * 30 filings, no 5th or 95th percentile from fewer than 100.
+ */
+export async function readLcaWages(q: { soc?: string | null; state?: string | null; fiscalYear?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
+  const raw = (q.soc ?? "").trim();
+  const soc = isSocCode(raw) ? socGroup(raw) : null;
+  if (!soc) return bad("Send the occupation's SOC code as ?soc=, like 15-1252. Find it with the job code lookup.");
+  const state = (q.state ?? "").trim().toUpperCase();
+  if (state && !US_STATE_NAMES[state]) return bad("state must be a two-letter code, like CA.");
+  const year = (q.fiscalYear ?? "").trim();
+  if (year && !/^20\d{2}$/.test(year)) return bad("fiscalYear must be a year, like 2026.");
+  return keep(`lca-wages:${soc}:${state}:${year}`, async () => {
+    const { stats: s } = await lcaWageSpread({ socCode: soc, state: state || null, fiscalYear: year || null, status: "certified" });
+    const { showMiddle, showTails, note } = reportability(s.n);
+    const whole = (v: number | null, shown: boolean) => (shown && v !== null ? Math.round(v) : null);
+    return {
+      ok: true,
+      data: {
+        soc,
+        state: state || null,
+        fiscalYear: year ? Number(year) : null,
+        filings: s.n,
+        average: whole(s.avg, showMiddle),
+        p5: whole(s.p5, showTails),
+        p25: whole(s.p25, showMiddle),
+        median: whole(s.p50, showMiddle),
+        p75: whole(s.p75, showMiddle),
+        p95: whole(s.p95, showTails),
+        note,
+      },
+      meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: null, url: `${SITE_URL}/lca-wages` },
+    };
+  });
+}
+
+/**
+ * The premium processing clock for every filing that can have it: the period and the fee from the premium page's own
+ * rows (src/lib/premiumPage.ts: 8 CFR 106.4(e) and USCIS's fee schedule), and how often our sample saw USCIS act by
+ * the last day, by the same floor as the form pages (premiumLead). USCIS's page never says an I-140's class, so its
+ * 45-day filings carry no sample. The rule stands without the sample: a failed read of it is named, never the answer.
+ */
+export async function readUscisPremium(rawForm: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const asked = (rawForm ?? "").trim().toUpperCase();
+  const form = asked && !asked.startsWith("I-") ? `I-${asked.replace(/^I/, "")}` : asked;
+  if (form && !isPremiumForm(form)) {
+    return bad(`USCIS sells premium processing for these forms alone: ${PREMIUM_FORMS.join(", ")}.`);
+  }
+  return keep(`uscis-premium:${form}`, async () => {
+    let unreadable: string[] = [];
+    const doc = await getSamplePremium().catch((err: unknown) => {
+      unreadable = ["sample"];
+      return softFail<PremiumClocksDoc | null>("api/figureReads.readUscisPremium.sample", null)(err);
+    });
+    const share = (n: number, of: number) => Math.round((n / of) * 1000) / 1000;
+    const answer: Answer = {
+      ok: true,
+      data: {
+        form: form || null,
+        filings: PREMIUM_ROWS.filter((r) => !form || r.form === form).map((r) => {
+          const lead = doc && r.days === premiumBusinessDays(r.form) ? premiumLead(premiumFigures(doc, r.form), doc.floor) : null;
+          return {
+            form: r.form,
+            name: r.name,
+            who: r.who,
+            businessDays: r.days,
+            fee: r.fee,
+            startsWhen: r.fromPrerequisites ? "everything_received" : "i907_received",
+            sample:
+              lead && (lead.decidedIn || lead.met)
+                ? {
+                    watched: lead.met?.watched ?? null,
+                    actedInTime: lead.met?.acted ?? null,
+                    actedInTimeShare: lead.met ? share(lead.met.acted, lead.met.watched) : null,
+                    decidedInBusinessDays: lead.decidedIn?.days ?? null,
+                    decidedInCases: lead.decidedIn?.cases ?? null,
+                  }
+                : null,
+            url: `${SITE_URL}${r.href}`,
+          };
+        }),
+        feeSchedule: FEE_SCHEDULE.edition,
+        sampleFrom: doc?.window_from ?? null,
+        sampleTo: doc?.as_of ?? null,
+        unreadable,
+      },
+      meta: {
+        source: `8 CFR 106.4 for the periods, ${USCIS}'s fee schedule for the fees, and PERM Tracker's sample of USCIS's Case Status page for how often the clock was met.`,
+        asOf: doc?.as_of ?? null,
+        url: `${SITE_URL}/premium-processing`,
+      },
+    };
+    return answer;
   });
 }
 

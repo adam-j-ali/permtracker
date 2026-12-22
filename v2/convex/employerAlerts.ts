@@ -24,6 +24,9 @@
  * holds, releases, certifies and denies; the employer withdraws. No reason
  * appears, because DOL publishes none.
  *
+ * A law firm is a third kind of follow in the same table, off until the Privacy Policy names it: one email when DOL's
+ * quarterly file adds cases it filed (convex/lib/firmFollow.ts, whose key marks its rows).
+ *
  * ## Consent and budgets
  *
  * The same grammar as the other three alert kinds: an unauthenticated POST
@@ -48,6 +51,7 @@ import {
   internalAction,
   internalMutation,
   internalQuery,
+  query as publicQuery,
   type MutationCtx,
 } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -116,6 +120,16 @@ import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import type { PushMessage } from "./lib/uscisPushWords";
+import {
+  FIRM_CLOSING,
+  FIRM_FOLLOW_PROMISE,
+  firmFollowOpen,
+  firmOfFollow,
+  firmQuarterKey,
+  firmQuarterSentence,
+  quarterOf,
+  type FirmQuarter,
+} from "./lib/firmFollow";
 
 const log = createLogger("EmployerAlerts");
 
@@ -154,6 +168,15 @@ function unsubscribeSecret(): string {
 export function employerUrl(slug: string): string {
   return `${SITE_URL}/perm-employers/${slug}`;
 }
+
+/** The page of whatever a follow row follows: an employer, or a law firm (convex/lib/firmFollow.ts). */
+const followUrl = (key: string): string => {
+  const firm = firmOfFollow(key);
+  return firm ? `${SITE_URL}/perm-attorneys/${firm}` : employerUrl(key);
+};
+
+/** For the law firm pages: whether a firm can be followed yet (FIRM_FOLLOW_OPEN). */
+export const firmOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => firmFollowOpen() });
 
 function caseUrl(caseNumber: string): string {
   return `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
@@ -229,7 +252,9 @@ export const subscribe = internalMutation({
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };
     }
-    if (!SLUG_RE.test(args.slug)) {
+    const firm = firmOfFollow(args.slug);
+    if (firm !== null && !firmFollowOpen()) return { ok: false, message: "Law firms can't be followed yet." };
+    if (!SLUG_RE.test(firm ?? args.slug)) {
       return { ok: false, message: "We don't know that employer." };
     }
 
@@ -432,6 +457,7 @@ export const sendConfirmation = internalAction({
     };
     try {
       const scope = followScope(args.scope);
+      const firm = firmOfFollow(args.slug) !== null;
       const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "employer-confirm");
       const confirmUrl = actionUrl("/employer-alert/confirm", token);
       const html = await renderOrTextOnly(ctx, "employerAlerts.sendConfirmation.render", async () => {
@@ -440,6 +466,7 @@ export const sendConfirmation = internalAction({
           employerName: args.employerName,
           confirmUrl,
           scope,
+          firm,
           alsoEmployers: alsoNames,
           includesNews: args.includesNews === true,
           includesNewsletter: args.includesNewsletter === true,
@@ -455,7 +482,7 @@ export const sendConfirmation = internalAction({
             ? `You asked to follow ${args.employerName} on PERM Tracker, case by case.`
             : `You asked to follow ${args.employerName} on PERM Tracker.`,
           "",
-          followPromise(scope),
+          firm ? FIRM_FOLLOW_PROMISE : followPromise(scope),
           "",
           ...(alsoNames.length > 0 ? [`The same click also confirms your follow of: ${alsoNames.join(", ")}`, ""] : []),
           "Confirm here:",
@@ -470,7 +497,7 @@ export const sendConfirmation = internalAction({
           "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
           "PERM Tracker",
-          employerUrl(args.slug),
+          followUrl(args.slug),
           TEXT_LEGAL_LINE,
         ].join("\n"),
       });
@@ -518,6 +545,8 @@ export const confirmByToken = internalMutation({
       email: v.string(),
       employers: v.array(v.string()),
       everyCase: v.array(v.string()),
+      /** Which of `employers` are law firms. */
+      firms: v.array(v.string()),
       already: v.optional(v.boolean()),
     }),
     v.null(),
@@ -527,12 +556,14 @@ export const confirmByToken = internalMutation({
     const confirmed: string[] = [];
     const active: string[] = [];
     const everyCase: string[] = [];
+    const firms: string[] = [];
     const now = Date.now();
     for (const row of all) {
       // Only a fresh request stages a slug; a replayed link finds nothing to do.
       if (row.pendingSlug === undefined) {
         if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) {
           active.push(row.employerName);
+          if (firmOfFollow(row.slug) !== null) firms.push(row.employerName);
           if (followScope(row.scope) === "each") everyCase.push(row.employerName);
         }
         continue;
@@ -557,27 +588,29 @@ export const confirmByToken = internalMutation({
       });
       await recordConsentAtConfirm(ctx, row.email);
       confirmed.push(name);
+      if (firmOfFollow(row.pendingSlug) !== null) firms.push(name);
       if (scope === "each") everyCase.push(name);
     }
     if (confirmed.length === 0) {
-      return active.length > 0 ? { email: all[0]!.email, employers: active, everyCase, already: true } : null;
+      return active.length > 0 ? { email: all[0]!.email, employers: active, everyCase, firms, already: true } : null;
     }
     const email = all[0]!.email;
     // What the page already showed them is not news: mark today's moves told.
     await ctx.scheduler.runAfter(0, internal.employerAlerts.seedTold, { email });
     await ctx.runMutation(internal.emailPrefs.confirmNewsForEmail, { email });
     await ctx.runMutation(internal.emailPrefs.confirmNewsletterForEmail, { email });
-    return { email, employers: confirmed, everyCase: everyCase.filter((n) => confirmed.includes(n)) };
+    const among = (names: string[]) => names.filter((n) => confirmed.includes(n));
+    return { email, employers: confirmed, everyCase: among(everyCase), firms: among(firms) };
   },
 });
 
 /**
  * What a confirm link would make live, for the page that asks before it acts: the sizes staged for the token's
- * address. Reads only; the GET that shows the page must not change anything.
+ * address, and "firm" for a law firm. Reads only; the GET that shows the page must not change anything.
  */
 export const pendingForToken = internalQuery({
   args: { token: v.string() },
-  returns: v.array(scopeValidator),
+  returns: v.array(v.union(scopeValidator, v.literal("firm"))),
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "employer-confirm");
     if (!email) return [];
@@ -585,7 +618,7 @@ export const pendingForToken = internalQuery({
       .query("employerAlerts")
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(MAX_EMPLOYERS_PER_ADDRESS);
-    return rows.filter((r) => r.pendingSlug !== undefined).map((r) => followScope(r.pendingScope));
+    return rows.filter((r) => r.pendingSlug !== undefined).map((r) => (firmOfFollow(r.pendingSlug!) !== null ? ("firm" as const) : followScope(r.pendingScope)));
   },
 });
 
@@ -684,17 +717,50 @@ export const recordTold = internalMutation({
   },
 });
 
+/**
+ * DOL's newest quarterly PERM file we hold: its newest decision (`asOf`) and the quarter that day is in. The stamp is
+ * written once the whole file is in, so a half-loaded quarter is never counted.
+ */
+async function permFile(): Promise<{ start: string; end: string; asOf: string } | null> {
+  const row = await one("SELECT as_of FROM data_freshness WHERE dataset = 'perm-cases'", []);
+  const asOf = typeof row?.as_of === "string" ? row.as_of : "";
+  const quarter = quarterOf(asOf);
+  return quarter ? { ...quarter, asOf } : null;
+}
+
+/** Each firm's results in the file's quarter, one index range a firm (idx_pc_att_dec). */
+async function firmQuarters(slugs: string[], file: { start: string; end: string }): Promise<Map<string, FirmQuarter>> {
+  const marks = placeholders(slugs.length);
+  const out = new Map<string, FirmQuarter>();
+  if (!marks) return out;
+  const [rows] = await query([
+    {
+      sql: `SELECT attorney_slug AS slug, status, COUNT(*) AS n FROM perm_cases
+             WHERE attorney_slug IN (${marks}) AND decision_date BETWEEN ? AND ? GROUP BY attorney_slug, status`,
+      args: [...slugs, file.start, file.end],
+    },
+  ]);
+  for (const r of rows ?? []) {
+    const q = out.get(String(r.slug)) ?? { end: file.end, certified: 0, denied: 0, withdrawn: 0 };
+    if (r.status === "certified" || r.status === "denied" || r.status === "withdrawn") q[r.status] += Number(r.n);
+    out.set(String(r.slug), q);
+  }
+  return out;
+}
+
 /** Mark every current move told for a newly confirmed follow. */
 export const seedTold = internalAction({
   args: { email: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     try {
-      const doc = await readDoc();
-      if (!doc) return null;
-      const all = employerMoves(doc);
-      for (const row of await ctx.runQuery(internal.employerAlerts.forSeeding, { email: args.email })) {
-        const keys = all.filter((m) => m.slug === row.slug).map((m) => m.key);
+      const followed = await ctx.runQuery(internal.employerAlerts.forSeeding, { email: args.email });
+      const file = followed.some((r) => firmOfFollow(r.slug) !== null) ? await permFile() : null;
+      const doc = followed.some((r) => firmOfFollow(r.slug) === null) ? await readDoc() : null;
+      const all = doc ? employerMoves(doc) : [];
+      for (const row of followed) {
+        const firm = firmOfFollow(row.slug) !== null;
+        const keys = firm ? (file ? [firmQuarterKey(file.end)] : []) : all.filter((m) => m.slug === row.slug).map((m) => m.key);
         if (keys.length > 0) {
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: row._id, keys, sent: false });
         }
@@ -1004,16 +1070,44 @@ export const sweep = internalAction({
     const now = Date.now();
     const today = easternDay(now);
     const moves = freshMoves(doc, today);
-    const eachSlugs = [...new Set(batch.filter((b) => b.scope === "each").map((b) => b.slug))];
+    const eachSlugs = [...new Set(batch.filter((b) => b.scope === "each" && firmOfFollow(b.slug) === null).map((b) => b.slug))];
     // A failed read sends nothing and moves no watermark, so the next run asks for the same window again.
     const caseMoves = await readCaseMoves(eachSlugs, now).catch(async (error: unknown) => {
       await recordError(ctx, "action", "employerAlerts.sweep.caseMoves", error);
       return new Map<string, CaseMove[]>();
     });
 
+    // The followed firms not yet told of the newest quarter. A failed read tells nobody and the next run asks again.
+    let file: Awaited<ReturnType<typeof permFile>> = null;
+    let quarters = new Map<string, FirmQuarter>();
+    if (firmFollowOpen() && batch.some((b) => firmOfFollow(b.slug) !== null)) {
+      try {
+        file = await permFile();
+        const owed = file ? batch.filter((b) => !(b.toldMoves ?? []).includes(firmQuarterKey(file!.end))) : [];
+        const slugs = [...new Set(owed.flatMap((b) => firmOfFollow(b.slug) ?? []))];
+        if (file) quarters = await firmQuarters(slugs, file);
+      } catch (error) {
+        await recordError(ctx, "action", "employerAlerts.sweep.firms", error);
+      }
+    }
+
     type Due = (typeof batch)[number];
     const notices: { sub: Due; rows: AlertRow[]; keys: string[]; through?: number }[] = [];
     for (const sub of batch) {
+      const firm = firmOfFollow(sub.slug);
+      if (firm !== null) {
+        if (!file) continue;
+        const key = firmQuarterKey(file.end);
+        const quarter = quarters.get(firm);
+        const sentence = quarter ? firmQuarterSentence(quarter) : null;
+        if (!(sub.toldMoves ?? []).some((k) => k.startsWith("firm|"))) {
+          // The confirm click couldn't mark the file it already had: told now, silently, so an old quarter never goes out.
+          await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [key], sent: false });
+        } else if (sentence && !sub.toldMoves!.includes(key)) {
+          notices.push({ sub, rows: [{ dateLabel: `through ${longDate(file.asOf)}`, sentence, tone: "neutral" }], keys: [key] });
+        }
+        continue;
+      }
       if (sub.scope === "each") {
         const news = unheardCaseMoves(caseMoves.get(sub.slug), sub.caseToldThrough, sub.confirmedAt, now);
         if (news.length > 0) notices.push({ sub, rows: caseAlertRows(news), keys: [], through: newestAt(news) });
@@ -1053,9 +1147,10 @@ export const sweep = internalAction({
         const token = await makeUnsubscribeToken(sub.email, unsubscribeSecret(), "employer-unsubscribe");
         const unsubUrl = actionUrl("/employer-alert/unsubscribe", token);
         const prefsUrl = await prefsLink(sub.email, unsubscribeSecret(), `employer:${sub._id}`);
-        const url = employerUrl(sub.slug);
-        const mix = mixFor(doc, sub.slug);
-        const closing = closingLine(sub.scope, asOf, mix !== null);
+        const url = followUrl(sub.slug);
+        const firm = firmOfFollow(sub.slug) !== null;
+        const mix = firm ? null : mixFor(doc, sub.slug);
+        const closing = firm ? FIRM_CLOSING : closingLine(sub.scope, asOf, mix !== null);
         const first = rows[0]!;
         const html = await renderOrTextOnly(ctx, "employerAlerts.sweep.render", async () => {
           const { EmployerMoved } = await import("../src/emails/EmployerMoved");
@@ -1066,6 +1161,7 @@ export const sweep = internalAction({
             mix,
             asOf,
             scope: sub.scope,
+            firm,
             unsubscribeUrl: unsubUrl,
             prefsUrl,
           });
@@ -1074,12 +1170,12 @@ export const sweep = internalAction({
           email: sub.email,
           kind: "employer",
           ref: `employer:${sub._id}`,
-          subject: employerSubject(sub.employerName, rows),
+          subject: firm ? `${sub.employerName}: its newest PERM results from DOL`.slice(0, 78) : employerSubject(sub.employerName, rows),
           html,
           text: [
-            `${sub.employerName}, an employer you follow on PERM Tracker:`,
+            `${sub.employerName}, ${firm ? "a law firm" : "an employer"} you follow on PERM Tracker:`,
             "",
-            ...rows.flatMap(rowText),
+            ...(firm ? [`  ${first.sentence}.`] : rows.flatMap(rowText)),
             "",
             ...(mix
               ? [
@@ -1091,7 +1187,7 @@ export const sweep = internalAction({
             "",
             `Every figure for ${sub.employerName}: ${url}`,
             "",
-            `Stop employer alerts: ${unsubUrl}`,
+            `Stop employer and law firm alerts: ${unsubUrl}`,
             "",
             "PERM Tracker",
             TEXT_LEGAL_LINE,

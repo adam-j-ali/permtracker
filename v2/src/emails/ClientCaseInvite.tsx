@@ -11,7 +11,7 @@
 import { Section, Text } from "react-email";
 import { EmailButton, EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
-import { inviteOpening, inviterAtStart } from "../../convex/lib/clientCaseLinks";
+import { inviteOpening, inviterAtStart, whatInviterSees } from "../../convex/lib/clientCaseLinks";
 
 export interface ClientCaseInviteProps {
   /** Who asked, as the email may show it (convex/lib/clientCaseLinks.ts, `clientInviterLabel`). */
@@ -24,9 +24,11 @@ export interface ClientCaseInviteProps {
   worksUntil: string;
   /** The sender's own case, shared by them, rather than one an account keeps for its client. */
   own?: boolean;
+  /** The reader may choose to show more of their account later (whatInviterSees). */
+  mayShow?: boolean;
 }
 
-export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false }: ClientCaseInviteProps) {
+export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own = false, mayShow = false }: ClientCaseInviteProps) {
   const who = inviterAtStart(inviter);
   return (
     <EmailLayout
@@ -45,7 +47,7 @@ export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil, own
 
       <Text className="em-text-body" style={styles.body}>
         Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can
-        turn on email alerts for it. {who} sees only that you accepted, never anything else in your account. Either of
+        turn on email alerts for it. {whatInviterSees(who, mayShow)} Either of
         you can end the link at any time.
       </Text>
 

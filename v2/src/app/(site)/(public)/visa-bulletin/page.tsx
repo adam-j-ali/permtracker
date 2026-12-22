@@ -23,7 +23,7 @@ import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { BulletinMonthStrip } from "@/components/data/BulletinMonthStrip";
 

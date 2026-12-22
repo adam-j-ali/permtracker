@@ -27,9 +27,11 @@ const month = (m: string) => formatMonth(m) ?? m;
 
 /** The one line every inbox and lock screen shows. Never DOL's raw "2025-09". */
 export function queueReachedSubject(queue: DolQueue, frontierLabel: string): string {
+  const program = wageQueue(queue)?.program;
+  const visa = program && program !== "PERM" ? `${program} ` : "";
   return queue === "perm"
     ? `DOL has reached ${frontierLabel} in the PERM queue`
-    : `DOL has reached ${frontierLabel} in the ${wageQueue(queue)?.program === "H-1B" ? "H-1B " : ""}prevailing-wage queue`;
+    : `DOL has reached ${frontierLabel} in the ${visa}prevailing-wage queue`;
 }
 
 /**

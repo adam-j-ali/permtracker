@@ -19,7 +19,7 @@ describe("a case's kind", () => {
   });
 
   it("has four kinds, the green card first", () => {
-    expect(CASE_TYPES).toEqual(["green-card", "h1b", "h2a", "h2b"]);
+    expect(CASE_TYPES).toEqual(["green-card", "h1b", "h2a", "h2b", "cw1"]);
   });
 });
 

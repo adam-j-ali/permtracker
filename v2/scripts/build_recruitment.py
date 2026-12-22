@@ -31,7 +31,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ingest_perm_disclosure import percentile  # noqa: E402
 from lib_days import day_of, days_between  # noqa: E402
-from lib_db import Database, record_run, rows_of, write_doc  # noqa: E402
+from lib_db import Database, record_run, rows_of, run_stmts, stmt, write_doc  # noqa: E402
 from lib_recruitment import LEAD_BANDS, NOTICE, STEPS, case_papers, lead_band, step_starts, steps_of  # noqa: E402
 
 DOC_KEY = "recruitment_summary"
@@ -189,7 +189,7 @@ def write_months(db: Database, months: list[dict]) -> None:
     marks = ",".join("?" * len(MONTHS_COLS))
     run_stmts(db, [stmt(f"DELETE FROM {MONTHS_TABLE}"),
                    *[stmt(f"INSERT INTO {MONTHS_TABLE} ({','.join(MONTHS_COLS)}) VALUES ({marks})",
-                          [m[c] for c in MONTHS_COLS]) for m in months]])
+                          [m[c] for c in MONTHS_COLS]) for m in months]], per_request=len(months) + 1, one_commit=True)
 
 
 def main() -> int:

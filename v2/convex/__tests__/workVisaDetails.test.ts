@@ -9,7 +9,7 @@ import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { calendarPreferencesOf, slotsForEvents } from "../lib/calendarTypes";
 import { clientCaseView } from "../lib/clientCaseLinks";
 import { copiesByCase } from "../lib/reminderRecipients";
-import { WORK_VISA_DETAIL_FIELDS } from "../lib/workVisaDetails";
+import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "../lib/workVisaDetails";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
@@ -69,5 +69,29 @@ describe("DOL's notice of deficiency on an H-2 application", () => {
     await expect(me.mutation(api.cases.update, { id, h2DeficiencyResponseDate: "2026-12-01" })).rejects.toThrow(/V-WV-04/);
     await me.mutation(api.cases.update, { id, h2DeficiencyResponseDate: "2026-12-09" });
     expect(await reminders()).toEqual([]);
+  });
+});
+
+describe("the appeal of DOL's decision on an H-2 application", () => {
+  it("is refused while its own switch is off, whatever the other says", async () => {
+    vi.stubEnv("WORK_VISA_DETAILS_OPEN", "on");
+    const { me, id } = await visaCase({ h2ApplicationDate: "2026-11-20" }, "h2b");
+    expect(await me.query(api.myRoad.h2AppealOpen, {})).toBe(false);
+    for (const f of H2_APPEAL_FIELDS) await expect(me.mutation(api.cases.update, { id, [f]: "2026-12-01" })).rejects.toThrow(/V-WV-05/);
+  });
+
+  it("reminds before the last day, stays out of the assistant and the client view, and stops with the switch", async () => {
+    vi.stubEnv("H2_APPEAL_OPEN", "on");
+    // The same ten business days as the notice's: Dec 2 to Dec 16 2026.
+    const { t, me, id, reminders, synced } = await visaCase({ h2ApplicationDate: "2026-11-20", h2DenialDate: "2026-12-02" }, "h2b");
+    expect((await reminders()).map((r) => [r.deadlineType, r.deadlineDate, r.daysUntilDeadline])).toEqual([["h2_appeal_due", "2026-12-16", 7]]);
+    expect(await synced()).toContain("h2_appeal_due");
+    const doc = await t.run(async (c) => (await c.db.get(id))!);
+    expect(JSON.stringify(clientCaseView(doc))).not.toContain("2026-12-02");
+    expect(JSON.stringify(await me.query(api.chatCaseData.queryCases, {}))).not.toMatch(/2026-12-02|2026-12-16/);
+    await expect(me.mutation(api.cases.update, { id, h2ReviewRequestDate: "2026-12-01" })).rejects.toThrow(/V-WV-04/);
+    vi.stubEnv("H2_APPEAL_OPEN", "");
+    expect(await reminders()).toEqual([]);
+    expect(await synced()).not.toContain("h2_appeal_due");
   });
 });

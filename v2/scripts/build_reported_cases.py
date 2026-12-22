@@ -63,7 +63,7 @@ def sheet_record(row: dict) -> dict:
     rfe = re.search(r"(\d{4}-\d{2}-\d{2})", row.get("rfe") or "")
     return {
         "source": row["source"], "key": str(row["row_no"]), "as_of": row.get("valid_as_of"),
-        "office": row.get("office") or None, "category": row.get("category"),
+        "office": row.get("office") or None, "category": row.get("category"), "family_line": row.get("family_line"),
         "chargeability": _country(row.get("country")) or _country(row.get("chargeability")),
         "priority_date": row.get("priority_date"),
         "i485_receipt": row.get("receipt_date"), "biometrics": row.get("biometrics_date"),
@@ -115,7 +115,8 @@ def visastats_record(row: dict) -> dict | None:
 # Our own forms' words, as the merge's.
 # Family-based timelines (convex/lib/communityTimeline.ts CATEGORIES, Nov 26 2026) join as "Family", the category the
 # group readers give a family case: the office figures keep them apart (lib_reported_summary.office_summaries).
-FAMILY_CATEGORIES = {"family-ir", "f1", "f2a", "f2b", "f3", "f4"}
+# Which family category it is stays beside it (`family_line`), for the figures that tell them apart.
+FAMILY_CATEGORIES = {"family-ir": "IR", "f1": "F1", "f2a": "F2A", "f2b": "F2B", "f3": "F3", "f4": "F4"}
 TIMELINE_CATEGORIES = {"eb1": "EB-1", "eb2": "EB-2", "eb2-niw": "EB-2 NIW", "eb3": "EB-3", "eb3-other": "EB-3 EW",
                        **{k: "Family" for k in FAMILY_CATEGORIES}}
 CONSULAR_LINES = {"eb1": "EB-1", "eb2": "EB-2", "eb3": "EB-3", "ew": "EB-3 EW", "eb4": "EB-4", "eb5": "EB-5"}
@@ -158,6 +159,7 @@ def timeline_record(row: dict) -> dict:
         "source": "timeline", "key": str(row["id"]), "checked": True, "shows": bool(row.get("public")),
         "as_of": _et_day(row.get("updatedAt")),
         "category": TIMELINE_CATEGORIES.get(row.get("category") or ""),
+        "family_line": FAMILY_CATEGORIES.get(row.get("category") or ""),
         "chargeability": _country(row.get("country")),
         "office": row.get("fieldOffice"), "center": CENTERS_BY_NAME.get(row.get("i140Center") or ""),
         "premium": premium,

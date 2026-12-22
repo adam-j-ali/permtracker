@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
+import { textContent } from "../../../../../test-utils/text-content";
 import { tabsHiddenFor } from "../CaseDetailTabs";
 import { WorkVisaOverview, whenInWords } from "../WorkVisaOverview";
 
@@ -27,6 +28,16 @@ describe("an H-1B case's overview", () => {
     render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
     expect(screen.getByRole("link", { name: /^I-200-26001-123456\b.*change LCA case number$/ })).toHaveAttribute("href", "/cases/c1/edit?field=lcaCaseNumber");
     expect(screen.getByRole("link", { name: "Add H-1B start" })).toHaveAttribute("href", "/cases/c1/edit?field=h1bStartDate");
+  });
+
+  it("ties the LCA to the petition on the same case, or asks for its receipt", () => {
+    const { rerender } = render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
+    expect(screen.getByRole("link", { name: "Add its receipt number" })).toHaveAttribute("href", "/cases/c1/edit?field=h1bReceiptNumber");
+    rerender(
+      <WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456", h1bReceiptNumber: "IOE0000000012", h1bFilingDate: "2026-12-01" }} />,
+    );
+    expect(screen.getByText(textContent("Its H-1B petition, filed Dec 1, 2026:"))).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /IOE0000000012/ }).map((a) => a.getAttribute("href"))).toContain("/uscis-case-status?receipt=IOE0000000012");
   });
 
   it("says how to start when nothing is ahead yet", () => {

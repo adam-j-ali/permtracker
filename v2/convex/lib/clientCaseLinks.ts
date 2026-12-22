@@ -34,6 +34,21 @@ export function ownCaseSharingOpen(): boolean {
   return process.env.OWN_CASE_SHARING_OPEN === "on";
 }
 
+/**
+ * Whether a client may show the firm what their own USCIS account says about the case the firm shares with them
+ * (./accountBesideFirm.ts). Closed until the Privacy Policy describes it; anything but "on" is off.
+ */
+export function firmSeesAccountOpen(): boolean {
+  return process.env.FIRM_SEES_ACCOUNT_OPEN === "on";
+}
+
+/** What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show more. */
+export function whatInviterSees(who: string, mayShow: boolean): string {
+  return mayShow
+    ? `${who} sees only that you accepted. You can choose to show them what your USCIS account says about this case, and nothing else in your account is ever shown.`
+    : `${who} sees only that you accepted, never anything else in your account.`;
+}
+
 /** What an invitation to share one's own case is told while the switch is off. */
 export const OWN_SHARING_CLOSED = "Sharing your own case isn't available yet.";
 
@@ -192,7 +207,7 @@ export function inviteText(inviter: string, caseLine: string, link: string, work
     "",
     inviteOpening(who, own),
     "",
-    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${who} sees only that you accepted, never anything else in your account. Either of you can end the link at any time.`,
+    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${whatInviterSees(who, !own && firmSeesAccountOpen())} Either of you can end the link at any time.`,
     "",
     "See the invitation (the page has an Accept and a Decline button):",
     link,

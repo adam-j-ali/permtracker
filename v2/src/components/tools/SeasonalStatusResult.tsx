@@ -31,7 +31,10 @@ import { getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
 import { pickGroup } from "@/lib/h2bGroups";
 import { SeasonalTimingPanel } from "@/components/tools/SeasonalTimingPanel";
-import { formatDay } from "@/lib/dolFormat";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { currentMonthEastern, formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
+import { dolPwdQueue } from "@/lib/dolNow";
+import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { prettyStatus } from "@/components/queue/stages";
 import { softFail } from "@/lib/softRead";
@@ -42,7 +45,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { naicsTitle } from "@/lib/naicsTitles";
 import { getPwdDetail, type PwdDetail } from "@/lib/db/pwdDetail";
 import { linkTargets, linkableSlugs } from "@/lib/db/entityLinks";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * An H-2A application (`H-300-`), an H-2B application (`H-400-`) or an H-2B
@@ -385,6 +388,11 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   // Decided in DOL's live record, its own decision day not out yet.
   const undated = row.isFinal && !record?.decisionDate;
   const seen = undated ? await getSeenDecision("seasonal", row.caseNumber, row.status) : null;
+  // How long DOL's own table says a wage request of this visa waits; nothing where it prints no month.
+  const wageVisa = /^P-400-/i.test(row.caseNumber) ? "H-2B" : /^P-500-/i.test(row.caseNumber) ? "CW-1" : null;
+  const dolQueue = wageVisa && !done
+    ? dolPwdQueue(await getProcessingTimes().catch(softFail("SeasonalStatusResult.getProcessingTimes", null)), wageVisa)
+    : null;
   const u = row.status.toUpperCase();
   const granted = u === "FULL CERTIFICATION" || u === "PARTIAL CERTIFICATION" || u === "DETERMINATION ISSUED";
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
@@ -434,6 +442,30 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
           filingDate={timingFiled}
           checked={view.group ? (checks?.groups ?? null) : (checks?.[view.visa] ?? null)}
         />
+      ) : null}{" "}
+
+      {dolQueue?.month && dolQueue.wait ? (
+        <PageSection title="How long the wait is now">
+          <p className="max-w-2xl text-base leading-relaxed text-soft">
+            {keepWhole(
+              `DOL is deciding ${wageVisa} wage requests filed in ${formatMonth(dolQueue.month) ?? dolQueue.month}, ${dolQueue.wait} after they were filed, by its own table${
+                dolQueue.asOf ? ` of ${formatAsOf(dolQueue.asOf) ?? dolQueue.asOf}` : ""
+              }. It works each visa's requests in filing order.`,
+            )}
+          </p>
+        </PageSection>
+      ) : null}{" "}
+
+      {wageVisa && !done ? (
+        <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
+          <QueueAlertForm
+            source="seasonal-status"
+            newestMonth={currentMonthEastern()}
+            defaultMonth={timingFiled?.slice(0, 7)}
+            queue={wageVisa === "H-2B" ? "h2b-oews" : "cw1-oews"}
+            bare
+          />
+        </PageSection>
       ) : null}{" "}
 
       <SeasonalDetails

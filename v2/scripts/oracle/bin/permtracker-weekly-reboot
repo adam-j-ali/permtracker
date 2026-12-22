@@ -1,7 +1,7 @@
 #!/bin/bash
 # permtracker-weekly-reboot: restart the server for updates once a week, and only when an update asks for it.
-# Run by permtracker-weekly-reboot.timer, Sundays at 1:30 AM Eastern: after the night's upgrade (06:00 UTC plus up to
-# ten minutes, so 1:00 to 1:10 AM in winter), before the 1:35 AM database refresh and the 2:00 AM night release.
+# Run by permtracker-weekly-reboot.timer, Sundays at 1:30 AM Eastern: after the night's upgrade (1:00 to 1:10 AM
+# Eastern, systemd/dropins/apt-upgrade-before-reboot.conf), before the 1:35 AM database refresh and the 2:00 AM night release.
 # Updates still install every night; unattended-upgrades no longer reboots by itself (conf/apt-reboot-permtracker.conf).
 #
 # Why once a week: a restart takes the site off its Cloudflare tunnel for about a minute (edge 530, then 502 while the

@@ -5,6 +5,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { parseSubscription } from "./casePushAlerts";
 import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
 import { PUSH_BUDGETS, PUSH_SEND_CAP, PUSH_SUBSCRIBE_IP_LIMIT, QUEUES_PER_BROWSER, pushWindowFor } from "./lib/alertBudgets";
+import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { type DolQueue, isDolQueue, queueLabel } from "./lib/mailKinds";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { QUEUE_CHANNELS_ON } from "../src/lib/alertChannels";
@@ -30,13 +31,7 @@ const ENDPOINT_READ = 4 * QUEUES_PER_BROWSER;
 
 export const OFF_REPLY = "Browser notifications for DOL's queue aren't available yet. Email alerts work today.";
 
-export const queueValidator = v.union(
-  v.literal("perm"),
-  v.literal("pwd-oews"),
-  v.literal("pwd-nonoews"),
-  v.literal("h1b-oews"),
-  v.literal("h1b-nonoews"),
-);
+export const queueValidator = dolQueueValidator;
 
 const result = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()) });
 

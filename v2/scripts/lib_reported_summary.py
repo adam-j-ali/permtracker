@@ -137,6 +137,9 @@ STAGES = (
 )
 CATEGORY_LABELS = {"EB-1": "EB-1", "EB-1A": "EB-1", "EB-1B": "EB-1", "EB-1C": "EB-1", "EB-2": "EB-2", "EB-2 NIW": "EB-2 with a national interest waiver",
                    "EB-3": "EB-3", "EB-3 EW": "EB-3 other workers", "Family": "Family"}
+# A family case's own category (lib_reported_cases.FAMILY_LINES), where its source said it: each preference has its own
+# line in the bulletin, and an immediate relative waits on none.
+FAMILY_LINE_LABELS = {"IR": "Immediate relative", "F1": "F1", "F2A": "F2A", "F2B": "F2B", "F3": "F3", "F4": "F4"}
 COUNTRY_LABELS = {"row": "Rest of world", "rest of world": "Rest of world", "india": "India", "china": "China (mainland born)",
                   "mexico": "Mexico", "philippines": "Philippines",
                   # The other ways sources write the four with their own line, so none falls into Rest of world.
@@ -910,10 +913,17 @@ def _pd_month(v, today: dt.date | None = None) -> str | None:
     return month
 
 
+def line_label(c: dict) -> str | None:
+    """The category a case's priority date line is named by: a family case's own when it's known, else its group's."""
+    if c.get("category") == "Family" and c.get("family_line") in FAMILY_LINE_LABELS:
+        return FAMILY_LINE_LABELS[c["family_line"]]
+    return CATEGORY_LABELS.get(c.get("category") or "")
+
+
 def priority_date_view(cases: list[dict], today: dt.date) -> dict:
     lines: dict[tuple[str, str, str], list[dict]] = {}
     for c in cases:
-        cat = CATEGORY_LABELS.get(c.get("category") or "")
+        cat = line_label(c)
         ctry = _country(c.get("chargeability"))
         month = _pd_month(c.get("priority_date"), today)
         if cat and ctry and month:

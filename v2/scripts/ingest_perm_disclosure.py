@@ -305,6 +305,7 @@ from lib_load_guard import Fingerprint  # noqa: E402
 from lib_gov_data import (  # noqa: E402
     SPREADSHEET_NS, column_index, fetch, log, read_shared_strings,
 )
+from lib_soc import canonical_soc, job_name, most_filed  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
 from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, stamp_freshness  # noqa: E402
 
@@ -813,16 +814,16 @@ def parse_file(
                 st["days"].append(days)
                 if wage is not None:
                     st["wages"].append(wage)
-            soc = (rec.get("soc_code") or "").strip()
+            soc = canonical_soc(rec.get("soc_code"))
+            soc_name = job_name(rec.get("soc_title"))
             if outcome and soc:
-                so = acc["bySoc"][soc[:10]]
+                so = acc["bySoc"][soc]
                 so[outcome] += 1
                 so["days"].append(days)
                 if wage is not None:
                     so["wages"].append(wage)
-                title = (rec.get("soc_title") or "").strip()
-                if title and not so["title"]:
-                    so["title"] = title[:80]
+                if soc_name:
+                    so["titles"][soc_name] += 1
             # Denial-risk dimensions. Only DECIDED cases carry a rate, and
             # "denied" is the numerator: withdrawals are neither approvals nor
             # denials, so they stay out of both.
@@ -855,16 +856,12 @@ def parse_file(
                 if wage is not None:
                     fy = fiscal_year(decided)
                     cells = acc["wageCells"]
-                    code = soc[:10]
-                    if code:
-                        cells["occupation"][(code, fy)].append(wage)
-                        title = " ".join((rec.get("soc_title") or "").split())[:80]
-                        if title and code not in acc["socTitles"]:
-                            acc["socTitles"][code] = title
+                    if soc:
+                        cells["occupation"][(soc, fy)].append(wage)
                     if state:
                         cells["state"][(state, fy)].append(wage)
-                    if code and state:
-                        cells["occupationState"][(f"{code}|{state}", fy)].append(wage)
+                    if soc and state:
+                        cells["occupationState"][(f"{soc}|{state}", fy)].append(wage)
 
             attorney = " ".join((rec.get("attorney") or "").split())[:80]
             if outcome and attorney and attorney.lower() not in ("n/a", "na", "none"):
@@ -895,9 +892,9 @@ def parse_file(
             # the table either, or the header count and the pages disagree.
             #
             # Truncations match the aggregates field for field (80 chars for
-            # names and titles, 10 for the SOC code). A socCode truncated
-            # differently here would not match the occupation entity it is
-            # supposed to slice by.
+            # names and titles), and the SOC code is spelled the one way
+            # (lib_soc.canonical_soc), or a row wouldn't match the occupation
+            # entity it is supposed to slice by.
             if cases is not None and outcome:
                 cases.write(
                     {
@@ -910,7 +907,7 @@ def parse_file(
                         "employerName": employer,
                         "state": state,
                         "jobTitle": " ".join((rec.get("job_title") or "").split())[:80],
-                        "socCode": soc[:10],
+                        "socCode": soc,
                         "socTitle": " ".join((rec.get("soc_title") or "").split())[:80],
                         "attorneyName": attorney,
                         "wage": wage,
@@ -1022,7 +1019,7 @@ def wage_row(kind: str, key: str, fy: str, values: list[int], acc: dict) -> dict
         "kind": kind,
         "key": key,
         "socCode": code,
-        "socTitle": acc["socTitles"].get(code, ""),
+        "socTitle": most_filed(acc["bySoc"][code]["titles"]) if code else "",
         "state": state,
         "fiscalYear": fy,
         "count": len(values),
@@ -1096,7 +1093,7 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
     top_socs = [
         {
             "code": code,
-            "title": d["title"] or code,
+            "title": most_filed(d["titles"]) or code,
             "total": tot(d),
             "certified": d["certified"],
             "denied": d["denied"],
@@ -1383,7 +1380,7 @@ def main() -> int:
         "clearance": Counter(),
         "frontier": defaultdict(Counter),
         "byState": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": []}),
-        "bySoc": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "title": ""}),
+        "bySoc": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "titles": Counter()}),
         "byEmployer": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": ""}),
         "byAttorney": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": "", "state": ""}),
         # Denial-risk dimensions. Each holds [decided, denied].
@@ -1402,7 +1399,6 @@ def main() -> int:
             "state": defaultdict(list),
             "occupationState": defaultdict(list),
         },
-        "socTitles": {},
         # The audit trail for the outlier policy. Counted, never inferred.
         "wageReasons": Counter(),
     }

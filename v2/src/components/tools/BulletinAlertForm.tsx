@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Subscribe to one visa-bulletin series: an email when the final-action
- * cutoff for a category x country moves in a new bulletin.
+ * Subscribe to one visa-bulletin series: an email when the cutoff for a
+ * category x country moves in a new bulletin, on the chart picked (final action, or dates for filing).
  *
  * Same posture as QueueAlertForm: a plain fetch to the `.convex.site` twin,
  * double opt-in, the server's own reply rendered verbatim. The category and
@@ -24,6 +24,7 @@ import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { FILING_CHART } from "@convex/lib/bulletinChartWords";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import {
   EMPLOYMENT_ALERT_CATEGORIES,
@@ -56,6 +57,12 @@ const COUNTRIES = [
   { value: "china", label: "China" },
   { value: "mexico", label: "Mexico" },
   { value: "philippines", label: "Philippines" },
+] as const;
+
+/** The bulletin's two charts. The value "final" is never sent: a row with no chart is final action. */
+const CHARTS = [
+  { value: "final", label: "Final action (approval)" },
+  { value: FILING_CHART, label: "Dates for filing (sending your forms)" },
 ] as const;
 
 type Country = (typeof COUNTRIES)[number]["value"];
@@ -108,6 +115,7 @@ export function BulletinAlertForm({
   const emailId = useId();
   const catId = useId();
   const countryId = useId();
+  const chartId = useId();
   const ownId = useId();
   const newsId = useId();
   const extraId = useId();
@@ -115,6 +123,7 @@ export function BulletinAlertForm({
   const [email, setEmail] = useState("");
   const [category, setCategory] = useState<string>(initialCategory);
   const [country, setCountry] = useState<string>(initialCountry);
+  const [chart, setChart] = useState<string>("final");
   const [own, setOwn] = useState(priorityDate ?? "");
   const priorityLabel = BULLETIN_DATE_OPEN ? null : longDate(priorityDate);
   const [news, setNews] = useState(false);
@@ -142,6 +151,7 @@ export function BulletinAlertForm({
           email: address,
           category,
           country,
+          chart: chart === FILING_CHART ? FILING_CHART : undefined,
           priorityDate: (BULLETIN_DATE_OPEN && own) || undefined,
           source: extraOptIn?.checked ? `${source}${extraOptIn.sourceSuffix}` : source,
           news: news || extraOptIn?.checked || undefined,
@@ -185,15 +195,17 @@ export function BulletinAlertForm({
     >
       {bare ? null : <Heading className="font-heading text-xl font-bold">Email me when my cutoff moves</Heading>}{" "}
       <p className={cn("max-w-2xl text-base leading-relaxed text-soft", !bare && "mt-2")}>
-        When a new bulletin changes the final-action cutoff for your category and country, one email with the change.
-        Nothing in the months it doesn&apos;t move.
+        <KeepWhole>
+          {"When a new bulletin changes the cutoff for your category and country, one email with the change and " +
+            "which chart USCIS accepts for an I-485. Nothing in the months it doesn't move."}
+        </KeepWhole>
       </p>{" "}
       {priorityLabel ? (
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
           Your priority date is <strong>{priorityLabel}</strong><KeepWhole>{". Pick the category on your I-140 and your country of birth, and set each cutoff we send against that date."}</KeepWhole>
         </p>
       ) : null}
-      <div className={cn("mt-5 grid grid-cols-1 gap-4 [&>*]:min-w-0", BULLETIN_DATE_OPEN ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <div>
           <Label htmlFor={catId}>Category</Label>{" "}
           <SelectInput
@@ -214,6 +226,16 @@ export function BulletinAlertForm({
             className="mt-2 h-12"
           />
         </div>{" "}
+        <div>
+          <Label htmlFor={chartId}>Chart</Label>{" "}
+          <SelectInput
+            id={chartId}
+            value={chart}
+            onChange={(e) => setChart(e.target.value)}
+            options={CHARTS.map((c) => ({ value: c.value, label: c.label }))}
+            className="mt-2 h-12"
+          />
+        </div>{" "}
         {BULLETIN_DATE_OPEN ? (
           <div>
             <Label htmlFor={ownId}>Your priority date (optional)</Label>{" "}
@@ -229,7 +251,7 @@ export function BulletinAlertForm({
             </p>
           </div>
         ) : null}{" "}
-        <div>
+        <div className={BULLETIN_DATE_OPEN ? "sm:col-span-2" : undefined}>
           <Label htmlFor={emailId}>Email</Label>{" "}
           <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="mt-2" />
         </div>
@@ -266,7 +288,8 @@ export function BulletinAlertForm({
       />
     </form>
   );
-  if (!channels) return form;
+  // The browser notification and the Telegram message follow final action alone, so they're offered only for it.
+  if (!channels || chart === FILING_CHART) return form;
   return (
     <>
       {form}{" "}

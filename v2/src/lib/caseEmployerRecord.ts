@@ -6,6 +6,7 @@
  */
 
 import { certifiedShare } from "@/lib/api/share";
+import type { PlacedOffer } from "@/lib/wageStats";
 
 /** One fiscal year of H-1B LCAs: certified, denied and withdrawn. */
 export interface LcaYear {
@@ -49,8 +50,19 @@ export interface CaseJobOrder {
   application: string;
 }
 
+/** An H-1B case's LCA wage among the certified LCAs for the same job (src/lib/db/lcaWageSpread.ts lcaWagePlace). */
+export interface CaseWages {
+  soc: string;
+  title: string | null;
+  /** The LCA's state, or null when the comparison is with the whole country. */
+  state: string | null;
+  /** The LCA's wage as a yearly figure. */
+  offered: number;
+  placed: PlacedOffer;
+}
+
 /** The answer /api/case-employer gives: the record, or null when the case's employer has no page by that name. */
-export type CaseEmployerAnswer = { ok: true; employer: CaseEmployerRecord | null; match?: CaseJobOrder } | { ok: false; message: string };
+export type CaseEmployerAnswer = { ok: true; employer: CaseEmployerRecord | null; match?: CaseJobOrder; wages?: CaseWages } | { ok: false; message: string };
 
 /** How many of the newest years the card lists. */
 export const LCA_RECENT_YEARS = 5;

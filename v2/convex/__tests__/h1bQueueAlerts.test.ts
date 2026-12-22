@@ -11,6 +11,7 @@ const snapshot = {
   pwdQueues: [
     { program: "CW-1", oewsReceiptDate: "2026-10", nonOewsReceiptDate: null },
     { program: "H-1B", oewsReceiptDate: "2026-09", nonOewsReceiptDate: "2026-06" },
+    { program: "H-2B", oewsReceiptDate: "2026-11", nonOewsReceiptDate: null },
     { program: "PERM", oewsReceiptDate: "2026-08", nonOewsReceiptDate: "2026-07" },
   ],
 };
@@ -23,11 +24,13 @@ describe("DOL's H-1B wage queue", () => {
       ["pwd-nonoews", "2026-07"],
       ["h1b-oews", "2026-09"],
       ["h1b-nonoews", "2026-06"],
+      ["h2b-oews", "2026-11"],
+      ["cw1-oews", "2026-10"],
     ]);
   });
 
   it("alerts nobody when DOL prints no H-1B row", () => {
-    expect(frontierFor("h1b-oews", { ...snapshot, pwdQueues: snapshot.pwdQueues.slice(2) })).toBeNull();
+    expect(frontierFor("h1b-oews", { ...snapshot, pwdQueues: snapshot.pwdQueues.filter((q) => q.program !== "H-1B") })).toBeNull();
   });
 
   it("names itself in the label and the subject", () => {
@@ -43,5 +46,11 @@ describe("DOL's H-1B wage queue", () => {
     expect(parseQueueText("H-1B 2026-08")).toBeNull();
     expect(parseQueueText("PERM H-1B 2026-08")).toBeNull();
     expect(parseQueueText("OEWS 2026-08")).toEqual({ queue: "pwd-oews", filingMonth: "2026-08" });
+    expect(parseQueueText("H-2B Oct 2026")).toEqual({ queue: "h2b-oews", filingMonth: "2026-10" });
+    expect(parseQueueText("CW-1 OEWS 2026-10")).toEqual({ queue: "cw1-oews", filingMonth: "2026-10" });
+    expect(parseQueueText("PERM H-2B 2026-10")).toBeNull();
+    expect(parseQueueText("H-2B CW-1 2026-10")).toBeNull();
+    expect(parseQueueText("H-2B non-oews 2026-10")).toBeNull();
+    expect(queueReachedSubject("cw1-oews", "October 2026")).toBe("DOL has reached October 2026 in the CW-1 prevailing-wage queue");
   });
 });

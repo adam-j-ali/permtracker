@@ -30,6 +30,7 @@ import {
   summarizeConversation,
   checkNeedsSummarization,
 } from '@/lib/ai/summarize';
+import { withAnswerDeadline } from '@/lib/ai/answerDeadline';
 import { chatModel, PRIMARY_MODEL_NAME, reportMidStreamFailure } from '@/lib/ai/providers';
 import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
@@ -45,9 +46,8 @@ import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_STEPS, chatIpLimitBody, chatUserLimitB
 import { CHAT_LIMITS, CONVERSATION_FULL_MESSAGE } from '@convex/lib/chatLimits';
 import { softFail } from "@/lib/softRead";
 
-// Up to 60 seconds for streaming responses (extra time for fallbacks + tool
-// calls), for platforms that read maxDuration. On our own server `next start`
-// doesn't enforce it; nginx's proxy_read_timeout (300 s) is the real limit.
+// Up to 60 seconds for streaming responses, for platforms that read maxDuration.
+// On our own server `next start` doesn't enforce it: withAnswerDeadline does.
 export const maxDuration = 60;
 
 /**
@@ -81,6 +81,7 @@ async function triggerSummarizationCheck(
 
 export async function POST(req: Request) {
   const sessionId = generateSessionId();
+  const startedAt = Date.now();
   chatDebug(`[Chat API] [${sessionId}] === New chat request ===`);
 
   try {
@@ -335,6 +336,7 @@ export async function POST(req: Request) {
       // Per-request model instance to isolate lastUsedModel/lastAttemptCount
       // from concurrent requests (singleton chatModel would race)
       const requestModel = chatModel.forRequest();
+      const deadline = new AbortController();
 
       const result = streamText({
         model: requestModel,
@@ -353,10 +355,11 @@ export async function POST(req: Request) {
         maxRetries: 0, // Disable per-model retries; FallbackModel handles model-to-model fallback
         // Stop and a closed tab end the request, and with it the model calls
         // still running for it (FallbackModel stops on an abort, no fallback).
-        abortSignal: req.signal,
+        // So does the reply's own time limit (src/lib/ai/answerDeadline.ts).
+        abortSignal: AbortSignal.any([req.signal, deadline.signal]),
         onError({ error }) {
           // AI SDK v6: errors during streaming become part of the stream
-          if (req.signal.aborted) return; // Stop or a closed tab, not a failure
+          if (req.signal.aborted || deadline.signal.aborted) return; // Stop, a closed tab or the time limit, not a failure
           console.error(`[Chat API] [${sessionId}] streamText onError:`, error instanceof Error ? error.message : String(error));
           captureError(error);
         },
@@ -409,7 +412,7 @@ export async function POST(req: Request) {
       const uiStream = createUIMessageStream({
         execute: async ({ writer }) => {
           // Merge the streamText result into this stream
-          writer.merge(result.toUIMessageStream({
+          writer.merge(withAnswerDeadline(result.toUIMessageStream({
             // When the reply began, so the client can timestamp it from its
             // first word instead of waiting for the saved copy.
             messageMetadata: ({ part }) => {
@@ -443,6 +446,18 @@ export async function POST(req: Request) {
               });
               return 'AI service temporarily unavailable. Please try again in a moment.';
             },
+          }), {
+            startedAt,
+            onDeadline: () => deadline.abort(),
+            onEnd: ({ ended, durationMs, firstWordMs }) =>
+              capture('chat_answer_ended', {
+                session_id: sessionId,
+                ended: req.signal.aborted ? 'stopped' : ended,
+                duration_ms: durationMs,
+                first_word_ms: firstWordMs,
+                model_used: requestModel.lastUsedModel || 'none',
+                attempts: requestModel.lastAttemptCount,
+              }),
           }));
         },
         onEnd: () => {

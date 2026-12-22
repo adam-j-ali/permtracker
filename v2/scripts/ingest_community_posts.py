@@ -133,6 +133,10 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
     category, unclear = post_dates.post_basis(row.get("text") or "", rec.pop("category", None))
     if category:
         rec["category"] = category
+    if category == "Family":
+        line = rc.family_line_in_words(post_dates.without_other_cases(row.get("text") or ""))
+        if line:
+            rec["family_line"] = line
     if unclear:
         rec["basis"] = "unclear"
     rc.check_record(rec)

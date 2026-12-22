@@ -3,6 +3,9 @@
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
+import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
+import { caseNameOf } from "@/lib/myCase/whose";
+import { SeasonalCard } from "./SeasonalCard";
 import { caseRoadView, greenCardRoadTitle, ownRoadShortName, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
@@ -59,6 +62,8 @@ export function WaitingHome(): ReactNode {
   const opt = [road, ...others].find((c) => c?.caseBasis === "opt") ?? null;
   // The household's roads (a spouse's, then each child's), each its own lane after the person's own.
   const household = familyRoads(rows.filter((c) => c.isSample !== true && !c.duplicateOf) as never) as unknown as CaseRow[];
+  // The person's own H-2A, H-2B and CW-1 cases, one for each season's number (myRoad.add).
+  const seasonal = rows.filter((c) => isOwnSeasonal(c) && c.isSample !== true && !c.duplicateOf);
   const lanes: JourneyLane[] = [
     ...(road ? [laneOf(road)] : []),
     ...others.map((c) => laneOf(c)),
@@ -74,6 +79,16 @@ export function WaitingHome(): ReactNode {
           },
         ]
       : []),
+    ...seasonal.map((c) => {
+      const name = caseNameOf(c, rows);
+      return {
+        key: String(c._id),
+        title: name.title,
+        named: name.named,
+        href: `/cases/${c._id}`,
+        steps: seasonalSteps(c).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
+      };
+    }),
   ];
   return (
     <div className="space-y-12">
@@ -88,7 +103,10 @@ export function WaitingHome(): ReactNode {
       </div>{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
-      {visa ? <H1bCard c={visa} titled compact /> : null}
+      {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
+      {seasonal.map((c) => (
+        <SeasonalCard key={c._id} c={c} title={caseNameOf(c, rows).title} />
+      ))}
     </div>
   );
 }

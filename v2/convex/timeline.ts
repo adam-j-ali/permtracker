@@ -184,6 +184,8 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates {
   employerName: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
+  /** The kind of case, which names one with no employer. */
+  caseType?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
@@ -218,6 +220,7 @@ export const getCasesForTimeline = query({
       id: caseDoc._id,
       employerName: caseDoc.employerName,
       ...givenNameOf(caseDoc),
+      ...(caseDoc.caseType ? { caseType: caseDoc.caseType } : {}),
       positionTitle: caseDoc.positionTitle,
       caseStatus: caseDoc.caseStatus,
       progressStatus: caseDoc.progressStatus,

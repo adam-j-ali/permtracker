@@ -73,6 +73,7 @@ export async function endLinkByClient(ctx: MutationCtx, row: Doc<"clientCaseLink
     tokenHash: undefined,
     clientId: undefined,
     alertNumber: undefined,
+    accountReceipts: undefined,
   });
 }
 

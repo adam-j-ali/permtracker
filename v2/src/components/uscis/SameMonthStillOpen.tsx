@@ -7,6 +7,7 @@ import { softFail } from "@/lib/softRead";
 import { monthProgress, progressShare } from "@/lib/uscisSample";
 import { longDate } from "@convex/lib/months";
 import { wilsonInterval } from "@convex/lib/wilson";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /** Fewer checked cases than this say nothing about a month. */
 const MIN_CHECKED = 30;
@@ -35,7 +36,7 @@ export async function SameMonthStillOpen({ form, month }: { form: string; month:
       </p>{" "}
       <p className="mt-2 text-base">
         <Link href="/uscis-processing-times/i-130#sample" className="link inline-flex min-h-11 items-center font-semibold">
-          Every filing month for the I-130
+          <KeepWhole>{"Every filing month for the I-130"}</KeepWhole>
         </Link>
       </p>
     </section>

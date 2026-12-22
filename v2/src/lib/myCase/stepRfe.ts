@@ -1,5 +1,5 @@
 /**
- * A request for evidence on the person's own petition (I-140), I-485, work permit (I-765) or travel document (I-131), as their road
+ * A request for evidence on the person's own petition (I-140 or I-130), I-485, work permit (I-765) or travel document (I-131), as their road
  * records it: one entry in the case's rfeEntries that names the form (convex/lib/perm/rfeForms.ts), saved through the case's own update, so the status, the road, the
  * home's "To do now", the calendar and the estimates all read it. The due day is the one printed on the notice, typed
  * by the person and never worked out. Every other entry on the case is kept exactly as it was.
@@ -55,13 +55,14 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
 
 /**
  * The forms whose requests the road's steps record. An H-1B's or H-2's I-129 is entered in the case form, beside its
- * petition. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
+ * petition, and so is an I-129F's, beside the I-130. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
  */
-export type StepRfeForm = Exclude<RfeEntryForm, "I-129">;
+export type StepRfeForm = Exclude<RfeEntryForm, "I-129" | "I-129F">;
 
 /** The fields that say each form is filed and not decided yet: a request can be added only then. */
 const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonly string[] }> = {
   "I-140": { filed: ["i140FilingDate", "i140ReceiptNumber"], decided: ["i140ApprovalDate", "i140DenialDate"] },
+  "I-130": { filed: ["i130FilingDate", "i130ReceiptNumber"], decided: ["i130ApprovalDate", "i130DenialDate"] },
   "I-485": { filed: ["i485FilingDate", "i485ReceiptNumber"], decided: ["i485ApprovalDate", "i485DenialDate"] },
   // An OPT or an H-4 case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
   "I-765": {
@@ -86,6 +87,7 @@ export function stepRfeFiledOn(form: StepRfeForm, c: Record<string, unknown>): s
 const FILING_WORDS: Record<StepRfeForm, string> = {
   // An EB-4's or an EB-5's petition is another form in the same fields, so it's named by what it is.
   "I-140": "petition",
+  "I-130": "I-130",
   "I-485": "I-485",
   "I-765": "work permit application (I-765)",
   "I-131": "travel document application (I-131)",
@@ -125,6 +127,7 @@ export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn:
     i485_filing_date: form === "I-485" ? filedOn : null,
     i765_filing_date: form === "I-765" ? filedOn : null,
     i131_filing_date: form === "I-131" ? filedOn : null,
+    i130_filing_date: form === "I-130" ? filedOn : null,
     rfe_received_date: draft.receivedDate || null,
     rfe_due_date: draft.responseDueDate || null,
     rfe_submitted_date: draft.responseSubmittedDate,

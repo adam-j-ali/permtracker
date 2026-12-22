@@ -2192,7 +2192,7 @@ export const FindDolCaseInputSchema = z.object({
   sort: z.enum(FINDER_SORTS).optional().describe('The order, by a column and asc or desc: newest filing first by default.'),
 });
 export const EstimateDecisionInputSchema = z.object({
-  caseNumber: z.string().max(40).optional().describe('A PERM case number.'),
+  caseNumber: z.string().max(40).optional().describe('A PERM case number, a PERM wage request number, or an H-2A, H-2B or CW-1 application number.'),
   filed: z.string().max(10).optional().describe('A filing date, YYYY-MM-DD, when there is no case number.'),
 });
 export const DolQueueInputSchema = z.object({});
@@ -2211,7 +2211,8 @@ export const FindSocCodeInputSchema = z.object({
   query: z.string().min(2).max(80).describe('A job title or a SOC code.'),
 });
 export const UscisFiguresInputSchema = z.object({
-  form: z.enum(['I-140', 'I-485', 'I-129']).describe('I-140, I-485, or I-129 for how often a work visa petition gets a request for evidence'),
+  form: z.enum(['I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
+  premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
 });
 export const ReceiptSampleInputSchema = z.object({
@@ -2246,6 +2247,11 @@ export const UscisProcessingTimesInputSchema = z.object({
     .optional()
     .describe('The code USCIS posts an office\'s times under, like NBC or SCD. With it, each time\'s history since March 2022 comes too.'),
 });
+export const LcaWagesInputSchema = z.object({
+  soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),
+  state: z.string().max(2).optional().describe('The worksite state, as two letters.'),
+  fiscalYear: z.string().max(4).optional().describe('One fiscal year. Every year when left out.'),
+});
 export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
 
@@ -2260,8 +2266,8 @@ Use for: "I don't have my case number". Ask for whatever they know and pass it. 
   inputSchema: FindDolCaseInputSchema,
 });
 export const estimateDecisionTool = tool({
-  description: `When a pending PERM case is likely to be decided, with a range, the model used and its caveats. An estimate, not a promise.
-Use for: "when will my PERM be decided". Pass a PERM case number, or a filing date.`,
+  description: `When a pending PERM case, PERM wage request, or H-2A, H-2B or CW-1 application is likely to be decided, with a range and its caveats. An estimate, not a promise; where there's no date, note says why.
+Use for: "when will my PERM be decided". Pass a case number, or a PERM filing date.`,
   inputSchema: EstimateDecisionInputSchema,
 });
 export const dolQueueTool = tool({
@@ -2306,6 +2312,11 @@ export const uscisProcessingTimesTool = tool({
 Use for: "what's USCIS's posted time for an I-130 at my office?". These are USCIS's figures; uscisStepTimes is what the sample measured.`,
   inputSchema: UscisProcessingTimesInputSchema,
 });
+export const lcaWagesTool = tool({
+  description: `What employers offered in certified H-1B LCAs for one occupation (by SOC code): the number of filings, the median, the middle half and the 5th and 95th percentiles, in dollars a year, by worksite state and fiscal year.
+Use for: H-1B wages and whether an offer is high or low for the job. It's an offer on a form, never what a person was paid.`,
+  inputSchema: LcaWagesInputSchema,
+});
 export const uscisFilingChartsTool = tool({
   description: `Which visa bulletin chart (final action dates or dates for filing) USCIS accepts I-485 filings by this month and, once posted, next month, employment-based and family-sponsored apart, from USCIS's own notice.
 Use for: "can I file my I-485 this month?" beside visaBulletin's dates.`,
@@ -2343,6 +2354,7 @@ export const chatTools = {
   receiptSample: receiptSampleTool,
   uscisStepTimes: uscisStepTimesTool,
   uscisProcessingTimes: uscisProcessingTimesTool,
+  lcaWages: lcaWagesTool,
   uscisFilingCharts: uscisFilingChartsTool,
   consulates: consulatesTool,
   reportedTimelines: reportedTimelinesTool,

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { SeasonalNowStrip } from "@/components/board/seasonal/BoardParts";
+import { SeasonalCapSection } from "@/components/board/seasonal/CapSection";
 import { FORM_ORDER, SeasonalFormsSection } from "@/components/board/seasonal/FormsSection";
 import { SeasonalMonthsSection } from "@/components/board/seasonal/MonthsSection";
 import { ProgramShown, ProgramSwitch } from "@/components/board/seasonal/ProgramSwitch";
@@ -20,6 +21,7 @@ import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import type { FlagSummary } from "@/lib/db/flagCases";
+import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getDailyDecisions, type DailyDecisions } from "@/lib/db/publicData";
 import { getSeasonalBoardReads, getSeasonalDecisionHours, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
@@ -29,6 +31,7 @@ import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { dolPwdQueue } from "@/lib/dolNow";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
 import { formatInt } from "@/lib/format";
+import { h2bCapYears } from "@/lib/h2bCap";
 import { filingMonthDays } from "@/lib/pwdBoardMonths";
 import { lineFromDays, waitPhrase, type PwdLine } from "@/lib/pwdLine";
 import {
@@ -159,10 +162,12 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     // read fails the render and the last good page stays.
     ...DECIDED_SERIES.map((s) => getDailyDecisions(s.source)),
   ]);
-  const [reads, decisionHours] = await Promise.all([
+  const [reads, decisionHours, capYears] = await Promise.all([
     getSeasonalBoardReads().catch(softFail("seasonal-cases/board.getSeasonalBoardReads", null)) as Promise<SeasonalBoardReads | null>,
     // The pick's whole record of decisions; without it the pick falls back to the board's MOVE_DAYS read.
     getSeasonalDecisionHours().catch(softFail("seasonal-cases/board.getSeasonalDecisionHours", null)),
+    // The H-2B cap's notices, from the policy feed; without them the board shows no cap section.
+    listPolicyNotices().then(h2bCapYears).catch(softFail("seasonal-cases/board.h2bCap", [])),
   ]);
 
   // The render's clock comes with the reads, so every day on the board is said against one.
@@ -290,7 +295,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
       perVisa,
       forms,
       timing: visas.map((v) => timingRow(v, timing)).filter((r): r is TimingRow => !!r),
-      dolQueues: wageVisas.map((v) => ({ visa: v, month: dolQueue(v) })),
+      dolQueues: wageVisas.map((v) => ({ visa: v, month: dolQueue(v), wait: dolPwdQueue(times, v)?.wait ?? null })),
     };
   };
 
@@ -506,6 +511,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     { id: "days", label: "Each day" },
     { id: "wait", label: "How long" },
     { id: "forms", label: "Forms" },
+    ...(capYears.length ? [{ id: "h2b-cap", label: "H-2B cap" }] : []),
     ...(cases ? [{ id: "browse", label: "Filings" }] : []),
   ];
 
@@ -549,9 +555,12 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         </SearchParamsBoundary>
       }
       pictures={
-        <SearchParamsBoundary>
-          <ProgramShown panels={panelsOf((p) => picturesPanel(views[p]))} />
-        </SearchParamsBoundary>
+        <>
+          <SearchParamsBoundary>
+            <ProgramShown panels={panelsOf((p) => picturesPanel(views[p]))} />
+          </SearchParamsBoundary>{" "}
+          <SeasonalCapSection years={capYears} />
+        </>
       }
       how={
         <div className="space-y-6">

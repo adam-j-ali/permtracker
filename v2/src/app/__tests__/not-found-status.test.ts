@@ -187,6 +187,24 @@ describe("entity detail routes: the miss is decided in metadata", () => {
     vi.doUnmock("@/lib/db/entityDetail");
   });
 
+  it("a retired occupation slug redirects permanently to its job's one page", { timeout: 45_000 }, async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/db/entities", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      getBySlug: vi.fn().mockResolvedValue(null),
+    }));
+    vi.doMock("@/lib/db/entityDetail", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      aliasTarget: vi.fn().mockResolvedValue("accountants-and-auditors"),
+    }));
+    const page = await import("../(site)/(public)/perm-wages/[slug]/page");
+    const to = /^NEXT_REDIRECT;[a-z]+;\/perm-wages\/accountants-and-auditors;308;/;
+    expect(await digestOf(page.generateMetadata(params("132011-01-accountants")))).toMatch(to);
+    expect(await digestOf(page.default(params("132011-01-accountants")))).toMatch(to);
+    vi.doUnmock("@/lib/db/entities");
+    vi.doUnmock("@/lib/db/entityDetail");
+  });
+
   it("keeps the description under the SERP cut for the longest names DOL prints", async () => {
     // These names are the least curated in the corpus: they come straight off
     // the application with no merge pass behind them, so the longest of them

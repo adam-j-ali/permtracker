@@ -592,6 +592,16 @@ export class PermTracker {
     return this.get("/uscis/processing-times", { form: by.form, office: by.office });
   }
 
+  /** What employers offered in certified H-1B LCAs for one SOC code, in one state or fiscal year if asked. */
+  lcaWages(soc: string, by: { state?: string; fiscalYear?: number } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/wages/lca", { soc, state: by.state, fiscalYear: by.fiscalYear });
+  }
+
+  /** Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form unless `form`. */
+  premium(form?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/premium", { form });
+  }
+
   /** How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with `visa`, like h1b. */
   rfeRates(visa?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/rfe-rates", { visa });

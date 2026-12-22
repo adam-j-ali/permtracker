@@ -132,6 +132,7 @@ describe("every map keyed by a deadline type names each H-1B and H-2 kind", () =
       "h2_application_closes",
       "h2a_application_due",
       "h2_deficiency_response_due",
+      "h2_appeal_due",
     ]);
   });
 
@@ -196,7 +197,7 @@ describe("the central list for an H-1B or H-2 case", () => {
     expect(
       central(H2B, "2026-12-15").map((d) => [d.type, d.label, d.date, d.daysUntil, d.timezoneRule]),
     ).toEqual([
-      ["h2_application_opens", "H-2B application window opens", "2027-01-01", 17, "dol"],
+      ["h2_application_opens", "Labor certification filing opens", "2027-01-01", 17, "dol"],
       ["h2_application_closes", "H-2B application window closes", "2027-01-16", 32, "dol"],
       ["h2_recruitment_report_due", "Recruitment report due", "2027-02-20", 67, "local"],
     ]);
@@ -277,9 +278,9 @@ describe("an H-2B case on every surface", () => {
     at("2026-12-15");
     const events = caseToCalendarEvents(H2B as unknown as CalendarCaseData);
     expect(events.map((e) => [e.deadlineType, e.title, e.stage, e.daysUntil, e.urgency])).toEqual([
-      ["h2ApplicationOpens", "H-2B filing opens: Acme Farms", "workVisa", 17, "soon"],
+      ["h2ApplicationOpens", "DOL filing opens: Acme Farms", "workVisa", 17, "soon"],
       ["h2ApplicationCloses", "H-2B filing closes: Acme Farms", "workVisa", 32, "normal"],
-      ["h2RecruitmentReportDue", "H-2 report due: Acme Farms", "workVisa", 67, "normal"],
+      ["h2RecruitmentReportDue", "DOL report due: Acme Farms", "workVisa", 67, "normal"],
     ]);
     const row = calendarCaseRow(H2B as unknown as Doc<"cases">);
     expect(row).toMatchObject({ caseType: "h2b", h2DateOfNeed: "2027-04-01", h2RecruitmentReportDue: "2027-02-20" });

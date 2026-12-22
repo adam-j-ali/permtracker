@@ -6,6 +6,7 @@ import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { easternDay } from "@/lib/time";
 import { daysBetween, estimatePwdDay } from "@convex/lib/perm";
+import { FILING_CHART, type AlertChart } from "@convex/lib/bulletinChartWords";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
@@ -485,7 +486,7 @@ export interface HomeFollowState {
   caseAlerts: readonly { caseNumber: string; confirmed: boolean; active: boolean }[];
   uscisAlerts: readonly { receipt: string; confirmed: boolean; active: boolean }[];
   queueAlerts: readonly { filingMonth: string; confirmed: boolean; active: boolean }[];
-  bulletinAlerts: readonly { category: string; country: string; confirmed: boolean; active: boolean }[];
+  bulletinAlerts: readonly { category: string; country: string; chart?: AlertChart; confirmed: boolean; active: boolean }[];
   employerAlerts: readonly { employerName: string; confirmed: boolean; active: boolean }[];
   blockAlerts: readonly { block: string; confirmed: boolean; active: boolean }[];
 }
@@ -511,7 +512,7 @@ export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeA
       .filter((a) => a.active)
       .map((a) =>
         one(
-          `Visa bulletin, ${LINE_CATEGORY_SHORT[a.category] ?? a.category} for ${LINE_COUNTRY_SHORT[a.country as CountryKey] ?? a.country}`,
+          `Visa bulletin, ${LINE_CATEGORY_SHORT[a.category] ?? a.category} for ${LINE_COUNTRY_SHORT[a.country as CountryKey] ?? a.country}${a.chart === FILING_CHART ? ", dates for filing" : ""}`,
           a.confirmed,
         ),
       ),

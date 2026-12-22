@@ -207,6 +207,14 @@ export interface CaseData {
   i129_rfe_due_date?: string | null;
   i129_rfe_submitted_date?: string | null;
 
+  // A family-based case's petition's (I-130), and a fiancé(e) petition's (I-129F)
+  i130_rfe_received_date?: string | null;
+  i130_rfe_due_date?: string | null;
+  i130_rfe_submitted_date?: string | null;
+  i129f_rfe_received_date?: string | null;
+  i129f_rfe_due_date?: string | null;
+  i129f_rfe_submitted_date?: string | null;
+
   // The basis and a family case's I-130 (greenCard.ts); optional so older builders keep compiling. A case with no
   // basis is employment-based.
   case_basis?: CaseBasis | null;
