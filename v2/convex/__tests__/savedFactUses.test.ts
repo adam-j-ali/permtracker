@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import { allowsUse, SAVED_FACT_USES } from "../lib/savedFactUses";
-import { LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION } from "../lib/policyConsent";
+import { LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
@@ -26,6 +26,14 @@ describe("whether an account allows a new use of its saved facts", () => {
       expect(allowsUse({ savedFactUses: { [use]: { yes: true, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(true);
       expect(allowsUse({ signupPolicyVersion: SAVED_FACTS_VERSION, savedFactUses: { [use]: { yes: false, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(false);
     }
+  });
+
+  it("counts a new account as agreeing only once the text naming the uses is on the site", () => {
+    vi.stubEnv("SAVED_FACTS_TEXT_LIVE", "");
+    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use)).toBe(false);
+    vi.stubEnv("SAVED_FACTS_TEXT_LIVE", "on");
+    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use)).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it("never comes from accepting a policy change: that text doesn't name these uses", () => {
