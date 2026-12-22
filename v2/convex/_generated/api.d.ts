@@ -361,6 +361,7 @@ import type * as lib_rag_ingest from "../lib/rag/ingest.js";
 import type * as lib_rag_permKnowledge from "../lib/rag/permKnowledge.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_receiptBlocks from "../lib/receiptBlocks.js";
+import type * as lib_realMail from "../lib/realMail.js";
 import type * as lib_receiptNotifications from "../lib/receiptNotifications.js";
 import type * as lib_receiptReconcile from "../lib/receiptReconcile.js";
 import type * as lib_receiptReconcileStore from "../lib/receiptReconcileStore.js";
@@ -870,6 +871,7 @@ declare const fullApi: ApiFromModules<{
   "lib/rag/permKnowledge": typeof lib_rag_permKnowledge;
   "lib/rateLimit": typeof lib_rateLimit;
   "lib/receiptBlocks": typeof lib_receiptBlocks;
+  "lib/realMail": typeof lib_realMail;
   "lib/receiptNotifications": typeof lib_receiptNotifications;
   "lib/receiptReconcile": typeof lib_receiptReconcile;
   "lib/receiptReconcileStore": typeof lib_receiptReconcileStore;

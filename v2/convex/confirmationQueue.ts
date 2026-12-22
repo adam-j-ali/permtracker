@@ -49,6 +49,7 @@ import { RECEIVED_MARGIN, dailyCeilings, msToNextUtcDay, usedToday } from "./lib
 import { checkAndRecordRateLimit, checkRateLimit } from "./lib/rateLimit";
 import { siteThrottleReply } from "./lib/throttleReply";
 import { createLogger } from "./lib/logging";
+import { mailClient } from "./lib/realMail";
 import { drainRetries } from "./emailLedger";
 import { EASTERN_TIMEZONE, MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
 
@@ -413,8 +414,7 @@ export const drain = internalAction({
       log.error("drain: AUTH_RESEND_KEY is not set; the queue waits");
       return { sent: 0, retried: 0, room: null };
     }
-    const { Resend } = await import("resend");
-    const resend = new Resend(key);
+    const resend = mailClient(key);
     const sentToday = await countSentToday(async (after) => {
       const { data, error } = await resend.emails.list({ limit: 100, ...(after ? { after } : {}) });
       if (error || !data) {

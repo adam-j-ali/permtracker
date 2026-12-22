@@ -18,6 +18,7 @@ import { v } from "convex/values";
 import { isEmailBlocked } from "./lib/emailBlocklist";
 import { extractUserIdFromAction } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
+import { sendsRealMail } from "./lib/realMail";
 
 // Resend rate limit: 2 req/s free, 10 req/s paid. Stay safe at 2/s.
 const RATE_LIMIT_DELAY_MS = 600;
@@ -34,6 +35,8 @@ async function resendFetch(
   apiKey: string,
   opts?: { method?: string; body?: unknown }
 ): Promise<Response> {
+  // A development deployment holds the same key: it may read the contact list, never change it or send to it.
+  if (opts?.method && opts.method !== "GET" && !sendsRealMail()) return new Response("{}", { status: 200 });
   return fetch(`https://api.resend.com${path}`, {
     method: opts?.method || "GET",
     headers: {

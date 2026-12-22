@@ -11,8 +11,9 @@
  *
  * @module
  */
-import { Resend } from "resend";
+import type { Resend } from "resend";
 import { createLogger } from "./logging";
+import { mailClient } from "./realMail";
 import { isEmailBlocked, isOwnTestAddress } from "./emailBlocklist";
 import { viaWorker, workerCanSend } from "./ownerWorker";
 import type { ActionCtx } from "../_generated/server";
@@ -38,7 +39,7 @@ export function getResend(): Resend {
   if (!key) {
     throw new Error("AUTH_RESEND_KEY environment variable is not configured");
   }
-  return new Resend(key);
+  return mailClient(key);
 }
 
 /** Params accepted by sendEmailWithRetry — matches Resend's send() signature. */
