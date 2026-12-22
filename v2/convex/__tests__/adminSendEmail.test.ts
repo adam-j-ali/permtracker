@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { skipEmailBackoff } from "../../test-utils/skipEmailBackoff";
 import { api } from "../_generated/api";
 
@@ -28,7 +29,8 @@ beforeEach(() => {
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
 });
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   global.fetch = originalFetch;
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -43,13 +45,13 @@ const mail = { toEmail: "person@example.com", toName: "Pat", subject: "About you
 
 describe("admin.sendAdminEmail", () => {
   it("says the email went when Resend took it", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     stubResend(200);
     expect(await (await asAdmin(t)).action(api.admin.sendAdminEmail, mail)).toEqual({ success: true, queued: false });
   });
 
   it("says the email only waits in the retry queue when Resend couldn't take it yet", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     stubResend(429);
     expect(await (await asAdmin(t)).action(api.admin.sendAdminEmail, mail)).toEqual({ success: true, queued: true });
   }, 60_000);

@@ -12,6 +12,7 @@ const one = vi.fn();
 vi.mock("../lib/publicMirror", () => ({ one, rows: vi.fn(), query: vi.fn(), placeholders: vi.fn() }));
 
 const { createTestContext } = await import("../../test-utils/convex");
+const { settleScheduled, trackedTestContext } = await import("../../test-utils/convexSettle");
 const { internal } = await import("../_generated/api");
 const { easternDay } = await import("../lib/time");
 
@@ -71,14 +72,15 @@ beforeEach(() => {
   vi.stubEnv("BLOCKED_EMAILS", "");
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   global.fetch = originalFetch;
   vi.unstubAllEnvs();
 });
 
 describe("sweepPermFromCheck", () => {
   it("alerts everyone whose month our check has reached, naming our check as the source", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, []);
     one.mockResolvedValue(census(easternDay()));
     const bodies = stubResend();
@@ -99,7 +101,7 @@ describe("sweepPermFromCheck", () => {
   });
 
   it("sends nothing twice when it runs again", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, []);
     one.mockResolvedValue(census(easternDay()));
     stubResend();
@@ -110,7 +112,7 @@ describe("sweepPermFromCheck", () => {
   });
 
   it("stands down while DOL's reading still carries a month", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, [{ queue: "Analyst Review", priorityDate: "2026-01", raw: "January 2026" }]);
     one.mockResolvedValue(census(easternDay()));
     const bodies = stubResend();
@@ -121,7 +123,7 @@ describe("sweepPermFromCheck", () => {
   });
 
   it("sends nothing from a census that is missing or too old", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, []);
     const bodies = stubResend();
 

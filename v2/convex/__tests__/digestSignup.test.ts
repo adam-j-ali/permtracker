@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { internal } from "../_generated/api";
 import { QUEUED_REPLY } from "../confirmationQueue";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
@@ -21,7 +22,8 @@ beforeEach(() => {
   // The scheduled send would call Resend; nothing here reads what it sends.
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "x" }), { status: 200 })));
 });
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -36,7 +38,7 @@ const row = (t: ReturnType<typeof createTestContext>, email: string) =>
 
 describe("signing up for the weekly digest alone", () => {
   it("stages the address unconfirmed, stamps it, and answers the neutral sentence", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const r = await t.mutation(internal.digestSignup.subscribe, { email: " Reader@Example.com " });
     expect(r).toEqual({ ok: true, message: NEUTRAL });
     const saved = await row(t, "reader@example.com");
@@ -45,14 +47,14 @@ describe("signing up for the weekly digest alone", () => {
   });
 
   it("refuses an address that isn't one, and writes nothing", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const r = await t.mutation(internal.digestSignup.subscribe, { email: "not-an-address" });
     expect(r.ok).toBe(false);
     expect(await row(t, "not-an-address")).toBeNull();
   });
 
   it("sends nothing again within the cooldown, with the same reply", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.digestSignup.subscribe, { email: "a@example.com" });
     const first = (await row(t, "a@example.com"))!.lastConfirmationSentAt;
     const again = await t.mutation(internal.digestSignup.subscribe, { email: "a@example.com" });
@@ -61,7 +63,7 @@ describe("signing up for the weekly digest alone", () => {
   });
 
   it("sends nothing to an address already on the list, with the same reply", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.run(async (ctx) => {
       await ctx.db.insert("newsletterSubscribers", { email: "on@example.com", createdAt: 1, confirmedAt: 2 });
     });
@@ -71,7 +73,7 @@ describe("signing up for the weekly digest alone", () => {
   });
 
   it("queues when its pool is full, leaving no row for the held address", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     let i = 0;
     for (; i < 100; i++) {
       const r = await t.mutation(internal.digestSignup.subscribe, { email: `filler${i}@example.com` });
@@ -84,7 +86,7 @@ describe("signing up for the weekly digest alone", () => {
   });
 
   it("confirms with its own link, and only its own", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.digestSignup.subscribe, { email: "c@example.com" });
     const wrong = await makeUnsubscribeToken("c@example.com", SECRET, "bulletin-confirm");
     expect(await t.mutation(internal.digestSignup.confirmByToken, { token: wrong })).toBeNull();
@@ -94,7 +96,7 @@ describe("signing up for the weekly digest alone", () => {
   });
 
   it("never brings back an address that turned the digest off, from a replayed link", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.run(async (ctx) => {
       await ctx.db.insert("newsletterSubscribers", {
         email: "gone@example.com",

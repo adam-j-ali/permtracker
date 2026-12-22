@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext, fillRateWindow } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 import { GLOBAL_BUDGET, PER_IP } from "../communityTimelines";
 
@@ -60,7 +61,8 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_AUTH_TOKEN", "stub-token");
   fakeMirror();
 });
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   global.fetch = originalFetch;
   vi.unstubAllEnvs();
 });
@@ -91,7 +93,7 @@ const save = (over: Record<string, unknown> = {}, who: { key?: string; ip?: stri
 
 describe("communityTimelines.save", () => {
   it("records a timeline, and the owner reads it back by key; nobody else can", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const r = await t.mutation(internal.communityTimelines.save, save({ premium: true, public: true }));
     expect(r.ok).toBe(true);
     const mine = await t.query(internal.communityTimelines.mine, { caseNumber: CASE, editKeyHash: KEY });
@@ -101,7 +103,7 @@ describe("communityTimelines.save", () => {
   });
 
   it("an edit replaces every field, so a cleared date is really cleared", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save({ i140ApprovedOn: "2026-05-12" }));
     const again = await t.mutation(internal.communityTimelines.save, save({ i140ApprovedOn: null }));
     expect(again.message).toMatch(/updated/);
@@ -117,7 +119,7 @@ describe("communityTimelines.save", () => {
     ["no date after PERM", save({ i140FiledOn: null })],
     ["a choice outside the list", save({ category: "eb5" })],
   ])("refuses %s and writes nothing", async (_, args) => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const r = await t.mutation(internal.communityTimelines.save, args as never);
     expect(r.ok).toBe(false);
     const rows = await t.run(async (ctx) => ctx.db.query("communityTimelines").take(1000));
@@ -125,7 +127,7 @@ describe("communityTimelines.save", () => {
   });
 
   it("ignores any PERM date in the body: the PERM half is DOL's to supply", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const args = save();
     (args.input as Record<string, unknown>).permCertifiedOn = "2020-01-01";
     // The validator rejects the unknown field outright, so nothing is written.
@@ -135,7 +137,7 @@ describe("communityTimelines.save", () => {
   });
 
   it("caps timelines per case per address BEFORE charging any limit", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     for (let i = 0; i < 3; i++) {
       const r = await t.mutation(internal.communityTimelines.save, save({}, { key: String(i + 3).repeat(64) }));
       expect(r.ok).toBe(true);
@@ -148,7 +150,7 @@ describe("communityTimelines.save", () => {
   });
 
   it("the per-address hourly limit refuses", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     let refused = false;
     for (let i = 0; i < PER_IP.limit + 5 && !refused; i++) {
       // Distinct cases so the per-case cap never fires first.
@@ -163,7 +165,7 @@ describe("communityTimelines.save", () => {
   });
 
   it("the global daily budget refuses new timelines across rotating addresses", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const LEFT = 3;
     await fillRateWindow(t, "all", "timeline-save-global", GLOBAL_BUDGET.limit - LEFT);
     let refusedAt = -1;
@@ -181,7 +183,7 @@ describe("communityTimelines.save", () => {
 
 describe("communityTimelines.remove", () => {
   it("removes the owner's row and only the owner's", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save());
     await t.mutation(internal.communityTimelines.save, save({}, { key: "2".repeat(64), ip: IP_B }));
     const wrong = await t.mutation(internal.communityTimelines.remove, { caseNumber: CASE, editKeyHash: "3".repeat(64) });
@@ -196,7 +198,7 @@ describe("communityTimelines.remove", () => {
 describe("the PERM half", () => {
   it("takes the certification date from DOL's published file when it exists", async () => {
     fakeMirror({ published: "2026-04-02", observedAt: Date.UTC(2026, 8, 17) });
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save());
     await t.action(internal.communityTimelines.verifyCase, { caseNumber: CASE });
     const [row] = await t.run(async (ctx) => ctx.db.query("communityTimelines").take(1000));
@@ -205,7 +207,7 @@ describe("the PERM half", () => {
 
   it("falls back to the day the sweep saw it certified, only while DOL still says certified", async () => {
     fakeMirror({ published: null, observedAt: Date.UTC(2026, 8, 17, 14) });
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save());
     await t.action(internal.communityTimelines.verifyCase, { caseNumber: CASE });
     const [row] = await t.run(async (ctx) => ctx.db.query("communityTimelines").take(1000));
@@ -222,7 +224,7 @@ describe("the PERM half", () => {
 describe("communityTimelines.board", () => {
   it("stays closed below the threshold and never returns a case number or a hash", async () => {
     fakeMirror({ published: "2026-04-02" });
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save({ public: true }));
     await t.action(internal.communityTimelines.verifyCase, { caseNumber: CASE });
     await approveAll(t);
@@ -236,7 +238,7 @@ describe("communityTimelines.board", () => {
   });
 
   it("opens at the threshold and lists only shared rows, still without a case number", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const n = 25;
     for (let i = 0; i < n + 3; i++) {
       const c = `G-100-25324-${String(200000 + i).padStart(6, "0")}`;
@@ -255,7 +257,7 @@ describe("communityTimelines.board", () => {
   });
 
   it("one person's several cases never open a list, an office's or the board's", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const share = (i: number, ip: string) =>
       t.mutation(
         internal.communityTimelines.save,
@@ -272,7 +274,7 @@ describe("communityTimelines.board", () => {
   });
 
   it("a hidden row leaves every count", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save({ public: true }));
     await approveAll(t);
     expect((await t.query(api.communityTimelines.board, {})).total).toBe(1);
@@ -285,7 +287,7 @@ describe("communityTimelines.board", () => {
 
 describe("the case summary", () => {
   it("counts timelines and legacy milestone reports toward the same stops", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save({ i140ApprovedOn: "2026-05-12" }));
     await legacyReport(t, "i140-approved", "2026-05-15", IP_B);
     await legacyReport(t, "i485-filed", "2026-06-01", "c".repeat(64));
@@ -299,7 +301,7 @@ describe("the case summary", () => {
 
   // One case is one person's filing: until three people have added dates, the counts would be theirs.
   it("withholds every count until three people have added dates for the case", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save({ i140ApprovedOn: "2026-05-12" }));
     await legacyReport(t, "i140-approved", "2026-05-15", IP_B);
     // The same address twice is one person.
@@ -313,7 +315,7 @@ describe("the case summary", () => {
 
   // One connection adding timelines of its own can't lift the floor and read the one real person's dates.
   it("counts one address once, however many timelines it saved", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.communityTimelines.save, save({ i140ApprovedOn: "2026-05-12" }));
     await t.mutation(internal.communityTimelines.save, save({}, { key: "b".repeat(64), ip: IP_B }));
     await t.mutation(internal.communityTimelines.save, save({}, { key: "d".repeat(64), ip: IP_B }));
@@ -326,7 +328,7 @@ describe("the case summary", () => {
 
 describe("the HTTP layer", () => {
   it("hashes the key it is given, and refuses a missing key and an oversized body", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const post = (path: string, body: unknown) =>
       t.fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const bad = await post("/timeline/save", { caseNumber: CASE, i140FiledOn: "2026-05-01" });
