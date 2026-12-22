@@ -14,7 +14,7 @@ const DRAWS = Array.from({ length: 1600 }, (_, i) => i / 1600);
 
 // The standing rates, read after the Dec 21 2026 reset (the pause before it has its own test below).
 const kept = (event: { event: string; properties?: Record<string, unknown> }) =>
-  DRAWS.filter((d) => !droppedForAllowance({ ...event, properties: { ...(event.properties ?? {}) } }, d, Date.UTC(2026, 11, 22))).length;
+  DRAWS.filter((d) => !droppedForAllowance({ ...event, properties: { ...(event.properties ?? {}) } }, d)).length;
 
 describe("what PostHog's free allowance carries", () => {
   // The owner's rates: one page load in four from Nov 5 2026, one in five from Dec 9 2026.
@@ -33,9 +33,9 @@ describe("what PostHog's free allowance carries", () => {
     for (const id of ids.slice(0, 50)) expect(keepsVitals(id)).toBe(keepsVitals(id));
   });
 
-  it("drops page leaves and leaves page views, the funnel's later steps and errors whole", () => {
+  it("drops page leaves and leaves the funnel's later steps and errors whole", () => {
     expect(droppedForAllowance({ event: "$pageleave" })).toBe(true);
-    for (const event of ["$pageview", "alert_form_started", "alert_signup", "case_lookup_submitted", "case_finder_answered", "$exception", "$rageclick"]) {
+    for (const event of ["alert_form_started", "alert_signup", "case_lookup_submitted", "case_finder_answered", "$exception", "$rageclick"]) {
       expect(kept({ event })).toBe(DRAWS.length);
     }
   });
@@ -43,9 +43,9 @@ describe("what PostHog's free allowance carries", () => {
   // Nov 5 2026: in cookie-free mode no event carries a session id when before_send runs (PostHog adds it on its
   // server), and keeping every such event kept them all.
   it("samples vitals with no session id by the page load's draw", () => {
-    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.1, Date.UTC(2026, 11, 22))).toBe(false);
-    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.6, Date.UTC(2026, 11, 22))).toBe(true);
-    expect(droppedForAllowance({ event: "$web_vitals", properties: { $session_id: "" } }, 0.9, Date.UTC(2026, 11, 22))).toBe(true);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.1)).toBe(false);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.6)).toBe(true);
+    expect(droppedForAllowance({ event: "$web_vitals", properties: { $session_id: "" } }, 0.9)).toBe(true);
   });
 
   it("a session id, where there is one, decides it whatever the draw", () => {
@@ -90,7 +90,7 @@ describe("what PostHog's free allowance carries", () => {
 describe("a sampled event says how far it was sampled", () => {
   const tagged = (event: string, properties: Record<string, unknown> = {}) => {
     const e = { event, properties: { ...properties } };
-    tagSampleRate(e, Date.UTC(2026, 11, 22));
+    tagSampleRate(e);
     return e.properties.sampled_one_in;
   };
 
@@ -102,7 +102,7 @@ describe("a sampled event says how far it was sampled", () => {
   });
 
   it("leaves every event that's sent whole without the property", () => {
-    for (const event of ["$pageview", "alert_form_started", "alert_signup", "case_lookup_submitted", "$exception", "$rageclick", "$identify"]) {
+    for (const event of ["alert_form_started", "alert_signup", "case_lookup_submitted", "$exception", "$rageclick", "$identify"]) {
       expect(tagged(event)).toBeUndefined();
     }
   });
@@ -117,23 +117,12 @@ describe("a sampled event says how far it was sampled", () => {
   });
 });
 
-describe("until PostHog's period resets on Dec 21 2026", () => {
-  const before = Date.UTC(2026, 11, 15, 12);
-  const after = Date.UTC(2026, 11, 21, 14);
-
-  it("sends page views from one load in ten, tagged, and no web vitals; both whole again after the reset", () => {
-    expect(droppedForAllowance({ event: "$pageview" }, 0.05, before)).toBe(false);
-    expect(droppedForAllowance({ event: "$pageview" }, 0.2, before)).toBe(true);
-    // PostHog's period runs to 12:39 UTC on Dec 21, so the small hours of that day still count against it.
-    expect(droppedForAllowance({ event: "$pageview" }, 0.2, Date.UTC(2026, 11, 21, 10))).toBe(true);
-    expect(droppedForAllowance({ event: "$pageview" }, 0.5, after)).toBe(false);
-    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.01, before)).toBe(true);
-    expect(droppedForAllowance({ event: "$web_vitals", properties: {} }, 0.01, after)).toBe(false);
+describe("page views", () => {
+  it("come from one page load in three, tagged so a count multiplies back", () => {
+    expect(droppedForAllowance({ event: "$pageview" }, 0.33)).toBe(false);
+    expect(droppedForAllowance({ event: "$pageview" }, 0.34)).toBe(true);
     const view: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
-    tagSampleRate(view, before);
-    expect(view.properties?.sampled_one_in).toBe(10);
-    const later: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
-    tagSampleRate(later, after);
-    expect(later.properties).toBeUndefined();
+    tagSampleRate(view);
+    expect(view.properties?.sampled_one_in).toBe(3);
   });
 });

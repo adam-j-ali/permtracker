@@ -11,7 +11,8 @@ import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { EncountersByMonth } from "@/components/data/MonthSeriesPlate";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -24,11 +25,10 @@ import { formatInt, formatShare } from "@/lib/format";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
-import { recordsPeriodHref } from "@/lib/search/periodLinks";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
-import { monthTick, monthYear } from "@convex/lib/months";
+import { monthYear } from "@convex/lib/months";
 
 // CBP posts each month's file a few weeks after the month ends; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -48,8 +48,6 @@ export const metadata: Metadata = withSocialCard(
 );
 
 const monthName = (key: string) => monthYear(key) ?? key;
-const shortMonth = (key: string) => monthTick(key) ?? key;
-const CHART_MONTHS = 36;
 /** Each region's fill in the stacked columns, bottom first. */
 const REGION_FILLS: [string, string][] = [
   ["Southwest Land Border", "bg-chart-yellow"],
@@ -83,16 +81,6 @@ export default async function BorderEncountersPage() {
   const groupParts = [...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => ({ key: g, label: g, value: n }));
   const children = (groups.get("Unaccompanied children") ?? 0) + (groups.get("Families (adults and children together)") ?? 0);
   const top = doc.citizenship[0];
-  const shown = doc.months.slice(-CHART_MONTHS);
-  const columns: Column[] = shown.map((m, i) => ({
-    key: m.month,
-    label: monthName(m.month),
-    value: m.total,
-    tip: [monthName(m.month), `${formatInt(m.total)} encounters`, ...REGION_FILLS.map(([r]) => `${regionName(r)}: ${formatInt(m.regions[r] ?? 0)}`)].join("\n"),
-    now: i === shown.length - 1,
-    parts: REGION_FILLS.map(([r, fill]) => ({ value: m.regions[r] ?? 0, fill, label: regionName(r) })),
-    href: recordsPeriodHref("cbp-encounters", "month", m.month),
-  }));
   const countryRows: BarRow[] = doc.citizenship.map((c) => ({
     key: c.name,
     label: <span className="font-semibold">{countryName(c.name)}</span>,
@@ -173,29 +161,16 @@ export default async function BorderEncountersPage() {
           />
         ) : null}
       </FigureRow>{" "}
-      <FigurePlate
-        title="Encounters each month, by where they happened"
-        subject={`${monthName(shown[0]!.month)} to ${monthName(last.month)}`}
-        caption="An encounter is one event: a person met twice counts twice. The southwest and northern borders count both the Border Patrol between the ports of entry and CBP's officers at them; airports and seaports are CBP's officers alone."
-        source="CBP nationwide encounters"
-        className="mt-10"
-      >
-        <ColumnChart
-          columns={columns}
-          label="CBP encounters each month, by border region"
-          first={shortMonth(shown[0]!.month)}
-          last={shortMonth(last.month)}
-          unit="encounters"
-        />{" "}
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Regions">
-          {REGION_FILLS.map(([r, fill]) => (
-            <li key={r} className="inline-flex items-center gap-2">
-              <span className={`inline-block h-3 w-3 border-2 border-foreground ${fill}`} aria-hidden="true" />{" "}
-              {regionName(r)}{" "}
-            </li>
-          ))}
-        </ul>
-      </FigurePlate>{" "}
+      <SearchParamsBoundary>
+        <EncountersByMonth
+          title="Encounters each month, by where they happened"
+          caption="An encounter is one event: a person met twice counts twice. The southwest and northern borders count both the Border Patrol between the ports of entry and CBP's officers at them; airports and seaports are CBP's officers alone."
+          source="CBP nationwide encounters"
+          months={doc.months.map((m) => [m.month, m.total, ...REGION_FILLS.map(([r]) => m.regions[r] ?? 0)])}
+          regions={REGION_FILLS.map(([r, fill]) => [regionName(r), fill])}
+          searchable={searchOn()}
+        />
+      </SearchParamsBoundary>{" "}
       {groupParts.length ? (
         <FigurePlate
           title="Who CBP encountered, the last 12 months"
