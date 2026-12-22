@@ -267,7 +267,7 @@ describe("NotificationPreferencesSection", () => {
       const deadlineRemindersButton = screen.getByRole("button", { name: /deadline reminders/i });
       await user.click(deadlineRemindersButton);
 
-      // An RFE answers the I-140, so its reminders follow the I-140 switch: no switch of its own.
+      // Every form's RFE reminders follow the switch named for the I-140 and RFE responses: no switch of its own.
       await waitFor(() => {
         expect(screen.getByText("RFI response")).toBeInTheDocument();
       });
@@ -351,7 +351,7 @@ describe("NotificationPreferencesSection", () => {
         expect(screen.getByText("PWD expiration")).toBeInTheDocument();
         expect(screen.getByText("Recruitment")).toBeInTheDocument();
         expect(screen.getByText("ETA 9089")).toBeInTheDocument();
-        expect(screen.getAllByText("I-140").length).toBeGreaterThan(0);
+        expect(screen.getByRole("switch", { name: /I-140 and RFE responses/ })).toBeInTheDocument();
         expect(screen.getByText("RFI response")).toBeInTheDocument();
       });
       expect(screen.queryByText("RFE response")).not.toBeInTheDocument();

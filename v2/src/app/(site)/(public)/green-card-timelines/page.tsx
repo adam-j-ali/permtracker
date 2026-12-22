@@ -352,6 +352,11 @@ export default async function GreenCardTimelinesPage() {
                 <ShareFirstGate>
                   <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
                 </ShareFirstGate>{" "}
+                {/* The I-485's RFEs alone: a family case has no I-140, and its H-4 papers aren't part of it. */}
+                <BesideTheCase
+                  side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
+                  title="I-485 RFEs, family-based"
+                />{" "}
                 {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
               </div>
             </section>

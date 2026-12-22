@@ -102,14 +102,14 @@ STEPS = (
     _s("consular-visa", "Consulate interview to visa issued", "consular_interview", "visa_issued", "consular"),
 )
 GROUPS = ("i130", "h1b", "pwd", "perm", "i140", "i485", "consular")
-# Beside the case, never a step of it: each RFE on either form, and a spouse's H-4 papers, which can come before PERM
-# or after the I-485. A step with `pairs` reads each pair as its own span: one value per RFE, so the count is RFEs.
+# Beside the case, never a step of it: each form's own RFEs (the two were one figure until Dec 22 2026, and every
+# employment RFE in it was an I-140's), and a spouse's H-4 papers, which can come before PERM or after the I-485.
 SIDE_STEPS = (
-    _s("rfe-answer", "RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side",
-       pairs=(("i140_rfe_issued", "i140_rfe_answered"), ("i485_rfe_issued", "i485_rfe_answered"))),
+    _s("rfe-answer", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side"),
     # The decision after an RFE is its own form's approval: a denial after the answer never counts.
-    _s("rfe-decision", "RFE answered to approved", "i140_rfe_answered", "i140_decided", "side",
-       pairs=(("i140_rfe_answered", "i140_decided"), ("i485_rfe_answered", "i485_decided"))),
+    _s("rfe-decision", "I-140 RFE answered to approved", "i140_rfe_answered", "i140_decided", "side"),
+    _s("i485-rfe-answer", "I-485 RFE issued to answered", "i485_rfe_issued", "i485_rfe_answered", "side"),
+    _s("i485-rfe-decision", "I-485 RFE answered to approved", "i485_rfe_answered", "i485_decided", "side"),
     _s("h4-i539", "H-4 extension, filed to approved", "h4_filed", "h4_approved", "side"),
     # USCIS posts the two ways in as separate times, so a work permit that doesn't say how it went in counts in neither.
     _s("h4-ead-together", "H-4 work permit filed with the I-539, filed to approved", "h4_ead_filed", "h4_ead_approved",
@@ -226,8 +226,7 @@ INFER_REGULAR = {True: _inferred_regular, "h1b": _inferred_regular_h1b}
 
 
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
-    """(the day the step finished, its days) for every case that holds both ends: one value a case, or one a pair for
-    a step with `pairs` (each RFE)."""
+    """(the day the step finished, its days) for every case that holds both ends: one value a case."""
     prem, first, route = step["premium"], step.get("from_first"), step.get("route")
     cats = step.get("categories")
     out = []
@@ -242,18 +241,18 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
             continue
         if route and c.get("h4_ead_route") != route:
             continue
-        for a, b in step.get("pairs") or ((step["from"], step["to"]),):
-            (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
-            if not start or not end or not _approved(c, b):
-                continue
-            later = _day(c.get(first)) if first else None
-            if later and later > start:
-                start = later
-            d = (end - start).days
-            if (rough_start or rough_end) and d < MONTH_SPAN_MIN:
-                continue
-            if 0 <= d <= step.get("max_days", MAX_DAYS):
-                out.append((end, d))
+        a, b = step["from"], step["to"]
+        (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
+        if not start or not end or not _approved(c, b):
+            continue
+        later = _day(c.get(first)) if first else None
+        if later and later > start:
+            start = later
+        d = (end - start).days
+        if (rough_start or rough_end) and d < MONTH_SPAN_MIN:
+            continue
+        if 0 <= d <= step.get("max_days", MAX_DAYS):
+            out.append((end, d))
     return out
 
 

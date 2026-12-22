@@ -258,11 +258,11 @@ describe("/green-card-timelines", () => {
       });
       vi.mocked(getReportedSummary).mockResolvedValue({
         ...summary,
-        side: [side("rfe-answer", "RFE issued to answered", 74), side("h4-i539", "H-4 extension, filed to approved", null)],
+        side: [side("rfe-answer", "I-140 RFE issued to answered", 74), side("h4-i539", "H-4 extension, filed to approved", null)],
       });
       const out = htmlText(await html());
       expect(out).toContain("Beside the case: RFEs and a spouse");
-      expect(out).toContain("RFE issued to answered");
+      expect(out).toContain("I-140 RFE issued to answered");
       expect(out).toContain("Median 74 days");
       expect(out).toMatch(/Too few cases yet for a figure:\s*H-4 extension, filed to approved/);
       vi.mocked(getReportedSummary).mockResolvedValue({ ...summary, side: [side("h4-i539", "H-4 extension, filed to approved", null)] });

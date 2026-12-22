@@ -382,6 +382,7 @@ export function buildStepFigures(input: {
     },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
+    i485RfeDecision: sideStep(input.summary, "i485-rfe-decision"),
     cardMail: mainStep(input.summary, "gc-card"),
     biometrics: biometricsStep(input.summary),
     h1b: input.summary ? { premium: mainStep(input.summary, "h1b-premium"), regular: mainStep(input.summary, "h1b-regular") } : null,

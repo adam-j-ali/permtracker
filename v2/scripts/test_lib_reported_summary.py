@@ -165,19 +165,20 @@ def main() -> int:
     check(next(s for s in rs.summarize(fam, TODAY, basis="family")["steps"] if s["id"] == "i130")["median"] == 360,
           "and its days are the filing to the approval")
 
-    # Beside the case (D7): each RFE on either form, issued to answered and answered to the form's approval, and a
+    # Beside the case (D7): each form's own RFEs, issued to answered and answered to the form's approval, and a
     # spouse's H-4 papers, the work permit by the way it went in. One figure list, kept apart from the case's steps.
-    check([x["id"] for x in rs.SIDE_STEPS] == ["rfe-answer", "rfe-decision", "h4-i539", "h4-ead-together", "h4-ead-alone"]
-          and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the five side figures, in their group")
+    check([x["id"] for x in rs.SIDE_STEPS] == ["rfe-answer", "rfe-decision", "i485-rfe-answer", "i485-rfe-decision", "h4-i539", "h4-ead-together", "h4-ead-alone"]
+          and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the seven side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
             "i485_rfe_issued": ago(100), "i485_rfe_answered": ago(60), "i485_decided": ago(20), "i485_decision": "approved"}
-    check(sorted(d for _, d in rs.spans([both], side("rfe-answer"))) == [30, 40], "an RFE on each form counts once each")
-    check(sorted(d for _, d in rs.spans([both], side("rfe-decision"))) == [20, 40], "each answered to its own form's approval")
+    days = lambda sid, c=both: [d for _, d in rs.spans([c], side(sid))]  # noqa: E731
+    check(days("rfe-answer") == [30] and days("i485-rfe-answer") == [40], "each form's RFE counts on its own form alone")
+    check(days("rfe-decision") == [20] and days("i485-rfe-decision") == [40], "each answered to its own form's approval")
     refused = dict(both, i140_decision="denied", i485_decision="denied")
-    check(rs.spans([refused], side("rfe-decision")) == [], "a denial after the answer is never an approval")
+    check(days("rfe-decision", refused) == [] and days("i485-rfe-decision", refused) == [], "a denial after the answer is never an approval")
     rfe_cases = [dict(both, i140_rfe_issued=ago(100 + k), i140_rfe_answered=ago(60 + k)) for k in range(10)]
-    check(rs.step_figure(rfe_cases, side("rfe-answer"), TODAY)["n"] == 20, "the count is RFEs, two a person here")
+    check(rs.step_figure(rfe_cases, side("rfe-answer"), TODAY)["n"] == 10, "ten people's I-140 RFEs, their I-485's left out")
     h4 = {"h4_filed": ago(200), "h4_approved": ago(100), "h4_ead_filed": ago(200), "h4_ead_approved": ago(50)}
     check(rs.spans([h4], side("h4-i539"))[0][1] == 100, "the H-4 extension, filed to approved")
     check(rs.spans([dict(h4, h4_ead_route="with-i539")], side("h4-ead-together"))[0][1] == 150

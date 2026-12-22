@@ -135,8 +135,10 @@ export interface StepFiguresPayload {
   thisMonth?: Partial<Record<EstimateStep, CaseMonth | null>>;
   /** The I-140's reported lanes; the case's own lane is chosen by bestWindow. */
   i140?: I140Lanes | null;
-  /** People's reported days from answering a request for evidence to approval, either form (the "rfe-decision" side figure). */
+  /** People's reported days from answering an I-140's request for evidence to its approval (the "rfe-decision" side figure). */
   rfeDecision?: ReportedStep | null;
+  /** The I-485's own, "i485-rfe-decision": an answered I-485 request is never dated by the I-140's. */
+  i485RfeDecision?: ReportedStep | null;
   /** People's reported days from the I-485's approval to the card in the mail (the "gc-card" step). */
   cardMail?: ReportedStep | null;
   /**
@@ -570,7 +572,7 @@ export function bestWindow(
   if (premium) return premiumWindow(premium);
   const rfeForm = step === "i140" && c.i140PremiumProcessing ? undefined : RFE_STEP_FORM[step];
   const rfe = rfeForm ? rfeSince(c, rfeForm, filed, today) : null;
-  if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(figures, rfe.answered) : null;
+  if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(step === "i140" ? figures.rfeDecision : figures.i485RfeDecision, rfe.answered) : null;
   if (step === "i140") return i140Window(figures, c, filed, today);
   if (step === "o1") return o1Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;
@@ -635,9 +637,8 @@ function rfeSince(c: EstimateCaseDates, form: RfeEntryForm, filed: string, today
   return { answered: day(newest.responseSubmittedDate) };
 }
 
-/** Days from an answer to approval, from the people whose case met a request for evidence (8 or more). */
-function rfeWindow(figures: StepFiguresPayload, answered: string): BestWindow | null {
-  const r = figures.rfeDecision;
+/** Days from an answer to approval, from the people whose same form met a request for evidence (8 or more). */
+function rfeWindow(r: ReportedStep | null | undefined, answered: string): BestWindow | null {
   const span = reportedSpan(r, answered, OFFICE_MIN_PEOPLE);
   if (!span || !r) return null;
   return { ...span, basis: "rfe", note: `${formatInt(r.n)} people's reported cases approved after answering a request for evidence, counted from your answer` };
