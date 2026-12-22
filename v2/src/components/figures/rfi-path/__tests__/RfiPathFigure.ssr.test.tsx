@@ -62,6 +62,6 @@ describe("RfiPathFigure on the server", () => {
     expect(html).not.toContain('type="range"');
     expect(html).not.toContain("tabindex");
     expect(html).toContain("Drag along the track, or scroll, to move through the days.");
-    expect(html).not.toMatch(/opacity:\s*0[;"]/);
+    expect(html).not.toMatch(/opacity:\s*0(?:\.001)?[;"]/);
   });
 });

@@ -17,7 +17,8 @@ import { SharedProviders } from "@/app/shared-providers";
 import ReadingProgress from "@/components/content/ReadingProgress";
 import { ScrollToTop } from "@/components/ui/scroll-to-top";
 
-const hidden = /opacity:\s*0(?![.\d])/;
+// Motion 15 writes 0.001 for an initial 0.
+const hidden = /opacity:\s*0(?:\.001)?(?![.\d])/;
 
 describe("motion on the server", () => {
   it("still writes `initial` into the HTML (the canary: if this changes, the rule's reason has)", () => {

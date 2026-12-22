@@ -46,6 +46,6 @@ describe("QueueConveyorFigure on the server", () => {
   });
 
   it("hides nothing", () => {
-    expect(html).not.toMatch(/opacity:\s*0[;"]/);
+    expect(html).not.toMatch(/opacity:\s*0(?:\.001)?[;"]/);
   });
 });
