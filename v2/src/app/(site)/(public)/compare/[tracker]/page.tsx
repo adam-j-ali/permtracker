@@ -176,16 +176,16 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
           <table className="w-full table-fixed border-collapse text-left text-base">
             <thead className="bg-tint">
               <tr>
-                <th scope="col" className="w-[42%] px-3 py-3 font-heading font-bold sm:px-4 md:w-[30%]">Question{" "}</th>
-                <th scope="col" className="px-3 py-3 font-heading font-bold sm:px-4">{t.name}{" "}</th>
-                <th scope="col" className="px-3 py-3 font-heading font-bold sm:px-4">PERM Tracker{" "}</th>
+                <th scope="col" className="w-[34%] px-3 py-3 font-heading text-sm font-bold sm:px-4 sm:text-base md:w-[30%]">Question{" "}</th>
+                <th scope="col" className="px-2 py-3 font-heading text-sm font-bold sm:px-4 sm:text-base">{t.name}{" "}</th>
+                <th scope="col" className="px-2 py-3 font-heading text-sm font-bold sm:px-4 sm:text-base">PERM Tracker{" "}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key} className="border-t border-border/25">
                   <th scope="row" className="px-3 py-3 align-top font-semibold sm:px-4">{keepWhole(r.label)}{" "}</th>
-                  <td className="px-3 py-3 align-top sm:px-4">
+                  <td className="px-2 py-3 align-top sm:px-4">
                     <span className="flex items-center gap-2 font-semibold">
                       <MarkIcon mark={r.theirs.mark} className="size-5 shrink-0 [&_svg]:size-3" /> {MARK_WORD[r.theirs.mark]}{" "}
                     </span>{" "}
@@ -196,7 +196,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
                       </a>
                     ) : null}{" "}
                   </td>
-                  <td className="px-3 py-3 align-top sm:px-4">
+                  <td className="px-2 py-3 align-top sm:px-4">
                     <span className="flex items-center gap-2 font-semibold">
                       <MarkIcon mark={r.ours.mark} className="size-5 shrink-0 [&_svg]:size-3" /> {MARK_WORD[r.ours.mark]}{" "}
                     </span>{" "}
