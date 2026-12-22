@@ -159,7 +159,26 @@ export const facts = internalQuery({
     const roleByUser = new Map(profiles.map((p) => [p.userId, p.jobTitle]));
     const fresh = users.filter((u) => u._creationTime > since);
 
+    // The growth block, from the rows already read above.
+    const present = new Set(users.map((u) => u._id));
+    const lastUse = profiles
+      .filter((p) => present.has(p.userId))
+      .map((p) => Math.max(p.lastLoginAt ?? 0, p.lastActiveAt ?? 0));
+    const activeSince = (days: number) => lastUse.filter((at) => at > now - days * MS_PER_DAY).length;
+    const twoWeeks = (at: number[]) => ({
+      week: at.filter((t) => t > now - 7 * MS_PER_DAY).length,
+      before: at.filter((t) => t > now - 14 * MS_PER_DAY && t <= now - 7 * MS_PER_DAY).length,
+    });
+    // A table read to its limit may be missing its newest rows: no count beats a low one.
+    const allRead = kinds.every(([, rows]) => rows.length < TABLE_READ);
+    const growth = {
+      active: { day: activeSince(1), week: activeSince(7), month: activeSince(30) },
+      accounts: twoWeeks(users.map((u) => u._creationTime)),
+      alerts: allRead ? twoWeeks(kinds.flatMap(([, rows]) => (rows as Sub[]).map((r) => r.confirmedAt ?? 0))) : null,
+    };
+
     return {
+      growth,
       users: users.length,
       signups24h: fresh.length,
       audiences: countAudiences(users.map((u) => roleByUser.get(u._id))),
@@ -260,6 +279,19 @@ async function resendDay(now: number): Promise<ResendDay | string> {
   return out;
 }
 
+/** The growth counts stored with one day's report, or null. */
+export const growthOn = internalQuery({
+  args: { day: v.string() },
+  returns: v.any(),
+  handler: async (ctx, args) => {
+    const row = await ctx.db
+      .query("dailyReports")
+      .withIndex("by_day", (q) => q.eq("day", args.day))
+      .unique();
+    return (row?.report as { growth?: unknown } | undefined)?.growth ?? null;
+  },
+});
+
 export const store = internalMutation({
   args: { day: v.string(), overall: v.string(), report: v.any() },
   returns: v.null(),
@@ -300,8 +332,13 @@ export const send = internalAction({
     } catch (e) {
       resend = e instanceof Error ? e.name : "error";
     }
+    f.growthBefore = (await ctx.runQuery(internal.dailyReport.growthOn, {
+      day: easternDay(now - 7 * MS_PER_DAY),
+    })) as Facts["growthBefore"];
     // The private sources' names go in here, on the server: the report was gathered in a public repository's job.
-    const report: DailyReport = {
+    // The growth counts are kept with the report, for next week's to sit beside.
+    const report: DailyReport & { growth?: Facts["growth"] } = {
+      growth: f.growth,
       ...outside,
       sections: [...nameSourcesIn(outside.sections, sourceNames()), ...convexSections(f, resend, now)],
     };
