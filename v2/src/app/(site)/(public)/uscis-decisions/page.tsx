@@ -19,7 +19,8 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
-import { getDayDecisions, getDecisionDays, getDecisionSpans } from "@/lib/db/uscisDecisions";
+import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
+import { getDayDecisions, getDecisionDays, getDecisionSpans, getWeekdays } from "@/lib/db/uscisDecisions";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -105,9 +106,10 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
   const gone = goneDay(q, days);
-  const [rows, spans] = await Promise.all([
+  const [rows, spans, weekdays] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
+    getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
@@ -357,6 +359,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </>
             )}
           </section>{" "}
+          <WeekdayDecisions doc={weekdays} form={ask.form} />{" "}
           <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
             <h2 id="how-title" className="font-heading text-xl font-bold">
               Where these come from

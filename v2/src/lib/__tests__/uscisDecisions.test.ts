@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { weekdayBars, weekdaySentence } from "@/lib/uscisWeekdays";
 import {
   DECISIONS_PER,
   decisionsFormFields,
@@ -218,5 +219,20 @@ describe("the receipt month choices", () => {
     for (const month of ["2026-10", "2026-11"]) {
       expect(all[month]).toBe(pickDecisions(ROWS, readDecisionsAsk({ month }, DAYS), SPANS).total);
     }
+  });
+});
+
+describe("decisions by weekday", () => {
+  const forms = { "": Array.from({ length: 7 }, (_, i) => [i === 3 ? 90 : 30, 0] as [number, number]) };
+  const doc = { from: "2026-11-30", to: "2026-12-27", days: [4, 4, 4, 4, 3, 4, 4], holidays: ["2026-12-25"], forms };
+
+  it("averages over the days counted, so a Friday lost to a holiday isn't a quiet Friday", () => {
+    const bars = weekdayBars(doc, null)!;
+    expect(bars.map((b) => b.average)).toEqual([8, 8, 8, 23, 10, 8, 8]);
+    expect(weekdaySentence(bars)).toBe("Thursday was the busiest: about 23 decisions on an average one. Sunday was the quietest, at about 8.");
+  });
+
+  it("shows nothing from under three weeks", () => {
+    expect(weekdayBars({ ...doc, days: [2, 2, 2, 2, 2, 2, 2] }, null)).toBeNull();
   });
 });
