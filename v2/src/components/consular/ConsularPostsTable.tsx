@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 
+import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { behindLabel, IV_CATEGORY_LABEL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
-import type { PostSummary } from "@/lib/db/consularPosts";
+import type { PostIssuedMonths, PostSummary } from "@/lib/db/consularPosts";
 import { formatInt } from "@/lib/format";
+import { monthSpanWords } from "@/lib/timeFrame";
 
 /**
  * Every consulate: the month NVC is scheduling in each category, as State printed it with how far
@@ -21,7 +23,28 @@ function IssuedCell({ n }: { n: number | null }) {
   );
 }
 
-export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf: string | null }) {
+/**
+ * The table's two visa columns count the months picked (the newest 12 until then), and the sentence above totals them.
+ * Without the month-by-month counts the columns stay the newest 12 months, with no picker.
+ */
+export function ConsularPostsTable({ posts, asOf, byMonth = null }: { posts: PostSummary[]; asOf: string | null; byMonth?: PostIssuedMonths | null }) {
+  const first = byMonth?.months[0] ?? "";
+  const newest = byMonth?.months[byMonth.months.length - 1] ?? "";
+  const { pick, span, set } = useMonthFrame(first, newest);
+  const counted = byMonth ? (span ?? { from: first, to: newest }) : null;
+  const picked = counted && byMonth ? byMonth.months.flatMap((m, i) => (m >= counted.from && m <= counted.to ? [i] : [])) : [];
+  const rows =
+    byMonth && span
+      ? posts.map((p) => {
+          if (p.issued === null) return p;
+          const own = byMonth.posts[p.key];
+          const sum = (at: 0 | 1) => picked.reduce((a, i) => a + (own?.[i * 2 + at] ?? 0), 0);
+          return { ...p, employment: sum(0), issued: sum(1) };
+        })
+      : posts;
+  const period = picked.length === 12 || !counted ? "12 months" : counted.from === counted.to ? monthSpanWords(counted).slice(3) : `${picked.length} months`;
+  const all = rows.reduce((a, p) => a + (p.issued ?? 0), 0);
+  const employment = rows.reduce((a, p) => a + (p.employment ?? 0), 0);
   const month = (cat: IvCategory): StatColumn<PostSummary> => ({
     key: cat,
     label: IV_CATEGORY_LABEL[cat],
@@ -55,7 +78,7 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
     month("immediate"),
     {
       key: "employmentIssued",
-      label: "Employment visas, 12 months",
+      label: `Employment visas, ${period}`,
       numeric: true,
       // Its long header leaves no room for the month beside it on a phone.
       fold: true,
@@ -64,7 +87,7 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
     },
     {
       key: "issued",
-      label: "All immigrant visas, 12 months",
+      label: `All immigrant visas, ${period}`,
       numeric: true,
       secondary: true,
       sortValue: (p) => p.issued,
@@ -73,23 +96,37 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
   ];
   const csv: CsvSpec<PostSummary> = {
     filename: "consular-posts.csv",
-    header: ["consulate", "employment_month", "family_month", "immediate_month", "state_update", "employment_visas_12m", "immigrant_visas_12m"],
-    row: (p) => [p.name, p.now?.employment.printed ?? null, p.now?.family.printed ?? null, p.now?.immediate.printed ?? null, asOf, p.employment, p.issued],
+    header: ["consulate", "employment_month", "family_month", "immediate_month", "state_update", "months_from", "months_to", "employment_visas", "immigrant_visas"],
+    row: (p) => [p.name, p.now?.employment.printed ?? null, p.now?.family.printed ?? null, p.now?.immediate.printed ?? null, asOf, counted?.from ?? null, counted?.to ?? null, p.employment, p.issued],
   };
   return (
-    <FilterableStatTable
-      rows={posts}
-      columns={columns}
-      searchText={(p) => p.name}
-      suggestText={(p) => p.name}
-      searchPlaceholder="Manila, Mumbai, Ciudad Juárez…"
-      initialSort="employmentIssued"
-      address=""
-      caption="Every consulate: the month NVC is scheduling in each category, and the immigrant visas it issued"
-      noun="consulates"
-      csv={csv}
-      pageSize={25}
-      queryFromUrl
-    />
+    <>
+      {counted && all > 0 ? (
+        <>
+          <p className="mb-4 max-w-3xl text-lg leading-relaxed" aria-live="polite">
+            {`Consulates issued ${formatInt(all)} immigrant visas ${monthSpanWords(counted)}, ${formatInt(employment)} of them (${Math.round((employment / all) * 100)}%) employment-based.`}
+          </p>{" "}
+        </>
+      ) : null}
+      {byMonth ? (
+        <div className="mb-5">
+          <MonthFrameBoxes pick={pick ?? { kind: "last", months: 12 }} set={(next) => set(next?.kind === "last" && next.months === 12 ? null : next)} first={first} newest={newest} label="Pick the months of visas counted" />
+        </div>
+      ) : null}{" "}
+      <FilterableStatTable
+        rows={rows}
+        columns={columns}
+        searchText={(p) => p.name}
+        suggestText={(p) => p.name}
+        searchPlaceholder="Manila, Mumbai, Ciudad Juárez…"
+        initialSort="employmentIssued"
+        address=""
+        caption="Every consulate: the month NVC is scheduling in each category, and the immigrant visas it issued"
+        noun="consulates"
+        csv={csv}
+        pageSize={25}
+        queryFromUrl
+      />
+    </>
   );
 }
