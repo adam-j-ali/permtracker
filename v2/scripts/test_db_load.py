@@ -141,7 +141,7 @@ def wait_for_stub() -> None:
 
 def check_count_kept(failures: list[str]) -> None:
     """The load's "kept" count must use the planner's key. By the bare title an
-    occupation (keyed "<SOC code>|<title>") never matched, and the log read
+    occupation (keyed by its SOC code) never matched, and the log read
     "0 kept, 1,410 new" over 1,410 unchanged slugs on Sep 29 2026."""
     sys.path.insert(0, str(HERE))
     import db_migrate_public as tmp_mod
@@ -150,9 +150,9 @@ def check_count_kept(failures: list[str]) -> None:
     items = [{"title": "Managers, All Other", "code": "11-9199", "total": 9},
              {"title": "Managers, All Other", "code": "11-9198", "total": 5},
              {"title": "Actuaries", "code": "15-2011", "total": 3}]
-    prior = {"11-9199|Managers, All Other": "managers-all-other",
-             "11-9198|Managers, All Other": "managers-all-other-2",
-             "15-2011|Actuaries": "actuaries"}
+    prior = {"11-9199.00": "managers-all-other",
+             "11-9198.00": "managers-all-other-2",
+             "15-2011.00": "actuaries"}
     name_of = lambda r: r["title"]  # noqa: E731
     assigned, _ = plan_sticky_slugs(
         items, name_of, prior,
@@ -211,6 +211,44 @@ def main() -> int:
                 failures.append(f"1. indexes missing after the swap: {sorted(n for n in names if n.startswith('idx_p'))}")
             if not ents:
                 failures.append("1. perm_entities is empty after the swap")
+
+            # --- 1b. one job held under DOL's two spellings becomes one page, its total conserved
+            seed(DB)
+            con = sqlite3.connect(DB)
+            con.executescript("""
+                CREATE TABLE perm_entities (kind TEXT, slug TEXT, name TEXT, merge_key TEXT, rank INTEGER,
+                  total INTEGER, certified INTEGER, denied INTEGER, median_days INTEGER, median_annual_wage INTEGER,
+                  state TEXT, code TEXT, PRIMARY KEY (kind, slug));
+                CREATE TABLE onet_occupations (onet_code TEXT, title TEXT);
+                CREATE TABLE perm_entity_alias (kind TEXT NOT NULL, slug TEXT NOT NULL, target_slug TEXT NOT NULL,
+                  PRIMARY KEY (kind, slug));
+                INSERT INTO onet_occupations VALUES ('13-2011.00', 'Accountants and Auditors');
+                INSERT INTO perm_entity_alias VALUES ('occupation', 'accountants-old', '132011-01-accountants');
+            """)
+            con.executemany("INSERT INTO perm_entities (kind, slug, name, merge_key, total, code) VALUES (?,?,?,?,?,?)", [
+                ("occupation", "accountants-and-auditors", "Accountants and Auditors", "x", 4778, "13-2011.00"),
+                ("occupation", "132011-01-accountants", "132011.01, Accountants", "x", 1207, "13-2011"),
+                ("employer", "acme-corp", "Acme Corp", "acme", 5, None),
+                ("attorney", "doe-llp", "Doe LLP", "doe", 3, None)])
+            con.commit()
+            con.close()
+            art = artifacts(tmp / "pair", with_bulletin=False)
+            payload = json.loads((art / "perm-payload.json").read_text())
+            payload["topOccupations"] = [{"title": "132011.01, Accountants", "code": "13-2011.00", "total": 5985}]
+            (art / "perm-payload.json").write_text(json.dumps(payload))
+            r = run_load(art)
+            con = sqlite3.connect(DB)
+            jobs = con.execute("SELECT slug, name, code, total FROM perm_entities WHERE kind = 'occupation'").fetchall()
+            links = sorted(con.execute("SELECT slug, target_slug FROM perm_entity_alias").fetchall())
+            con.close()
+            if r.returncode != 0:
+                failures.append(f"1b. load failed: {r.stdout[-400:]}{r.stderr[-400:]}")
+            if jobs != [("accountants-and-auditors", "Accountants and Auditors", "13-2011.00", 5985)]:
+                failures.append(f"1b. the job's page reads {jobs}")
+            if links != [("132011-01-accountants", "accountants-and-auditors"),
+                         ("accountants-old", "accountants-and-auditors")]:
+                failures.append(f"1b. its old addresses read {links}")
+            print(f"  [1b] one job, one page   pages={len(jobs)} aliases={len(links)} rc={r.returncode}")
 
             # --- 2. the Archive is down: no artifact at all
             seed(DB)

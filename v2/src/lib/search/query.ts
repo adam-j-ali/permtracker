@@ -463,6 +463,11 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const movedOne = get("moved");
   const [movedFrom, movedTo] = rangeOf(get("moved_from") || movedOne, get("moved_to") || movedOne, "move", refused);
 
+  let wageMin = numberOf(get("wage_min"), "wage", refused);
+  let wageMax = numberOf(get("wage_max"), "wage", refused);
+  // Given backwards: the smaller first, as a range of days is read.
+  if (wageMin !== null && wageMax !== null && wageMin > wageMax) [wageMin, wageMax] = [wageMax, wageMin];
+
   const sortRaw = get("sort") ?? get("order");
   let sort: Sort = DEFAULT_SORT;
   if (sortRaw) {
@@ -488,8 +493,8 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     firms,
     states,
     socs,
-    wageMin: numberOf(get("wage_min"), "wage", refused),
-    wageMax: numberOf(get("wage_max"), "wage", refused),
+    wageMin,
+    wageMax,
     visas,
     changedFrom,
     changedTo,

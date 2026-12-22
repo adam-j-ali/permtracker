@@ -40,6 +40,7 @@ from lib_db import (  # noqa: E402
     Database, insert_stmts, record_run, rows_of, run_stmts, stmt, write_doc,
 )
 from lib_slugs import slugify  # noqa: E402
+from lib_soc import pages_by_group  # noqa: E402
 
 FLOOR = 20                # decided cases a group needs for a row (and a page)
 TOP = 10                  # entries in each of a group's top lists
@@ -284,11 +285,8 @@ def write_field_options(db, doc: dict) -> None:
 
 
 def occupation_slugs(db) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for r in rows_of(db.execute("SELECT code, slug FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL")):
-        code, slug = str(r[0]), str(r[1])
-        out.setdefault(code[:7], slug)
-    return out
+    return pages_by_group(rows_of(db.execute(
+        "SELECT code, slug, name, total FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL")))
 
 
 def write_groups(db, rows: list[tuple]) -> None:

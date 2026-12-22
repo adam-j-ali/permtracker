@@ -36,6 +36,7 @@ from collections import defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import Database, read_doc, record_run, rows_of, write_doc  # noqa: E402
+from lib_soc import named_pages_by_group  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 DOC_KEY = "layoff_disclosures"
@@ -148,20 +149,6 @@ def read_employers(db: Database, fy: int, page_of: dict[str, str], names: dict[s
     return out, len(agg)
 
 
-def occupation_pages(db: Database) -> dict[str, tuple[str, str]]:
-    """SOC group -> its occupation page, as (slug, name): the code's own (".00" or bare) before a
-    specialty under it ("Database Architects", not "Data Warehousing Specialists"), then the busiest."""
-    best: dict[str, tuple[tuple[int, int], str, str]] = {}
-    for code, slug, name, total in rows_of(db.execute(
-            "SELECT code, slug, name, total FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL")):
-        c = str(code or "")
-        g = c[:7]
-        rank = (1 if c in (g, f"{g}.00") else 0, num(total))
-        if len(g) == 7 and (g not in best or rank > best[g][0]):
-            best[g] = (rank, str(slug), " ".join(str(name or "").split()))
-    return {g: (slug, name) for g, (_, slug, name) in best.items()}
-
-
 def read_jobs(db: Database, fy: int) -> list[dict]:
     """The SOC groups with the most yeses in `fy`, each with its answered cases and its page."""
     jobs: dict[str, dict] = {}
@@ -183,7 +170,8 @@ def read_jobs(db: Database, fy: int) -> list[dict]:
             titles[c][t] = titles[c].get(t, 0) + num(n)
     out = [j for j in jobs.values() if j["yes"] > 0]
     out.sort(key=lambda j: (-j["yes"], j["code"]))
-    pages = occupation_pages(db)
+    pages = named_pages_by_group(rows_of(db.execute(
+        "SELECT code, slug, name, total FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL")))
     shown = []
     for j in out[:JOBS_SHOWN]:
         slug, page_name = pages.get(j["code"], (None, ""))

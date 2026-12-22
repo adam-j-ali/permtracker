@@ -24,6 +24,7 @@ import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
+import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
@@ -305,7 +306,10 @@ export function OverviewTab({
         (isOwnCaseMarked(caseData) ? (
           <ShareYourCaseCard caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
         ) : (
-          <ClientLinkCard caseId={caseId} />
+          <>
+            <ClientLinkCard caseId={caseId} />{" "}
+            <ClientAccountsBesideFirm caseId={caseId} />
+          </>
         ))}
 
       {/* The family's cases in one view (convex/households.ts); the sample case has none. */}

@@ -13,6 +13,7 @@ from collections import Counter
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_soc_titles as B  # noqa: E402
+from lib_soc import crosswalk_titles, pages_by_group  # noqa: E402
 
 fails: list[str] = []
 
@@ -99,7 +100,7 @@ check(c1252[1] == "Software Developers" and c1252[2] == 4 and c1252[6] == "softw
       "a code carries its title, Job Zone and occupation page")
 c1251 = next(c for c in codes if c[0] == "15-1251")
 check(c1251[1] == "Computer Programmers", "a code O*NET lacks takes DOL's title")
-codes2 = B.code_list(rows, onet, {"15-1132": Counter({"SOFTWARE DEVS": 9})}, {}, B.crosswalk_titles())
+codes2 = B.code_list(rows, onet, {"15-1132": Counter({"SOFTWARE DEVS": 9})}, {}, crosswalk_titles())
 c1132 = next(c for c in codes2 if c[0] == "15-1132")
 check(c1132[1] == "Software Developers, Applications", "a 2010 code takes BLS's title from the crosswalk before DOL's spelling")
 
@@ -126,7 +127,7 @@ check(named("15-1218") == B.UNLISTED, "a code typed as its own title names nothi
 check(named("15-1293") == B.UNLISTED and named("15-1298") == B.UNLISTED, "no list and no usable title says so in words")
 
 # ── each code's occupation page ──
-slugs = B.choose_slugs([
+slugs = pages_by_group([
     ("15-2051.01", "business-intelligence-analysts", "Business Intelligence Analysts", 900),
     ("15-2051.00", "data-scientists", "Data Scientists", 400),
     ("15-2031.00", "n-a-3", "N/A", 50),

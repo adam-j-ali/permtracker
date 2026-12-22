@@ -54,6 +54,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import Database, add_missing_columns, record_run, rows_of, write_doc  # noqa: E402
+from lib_soc import crosswalk_titles, pages_by_group  # noqa: E402
 
 SCRIPT = "build_soc_titles.py"
 TABLE = "soc_titles"
@@ -358,37 +359,9 @@ def title_pages(keys: dict[str, dict]) -> list[list]:
 JUNK_NAME = re.compile(r"^\s*(n\s*/?\s*a|none|unknown)?\s*$", re.I)
 
 
-def choose_slugs(entities: list[tuple[str, str, str, int]]) -> dict[str, str]:
-    """Each code's occupation page among (code, slug, name, total): the plain SOC code or its .00
-    O*NET code first, then the busiest. O*NET splits a code into finer jobs (15-2051.01, Business
-    Intelligence Analysts), and DOL's files hold a few rows named "N/A"; neither is the code's page."""
-    best: dict[str, tuple[tuple[int, int], str]] = {}
-    for code, slug, name, total in entities:
-        s = soc7_of(code)
-        if not s or not slug or JUNK_NAME.match(name or ""):
-            continue
-        c = (code or "").strip()
-        rank = (1 if c in (s, s + ".00") else 0, int(total or 0))
-        if s not in best or rank > best[s][0]:
-            best[s] = (rank, slug)
-    return {s: slug for s, (_, slug) in best.items()}
-
-
 def occupation_slugs(db: Database) -> dict[str, str]:
-    return choose_slugs([(c, sl, n, t) for c, sl, n, t in rows_of(db.execute(
-        "SELECT code, slug, name, total FROM perm_entities WHERE kind = 'occupation'"))])
-
-
-def crosswalk_titles() -> dict[str, str]:
-    """BLS's titles for the 2010 codes its 2018 crosswalk names (scripts/data/soc_2010_to_2018.json):
-    the name a code like 15-1132 had, which O*NET's current release no longer carries."""
-    path = pathlib.Path(__file__).resolve().parent / "data" / "soc_2010_to_2018.json"
-    out: dict[str, str] = {}
-    for preds in json.loads(path.read_text()).get("codes", {}).values():
-        for p in preds:
-            if p.get("code") and p.get("title"):
-                out.setdefault(p["code"], p["title"])
-    return out
+    return pages_by_group(rows_of(db.execute(
+        "SELECT code, slug, name, total FROM perm_entities WHERE kind = 'occupation'")))
 
 
 def main(argv: list[str] | None = None) -> int:

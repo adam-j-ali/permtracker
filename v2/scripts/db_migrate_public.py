@@ -18,6 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from entity_identity import entity_key  # noqa: E402
 from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, insert_rows, query_rows, stamp_freshness  # noqa: E402
+from lib_soc import canonical_soc, official_titles  # noqa: E402
 from lib_slugs import carry_vanished, plan_aliases, plan_sticky_slugs, with_aliases  # noqa: E402
 
 SCHEMA = [
@@ -123,9 +124,10 @@ def log(m): print(m, flush=True)
 
 
 def identity_key(kind: str, name: str, code) -> str:
-    """What makes a stored entity row THIS row across rebuilds: the name, and
-    for an occupation the SOC code as well (two codes share a title)."""
-    return f"{code or ''}|{name}" if kind == "occupation" else name
+    """What makes a stored entity row THIS row across rebuilds: the name, and for an occupation its SOC code alone, in
+    the one spelling (lib_soc.canonical_soc). Two codes share a title, and one code's title changes with the filings,
+    so an occupation's name is never part of it."""
+    return (canonical_soc(code) or f"|{name}") if kind == "occupation" else name
 
 
 def prior_maps(rows) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str]]]:
@@ -135,13 +137,17 @@ def prior_maps(rows) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str
     `entity_key`, never read from the stored `merge_key`: when the rule changes
     (Oct 5 2026, "limited" and "incorporated" became form words) an absorbed page's
     stored key matches nothing this run, and the planner would refuse the whole
-    load over it. An occupation keeps its stored key, which carries the SOC code.
+    load over it. An occupation's key is its code in the one spelling.
+
+    `rows` come busiest first: when two held pages are one entity today (`15-2011` and `15-2011.00`), the busier one
+    is the one that keeps its address.
     """
     prior_slug: dict[str, dict[str, str]] = {}
     prior_key: dict[str, dict[str, str]] = {}
     for kind, name, slug, key, code in rows:
-        prior_slug.setdefault(kind, {})[identity_key(kind, name, code)] = slug
-        current = entity_key(name) if kind in ("employer", "attorney") and name else key
+        ident = identity_key(kind, name, code)
+        prior_slug.setdefault(kind, {}).setdefault(ident, slug)
+        current = ident if kind == "occupation" else entity_key(name) if name else key
         prior_key.setdefault(kind, {})[slug] = current or ""
     return prior_slug, prior_key
 
@@ -199,7 +205,7 @@ def main() -> int:
     prior_key: dict[str, dict[str, str]] = {}      # kind -> slug -> merge key
     try:
         prior_slug, prior_key = prior_maps(query_rows(
-            db, "SELECT kind, name, slug, merge_key, code FROM perm_entities"))
+            db, "SELECT kind, name, slug, merge_key, code FROM perm_entities ORDER BY total DESC, slug"))
     except Exception:  # noqa: BLE001 - first run: no table yet
         pass
     log(f"  prior entities: {sum(len(v) for v in prior_slug.values()):,} slugs held")
@@ -212,6 +218,17 @@ def main() -> int:
     except Exception:  # noqa: BLE001 - first run: no table yet
         pass
     carried: dict[str, list[tuple]] = {}
+    # A job is named by its code's official title, else by the spelling most of its filings used.
+    try:
+        titles = official_titles(query_rows(db, "SELECT onet_code, title FROM onet_occupations"))
+    except Exception:  # noqa: BLE001 - a database before the first O*NET load
+        titles = official_titles([])
+
+    # A job's retired addresses, each pointing at the page that took its filings.
+    try:
+        retired_jobs = {r[0] for r in query_rows(db, "SELECT slug FROM perm_entity_alias WHERE kind = 'occupation'")}
+    except Exception:  # noqa: BLE001 - first run: no table yet
+        retired_jobs = set()
 
     planned: dict[str, list] = {}
     alias_rows: list[tuple[str, str, str]] = []
@@ -219,7 +236,8 @@ def main() -> int:
     for kind, src, name_of in (
         ("employer", "topEmployers", lambda r: r["name"]),
         ("attorney", "topAttorneys", lambda r: r["name"]),
-        ("occupation", "topOccupations", lambda r: r["title"]),
+        ("occupation", "topOccupations",
+         lambda r: titles.get(canonical_soc(r.get("code"))) or r["title"]),
     ):
         rows = payload.get(src) or []
         # Volume order still decides RANK and which newcomer gets the clean
@@ -236,17 +254,23 @@ def main() -> int:
         assigned, vanished = plan_sticky_slugs(
             ordered, name_of, prior_slug.get(kind, {}),
             key_of=lambda r, k=kind, n=name_of: identity_key(k, n(r), r.get("code")),
-            merge_of=merge_of, prior_merge=prior_merge)
+            merge_of=merge_of, prior_merge=prior_merge, held=set(prior_key.get(kind, {})),
+            retired=retired_jobs if kind == "occupation" else None)
         key_slug: dict[str, str] = {}
         for slug, item in assigned:            # busiest first, so first wins
-            key_slug.setdefault(entity_key(name_of(item)), slug)
+            key_slug.setdefault(identity_key(kind, name_of(item), item.get("code")) if kind == "occupation"
+                                else entity_key(name_of(item)), slug)
+        if kind == "occupation":
+            # A job whose filings left the file keeps one page, its busiest; its other pages point there.
+            for ident, slug in prior_slug.get(kind, {}).items():
+                key_slug.setdefault(ident, slug)
         # A spelling the build folded into another (typo and spacing aliases) points
         # at the page its rows now live on.
         key_slug = with_aliases(key_slug, (payload.get("keyAliases") or {}).get(kind) or {})
         aliases, unresolved = plan_aliases(vanished, prior_key.get(kind, {}), key_slug)
         alias_rows.extend((kind, old, target) for old, target in aliases)
         kept, refused = carry_vanished([u for u in unresolved if (kind, u) in prior_rows],
-                                       total_prior=len(prior_slug.get(kind, {})))
+                                       total_prior=len(prior_key.get(kind, {})))
         refused += [u for u in unresolved if (kind, u) not in prior_rows]
         carried[kind] = [prior_rows[(kind, u)] for u in kept]
         if kept:
@@ -282,11 +306,14 @@ def main() -> int:
                 kind, slug, name, entity_key(name), rank,
                 item["total"], item.get("certified"), item.get("denied"),
                 item.get("medianDays"), item.get("medianAnnualWage"),
-                item.get("state"), item.get("code"),
+                item.get("state"), canonical_soc(item.get("code")) or None if kind == "occupation" else item.get("code"),
             ))
         # Then the entities kept from their prior rows, ranked after this run's.
         for i, row in enumerate(carried.get(kind, []), start=len(out) + 1):
             _k, slug, name, key, total, certified, denied, days, wage, state, code = row
+            if kind == "occupation":
+                code = canonical_soc(code) or None
+                name = titles.get(code) or name
             out.append((kind, slug, name, key, i, int(total or 0), certified, denied, days, wage, state, code))
         n = insert_rows(db, "perm_entities_next",
                         ["kind", "slug", "name", "merge_key", "rank", "total",
@@ -316,7 +343,7 @@ def main() -> int:
 
     # ---- wage cells ----------------------------------------------------
     wrows = [(
-        r["kind"], r["key"], r.get("socCode"), r.get("socTitle"), r.get("state"),
+        r["kind"], r["key"], r.get("socCode"), titles.get(canonical_soc(r.get("socCode"))) or r.get("socTitle"), r.get("state"),
         r.get("fiscalYear"), r.get("count"), r.get("p5"), r.get("p10"),
         r.get("p25"), r.get("p50"), r.get("p75"), r.get("p90"), r.get("p95"),
         r.get("mean"), json.dumps(r.get("histogram")),
