@@ -277,6 +277,16 @@ function valuesOf(
 /** The most pieces of a list one refusal names; the rest are counted. */
 const NAMED_MAX = 10;
 
+/** The longest piece of a name shown back as left out. */
+export const LEFT_SHOWN = 60;
+
+/** The names of a pasted list that weren't one employer (find.ts namesTarget), said in words. */
+function leftOut(params: URLSearchParams, refused: string[]): void {
+  const left = params.getAll("left").map((v) => v.replace(/\s+/g, " ").trim().slice(0, LEFT_SHOWN)).filter(Boolean);
+  if (left.length === 1) refused.push(`"${left[0]}" isn't the name of one employer this search knows, so it was left out`);
+  if (left.length > 1) refused.push(`${left.length} names aren't the name of one employer this search knows, so they were left out: ${named(left, true)}`);
+}
+
 /** Up to NAMED_MAX of `items`, quoted when they're what was typed, then how many more. */
 function named(items: readonly string[], quoted: boolean): string {
   const shown = items.slice(0, NAMED_MAX).map((v) => (quoted ? `"${v}"` : v)).join(", ");
@@ -437,6 +447,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   );
   const slugs = (key: string, noun: string) => values(key, (v) => (SLUG_RE.test(v) ? v : null), (v) => `"${v}" isn't ${noun} this search knows`);
   const employers = slugs("employer", "an employer");
+  leftOut(params, refused);
   const firms = slugs("firm_slug", "a law firm");
   const changedFrom = statusWords("changed_from");
   let changedTo = statusWords("changed_to");
