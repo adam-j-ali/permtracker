@@ -1,5 +1,9 @@
 "use client";
 
+import { LinePicture } from "@/components/tools/LinePicture";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { receiptStatusSpec } from "@/lib/shareSpecs";
+import { SITE_URL } from "@/lib/constants/site";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
@@ -145,6 +149,10 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
   const { status, source, stale, failure } = state.data;
   const submitted = longDate(status.submittedAt);
   const modified = longDate(status.modifiedAt);
+  // The line and its picture: the form, USCIS's status words and the day. Never the receipt number.
+  const share = receiptStatusSpec(status);
+  const shareLine = `A USCIS ${status.formType ?? "case"}: ${status.statusText}, ${share.when}. ${SITE_URL}/uscis-case-status`;
+  const shareDay = status.modifiedAt?.slice(0, 10) ?? "";
 
   return (
     <section aria-labelledby="uscis-result-heading" className="bg-tint">
@@ -160,6 +168,15 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
           <p className="mt-3 max-w-prose text-base leading-relaxed text-soft">{status.statusDesc}</p>
         ) : null}
       </div>{" "}
+
+      <ShareLine
+        quiet
+        className="border-b-2 border-border p-5 sm:p-6"
+        event="lookup_line_shared"
+        line={shareLine}
+        day={shareDay}
+        picture={<LinePicture spec={share.spec} line={shareLine} file="uscis-status" event="lookup_line_shared" day={shareDay} />}
+      />{" "}
 
       {stale ? (
         <p className="flex items-start gap-2 border-b-2 border-data-warn bg-data-warn/8 px-5 py-3 text-sm leading-relaxed text-soft sm:px-6">
