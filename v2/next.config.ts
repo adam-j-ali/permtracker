@@ -104,7 +104,7 @@ const withSerwist = withSerwistInit({
  * layout loads Ahrefs' script on every page, and it sends the address it was
  * loaded on. Without its host the browser never fetches the script.
  */
-function contentSecurityPolicy(frameAncestors: "'none'" | "*", { ahrefs = true }: { ahrefs?: boolean } = {}): string {
+function contentSecurityPolicy(frameAncestors: "'none'" | "'self'" | "*", { ahrefs = true }: { ahrefs?: boolean } = {}): string {
   const analytics = ahrefs ? " https://analytics.ahrefs.com" : "";
   return [
     "default-src 'self'",
@@ -571,6 +571,15 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'", { ahrefs: false }) },
           { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
+        // A case's own file, shown in a frame on its case page: this site may frame it, nobody else.
+        source: "/api/case-documents/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: contentSecurityPolicy("'self'") },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },

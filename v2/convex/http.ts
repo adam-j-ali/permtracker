@@ -70,6 +70,7 @@ import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
 import { OFF_REPLY as QUEUE_PUSH_OFF_REPLY } from "./queuePushAlerts";
 import { OFF_REPLY as EMPLOYER_PUSH_OFF_REPLY } from "./employerPushAlerts";
 import { serveFeed } from "./calendarFeeds";
+import { serveCaseFile } from "./documents";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
 import { reviewViaOf, type ReviewVia } from "./lib/reviewSources";
 
@@ -4140,5 +4141,8 @@ http.route({
   method: "GET",
   handler: serveFeed,
 });
+
+// A case's own file, for the site's /api/case-documents with the person's session.
+http.route({ path: "/case-file", method: "GET", handler: serveCaseFile });
 
 export default http;

@@ -982,7 +982,10 @@ export default defineSchema({
       v.object({
         id: v.string(),
         name: v.string(),
-        url: v.string(), // Convex file storage serving URL
+        // A storage address opens for anyone who holds it, so none is written or returned any more: a file is read
+        // through /api/case-documents by its case's owner (convex/lib/documents.ts). Rows from before keep theirs
+        // until documents.renewCaseFiles moves the file.
+        url: v.optional(v.string()),
         storageId: v.optional(v.string()), // Convex _storage ID for deletion
         mimeType: v.string(),
         size: v.number(), // File size in bytes

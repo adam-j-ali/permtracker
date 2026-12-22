@@ -9,7 +9,7 @@ import schema from "./schema";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
-import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld } from "./lib/documents";
+import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } from "./lib/documents";
 import { validateCaseText } from "./lib/validation";
 import { easternDay } from "./lib/time";
 import { readUserCases, USER_CASES_MAX } from "./lib/userCases";
@@ -205,7 +205,7 @@ export const list = query({
     // Decrypt FEIN for display
     return Promise.all(
       filteredCases.map(async (c) => ({
-        ...c,
+        ...withFileAddresses(c),
         employerFein: await decryptFein(c.employerFein),
       }))
     );
@@ -273,7 +273,7 @@ export const get = query({
     // A derivative reads its main case's category and priority date (convex/lib/derivative.ts).
     const [read] = await readWithMainFacts(ctx, [caseDoc]);
     // Decrypt FEIN for display
-    return { ...read!, employerFein: await decryptFein(caseDoc.employerFein) };
+    return { ...withFileAddresses(read!), employerFein: await decryptFein(caseDoc.employerFein) };
   },
 });
 
@@ -3450,7 +3450,7 @@ export const listByIds = query({
 
       // Return full case data (excluding userId for privacy), decrypt FEIN
       const { userId: _userId, ...caseData } = caseDoc;
-      cases.push({ ...caseData, employerFein: await decryptFein(caseData.employerFein) });
+      cases.push({ ...withFileAddresses(caseData), employerFein: await decryptFein(caseData.employerFein) });
     }
 
     return cases;
