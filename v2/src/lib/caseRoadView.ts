@@ -153,6 +153,7 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
   o1: [{ step: "o1Decision", estimate: "o1", words: "the decision" }],
   opt: [{ step: "optDecision", estimate: "opt", words: "the decision" }],
   // An I-751 road's decision, under the step the person is at: the biometrics, or the interview USCIS may waive.
+  h4: [{ step: "h4Decision", estimate: "h4", words: "the decision" }],
   i751: [
     { step: "i751Biometrics", estimate: "i751", words: "the decision", whileNow: true },
     { step: "i751Interview", estimate: "i751", words: "the decision", whileNow: true },

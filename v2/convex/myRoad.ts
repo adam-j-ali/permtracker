@@ -113,7 +113,7 @@ export const premiumFormsOpen = query({
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -322,6 +322,7 @@ function caseChoiceLabel(c: Doc<"cases">): string {
     c.o1ReceiptNumber ||
     c.optReceiptNumber ||
     c.i751ReceiptNumber ||
+    c.h4ReceiptNumber ||
     c.i485ReceiptNumber;
   return number ? `${name} (${number})` : name;
 }
@@ -462,10 +463,10 @@ export const add = mutation({
     await ctx.db.patch(road._id, { [placed.field]: placed.value, ...(category ? { ebCategory: category } : {}), updatedAt: Date.now() });
     // A later step's number puts the person on that step, whatever is empty before it.
     await restage(ctx, road._id);
-    // "a TPS case", "an O-1 case", "an OPT case": the article by the short name's first letter.
+    // "a TPS case", "an O-1 case", "an H-4 work permit case": the article by the short name's first letter.
     const aCase = (k: CaseBasis | "green card" | null) => {
       const short = ownRoadShortName(k);
-      return short ? `${/^[AEIOU]/i.test(short) ? "an" : "a"} ${short} case` : null;
+      return short ? `${/^([AEIOU]|H-)/i.test(short) ? "an" : "a"} ${short} case` : null;
     };
     const roadWords =
       separate === "family"
@@ -534,6 +535,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("o1ReceiptNumber") || held("o1FilingDate")) return "o1";
   if (held("optReceiptNumber") || held("optFilingDate")) return "opt";
   if (held("i751ReceiptNumber") || held("i751FilingDate")) return "i751";
+  if (held("h4ReceiptNumber") || held("h4FilingDate")) return "h4";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
 }
 
@@ -571,7 +573,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -584,6 +586,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   o1: { caseBasis: "o1" },
   opt: { caseBasis: "opt" },
   i751: { caseBasis: "i751" },
+  h4: { caseBasis: "h4" },
 };
 
 /**

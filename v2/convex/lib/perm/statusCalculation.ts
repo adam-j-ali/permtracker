@@ -80,6 +80,10 @@ export interface StatusCalculationInput extends GreenCardFields {
   i751ReceiptNumber?: string | null;
   i751FilingDate?: string | null;
   i751ApprovalDate?: string | null;
+  // An H-4 spouse's I-765 (greenCard.ts H4_TEXT_FIELDS).
+  h4ReceiptNumber?: string | null;
+  h4FilingDate?: string | null;
+  h4ApprovalDate?: string | null;
 
   // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
   caseNumber?: string | null;
@@ -435,6 +439,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (road === 'o1') return calculateOwnRoadStatus(input.o1ApprovalDate, input.o1FilingDate, input.o1ReceiptNumber);
   if (road === 'opt') return calculateOwnRoadStatus(input.optApprovalDate, input.optFilingDate, input.optReceiptNumber);
   if (road === 'i751') return calculateOwnRoadStatus(input.i751ApprovalDate, input.i751FilingDate, input.i751ReceiptNumber);
+  if (road === 'h4') return calculateOwnRoadStatus(input.h4ApprovalDate, input.h4FilingDate, input.h4ReceiptNumber);
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

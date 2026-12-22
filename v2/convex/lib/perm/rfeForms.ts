@@ -65,6 +65,8 @@ export interface RfeFilingDays {
   apFilingDate?: string | null;
   /** An OPT case's own I-765 (greenCard.ts OPT_TEXT_FIELDS): its work permit is the case. */
   optFilingDate?: string | null;
+  /** An H-4 spouse's own I-765 (greenCard.ts H4_TEXT_FIELDS), the same way. */
+  h4FilingDate?: string | null;
   /** An H-1B's petition, and an H-2's (workVisa.ts): the same form. */
   h1bFilingDate?: string | null;
   h2PetitionFilingDate?: string | null;
@@ -75,7 +77,7 @@ export function rfeFormFiledOn(form: RfeEntryForm, c: RfeFilingDays): string | n
   const filed: Record<RfeEntryForm, string | null | undefined> = {
     "I-140": c.i140FilingDate,
     "I-485": c.i485FilingDate,
-    "I-765": c.eadFilingDate || c.optFilingDate,
+    "I-765": c.eadFilingDate || c.optFilingDate || c.h4FilingDate,
     "I-131": c.apFilingDate,
     "I-129": c.h1bFilingDate || c.h2PetitionFilingDate,
   };

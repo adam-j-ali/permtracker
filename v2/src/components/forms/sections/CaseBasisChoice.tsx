@@ -16,6 +16,7 @@ import {
   FlagIcon,
   CalendarCheckIcon,
   GraduationCapIcon,
+  IdentificationBadgeIcon,
   ShieldIcon,
   StarIcon,
   UmbrellaIcon,
@@ -36,6 +37,7 @@ const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
   n400: ["N-400", "Biometrics", "Interview", "Decision", "Oath"],
   o1: ["I-129", "Decision", "Visa or change of status", "O-1 period"],
   opt: ["I-765", "Decision", "Card", "First job", "OPT period"],
+  h4: ["I-765", "Decision", "Card", "Renewal"],
   i751: ["I-751", "Biometrics", "Interview, often waived", "Decision"],
 };
 
@@ -48,6 +50,7 @@ const BASIS_NOTE: Record<CaseBasis, string> = {
   n400: "The person applied to become a U.S. citizen on Form N-400, and becomes one at the oath ceremony.",
   o1: "An O-1 petition on Form I-129, for extraordinary ability, then a visa or a change of status and the period it gives.",
   opt: "An F-1 student's Optional Practical Training on Form I-765, then the card, the job and the days without one it allows.",
+  h4: "The spouse of an H-1B worker applies for a work permit on Form I-765, and renews it before the card ends.",
   i751: "A two-year green card through marriage, and Form I-751 to remove its conditions, filed in the 90 days before it ends.",
 };
 
@@ -61,10 +64,11 @@ const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
   o1: StarIcon,
   opt: GraduationCapIcon,
   i751: CalendarCheckIcon,
+  h4: IdentificationBadgeIcon,
 };
 
 /** The stage colour each road is drawn in: its first stage's. */
-const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485", opt: "i485", i751: "i485" } as const;
+const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485", opt: "i485", i751: "i485", h4: "i485" } as const;
 
 /** The kind of a case, in a few words, once it's chosen. */
 const BASIS_CHOSEN: Record<CaseBasis, string> = {
@@ -77,6 +81,7 @@ const BASIS_CHOSEN: Record<CaseBasis, string> = {
   o1: "O-1 case.",
   opt: "OPT case.",
   i751: "I-751 case.",
+  h4: "H-4 work permit case.",
 };
 
 export interface CaseBasisChoiceProps {

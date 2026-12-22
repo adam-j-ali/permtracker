@@ -25,6 +25,7 @@ export const MILESTONE_STEPS: Readonly<Record<string, { done: string; word: stri
   n400Decision: { done: "N-400 approved", word: "Approved", noun: "approval" },
   n400Oath: { done: "You took the oath", word: "Sworn in", noun: "the oath" },
   o1Decision: { done: "O-1 approved", word: "Approved", noun: "approval" },
+  h4Decision: { done: "H-4 work permit approved", word: "Approved", noun: "approval" },
   optDecision: { done: "OPT approved", word: "Approved", noun: "approval" },
 };
 

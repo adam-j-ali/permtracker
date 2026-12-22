@@ -23,6 +23,7 @@ import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNa
 import { shortDate } from "./months";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
+import { h4WeekLines } from "./h4Road";
 import { i751WeekLines } from "./i751Road";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
@@ -38,6 +39,7 @@ const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: str
   o1: o1WeekLines,
   opt: optWeekLines,
   i751: i751WeekLines,
+  h4: h4WeekLines,
 };
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */

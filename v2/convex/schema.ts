@@ -799,6 +799,17 @@ export default defineSchema({
     i751InterviewDate: v.optional(v.string()),
     i751ApprovalDate: v.optional(v.string()),
     i751DenialDate: v.optional(v.string()),
+    // An H-4 spouse's work permit (convex/lib/perm/greenCard.ts H4_TEXT_FIELDS): the I-765's receipt and days, what it
+    // rests on ("i140" or "ac21"), the card's last day and its renewal's filing. Kept only while H4_ROAD is on and the
+    // Privacy Policy names them (convex/lib/roadSwitches.ts).
+    h4ReceiptNumber: v.optional(v.string()),
+    h4Basis: v.optional(v.string()),
+    h4FilingDate: v.optional(v.string()),
+    h4ApprovalDate: v.optional(v.string()),
+    h4DenialDate: v.optional(v.string()),
+    h4CardReceivedDate: v.optional(v.string()),
+    h4CardEndDate: v.optional(v.string()),
+    h4RenewalFilingDate: v.optional(v.string()),
     conditionalCardEndDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),

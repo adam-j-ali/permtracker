@@ -134,6 +134,7 @@ export const RECORDED_APPROVAL_FIELDS = [
   { approval: "o1ApprovalDate", receipt: "o1ReceiptNumber" },
   { approval: "optApprovalDate", receipt: "optReceiptNumber" },
   { approval: "i751ApprovalDate", receipt: "i751ReceiptNumber" },
+  { approval: "h4ApprovalDate", receipt: "h4ReceiptNumber" },
 ] as const satisfies ReadonlyArray<{ approval: keyof Doc<"cases">; receipt: CaseReceiptField }>;
 
 /** The status a typed-in approval is recorded with: USCIS's own words for one. */
