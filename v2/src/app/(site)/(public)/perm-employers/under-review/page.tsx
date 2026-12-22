@@ -1,3 +1,5 @@
+import type { FigureSpec } from "@/lib/shareSpecs";
+import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -32,6 +34,7 @@ import {
   rankByReview,
   rankByShare,
   type EmployerStageRow,
+  type HoldDay,
 } from "@/lib/employerStages";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { searchStageSlug } from "@/lib/searchStages";
@@ -173,6 +176,17 @@ function OctoberSuspensions() {
   );
 }
 
+/** The day's holds as counts: the picture is about no one employer, so it names none. */
+function holdDaySpec(day: HoldDay): FigureSpec {
+  const under = (["on", "off"] as const).flatMap((dir) => {
+    const moves = day.moves.filter((m) => m.dir === dir);
+    const cases = moves.reduce((n, m) => n + m.n, 0);
+    const firms = `${formatInt(moves.length)} ${moves.length === 1 ? "employer" : "employers"}`;
+    return cases ? [`${formatInt(cases)} PERM ${cases === 1 ? "case" : "cases"} ${dir === "on" ? "put on hold" : "off hold"} at ${firms}`] : [];
+  });
+  return { kind: "figure", kicker: "PERM cases on hold at DOL", title: longDate(day.date) ?? day.date, under };
+}
+
 export default async function EmployersUnderReviewPage() {
   const doc = await getEmployerStages();
 
@@ -308,6 +322,15 @@ export default async function EmployersUnderReviewPage() {
                 line={`${longDate(newest.date)}: ${dayHoldSentence(newest)} permtracker.app/perm-employers/under-review`}
                 day={newest.date}
                 event="hold_line_shared"
+                picture={
+                  <LinePicture
+                    spec={holdDaySpec(newest)}
+                    line={`${longDate(newest.date)}: ${dayHoldSentence(newest)}`}
+                    file={`perm-holds-${newest.date}`}
+                    event="hold_line_shared"
+                    day={newest.date}
+                  />
+                }
               />
             </section>
           ) : null}{" "}

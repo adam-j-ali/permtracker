@@ -1,3 +1,7 @@
+import { LinePicture } from "@/components/tools/LinePicture";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { dolShareWhen, dolStatusSpec } from "@/lib/shareSpecs";
+import { SITE_URL } from "@/lib/constants/site";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DolUnanswered } from "@/components/tools/DolUnanswered";
@@ -188,6 +192,22 @@ function Disclosed({ d, detail }: { d: LcaDisclosedRow; detail: LcaRecordDetail 
   );
 }
 
+/** The result as one line and its picture: the status and its day, never the number, the employer or the job. */
+function lcaShare(status: string, when: string, day: string) {
+  const line = `A DOL H-1B LCA: ${prettyStatus(status)}, ${when}. ${SITE_URL}/lca-cases`;
+  const spec = dolStatusSpec({ kicker: "H-1B LCA at DOL", status: prettyStatus(status), when });
+  return (
+    <ShareLine
+      quiet
+      className="mt-10"
+      event="lookup_line_shared"
+      line={line}
+      day={day}
+      picture={<LinePicture spec={spec} line={line} file="lca-status" event="lookup_line_shared" day={day} />}
+    />
+  );
+}
+
 export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
   const [{ row, dolMiss }, disclosed, detail] = await Promise.all([
     // A failure to read our own table is also "could not settle it", never "no record".
@@ -229,7 +249,10 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
               { label: "Job title", value: disclosed.jobTitle ?? "Not given", raw: !!disclosed.jobTitle },
             ]}
           />
-        </PageSection>
+        </PageSection>{" "}
+        {disclosed.decisionDate
+          ? lcaShare(disclosed.status, `decided ${formatDay(disclosed.decisionDate)}`, disclosed.decisionDate.slice(0, 10))
+          : null}
       </div>
     );
   }
@@ -267,6 +290,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
   // Decided in DOL's live record, its own decision day not out yet.
   const undated = row.isFinal && !disclosed?.decisionDate;
+  const share = dolShareWhen(row, disclosed?.decisionDate);
   const seen = undated ? await getSeenDecision("lca", row.caseNumber, row.status) : null;
   return (
     <div>
@@ -308,6 +332,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
           ]}
         />
       </PageSection>
+      {share ? lcaShare(row.status, share.when, share.day) : null}
     </div>
   );
 }

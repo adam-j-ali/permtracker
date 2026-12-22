@@ -18,6 +18,7 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -693,7 +694,30 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </section>
         ) : null}{" "}
 
-        {shareText ? <ShareLine quiet className="mt-6" event="office_line_shared" line={shareText} day={posted?.published ?? current?.quarterEnd ?? ""} /> : null}{" "}
+        {shareText && shareFact ? (
+          <ShareLine
+            quiet
+            className="mt-6"
+            event="office_line_shared"
+            line={shareText}
+            day={posted?.published ?? current?.quarterEnd ?? ""}
+            picture={
+              <LinePicture
+                spec={{
+                  kind: "figure",
+                  kicker: "USCIS field office",
+                  title: `I-485s at ${theOffice(office)}`,
+                  value: postedMonths !== null && posted ? monthsPhrase(postedMonths) : undefined,
+                  under: [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
+                }}
+                line={shareText}
+                file={`i485-office-${office.slug}`}
+                event="office_line_shared"
+                day={posted?.published ?? current?.quarterEnd ?? ""}
+              />
+            }
+          />
+        ) : null}{" "}
 
         {/* Standalone links, so each is a 44px target. A link to a part another group holds opens that group. */}
         <p className="mt-6 flex flex-wrap gap-x-6 text-base">
