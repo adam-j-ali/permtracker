@@ -185,7 +185,7 @@ const DEADLINE_TYPES = [
   {
     id: "calendarSyncFilingWindow",
     label: "ETA 9089 filing window",
-    description: "The day the ETA 9089 filing window opens, and its filing deadline",
+    description: "The day the ETA 9089 is ready to file, and its filing deadline",
   },
   {
     id: "calendarSyncEta9089",

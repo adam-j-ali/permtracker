@@ -892,7 +892,7 @@
         "daysUntil": 24,
         "dueDate": "2026-10-25",
         "employerName": "Northwind Analytics",
-        "label": "ETA 9089 filing window opens",
+        "label": "Ready to file ETA 9089",
         "positionTitle": "Senior Data Engineer",
         "progressStatus": "filed",
         "type": "filing_window_opens",

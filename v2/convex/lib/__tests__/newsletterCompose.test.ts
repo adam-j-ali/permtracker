@@ -36,7 +36,7 @@ describe("newsletter composition", () => {
     expect(composeSubject(full).length).toBeLessThanOrEqual(SUBJECT_MAX);
   });
 
-  it("says a bulletin is out when no cutoff moved, never a movement or "unchanged"", () => {
+  it("says a bulletin is out when no cutoff moved, never a movement or the word unchanged", () => {
     expect(composeSubject({ ...full, bulletinMoves: { advanced: 0, held: 30, retrogressed: 0, total: 30 }, notices: [] })).toBe(
       "DOL at Nov 2025, Sep bulletin out · week of Sep 8",
     );

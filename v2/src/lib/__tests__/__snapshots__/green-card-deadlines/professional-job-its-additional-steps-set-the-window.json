@@ -111,7 +111,7 @@
  "central": [
   {
    "type": "filing_window_opens",
-   "label": "ETA 9089 filing window opens",
+   "label": "Ready to file ETA 9089",
    "date": "2025-01-29",
    "daysUntil": 14,
    "timezoneRule": "local",
@@ -143,7 +143,7 @@
  "dashboard": [
   {
    "type": "filing_window_opens",
-   "label": "ETA 9089 filing window opens",
+   "label": "Ready to file ETA 9089",
    "date": "2025-01-29",
    "daysUntil": 14
   },
@@ -606,8 +606,8 @@
    "internalCaseNumber": "<undefined>",
    "entryId": "<undefined>",
    "formatted": {
-    "summary": "ETA 9089 filing window opens: Acme",
-    "description": "ETA 9089 filing window opens\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
+    "summary": "Ready to file ETA 9089: Acme",
+    "description": "Ready to file ETA 9089\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
     "start": {
      "date": "2025-01-29"
     },

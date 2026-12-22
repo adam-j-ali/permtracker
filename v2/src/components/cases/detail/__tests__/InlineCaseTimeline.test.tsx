@@ -545,7 +545,7 @@ describe("InlineCaseTimeline - Calculated Milestones", () => {
 
     // The filing window opening should appear (30 days after last recruitment)
     expect(
-      screen.getByRole("img", { name: /Filing window opens/i })
+      screen.getByRole("img", { name: /Ready to file/i })
     ).toBeInTheDocument();
   });
 
@@ -559,7 +559,7 @@ describe("InlineCaseTimeline - Calculated Milestones", () => {
 
     // The filing window opening should NOT appear
     expect(
-      screen.queryByRole("img", { name: /Filing window opens/i })
+      screen.queryByRole("img", { name: /Ready to file/i })
     ).not.toBeInTheDocument();
   });
 

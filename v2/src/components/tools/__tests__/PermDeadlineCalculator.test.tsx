@@ -106,7 +106,7 @@ describe("PermDeadlineCalculator", () => {
     setDate(/first recruitment step/i, "2026-03-10");
     setDate(/last recruitment step/i, "2026-02-01"); // before the first
     expect(screen.getByRole("alert")).toHaveTextContent(/last recruitment step is before the first/i);
-    expect(screen.queryByText(textContent(/ETA-9089 filing window opens/i))).not.toBeInTheDocument();
+    expect(screen.queryByText(textContent(/Ready to file the ETA-9089/i))).not.toBeInTheDocument();
     expect(screen.queryByText(textContent(/ETA-9089 filing window closes/i))).not.toBeInTheDocument();
   });
 
@@ -211,7 +211,7 @@ describe("the dates leave the page (Oct 19 2026: firms that keep cases in plain 
     fireEvent.click(screen.getByRole("button", { name: /copy all dates/i }));
     expect(await screen.findByText(/copied 6 dates, ready to paste/i)).toBeInTheDocument();
     expect(written).toContain("Prevailing wage determination expires: June 30, 2026");
-    expect(written).toContain("ETA-9089 filing window opens: March 31, 2026");
+    expect(written).toContain("Ready to file the ETA-9089: March 31, 2026");
     expect(written).toContain("Last recruitment step: March 1, 2026");
   });
 

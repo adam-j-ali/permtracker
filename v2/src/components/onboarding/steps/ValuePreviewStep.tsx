@@ -78,7 +78,7 @@ export function ValuePreviewStep({ onNext }: ValuePreviewStepProps) {
               <span className="py-1 font-heading text-2xl font-bold leading-none">{dates.opensDay}</span>
             </span>{" "}
             <span className={cn("flex flex-1 items-center border-2 border-border px-3 font-heading text-sm font-bold", eta.fill, eta.onFill)}>
-              Filing window opens
+              Ready to file
             </span>
           </div>
         </Preview>

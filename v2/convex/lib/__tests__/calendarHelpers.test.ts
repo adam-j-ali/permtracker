@@ -206,7 +206,7 @@ describe("formatEventTitle", () => {
 
   it("uses correct label for filing_window_opens", () => {
     const input = createEventInput({ eventType: "filing_window_opens" });
-    expect(formatEventTitle(input)).toContain("ETA 9089 filing window opens");
+    expect(formatEventTitle(input)).toContain("Ready to file ETA 9089");
   });
 
   it("uses correct label for recruitment_window_closes", () => {
@@ -385,7 +385,7 @@ describe("getEventTypeLabel", () => {
   const expectedLabels: Record<CalendarEventType, string> = {
     pwd_expiration: "PWD expires",
     eta9089_filing: "ETA 9089 filing date",
-    filing_window_opens: "ETA 9089 filing window opens",
+    filing_window_opens: "Ready to file ETA 9089",
     filing_window_closes: "ETA 9089 filing window closes",
     recruitment_window_closes: "Recruitment window closes",
     job_order_start_deadline: "Start job order by",

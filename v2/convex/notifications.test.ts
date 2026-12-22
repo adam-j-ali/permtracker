@@ -1061,7 +1061,7 @@ describe("Notifications", () => {
       });
 
       it("formats filing_window_opens", () => {
-        expect(formatDeadlineType("filing_window_opens")).toBe("ETA 9089 filing window opens");
+        expect(formatDeadlineType("filing_window_opens")).toBe("Ready to file ETA 9089");
       });
 
       it("formats filing_window_closes", () => {

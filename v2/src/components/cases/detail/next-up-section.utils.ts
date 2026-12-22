@@ -471,7 +471,7 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     if (daysUntilOpens > 0) {
       return {
         action: "Wait for filing window",
-        description: `ETA 9089 filing window opens in ${daysUntilOpens} days`,
+        description: `Ready to file the ETA 9089 in ${daysUntilOpens} ${daysUntilOpens === 1 ? "day" : "days"}`,
         icon: createElement(ClockIcon, { className: "h-5 w-5" }),
         urgency: "normal",
       };

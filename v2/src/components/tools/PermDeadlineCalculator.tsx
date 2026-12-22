@@ -228,10 +228,10 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
             };
             if (hasLast) {
               rows.push({
-                label: "ETA-9089 filing window opens",
+                label: "Ready to file the ETA-9089",
                 date: window.opens,
                 detail:
-                  "Thirty days after the last recruitment step, the quiet period. Filing before this is an automatic denial.",
+                  "The filing window opens thirty days after the last recruitment step, the quiet period. Filing before this is an automatic denial.",
               });
             }
             rows.push({
@@ -535,7 +535,7 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
               "Notice of filing must be posted by",
               "State job order must start by",
               "First Sunday advertisement by",
-              "ETA-9089 filing window opens",
+              "Ready to file the ETA-9089",
               "ETA-9089 filing window closes",
             ].map((label) => (
               <li key={label} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">

@@ -125,7 +125,7 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
     if (readyToFileDate) {
       milestones.push({
         field: "readyToFile",
-        label: "Filing window opens",
+        label: "Ready to file",
         date: readyToFileDate,
         stage: "eta9089",
         color: STAGE_COLORS.eta9089,

@@ -96,7 +96,7 @@ export type CalendarEventType =
 export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   pwd_expiration: "PWD expires",
   eta9089_filing: "ETA 9089 filing date",
-  filing_window_opens: "ETA 9089 filing window opens",
+  filing_window_opens: "Ready to file ETA 9089",
   filing_window_closes: "ETA 9089 filing window closes",
   recruitment_window_closes: "Recruitment window closes",
   job_order_start_deadline: "Start job order by",

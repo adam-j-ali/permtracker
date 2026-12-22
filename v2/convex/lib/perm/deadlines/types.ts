@@ -77,7 +77,7 @@ export const ALL_DEADLINE_TYPES: readonly PermDeadlineType[] = [
  */
 export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   pwd_expiration: "PWD expiration",
-  filing_window_opens: "ETA 9089 filing window opens",
+  filing_window_opens: "Ready to file ETA 9089",
   filing_window_closes: "ETA 9089 filing window closes",
   recruitment_window_closes: "Recruitment window closes",
   job_order_start_deadline: "Start job order by",

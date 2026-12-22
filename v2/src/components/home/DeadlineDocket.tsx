@@ -69,7 +69,7 @@ export function exampleDocket(): Docket {
   const computed: DocketRow[] = [
     { date: noticeOfFilingEndDate, what: "Notice of filing can come down", rule: "656.10(d)", kind: "recruitment" },
     { date: jobOrderEndDate, what: "Job order can come down", rule: "656.17", kind: "recruitment" },
-    { date: window.opens, what: "Filing window opens", rule: "656.17", kind: "window" },
+    { date: window.opens, what: "Ready to file the ETA 9089", rule: "656.17", kind: "window" },
     {
       date: window.closes,
       what: window.isPwdLimited ? "Filing window closes, at the wage expiry" : "Filing window closes",
