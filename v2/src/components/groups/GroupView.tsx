@@ -239,7 +239,6 @@ export function GroupView({
     <>
       {lead.length > 0 ? (
         <Chapter id="who" title="Who files here, and for what" dek="The sponsors and the jobs with the most decisions.">
-          {d.months ? <p className="mb-4 max-w-3xl text-base">The lists of sponsors, occupations and states go by fiscal year, never by the months picked further down.</p> : null}{" "}
           {d.byYear ? (
             <SearchParamsBoundary>
               <WhoByYear years={packGroupYears(d.byYear)} showStates={kind !== "city"}>

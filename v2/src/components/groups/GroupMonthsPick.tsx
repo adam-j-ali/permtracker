@@ -11,6 +11,8 @@ import { approvedShareOfDecisions } from "@convex/lib/approval";
 
 const fiscalRange = (fy: number) => ({ from: `${fy - 1}-10-01`, to: `${fy}-09-30` });
 
+const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case was" : "cases were"}`;
+
 /**
  * The decisions in the time the reader picks: the site's month control, or a fiscal year (the same pick, as its twelve
  * months). A fiscal year reads the chart's own row, so it matches the bar. Nothing is added until a pick.
@@ -35,12 +37,15 @@ export function GroupMonthsPick({ months, years }: { months: GroupMonths; years:
         </ChoiceBox>
       </div>{" "}
       {counts ? (
-        <p className="mt-4 border-2 border-border bg-card p-4 text-lg leading-relaxed" aria-live="polite">
-          {`${when}, ${formatInt(counts.certified)} cases were certified${
+        <>
+          <p className="mt-4 border-2 border-border bg-card p-4 text-lg leading-relaxed" aria-live="polite">
+          {`${when}, ${cases(counts.certified)} certified${
             year ? `, ${formatInt(year.denied)} denied and ${formatInt(year.withdrawn)} withdrawn` : ` and ${formatInt(counts.denied)} denied`
           }${share === null ? ". Too few decisions to rate." : `: ${(share * 100).toFixed(1)}% of the certified and denied were certified.`}`}
           {!year && span && span.from < months.from ? ` Months are counted from ${monthSpanWords({ from: months.from, to: months.from }).slice(3)}.` : ""}
-        </p>
+        </p>{" "}
+        <p className="mt-2 text-sm text-muted-foreground">The lists above go by fiscal year.</p>
+        </>
       ) : null}
     </div>
   );
