@@ -85,6 +85,10 @@ def open_search_file(path: pathlib.Path | str) -> sqlite3.Connection:
     return conn
 
 
+class SearchFileLocked(RuntimeError):
+    """Another writer held the case index's file. The same request a few seconds later usually goes through."""
+
+
 def run_pipeline(conn: sqlite3.Connection, requests: list[dict]) -> dict:
     """One Hrana pipeline on one connection, answered as sqld answers it."""
     results: list[dict] = []
@@ -104,6 +108,9 @@ def run_pipeline(conn: sqlite3.Connection, requests: list[dict]) -> dict:
             # Leave no transaction open behind a failed request: the server's stream ends with the request.
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
+            if getattr(e, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                words = " ".join((st.get("sql") or "").split())[:80]
+                raise SearchFileLocked(f"libsql error: {e} ({e.sqlite_errorname}, at: {words})") from e
             raise RuntimeError(f"libsql error: {e}") from e
         results.append({"type": "ok", "response": {"type": "execute", "result": {
             "cols": [{"name": c[0]} for c in (cur.description or [])],
