@@ -74,6 +74,8 @@ vi.mock("convex/react", async () => {
     useQuery: (ref: Parameters<typeof getFunctionName>[0]) => {
       // An H-1B case's AC21 card asks for the same person's green card case, outside the order below.
       if (getFunctionName(ref) === "cases:greenCardForPerson") return mockGreenCardForPerson();
+      // The family card on an H-1B case (HouseholdCard) reads its own household: still loading here.
+      if (getFunctionName(ref) === "households:forCase") return undefined;
       // What was saved from a pasted USCIS account (SavedAccountSection), outside the order below too: nothing saved here.
       if (getFunctionName(ref) === "uscisAccountReads:updatesMine") return undefined;
       // Queries are called in this order per render:

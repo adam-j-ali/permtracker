@@ -118,7 +118,7 @@ describe("the household view", () => {
     const me = await user(t, "h1b@example.com");
     const main = await caseFor(t, me, "", {
       caseType: "h1b", ownVisa: true, caseStatus: "pwd", lcaCaseNumber: "I-200-26001-123456", lcaCertificationDate: "2026-01-09",
-      h1bReceiptNumber: "WAC2690000001", h1bFilingDate: "2026-02-02",
+      h1bReceiptNumber: "WAC3590000001", h1bFilingDate: "2026-02-02",
     });
     const spouse = await caseFor(t, me, "Spouse", { caseBasis: "h4", caseStatus: "pwd", h4ReceiptNumber: "IOE0000000034", h4FilingDate: "2026-03-02" });
     const road = await caseFor(t, me, "Me", { ownRoad: true });
@@ -132,7 +132,7 @@ describe("the household view", () => {
       name: "Your H-1B",
       stepOnly: true,
       step: "H-1B, I-129 petition: Filed February 2, 2026",
-      receipts: [{ form: "LCA", receipt: "I-200-26001-123456" }, { form: "I-129", receipt: "WAC2690000001" }],
+      receipts: [{ form: "LCA", receipt: "I-200-26001-123456" }, { form: "I-129", receipt: "WAC3590000001" }],
     });
     expect(view?.members[0]).toMatchObject({ stepOnly: true, receipts: [{ form: "Work permit", receipt: "IOE0000000034" }] });
     expect(view?.members[0]?.step).toMatch(/^Now: /);
