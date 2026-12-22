@@ -20,6 +20,7 @@ import {
   countsOnly,
   facetHere,
   FACET_WORDS_MAX,
+  GROUP_WORDS_MAX,
   idOf,
   planAttributeCount,
   planFacets,
@@ -418,14 +419,15 @@ export async function seriesOf(q: SearchQuery, grain: Grain, lens: Lens, read: R
 
 /**
  * The search page's chip counts: facetsOf, except a field other than program over words alone that match more than
- * FACET_WORDS_MAX cases in a table, which isn't counted (null: the chips show no numbers). Grouping those matches ran
+ * FACET_WORDS_MAX cases in a table (GROUP_WORDS_MAX for the statuses), which isn't counted (null: the chips show no numbers). Grouping those matches ran
  * past the 20 s limit (Dec 8 2026, live: 220 such chips in a day); the program chip, which gives the page its total,
  * is always counted.
  */
 export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[] | null> {
   if (field !== "program" && q.text && countsOnly({ ...q, text: null })) {
     for (const table of tablesFor(q)) {
-      if (await wordsOver(q, table, FACET_WORDS_MAX, read)) return null;
+      const cap = field === "status_group" ? GROUP_WORDS_MAX : FACET_WORDS_MAX;
+      if (await wordsOver(q, table, cap, read)) return null;
     }
   }
   return facetsOf(q, field, read);
