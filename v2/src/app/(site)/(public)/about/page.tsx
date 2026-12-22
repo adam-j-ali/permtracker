@@ -256,7 +256,7 @@ export default async function AboutPage() {
         data-about-hero=""
         className="grid grid-cols-1 items-center gap-12 [&>*]:min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:gap-20"
       >
-        <div>
+        <div className="@container">
           <h1 className="font-heading text-5xl font-bold leading-[1.05] sm:text-6xl">About PERM Tracker</h1>{" "}
           <p className="mt-6 max-w-xl text-xl leading-relaxed">{ABOUT_ONE_LINER}</p>{" "}
           <div className="mt-8 flex flex-wrap gap-3">
@@ -278,7 +278,7 @@ export default async function AboutPage() {
             <span>Live since {monthLabel(LIVE_SINCE)}</span>
           </p>{" "}
           {record.length ? (
-            <dl className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-t-2 border-foreground pt-6 sm:grid-cols-3 [&>*]:min-w-0">
+            <dl className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-t-2 border-foreground pt-6 @lg:grid-cols-3 [&>*]:min-w-0">
               {record.slice(0, 3).map((f) => (
                 <div key={`${f.href} ${f.label}`}>
                   <dt className="font-heading text-4xl font-bold tabular-nums tracking-tight">{f.value.toLocaleString("en-US")}</dt>{" "}
