@@ -47,6 +47,8 @@ const getRfeSummary = vi.fn();
 vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
 const lcaWageSpread = vi.fn();
 vi.mock("@/lib/db/lcaWageSpread", () => ({ lcaWageSpread: (f: unknown) => lcaWageSpread(f) }));
+const wageLevelsInState = vi.fn();
+vi.mock("@/lib/db/reference", () => ({ wageLevelsInState: (...a: unknown[]) => wageLevelsInState(...a) }));
 const getConsularIndex = vi.fn();
 const getPostDetail = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({
@@ -94,6 +96,7 @@ import {
   readUscisI140,
   readUscisI485, readUscisProcessingTimes,
   readUscisPremium,
+  readWageLevels,
   readUscisRfeRates,
   readLcaWages,
 } from "../figureReads";
@@ -294,6 +297,30 @@ describe("USCIS's request for evidence rates", () => {
   it("says the counts aren't loaded when the table is empty, never that there were none", async () => {
     getRfeMonths.mockResolvedValue([]);
     expect(await readUscisRfeRates()).toMatchObject({ ok: false, status: 503 });
+  });
+});
+
+describe("DOL's prevailing wage levels", () => {
+  const areas = [
+    { area: "12420", name: "Austin-Round Rock-San Marcos, TX", yearly: [80_000, 100_000, 120_000, 140_000], label: null },
+    { area: "19100", name: "Dallas-Fort Worth-Arlington, TX", yearly: [82_000, 104_000, null, null], label: "High Wage" },
+  ];
+
+  it("gives a state's areas for a code, one area when asked, and DOL's gaps as null", async () => {
+    wageLevelsInState.mockResolvedValue({ wageYear: 2026, areas });
+    const all = await readWageLevels({ soc: "15-1252.00", state: "tx" });
+    fits("getWageLevels", all);
+    expect(wageLevelsInState).toHaveBeenLastCalledWith("15-1252", "TX");
+    expect(all).toMatchObject({ data: { wageYear: 2026, areas: [{ level1: 80_000, level4: 140_000, note: null }, { level3: null, note: "High Wage" }] } });
+    expect(await readWageLevels({ soc: "15-1252", state: "TX", area: "19100" })).toMatchObject({ data: { areas: [{ area: "19100" }] } });
+  });
+
+  it("refuses a missing state, and says when DOL's file holds nothing there", async () => {
+    expect(await readWageLevels({ soc: "15-1252" })).toMatchObject({ ok: false, status: 400 });
+    wageLevelsInState.mockResolvedValue({ wageYear: 2026, areas: [] });
+    expect(await readWageLevels({ soc: "15-1252", state: "TX" })).toMatchObject({ ok: false, status: 404 });
+    wageLevelsInState.mockResolvedValue(null);
+    expect(await readWageLevels({ soc: "15-1253", state: "TX" })).toMatchObject({ ok: false, status: 503 });
   });
 });
 

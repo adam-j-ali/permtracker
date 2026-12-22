@@ -93,6 +93,7 @@ import {
   readUscisPremium,
   readUscisProcessingTimes,
   readLcaWages,
+  readWageLevels,
   readUscisRfeRates,
 } from '@/lib/api/figureReads';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -201,6 +202,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_processing_times: 'uscisProcessingTimes',
   get_uscis_filing_charts: 'uscisFilingCharts',
   get_lca_wages: 'lcaWages',
+  get_wage_levels: 'lcaWages',
   list_consulates: 'consulates',
   get_consulate: 'consulates',
   get_timelines: 'reportedTimelines',
@@ -758,9 +760,10 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     lcaWages: {
-      description: "What employers offered in certified H-1B LCAs for one SOC code: the median, the middle half and the ends, by state and fiscal year.",
+      description: "What employers offered in certified H-1B LCAs for one SOC code: the median, the middle half and the ends, by state and fiscal year. With levels, DOL's four prevailing wage levels in a state.",
       inputSchema: LcaWagesInputSchema,
-      execute: async ({ soc, state, fiscalYear }: { soc: string; state?: string; fiscalYear?: string }) => publicRecord(() => readLcaWages({ soc, state, fiscalYear })),
+      execute: async ({ soc, state, fiscalYear, levels }: { soc: string; state?: string; fiscalYear?: string; levels?: boolean }) =>
+        publicRecord(() => (levels ? readWageLevels({ soc, state }) : readLcaWages({ soc, state, fiscalYear }))),
     },
 
     uscisFilingCharts: {

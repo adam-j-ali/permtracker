@@ -281,6 +281,10 @@ class PermTracker:
         """What employers offered in certified H-1B LCAs for one SOC code, in one state or fiscal year if asked."""
         return self.get("/wages/lca", {"soc": soc, "state": state, "fiscalYear": fiscal_year})
 
+    def wage_levels(self, soc: str, state: str, area: Optional[str] = None) -> Answer:
+        """DOL's four prevailing wage levels for one SOC code in each wage area of a state, or in one area."""
+        return self.get("/wages/levels", {"soc": soc, "state": state, "area": area})
+
     def premium(self, form: Optional[str] = None) -> Answer:
         """Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form
         unless form says."""

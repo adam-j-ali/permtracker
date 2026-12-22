@@ -418,6 +418,13 @@ const SAMPLE_PROCESSING_TIMES = {
 const SAMPLE_RFE_COUNTS = { received: 1_200, completions: 1_000, approved: 960, denied: 40, decidedAfterRfe: 100, approvedAfterRfe: 80, rfeShare: 0.1, approvedShareAfterRfe: 0.8 };
 const SAMPLE_LCA_WAGES = { soc: "15-1252", state: "CA", fiscalYear: null, filings: 1000, average: 152000, p5: 98000, p25: 125000, median: 150000, p75: 178000, p95: 215000, note: null };
 
+const SAMPLE_WAGE_LEVELS = {
+  soc: "15-1252",
+  state: "TX",
+  wageYear: 2026,
+  areas: [{ area: "12420", name: "Sample area, TX", level1: 80_000, level2: 100_000, level3: 120_000, level4: 140_000, note: null }],
+};
+
 const SAMPLE_PREMIUM = {
   form: "I-140",
   filings: [
@@ -602,6 +609,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
     return { ok: true, data: SAMPLE_PROCESSING_TIMES, meta: meta("/uscis-processing-times/i-485", SAMPLE_PROCESSING_TIMES.postedOn) };
   }
   if (head === "wages" && second === "lca") return { ok: true, data: SAMPLE_LCA_WAGES, meta: meta("/lca-wages", null) };
+  if (head === "wages" && second === "levels") return { ok: true, data: SAMPLE_WAGE_LEVELS, meta: meta("/tools/wage-levels", null) };
   if (head === "uscis" && second === "premium") return { ok: true, data: SAMPLE_PREMIUM, meta: meta("/premium-processing") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };

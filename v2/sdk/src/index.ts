@@ -597,6 +597,11 @@ export class PermTracker {
     return this.get("/wages/lca", { soc, state: by.state, fiscalYear: by.fiscalYear });
   }
 
+  /** DOL's four prevailing wage levels for one SOC code in each wage area of a state, or in one `area`. */
+  wageLevels(soc: string, state: string, area?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/wages/levels", { soc, state, area });
+  }
+
   /** Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form unless `form`. */
   premium(form?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/premium", { form });

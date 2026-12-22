@@ -49,6 +49,7 @@ import {
   UscisPremiumSchema,
   UscisProcessingTimesSchema,
   LcaWagesSchema,
+  WageLevelsSchema,
   UscisRfeRatesSchema,
 } from "./figureSchemas";
 import { sandboxAnswer } from "./sandbox";
@@ -604,6 +605,23 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: LcaWagesSchema, schemaName: "LcaWages", ...sample("/wages/lca?soc=15-1252&state=CA") },
     tool: { title: "Get the H-1B wage spread for an occupation" },
+  },
+  {
+    id: "getWageLevels",
+    tag: "Employers, law firms and occupations",
+    path: "/wages/levels",
+    summary: "Get DOL's four prevailing wage levels",
+    description:
+      "The Level I to IV prevailing wages DOL publishes for one occupation in every wage area of a state, for the newest wage year, in dollars a year. Send area for one area. These are the all-industries wages; colleges and research organizations have their own. DOL's determination for a job sets its wage; this table is what it reads from.",
+    example: "/wages/levels?soc=15-1252&state=TX",
+    params: [
+      { name: "soc", in: "query", required: true, description: "The occupation's SOC code. Find it with /lookup/soc.", example: "15-1252", minLength: 7, maxLength: 10 },
+      { name: "state", in: "query", required: true, description: "The state, as two letters.", example: "TX", minLength: 2, maxLength: 2 },
+      { name: "area", in: "query", required: false, description: "DOL's code for one wage area, from an answer for the whole state.", example: "12420", minLength: 2, maxLength: 7 },
+    ],
+    counted: true,
+    response: { schema: WageLevelsSchema, schemaName: "WageLevels", ...sample("/wages/levels?soc=15-1252&state=TX") },
+    tool: { title: "Get DOL's four prevailing wage levels" },
   },
   {
     id: "getReceiptBlocks",

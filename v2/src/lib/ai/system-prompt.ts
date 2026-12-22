@@ -142,7 +142,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **receiptSample**: Approval shares near a receipt block or month (an estimate; ask for the block, never the whole receipt)
 - **uscisStepTimes**: How long each USCIS step takes, from the receipts our sample watched move
 - **uscisProcessingTimes**: USCIS's own posted processing times for any form and office, with their history by office
-- **lcaWages**: What employers offered for a job in certified H-1B LCAs, by SOC code, state and year
+- **lcaWages**: What employers offered for a job in certified H-1B LCAs, by SOC code, state and year; with levels, DOL's four prevailing wage levels in a state
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
 - **consulates**: A consulate's interview line and visas issued
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported)
