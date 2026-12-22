@@ -66,7 +66,9 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
 const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
-import { getHumanitarianPetitions, getSijTiming } from "@/lib/db/uscisFigures";
+import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
+import { Eb5Figures } from "@/components/uscis/Eb5Figures";
+import { WaiverFigures } from "@/components/uscis/WaiverFigures";
 import { PetitionsByYear, SijWaits } from "@/components/uscis/HumanitarianFigures";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -365,7 +367,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming] = await Promise.all([
+  const waiverForm = page.form === "I-601" || page.form === "I-212" || page.form === "I-612" ? page.form : null;
+  const eb5Form = page.form === "I-526" || page.form === "I-526E" ? page.form : null;
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -415,6 +419,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-360" ? getHumanitarianPetitions("vawa").catch(softFail("uscis-processing-times/[form]/page.vawa", null)) : null,
     page.form === "I-360" ? getHumanitarianPetitions("sij").catch(softFail("uscis-processing-times/[form]/page.sij", null)) : null,
     page.form === "I-360" ? getSijTiming().catch(softFail("uscis-processing-times/[form]/page.sijTiming", null)) : null,
+    waiverForm ? getWaiverApplications().catch(softFail("uscis-processing-times/[form]/page.waivers", null)) : null,
+    eb5Form ? getEb5Receipts(eb5Form).catch(softFail("uscis-processing-times/[form]/page.eb5", null)) : null,
   ]);
   const newestBacklog = backlogRows.at(-1)?.asOf;
   const owed = backlogRows.filter((r) => r.asOf === newestBacklog && r.measure === "net_backlog" && r.form === page.form && r.value !== null);
@@ -1272,6 +1278,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PetitionsByYear family="vawa" data={vawaFigures} />{" "}
       <PetitionsByYear family="sij" data={sijFigures} />{" "}
       <SijWaits timing={sijTiming} />{" "}
+      {waiverForm ? <WaiverFigures form={waiverForm} data={waivers} /> : null}{" "}
+      {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
       {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}
