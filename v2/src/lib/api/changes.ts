@@ -14,6 +14,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     version: "1.9.0",
     date: "2026-12-22",
     changes: [
+      "A new endpoint, /wages/lca: what employers offered in certified H-1B LCAs for one occupation, by state and fiscal year. Assistants get it as get_lca_wages.",
       "/estimate takes a PERM wage request's number (P-100-...) too, and gives the date the request's own page shows: a day with its range, or a new kind, month, with estimatedMonth when only a month can be given. Assistants get it through estimate_decision.",
     ],
   },

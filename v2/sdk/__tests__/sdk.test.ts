@@ -145,6 +145,7 @@ describe("PermTracker", () => {
     await pt.receiptBlocks("I-765", "IOE09366");
     await pt.receiptBlock(" ioe09366 ");
     await pt.receiptMonths("I-485");
+    await pt.lcaWages("15-1252", { state: "CA" });
     await pt.rfeRates("h1b");
     await pt.i140Figures();
     await pt.i485Figures();
@@ -160,6 +161,7 @@ describe("PermTracker", () => {
       "/uscis/receipt-blocks?form=I-765&near=IOE09366",
       "/uscis/receipt-blocks/IOE09366",
       "/uscis/receipt-months?form=I-485",
+      "/wages/lca?soc=15-1252&state=CA",
       "/uscis/rfe-rates?visa=h1b",
       "/uscis/i140",
       "/uscis/i485",

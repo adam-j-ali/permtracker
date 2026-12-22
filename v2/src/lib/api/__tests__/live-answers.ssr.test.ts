@@ -111,6 +111,7 @@ describe.skipIf(!BASE)("real answers fit the published schemas", () => {
       await check("get_uscis_step_times", { form: "I-485" }, { notLoadedYet: true });
       await check("get_uscis_petitions", {});
       await check("get_uscis_adjustments", {});
+      await check("get_lca_wages", { soc: "15-1252" });
       await check("get_uscis_rfe_rates", { visa: "h1b" });
       const posts = (await check("list_consulates", {})) as { posts?: { slug: string }[] } | null;
       const slug = posts?.posts?.find((p) => p.slug === "mumbai")?.slug ?? posts?.posts?.[0]?.slug;

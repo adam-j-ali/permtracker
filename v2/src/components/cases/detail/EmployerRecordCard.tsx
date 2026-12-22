@@ -10,11 +10,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import { OfferStrip } from "@/components/data/OfferStrip";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import type { CaseEmployerAnswer, CaseEmployerRecord, CaseJobOrder, LcaRecord, SeasonalRecord } from "@/lib/caseEmployerRecord";
-import { formatApprovalRate, formatInt } from "@/lib/format";
+import type { CaseEmployerAnswer, CaseEmployerRecord, CaseJobOrder, CaseWages, LcaRecord, SeasonalRecord } from "@/lib/caseEmployerRecord";
+import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
+import { ordinal } from "@/lib/firmRanks";
 import type { CaseType } from "@/lib/perm";
+import { stateName } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 
 const UNREADABLE = "The employer's records couldn't be read just now.";
@@ -141,6 +144,7 @@ export function EmployerRecordCard({ caseId, kind }: { caseId: string; kind: Exc
   return (
     <>
       {answer.ok && answer.match ? <JobOrderMatchCard match={answer.match} /> : null}{" "}
+      {answer.ok && answer.wages ? <LcaWageCard wages={answer.wages} /> : null}{" "}
       {answer.ok && !answer.employer ? null : <EmployerRecordView answer={answer} kind={kind} />}
     </>
   );
@@ -167,6 +171,34 @@ function JobOrderMatchCard({ match }: { match: CaseJobOrder }) {
         </div>
       </dl>{" "}
       <p className="mt-2 text-sm text-soft">{"From DOL's SeasonalJobs feed, which lists the applications it has accepted."}</p>
+    </section>
+  );
+}
+
+/** "at about the 40th percentile of", with the two ends in words. */
+const placeWords = (p: number) => (p <= 0 ? "below nearly all of the" : p >= 100 ? "above nearly all of the" : `at about the ${ordinal(p)} percentile of`);
+
+/** The wage on an H-1B case's LCA, placed among the certified LCAs for the same job. */
+export function LcaWageCard({ wages }: { wages: CaseWages }) {
+  const { placed, offered } = wages;
+  const where = wages.state ? `in ${stateName(wages.state)}` : "across the country";
+  return (
+    <section aria-labelledby="work-visa-wage" className="object p-4 sm:p-6">
+      <h2 id="work-visa-wage" className="font-heading text-xl font-bold">
+        The wage beside others for this job
+      </h2>{" "}
+      <p className="mt-2 text-base" data-private>
+        {keepWhole(`The LCA offers ${formatDollars(offered)} a year. That's ${placeWords(placed.percentile)} ${formatInt(placed.n)} certified LCAs for ${wages.title ?? wages.soc} ${where}.`)}
+      </p>{" "}
+      <div data-private>
+        <OfferStrip placed={placed} offer={offered} name="This LCA" />
+      </div>{" "}
+      <p className="mt-2 text-sm text-soft">{"From DOL's LCA files, every fiscal year we hold together, so older and lower wages count too."}</p>{" "}
+      <p className="mt-2">
+        <Link className="link inline-flex min-h-11 items-center font-semibold" href={`/tools/compare-my-offer?soc=${wages.soc}`}>
+          Compare another offer
+        </Link>
+      </p>
     </section>
   );
 }

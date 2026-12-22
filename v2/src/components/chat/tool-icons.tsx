@@ -9,7 +9,8 @@
  * - Colors follow semantic meaning
  */
 
-import { ArchiveIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
+import { ArchiveIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
+  MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 /**
@@ -35,6 +36,7 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   receiptSample: ChartBarIcon,
   uscisStepTimes: HourglassMediumIcon,
   uscisProcessingTimes: HourglassMediumIcon,
+  lcaWages: MoneyIcon,
   uscisFilingCharts: CalendarIcon,
   consulates: GlobeHemisphereWestIcon,
   reportedTimelines: UsersThreeIcon,
@@ -158,6 +160,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   receiptSample: 'Receipt-number sample',
   uscisStepTimes: 'USCIS step times',
   uscisProcessingTimes: 'USCIS processing times',
+  lcaWages: "H-1B wages",
   uscisFilingCharts: "USCIS's filing chart",
   consulates: 'Consulates',
   reportedTimelines: 'Reported timelines',
@@ -225,6 +228,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   receiptSample: "Reading the receipt-number sample...",
   uscisStepTimes: 'Reading how long USCIS steps take...',
   uscisProcessingTimes: "Reading USCIS's posted processing times...",
+  lcaWages: "Reading H-1B wages...",
   uscisFilingCharts: "Reading USCIS's filing chart notice...",
   consulates: "Reading State's consulate figures...",
   reportedTimelines: 'Reading the reported timelines...',

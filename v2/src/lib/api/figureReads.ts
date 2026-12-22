@@ -24,6 +24,7 @@ import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions"
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
+import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
 import { RFE_VISAS, monthKey, monthsFor, totals, visaLabel, yearsFor, type RfeTotals } from "@/lib/uscisRfe";
@@ -45,6 +46,7 @@ import {
 import { shortSourceName } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
+import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
 import { officeHref } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
@@ -66,6 +68,8 @@ import {
   type BlockFormChoice,
   type FormFigure,
 } from "@/lib/uscisSample";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
+import { reportability } from "@/lib/wageStats";
 
 import type { ReadResult } from "./reads";
 
@@ -660,6 +664,43 @@ export async function readUscisRfeRates(visaInput?: string | null): Promise<Read
         asOf: summary?.asOf ?? null,
         url: `${SITE_URL}/uscis-rfe-rates`,
       },
+    };
+  });
+}
+
+/**
+ * What employers offered in certified H-1B LCAs for one occupation, in one state or fiscal year if asked: the spread the
+ * wage explorer draws (src/lib/db/lcaWageSpread.ts), under its floors (src/lib/wageStats.ts): no figure from fewer than
+ * 30 filings, no 5th or 95th percentile from fewer than 100.
+ */
+export async function readLcaWages(q: { soc?: string | null; state?: string | null; fiscalYear?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
+  const raw = (q.soc ?? "").trim();
+  const soc = isSocCode(raw) ? socGroup(raw) : null;
+  if (!soc) return bad("Send the occupation's SOC code as ?soc=, like 15-1252. Find it with the job code lookup.");
+  const state = (q.state ?? "").trim().toUpperCase();
+  if (state && !US_STATE_NAMES[state]) return bad("state must be a two-letter code, like CA.");
+  const year = (q.fiscalYear ?? "").trim();
+  if (year && !/^20\d{2}$/.test(year)) return bad("fiscalYear must be a year, like 2026.");
+  return keep(`lca-wages:${soc}:${state}:${year}`, async () => {
+    const { stats: s } = await lcaWageSpread({ socCode: soc, state: state || null, fiscalYear: year || null, status: "certified" });
+    const { showMiddle, showTails, note } = reportability(s.n);
+    const whole = (v: number | null, shown: boolean) => (shown && v !== null ? Math.round(v) : null);
+    return {
+      ok: true,
+      data: {
+        soc,
+        state: state || null,
+        fiscalYear: year ? Number(year) : null,
+        filings: s.n,
+        average: whole(s.avg, showMiddle),
+        p5: whole(s.p5, showTails),
+        p25: whole(s.p25, showMiddle),
+        median: whole(s.p50, showMiddle),
+        p75: whole(s.p75, showMiddle),
+        p95: whole(s.p95, showTails),
+        note,
+      },
+      meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: null, url: `${SITE_URL}/lca-wages` },
     };
   });
 }
