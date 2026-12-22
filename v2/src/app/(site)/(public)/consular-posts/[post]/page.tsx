@@ -8,6 +8,7 @@
  * Expired with the index by /api/revalidate-consular.
  */
 
+import { LinePicture } from "@/components/tools/LinePicture";
 import { consulateKey, followableConsulateMonths } from "@convex/lib/monthAlerts";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import type { Metadata } from "next";
@@ -290,7 +291,31 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         </p>
       )}{" "}
 
-      {shareText ? <ShareLine quiet className="mt-6" event="consulate_line_shared" line={shareText} day={asOf ?? index.issuedTo ?? ""} /> : null}
+      {shareText && shareFact ? (
+        <ShareLine
+          quiet
+          className="mt-6"
+          event="consulate_line_shared"
+          line={shareText}
+          day={asOf ?? index.issuedTo ?? ""}
+          picture={
+            <LinePicture
+              spec={{
+                kind: "figure",
+                kicker: "Immigrant visas at this consulate",
+                title: post.name,
+                value: issuedFact ? formatInt(post.issued!) : (now?.employment.printed ?? undefined),
+                unit: issuedFact ? "visas issued" : undefined,
+                under: [shareFact],
+              }}
+              line={shareText}
+              file={`consulate-${post.slug}`}
+              event="consulate_line_shared"
+              day={asOf ?? index.issuedTo ?? ""}
+            />
+          }
+        />
+      ) : null}
 
       {now && asOf && post.history.length > 0 ? (
         <InterviewEstimate

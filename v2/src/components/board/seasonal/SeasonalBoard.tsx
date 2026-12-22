@@ -1,3 +1,4 @@
+import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
 
 import { SectionNext } from "@/components/board/perm/BoardParts";
@@ -545,7 +546,29 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
             <KeepWhole>{"Employers file H-2A, H-2B and CW-1 applications with DOL's National Processing Center."}</KeepWhole>
           </p>{" "}
           {shareDay ? (
-            <ShareLine quiet className="mt-4" event="board_line_shared" line={`${shareWords} ${SITE_URL}/seasonal-cases`} day={shareDay} />
+            <ShareLine
+              quiet
+              className="mt-4"
+              event="board_line_shared"
+              line={`${shareWords} ${SITE_URL}/seasonal-cases`}
+              day={shareDay}
+              picture={
+                <LinePicture
+                  spec={{
+                    kind: "figure",
+                    kicker: "DOL's seasonal work visa cases",
+                    title: longDate(shareDay) ?? shareDay,
+                    value: all.reading?.last ? formatInt(all.reading.last.total) : undefined,
+                    unit: all.reading?.last ? `${all.nouns} decided` : undefined,
+                    under: [shareWords],
+                  }}
+                  line={shareWords}
+                  file="seasonal-queue"
+                  event="board_line_shared"
+                  day={shareDay}
+                />
+              }
+            />
           ) : null}
         </>
       }

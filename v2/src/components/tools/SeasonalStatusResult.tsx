@@ -1,3 +1,7 @@
+import { SITE_URL } from "@/lib/constants/site";
+import { LinePicture } from "@/components/tools/LinePicture";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { dolShareWhen, dolStatusSpec } from "@/lib/shareSpecs";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
@@ -265,6 +269,22 @@ function employerValue(name: string | null, page: string | null): ReactNode {
   );
 }
 
+/** The result as one line and its picture: the status and its day, never the number, the employer or the job. */
+function seasonalShare(form: string, status: string, when: string, day: string) {
+  const line = `A DOL ${form}: ${status}, ${when}. ${SITE_URL}/seasonal-cases`;
+  const spec = dolStatusSpec({ kicker: `${form} at DOL`, status, when });
+  return (
+    <ShareLine
+      quiet
+      className="mt-10"
+      event="lookup_line_shared"
+      line={line}
+      day={day}
+      picture={<LinePicture spec={spec} line={line} file="seasonal-status" event="lookup_line_shared" day={day} />}
+    />
+  );
+}
+
 export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   const isH2b = caseNumber.trim().toUpperCase().startsWith("H-400-");
   // An H-2B or CW-1 wage request is decided in DOL's prevailing wage file, which prints the level and the job's
@@ -285,6 +305,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   ]);
   const { row, dolMiss } = outcome;
   const form = formOf(caseNumber);
+  const shareName = seasonalForm(caseNumber)?.label ?? "seasonal filing";
   const pages = await pagesFor([record?.employerSlug, row?.employerSlug], record?.attorneySlug);
 
   if (!row && record) {
@@ -328,7 +349,10 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
               ...rowsOf([["Received by DOL", formatDay(record.receivedDate)]]),
             ]}
           />
-        </PageSection>
+        </PageSection>{" "}
+        {record.decisionDate
+          ? seasonalShare(shareName, publishedStatusLabel(record.status), `decided ${formatDay(record.decisionDate)}`, record.decisionDate.slice(0, 10))
+          : null}
       </div>
     );
   }
@@ -396,6 +420,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   const u = row.status.toUpperCase();
   const granted = u === "FULL CERTIFICATION" || u === "PARTIAL CERTIFICATION" || u === "DETERMINATION ISSUED";
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
+  const share = dolShareWhen(row, record?.decisionDate);
   return (
     <div>
       <AnswerPanel
@@ -501,7 +526,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
             <Link href={`/perm-case-statuses#h2-${statusAnchor(entry.status)}`} className="link inline-flex min-h-11 items-center"><span>What &ldquo;{prettyStatus(entry.status)}&rdquo; means, the rule behind it, and how many cases carry it</span></Link>
           </p>
         ) : null}
-      </PageSection>
+      </PageSection>{" "}
+      {share ? seasonalShare(shareName, fileDecided && record ? publishedStatusLabel(record.status) : prettyStatus(row.status), share.when, share.day) : null}
     </div>
   );
 }

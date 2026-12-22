@@ -10,10 +10,12 @@ import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { ToneBadge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { TpsDecisions } from "@/components/uscis/TpsFigures";
 import { DocRow } from "@/components/policy/DocRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { tpsPostedTimes } from "@/lib/caseStepFigures";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
+import { getTpsApplications } from "@/lib/db/uscisFigures";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
@@ -88,7 +90,7 @@ export default async function TpsPage() {
   const open = openWindows(now);
   const orders = courtOrderGroups();
   // Both reads throw on a failure, so the page keeps its last good render.
-  const [posted, quarter] = await Promise.all([getUscisPosted(), getUscisFormQuarter()]);
+  const [posted, quarter, tps] = await Promise.all([getUscisPosted(), getUscisFormQuarter(), getTpsApplications()]);
   const news = tpsNews(await listPolicyNotices().catch(softFail("tps.news", [])));
   const times = tpsPostedTimes(posted, today);
   const i821 = quarter ? pickFormRow(quarter.forms, { form: "I-821" }) : null;
@@ -338,11 +340,11 @@ export default async function TpsPage() {
           {/* A bill, and said to be one. Read on congress.gov December 22, 2026. */}
           <p>
             <KeepWhole>{"A bill would change how a TPS work permit is extended. "}</KeepWhole>
-            <NewTabLink href="https://www.congress.gov/bill/119th-congress/house-bill/11343">H.R. 11343</NewTabLink>
+            <NewTabLink inline href="https://www.congress.gov/bill/119th-congress/house-bill/11343">H.R. 11343</NewTabLink>
             <KeepWhole>
               {", the Work Permit Reform Act, was introduced on December 10, 2026 and sent to the House Judiciary Committee. It would keep a TPS work permit valid for as long as the person has TPS, and extend it automatically when the country's designation is extended and the renewal is filed in time. It isn't law. ("}
             </KeepWhole>
-            <NewTabLink href="https://www.congress.gov/119/bills/hr11343/BILLS-119hr11343ih.pdf">Bill text</NewTabLink>
+            <NewTabLink inline href="https://www.congress.gov/119/bills/hr11343/BILLS-119hr11343ih.pdf">Bill text</NewTabLink>
             {", read December 22, 2026.)"}
           </p>{" "}
           <p>
@@ -357,6 +359,7 @@ export default async function TpsPage() {
           </p>
         </div>
       </section>{" "}
+      <TpsDecisions tps={tps} />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
         <FaqList items={faqs} />

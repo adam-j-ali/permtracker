@@ -23,6 +23,7 @@
     "/changelog",
     "/changelog/[slug]",
     "/compare",
+    "/compare/[tracker]",
     "/consular-posts",
     "/consular-posts/[post]",
     "/contact",

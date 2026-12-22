@@ -1,3 +1,5 @@
+import { LinePicture } from "@/components/tools/LinePicture";
+import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedTimeline } from "@/components/tools/DecidedTimeline";
@@ -304,6 +306,10 @@ export function CaseStatusResult({
     status && shareDay
       ? `A PERM case at DOL: ${prettyStatus(status)}, ${decidedDay ? "decided" : "as DOL showed it on"} ${formatAsOf(shareDay)}. ${SITE_URL}/perm-case-status`
       : null;
+  const shareSpec =
+    status && shareDay
+      ? dolStatusSpec({ kicker: "PERM case at DOL", status: prettyStatus(status), when: `${decidedDay ? "decided" : "as DOL showed it on"} ${formatAsOf(shareDay)}` })
+      : null;
 
   return (
     <div>
@@ -470,7 +476,16 @@ export function CaseStatusResult({
         </Fold>
       </FoldList>
 
-      {shareLine && shareDay ? <ShareLine quiet className="mt-10" event="lookup_line_shared" line={shareLine} day={shareDay} /> : null}{" "}
+      {shareLine && shareDay && shareSpec ? (
+        <ShareLine
+          quiet
+          className="mt-10"
+          event="lookup_line_shared"
+          line={shareLine}
+          day={shareDay}
+          picture={<LinePicture spec={shareSpec} line={shareLine} file="perm-status" event="lookup_line_shared" day={shareDay} />}
+        />
+      ) : null}{" "}
       {/* One optional question, then the result's one box. */}
       <LookupQuestion source="perm-case" className="mt-10" />{" "}
       {/* The result ends with one box: an email when it moves, or the case on the person's road. A decided case has

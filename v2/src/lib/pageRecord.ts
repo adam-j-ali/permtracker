@@ -1019,6 +1019,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       `${RIVALS.length} other PERM case trackers and green card sites checked beside this one on their own pages (${checkedPhrase(RIVALS.map((t) => t.checkedOn))}): what each looks up, where its data comes from, how fresh it is and what it costs, each mark quoted and linked`,
   },
   {
+    path: "/compare/lawfully",
+    llms: "product",
+    family: "One tracker compared with PERM Tracker",
+    about:
+      `A page for each of the ${RIVALS.length} trackers on /compare (/compare/lawfully, /compare/casesignal and the rest): whether it's on Android, iPhone or the web, what it costs, what it does that PERM Tracker doesn't, what PERM Tracker does that it doesn't, and every mark with its source`,
+  },
+  {
     path: "/for-attorneys",
     sitemap: 6,
     card: "for-attorneys",

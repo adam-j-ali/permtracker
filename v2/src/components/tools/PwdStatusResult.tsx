@@ -1,3 +1,5 @@
+import { LinePicture } from "@/components/tools/LinePicture";
+import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { PwdLikelySection } from "@/components/tools/PwdLikelySection";
@@ -200,7 +202,17 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
 /** The result as one line to share: the status and its day, never the case number. */
 function shareWords(status: string, when: string, day: string) {
   const line = `A DOL wage request: ${prettyStatus(status)}, ${when}. ${SITE_URL}/pwd-cases`;
-  return <ShareLine quiet className="mt-10" event="lookup_line_shared" line={line} day={day} />;
+  const spec = dolStatusSpec({ kicker: "DOL wage request", status: prettyStatus(status), when });
+  return (
+    <ShareLine
+      quiet
+      className="mt-10"
+      event="lookup_line_shared"
+      line={line}
+      day={day}
+      picture={<LinePicture spec={spec} line={line} file="wage-request-status" event="lookup_line_shared" day={day} />}
+    />
+  );
 }
 
 export async function PwdLookup({ caseNumber }: { caseNumber: string }) {

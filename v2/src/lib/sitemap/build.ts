@@ -45,6 +45,7 @@ import { h1bAsOf as summaryAsOf } from "@/lib/h1bRanks";
 import { SITEMAP_PAGES } from "@/lib/pageRecord";
 import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audit";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
@@ -350,6 +351,8 @@ export async function pagesEntries(): Promise<Entry[]> {
       ...judgeSlugs.map((j) => ({ url: `${base}/immigration-judges/${j}`, lastModified: at("/immigration-judges/[judge]") })),
       ...sampleBlocks.map((b) => ({ url: `${base}/uscis-receipt-blocks/${b}`, lastModified: at("/uscis-receipt-blocks/[block]") })),
     ],
+    // One page per tracker compared, a fixed list (`RIVALS`), each dated by the template.
+    "/compare": RIVALS.map((t) => ({ url: `${base}/compare/${t.slug}`, lastModified: at("/compare/[tracker]") })),
     // One page per form, a fixed list (`FORM_PAGES`), each dated by the template.
     "/uscis-processing-times": FORM_PAGES.map((f) => ({
       url: `${base}/uscis-processing-times/${f.slug}`,
