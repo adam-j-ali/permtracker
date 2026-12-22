@@ -1631,9 +1631,9 @@ export default function PrivacyPage() {
               <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
-              To protect our sign-up, password-reset and contact forms, and
-              the lists and searches that read our data, from automated abuse,
-              we use Cloudflare Turnstile, operated by Cloudflare, Inc. On
+              To protect our sign-up, password-reset, contact, review and consulate
+              report forms, and the lists and searches that read our data, from
+              automated abuse, we use Cloudflare Turnstile, operated by Cloudflare, Inc. On
               pages that read our data it runs in the background when the page
               opens, and most visitors never see it.
             </p>{" "}
@@ -2028,8 +2028,9 @@ export default function PrivacyPage() {
               website. Every request passes through it, so it receives your
               browser&apos;s standard request data (IP address, user agent)
               to deliver the page and screen out abusive traffic. It also
-              provides DNS and encryption, Turnstile on authentication and
-              contact forms, email routing for @permtracker.app addresses,
+              provides DNS and encryption, Turnstile on our sign-up, password-reset,
+              contact, review and consulate report forms and on the lists and
+              searches that read our data, email routing for @permtracker.app addresses,
               Workers AI for the spam check on that email and contact form
               messages (see Section 9), and R2 storage for our nightly backups
               (see Section 5)
@@ -2525,13 +2526,13 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>Posting the new Privacy Policy on this page</li>{" "}
               <li>Updating the &quot;Last Updated&quot; date at the top</li>{" "}
-              <li>For a change that affects how we use information you have already given us, telling you when you next sign in if you have an account, or by email if you receive our email alerts or digest without one</li>
+              <li>For a change that affects how we use information you have already given us, telling you when you next sign in, or inside the feature it affects, if you have an account, or by email if you receive our email alerts or digest without one</li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
               If a change affects how we use information you have already given
               us, it will not apply to that information until you actively agree
-              to it. An account holder will see the change at their next sign-in
-              and be asked to accept it. Someone who receives our email alerts or
+              to it. An account holder will be asked to accept it, either at their next
+              sign-in or inside the feature that would use the information. Someone who receives our email alerts or
               digest without an account will get an email with a link to accept it.
               Until you accept, we will keep handling your information under the
               version you last agreed to, and you may delete your account or stop
