@@ -352,7 +352,7 @@ export default async function PermCaseStatusesPage() {
             <li key={pr.id}>
               <a
                 href={`#${pr.id}`}
-                className="flex min-h-[44px] flex-col gap-0.5 border-2 border-border bg-card px-4 py-3 shadow-hard transition-transform motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
+                className="flex min-h-[44px] flex-col gap-0.5 border-2 border-border bg-card px-4 py-3 shadow-hard hover:bg-tint"
               >
                 <span className="font-heading font-bold">{keepWhole(pr.label)}</span>{" "}
                 <span className="font-mono text-sm text-muted-foreground">

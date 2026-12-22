@@ -69,6 +69,7 @@ import { monthYear } from "@convex/lib/months";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
@@ -250,6 +251,15 @@ export default async function UscisReceiptBlocksPage() {
                 </div>{" "}
                 {monthFollows.some((f) => f.months.length > 0) ? (
                   <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 border-2 border-border bg-card p-5" />
+                ) : null}{" "}
+                {i485Reached ? (
+                  <ShareLine
+                    quiet
+                    className="mt-6"
+                    event="board_line_shared"
+                    line={`USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}, in PERM Tracker's sample on ${formatAsOf(monthsDoc.as_of)}. ${SITE_URL}/uscis-receipt-blocks`}
+                    day={monthsDoc.as_of}
+                  />
                 ) : null}
               </section>
             ) : null}

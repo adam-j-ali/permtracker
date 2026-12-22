@@ -173,11 +173,11 @@ export function UscisWatchForm({
       <details className="group mt-1">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <CaretRightIcon className="size-3.5 shrink-0 transition-transform group-open:rotate-90" weight="bold" aria-hidden="true" />{" "}
-          Add your PERM case number{dol.trim() ? " (added)" : ""}
+          Add a PERM case number, if you have one{dol.trim() ? " (added)" : ""}
         </summary>{" "}
         <div className="pb-2 pl-5">
           <label htmlFor={dolId} className="block text-sm text-soft">
-            Optional. Each email then links your PERM case at DOL too.
+            Optional. Each email then links that PERM case at DOL too.
           </label>{" "}
           <input
             id={dolId}

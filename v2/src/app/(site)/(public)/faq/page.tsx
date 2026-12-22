@@ -233,7 +233,7 @@ export default async function FAQPage() {
                 {" "}
                 <Link
                   href={l.href}
-                  className="group flex flex-col border-2 border-input bg-card p-4 transition-[color,background-color,border-color,box-shadow,transform] hover:bg-accent shadow-hard-sm motion-safe:hover:-translate-y-0.5"
+                  className="group flex flex-col border-2 border-input bg-card p-4 hover:bg-tint shadow-hard-sm"
                 >
                   <l.Icon aria-hidden="true" className="size-6 text-primary-text" />{" "}
                   <span className="mt-3 font-heading text-base font-bold leading-tight">{keepWhole(l.label)}</span>{" "}

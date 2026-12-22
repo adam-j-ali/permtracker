@@ -543,6 +543,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.
             </p>
           )}{" "}
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+            <KeepWhole>{"Form I-485 is the application for a green card from inside the United States."}</KeepWhole>
+          </p>{" "}
           <div className="mt-4">
             <ShareButtons title={`I-485s at ${theOffice(office)}`} url={path} />
           </div>
@@ -897,6 +900,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               what="Petitions for a relative (Form I-130)"
               office={theOffice(office)}
               here={i130 ?? undefined}
+              history={i130Rows?.rows}
               counted="Every I-130 together: for the spouse, parent or young child of a US citizen, and for the family preference categories."
             >
               <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
@@ -917,6 +921,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               what="Applications for naturalization (Form N-400)"
               office={theOffice(office)}
               here={n400 ?? undefined}
+              history={n400Rows?.rows}
               counted="Civilian and military applications together."
             />
           </OfficeGroupPanel>

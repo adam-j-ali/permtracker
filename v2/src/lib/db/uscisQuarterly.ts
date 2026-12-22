@@ -318,7 +318,7 @@ export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> =>
 const OFFICE_FORM_TABLES = { "N-400": "uscis_n400_offices", "I-130": "uscis_i130_offices" } as const;
 
 /**
- * One office's rows of a form for the two newest quarters its office file holds, and which quarter is newest, so the
+ * One office's rows of a form for every quarter its office file holds (oldest first), and which quarter is newest, so the
  * page can tell an office USCIS stopped listing from one it lists. The file's Total columns (the N-400's civilian and
  * military together, the I-130's two groups of relatives together); a withheld cell is null. Throws on a failed read:
  * the office page names it, never draws it as zeros.
@@ -326,16 +326,16 @@ const OFFICE_FORM_TABLES = { "N-400": "uscis_n400_offices", "I-130": "uscis_i130
 async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: string): Promise<OfficeFormRows> {
   const table = OFFICE_FORM_TABLES[form];
   const heads = await rows<{ fy: number; quarter: number }>(
-    `SELECT DISTINCT fy, quarter FROM ${table} ORDER BY fy DESC, quarter DESC LIMIT 2`,
+    `SELECT DISTINCT fy, quarter FROM ${table} ORDER BY fy DESC, quarter DESC LIMIT 1`,
   ).catch(beforeFirstLoad<{ fy: number; quarter: number }[]>([]));
-  const [head, prev] = heads;
+  const [head] = heads;
   if (!head) return { newest: null, rows: [] };
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
        FROM ${table}
-      WHERE code = ? AND ((fy = ? AND quarter = ?) OR (fy = ? AND quarter = ?))
+      WHERE code = ?
       ORDER BY fy, quarter`,
-    [code, head.fy, head.quarter, prev?.fy ?? head.fy, prev?.quarter ?? head.quarter],
+    [code],
   );
   return {
     newest: { fy: Number(head.fy), quarter: Number(head.quarter) },

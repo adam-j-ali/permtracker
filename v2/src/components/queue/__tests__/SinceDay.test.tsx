@@ -30,10 +30,11 @@ describe("SinceDay", () => {
     expect(signed(-1200)).toBe("−1,200");
   });
 
-  it("shows the largest moves and counts the rest instead of dropping them", () => {
+  it("shows the largest moves and opens the rest under them instead of dropping them", () => {
     const names = ["A", "B", "C", "D", "E", "F", "G", "H"].map((l, i) => s(`STATUS ${l}`, i + 1));
-    render(<SinceDay shift={statusShift(names, [])} since="2026-10-27" />);
-    expect(screen.getAllByRole("listitem")).toHaveLength(SINCE_SHOWN);
-    expect(screen.getByText(`${names.length - SINCE_SHOWN} more statuses moved by fewer.`)).toBeTruthy();
+    const { container } = render(<SinceDay shift={statusShift(names, [])} since="2026-10-27" />);
+    expect(container.querySelectorAll(":scope > div > ul > li")).toHaveLength(SINCE_SHOWN);
+    expect(container.querySelectorAll("details li")).toHaveLength(names.length - SINCE_SHOWN);
+    expect(screen.getByText(`${names.length - SINCE_SHOWN} more statuses moved by fewer`)).toBeTruthy();
   });
 });
