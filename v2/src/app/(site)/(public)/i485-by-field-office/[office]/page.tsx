@@ -45,7 +45,7 @@ import { RecordStrip } from "@/components/home/RecordStrip";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { countVs } from "@/lib/uscisTrends";
-import { slotShort } from "@/lib/uscisForms";
+import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { n400Figures, n400Here, type N400Figure, type N400OfficeRows } from "@/lib/n400Office";
@@ -283,7 +283,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const famFigures: RecordFigure[] = [];
   if (current) {
     const r = current.row;
-    const prior = before ? slotShort(before) : "";
+    const prior = before ? slotNamed(before) : "";
     const add = (value: number | null | undefined, label: string, was: number | null | undefined, better: "fewer" | "more" | null) => {
       if (value === null || value === undefined) return;
       famFigures.push({
@@ -303,7 +303,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const figures: RecordFigure[] = [];
   if (current) {
     const r = current.row;
-    const prior = before ? slotShort(before) : "";
+    const prior = before ? slotNamed(before) : "";
     if (r.empPending !== null) {
       figures.push({
         href: "#quarters-table",

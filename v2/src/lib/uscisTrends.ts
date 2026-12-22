@@ -1,5 +1,5 @@
 import type { FigureTrend } from "@/components/data/FigureRow";
-import { approvedShare, slotShort, type FormTotal, type LinePoint } from "@/lib/uscisForms";
+import { approvedShare, slotNamed, type FormTotal, type LinePoint } from "@/lib/uscisForms";
 
 /**
  * How a USCIS form's quarter moved against the quarter before it that USCIS
@@ -55,7 +55,7 @@ export function medianMoved(points: readonly LinePoint[]): FigureTrend | undefin
   const now = held.at(-1);
   const before = held.at(-2);
   if (!now || !before) return undefined;
-  return monthsVs(now.row!.medianMonths, before.row!.medianMonths, slotShort(before.slot));
+  return monthsVs(now.row!.medianMonths, before.row!.medianMonths, slotNamed(before.slot));
 }
 
 /** The total before `newest` that carries `key`, skipping quarters without it. */
@@ -69,7 +69,7 @@ function previous(totals: readonly FormTotal[], newest: FormTotal, key: "pending
 export function countMoved(totals: readonly FormTotal[], newest: FormTotal | null, key: "pending" | "received"): FigureTrend | undefined {
   const before = newest ? previous(totals, newest, key) : undefined;
   if (!newest || !before) return undefined;
-  return countVs(newest[key], before[key], slotShort(before.slot), key === "pending" ? "fewer" : null);
+  return countVs(newest[key], before[key], slotNamed(before.slot), key === "pending" ? "fewer" : null);
 }
 
 /** The share approved against the quarter before, in points; within 1 point is level. */
@@ -82,7 +82,7 @@ export function approvalMoved(totals: readonly FormTotal[], newest: FormTotal | 
   const then = before ? approvedShare(before) : null;
   if (!before || then === null) return undefined;
   const d = Math.round((now - then) * 100);
-  const label = slotShort(before.slot);
+  const label = slotNamed(before.slot);
   if (Math.abs(d) < 1) return { text: `Level with ${label}`, dir: "level", tone: "neutral" };
   return d > 0
     ? { text: `${d} point${d === 1 ? "" : "s"} above ${label}`, dir: "up", tone: "good" }

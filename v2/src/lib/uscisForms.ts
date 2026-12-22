@@ -17,6 +17,7 @@
  */
 
 import { approvedShareOfDecisions } from "@convex/lib/approval";
+import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 
 export interface FormLine {
   key: string;
@@ -748,4 +749,9 @@ export function approvedShare(t: { approved: number | null; denied: number | nul
 /** "FY2026 Q3" for a column's short label. */
 export function slotShort(s: { fy: number; quarter: number }): string {
   return `FY${String(s.fy).slice(2)} Q${s.quarter}`;
+}
+
+/** A quarter another figure is compared with, named by its own months: "FY26 Q3, Apr to Jun 2026". */
+export function slotNamed(s: { fy: number; quarter: number }): string {
+  return `${slotShort(s)}, ${quarterMonths(s.fy, s.quarter)}`;
 }

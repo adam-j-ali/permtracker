@@ -1,5 +1,5 @@
 import type { FigureTrend } from "@/components/data/FigureRow";
-import { slotShort } from "@/lib/uscisForms";
+import { slotNamed } from "@/lib/uscisForms";
 import { countVs } from "@/lib/uscisTrends";
 
 /**
@@ -64,7 +64,7 @@ export interface N400Figure {
  */
 export function n400Figures(here: N400Here): N400Figure[] {
   const { now, before } = here;
-  const label = before ? slotShort(before) : "";
+  const label = before ? slotNamed(before) : "";
   const fig = (key: N400Figure["key"], name: string, good: "fewer" | "more" | null): N400Figure => {
     const trend = before ? countVs(now[key], before[key], label, good) : undefined;
     return { key, label: name, value: now[key], ...(trend ? { trend } : {}) };

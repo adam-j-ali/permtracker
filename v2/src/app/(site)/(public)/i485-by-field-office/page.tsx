@@ -30,7 +30,7 @@ import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
 import { OfficeTable } from "@/components/uscis/OfficeTable";
 import { countVs } from "@/lib/uscisTrends";
-import { slotShort } from "@/lib/uscisForms";
+import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { getI485Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -143,7 +143,7 @@ export default async function I485ByFieldOfficePage() {
               label: "employment-based I-485 applications pending, every office",
               asOf: data.quarterEnd,
               asOfKind: "through" as const,
-              trend: data.previous ? countVs(total.empPending, data.previous.empPendingByCode.ALL, slotShort(data.previous), "fewer") : undefined,
+              trend: data.previous ? countVs(total.empPending, data.previous.empPendingByCode.ALL, slotNamed(data.previous), "fewer") : undefined,
             }
           : null,
         total.empApproved !== null ? { href: "#service-centers", value: total.empApproved, label: "employment-based I-485 approvals in the quarter", asOf: data.quarterEnd, asOfKind: "through" as const } : null,
@@ -163,7 +163,7 @@ export default async function I485ByFieldOfficePage() {
       label: `${o.office}, ${o.state}`,
       sub: delta === null
         ? `${fmt(o.empApproved)} approved, ${fmt(o.empDenied)} denied in the quarter`
-        : `${delta >= 0 ? "+" : ""}${delta.toLocaleString("en-US")} since ${prev ? quarterLabel(prev.fy, prev.quarter).split(" (")[0] : "last quarter"}, ${fmt(o.empApproved)} approved, ${fmt(o.empDenied)} denied`,
+        : `${delta >= 0 ? "+" : ""}${delta.toLocaleString("en-US")} since ${prev ? slotNamed(prev) : "last quarter"}, ${fmt(o.empApproved)} approved, ${fmt(o.empDenied)} denied`,
       value: o.empPending,
       text: fmt(o.empPending),
       // Still waiting at the office: soft yellow, the site's "pending".
