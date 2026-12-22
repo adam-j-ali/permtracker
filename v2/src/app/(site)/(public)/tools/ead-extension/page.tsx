@@ -20,6 +20,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { Fold, FoldList } from "@/components/data/Fold";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * Was a work permit automatically extended by its renewal? Since October 30,
@@ -70,7 +71,7 @@ const FAQS = [
 ];
 
 export default async function EadExtensionPage() {
-  const h4 = h4EadTimes(await getUscisPosted(), new Date().toISOString().slice(0, 10));
+  const h4 = h4EadTimes(await getUscisPosted(), easternDay());
   // What people reported for their own H-4 papers (scripts/lib_reported_summary.py's side figures), each route with
   // a median: the same figures the green card timelines page shows.
   const summary = await getReportedSummary().catch(softFail("tools/ead-extension.getReportedSummary", null));

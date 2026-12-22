@@ -62,6 +62,7 @@ import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { caseChecksPerDay } from "@/lib/sweepSchedule";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * One PERM case number in, everything we can honestly say about it out.
@@ -164,19 +165,6 @@ const FAQS = [
     a: "No. It goes into the page's address so you can bookmark or share the result, and it's stripped out of analytics before anything is sent. Nothing is written down and nothing goes to a third party.",
   },
 ];
-
-/**
- * UTC, deliberately, and shared by every elapsed figure on the page.
- *
- * Every date in this project is a UTC ISO string from DOL, and `daysElapsed`
- * parses both ends as UTC. Deriving "today" from the server's local zone
- * instead would make a filing date and the day count disagree by one for a
- * few hours each night, on a page whose whole argument is that its figures
- * are checkable.
- */
-function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /**
  * Is this typed text plausibly an employer NAME rather than a mistyped number?
@@ -354,7 +342,8 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
  * own absence.
  */
 async function Lookup({ caseNumber }: { caseNumber: string }) {
-  const today = todayUtc();
+  // The Eastern day, DOL's own: the server's UTC day is already tomorrow from 7 or 8 PM, one day too many waited.
+  const today = easternDay();
 
   const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, permLine, backtest] =
     await Promise.all([

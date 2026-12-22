@@ -182,7 +182,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <h2 id="now" className="sr-only">
           This month
         </h2>
-        <dl className="border-t-2 border-border">
+        <dl data-answer className="border-t-2 border-border">
           <div className="grid grid-cols-1 gap-y-1 border-b-2 border-border py-3 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-x-4">
             <dt className="text-base text-soft">Final action, {bulletinMonthLabel(fa.latestMonth)}</dt>{" "}
             <dd className="font-heading text-2xl font-bold tabular-nums">{cutoffLabel(fa.latest)}</dd>

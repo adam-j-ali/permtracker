@@ -20,7 +20,7 @@ import {
   lookupPwdDetermination,
   type PwdDisclosedRow,
 } from "@/lib/db/pwdCases";
-import { currentMonthUtc } from "@/lib/dolFormat";
+import { currentMonthEastern } from "@/lib/dolFormat";
 import { calculatePWDExpiration } from "@/lib/perm";
 import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
@@ -558,7 +558,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           tag says which page asked. */}
       {pending && !notPerm ? (
         <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
-          <QueueAlertForm source="pwd-status" newestMonth={currentMonthUtc()} queue="pwd-oews" allowPwdChoice bare />
+          <QueueAlertForm source="pwd-status" newestMonth={currentMonthEastern()} queue="pwd-oews" allowPwdChoice bare />
         </PageSection>
       ) : null}
 

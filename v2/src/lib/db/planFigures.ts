@@ -29,6 +29,7 @@ import { getReportedSummary } from "./reportedSummary";
 import { getRecruitmentSummary } from "./recruitment";
 import { getUscisFormHistory, type UscisFormHistoryPoint } from "./uscisQuarterly";
 import { softFail } from "@/lib/softRead";
+import { longDate } from "@convex/lib/months";
 
 /** The categories the planner plans for, and the I-140 class each files under after a PERM. */
 const PLAN_I140_CLASS = { EB2: "E21", EB3: "E31" } as const;
@@ -228,7 +229,7 @@ export const getPlanReading = cache(async (): Promise<PlanReading> => {
     i140Prep: prepMeasured
       ? `People's own reports: ${prepMeasured.n} I-140s filed in the last ${prepMeasured.windowDays <= 183 ? 6 : 12} months, the quarter quickest, the middle and the quarter slowest. Set it to your attorney's plan, inside the 180 days`
       : "An assumption that isn't measured: set it to your attorney's plan, inside the 180 days",
-    i140: `USCIS's newest quarterly median, between the quickest and slowest of the last four quarters and its 80% figure (read ${PROCESSING_TIMES_AS_OF})`,
+    i140: `USCIS's newest quarterly median, between the quickest and slowest of the last four quarters and its 80% figure (read ${longDate(PROCESSING_TIMES_AS_OF) ?? PROCESSING_TIMES_AS_OF})`,
     i485: "USCIS's employment-based median, the newest quarter between the quickest and slowest of the last four",
     ead: "USCIS's work-permit median for a pending I-485, the last four quarters",
     ap: "USCIS's advance-parole median inside the US, the last four quarters",

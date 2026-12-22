@@ -8,14 +8,12 @@ import { describe, expect, it } from "vitest";
  *
  * `new Date().toISOString().slice(0, 10)` is the UTC date, which after 8 PM Eastern is already tomorrow: on June 30
  * in the evening the wage tools defaulted to a series DOL hadn't published, and the queue figure and the change feed
- * counted a day ahead. A file name can keep the UTC date; so can the two places listed below, each with its reason.
+ * counted a day ahead. A file name can keep the UTC date, and so can a place listed below with its reason (none today).
  */
 const ROOTS = ["src/components"];
 const UTC_TODAY = /new Date\(\)\.toISOString\(\)\.(?:slice\(0, 10\)|split\("T"\)\[0\])/g;
 /** Where the UTC day is the right one, and why. */
-const KEEPS_UTC: Record<string, string> = {
-  "src/components/figures/rfi-path/RfiFigure.tsx": "dates an RFI as the signed-in case page does, so the two agree",
-};
+const KEEPS_UTC: Record<string, string> = {};
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

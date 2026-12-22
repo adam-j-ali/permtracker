@@ -71,7 +71,7 @@ describe("the board has the email box", () => {
     expect(months).toBeGreaterThan(figures);
     expect(alert).toBeGreaterThan(months);
     expect(next).toBeGreaterThan(alert);
-    expect(queue).toContain('<QueueAlertForm source="perm-queue" newestMonth={currentMonthUtc()} frontierMonth={line?.month ?? undefined} />');
+    expect(queue).toContain('<QueueAlertForm source="perm-queue" newestMonth={currentMonthEastern()} frontierMonth={line?.month ?? undefined} />');
   });
 });
 

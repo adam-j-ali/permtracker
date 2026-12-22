@@ -408,7 +408,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
         notices={
           <>
             <EnforcementNotice slug={slug} />{" "}
-            <DebarmentNotice rows={debarments} pageName={record.name} today={new Date().toISOString().slice(0, 10)} />{" "}
+            <DebarmentNotice rows={debarments} pageName={record.name} today={easternDay()} />{" "}
             <WarnNoticeBand rows={warn} pageName={record.name} />{" "}
             <WageHourCases summary={whd} pageName={record.name} />
           </>
@@ -726,7 +726,7 @@ export default async function EmployerPage({
           notices={
             <>
               <EnforcementNotice slug={slug} />{" "}
-              <DebarmentNotice rows={liveDebarments} pageName={live.record.name} today={new Date().toISOString().slice(0, 10)} />{" "}
+              <DebarmentNotice rows={liveDebarments} pageName={live.record.name} today={easternDay()} />{" "}
               <WarnNoticeBand rows={liveWarn} pageName={live.record.name} />{" "}
               <WageHourCases summary={liveWhd} pageName={live.record.name} />
             </>
@@ -946,7 +946,7 @@ export default async function EmployerPage({
   // debarment keep a box each; layoff notices, wage cases and inspections are
   // one plain line, each a link to where it is shown in full.
   const stageRow = stagesDoc?.employers.find((e) => e.slug === canonicalSlug) ?? null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternDay();
   const tags: ProfileTag[] = [];
   if (stageRow) {
     const at = (st: string) => stageRow.byStatus[st] ?? 0;

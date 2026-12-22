@@ -19,6 +19,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { shortDate } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * Settlements and suspensions: what the Justice and Labor Departments did to work-visa sponsors since
@@ -49,7 +50,7 @@ function monthsBetween(from: string, to: string): number {
 }
 
 export default async function SettlementsPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternDay();
   const totals = enforcementTotals();
   const announcedOn = new Map<string, string>();
   for (const a of ENFORCEMENT_ACTIONS) {

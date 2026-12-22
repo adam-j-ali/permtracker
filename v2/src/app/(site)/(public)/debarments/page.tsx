@@ -22,6 +22,7 @@ import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * DOL's debarment lists, as published.
@@ -56,7 +57,7 @@ const day = (iso: string) => shortDate(iso) ?? iso;
 
 export default async function DebarmentsPage() {
   const [all, summary] = await Promise.all([listDebarments(), getDebarmentsSummary()]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternDay();
   const byProgram = new Map<DebarmentProgram, Debarment[]>();
   for (const d of all) byProgram.set(d.program, [...(byProgram.get(d.program) ?? []), d]);
   const active = all.filter((d) => isActive(d, today)).length;

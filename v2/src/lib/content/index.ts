@@ -12,6 +12,7 @@ import readingTime from "reading-time";
 import { CONTENT_TYPE_CONFIG } from "./types";
 import type { ContentType, Post, PostMeta, PostSummary } from "./types";
 import { captureError } from "@/lib/sentry";
+import { easternDay } from "@convex/lib/time";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
@@ -75,7 +76,7 @@ export function getPostBySlug(type: ContentType, slug: string): Post | null {
   const meta: PostMeta = {
     title: (data.title as string) ?? "Untitled",
     description: (data.description as string) ?? "",
-    date: (data.date as string) ?? new Date().toISOString().split("T")[0],
+    date: (data.date as string) ?? easternDay(),
     updated: data.updated as string | undefined,
     author: (data.author as string) ?? CONTENT_TYPE_CONFIG[type].byline,
     image: data.image as string | undefined,

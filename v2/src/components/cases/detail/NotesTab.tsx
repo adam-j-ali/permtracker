@@ -42,6 +42,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { longDate } from "@convex/lib/months";
 
 const PRIORITY_LABELS: Record<NotePriority, string> = {
   high: "High",
@@ -452,7 +453,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                   {selectedNote.dueDate && (
                     <div style={{ marginTop: 16, padding: "12px 16px", border: "1px solid var(--border)", background: "var(--muted)" }}>
                       <span className="preview-date" style={{ fontSize: "0.875rem", }}>Due date</span>
-                      <div style={{ fontWeight: 700, marginTop: 4 }}>{selectedNote.dueDate}</div>
+                      <div style={{ fontWeight: 700, marginTop: 4 }}>{longDate(selectedNote.dueDate) ?? selectedNote.dueDate}</div>
                     </div>
                   )}
 

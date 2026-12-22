@@ -127,14 +127,7 @@ export function daysAsApproxMonths(days: number | null | undefined): string | nu
   return `about ${months} month${months === 1 ? "" : "s"}`;
 }
 
-/**
- * Newest selectable filing month, computed once per server render.
- *
- * UTC deliberately: the alternative is the server's local month, which after
- * ~8pm ET is already tomorrow's in UTC terms and would disagree with anything
- * else deriving a month the same way.
- */
-export function currentMonthUtc(): string {
-  const now = new Date();
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+/** Newest selectable filing month, on the Eastern calendar DOL files by, computed once per server render. */
+export function currentMonthEastern(): string {
+  return easternDay().slice(0, 7);
 }

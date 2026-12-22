@@ -35,6 +35,7 @@ import { builtFor } from "./search/builtIndexes";
 import { tablesFor } from "./search/plan";
 import { withheldForBuiltIndexes } from "./search/withheldReady";
 import { HIDDEN } from "./db/records";
+import { longDate } from "@convex/lib/months";
 
 /**
  * A case found from what a person knows about it: any of the employer's name, the job title and the law firm,
@@ -98,7 +99,7 @@ export type FindRefusal = {
 export const FIND_REFUSALS: Record<Exclude<FindRefusal["why"], "bad-ask">, string> = {
   nothing: "Give at least one of the employer's name, the job title, the law firm, a filing or decision date, the worksite's state or the wage.",
   "bad-date": "Dates must be real days, like 2026-01-30.",
-  "too-early": `The filings listed start on ${FILINGS_FROM}.`,
+  "too-early": `The filings listed start on ${longDate(FILINGS_FROM)}.`,
   "not-yet": "That day hasn't come yet.",
   "too-long": "A job title alone reads dates three months apart or less. Bring the dates closer, or add the employer's name or the law firm.",
 };

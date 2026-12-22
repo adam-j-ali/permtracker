@@ -13,7 +13,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { currentMonthUtc } from "@/lib/dolFormat";
+import { currentMonthEastern } from "@/lib/dolFormat";
 import { getDecisionPace } from "@/lib/db/decisionPace";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { getEstimatorData } from "@/lib/db/estimate";
@@ -31,6 +31,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
+import { easternDay } from "@convex/lib/time";
 /**
  * PERM decision-date calculator.
  *
@@ -110,7 +111,7 @@ export default async function PermTimelineCalculatorPage() {
   const [times, permLine] = await Promise.all([getProcessingTimes().catch(softFail("tools/perm-timeline-calculator/page.getProcessingTimes", null)), getPermLine().catch(softFail("tools/perm-timeline-calculator/page.getPermLine", null))]);
   const pace = businessDayPace(daily, 28);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternDay();
 
   // Fetched with the frontier month so the server and the client agree on the
   // default selection. `months` is the whole series either way, and the
@@ -161,7 +162,7 @@ export default async function PermTimelineCalculatorPage() {
       {/* The one thing here that genuinely needs an email, offered after the
           answer rather than in front of it. */}
       <section id="queue-alert" className="mt-10">
-        <QueueAlertForm source="perm-timeline-calculator" newestMonth={currentMonthUtc()} />
+        <QueueAlertForm source="perm-timeline-calculator" newestMonth={currentMonthEastern()} />
       </section>
 
       <StepBothSources here="/tools/perm-timeline-calculator" groups={["perm"]} />{" "}

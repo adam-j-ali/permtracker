@@ -16,7 +16,7 @@ import { AlphabetEffect } from "@/components/queue/AlphabetEffect";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { ChartTips } from "@/components/data/ChartTips";
 import { groupByStage } from "@/components/queue/stages";
-import { currentMonthUtc, formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { currentMonthEastern, formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { findFront } from "@/lib/liveQueue";
 import { findVolumeAnomalies } from "@/lib/queueAhead";
 import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
@@ -350,7 +350,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
           {/* Someone reading where the queue stands is waiting on a month of their own, so the email box sits right
               under the months. The reached months are marked from our own daily check. */}
           <section id="month-alert" className="mt-8 scroll-mt-24">
-            <QueueAlertForm source="perm-queue" newestMonth={currentMonthUtc()} frontierMonth={line?.month ?? undefined} />
+            <QueueAlertForm source="perm-queue" newestMonth={currentMonthEastern()} frontierMonth={line?.month ?? undefined} />
           </section>{" "}
 
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">

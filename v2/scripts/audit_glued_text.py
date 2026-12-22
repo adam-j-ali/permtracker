@@ -36,6 +36,7 @@ state. A conditional branch that only renders after user input is not exercised.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 import sys
 
@@ -221,9 +222,15 @@ def main() -> int:
         default=3,
         help="pages to scan per route template (0 = every URL, slow)",
     )
+    ap.add_argument(
+        "--sitemap-base",
+        default=None,
+        help="read the page list from here (the live site) and the pages from --base: a dev server lists none",
+    )
+    ap.add_argument("--jobs", type=int, default=1, help="pages fetched at once, against a local copy only")
     args = ap.parse_args()
 
-    all_pages = sitemap_paths(args.base) or FALLBACK_PAGES
+    all_pages = sitemap_paths(args.sitemap_base or args.base) or FALLBACK_PAGES
     if not all_pages:
         raise SystemExit("FATAL: no URLs to scan; the audit can see nothing")
     print(f"urls from   : {'sitemap' if len(all_pages) > len(FALLBACK_PAGES) else 'fallback list'}")
@@ -240,13 +247,19 @@ def main() -> int:
 
     total, garbled, scanned, blind = 0, 0, 0, []
     reads_failed: list[str] = []
-    for path in pages:
-        url = f"{args.base}{path}"
+
+    def read(path: str) -> str | Exception:
         try:
             # Through `_fetch`, so every page carries the audit header.
-            body = _fetch(url)
+            return _fetch(f"{args.base}{path}")
         except Exception as exc:  # noqa: BLE001 - one bad page must not hide the rest
-            print(f"  {path}: FETCH FAILED {exc}")
+            return exc
+
+    with ThreadPoolExecutor(max(1, args.jobs)) as pool:
+        bodies = list(pool.map(read, pages))
+    for path, body in zip(pages, bodies):
+        if isinstance(body, Exception):
+            print(f"  {path}: FETCH FAILED {body}")
             continue
         scanned += 1
         if CONTROL not in body:

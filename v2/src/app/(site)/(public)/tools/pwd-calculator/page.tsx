@@ -16,7 +16,7 @@ import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
-import { currentMonthUtc } from "@/lib/dolFormat";
+import { currentMonthEastern } from "@/lib/dolFormat";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -148,7 +148,7 @@ export default async function PwdCalculatorPage() {
       <section className="mt-12">
         <QueueAlertForm
           source="pwd-calculator"
-          newestMonth={currentMonthUtc()}
+          newestMonth={currentMonthEastern()}
           queue="pwd-oews"
           allowPwdChoice
         />

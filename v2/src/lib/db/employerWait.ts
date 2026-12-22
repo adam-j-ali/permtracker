@@ -6,6 +6,7 @@ import { one, rows } from "@/lib/db/client";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { summariseWaits, type WaitSummary } from "@/lib/waitSummary";
 import { MS_PER_DAY } from "@/lib/time";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * How long one employer's PERM cases are taking, against every employer's,
@@ -79,8 +80,8 @@ export interface FiledToday {
  * the estimate falls back to the month-level models, as the case page does.
  */
 export const getFiledTodayEstimate = cache(async (): Promise<FiledToday | null> => {
-  // UTC, as the case page counts (todayUtc in CaseStatusPage.tsx), so both pages estimate the same filing day.
-  const today = new Date().toISOString().slice(0, 10);
+  // The Eastern day, as the case page counts, so both pages estimate the same filing day.
+  const today = easternDay();
   const ctx = await loadPermEstimateContext();
   const { estimate: est, casesAhead } = estimatePermCase(ctx, { filingDate: today, status: "ANALYST REVIEW" }, today);
   if (!est || est.kind !== "date") return null;

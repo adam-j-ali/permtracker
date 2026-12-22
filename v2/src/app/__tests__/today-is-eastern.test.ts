@@ -7,22 +7,15 @@ import { describe, expect, it } from "vitest";
  * et_today): DOL works on Eastern days, and the UTC date is already tomorrow from about 8 PM Eastern, so an estimate
  * or a "days left" counted from it is a day off every evening.
  *
- * The files below still take the UTC date. Some do on purpose (the case status page and the scorecard's run agree
- * with each other on it); the rest wait their own review. None may gain one, and a file that loses one is lowered here.
+ * The three below keep the UTC date on purpose: two API routes only bound what a caller may ask for, by the latest day
+ * any clock shows, and the sitemap's is a last resort when no page has a date. Eight pages were on this list until
+ * Dec 21 2026, each counting a waiting case one day too long every evening. None may join it.
  */
 const V2 = join(__dirname, "..", "..", "..");
 const UTC_TODAY = /new Date\(\)\.toISOString\(\)\.(?:slice\(0, ?10\)|split\(["']T["']\)\[0\])/g;
 
-const STILL_UTC: Record<string, number> = {
-  "src/app/(site)/(public)/debarments/page.tsx": 1,
-  "src/app/(site)/(public)/debarments/settlements/page.tsx": 1,
-  "src/app/(site)/(public)/perm-attorneys/[slug]/page.tsx": 1,
-  "src/app/(site)/(public)/perm-case-status/CaseStatusPage.tsx": 1,
-  "src/app/(site)/(public)/perm-employers/[slug]/page.tsx": 3,
-  "src/app/(site)/(public)/tools/ead-extension/page.tsx": 1,
-  "src/app/(site)/(public)/tools/perm-timeline-calculator/page.tsx": 1,
+const KEEPS_UTC: Record<string, number> = {
   "src/app/api/case-changes/route.ts": 1,
-  "src/app/api/cron/scorecard/route.ts": 1,
   "src/app/api/decided-cases/route.ts": 1,
   "src/app/sitemap.xml/route.ts": 1,
 };
@@ -42,14 +35,14 @@ describe("a server page's today is the Eastern day", () => {
     expect("easternDay()".match(UTC_TODAY)).toBeNull();
   });
 
-  it("gains no new UTC today, and the list is lowered when one goes", () => {
+  it("takes the UTC date nowhere but the three listed", () => {
     const counts: Record<string, number> = {};
-    for (const f of walk(join(V2, "src", "app"))) {
+    for (const f of [join(V2, "src", "app"), join(V2, "src", "lib")].flatMap(walk)) {
       const src = readFileSync(f, "utf8");
       if (/^\s*["']use client["']/.test(src)) continue;
       const n = (src.match(UTC_TODAY) ?? []).length;
       if (n > 0) counts[relative(V2, f).split("\\").join("/")] = n;
     }
-    expect(counts).toEqual(STILL_UTC);
+    expect(counts).toEqual(KEEPS_UTC);
   });
 });

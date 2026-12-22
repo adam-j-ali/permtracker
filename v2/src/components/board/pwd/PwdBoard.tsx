@@ -27,7 +27,7 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getPwdDisclosureSummary, getPwdSummary, permScope, type PwdDisclosureSummary, type PwdSummary } from "@/lib/db/pwdCases";
 import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { getPwdTodaySoFar } from "@/lib/db/pwdToday";
-import { currentMonthUtc, formatMonth } from "@/lib/dolFormat";
+import { currentMonthEastern, formatMonth } from "@/lib/dolFormat";
 import { dolPwdNow, pwdLine } from "@/lib/dolNow";
 import { waitingSplit } from "@/lib/figureVisuals";
 import { formatInt } from "@/lib/format";
@@ -255,7 +255,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
 
           {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
           <section id="month-alert" className="mt-8 scroll-mt-24">
-            <QueueAlertForm source="pwd-cases" newestMonth={currentMonthUtc()} queue="pwd-oews" allowPwdChoice />
+            <QueueAlertForm source="pwd-cases" newestMonth={currentMonthEastern()} queue="pwd-oews" allowPwdChoice />
           </section>{" "}
           <SectionNext
             label="Next steps for a filing month"

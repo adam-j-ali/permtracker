@@ -42,8 +42,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!(await bearerMatches(auth, secret))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const today = new Date().toISOString().slice(0, 10);
   const recordedOn = easternDate(Date.now());
+  const today = recordedOn;
   // `?dry=1` computes today's predictions and returns them without writing
   // anything and without calling a rival: the QA path, and the way to look at
   // what a run would record before trusting it.

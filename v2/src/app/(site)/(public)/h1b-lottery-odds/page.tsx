@@ -5,6 +5,7 @@
  * carries its sources and the date it was read.
  */
 
+import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -122,7 +123,7 @@ export default function H1bLotteryOddsPage() {
               ? `USCIS counted about ${newest.uniqueBeneficiaries.toLocaleString("en-US")} unique beneficiaries, with ${perBen.toFixed(2)} registrations each on average, so one person's chance was close to this rate. `
               : ""}
             The FY{WEIGHTED_FROM} lottery was the first weighted by wage. USCIS hasn&apos;t added it to its table (last revised{" "}
-            {H1B_REGISTRATION_REVISED}).
+            {longDate(H1B_REGISTRATION_REVISED)}).
           </p>
         </FinePrint>
 
@@ -261,7 +262,7 @@ export default function H1bLotteryOddsPage() {
           <a href={H1B_REGISTRATION_SOURCE} className="link" rel="noopener" target="_blank">
             <KeepWhole>{"H-1B electronic registration page"}</KeepWhole>
           </a>
-          , last revised {H1B_REGISTRATION_REVISED}, read {H1B_REGISTRATION_READ}. Eligible leaves out duplicates,
+          , last revised {longDate(H1B_REGISTRATION_REVISED)}, read {longDate(H1B_REGISTRATION_READ)}. Eligible leaves out duplicates,
           registrations deleted before the period closed, invalid passports and failed payments. The selected count is
           USCIS&apos;s total for the year.
         </p>

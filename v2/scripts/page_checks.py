@@ -184,6 +184,9 @@ def run(check: dict) -> dict:
         "exit": code,
         "seconds": round(time.monotonic() - started),
         "tail": [ln[:300] for ln in lines[-12:]],
+        # Everything it printed, for a run against a local copy (a release's check): a dozen lines of 27 findings sent
+        # one release back to be refused again for the rest.
+        "said": [ln[:300] for ln in lines[-400:]],
         # A failing check's own finding lines, first ones first, when it names them.
         **({"findings": findings[:12]} if code != 0 and findings else {}),
     }
@@ -212,10 +215,11 @@ def main() -> int:
 
     def one(c: dict) -> dict:
         r = run(c)
+        everything = r.pop("said", None) or r["tail"]
         with said:  # each check's lines together, whatever finishes first
             print(f"{'pass' if r['ok'] else 'FAIL'}  {r['key']}  ({r['seconds']} s, exit {r['exit']})", flush=True)
             if not r["ok"]:
-                for ln in r.get("findings") or r["tail"]:
+                for ln in everything if is_local(args.base) else r.get("findings") or r["tail"]:
                     print(f"    {ln}")
         return r
 

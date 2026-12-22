@@ -467,7 +467,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export async function readEstimate(args: { caseNumber?: string | null; filed?: string | null }): Promise<
   ReadResult<Record<string, unknown>>
 > {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternDay();
   let filingDate: string | null = null;
   let status = "ANALYST REVIEW";
   let url = `${SITE_URL}/tools/perm-timeline-calculator`;

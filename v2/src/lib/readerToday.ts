@@ -1,7 +1,7 @@
 /**
  * A day on the reader's own calendar, as an ISO day, for code that counts from the reader's own dates in the browser.
- * `toISOString()` is UTC, which after about 8 PM Eastern is already tomorrow. Server pages count DOL's dates in UTC
- * days on purpose (CaseStatusPage's todayUtc); this is for the browser. Nine calculators and the case import typed it
+ * `toISOString()` is UTC, which after about 8 PM Eastern is already tomorrow. Server pages count DOL's dates in
+ * Eastern days (`easternDay`, convex/lib/time.ts); this is for the browser. Nine calculators and the case import typed it
  * each until Nov 25 2026; src/lib/__tests__/one-home-per-rule.test.ts keeps it here.
  */
 export function localDay(d: Date): string {

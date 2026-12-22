@@ -99,6 +99,7 @@ import { getPwdLinks } from "@/lib/db/pwdLinks";
 import { PwdToPerm } from "@/components/entities/PwdToPerm";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * THIRTY DAYS, AND THE REASON IS THE SOURCE'S CADENCE.
@@ -366,7 +367,7 @@ export default async function AttorneyPage({
   // six firms from anywhere "other Wyoming firms" is a caption that lies.
   const peersAreLocal = near.matched === "facet" && where != null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternDay();
   // Shares of its cases since FY2024, the facets' own years; the older ones are under History.
   const share = (n: number) => `${formatShareOf(n, Math.max(row.total, 1))} of its cases ${CURRENT_PERIOD}`;
   // The top of the client list is only "the biggest client" with enough cases behind it.

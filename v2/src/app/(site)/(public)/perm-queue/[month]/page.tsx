@@ -21,7 +21,7 @@ import { DecidedList, PendingCensus } from "@/components/queue/PendingCensus";
 import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage } from "@/components/queue/stages";
-import { currentMonthUtc, formatMonth, monthsMoved } from "@/lib/dolFormat";
+import { currentMonthEastern, formatMonth, monthsMoved } from "@/lib/dolFormat";
 import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
 import {
   getAdjacentMonths,
@@ -474,7 +474,7 @@ export default async function CohortPage({
         <section id="queue-alert" className="mt-8">
           <QueueAlertForm
             source="queue-month-page"
-            newestMonth={currentMonthUtc()}
+            newestMonth={currentMonthEastern()}
             frontierMonth={dolMonth ?? undefined}
             defaultMonth={month}
           />

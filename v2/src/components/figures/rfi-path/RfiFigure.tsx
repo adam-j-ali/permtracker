@@ -10,16 +10,16 @@ import { parseRfiPath } from "@/lib/stageMoves";
 import dynamic from "next/dynamic";
 import { buildRfiRun } from "./model";
 import { softFail } from "@/lib/softRead";
+import { easternDay } from "@convex/lib/time";
 
 // The drawing and its kit load only on the articles that use it.
 const RfiPathFigure = dynamic(() => import("./RfiPathFigure"));
 
 /** Today as the case page reads it (UTC), so an RFI issued today gets the date the case page prints. */
-const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 export async function RfiFigure() {
   const [clock, stats] = await Promise.all([getRfiClock().catch(softFail("RfiFigure.getRfiClock", null)), getStageStats().catch(softFail("RfiFigure.getStageStats", null))]);
-  const run = buildRfiRun({ clock, path: parseRfiPath(stats?.rfiPath), today: todayUtc() });
+  const run = buildRfiRun({ clock, path: parseRfiPath(stats?.rfiPath), today: easternDay() });
   if (!run) return null;
   return <RfiPathFigure run={run} />;
 }
