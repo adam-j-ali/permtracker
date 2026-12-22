@@ -65,6 +65,43 @@ export function filesNotHeld(
   return next.map((d) => d.storageId).filter((id): id is string => Boolean(id) && !own.has(id!));
 }
 
+/**
+ * Where a case's file opens: the site's own address, which answers only the case's signed-in owner
+ * (src/app/api/case-documents). File storage's own address needs no sign-in, so it never leaves the server.
+ */
+export function caseFilePath(caseId: string, documentId: string): string {
+  return `/api/case-documents/${encodeURIComponent(caseId)}/${encodeURIComponent(documentId)}`;
+}
+
+/** A case row as any reader gets it: each file under its signed-in address, never storage's. */
+export function withFileAddresses<C extends { _id: string; documents: { id: string; url?: string }[] }>(
+  row: C,
+  site = "",
+): Omit<C, "documents"> & { documents: (Omit<C["documents"][number], "url"> & { url: string })[] } {
+  return {
+    ...row,
+    // A row from an old test or import can lack the list.
+    documents: (row.documents ?? []).map(
+      (d: C["documents"][number]): Omit<C["documents"][number], "url"> & { url: string } => ({
+        ...d,
+        url: `${site}${caseFilePath(row._id, d.id)}`,
+      }),
+    ),
+  };
+}
+
+/** A case's file list as the change log wrote it (JSON), without any storage address. Anything else comes back as is. */
+export function loggedFilesWithoutAddresses(logged: string | undefined): string | undefined {
+  if (!logged) return logged;
+  try {
+    const list: unknown = JSON.parse(logged);
+    if (!Array.isArray(list)) return logged;
+    return JSON.stringify(list, (key, value: unknown) => (key === "url" ? undefined : value));
+  } catch {
+    return logged;
+  }
+}
+
 /** Maximum display name length for document filenames. */
 export const MAX_DOCUMENT_NAME_LENGTH = 255;
 

@@ -55,9 +55,11 @@ function serializeValue(value: unknown, field?: string): string {
     return "[REDACTED]";
   }
 
-  return JSON.stringify(value, (_, v) =>
-    typeof v === "bigint" ? v.toString() : v
-  );
+  return JSON.stringify(value, (key, v) => {
+    // A file's storage address opens for anyone who holds it, so the change log never keeps one.
+    if (field === "documents" && key === "url") return undefined;
+    return typeof v === "bigint" ? v.toString() : v;
+  });
 }
 
 /**

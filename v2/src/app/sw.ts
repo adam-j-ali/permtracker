@@ -53,8 +53,9 @@ const serwist = new Serwist({
     // is governed by connect-src CSP, not img-src. Letting them through
     // causes CSP violations and broken images.
     {
-      matcher: ({ request, sameOrigin }) =>
-        request.destination === "image" && sameOrigin,
+      // Never an /api answer: a case's own picture opens there for its signed-in owner and stays out of any cache.
+      matcher: ({ request, sameOrigin, url }) =>
+        request.destination === "image" && sameOrigin && !url.pathname.startsWith("/api/"),
       handler: new CacheFirst({
         cacheName: "images-cache",
         plugins: [
