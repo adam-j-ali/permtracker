@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import doc from "../../../../scripts/data/search_sort_indexes.json";
 import { compareRows, searchCases, SORT_FETCH_MAX, SORT_WALK_FROM, type Reader, type SearchRow } from "../engine";
 import { bySortIndex, planList, sortedHere, sortExpression, sortKeyOf, type IndexTable } from "../plan";
-import { EMPTY_QUERY, SORTS, type SearchQuery, type Sort } from "../query";
+import { EMPTY_QUERY, keepSortFitting, parseSearch, searchToParams, SORTS, type SearchQuery, type Sort } from "../query";
 import { sortIndexOf } from "../sortIndexes";
 import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "./fixture";
 
@@ -249,5 +249,30 @@ describe("DOL's cases and receipts in one list", () => {
     const receipts = await searchCases(q({ programs: ["uscis"], sort: "employer-asc" }), split);
     expect(receipts.refused[0]).toMatch(/no employer.*so the receipts are listed newest first/);
     expect(ids(receipts.rows)[0]).toBe("IOE0000000001");
+  });
+});
+
+describe("the order a search is listed in when nobody picked one", () => {
+  const parsed = (s: string) => parseSearch(new URLSearchParams(s)).query;
+
+  it("is newest decision first for decision days alone, and newest filing first otherwise", () => {
+    expect(parsed("programs=uscis&groups=approved&decided=2026-11").sort).toBe("decided-desc");
+    expect(parsed("programs=uscis&groups=approved").sort).toBe("filed-desc");
+    expect(parsed("decided=2026-11&filed_from=2026-01-01").sort).toBe("filed-desc");
+  });
+
+  it("stays out of the address, and a picked order stays in it", () => {
+    expect(searchToParams(parsed("decided=2026-11")).get("sort")).toBeNull();
+    expect(searchToParams(parsed("decided=2026-11&sort=filed-desc")).get("sort")).toBe("filed-desc");
+  });
+
+  it("follows the dates as they change until the reader picks one", () => {
+    const all = parsed("programs=uscis");
+    const month = keepSortFitting(all, { ...all, decidedFrom: "2026-11-01", decidedTo: "2026-11-30" });
+    expect(month.sort).toBe("decided-desc");
+    expect(keepSortFitting(month, { ...month, decidedFrom: null, decidedTo: null }).sort).toBe("filed-desc");
+    const picked = { ...month, sort: "filed-desc" as const };
+    expect(keepSortFitting(month, picked).sort).toBe("filed-desc");
+    expect(keepSortFitting(picked, { ...picked, page: 2 }).sort).toBe("filed-desc");
   });
 });

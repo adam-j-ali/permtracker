@@ -64,6 +64,18 @@ export const SORTS = [
 export type Sort = (typeof SORTS)[number];
 export const DEFAULT_SORT: Sort = "filed-desc";
 
+/**
+ * The order a search is listed in when nobody picked one: newest decision first where it asks about decision days and no
+ * filing days, else newest filing first. Dec 22 2026, live: "USCIS approved in November" in filing order opened all
+ * 13,733 matches to sort them and passed the 20 s limit; in decision order it reads one page of the date's own index.
+ */
+export const sortFor = (q: Pick<SearchQuery, "decidedFrom" | "decidedTo" | "filedFrom" | "filedTo" | "receivedFrom" | "receivedTo">): Sort =>
+  (q.decidedFrom || q.decidedTo) && !(q.filedFrom || q.filedTo || q.receivedFrom || q.receivedTo) ? "decided-desc" : DEFAULT_SORT;
+
+/** `next`, its order following its dates while the reader hasn't picked one: `was` is the search it was changed from. */
+export const keepSortFitting = (was: SearchQuery, next: SearchQuery): SearchQuery =>
+  next.sort === was.sort && was.sort === sortFor(was) ? { ...next, sort: sortFor(next) } : next;
+
 export const TEXT_MAX = 120;
 export const PER_DEFAULT = 25;
 export const PER_MAX = 100;
@@ -480,7 +492,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   if (wageMin !== null && wageMax !== null && wageMin > wageMax) [wageMin, wageMax] = [wageMax, wageMin];
 
   const sortRaw = get("sort") ?? get("order");
-  let sort: Sort = DEFAULT_SORT;
+  let sort: Sort = sortFor({ decidedFrom, decidedTo, filedFrom, filedTo, receivedFrom, receivedTo });
   if (sortRaw) {
     if ((SORTS as readonly string[]).includes(sortRaw) && (RECEIVED_DAYS_ON || !sortRaw.startsWith("received-"))) sort = sortRaw as Sort;
     else refused.push(`"${sortRaw}" isn't a sort this search knows`);
@@ -592,7 +604,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   span("received_day", q.receivedDayFrom, q.receivedDayTo);
   span("moved", q.movedFrom, q.movedTo);
   many("sources", q.sources);
-  if (q.sort !== DEFAULT_SORT) out.set("sort", q.sort);
+  if (q.sort !== sortFor(q)) out.set("sort", q.sort);
   if (q.page !== 1) out.set("page", String(q.page));
   if (q.per !== PER_DEFAULT) out.set("per", String(q.per));
   writeCourtAsk(q.court, out);

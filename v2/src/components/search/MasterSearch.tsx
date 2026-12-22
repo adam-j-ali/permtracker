@@ -48,7 +48,7 @@ import { MERGED_PAGE_MAX } from "@/lib/search/engine";
 import { sortsFor, tablesFor } from "@/lib/search/plan";
 import { EMPTY_COURT, type NameDim } from "@/lib/search/courts";
 import { pageRecords, recordSet } from "@/lib/search/records";
-import { dolAsked, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
+import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
 import type { Period } from "@/lib/search/periods";
 import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 
@@ -220,7 +220,7 @@ export function MasterSearch({
 
   const show = (next: SearchQuery, nextView: SearchView = view) => {
     setTouched(true);
-    go(next, nextView);
+    go(keepSortFitting(query, next), nextView);
   };
   const names = useMemo(() => {
     const rows = answer?.rows ?? [];
