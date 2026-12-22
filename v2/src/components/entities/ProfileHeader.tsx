@@ -46,6 +46,7 @@ export function ProfileHeader({
   name,
   answer,
   note,
+  share,
   facts = [],
   tags = [],
   recordLead = "On record",
@@ -58,6 +59,8 @@ export function ProfileHeader({
   answer?: ReactNode;
   /** A plain line under the answer that says how to read the page (an employer page: these are past filings). */
   note?: ReactNode;
+  /** The share buttons, under the answer. */
+  share?: ReactNode;
   facts?: ProfileFact[];
   tags?: ProfileTag[];
   /** The words before the plain line of links: "On record", "Also on this page". */
@@ -89,7 +92,8 @@ export function ProfileHeader({
             {keepWhole(name)}
           </h1>{" "}
           {answer ? <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{keepWhole(answer)}</p> : null}{" "}
-          {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}
+          {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
+          {share ? <div className="mt-3">{share}</div> : null}
         </div>{" "}
         {aside ? <div className="@[52rem]:col-start-2 @[52rem]:row-span-2 @[52rem]:row-start-1">{aside}</div> : null}{" "}
         {below ? (

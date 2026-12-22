@@ -102,10 +102,11 @@ function PageLink({ page }: { page: SitePage }) {
  * The step before, this step and the next, drawn as a short road, then the step's tool, its alert where the box above
  * doesn't carry it, and the pages one step over.
  */
-export function StageRoad({ stage, pathname, className }: { stage: Stage; pathname: string; className?: string }) {
+export function StageRoad({ stage, pathname, className, alertSaid = false }: { stage: Stage; pathname: string; className?: string; alertSaid?: boolean }) {
   const links = STAGE_LINKS[stage];
   const { before, next, tool, also } = linksFor(stage, pathname);
-  const alert = boxCarriesAlert(links) ? null : links.alert;
+  // Said once: the box above may carry it, or the page may have offered it in its own line.
+  const alert = alertSaid || boxCarriesAlert(links) ? null : links.alert;
   const more: { href: string; name: string; icon?: "tool" | "alert" }[] = [
     ...(tool ? [{ ...tool, icon: "tool" as const }] : []),
     ...(alert ? [{ href: alert.href, name: alert.label, icon: "alert" as const }] : []),

@@ -58,12 +58,15 @@ export function UnpublishedEmployer({
   programs,
   nextStep,
   notices,
+  share,
 }: {
   record: LiveEmployerRecord;
   /** The case-number box for someone waiting on one of its cases (CaseNextStep). */
   nextStep?: ReactNode;
   /** DOL's own notices about the employer (a debarment), right under the heading. */
   notices?: ReactNode;
+  /** The share buttons, under the answer. */
+  share?: ReactNode;
   /** The newest cases, already capped by the caller. */
   cases: LiveCaseRow[];
   /** As-of date of the live case corpus, ISO. */
@@ -99,7 +102,8 @@ export function UnpublishedEmployer({
         {/* Every employer page says it near the top (owner, Nov 23 2026), this one too. */}
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           <PastFilingsNote />
-        </p>
+        </p>{" "}
+        {share ? <div className="mt-3">{share}</div> : null}
       </header>
 
       {/* THE DOUBT GOES ABOVE THE FIGURES, same as every other entity page.
