@@ -7,12 +7,14 @@ import { one } from "@/lib/db/client";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@convex/lib/time";
 import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
-import { carriesToMyCases, type DolCarried } from "@/lib/dolCarried";
+import { fillsFromDol, type DolCarried } from "@/lib/dolCarried";
+import { isSeasonalApplication } from "@/lib/seasonalForms";
+import { lookupSeasonalCaseOutcome, lookupSeasonalRecord } from "@/lib/db/seasonalCases";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 
 /**
- * GET /api/my-road/record?case=: DOL's public record for a PERM case or wage request number someone put on their own
+ * GET /api/my-road/record?case=: DOL's public record for a PERM case, wage request, LCA, H-2 or CW-1 number someone put on their own
  * road, to fill its step (src/lib/myCase/fillFromDol.ts): the employer, the job title, the filed and decided days and
  * DOL's status, read the way the public case page reads them. With no record yet, the day DOL's number itself carries
  * (G-100-26212-... is July 31, 2026) stands in as the filing day. Public data only; a failed read answers 503, never an
@@ -26,12 +28,28 @@ export async function GET(req: Request): Promise<Response> {
   const raw = (new URL(req.url).searchParams.get("case") ?? "").slice(0, 64);
   const caseNumber = tidyCaseNumber(raw).toUpperCase();
   const isLca = /^I-20[0-3]-\d{5}-\d+$/.test(caseNumber);
-  if (!carriesToMyCases(caseNumber) && !isLca) return NextResponse.json({ error: "Not a PERM case, wage request or LCA number." }, { status: 400 });
+  const isSeasonal = isSeasonalApplication(caseNumber);
+  if (!fillsFromDol(caseNumber)) return NextResponse.json({ error: "Not a PERM case, wage request, LCA, H-2 or CW-1 number." }, { status: 400 });
   if (!(await isAuthenticatedNextjs())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const fromNumber = parseCaseNumber(caseNumber)?.filingDate ?? null;
   try {
     let record: DolCarried = { caseNumber };
-    if (isLca) {
+    if (isSeasonal) {
+      // An H-2A, H-2B or CW-1 application: DOL's live status, and its days from DOL's file. The live record's filing day
+      // is DOL's own; a decision's day comes from the file alone, never from the day our checks first saw it.
+      const [{ row }, file] = await Promise.all([lookupSeasonalCaseOutcome(caseNumber, { discover: false }), lookupSeasonalRecord(caseNumber)]);
+      if (row || file) {
+        const filed = file?.receivedDate ?? row?.filingDate ?? null;
+        record = {
+          caseNumber,
+          ...(row?.employerName || file?.employerName ? { employer: (row?.employerName ?? file?.employerName)! } : {}),
+          ...(row?.jobTitle || file?.jobTitle ? { title: (row?.jobTitle ?? file?.jobTitle)! } : {}),
+          ...(filed ? { filed: filed.slice(0, 10) } : {}),
+          ...(file?.decisionDate ? { decided: file.decisionDate.slice(0, 10) } : {}),
+          ...(row?.status || file?.status ? { outcome: (row?.status ?? file!.status).toUpperCase() } : {}),
+        };
+      }
+    } else if (isLca) {
       // An LCA on the person's own H-1B: DOL's live record, and its decision day from DOL's file once it's there.
       const [{ row }, filed] = await Promise.all([lookupLcaCaseOutcome(caseNumber, { discover: false }), lookupLcaDisclosed(caseNumber)]);
       if (row || filed) {

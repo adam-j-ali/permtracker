@@ -26,6 +26,7 @@ const originalFetch = global.fetch;
 function tableOf(caseNumber: string): string {
   if (/^P-\d{3}-/.test(caseNumber)) return "pwd_case_status";
   if (/^I-\d{3}-/.test(caseNumber)) return "lca_case_status";
+  if (/^[HC]-\d{3}-/.test(caseNumber)) return "seasonal_case_status";
   return "perm_case_status";
 }
 
@@ -64,7 +65,7 @@ function installFetch() {
         if (req.type !== "execute" || !req.stmt) {
           return { type: "ok", response: { type: "close" } };
         }
-        const table = /FROM ((?:perm|pwd|lca)_case_status)\b/.exec(req.stmt.sql.replace(/\s+/g, " "))?.[1];
+        const table = /FROM ((?:perm|pwd|lca|seasonal)_case_status)\b/.exec(req.stmt.sql.replace(/\s+/g, " "))?.[1];
         const rows: Record<string, string | number | null>[] = [];
         for (const [num, row] of MIRROR) {
           if (table && tableOf(num) !== table) continue;
@@ -290,6 +291,63 @@ describe("the sweep records DOL's status without touching the firm's stage", () 
     const res = await sweep(t);
     expect(res).toMatchObject({ seeded: 0, changed: 0, notified: 0 });
     expect((await getCase(t, c))?.liveStatus).toBeUndefined();
+  });
+});
+
+describe("an H-1B's LCA and a seasonal case's certification are watched like a PERM number", () => {
+  const LCA = "I-200-26300-111111";
+
+  it("reads the LCA of an H-1B and the certification of an H-2A, each once, by the case's own number first", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    await makeCase(t, u, { caseNumber: undefined, caseType: "h1b", lcaCaseNumber: LCA });
+    await makeCase(t, u, { caseNumber: undefined, caseType: "h2a", h2CaseNumber: "H-300-26300-222222" });
+    await makeCase(t, u, { caseNumber: "G-100-26100-333333", caseType: "h1b", lcaCaseNumber: "I-200-26300-444444" });
+    await makeCase(t, u, { caseNumber: undefined, lcaCaseNumber: "I-200-26300-555555", watchEnabled: false });
+    const { rows } = await t.query(internal.appCaseWatch.watchableCases, {});
+    expect(rows.map((r) => r.caseNumber)).toEqual(["G-100-26100-333333", LCA, "H-300-26300-222222"]);
+    expect(rows.filter((r) => r.wantsCertificationDay).map((r) => r.caseNumber)).toEqual(["G-100-26100-333333"]);
+  });
+
+  it("the first look is silent, then a certification is told once, naming the LCA", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    await makeProfile(t, u, { emailStatusUpdates: true });
+    const c = await makeCase(t, u, { caseNumber: undefined, caseType: "h1b", lcaCaseNumber: LCA });
+    MIRROR = new Map([[LCA, { status: "IN PROCESS", isFinal: false }]]);
+    await sweep(t);
+    expect(await notifications(t)).toHaveLength(0);
+    MIRROR = new Map([[LCA, { status: "CERTIFIED", isFinal: true }]]);
+    await sweep(t);
+    await sweep(t);
+    expect(await notifications(t)).toHaveLength(1);
+    expect((await t.run((ctx) => ctx.db.get(c)))?.liveStatus).toBe("CERTIFIED");
+    const mails = await t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect()).filter((j) => j.name.includes("sendStatusChangeEmail")),
+    );
+    expect(mails.map((m) => (m.args[0] as { caseNumber?: string }).caseNumber)).toEqual([LCA]);
+  });
+
+  it("no second email to someone already following the LCA by email", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "follows@example.com");
+    await makeProfile(t, u, { emailNotificationsEnabled: true, emailStatusUpdates: true });
+    await makeCase(t, u, { caseNumber: undefined, caseType: "h1b", lcaCaseNumber: LCA, liveStatus: "IN PROCESS" });
+    await t.run((ctx) =>
+      ctx.db.insert("caseStatusAlerts", { email: "follows@example.com", caseNumber: LCA, createdAt: Date.now(), confirmedAt: Date.now() }),
+    );
+    MIRROR = new Map([[LCA, { status: "CERTIFIED", isFinal: true }]]);
+    expect((await sweep(t)).emailed).toBe(0);
+  });
+
+  it("another LCA number starts the watch over", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "Attorney");
+    const c = await makeCase(t, auth.userId, { caseNumber: undefined, caseType: "h1b", lcaCaseNumber: LCA, liveStatus: "CERTIFIED", liveStatusIsFinal: true });
+    await auth.ctx.mutation(api.cases.update, { id: c, lcaCaseNumber: "I-200-26300-999999" });
+    const after = await t.run((ctx) => ctx.db.get(c));
+    expect(after?.liveStatus).toBeUndefined();
+    expect(after?.liveStatusIsFinal).toBeUndefined();
   });
 });
 

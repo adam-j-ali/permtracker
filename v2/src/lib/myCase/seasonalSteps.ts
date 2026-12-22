@@ -25,14 +25,17 @@ export function seasonalSteps(c: Record<string, unknown>): SeasonalStep[] {
   const petition = day(c.h2PetitionFilingDate);
   const approved = day(c.h2PetitionApprovalDate);
   const denied = day(c.h2DenialDate);
-  const past = !!(certified || petition || approved || day(c.h2ReceiptNumber));
+  // DOL's own status, which the watch keeps (convex/appCaseWatch.ts): where it stands while its file holds no day yet.
+  const live = typeof c.liveStatus === "string" ? c.liveStatus.toUpperCase() : "";
+  const word = /^(FULL|PARTIAL) CERTIFICATION/.test(live) && !/WITHDRAWN|REVOKED/.test(live) ? "Certified" : /WITHDRAWN/.test(live) ? "Withdrawn" : live === "DENIED" ? "Denied" : null;
+  const past = !!(certified || word === "Certified" || petition || approved || day(c.h2ReceiptNumber));
   return [
     {
       key: "certification",
       name: "Labor certification",
       state: past ? "done" : "now",
       started: filed,
-      note: certified ? `Certified ${shortDate(certified)}` : denied && !past ? `Denied ${shortDate(denied)}` : filed ? `Filed ${shortDate(filed)}` : "With DOL",
+      note: certified ? `Certified ${shortDate(certified)}` : denied && !past ? `Denied ${shortDate(denied)}` : word ? word : filed ? `Filed ${shortDate(filed)}` : "With DOL",
     },
     {
       key: "petition",

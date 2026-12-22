@@ -442,6 +442,7 @@ import type * as lib_userCases from "../lib/userCases.js";
 import type * as lib_userDefaults from "../lib/userDefaults.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as lib_waitingSignups from "../lib/waitingSignups.js";
+import type * as lib_watchedNumber from "../lib/watchedNumber.js";
 import type * as lib_webhookQueue from "../lib/webhookQueue.js";
 import type * as lib_webhookSign from "../lib/webhookSign.js";
 import type * as lib_wilson from "../lib/wilson.js";
@@ -955,6 +956,7 @@ declare const fullApi: ApiFromModules<{
   "lib/userDefaults": typeof lib_userDefaults;
   "lib/validation": typeof lib_validation;
   "lib/waitingSignups": typeof lib_waitingSignups;
+  "lib/watchedNumber": typeof lib_watchedNumber;
   "lib/webhookQueue": typeof lib_webhookQueue;
   "lib/webhookSign": typeof lib_webhookSign;
   "lib/wilson": typeof lib_wilson;

@@ -49,3 +49,15 @@ describe("Add to my cases, from a public case page", () => {
     expect(dolCarriedFields({ caseNumber: "G-200-26148-958224", decided: "2026-12-18", outcome: "CERTIFIED" }).eta9089CertificationDate).toBe("2026-12-18");
   });
 });
+
+describe("an LCA's and a seasonal case's own fields", () => {
+  it("fills the filed and certified days, never a certification since withdrawn or revoked", () => {
+    const lca = { caseNumber: "I-200-26300-111111", filed: "2026-10-27", decided: "2026-11-05", outcome: "CERTIFIED" };
+    expect(dolCarriedFields(lca)).toEqual({ lcaFilingDate: "2026-10-27", lcaCertificationDate: "2026-11-05" });
+    const h2 = { caseNumber: "H-300-26306-123456", filed: "2026-11-02", decided: "2026-11-25" };
+    expect(dolCarriedFields({ ...h2, outcome: "PARTIAL CERTIFICATION" })).toEqual({ h2ApplicationDate: "2026-11-02", h2CertificationDate: "2026-11-25" });
+    for (const outcome of ["FULL CERTIFICATION - WITHDRAWN", "FULL CERTIFICATION - REVOKED", "DENIED", "IN PROCESS"]) {
+      expect(dolCarriedFields({ ...h2, outcome }), outcome).toEqual({ h2ApplicationDate: "2026-11-02" });
+    }
+  });
+});

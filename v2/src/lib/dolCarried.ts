@@ -7,6 +7,7 @@
  * The app tracks PERM cases, so the button is on a PERM case (G-100 to G-400) and a PERM wage request (P-100) page.
  */
 import { calculatePWDExpiration } from "@/lib/perm";
+import { isSeasonalApplication } from "@/lib/seasonalForms";
 import { WAGE_ISSUED_RE } from "@/lib/employerWageRequests";
 
 export const DOL_CARRY_PARAM = "add";
@@ -40,6 +41,16 @@ const TEXT_MAX = 200;
 /** True for a number "Add to my cases" carries. */
 export function carriesToMyCases(caseNumber: string): boolean {
   return PERM_NUMBER.test(caseNumber) || PWD_NUMBER.test(caseNumber);
+}
+
+const LCA_NUMBER = /^I-20[0-3]-\d{5}-\d+$/;
+
+/**
+ * True for a number whose fields DOL's record can fill on a saved case: those, an H-1B's LCA, and an H-2A, H-2B or
+ * CW-1 application.
+ */
+export function fillsFromDol(caseNumber: string): boolean {
+  return carriesToMyCases(caseNumber) || LCA_NUMBER.test(caseNumber) || isSeasonalApplication(caseNumber);
 }
 
 /** The new-case form's address with the record in it; null for a number the app doesn't track. */
@@ -100,6 +111,10 @@ export interface DolCarriedFields {
   pwdExpirationDate?: string;
   pwdWageLevel?: string;
   pwdWageAmount?: number;
+  lcaFilingDate?: string;
+  lcaCertificationDate?: string;
+  h2ApplicationDate?: string;
+  h2CertificationDate?: string;
 }
 
 /**
@@ -118,6 +133,13 @@ export function dolCarriedFields(c: DolCarried): DolCarriedFields {
     if (c.filed) out.eta9089FilingDate = c.filed;
     if (c.decided && /CERTIFIED/.test(outcome) && !/WITHDRAWN|EXPIRED/.test(outcome)) out.eta9089CertificationDate = c.decided;
     if (c.decided && /DENIED/.test(outcome)) out.eta9089DenialDate = c.decided;
+  } else if (LCA_NUMBER.test(c.caseNumber)) {
+    if (c.filed) out.lcaFilingDate = c.filed;
+    if (c.decided && /CERTIFIED/.test(outcome)) out.lcaCertificationDate = c.decided;
+  } else if (isSeasonalApplication(c.caseNumber)) {
+    if (c.filed) out.h2ApplicationDate = c.filed;
+    // DOL's file prints the last decision's day: once a certification is withdrawn or revoked, that isn't its day.
+    if (c.decided && /^(FULL|PARTIAL) CERTIFICATION/.test(outcome) && !/WITHDRAWN|REVOKED/.test(outcome)) out.h2CertificationDate = c.decided;
   } else if (PWD_NUMBER.test(c.caseNumber)) {
     out.pwdCaseNumber = c.caseNumber;
     if (c.filed) out.pwdFilingDate = c.filed;

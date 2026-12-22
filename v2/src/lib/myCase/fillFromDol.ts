@@ -5,7 +5,7 @@ import { useConvex, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { longDate } from "@convex/lib/months";
-import { carriesToMyCases, dolCarriedFields, type DolCarried } from "@/lib/dolCarried";
+import { dolCarriedFields, fillsFromDol, type DolCarried } from "@/lib/dolCarried";
 import { RECEIPT_DATE_FIELDS } from "@convex/lib/receiptReconcile";
 import { RECEIPT_FIELD, type RoadForm } from "@convex/lib/roadNumbers";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
@@ -22,8 +22,7 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
   const noteStatus = useMutation(api.myRoad.noteDolStatus);
   return async (caseId, typed) => {
     const number = tidyCaseNumber(typed).toUpperCase();
-    const isLca = /^I-20[0-3]-\d{5}-\d+$/.test(number);
-    if (!carriesToMyCases(number) && !isLca) return null;
+    if (!fillsFromDol(number)) return null;
     let got: { record: DolCarried; fromDol: boolean };
     try {
       const r = await fetch(`/api/my-road/record?case=${encodeURIComponent(number)}`);
@@ -35,22 +34,15 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
     const c = (await convex.query(api.cases.get, { id: caseId })) as Record<string, unknown> | null;
     if (!c) return null;
     const fill: Record<string, unknown> = {};
-    // An LCA's own fields on the person's H-1B; a PERM case's or wage request's on the road.
-    const mapped: Record<string, unknown> = isLca
-      ? {
-          ...(got.record.employer ? { employerName: got.record.employer } : {}),
-          ...(got.record.title ? { positionTitle: got.record.title } : {}),
-          ...(got.record.filed ? { lcaFilingDate: got.record.filed } : {}),
-          ...(got.record.decided && /CERTIFIED/.test(got.record.outcome ?? "") ? { lcaCertificationDate: got.record.decided } : {}),
-        }
-      : ({ ...dolCarriedFields(got.record) } as Record<string, unknown>);
+    // Each kind of number has its own fields: an LCA's on the H-1B, a labor certification's on an H-2 or CW-1 case.
+    const mapped: Record<string, unknown> = { ...dolCarriedFields(got.record) };
     for (const [k, v] of Object.entries(mapped)) {
       if (k === "caseNumber" || k === "pwdCaseNumber" || k === "eta9089CaseNumber") continue;
       const held = c[k];
       if (held === undefined || held === null || held === "") fill[k] = v;
     }
     // DOL's status as its record prints it, on the road at once; the sweep's reading replaces it.
-    if (got.fromDol && got.record.outcome && (number.startsWith("G-") || isLca)) {
+    if (got.fromDol && got.record.outcome && !number.startsWith("P-")) {
       await noteStatus({ caseNumber: number, status: got.record.outcome }).catch(() => false);
     }
     if (Object.keys(fill).length === 0) return null;
@@ -71,7 +63,7 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
     ]
       .filter(Boolean)
       .join(" ")
-      .replace(/(\d{4}) (now|certified|denied|withdrawn|determination)/i, "$1, $2")
+      .replace(/(\d{4}) (now|certified|denied|withdrawn|determination|full|partial)/i, "$1, $2")
       .concat(".");
   };
 }
@@ -132,7 +124,7 @@ export function useFillReceiptDates(): (caseId: Id<"cases">, form: RoadForm, kno
  * already shows a decision: adding a certified case said both "when DOL decides it" and "now certified" (Dec 20 2026).
  */
 export function withDecisionNoted(message: string, filled: string | null): string {
-  if (!filled || !/\b(certified|denied|withdrawn|determination issued)\b/i.test(filled)) return message;
+  if (!filled || !/\b(certified|full certification|partial certification|denied|withdrawn|determination issued)\b/i.test(filled)) return message;
   return message
     .replace(" Confirm the email we just sent, and we'll email you when DOL decides it.", " Confirm the email we just sent to keep its alerts on.")
     .replace(" We'll email you when DOL decides it.", "");

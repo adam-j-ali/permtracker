@@ -73,7 +73,8 @@ import {
   unlinkCaseHouseholds,
 } from "./lib/deletion";
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
-import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
+import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate } from "./lib/dolCaseNumber";
+import { watchedNumberOf } from "./lib/watchedNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { pickAc21Source } from "./lib/perm/ac21";
@@ -1352,7 +1353,7 @@ export const update = mutation({
     // A different DOL number is a different DOL case: its live status starts
     // over, so the next sweep seeds it silently and never reports the old
     // case's status as a change to this one.
-    if ("caseNumber" in updates && dolNumberKey(updates.caseNumber) !== dolNumberKey(caseDoc!.caseNumber)) {
+    if (watchedNumberOf({ ...caseDoc!, ...updates }) !== watchedNumberOf(caseDoc!)) {
       updates.liveStatus = undefined;
       updates.liveStatusSeenAt = undefined;
       updates.liveStatusChangedAt = undefined;

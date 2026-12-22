@@ -8,6 +8,7 @@
  * Shown only for an H-1B, H-2A or H-2B case, which the form offers only while WORK_VISA_CASES_OPEN is on.
  */
 
+import { DolRecordFill } from "@/components/forms/DolRecordFill";
 import * as React from "react";
 
 import { FormField } from "@/components/forms/FormField";
@@ -123,6 +124,15 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
       <div className="space-y-8">
         <Group title="The LCA">
           {dolNumberField("lcaCaseNumber", "I-200-26001-123456")}
+          {v.lcaCaseNumber ? (
+            <div className="md:col-span-2">
+              <DolRecordFill
+                number={v.lcaCaseNumber}
+                values={v as Record<string, unknown>}
+                onFill={(field, value) => onChange?.(field as keyof CaseFormData, value)}
+              />
+            </div>
+          ) : null}
           {dateField("lcaStartDate", hintOf([lcaOpens && `The LCA can be filed from ${lcaOpens}.`], "The first day of work on the LCA"))}
           {dateField("lcaEndDate", hintOf([lcaGood && `It covers work through ${lcaGood}.`], "The last day of work on the LCA"))}
           {dateField("lcaFilingDate", "When the LCA went to DOL")}
@@ -221,6 +231,15 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
     <div className="space-y-8">
       <Group title="The labor certification">
         {dolNumberField("h2CaseNumber", { h2a: "H-300-26001-123456", h2b: "H-400-26001-123456", cw1: "C-500-26001-123456" }[kind])}
+          {v.h2CaseNumber ? (
+            <div className="md:col-span-2">
+              <DolRecordFill
+                number={v.h2CaseNumber}
+                values={v as Record<string, unknown>}
+                onFill={(field, value) => onChange?.(field as keyof CaseFormData, value)}
+              />
+            </div>
+          ) : null}
         {dateField("h2DateOfNeed", hintOf([needHint], "The first day the workers are needed"))}
         {dateField("h2EndDate", "The last day of the season on the application")}
         {kind === "cw1" ? null : dateField("h2JobOrderDate", "When the job order went to the state workforce agency")}
