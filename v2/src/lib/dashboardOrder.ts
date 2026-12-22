@@ -14,7 +14,6 @@ export type DashboardPart =
   | "activity";
 
 const MANAGING: readonly DashboardPart[] = ["deadlines", "countAsk", "receipts", "watches", "shared", "onboarding", "summary", "activity"];
-// The box to add a receipt shows only to someone waiting on their own case (AddYourReceipt).
 // The case manager's stage-count tiles and recent activity are built for many cases; the green card home already says
 // where the person is, what's next and their alerts, so the waiting side has neither. Its deadline list shows only
 // when the road has a deadline (DeadlineHeroWidget's hideWhenEmpty).
