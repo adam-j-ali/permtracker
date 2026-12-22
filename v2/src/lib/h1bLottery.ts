@@ -61,6 +61,7 @@ export function registrationsPerBeneficiary(y: H1bYear): number | null {
 export const WEIGHTED_ESTIMATE = {
   source: "https://www.federalregister.gov/documents/2025/12/29/2025-23853/weighted-selection-process-for-registrants-and-petitioners-seeking-to-file-cap-subject-h-1b",
   citation: "90 FR 60864 (Dec. 29, 2025), estimate at 60947-60948",
+  published: "2025-12-29",
   effective: "2026-02-27",
   randomPercent: 29.59,
   levels: [

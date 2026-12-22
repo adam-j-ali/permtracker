@@ -32,7 +32,8 @@ export function DecisionsSkeleton() {
           <Skeleton key={i} className="h-11" style={{ width: `${w}rem` }} />
         ))}
       </div>
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+      <Skeleton variant="line" className="mt-6 h-7 w-56" />
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-[6.75rem] border-2" />
         ))}

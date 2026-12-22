@@ -166,10 +166,11 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           ) : null}{" "}
           {/* The day's totals are the page's answer: how many USCIS approved, denied or asked about that day. */}
           <section aria-labelledby="day-totals" className="mt-6" data-answer="">
-            <h2 id="day-totals" className="sr-only">
-              {`Decisions on ${dayName(ask.day)}`}
+            {/* The figures carry their day in words, so the tiles read on their own. */}
+            <h2 id="day-totals" className="font-heading text-xl font-bold">
+              {ask.day === today ? "Decisions today so far" : `Decisions on ${dayName(ask.day)}`}
             </h2>{" "}
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
               {TILES.map((t) => {
                 const n = got.counts.group[t.group] ?? 0;
                 const picked = ask.group === t.group;
