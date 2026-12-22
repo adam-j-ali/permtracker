@@ -106,6 +106,37 @@ export const getBlockMoves = cache(async (block: string, limit = 8): Promise<Blo
   return got.map((r) => ({ on_day: String(r.on_day), form: r.form, to_grp: String(r.to_grp), n: Number(r.n) }));
 });
 
+export interface BlockApprovalDay {
+  day: string;
+  n: number;
+  forms: { form: string | null; n: number }[];
+}
+
+/**
+ * A block's approvals by day, newest first, over its receipt range (no receipt numbers). A day is the one /uscis-decisions
+ * counts a decision on: USCIS's notice day, else the day the sample saw the move; a later notice inside "approved" is no
+ * new approval (isDecisionMove).
+ */
+export const getBlockApprovalDays = cache(async (block: string, days = 14): Promise<BlockApprovalDay[]> => {
+  const slice = parseSlice(block);
+  if (!slice) return [];
+  const got = await rows<{ d: string; form: string | null; n: number | string }>(
+    `SELECT COALESCE(decided_on, on_day) AS d, form, COUNT(*) AS n FROM uscis_sample_events
+      WHERE receipt >= ? AND receipt < ? AND to_grp = 'approved' AND from_grp IS NOT 'approved'
+      GROUP BY d, form ORDER BY d DESC, n DESC`,
+    [slice.from, slice.to],
+  );
+  const byDay = new Map<string, BlockApprovalDay>();
+  for (const r of got) {
+    const day = String(r.d);
+    const held = byDay.get(day) ?? { day, n: 0, forms: [] };
+    held.n += Number(r.n);
+    held.forms.push({ form: r.form ? String(r.form) : null, n: Number(r.n) });
+    byDay.set(day, held);
+  }
+  return [...byDay.values()].slice(0, days);
+});
+
 export interface ReceiptLastStatus {
   form: string | null;
   grp: string;

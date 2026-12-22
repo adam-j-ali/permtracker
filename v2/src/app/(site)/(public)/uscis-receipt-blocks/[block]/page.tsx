@@ -19,6 +19,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
+import { BlockApprovalDays } from "@/components/uscis/BlockApprovalDays";
 import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { BlockNeighbours } from "@/components/uscis/BlockNeighbours";
@@ -33,6 +34,7 @@ import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
 import { sliceMetadata, slicePage } from "./SlicePage";
 import {
+  getBlockApprovalDays,
   getBlockMix,
   getBlockMixes,
   getBlockMoves,
@@ -143,7 +145,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const paper = online ? null : paperBlockWords(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -155,6 +157,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     online ? Promise.resolve({} as Record<string, number>) : getMixBlockTotals(parsed.head).catch(softFail("getMixBlockTotals", {} as Record<string, number>)),
     // A paper lockbox block's own estimate, kept apart from the online blocks' (Nov 29 2026).
     online ? Promise.resolve(null) : getPaperBlockFigures(block).catch(softFail("getPaperBlockFigures", null)),
+    getBlockApprovalDays(block).catch(softFail("getBlockApprovalDays", [])),
   ]);
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
@@ -356,7 +359,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {hasCases ? <SampleMoves moves={moves} /> : null}
+      {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
+      <BlockApprovalDays block={block} days={approvalDays} />
 
       {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the

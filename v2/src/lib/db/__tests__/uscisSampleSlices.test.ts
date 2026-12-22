@@ -84,6 +84,20 @@ describe("a slice wider than a block", () => {
   });
 });
 
+it("totals a block's approvals by the decision day, newest first, without a repeat notice", async () => {
+  rows.mockResolvedValue([
+    { d: "2026-12-04", form: "I-485", n: "3" },
+    { d: "2026-12-04", form: "I-765", n: "1" },
+    { d: "2026-12-01", form: "I-485", n: "2" },
+  ]);
+  const { getBlockApprovalDays } = await import("../uscisSample");
+  expect((await getBlockApprovalDays("IOE0000", 1))).toEqual([
+    { day: "2026-12-04", n: 4, forms: [{ form: "I-485", n: 3 }, { form: "I-765", n: 1 }] },
+  ]);
+  expect(calls()[0]?.sql).toContain("COALESCE(decided_on, on_day)");
+  expect(calls()[0]?.sql).toContain("from_grp IS NOT 'approved'");
+});
+
 it("reads nothing for a name that isn't a slice", async () => {
   const { getBlockCaseCounts, getBlockCases, getBlockMoves, getSliceCases } = await import("../uscisSample");
   expect(await getSliceCases("IOE000")).toBeNull();
