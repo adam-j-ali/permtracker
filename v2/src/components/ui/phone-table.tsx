@@ -43,7 +43,7 @@ export function FoldedFigures({
           <Fragment key={key}>
             <span>
               <span className="text-muted-foreground">{keepWhole(label)}:</span>{" "}
-              {value}
+              {keepWhole(value)}
             </span>{" "}
           </Fragment>
         ),
