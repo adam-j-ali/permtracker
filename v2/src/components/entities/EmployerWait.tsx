@@ -5,6 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import type { FieldWait, FiledToday } from "@/lib/db/employerWait";
 import type { WaitSummary } from "@/lib/waitSummary";
 import { formatInt } from "@/lib/format";
+import type { LateBar } from "@/lib/lateCases";
 
 /**
  * How long this employer's PERM cases are taking, set against every
@@ -25,6 +26,7 @@ export function EmployerWait({
   mine,
   field,
   today,
+  late = null,
   level = 2,
   className,
 }: {
@@ -34,6 +36,8 @@ export function EmployerWait({
   mine: WaitSummary;
   field: FieldWait | null;
   today: FiledToday | null;
+  /** Its open cases waiting longer than 95 of every 100 DOL just decided. */
+  late?: { n: number; bar: LateBar } | null;
   className?: string;
 }) {
   if (!field && !today && mine.n === 0) return null;
@@ -76,6 +80,15 @@ export function EmployerWait({
       </Heading>{" "}
       {rows.length > 0 ? <BarRows label="Median days to a decision, this employer against every employer" className="mt-4" rows={rows} /> : null}{" "}
       {verdict ? <p className="mt-3 text-base leading-relaxed text-soft">{verdict}</p> : null}{" "}
+      {late && late.n > 0 ? (
+        <p className="mt-3 text-base leading-relaxed">
+          <b className="font-bold">
+            {formatInt(late.n)} of its open {late.n === 1 ? "cases has" : "cases have"} waited more than {formatInt(late.bar.days)} days.
+          </b>{" "}
+          Of the {formatInt(late.bar.n)} cases DOL decided in the last {late.bar.windowDays} days, 95 in 100 took that long or less. Cases
+          under appeal aren&apos;t counted, and DOL doesn&apos;t say why a case waits.
+        </p>
+      ) : null}{" "}
       {today ? (
         <p className="mt-4 border-l-4 border-primary bg-sage px-4 py-3 text-base leading-relaxed">
           <b className="font-bold">Filed today:</b> decided around{" "}

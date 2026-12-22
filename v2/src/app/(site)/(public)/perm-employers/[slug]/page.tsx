@@ -65,7 +65,7 @@ import { employerOwnDate, publishedEmployerDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { LiveQueueBand } from "@/components/entities/LiveQueueBand";
 import { EmployerWait } from "@/components/entities/EmployerWait";
-import { getEmployerWait, getFieldWait, getFiledTodayEstimate } from "@/lib/db/employerWait";
+import { getEmployerLate, getEmployerWait, getFieldWait, getFiledTodayEstimate } from "@/lib/db/employerWait";
 import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
 import { waitLines } from "@/lib/entityTimes";
 import { getPwdLinks } from "@/lib/db/pwdLinks";
@@ -694,6 +694,7 @@ export default async function EmployerPage({
     // No catch: an unreadable map must fail the render (the last good page
     // stays), not cache a month of an employer with no other programs.
     const liveMatch = await employerMatch(slug);
+    const liveLate = await getEmployerLate(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
     const [fresh, liveStages, liveWait, fieldWait, filedToday, liveSeasonal, wageLive, lcaLive, wageDets, lcaDets, lcaProfile, uscisH1b, lottery, liveDebarments, liveWarn, liveWhd, liveStarts, liveMakeup] =
       await Promise.all([
         getFreshness(),
@@ -779,6 +780,7 @@ export default async function EmployerPage({
               mine={liveWait}
               field={fieldWait}
               today={filedToday}
+              late={liveLate}
               className="mt-8"
             />
           }
@@ -948,6 +950,7 @@ export default async function EmployerPage({
   // What the header says before any chapter: the hold, an appeal and a
   // debarment keep a box each; layoff notices, wage cases and inspections are
   // one plain line, each a link to where it is shown in full.
+  const late = await getEmployerLate(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
   const stageRow = stagesDoc?.employers.find((e) => e.slug === canonicalSlug) ?? null;
   const today = easternDay();
   const tags: ProfileTag[] = [];
@@ -1232,7 +1235,7 @@ export default async function EmployerPage({
         <EntityWaits waits={waits} className="mb-6" />{" "}
         {waits.perm ? <EmployerSizeWait sizes={timesDoc?.employers.bySize} ownCount={waits.perm.own.n} className="-mt-3 mb-6 max-w-3xl" /> : null}{" "}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
-          <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} level={3} className={CARD} />{" "}
+          <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} late={late} level={3} className={CARD} />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className={CARD} />
         </div>
       </Chapter>
