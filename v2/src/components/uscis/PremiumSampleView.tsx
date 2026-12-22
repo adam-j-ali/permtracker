@@ -38,6 +38,9 @@ const PERIOD_WORDS: Record<PremiumForm, string> = {
   "I-765": "30 business days",
 };
 
+// USCIS offers premium on the I-765 only in categories (c)(3)(A), (B) and (C), F-1 students' OPT and STEM OPT.
+const WHO_CAN_BUY: Partial<Record<PremiumForm, string>> = { "I-765": "OPT and STEM OPT students only, the I-765s that can buy it" };
+
 const months = (days: number) => {
   const m = Math.round(days / 30.4);
   return m <= 1 ? `${formatInt(days)} days` : `${m} months`;
@@ -191,6 +194,9 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
                   <th scope="row" className="px-3 py-3 font-semibold">
                     <KeepWhole>{f.form}</KeepWhole>{" "}
                     <span className="block text-sm font-normal text-muted-foreground">{keepWhole(PERIOD_WORDS[f.form])}</span>{" "}
+                    {WHO_CAN_BUY[f.form] ? (
+                      <span className="block text-sm font-normal text-muted-foreground">{keepWhole(WHO_CAN_BUY[f.form]!)}</span>
+                    ) : null}
                   </th>
                   <td className="px-3 py-3 text-right tabular-nums">{formatInt(f.watched)}{" "}</td>
                   {decidedColumn ? (
