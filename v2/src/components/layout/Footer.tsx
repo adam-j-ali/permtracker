@@ -4,9 +4,9 @@
  * The footer: three columns of links, then one line for the legal pages and
  * the colour theme (Oct 14 2026).
  *
- * A quiet sunken band, the page's own text colours, columns that are always
- * open (two side by side on a phone). Every link comes from `lib/siteMap.ts`,
- * so a page is called here what it's called in the header and its own title.
+ * A quiet sunken band, the page's own text colours, columns folded on a phone
+ * and open from 640px up. Every link comes from `lib/siteMap.ts`, so a page is
+ * called here what it's called in the header and its own title.
  *
  * The signed-in app gets one line instead: public data, help, the two legal
  * pages and the changelog.
@@ -36,6 +36,7 @@ import { NOT_LEGAL_SERVICES } from "@/lib/constants/about";
 import { SOCIAL_LINKS } from "@/lib/constants/externalLinks";
 import { APP_FOOTER, FOOTER_COLUMNS, FOOTER_LEGAL } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 const SOCIAL_ICONS = {
   twitter: XLogoIcon,
@@ -82,8 +83,8 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
     // Ink, in both themes: the .dark scope gives it the dark tokens.
     <footer className="dark bg-[#141414] text-foreground print:hidden">
       <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div className="col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="mb-8 sm:col-span-2 sm:mb-0 lg:col-span-1">
             {/* The brand name links home from every page. */}
             <IntentLink href="/" className="logo-link inline-flex min-h-11 items-center font-heading text-xl font-bold text-foreground">
               <span className="hover-underline">
@@ -112,17 +113,19 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
             </div>
           </div>{" "}
           {FOOTER_COLUMNS.map((col) => (
-            <nav key={col.title} aria-label={col.title}>
-              <p className="font-heading text-base font-bold text-foreground">{keepWhole(col.title)}</p>{" "}
-              <ul className="mt-2">
-                {col.pages.map((p) => (
-                  <li key={p.href}>
-                    <IntentLink href={p.href} className={`flex min-h-11 items-center text-base ${LINK}`}>
-                      <span className="hover-underline">{p.name}</span>
-                    </IntentLink>{" "}
-                  </li>
-                ))}
-              </ul>
+            // Folded on a phone, so the three columns don't run for screens; open from 640px up.
+            <nav key={col.title} aria-label={col.title} className="border-b border-border sm:border-b-0">
+              <PhoneFold title={<span className="font-heading text-base font-bold text-foreground">{keepWhole(col.title)}</span>}>
+                <ul className="pb-2 sm:mt-2 sm:pb-0">
+                  {col.pages.map((p) => (
+                    <li key={p.href}>
+                      <IntentLink href={p.href} className={`flex min-h-11 items-center text-base ${LINK}`}>
+                        <span className="hover-underline">{p.name}</span>
+                      </IntentLink>{" "}
+                    </li>
+                  ))}
+                </ul>
+              </PhoneFold>
             </nav>
           ))}
         </div>
