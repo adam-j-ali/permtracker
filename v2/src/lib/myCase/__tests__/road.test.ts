@@ -28,6 +28,26 @@ describe("a person's own case as their road", () => {
     });
   });
 
+  it("shows the day the wage determination is valid until, while it's known and the PERM isn't filed", () => {
+    const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-05-04", pwdExpirationDate: "2026-08-02" };
+    const shown = (c: Record<string, unknown>) => myCaseRoad(c).steps.find((s) => s.key === "pwd")!.dates.find((d) => d.field === "pwdExpirationDate");
+    expect(shown(base)).toMatchObject({ label: "Valid until", value: "2026-08-02" });
+    expect(shown({ ...base, pwdExpirationDate: undefined })).toBeUndefined();
+    expect(shown({ ...base, pwdExpirationDate: "" })).toBeUndefined();
+    for (const filed of [
+      { eta9089FilingDate: "2026-07-01" },
+      { caseNumber: "G-100-26182-000001" },
+      { eta9089CertificationDate: "2027-09-01" },
+      { eta9089DenialDate: "2027-09-01" },
+    ]) {
+      expect(shown({ ...base, ...filed })).toBeUndefined();
+    }
+    // It never moves the road: the determination is what finishes the step, and nothing more is asked for it.
+    const { pwdExpirationDate: _day, ...without } = base;
+    const strip = (r: ReturnType<typeof myCaseRoad>) => [r.steps.map((s) => [s.key, s.state]), r.ask, r.filled, r.total];
+    expect(strip(myCaseRoad(base))).toEqual(strip(myCaseRoad(without)));
+  });
+
   it("asks the category and the country first: they place the person in line", () => {
     expect(myCaseRoad({ caseBasis: "employment" }).ask?.field).toBe("ebCategory");
     expect(myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3-professional" }).ask?.field).toBe("countryOfBirth");

@@ -224,11 +224,15 @@ export function myCaseRoad(
     });
   }
   if (road === "perm" && !derivative) {
+    // The last day of the determination's validity (20 CFR 656.40(c)), shown while it's known and the PERM isn't filed:
+    // recruitment has to begin, or the PERM be filed, by it. A PERM number or a decision says it was filed too. It's a
+    // fact on the step, never a deadline here: which act it still limits is the central list's to say (pwdValidity.ts).
+    const permFiled = ["eta9089FilingDate", "caseNumber", "eta9089CertificationDate", "eta9089DenialDate"].some((f) => val(f));
     steps.push({
       key: "pwd",
       title: "Wage request",
       numbers: [one("pwdCaseNumber", "number", "Wage request number"), one("pwdWageLevel", "choice", "Wage level")],
-      dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined")],
+      dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined"), ...(!permFiled && val("pwdExpirationDate") ? [one("pwdExpirationDate", "date", "Valid until")] : [])],
     });
     steps.push({
       key: "perm",

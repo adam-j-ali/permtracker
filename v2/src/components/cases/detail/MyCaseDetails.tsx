@@ -915,6 +915,9 @@ function RoadStep({
   const stopped = step.state === "stopped";
   const dates = step.dates.filter((d) => d.field !== asked && !folded.has(d.field) && !(stopped && d.field === endField && !d.value));
   const closing = step.dates.find((d) => d.field === endField);
+  // A finished wage request still says how long it's good for, while the PERM isn't filed (road.ts): on the step's own
+  // line, since a finished step's dates are folded.
+  const validUntil = step.dates.find((d) => d.field === "pwdExpirationDate");
   // The step's own box, opened: where the person is, or where a denial stopped the road.
   const shown = step.state === "now" || stopped;
   // Each receipt saved on the step, with the updates saved from the person's own USCIS account for it.
@@ -996,6 +999,12 @@ function RoadStep({
             <span className="text-sm text-muted-foreground">
               <KeepWhole>{`${closing.label} `}</KeepWhole>
               <span className="font-mono">{shortDate(closing.value) ?? closing.value}</span>
+            </span>
+          ) : null}{" "}
+          {step.state === "done" && validUntil?.value ? (
+            <span className="text-sm text-muted-foreground">
+              {`${validUntil.label} `}
+              <span className="font-mono">{shortDate(validUntil.value) ?? validUntil.value}</span>
             </span>
           ) : null}{" "}
           {!shown && (numbers.length > 0 || dates.length > 0) ? (
