@@ -290,6 +290,10 @@ class PermTracker:
         I-485 unless form says."""
         return self.get("/uscis/month-so-far", {"form": form})
 
+    def i130_figures(self) -> Answer:
+        """USCIS's I-130 counts: where the waiting petitions are held, by quarter end, and each office's newest quarter."""
+        return self.get("/uscis/i130")
+
     def premium(self, form: Optional[str] = None) -> Answer:
         """Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form
         unless form says."""

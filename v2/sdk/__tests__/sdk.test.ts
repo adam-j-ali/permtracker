@@ -149,6 +149,7 @@ describe("PermTracker", () => {
     await pt.monthSoFar("I-485");
     await pt.premium("I-140");
     await pt.rfeRates("h1b");
+    await pt.i130Figures();
     await pt.i140Figures();
     await pt.i485Figures();
     await pt.consulates();
@@ -167,6 +168,7 @@ describe("PermTracker", () => {
       "/uscis/month-so-far?form=I-485",
       "/uscis/premium?form=I-140",
       "/uscis/rfe-rates?visa=h1b",
+      "/uscis/i130",
       "/uscis/i140",
       "/uscis/i485",
       "/consulates",

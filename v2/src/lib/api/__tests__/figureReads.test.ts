@@ -30,7 +30,8 @@ vi.mock("@/lib/db/uscisSample", () => ({
 }));
 const getI140Snapshot = vi.fn();
 const getMonthSoFar = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar() }));
+const getTwoWeeks = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getTwoWeeks: () => getTwoWeeks() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
@@ -40,13 +41,18 @@ vi.mock("@/lib/db/publicData", () => ({ getI140Trends: () => getI140Trends(), ge
 const getEbAwaitingVisa = vi.fn();
 const getI485Offices = vi.fn();
 const getUscisFormMedian = vi.fn();
+const getI130Where = vi.fn(async () => [{ quarterEnd: "2026-06-30", centers: 1000, field: 3000, total: 4100 }] as unknown);
+const getI130Offices = vi.fn(async () => I130_OFFICES as unknown);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
+  getI130Where: () => getI130Where(),
+  getI130Offices: () => getI130Offices(),
   getEbAwaitingVisa: () => getEbAwaitingVisa(),
   getI485Offices: () => getI485Offices(),
   getUscisFormMedian: (...a: unknown[]) => getUscisFormMedian(...a),
 }));
 const getUscisPosted = vi.fn();
-vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted() }));
+const getPostedBefore = vi.fn(async (_form: string | null) => null as unknown);
+vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted(), getPostedBefore: (form: string | null) => getPostedBefore(form) }));
 const getRfeMonths = vi.fn();
 const getRfeSummary = vi.fn();
 vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
@@ -123,6 +129,7 @@ import {
   readStepTimes,
   readTimelines,
   readUscisI140,
+  readUscisI130,
   readUscisI485, readUscisProcessingTimes,
   readUscisMonthSoFar,
   readUscisPremium,
@@ -133,6 +140,14 @@ import {
 import type { ReadResult } from "../reads";
 
 /* ---------------------------------------------------------------- the fixtures */
+
+const i130Office = (code: string, office: string, approved: number | null) => ({ code, office, state: "TX", received: 100, approved, denied: 10, pending: 1000, immediatePending: 0, otherPending: 0 });
+const I130_OFFICES = {
+  quarterEnd: "2026-06-30",
+  sourceFile: "i130.xlsx",
+  total: { ...i130Office("ALL", "Total", 1), pending: 4100 },
+  offices: [i130Office("HOU", "Houston", 40), i130Office("DAL", "Dallas", null), i130Office("NBC", "National Benefits Center", 5)],
+};
 
 const g = (count: number, share: number) => ({ count, estimated: count * 10, share, low: Math.max(0, share - 0.2), high: Math.min(1, share + 0.2) });
 const form = (counted: number, approved: number) => ({
@@ -651,6 +666,21 @@ describe("the receipt-number sample", () => {
     expect(r.data.filedIn).toMatchObject({ halfFiledSince: "2026-09", waitedOverAYear: 300, filingMonthKnown: 900 });
   });
 
+  it("sets the newest seven days' approvals beside the seven before", async () => {
+    getMonthSoFar.mockResolvedValue(MONTH_DOC);
+    const days = (n: number) => Array.from({ length: 7 }, () => [n, 1]);
+    getTwoWeeks.mockResolvedValueOnce({ from: "2026-12-15", to: "2026-12-21", holidays: ["2026-12-25"], forms: { "I-485": { now: days(80), before: days(100) } } });
+    const r = await readUscisMonthSoFar("I-485");
+    fits("getUscisMonthSoFar", r);
+    expect(r).toMatchObject({ ok: true, data: { weekAgainstLast: { from: "2026-12-15", to: "2026-12-21", approved: 560, approvedWeekBefore: 700, denied: 7, federalHolidays: ["2026-12-25"] } } });
+  });
+
+  it("names the week when it can't be read, and still gives the month", async () => {
+    getMonthSoFar.mockResolvedValue(MONTH_DOC);
+    getTwoWeeks.mockRejectedValueOnce(new Error("down"));
+    expect(await readUscisMonthSoFar("I-485")).toMatchObject({ ok: true, data: { weekAgainstLast: null, unreadable: ["weekAgainstLast"] } });
+  });
+
   it("names the month's own count when it can't be read, and refuses a form it doesn't count", async () => {
     getMonthSoFar.mockResolvedValue(MONTH_DOC);
     getUscisMonthly.mockRejectedValueOnce(new Error("down"));
@@ -673,6 +703,27 @@ describe("the receipt-number sample", () => {
 /* ---------------------------------------------------------------- USCIS */
 
 describe("USCIS's own figures", () => {
+  it("gives each posted time with the one before it, and says when that posting couldn't be read", async () => {
+    const plain = await readUscisProcessingTimes();
+    if (!plain.ok) throw new Error("no posting");
+    const [row] = plain.data.times as { form: string; subtype: string; office: string; months: number }[];
+    getPostedBefore.mockResolvedValueOnce({ was: "2026-10-15", months: new Map([[`${row!.form}|${row!.subtype}|${row!.office}`, 6]]) });
+    const r = await readUscisProcessingTimes({ form: row!.form });
+    fits("getUscisProcessingTimes", r);
+    expect(getPostedBefore).toHaveBeenLastCalledWith(row!.form);
+    expect(r).toMatchObject({ ok: true, data: { previousPostedOn: "2026-10-15", unreadable: [], times: expect.arrayContaining([expect.objectContaining({ subtype: row!.subtype, previousMonths: 6 })]) } });
+  });
+
+  it("gives where the waiting I-130s are, and a pace for a field office with both counts only", async () => {
+    const r = await readUscisI130();
+    fits("getUscisRelatives", r);
+    if (!r.ok) return;
+    expect(r.data.whereTheyWait).toEqual([{ quarterEnd: "2026-06-30", serviceCenters: 1000, fieldOffices: 3000, all: 4100 }]);
+    const { offices } = r.data.byOffice as { offices: { code: string; decidedPer100Pending: number | null; url: string | null }[] };
+    expect(offices.map((o) => [o.code, o.decidedPer100Pending])).toEqual([["HOU", 5], ["DAL", null], ["NBC", null]]);
+    expect(offices[0]!.url).toMatch(/\/i485-by-field-office\/houston[^#]*#i130$/);
+  });
+
   it("gives the I-140 quarter, the newest eight quarters, both processing times and the visa-number wait", async () => {
     const r = await readUscisI140();
     fits("getUscisPetitions", r);
@@ -887,6 +938,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisPremium", () => readUscisPremium(null)],
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
+    ["getUscisRelatives", () => readUscisI130()],
   ];
 
   it("covers every figure operation in the registry", () => {

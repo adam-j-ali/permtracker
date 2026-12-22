@@ -38,6 +38,7 @@ const figures = vi.hoisted(() => ({
   readReceiptBlock: vi.fn(),
   readReceiptMonths: vi.fn(),
   readUscisI140: vi.fn(),
+  readUscisI130: vi.fn(),
   readUscisI485: vi.fn(),
   readConsulates: vi.fn(),
   readCourt: vi.fn(),
@@ -294,6 +295,7 @@ describe("the tools are the API's read operations", () => {
       ["get_receipt_sample", {}, figures.readReceiptBlocks, [null, null]],
       ["get_receipt_sample", { block: "EAC359021" }, figures.readReceiptBlock, ["EAC359021"]],
       ["get_uscis_figures", { about: "step_times", form: "I-485", office: "NBC" }, figures.readStepTimes, [{ form: "I-485", office: "NBC" }]],
+      ["get_uscis_figures", { about: "i130" }, figures.readUscisI130, []],
       ["get_uscis_figures", { about: "month_so_far", form: "I-485" }, figures.readUscisMonthSoFar, ["I-485"]],
       ["get_uscis_figures", { about: "premium", form: "I-140" }, figures.readUscisPremium, ["I-140"]],
       ["get_uscis_figures", { about: "filing_charts" }, figures.readUscisFilingCharts, []],
@@ -391,6 +393,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       ..."list_consulates get_consulate list_courts get_court list_judges get_judge get_timelines get_accuracy lookup_employer lookup_soc lookup_answer".split(" "),
       // An endpoint added since answers under its own name too, though no list ever printed it.
       "get_uscis_month_so_far",
+      "get_uscis_relatives",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

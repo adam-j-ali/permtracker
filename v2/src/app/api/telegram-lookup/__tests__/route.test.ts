@@ -22,8 +22,12 @@ vi.mock("@/lib/db/publicData", () => ({ doc: reads.doc }));
 vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: async () => null }));
 vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: async () => null, refusalsYear: async () => [] }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary: reads.getOfficeSummary }));
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters, getN400OfficeQuarters: reads.getN400OfficeQuarters }));
-vi.mock("@/lib/db/uscisPosted", () => ({ getPostedHistory: reads.getPostedHistory, getUscisPosted: reads.getUscisPosted }));
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters, getN400OfficeQuarters: reads.getN400OfficeQuarters, getI130OfficeQuarters: async () => null }));
+vi.mock("@/lib/db/uscisPosted", () => ({ getPostedHistory: reads.getPostedHistory, getUscisPosted: reads.getUscisPosted, getPostedPair: async () => null }));
+
+vi.mock("@/lib/db/uscisDecisions", () => ({ getTwoWeeks: async () => null }));
+
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths: async () => null, getSamplePremium: async () => null }));
 
 const { POST } = await import("../route");
 

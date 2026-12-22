@@ -394,6 +394,8 @@ const SAMPLE_PROCESSING_TIMES = {
   form: "I-485",
   office: "NBC",
   postedOn: "2026-09-25",
+  previousPostedOn: "2026-08-25",
+  unreadable: [],
   firstPosting: "2022-03-01",
   postings: 160,
   forms: ["I-130", "I-140", "I-485", "I-765"],
@@ -405,6 +407,7 @@ const SAMPLE_PROCESSING_TIMES = {
       office: "NBC",
       officeLabel: "Sample Service Center",
       months: 10.5,
+      previousMonths: 11,
       asPrinted: "10.5 Months",
       inquiryFrom: "2025-10-01",
       history: [
@@ -440,6 +443,7 @@ const SAMPLE_MONTH_SO_FAR = {
     { day: "2026-09-02", approved: 1_000, denied: 100, stillBeingCounted: true },
     { day: "2026-09-03", approved: 500, denied: 50, stillBeingCounted: true },
   ],
+  weekAgainstLast: { from: "2026-08-27", to: "2026-09-02", approved: 7_000, approvedWeekBefore: 8_500, denied: 700, deniedWeekBefore: 690, federalHolidays: [] },
   filedIn: { halfFiledSince: "2026-03", waitedOverAYear: 500, filingMonthKnown: 2_800, months: [{ month: "2026-06", approved: 1_000 }, { month: "2026-03", approved: 1_000 }], before: { month: "2025-04", approved: 800 } },
   unreadable: [],
 };
@@ -516,6 +520,20 @@ const SAMPLE_RECEIPT_MONTHS = {
   form: "I-485",
   forms: ["I-485", "I-765", "I-131"],
   months: [{ month: "2026-02", counted: 60, walked: false, approved: SAMPLE_GROUPS_I485.approved, rfe: SAMPLE_GROUPS_I485.rfe, waiting: SAMPLE_GROUPS_I485.waiting }],
+};
+
+const SAMPLE_I130 = {
+  whereTheyWait: [
+    { quarterEnd: "2026-03-31", serviceCenters: 1_800_000, fieldOffices: 300_000, all: 2_200_000 },
+    { quarterEnd: "2026-06-30", serviceCenters: 50_000, fieldOffices: 2_000_000, all: 2_150_000 },
+  ],
+  byOffice: {
+    quarterEnd: "2026-06-30",
+    sourceFile: "sample.xlsx",
+    totalPending: 2_150_000,
+    offices: [{ code: "AAA", office: "Sample City", received: 1_000, approved: 900, denied: 100, pending: 20_000, decidedPer100Pending: 5, url: `${SITE}/i485-by-field-office` }],
+  },
+  unreadable: [],
 };
 
 const SAMPLE_I140 = {
@@ -689,6 +707,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "wages" && second === "levels") return { ok: true, data: SAMPLE_WAGE_LEVELS, meta: meta("/tools/wage-levels", null) };
   if (head === "uscis" && second === "premium") return { ok: true, data: SAMPLE_PREMIUM, meta: meta("/premium-processing") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
+  if (head === "uscis" && second === "i130") return { ok: true, data: SAMPLE_I130, meta: meta("/uscis-processing-times/i-130", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
   if (head === "courts" || head === "judges") return sandboxCourts(head, params);

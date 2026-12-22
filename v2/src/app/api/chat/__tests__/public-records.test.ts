@@ -25,6 +25,7 @@ const figures = {
   readReceiptBlocks: vi.fn(),
   readReceiptBlock: vi.fn(),
   readReceiptMonths: vi.fn(),
+  readUscisI130: vi.fn(),
   readUscisI140: vi.fn(),
   readUscisI485: vi.fn(),
   readUscisMonthSoFar: vi.fn(),

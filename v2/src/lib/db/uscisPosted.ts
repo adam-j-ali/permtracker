@@ -93,27 +93,35 @@ export const getPostedReadings = cache(
 );
 
 /**
+ * The figures of the posting before USCIS's newest one, by `form|subtype|office`: one form's by the table's key, or every
+ * form's by its posting index (about 900 rows). Null before a second posting. A failed read throws.
+ */
+export const getPostedBefore = cache(async (form: string | null): Promise<{ was: string; months: Map<string, number> } | null> => {
+  const doc = await getUscisPosted();
+  const days = doc ? [...doc.postings].sort() : [];
+  const was = days[days.length - 2];
+  if (!doc || !was || days[days.length - 1] !== doc.published) return null;
+  const older = await rows<{ form: string; subtype: string; office: string; posted: number | string }>(
+    `SELECT form, subtype, office, posted FROM uscis_posted_times WHERE ${form ? "form = ? AND " : ""}published = ? AND posted IS NOT NULL`,
+    form ? [form, was] : [was],
+  );
+  return { was, months: new Map(older.map((r) => [`${r.form}|${r.subtype}|${r.office}`, Number(r.posted)])) };
+});
+
+/**
  * A form's posted times in USCIS's newest posting beside the posting before it, for the rows both carry
  * (src/lib/postedMoves.ts). Two seeks on the table's key. Null before a second posting. A failed read throws.
  */
 export const getPostedPair = cache(async (form: string): Promise<PostedPair | null> => {
-  const doc = await getUscisPosted();
-  const days = doc ? [...doc.postings].sort() : [];
-  const on = days[days.length - 1];
-  const was = days[days.length - 2];
-  if (!doc || !on || !was || on !== doc.published) return null;
-  const older = await rows<{ subtype: string; office: string; posted: number | string }>(
-    "SELECT subtype, office, posted FROM uscis_posted_times WHERE form = ? AND published = ? AND posted IS NOT NULL",
-    [form, was],
-  );
-  const held = new Map(older.map((r) => [`${r.subtype}|${r.office}`, Number(r.posted)]));
+  const [doc, before] = await Promise.all([getUscisPosted(), getPostedBefore(form)]);
+  if (!doc || !before) return null;
   return {
-    on,
-    was,
+    on: doc.published,
+    was: before.was,
     rows: doc.newest.flatMap((r) => {
-      const before = held.get(`${r.subtype}|${r.office}`);
-      return r.form === form && r.posted !== null && before !== undefined
-        ? [{ subtype: r.subtype, office: r.office, label: r.label, officeLabel: r.officeLabel, now: r.posted, before }]
+      const was = before.months.get(`${r.form}|${r.subtype}|${r.office}`);
+      return r.form === form && r.posted !== null && was !== undefined
+        ? [{ subtype: r.subtype, office: r.office, label: r.label, officeLabel: r.officeLabel, now: r.posted, before: was }]
         : [];
     }),
   };
