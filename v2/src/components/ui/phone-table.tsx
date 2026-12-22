@@ -15,16 +15,29 @@ export function sortWords(label: string, desc: boolean, kind: "date" | "number" 
   return `${label}, ${desc ? "Z to A" : "A to Z"}`;
 }
 
-/** Each folded column's figure, named, on a line of its own (or wrapping with `className`), below `sm` only. */
+/**
+ * Each folded column's figure, named, below `sm` only: on a line of its own, or sharing lines with `wrap`. A row
+ * direction is never spelled `flex-row`: globals.css has its own rule of that name, which would show this block on a
+ * wide screen.
+ */
 export function FoldedFigures({
   items,
+  wrap,
   className,
 }: {
   items: readonly { key: string; label: string; value: ReactNode }[];
+  wrap?: boolean;
   className?: string;
 }) {
   return (
-    <span data-folded="" className={cn("mt-1 flex flex-col gap-0.5 text-sm font-normal sm:hidden [&_a]:inline-block [&_a]:py-[13px]", className)}>
+    <span
+      data-folded=""
+      className={cn(
+        "mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden [&_a]:inline-block [&_a]:py-[13px]",
+        wrap ? "flex-wrap gap-x-4" : "flex-col",
+        className,
+      )}
+    >
       {items.map(({ key, label, value }) =>
         value === null || value === undefined || value === false || value === "" ? null : (
           <Fragment key={key}>

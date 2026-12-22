@@ -193,7 +193,7 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
                 <th scope="row" className="px-3 py-2 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                   {r.state}{" "}
                   <FoldedFigures
-                    className="flex-row flex-wrap gap-x-4"
+                    wrap
                     items={cells.flatMap((c, j) => (FOLDED.has(columns[j + 1]!) ? [{ key: columns[j + 1]!, label: columns[j + 1]!, value: c }] : []))}
                   />
                 </th>

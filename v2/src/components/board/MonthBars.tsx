@@ -254,7 +254,7 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
                           )}
                           {b.current ? <span className="font-normal text-soft">{lens === "filed" ? " (still taking filings)" : " (so far)"}</span> : null}{" "}
                           <FoldedFigures
-                            className="flex-row flex-wrap gap-x-4"
+                            wrap
                             items={[
                               ...parts.filter((k) => folds(k.key)).map((k) => ({ key: k.key, label: k.text, value: b.gap ? "" : formatInt(b[k.key]) })),
                               { key: "against", label: againstLabel, value: against },

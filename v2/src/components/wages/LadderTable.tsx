@@ -70,7 +70,8 @@ export function LadderTable({
                 {keepWhole(l.label)}{" "}
                 {/* A phone shows the median as its column; the other rungs print under the name. */}
                 <FoldedFigures
-                  className="flex-row flex-wrap gap-x-4 font-mono tabular-nums"
+                  wrap
+                  className="font-mono tabular-nums"
                   items={RUNGS.filter((r) => r !== "p50").map((r) => ({ key: r, label: RUNG_LABEL[r], value: formatDollars(l[r] as number) }))}
                 />
               </th>

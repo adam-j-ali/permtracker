@@ -241,6 +241,10 @@ describe("LadderTable", () => {
     // A phone shows the median as its column and reads the other six under the name.
     const folded = container.querySelector("tbody th [data-folded]")!.textContent!;
     for (const v of rungs.filter((v) => v !== "$139,027")) expect(folded).toContain(v);
+    // Only below `sm`: a class that globals.css also styles (flex-row) would show the block on a wide screen.
+    const classes = container.querySelector("tbody th [data-folded]")!.className.split(" ");
+    expect(classes).toContain("sm:hidden");
+    expect(classes).not.toContain("flex-row");
   });
 
   it("puts the cell separator INSIDE the cell, never after the closing tag", () => {
