@@ -313,7 +313,8 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
             }
             waiting={{ n: census.pending, months: census.months.length, on: census.asOf ?? null, trend: backlogTrend(permBoard?.flow) }}
             wait={lead.measured && lead.headline ? { headline: lead.headline, on: lead.measured.on } : null}
-          />
+          />{" "}
+          <p className="mt-3 text-base text-soft">DOL&apos;s Atlanta National Processing Center decides PERM applications.</p>
         </section>
       }
       pick={
