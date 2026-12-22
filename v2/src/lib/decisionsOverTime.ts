@@ -10,7 +10,7 @@
  *
  * Pure: the page works a pick out in the browser from one form's figures.
  */
-import { boundEnd, monthYear } from "@convex/lib/months";
+import { boundEnd, longDate, monthYear } from "@convex/lib/months";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 import { monthSpanWords, timeFrameDays, timeFrameMonths, type TimeFrame } from "./timeFrame";
@@ -150,4 +150,14 @@ export function monthlyWords(m: NonNullable<DecisionsOver["monthly"]>): { when: 
   const names = m.missing.map((x) => monthYear(x) ?? x);
   const list = names.length > 3 ? `${names.length} months` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
   return { when: monthSpanWords(m), missing: list ? `USCIS's report is missing ${list}, so ${names.length === 1 ? "it isn't" : "they aren't"} counted.` : null };
+}
+
+/** The days counted, first and last: "from December 1, 2026 to December 21, 2026". */
+export function daySpan({ from, to }: { from: string; to: string }): string {
+  return from === to ? `on ${longDate(from)}` : `from ${longDate(from)} to ${longDate(to)}`;
+}
+
+/** Why an earlier time shows nothing for a form USCIS's monthly report leaves out. */
+export function startsLaterSentence(form: string, from: string): string {
+  return `Our daily count starts ${longDate(from)}, and USCIS's monthly report ${form === EVERY_FORM ? "covers only some forms, so pick one to see earlier months" : `doesn't cover the ${form}`}.`;
 }
