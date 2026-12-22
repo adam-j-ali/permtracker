@@ -93,6 +93,12 @@ export function postHoldWords(g: HoldGroup): string {
     : `${reported}, and ${formatInt(g.approved)} of them were approved. The middle wait of those approved was ${days(g.approvedMedian)} from the interview.`;
 }
 
+/** For a case held at one consulate: that consulate's own figures, or everyone's where too few reported it there. */
+export const caseHoldWords = (h: VisaHolds | null, post: string): string | null => {
+  const here = holdsAt(h, post);
+  return here ? postHoldWords(here) : h ? holdAnswer(h) : null;
+};
+
 /** The answer in one or two sentences, both readings side by side; null when there's nothing to say yet. */
 export function holdAnswer(f: HoldFigures): string | null {
   const last = f.byDay.at(-1);

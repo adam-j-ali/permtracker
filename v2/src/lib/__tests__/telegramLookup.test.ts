@@ -4,6 +4,7 @@ import type { ConsularPause } from "@/lib/consular/facts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import {
   formAsked,
+  formLately,
   formTimeAnswer,
   consulateAnswer,
   consulateChoice,
@@ -155,6 +156,14 @@ const quarters = (byCode: Record<string, OfficeRow>): OfficeQuarter[] => [{ fy: 
 const readings = (over: Partial<OfficeReadings>): OfficeReadings => ({ posted: null, ownPosted: [], summary: null, quarters: [], n400: null, ...over });
 
 describe("an office's answer", () => {
+  it("adds the office's I-130 pace, and nothing for a withheld count or a service center", () => {
+    const quarter = (denied: number | null) => ({ newest: { fy: 2026, quarter: 4 }, rows: [{ fy: 2026, quarter: 4, quarterEnd: "2026-09-30", sourceFile: "", received: 1, approved: 1512, denied, pending: 100063 }] });
+    const line = "I-130s here: 2,036 decided in Jul to Sep 2026, and 100,063 waiting at the end.";
+    expect(officeAnswer(office("HOU"), readings({ i130: quarter(524) })).lines).toContain(line);
+    expect(officeAnswer(office("HOU"), readings({ i130: quarter(null) })).lines.join(" ")).not.toContain("I-130s here");
+    expect(officeAnswer(office("NSC"), readings({ i130: quarter(524) })).lines.join(" ")).not.toContain("I-130s here");
+  });
+
   it("leads with USCIS's posted time and its date, this office's own beside it, then what people here report", () => {
     const a = officeAnswer(
       office("HAR"),
@@ -277,6 +286,22 @@ describe("a form's posted time", () => {
     expect(a.lines[0]).toContain("posted November 30, 2026");
     expect(a.lines[1]).toBe("Spouse of a citizen: 14.5 months");
     expect(a.link.path).toBe("/uscis-processing-times/i-130");
+  });
+
+  it("adds what changed lately under a current time, and nothing under an old one", () => {
+    const days = (n: number) => Array.from({ length: 7 }, () => [n, 0] as [number, number]);
+    const lately = formLately("I-130", {
+      pair: { on: "2026-11-30", was: "2026-10-30", rows: [{ subtype: "134-IR", office: "SCD", label: "Spouse of a citizen", now: 14.5, before: 13 }] },
+      sample: null,
+      weeks: { from: "2026-12-15", to: "2026-12-21", holidays: [], forms: { "I-130": { now: days(120), before: days(100) } } },
+    });
+    expect(lately).toEqual([
+      "In its November 30, 2026 posting, USCIS raised its I-130 time from 13 to 14.5 months, against the October 30, 2026 posting.",
+      "In the 7 days to December 21, 2026, our sample saw 840 I-130s approved, 20% more than the 7 days before (700).",
+    ]);
+    expect(formTimeAnswer(page, doc, "2026-12-22", lately).lines.slice(-2)).toEqual(lately);
+    expect(formTimeAnswer(page, doc, "2027-06-01", lately).lines).toHaveLength(1);
+    expect(formLately("I-130", { pair: null, sample: null, weeks: null })).toEqual([]);
   });
 
   it("quotes no months from a posting too old to stand for now", () => {

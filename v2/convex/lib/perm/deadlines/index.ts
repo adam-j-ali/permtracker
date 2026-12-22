@@ -152,6 +152,7 @@ export {
   WORK_VISA_DEADLINE_LABELS,
   WORK_VISA_OPENINGS,
   isWorkVisaDeadlineType,
+  h1bEndsWhileI140Waits,
   workVisaDeadlines,
   type WorkVisaDeadline,
   type WorkVisaDeadlineCase,

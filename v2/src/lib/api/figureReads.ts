@@ -35,20 +35,22 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
-import { getMonthSoFar } from "@/lib/db/uscisDecisions";
+import { getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
-import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getPostedBefore, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
 import { RFE_VISAS, monthKey, monthsFor, totals, visaLabel, yearsFor, type RfeTotals } from "@/lib/uscisRfe";
 import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
+import { officePace } from "@/lib/i130Moved";
+import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { getEbAwaitingVisa, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
+import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
 import {
   getBlockMix,
   getBlockMoves,
@@ -70,7 +72,7 @@ import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
-import { officeHref } from "@/lib/uscisOffices";
+import { isCenter, officeByCode, officeHref } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
 import type { OfficeRow } from "@/lib/uscisQuarterlyShape";
 import { ebSplitShown, type EbSplit } from "@/lib/uscisEbSplit";
@@ -468,18 +470,28 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
   });
 }
 
+/** The newest seven whole days beside the seven before, by the rule the site's weekly part draws; null when too few. */
+function weekOut(doc: TwoWeeksDoc | null, form: string) {
+  const pair = weekPair(doc, form);
+  return doc && pair
+    ? { from: doc.from, to: doc.to, approved: pair.approved.now, approvedWeekBefore: pair.approved.before, denied: pair.denied.now, deniedWeekBefore: pair.denied.before, federalHolidays: doc.holidays }
+    : null;
+}
+
 /** The month so far for one form, from the reads and rules /uscis-decisions/<form> uses. */
 export async function readUscisMonthSoFar(formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   const form = formInput ? formName(formInput) : "I-485";
   if (!form || !isMonthForm(form)) return bad(`form must be one of ${MONTH_FORMS.join(", ")}.`);
   return keep(`month-so-far:${form}`, async () => {
-    let unreadable: string[] = [];
-    const [doc, monthly] = await Promise.all([
+    const unreadable: string[] = [];
+    const part = (name: string) => (err: unknown) => {
+      unreadable.push(name);
+      return softFail(`api/figureReads.readUscisMonthSoFar.${name}`, null)(err);
+    };
+    const [doc, monthly, weeks] = await Promise.all([
       getMonthSoFar(),
-      getUscisMonthly().catch((err: unknown) => {
-        unreadable = ["uscisOwnCount"];
-        return softFail("api/figureReads.readUscisMonthSoFar.monthly", null)(err);
-      }),
+      getUscisMonthly().catch(part("uscisOwnCount")),
+      getTwoWeeks().catch(part("weekAgainstLast")),
     ]);
     const url = `${SITE_URL}/uscis-decisions/${form.toLowerCase()}`;
     const pace = monthPace(doc, form);
@@ -499,6 +511,7 @@ export async function readUscisMonthSoFar(formInput?: string | null): Promise<Re
         estimatedApprovedInMonth: pace.projected,
         uscisOwnCount: own && { month: own.month, approved: own.approved, workingDays: own.workdays },
         days: pace.days.map((d) => ({ day: d.day, approved: d.approved, denied: d.denied, stillBeingCounted: d.settling })),
+        weekAgainstLast: weekOut(weeks, form),
         filedIn: turn && {
           halfFiledSince: turn.half,
           waitedOverAYear: turn.overAYear.approved,
@@ -634,6 +647,51 @@ export async function readUscisI485(): Promise<ReadResult<Record<string, unknown
   });
 }
 
+/**
+ * USCIS's I-130 counts by office: where the waiting petitions were at each of the last four quarter ends (nearly all went
+ * from the service centers to the field offices in 2026), and each office's newest quarter with its own pace.
+ */
+export async function readUscisI130(): Promise<ReadResult<Record<string, unknown>>> {
+  return keep("i130", async () => {
+    const { unreadable, soft, settle } = partsReader("i130");
+    const [where, newest] = await Promise.all([soft("whereTheyWait", getI130Where()), soft("byOffice", getI130Offices())]);
+    settle(2);
+    if (!where?.length && !newest) return notLoaded("USCIS's I-130 counts by office");
+    return {
+      ok: true,
+      data: {
+        whereTheyWait: (where ?? []).map((q) => ({ quarterEnd: q.quarterEnd, serviceCenters: q.centers, fieldOffices: q.field, all: q.total })),
+        byOffice: newest && {
+          quarterEnd: newest.quarterEnd,
+          sourceFile: newest.sourceFile,
+          totalPending: newest.total.pending,
+          offices: newest.offices.map((o) => {
+            const known = officeByCode(o.code);
+            const pace = known && !isCenter(known) ? officePace(o) : null;
+            const href = officeHref(o.code);
+            return {
+              code: o.code,
+              office: o.office,
+              received: o.received,
+              approved: o.approved,
+              denied: o.denied,
+              pending: o.pending,
+              decidedPer100Pending: pace ? Math.round(pace.share * 1000) / 10 : null,
+              url: href ? `${SITE_URL}${href}#i130` : null,
+            };
+          }),
+        },
+        unreadable,
+      },
+      meta: {
+        source: `${USCIS}: the quarterly I-130 counts by office. decidedPer100Pending is worked out from them.`,
+        asOf: newest?.quarterEnd ?? where?.[where.length - 1]?.quarterEnd ?? null,
+        url: `${SITE_URL}/uscis-processing-times/i-130#moved-to-field-office`,
+      },
+    };
+  });
+}
+
 /** USCIS's office codes as its processing times page posts them: NBC, SCD, a field office's three letters. */
 const OFFICE_RE = /^[A-Z0-9]{2,6}$/;
 
@@ -665,12 +723,19 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
       ? await Promise.all(rows.map((r) => getPostedHistory(r.form, r.subtype, r.office)))
       : null;
     const page = asked ? FORM_PAGES.find((p) => p.form === asked) : undefined;
+    let unreadable: string[] = [];
+    const before = await getPostedBefore(asked).catch((err: unknown) => {
+      unreadable = ["previousPosting"];
+      return softFail("api/figureReads.readUscisProcessingTimes.before", null)(err);
+    });
     return {
       ok: true,
       data: {
         form: asked,
         office: office || null,
         postedOn: posted.published,
+        previousPostedOn: before?.was ?? null,
+        unreadable,
         firstPosting: posted.postings[0] ?? null,
         postings: posted.postings.length,
         forms,
@@ -681,6 +746,7 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
           office: r.office,
           officeLabel: r.officeLabel,
           months: r.posted,
+          previousMonths: before?.months.get(`${r.form}|${r.subtype}|${r.office}`) ?? null,
           asPrinted: r.postedText,
           inquiryFrom: r.requestDate,
           history: history ? history[i]!.map(([postedOn, months]) => ({ postedOn, months })) : null,

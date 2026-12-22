@@ -13,10 +13,11 @@ type Got = PostedCutoffs | "unreadable";
  * The route an ask reads: its form, category and office, never its receipt date. Kept here, beside the one fetch that
  * asks it, so a page that only borrows caseInquiry's types (an embed on another site) never names the checked route.
  */
-export function inquiryHref(ask: Pick<InquiryAsk, "form" | "category" | "office">): string {
+export function inquiryHref(ask: Pick<InquiryAsk, "form" | "category" | "office" | "fieldOffice">): string {
   const q = new URLSearchParams({ form: ask.form });
   if (ask.category) q.set("category", ask.category);
   if (ask.office) q.set("office", ask.office);
+  if (ask.fieldOffice) q.set("field", ask.fieldOffice);
   return `/api/uscis-inquiry?${q.toString()}`;
 }
 /** An answer is the route's own shape, or the read counts as failed. */

@@ -77,7 +77,7 @@ describe("the email's words", () => {
     const one = postedNews([{ target: { form: "I-485" }, changes: [{ ...change, wasPublished: "2026-12-15" }], stop: "STOP" }], "PREFS", "LEGAL");
     expect(one.subject).toBe("USCIS posted a new time for the I-485");
     expect(one.text).toContain("USCIS posted new processing times on January 14, 2027. Each figure before is from its December 15, 2026 posting.");
-    expect(one.text).toContain("- Employment-based adjustment applications: 10 months, was 9.5 months.");
+    expect(one.text).toContain("- Employment-based adjustment applications: 10 months, up from 9.5 months.");
     expect(one.text).toContain("Stop emails about the I-485: STOP");
     expect(one.text).toContain("All your email settings: PREFS");
 
@@ -91,6 +91,6 @@ describe("the email's words", () => {
       "LEGAL",
     );
     expect(two.subject).toBe("USCIS posted new processing times you follow");
-    expect(two.text).toContain("- 14 months, was 12.5 months in USCIS's November 14, 2026 posting.");
+    expect(two.text).toContain("- 14 months, up from 12.5 months in USCIS's November 14, 2026 posting.");
   });
 });

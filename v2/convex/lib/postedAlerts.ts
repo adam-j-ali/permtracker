@@ -233,15 +233,17 @@ export interface PostedNewsPart {
 const day = (iso: string) => longDate(iso) ?? iso;
 
 /**
- * "- Employment-based adjustment applications: 9.5 months, was 8 months." for a form's category; an office's one
+ * "- Employment-based adjustment applications: 9.5 months, up from 8 months." for a form's category; an office's one
  * figure needs no name. The earlier posting's date is added where asked.
  */
 function changeLine(c: PostedChange, office: boolean, withWhen: boolean): string {
   const name = office ? "" : `${c.label ?? c.form}: `;
   const across = c.low !== c.high ? ` across ${c.offices} offices` : "";
   const was = figureWords({ low: c.wasLow, high: c.wasHigh, text: c.wasText });
+  // Which way it went, where both postings are one figure; a range can move at one end only, so it says what it was.
+  const way = c.low !== c.high || c.wasLow !== c.wasHigh ? "was" : c.low > c.wasLow ? "up from" : "down from";
   const when = withWhen ? ` in USCIS's ${day(c.wasPublished)} posting` : "";
-  return `- ${name}${figureWords(c)}${across}, was ${was}${when}.`;
+  return `- ${name}${figureWords(c)}${across}, ${way} ${was}${when}.`;
 }
 
 /**

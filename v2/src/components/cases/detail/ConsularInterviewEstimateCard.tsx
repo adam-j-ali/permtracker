@@ -12,19 +12,24 @@ import { estimateScheduling, ivKindOf } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
 
+import { longDate } from "@convex/lib/months";
+
 import type { CaseDetailData } from "./case-detail-types";
 
 /**
  * A consular case's own interview estimate: the month NVC is scheduling at the case's consulate (State's IV
  * Scheduling Status Tool, read for the site's consulate pages) against the month the case became documentarily
  * complete (src/lib/consular/interviewEstimate.ts). It needs the consulate, which a case keeps only once the Privacy
- * Policy names it (CONSULAR_DETAILS_OPEN), and the documentarily complete date. The post's history is read in the
+ * Policy names it (CONSULAR_DETAILS_OPEN), and the documentarily complete date. Once a 221(g) has begun and no visa has
+ * come, it says how long one lasted for the people who reported theirs instead. The post's history is read in the
  * browser from an aggregate route that takes no case data.
  */
 export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDetailData }) {
   const post = CONSULAR_DETAILS_OPEN ? caseData.consularPost : undefined;
   const complete = caseData.nvcDocumentarilyCompleteDate;
-  const { scheduling, failed } = useConsularScheduling(post, !!complete);
+  // A 221(g) with no visa yet: the interview is past, so the card answers the wait after it instead.
+  const held = caseData.consularAdminProcessingDate && !caseData.visaIssuedDate ? caseData.consularAdminProcessingDate : null;
+  const { scheduling, failed } = useConsularScheduling(post, !!complete || held !== null);
 
   if (!post) return null;
   const kind = ivKindOf(caseData);
@@ -43,7 +48,14 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
         </Link>
       </div>
       <div className="space-y-3 p-4 text-sm">
-        {!complete ? (
+        {held ? (
+          <>
+            <p>{keepWhole(`The 221(g) began on ${longDate(held) ?? held}.${scheduling?.hold ? ` ${scheduling.hold}` : ""}`)}</p>{" "}
+            <Link href="/221g-administrative-processing" className="link inline-flex min-h-11 items-center font-semibold">
+              {keepWhole("How long a 221(g) lasts, and what to do")}
+            </Link>
+          </>
+        ) : !complete ? (
           <p className="text-soft">
             {keepWhole("Add the day the case was documentarily complete in the case form to see when NVC should schedule the interview.")}
           </p>

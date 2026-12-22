@@ -132,4 +132,18 @@ describe("a consular case's own interview estimate, once the consulate is kept",
     render(<GreenCardTab caseData={consular({ consularPost: "mumbai" } as Partial<CaseDetailData>)} />);
     expect(await screen.findByText(/consulate.s scheduling couldn.t be read just now/)).toBeInTheDocument();
   });
+
+  it("answers a 221(g)'s wait instead of the interview's, until the visa comes", async () => {
+    flag.open = true;
+    const hold = "12 people reported a 221(g) at this consulate.";
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ...SCHEDULING, hold }), { status: 200 }));
+    const held = { consularPost: "mumbai", consularInterviewDate: "2026-12-01", consularAdminProcessingDate: "2026-12-01" };
+    const { unmount } = render(<GreenCardTab caseData={consular(held)} />);
+    const card = screen.getByRole("region", { name: "Your interview" });
+    await waitFor(() => expect(card).toHaveTextContent(`The 221(g) began on December 1, 2026. ${hold}`));
+    expect(screen.getByRole("link", { name: "How long a 221(g) lasts, and what to do" })).toHaveAttribute("href", "/221g-administrative-processing");
+    unmount();
+    render(<GreenCardTab caseData={consular({ ...held, visaIssuedDate: "2026-12-10" })} />);
+    expect(screen.getByRole("region", { name: "Your interview" })).not.toHaveTextContent("221(g) began");
+  });
 });
