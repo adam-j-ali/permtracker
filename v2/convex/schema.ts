@@ -2567,6 +2567,8 @@ export default defineSchema({
     nvcDocumentarilyCompleteOn: v.optional(v.string()),
     /** Whether the interview was held or waived (lib INTERVIEW_OUTCOMES). */
     interview: v.optional(v.union(v.literal("held"), v.literal("waived"))),
+    /** How biometrics went (lib BIOMETRICS_OUTCOMES). Every save refuses it while BIOMETRICS_OUTCOME_OPEN is off. */
+    biometrics: v.optional(v.union(v.literal("attended"), v.literal("reused"), v.literal("waived"))),
     /** What the person did to move the case, sorted by day; each kind is checked against lib CONTACT_KINDS on save. */
     contacts: v.optional(v.array(v.object({ on: v.string(), kind: v.string() }))),
     /**
