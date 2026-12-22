@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 
 import { ReviewCard, type ReviewCardData } from "@/components/reviews/ReviewCard";
 
-import { DRIFT_FROM, IN_ROWS_MAX, dealRows, rowsFor, wordsFirst } from "@/lib/reviews/rows";
+import { DRIFT_FROM, dealRows, rowsFor, splitForRows } from "@/lib/reviews/rows";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,10 +19,10 @@ import { cn } from "@/lib/utils";
  *   don't, so two cards never loop past each other.
  * - More reviews add rows (rowsFor: a second from 12, a third from 24, never more), dealt newest first in turn so
  *   every row opens with a recent one. Each row has its own pace and the middle one runs the other way, so they
- *   read as layers. The rows hold the newest IN_ROWS_MAX; the page lists the rest.
+ *   read as layers. The rows hold the written reviews (splitForRows); the page lists the rest.
  * - The drift is JS, not a CSS animation: it moves a row's own scroll position, so a reader can take over by
- *   swiping or scrolling at any moment. The loop is a second, hidden copy of a row's cards (aria-hidden, inert);
- *   every review is in the HTML once for crawlers and screen readers.
+ *   swiping or scrolling at any moment. The loop is a second, hidden copy of a row's cards (aria-hidden, inert),
+ *   added in the browser only, so every review is in the server's HTML once for crawlers and screen readers.
  * - Each row is a named group with a tab stop, so a keyboard reaches it and the arrow keys scroll it. Back and Next
  *   move every row a card for a mouse, so a drifting row needs no scrollbar; its edges fade so a card running off
  *   them reads as more to come, not as cut off.
@@ -42,6 +42,8 @@ const ROW_MOTION: { dir: 1 | -1; speed: number }[] = [
 const RESUME_AFTER_MS = 5000;
 
 type Stepper = (forward: 1 | -1) => void;
+
+const noSubscribe = () => () => {};
 
 /** A card's width in a row: a few show at once, and a phone sees most of one with the next peeking in. */
 const cardSize = (compact: boolean) => cn("shrink-0 snap-start", compact ? "w-[min(20rem,78vw)]" : "w-[min(22rem,82vw)]");
@@ -74,6 +76,9 @@ function DriftRow({
   const hovering = useRef(false);
   const focused = useRef(false);
   const ourScroll = useRef(false);
+  // False while the server draws the page and the browser hydrates it, true from then on.
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const looped = drifts && inBrowser;
 
   const hold = useCallback(() => {
     holdUntil.current = Date.now() + RESUME_AFTER_MS;
@@ -82,13 +87,13 @@ function DriftRow({
   // A row that drifts rightward starts one copy in, so it has room to move.
   useEffect(() => {
     const el = row.current;
-    if (!el || !drifts || dir !== -1 || el.scrollLeft > 0) return;
+    if (!el || !looped || dir !== -1 || el.scrollLeft > 0) return;
     ourScroll.current = true;
     el.scrollLeft = el.scrollWidth / 2;
-  }, [drifts, dir]);
+  }, [looped, dir]);
 
   useEffect(() => {
-    if (!drifts || still || paused) return;
+    if (!looped || still || paused) return;
     const el = row.current;
     if (!el) return;
     let last = performance.now();
@@ -115,7 +120,7 @@ function DriftRow({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [drifts, still, paused, dir, speed]);
+  }, [looped, still, paused, dir, speed]);
 
   // A card at a time, either way round the loop: past either end, jump by one copy first, out of sight.
   useEffect(() => {
@@ -168,7 +173,7 @@ function DriftRow({
         {reviews.map((r) => (
           <ReviewCard key={r.id} review={r} compact={compact} lines={compact ? 6 : 8} className={cardSize(compact)} />
         ))}
-        {drifts
+        {looped
           ? reviews.map((r) => (
               <div key={`again-${r.id}`} inert className="contents">
                 <ReviewCard review={r} compact={compact} lines={compact ? 6 : 8} className={cardSize(compact)} hidden />
@@ -181,7 +186,7 @@ function DriftRow({
 }
 
 export function ReviewCarousel({ reviews }: { reviews: CarouselReview[] }) {
-  const shown = wordsFirst(reviews).slice(0, IN_ROWS_MAX);
+  const shown = splitForRows(reviews).rows;
   const rows = rowsFor(shown.length);
   const drifts = shown.length >= DRIFT_FROM;
   const [paused, setPaused] = useState(false);
