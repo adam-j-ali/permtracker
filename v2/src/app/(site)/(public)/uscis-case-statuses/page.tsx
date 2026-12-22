@@ -19,6 +19,7 @@ import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
@@ -186,6 +187,8 @@ export default async function UscisCaseStatusesPage() {
           <NextStatusMethod doc={nextDoc} />
         </div>
       ) : null}
+      {/* The shared end of a data page: an email or a free account. */}
+      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }
