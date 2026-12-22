@@ -165,6 +165,7 @@ const DEADLINE_TYPE_GROUPS: {
     color: "#DC2626",
     types: [
       { value: "rfiDue", label: "RFI due dates" },
+      { value: "pwdRfiDue", label: "Wage request RFI due dates" },
       { value: "rfeDue", label: "RFE due dates" },
     ],
   },

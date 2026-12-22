@@ -52,6 +52,7 @@ import { OPT_DEADLINE_TYPES, isOptDeadlineType, optDeadlineDate, type OptDeadlin
  * - Recruitment window: Inactive when ETA 9089 filed
  * - I-140 deadline: Inactive when I-140 filed
  * - RFI due: Inactive when response submitted
+ * - Wage request RFI due: Inactive when answered, or once the wage determination is in
  * - RFE due: Inactive when response submitted
  * - Denial review due: Active from an ETA 9089 denial until a request is filed
  * - BALCA request due: Active from a reconsideration that upheld the denial
@@ -179,6 +180,9 @@ export function isDeadlineActive(
     case "rfi_due":
       return checkRfiActive(caseData);
 
+    case "pwd_rfi_due":
+      return checkPwdRfiActive(caseData);
+
     case "rfe_due":
       return checkRfeActive(caseData);
 
@@ -211,6 +215,15 @@ function checkPremiumActive(caseData: CaseDataForDeadlines): DeadlineActiveStatu
   return casePremium(caseData, null)?.clock.phase === "running"
     ? { isActive: true }
     : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+}
+
+/** A wage request's RFI is due until it's answered, or DOL issues the wage, or the PERM is filed. */
+function checkPwdRfiActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  if (!caseData.pwdRfiDueDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  if (caseData.pwdRfiSubmittedDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.RFI_RESPONDED };
+  if (caseData.pwdDeterminationDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.PWD_ISSUED };
+  if (caseData.eta9089FilingDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
+  return { isActive: true };
 }
 
 /**

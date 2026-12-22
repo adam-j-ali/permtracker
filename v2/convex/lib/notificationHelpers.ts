@@ -61,6 +61,7 @@ export type PriorityLevel = "low" | "normal" | "high" | "urgent";
 export type DeadlineNotificationType =
   | "pwd_expiration"
   | "rfi_due"
+  | "pwd_rfi_due"
   | "rfe_due"
   | "filing_window_opens"
   | "filing_window_closes"
@@ -199,6 +200,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   balca_request_due: "emailDeadlineReminderEta9089",
   i140_filing_deadline: "emailDeadlineReminderI140",
   rfi_due: "emailDeadlineReminderRfi",
+  pwd_rfi_due: "emailDeadlineReminderRfi",
   rfe_due: "emailDeadlineReminderI140",
   // An H-1B or H-2 case's dates, one switch for all of them. A filing's opening is never reminded
   // (extractReminderDeadlines); its switch is named so the table stays whole.
@@ -640,6 +642,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   first_sunday_ad_deadline: { noun: "First Sunday ad", verb: "due" },
   second_sunday_ad_deadline: { noun: "Second Sunday ad", verb: "due" },
   rfi_due: { noun: "RFI response", verb: "due" },
+  pwd_rfi_due: { noun: "Wage request RFI response", verb: "due" },
   rfe_due: { noun: "RFE response", verb: "due" },
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },

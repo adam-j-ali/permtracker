@@ -46,6 +46,9 @@ export interface NextUpCaseData extends GreenCardFields {
   pwdFilingDate?: string | null;
   pwdDeterminationDate?: string | null;
   pwdExpirationDate?: string | null;
+  pwdRfiReceivedDate?: string | null;
+  pwdRfiDueDate?: string | null;
+  pwdRfiSubmittedDate?: string | null;
   // Recruitment
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;

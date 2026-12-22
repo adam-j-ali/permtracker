@@ -133,6 +133,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
   const labelMap: Partial<Record<DeadlineType, string>> = {
     pwd_expiration: "PWD expires",
     rfi_due: "RFI due",
+    pwd_rfi_due: "Wage request RFI due",
     rfe_due: "RFE due",
     i140_filing_deadline: "I-140 deadline",
     filing_window_opens: "Filing opens",

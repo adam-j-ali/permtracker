@@ -47,6 +47,7 @@ import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetai
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
+import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
 import { validateI539 } from "./lib/perm/validators/i539";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
@@ -403,6 +404,9 @@ const caseUpdateArgs = {
   pwdFilingDate: clearableText,
   pwdDeterminationDate: clearableText,
   pwdExpirationDate: clearableText,
+  pwdRfiReceivedDate: clearableText,
+  pwdRfiDueDate: clearableText,
+  pwdRfiSubmittedDate: clearableText,
   pwdCaseNumber: clearableText,
   pwdWageLevel: clearableText,
   jobOrderStartDate: clearableText,
@@ -588,6 +592,8 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
   else for (const e of validateStemReports(args, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  // A wage request's RFI days, in an order that can be (lib/perm/deadlines/pwdRfi.ts).
+  for (const e of pwdRfiProblems(args, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // And the person's own I-539 (I539_OPEN: lib/i539.ts).
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(args));
   if (i539Refusal) validationErrors.push(`[V-I539-01] i539: ${i539Refusal}`);
@@ -751,6 +757,9 @@ export async function insertCaseByCreateRules(
     pwdFilingDate: args.pwdFilingDate,
     pwdDeterminationDate: args.pwdDeterminationDate,
     pwdExpirationDate: storedPwdExpiration(args),
+    pwdRfiReceivedDate: args.pwdRfiReceivedDate,
+    pwdRfiDueDate: args.pwdRfiDueDate,
+    pwdRfiSubmittedDate: args.pwdRfiSubmittedDate,
     pwdCaseNumber: args.pwdCaseNumber,
     pwdWageAmount: args.pwdWageAmount,
     pwdWageLevel: args.pwdWageLevel,
@@ -1120,6 +1129,11 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
   else if (!isMetadataOnlyUpdate) {
     for (const e of validateStemReports(stemFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  }
+  // A wage request's RFI days (lib/perm/deadlines/pwdRfi.ts), judged together as this save leaves them.
+  if (!isMetadataOnlyUpdate) {
+    const pwdRfi: PwdRfiFacts = Object.fromEntries(PWD_RFI_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of pwdRfiProblems(pwdRfi, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // And the person's own I-539 (lib/i539.ts), its days judged together as this save leaves them.
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(caseDoc), caseDoc);
@@ -2627,6 +2641,9 @@ export const importCases = mutation({
             "pwdFilingDate",
             "pwdDeterminationDate",
             "pwdExpirationDate",
+            "pwdRfiReceivedDate",
+            "pwdRfiDueDate",
+            "pwdRfiSubmittedDate",
             "pwdCaseNumber",
             "pwdWageAmount",
             "pwdWageLevel",
@@ -3039,6 +3056,9 @@ export const importCases = mutation({
         pwdFilingDate: caseData.pwdFilingDate,
         pwdDeterminationDate: caseData.pwdDeterminationDate,
         pwdExpirationDate: caseData.pwdExpirationDate,
+        pwdRfiReceivedDate: caseData.pwdRfiReceivedDate,
+        pwdRfiDueDate: caseData.pwdRfiDueDate,
+        pwdRfiSubmittedDate: caseData.pwdRfiSubmittedDate,
         pwdCaseNumber: caseData.pwdCaseNumber,
         pwdWageAmount: caseData.pwdWageAmount,
         pwdWageLevel: caseData.pwdWageLevel,

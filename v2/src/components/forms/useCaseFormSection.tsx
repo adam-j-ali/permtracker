@@ -387,6 +387,9 @@ export function usePWDSection(props?: {
     pwdFilingDate?: string;
     pwdDeterminationDate?: string;
     pwdExpirationDate?: string;
+    pwdRfiReceivedDate?: string;
+    pwdRfiDueDate?: string;
+    pwdRfiSubmittedDate?: string;
     pwdCaseNumber?: string;
     pwdWageAmount?: number;
     pwdWageLevel?: string;
@@ -406,6 +409,9 @@ export function usePWDSection(props?: {
     pwdFilingDate: context?.formData.pwdFilingDate,
     pwdDeterminationDate: context?.formData.pwdDeterminationDate,
     pwdExpirationDate: context?.formData.pwdExpirationDate,
+    pwdRfiReceivedDate: context?.formData.pwdRfiReceivedDate,
+    pwdRfiDueDate: context?.formData.pwdRfiDueDate,
+    pwdRfiSubmittedDate: context?.formData.pwdRfiSubmittedDate,
     pwdCaseNumber: context?.formData.pwdCaseNumber,
     pwdWageAmount: context?.formData.pwdWageAmount,
     pwdWageLevel: context?.formData.pwdWageLevel,

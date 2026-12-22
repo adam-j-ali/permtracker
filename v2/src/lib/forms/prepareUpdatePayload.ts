@@ -25,6 +25,7 @@ import { WORK_VISA_TEXT_FIELDS } from '@convex/lib/perm/workVisa';
 export const NULLABLE_FIELDS = new Set([
   // PWD stage
   'pwdFilingDate', 'pwdDeterminationDate', 'pwdExpirationDate',
+  'pwdRfiReceivedDate', 'pwdRfiDueDate', 'pwdRfiSubmittedDate',
   'pwdCaseNumber', 'pwdWageLevel',
   // Recruitment stage
   'jobOrderStartDate', 'jobOrderEndDate',

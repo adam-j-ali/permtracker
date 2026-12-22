@@ -248,6 +248,9 @@ export const caseFormSchema = z
     pwdFilingDate: optionalIsoDateSchema,
     pwdDeterminationDate: optionalIsoDateSchema,
     pwdExpirationDate: optionalIsoDateSchema,
+    pwdRfiReceivedDate: optionalIsoDateSchema,
+    pwdRfiDueDate: optionalIsoDateSchema,
+    pwdRfiSubmittedDate: optionalIsoDateSchema,
     pwdCaseNumber: z.string().max(50, 'PWD case number must be 50 characters or less').optional(),
     pwdWageAmount: z.number().optional(),
     pwdWageLevel: z.string().optional(),
@@ -683,6 +686,9 @@ export const FIELD_LABELS: Record<string, string> = {
   pwdFilingDate: 'PWD Filing Date',
   pwdDeterminationDate: 'PWD Determination Date',
   pwdExpirationDate: 'PWD Expiration Date',
+  pwdRfiReceivedDate: 'Wage Request RFI Received',
+  pwdRfiDueDate: 'Wage Request RFI Due',
+  pwdRfiSubmittedDate: 'Wage Request RFI Answered',
 
   // Recruitment - Job Order
   jobOrderStartDate: 'Job Order Start Date',

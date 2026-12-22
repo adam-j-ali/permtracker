@@ -43,6 +43,7 @@ export type UrgencyGroup = "overdue" | "thisWeek" | "thisMonth" | "later";
 export type DeadlineType =
   | "pwd_expiration"
   | "rfi_due"
+  | "pwd_rfi_due"
   | "rfe_due"
   | "rfi_response"
   | "rfe_response"
@@ -118,6 +119,9 @@ export interface CaseDataForDeadlines
   // PWD dates. The determination date tells whether recruitment began inside
   // the PWD's validity, which decides whether its expiry still binds.
   pwdExpirationDate?: string;
+  pwdRfiReceivedDate?: string;
+  pwdRfiDueDate?: string;
+  pwdRfiSubmittedDate?: string;
   pwdDeterminationDate?: string;
 
   // ETA 9089 dates, and a denial with the review that follows it

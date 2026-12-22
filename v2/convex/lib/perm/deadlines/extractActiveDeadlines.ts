@@ -101,6 +101,7 @@ export function extractActiveDeadlines(
   // Field-based deadlines (type → date field)
   const fieldDeadlines: Array<{ type: DeadlineType; date: string | undefined }> = [
     { type: "pwd_expiration", date: caseData.pwdExpirationDate },
+    { type: "pwd_rfi_due", date: caseData.pwdRfiDueDate },
     { type: "filing_window_opens", date: caseData.filingWindowOpens },
     { type: "filing_window_closes", date: caseData.filingWindowCloses },
     { type: "i140_filing_deadline", date: caseData.eta9089ExpirationDate },
@@ -422,6 +423,8 @@ export function shouldRemindForDeadline(
   switch (deadlineType) {
     case "pwd_expiration":
       return !!caseData.pwdExpirationDate;
+    case "pwd_rfi_due":
+      return !!caseData.pwdRfiDueDate;
     case "filing_window_opens":
       return !!caseData.filingWindowOpens;
     case "filing_window_closes":

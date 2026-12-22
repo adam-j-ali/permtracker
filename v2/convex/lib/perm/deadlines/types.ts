@@ -50,6 +50,7 @@ export type PermDeadlineType =
   | "second_sunday_ad_deadline"
   | "i140_filing_deadline"
   | "rfi_due"
+  | "pwd_rfi_due"
   | "rfe_due"
   | "denial_review_due"
   | "balca_request_due"
@@ -73,6 +74,7 @@ export const ALL_DEADLINE_TYPES: readonly PermDeadlineType[] = [
   "second_sunday_ad_deadline",
   "i140_filing_deadline",
   "rfi_due",
+  "pwd_rfi_due",
   "rfe_due",
   "denial_review_due",
   "balca_request_due",
@@ -93,6 +95,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   second_sunday_ad_deadline: "Second Sunday ad by",
   i140_filing_deadline: "I-140 filing deadline",
   rfi_due: "RFI response due",
+  pwd_rfi_due: "Wage request RFI response due",
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
@@ -173,6 +176,10 @@ export interface CaseDataForDeadlines
   // the case: convex/lib/perm/dates/pwdValidity.ts)
   pwdExpirationDate?: string;
   pwdDeterminationDate?: string;
+  // DOL's request for information on the wage request (pwdRfi.ts)
+  pwdRfiReceivedDate?: string;
+  pwdRfiDueDate?: string;
+  pwdRfiSubmittedDate?: string;
 
   // ETA 9089 dates (for supersession checks)
   eta9089FilingDate?: string;
@@ -301,6 +308,7 @@ export const SUPERSESSION_REASONS = {
   ETA9089_FILED: "ETA 9089 has been filed",
   I140_FILED: "I-140 has been filed",
   RFI_RESPONDED: "RFI response has been submitted",
+  PWD_ISSUED: "The wage determination has been issued",
   RFE_RESPONDED: "RFE response has been submitted",
   RECRUITMENT_INCOMPLETE: "Recruitment activities not yet complete",
   NO_DATE: "No date set for this deadline",
