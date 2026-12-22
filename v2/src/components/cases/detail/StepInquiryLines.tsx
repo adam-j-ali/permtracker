@@ -1,10 +1,12 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { canAskNow, inquirySegments, type StepInquiry } from "@/lib/caseInquiry";
+import { canAskNow, inquirySegments, type Segment, type StepInquiry } from "@/lib/caseInquiry";
+import { stepNewsLines } from "@/lib/caseStepNews";
 import { cn } from "@/lib/utils";
 
 /** The congressional inquiry guide: when an office can ask for you, its privacy release, and what comes after. */
@@ -14,7 +16,7 @@ const CONGRESS_GUIDE = "/guides/uscis-congressional-inquiry";
  * Under a pending USCIS step: whether the case can be asked about yet, from USCIS's posted cutoff
  * (src/lib/caseInquiry.ts), with the case inquiry tool opened on the step's form and, once a question is open, the
  * congressional inquiry guide. Green once it can be asked about, yellow while it waits, plain when the cutoff couldn't
- * be read: the site's one status code. On the case manager's side (`markPrivate`) the office and the dates from the
+ * be read: the site's one status code. Under it, what changed for that step lately (src/lib/caseStepNews.ts). On the case manager's side (`markPrivate`) the office and the dates from the
  * client's receipt carry `data-private`, so the screen-sharing mask blurs them.
  */
 export function StepInquiryLines({
@@ -47,15 +49,7 @@ function InquiryLine({ s, whose, markPrivate }: { s: StepInquiry; whose: "your" 
       data-testid={`inquiry-${s.step}`}
     >
       <p className="text-base leading-relaxed">
-        {inquirySegments(s, whose).map((t, i) =>
-          t.private && markPrivate ? (
-            <span key={i} data-private>
-              <KeepWhole>{t.text}</KeepWhole>
-            </span>
-          ) : (
-            <KeepWhole key={i}>{t.text}</KeepWhole>
-          ),
-        )}
+        <Words segments={inquirySegments(s, whose)} markPrivate={markPrivate} />
       </p>{" "}
       <p className="flex flex-wrap gap-x-5">
         <Link
@@ -69,7 +63,38 @@ function InquiryLine({ s, whose, markPrivate }: { s: StepInquiry; whose: "your" 
             How a congressional inquiry works <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
           </Link>
         ) : null}
-      </p>
+      </p>{" "}
+      {stepNewsLines(s, whose).map((n) => (
+        <div key={n.key} className="mt-2" data-testid={`news-${s.step}-${n.key}`}>
+          <p className="text-base leading-relaxed">
+            <Words segments={n.segments} markPrivate={markPrivate} />
+          </p>{" "}
+          {n.links ? (
+            <p className="flex flex-wrap gap-x-5">
+              {n.links.map((l) => (
+                <Fragment key={l.href}>
+                  <Link href={l.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
+                    <KeepWhole>{l.label}</KeepWhole>
+                  </Link>{" "}
+                </Fragment>
+              ))}
+            </p>
+          ) : null}
+        </div>
+      ))}
     </div>
+  );
+}
+
+/** A sentence in its pieces, a client's details marked for the privacy mask on the case manager's side. */
+function Words({ segments, markPrivate }: { segments: readonly Segment[]; markPrivate: boolean }) {
+  return segments.map((t, i) =>
+    t.private && markPrivate ? (
+      <span key={i} data-private>
+        <KeepWhole>{t.text}</KeepWhole>
+      </span>
+    ) : (
+      <KeepWhole key={i}>{t.text}</KeepWhole>
+    ),
   );
 }

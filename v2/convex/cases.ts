@@ -295,6 +295,7 @@ const AC21_SOURCE_FIELDS = [
   "eta9089FilingDate",
   "i140FilingDate",
   "i140ApprovalDate",
+  "i140DenialDate",
   "retainedPriorityDate",
 ] as const;
 const ac21SourceValidator = schema.tables.cases.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });

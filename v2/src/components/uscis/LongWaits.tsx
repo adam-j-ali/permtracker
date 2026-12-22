@@ -1,22 +1,16 @@
 import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { formatInt, formatPercent } from "@/lib/format";
+import { longWaitsAnswer, longWaitsQuestion } from "@/lib/longWaits";
 import type { LongWaits as LongWaitsFigure } from "@/lib/uscisSample";
 import { MONTH_NAMES } from "@convex/lib/months";
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 
+export { longWaitsAnswer, longWaitsQuestion };
+
 /** Where the part sits on a form's page: the questions and the lead link to it. */
 export const LONG_WAITS_ID = "over-a-year";
-
-const share0 = (w: LongWaitsFigure) => formatPercent(w.share, 0);
-/** A sampled month makes the total an estimate, and a count to the last case would say more than it knows. */
-const about = (n: number) => formatInt(n >= 10_000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100);
-
-export const longWaitsQuestion = (form: string) => `How many ${form}s have waited over a year?`;
-export const longWaitsAnswer = (form: string, w: LongWaitsFigure) =>
-  `About ${about(w.overYear)} online ${form}s filed over a year ago are still open. That's ${share0(w)} of the ones open now.`;
 
 /**
  * "How many people have been waiting over a year, and is there something I can do?" One form's online cases still open,
