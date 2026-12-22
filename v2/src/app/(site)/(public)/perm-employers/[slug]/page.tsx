@@ -124,6 +124,8 @@ import { SponsorProfile } from "@/components/entities/SponsorProfile";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { EmployerPrograms } from "@/components/entities/EmployerPrograms";
 import { EmployerFollow } from "@/components/employers/EmployerFollow";
+import { EmployerWeek } from "@/components/employers/EmployerWeek";
+import { getEmployerWeek } from "@/lib/db/employerWeek";
 import { employerMoves } from "@/lib/employerStages";
 import { DebarmentNotice } from "@/components/entities/DebarmentNotice";
 import { EnforcementNotice } from "@/components/entities/EnforcementNotice";
@@ -718,6 +720,7 @@ export default async function EmployerPage({
         // What its FY2008 to FY2023 decided cases were made of. No catch, as with the published page.
         historyMakeup("employer", slug),
       ]);
+    const liveWeek = await getEmployerWeek(slug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
     const updated = employerOwnDate(await liveOnlyLastChanged(slug), await getDateSources());
     return (
       <>
@@ -764,15 +767,18 @@ export default async function EmployerPage({
             />
           }
           follow={
-            <EmployerFollow
-              slug={slug}
-              name={live.record.name}
-              row={liveStages?.employers.find((e) => e.slug === slug) ?? null}
-              moves={liveStages ? employerMoves(liveStages).filter((m) => m.slug === slug) : []}
-              logFrom={liveStages?.logFrom ?? null}
-              asOf={liveStages?.asOf ?? null}
-              docMissing={!liveStages}
-            />
+            <>
+              <EmployerWeek week={liveWeek} name={live.record.name} className="mt-10" />{" "}
+              <EmployerFollow
+                slug={slug}
+                name={live.record.name}
+                row={liveStages?.employers.find((e) => e.slug === slug) ?? null}
+                moves={liveStages ? employerMoves(liveStages).filter((m) => m.slug === slug) : []}
+                logFrom={liveStages?.logFrom ?? null}
+                asOf={liveStages?.asOf ?? null}
+                docMissing={!liveStages}
+              />
+            </>
           }
           wait={
             <EmployerWait
@@ -951,6 +957,8 @@ export default async function EmployerPage({
   // debarment keep a box each; layoff notices, wage cases and inspections are
   // one plain line, each a link to where it is shown in full.
   const late = await getEmployerLate(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
+  // The page reads the same without its week, so a failed read only drops the list.
+  const week = await getEmployerWeek(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
   const stageRow = stagesDoc?.employers.find((e) => e.slug === canonicalSlug) ?? null;
   const today = easternDay();
   const tags: ProfileTag[] = [];
@@ -1194,6 +1202,7 @@ export default async function EmployerPage({
             <FromDolLive />
           </section>
         ) : null}{" "}
+        <EmployerWeek week={week} name={row.name} className={queueShown || recentLive.length > 0 ? "mt-6" : "mt-0"} />{" "}
         <EmployerFollow
           slug={canonicalSlug}
           name={row.name}
@@ -1203,7 +1212,7 @@ export default async function EmployerPage({
           asOf={stagesDoc?.asOf ?? null}
           docMissing={!stagesDoc}
           showPending={!pending}
-          className={queueShown || recentLive.length > 0 ? "mt-6" : "mt-0"}
+          className={queueShown || recentLive.length > 0 || (week?.groups.length ?? 0) > 0 ? "mt-6" : "mt-0"}
           level={3}
         />
       </Chapter>
