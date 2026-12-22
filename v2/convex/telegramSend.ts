@@ -8,7 +8,8 @@ import { TELEGRAM_SEND_CAP } from "./lib/alertBudgets";
 import { countRun } from "./channelSends";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
-import { one, placeholders, query, type Statement } from "./lib/publicMirror";
+import { latestFinalAction } from "./lib/bulletinChart";
+import { placeholders, query, type Statement } from "./lib/publicMirror";
 import { callTelegram, sendTelegram, telegramToken, tokenReady, type TelegramHtml, type TelegramOutcome } from "./lib/telegramDelivery";
 import {
   blockMessage,
@@ -397,10 +398,9 @@ export const sweepBulletin = internalAction({
     const rows = await readAll(ctx, "bulletin");
     out.checked = rows.length;
     if (rows.length === 0) return out;
-    const latest = await one("SELECT bulletin_month, final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
+    const latest = await latestFinalAction();
     if (!latest) return out;
-    const month = String(latest.bulletin_month);
-    const finalAction = JSON.parse(String(latest.final_action)) as Record<string, Record<string, string>>;
+    const { month, finalAction } = latest;
 
     let run: Run | null = null;
     let held = 0;

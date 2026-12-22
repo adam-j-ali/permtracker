@@ -7,6 +7,8 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** The heading the choice sits under; neighbours with the same one share it. */
+  group?: string;
 }
 
 export interface SelectInputProps
@@ -26,6 +28,23 @@ export interface SelectInputProps
    */
   error?: boolean;
 }
+
+/** The choices in order, neighbours under one heading together. */
+function grouped(options: readonly SelectOption[]): { group: string | undefined; options: SelectOption[] }[] {
+  const out: { group: string | undefined; options: SelectOption[] }[] = [];
+  for (const option of options) {
+    const last = out[out.length - 1];
+    if (last && last.group === option.group) last.options.push(option);
+    else out.push({ group: option.group, options: [option] });
+  }
+  return out;
+}
+
+const optionElement = (option: SelectOption) => (
+  <option key={option.value} value={option.value} disabled={option.disabled}>
+    {option.label}
+  </option>
+);
 
 /**
  * The site's one dropdown: a native select (so phones show their own picker
@@ -61,15 +80,15 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
             {placeholder}
           </option>
         )}
-        {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            disabled={option.disabled}
-          >
-            {option.label}
-          </option>
-        ))}
+        {grouped(options).map(({ group, options: own }) =>
+          group ? (
+            <optgroup key={group} label={group}>
+              {own.map(optionElement)}
+            </optgroup>
+          ) : (
+            own.map(optionElement)
+          ),
+        )}
       </select>
     );
   }

@@ -15,6 +15,7 @@
  * never streams a 200 with a not-found body.
  */
 
+import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
@@ -264,14 +265,15 @@ function ChartTable({
       <p className="mt-1 text-sm text-muted-foreground">
         {since ? `Each cell shows the cutoff and its move since the ${since} bulletin.` : first}
       </p>{" "}
+      <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
       <ScrollBox label={title} className="mt-4 overscroll-x-none border-t-2 border-[var(--object-border)] bg-card">
-        <table className="w-full min-w-[760px] border-collapse text-sm">
+        <table className="w-full sm:min-w-[760px] border-collapse text-sm">
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
             <tr>
               <th scope="col" className="px-3 py-3 text-left text-sm font-bold">Category{" "} </th>
               {BOARD_COUNTRIES.map((c) => (
                 <Fragment key={c}>
-                  <th scope="col" className="px-3 py-3 text-left text-sm font-bold">{COUNTRY_LABEL[c]}{" "} </th>
+                  <th scope="col" data-col={c} className="px-3 py-3 text-left text-sm font-bold">{COUNTRY_LABEL[c]}{" "} </th>
                 </Fragment>
               ))}
             </tr>
@@ -288,7 +290,7 @@ function ChartTable({
                     </th>
                     {row.map((cell) => (
                       <Fragment key={cell.country}>
-                        <td className="px-3 py-3">
+                        <td data-col={cell.country} className="px-3 py-3 max-sm:w-[55%]">
                           <span className="font-heading font-bold">{keepWhole(cell.label)}</span>{" "}
                           {cell.move ? (
                             <span className={`mt-0.5 block font-mono text-sm font-bold ${moveClass(cell.kind)}`}>{cell.move} </span>
@@ -303,6 +305,7 @@ function ChartTable({
           </tbody>
         </table>
       </ScrollBox>
+      </CountryColumns>
     </div>
   );
 }

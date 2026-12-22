@@ -613,6 +613,29 @@ describe("a visa bulletin line's messages", () => {
   });
 });
 
+describe("a family line by Telegram", () => {
+  it("is told when the family chart moves it, with the family page to open", async () => {
+    const t = createTestContext();
+    await chatSays(t, `/start ${await linkCode(t, "/bulletin-alert/telegram", { category: "F4", country: "india" })}`);
+    calls = [];
+    const chart = (month: string, f4: string) => ({
+      bulletin_month: month,
+      final_action: JSON.stringify({ EB2: { india: "01JAN13" } }),
+      family_final_action: JSON.stringify({ F4: { india: f4 } }),
+    });
+    one.mockResolvedValue(chart("2026-11", "01NOV06"));
+    expect((await t.action(internal.telegramSend.sweepBulletin, {})).seeded).toBe(1);
+    // The family chart isn't in yet: the line waits, and nothing is said.
+    one.mockResolvedValue({ bulletin_month: "2026-12", final_action: JSON.stringify({ EB2: { india: "15MAR13" } }), family_final_action: null });
+    expect((await t.action(internal.telegramSend.sweepBulletin, {})).sent).toBe(0);
+    expect((await follows(t))[0]?.lastSeenBulletin).toBe("2026-11");
+    one.mockResolvedValue(chart("2026-12", "15DEC06"));
+    expect((await t.action(internal.telegramSend.sweepBulletin, {})).sent).toBe(1);
+    expect(sent()[0]!.text).toContain("final-action cutoff for F4 India");
+    expect(JSON.stringify(sent())).toContain("/visa-bulletin/family");
+  });
+});
+
 describe("setting the bot up", () => {
   it("does nothing while the switch is off", async () => {
     flag.on = false;
@@ -694,6 +717,18 @@ describe("reading what a chat sends", () => {
     expect(parseChatText("EB2 india")).toEqual({ kind: "bulletin", category: "EB2", country: "india" });
     expect(parseChatText("eb-3  other workers   Philippines")).toEqual({ kind: "bulletin", category: "EW3", country: "philippines" });
     expect(parseChatText("EB-1 rest of the world")).toEqual({ kind: "bulletin", category: "EB1", country: "worldwide" });
+    expect(parseChatText("F2A mexico")).toEqual({ kind: "bulletin", category: "F2A", country: "mexico" });
+    expect(parseChatText("f-2b Philippines")).toEqual({ kind: "bulletin", category: "F2B", country: "philippines" });
+    expect(parseChatText("F1 india")).toEqual({ kind: "bulletin", category: "F1", country: "india" });
+    expect(parseChatText("f4 rest of world")).toEqual({ kind: "bulletin", category: "F4", country: "worldwide" });
+    expect(parseChatText("EB-5 rural China")).toEqual({ kind: "bulletin", category: "EB5R", country: "china" });
+    expect(parseChatText("EB5 high unemployment india")).toEqual({ kind: "bulletin", category: "EB5HU", country: "india" });
+    expect(parseChatText("EB5 india")).toEqual({ kind: "bulletin", category: "EB5", country: "india" });
+    expect(parseChatText("EB-4 religious workers Mexico")).toEqual({ kind: "bulletin", category: "CRW", country: "mexico" });
+    // The student status, and an F2 that names neither line.
+    expect(parseChatText("F1 visa india")).toBeNull();
+    expect(parseChatText("I'm on F1 OPT from India")).toBeNull();
+    expect(parseChatText("F2 mexico")).toBeNull();
     expect(parseChatText("EB-2")).toBeNull();
     expect(parseChatText("India")).toBeNull();
     expect(parseChatText("hello")).toBeNull();

@@ -2215,7 +2215,7 @@ export default defineSchema({
      * wrote Oct 29 to 31 still validate. Nothing reads or writes it.
      */
     lang: v.optional(v.string()),
-    /** Employment category as the bulletin prints it: EB1..EB5, EW3. */
+    /** The bulletin row, as the archive names it (ALERT_CATEGORIES in lib/bulletinLineNames.ts): EB1 to EB5I, F1 to F4. */
     category: v.string(),
     /** Country column: ALL, CHINA, INDIA, MEXICO, PHILIPPINES. */
     country: v.string(),

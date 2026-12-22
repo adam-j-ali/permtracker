@@ -20,7 +20,8 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
-import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf } from "./lib/perm/greenCard";
+import { ALERT_CATEGORIES } from "./lib/bulletinLineNames";
+import { bulletinLineOf } from "./lib/perm/greenCard";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { isPlausibleEmail } from "./lib/emailShape";
@@ -29,7 +30,7 @@ import { rateLimiter } from "./rateLimitConfig";
 
 const lineValidator = v.union(
   v.object({
-    category: v.union(...(["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"] as const).map((c) => v.literal(c))),
+    category: v.union(...ALERT_CATEGORIES.map((c) => v.literal(c))),
     country: v.union(...(["worldwide", "china", "india", "mexico", "philippines"] as const).map((c) => v.literal(c))),
   }),
   v.null(),
@@ -39,11 +40,10 @@ const lineValidator = v.union(
 const stateValidator = v.union(v.literal("off"), v.literal("on"), v.literal("pending"));
 type AlertState = "off" | "on" | "pending";
 
-/** The bulletin line a case is in, or null until it has a category and a country. */
+/** The bulletin line a case is in, employment or family, or null until it has a category with a row and a country. */
 function lineOfCase(c: Doc<"cases">) {
-  const category = bulletinCategoryOf(c);
-  const country = bulletinCountryOf(chargeabilityOf(c));
-  return category && country ? { category, country } : null;
+  const line = bulletinLineOf(c);
+  return line && { category: line.category, country: line.country };
 }
 
 /** The account's own address as the alert table keys it, or null when it has none fit to send to. */
@@ -97,6 +97,9 @@ export const set = mutation({
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
 
     const line = lineOfCase(c);
+    if (!line && c.caseBasis === "family" && c.familyCategory === "IR") {
+      throw new ConvexError("The bulletin has no line for an immediate relative: a visa is always available.");
+    }
     if (!line) {
       throw new ConvexError("Add the preference category and the country of birth to name the case's bulletin line first.");
     }

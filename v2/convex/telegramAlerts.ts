@@ -148,8 +148,18 @@ export function checkTarget(a: TelegramTarget): { ok: true; target: TelegramTarg
 }
 
 /** Category words, most specific first: "EB-3 other workers" is EW3, never EB3. Text arrives with single spaces. */
+/** The narrower names first: "EB-5 rural" is its own row, and never read as EB-5's. */
 const CATEGORY_WORDS: [RegExp, (typeof CATEGORIES)[number]][] = [
   [/\b(?:ew-?3|ew|other workers?|eb-?3 other workers?)\b/, "EW3"],
+  [/\b(?:religious workers?|crw)\b/, "CRW"],
+  [/\b(?:eb-? ?5 ?r|eb-? ?5.*\brural|rural)\b/, "EB5R"],
+  [/\b(?:eb-? ?5 ?hu|high unemployment)\b/, "EB5HU"],
+  [/\b(?:eb-? ?5 ?i|infrastructure)\b/, "EB5I"],
+  [/\bf-? ?2-? ?a\b/, "F2A"],
+  [/\bf-? ?2-? ?b\b/, "F2B"],
+  [/\bf-? ?1\b/, "F1"],
+  [/\bf-? ?3\b/, "F3"],
+  [/\bf-? ?4\b/, "F4"],
   [/\beb-? ?1\b/, "EB1"],
   [/\beb-? ?2\b/, "EB2"],
   [/\beb-? ?3\b/, "EB3"],
@@ -199,7 +209,10 @@ export function parseChatText(text: string): TelegramTarget | null {
   const lower = plain.toLowerCase();
   const category = CATEGORY_WORDS.find(([re]) => re.test(lower))?.[1];
   const country = COUNTRY_WORDS.find(([re]) => re.test(lower))?.[1];
-  return category && country ? { kind: "bulletin", category, country } : null;
+  if (!category || !country) return null;
+  // F-1 is a student's status too: a sentence about it is a question, not the family line's name.
+  if (category === "F1" && (words.length > 5 || /\b(?:visa|status|students?|opt|stem|cpt)\b/.test(lower))) return null;
+  return { kind: "bulletin", category, country };
 }
 
 /** The words a chat names DOL's queues by, after /queue. */

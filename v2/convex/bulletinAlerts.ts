@@ -46,7 +46,9 @@ import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
 import { seriesLabel } from "./lib/mailKinds";
 import { longDate } from "./lib/months";
-import { one as mirrorOne } from "./lib/publicMirror";
+import { ALERT_CATEGORIES, linePath } from "./lib/bulletinLineNames";
+import { latestFinalAction, type LatestBulletin } from "./lib/bulletinChart";
+import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import {
   makeUnsubscribeToken,
   verifyUnsubscribeToken,
@@ -69,8 +71,8 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("BulletinAlerts");
 
-/** Categories as the archive prints them. Country keys as the JSON stores them. */
-export const CATEGORIES = ["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"] as const;
+/** Categories as the archive prints them, employment and family. Country keys as the JSON stores them. */
+export const CATEGORIES = ALERT_CATEGORIES;
 export const COUNTRIES = [
   "worldwide",
   "china",
@@ -584,20 +586,11 @@ export const sweep = internalAction({
   args: {},
   returns: v.object({ sent: v.number(), failed: v.number(), baselined: v.number() }),
   handler: async (ctx): Promise<{ sent: number; failed: number; baselined: number }> => {
-    let latest: { month: string; finalAction: Record<string, Record<string, string>> };
+    let latest: LatestBulletin;
     try {
-      const row = await mirrorOne(
-        "SELECT bulletin_month, final_action FROM visa_bulletins " +
-          "ORDER BY bulletin_month DESC LIMIT 1",
-      );
-      if (!row) return { sent: 0, failed: 0, baselined: 0 };
-      latest = {
-        month: String(row.bulletin_month),
-        finalAction: JSON.parse(String(row.final_action)) as Record<
-          string,
-          Record<string, string>
-        >,
-      };
+      const read = await latestFinalAction();
+      if (!read) return { sent: 0, failed: 0, baselined: 0 };
+      latest = read;
     } catch (error) {
       await recordError(ctx, "action", "bulletinAlerts.sweep.read", error);
       throw error;
@@ -686,6 +679,7 @@ export const sweep = internalAction({
             const { BulletinMoved } = await import("../src/emails/BulletinMoved");
             return BulletinMoved({
               seriesLabel: label,
+              category: sub.category,
               bulletinMonth: monthLabel(latest.month),
               fromCutoff: fromWords,
               toCutoff: toWords,
@@ -709,7 +703,7 @@ export const sweep = internalAction({
           summary: {
             title: label,
             line: `${fromWords} to ${toWords} in the ${monthLabel(latest.month)} bulletin`,
-            url: `${SITE_URL}/visa-bulletin`,
+            url: `${SITE_URL}${linePath(sub.category, sub.country as CountryKey)}`,
             tone: "neutral",
           },
           text: [
@@ -719,7 +713,7 @@ export const sweep = internalAction({
             "This is the State Department's own published figure. It isn't advice",
             "and it isn't a prediction of your case.",
             "",
-            ...nextStepsText(bulletinNextSteps()),
+            ...nextStepsText(bulletinNextSteps(sub.category)),
             `Stop these alerts: ${unsubUrl}`,
             "",
             "PERM Tracker",

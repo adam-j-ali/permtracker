@@ -17,6 +17,7 @@
  * points are, and every non-date transition is named rather than numbered.
  */
 
+import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -306,13 +307,14 @@ export default async function VisaBulletinPage() {
               <span className="size-3 border-input bg-card border" /> Unchanged or current
             </li>
           </ul>
+          <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
           <ScrollBox label={`What the ${monthLabel(last.bulletinMonth)} bulletin did`} className="mt-3 overscroll-x-none">
             <table className="w-full border-t-2 border-[var(--object-border)] text-sm sm:min-w-[640px]">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>
                   <th className="p-3 text-left text-sm">Category{" "}</th>
                   {BOARD_COUNTRIES.map((c) => (
-                    <th key={c} className="p-3 text-left text-sm">{COUNTRY_LABEL[c]}{" "}</th>
+                    <th key={c} data-col={c} className="p-3 text-left text-sm">{COUNTRY_LABEL[c]}{" "}</th>
                   ))}
                 </tr>
               </thead>
@@ -325,7 +327,7 @@ export default async function VisaBulletinPage() {
                       <span className="max-sm:hidden">{s.label}</span>{" "}
                     </td>
                     {s.rows.map((r) => (
-                      <td key={r.country} className={`p-3 ${moveTone(r.move)}`}>
+                      <td key={r.country} data-col={r.country} className={`p-3 ${moveTone(r.move)}`}>
                         {r.move ? <span className="whitespace-nowrap font-mono">{moveLabel(r.move)}</span> : <span className="text-muted-foreground">not listed</span>}{" "}
                         {r.move && datedMove(r.move) ? <span className="block whitespace-nowrap text-sm text-muted-foreground">{cutoffLabel(r.move.to)}</span> : null}
                       {" "}</td>
@@ -335,6 +337,7 @@ export default async function VisaBulletinPage() {
               </tbody>
             </table>
           </ScrollBox>
+          </CountryColumns>
         </>
       ) : null}
       {/* Where the reader's own date stands, as two ways in right after the answer. */}
@@ -565,7 +568,7 @@ export default async function VisaBulletinPage() {
           reader's priority date as `?pd=` (convex/lib/alertNextSteps.ts). */}
       <div id="bulletin-alert" className="mt-12 scroll-mt-24">
         <SearchParamsBoundary>
-          <BulletinAlertFormFromUrl source="visa-bulletin" />
+          <BulletinAlertFormFromUrl source="visa-bulletin" channels />
         </SearchParamsBoundary>
       </div>
 

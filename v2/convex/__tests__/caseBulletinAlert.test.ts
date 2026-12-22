@@ -115,6 +115,22 @@ describe("the bulletin alert on a saved case", () => {
     );
   });
 
+  it("follows a family case's own line, and names no line for an immediate relative", async () => {
+    const { t, user } = await owner(true);
+    const FAMILY = { employerName: "Family", positionTitle: "Family", caseBasis: "family" as const, i130FilingDate: "2024-01-02", countryOfBirth: "MX" };
+    const caseId = await user.mutation(api.cases.create, { ...FAMILY, familyCategory: "F2A" as const });
+    const relative = await user.mutation(api.cases.create, { ...FAMILY, familyCategory: "IR" as const });
+    await finishScheduledFunctions(t);
+    expect(await user.query(api.caseBulletinAlert.get, { caseId })).toEqual({
+      line: { category: "F2A", country: "mexico" },
+      state: "off",
+    });
+    await user.mutation(api.caseBulletinAlert.set, { caseId, enabled: true });
+    expect(await rows(t)).toMatchObject([{ category: "F2A", country: "mexico", source: "case" }]);
+    expect(await user.query(api.caseBulletinAlert.get, { caseId: relative })).toEqual({ line: null, state: "off" });
+    await expect(user.mutation(api.caseBulletinAlert.set, { caseId: relative, enabled: true })).rejects.toThrow(/immediate relative/);
+  });
+
   it("refuses another account's case", async () => {
     const { t, user } = await owner(true);
     const caseId = await user.mutation(api.cases.create, LINE_CASE);

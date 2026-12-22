@@ -6,14 +6,14 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { parseSubscription } from "./casePushAlerts";
-import { lineSlug } from "./lib/bulletinLineNames";
+import { latestFinalAction } from "./lib/bulletinChart";
+import { linePath } from "./lib/bulletinLineNames";
 import { bulletinPushMessage } from "./lib/bulletinPushWords";
 import { recordError } from "./lib/errorRecording";
 import { countRun } from "./channelSends";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
-import { one } from "./lib/publicMirror";
 
 /**
  * The bulletin's browser-push sweep, in its own file because `web-push` needs the Node runtime and a Node file
@@ -54,10 +54,9 @@ export const sweep = internalAction({
     ctx,
   ): Promise<{ checked: number; seeded: number; unmoved: number; sent: number; closed: number; failed: number }> => {
     const res = { checked: 0, seeded: 0, unmoved: 0, sent: 0, closed: 0, failed: 0 };
-    const row = await one("SELECT bulletin_month, final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
-    if (!row) return res;
-    const month = String(row.bulletin_month);
-    const finalAction = JSON.parse(String(row.final_action)) as Record<string, Record<string, string>>;
+    const latest = await latestFinalAction();
+    if (!latest) return res;
+    const { month, finalAction } = latest;
 
     const rows: Awaited<ReturnType<typeof readPage>>["rows"] = [];
     let cursor: string | null = null;
@@ -111,7 +110,7 @@ export const sweep = internalAction({
       const payload = JSON.stringify({
         ...words,
         tag: `bulletin-${r.category}-${r.country}`,
-        url: `${SITE_URL}/visa-bulletin/categories/${lineSlug(r.category, country)}`,
+        url: `${SITE_URL}${linePath(r.category, country)}`,
       });
       try {
         await webpush.sendNotification(JSON.parse(r.subscription), payload, { TTL: 3 * 24 * 60 * 60 });

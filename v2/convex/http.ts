@@ -2,6 +2,7 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { TimelineWire } from "./communityTimelines";
+import { ALERT_CATEGORIES } from "./lib/bulletinLineNames";
 import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NVC_TIMELINE_OPEN, timelineTextFields } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
@@ -1448,7 +1449,7 @@ http.route({
 // and 429 is distinguished from 400.
 // ============================================================================
 
-const BULLETIN_CATEGORIES = new Set(["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"]);
+const BULLETIN_CATEGORIES: ReadonlySet<string> = new Set(ALERT_CATEGORIES);
 const BULLETIN_COUNTRIES = new Set([
   "worldwide",
   "china",

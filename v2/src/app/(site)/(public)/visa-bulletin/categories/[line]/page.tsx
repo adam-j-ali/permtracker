@@ -28,6 +28,7 @@ import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
 import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
 import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
+import { isAlertCategory } from "@convex/lib/bulletinLineNames";
 import { bulletinMonthLabel, cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
 import {
   LINE_CATEGORY_SHORT,
@@ -435,7 +436,11 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       </nav>
 
       <section className="mt-12">
-        <BulletinAlertForm source={`visa-bulletin/categories/${slug}`} />{" "}
+        <BulletinAlertForm
+          source={`visa-bulletin/categories/${slug}`}
+          initialCategory={isAlertCategory(category) ? category : undefined}
+          initialCountry={country}
+        />{" "}
         {/* The same news as a browser notification, for this line only (convex/bulletinPushAlerts.ts). */}
         <BulletinPushAlert category={category} country={country} className="mt-4" />{" "}
         {/* And as a Telegram message, once that channel is on (convex/telegramAlerts.ts). */}

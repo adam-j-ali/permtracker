@@ -1,3 +1,6 @@
+import { shiftMonth } from "@convex/lib/months";
+import { CountryColumns } from "@/components/bulletin/CountryColumns";
+import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
@@ -5,7 +8,7 @@ import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import Link from "next/link";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { COUNTRY_LABEL, cutoffLabel } from "@/lib/bulletinNext";
+import { COUNTRY_LABEL, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
 import { formatMonth } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { BOARD_COUNTRIES, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
@@ -49,12 +52,15 @@ const CATEGORY: Record<string, { label: string; who: string }> = {
 };
 const ORDER = ["F1", "F2A", "F2B", "F3", "F4"];
 
+/** "13 years, 8 months". */
+const monthsInWords = (months: number) => gapLabel({ years: Math.floor(months / 12), rest: months % 12 });
+
 function Movement({ cell }: { cell: BoardCell | null }) {
   if (!cell) return <span className="text-muted-foreground">not listed</span>;
   const moved =
     cell.movedDays === null || cell.spanMonths === null
       ? null
-      : `${cell.movedDays >= 0 ? "+" : ""}${Math.round(cell.movedDays)} days over ${cell.spanMonths} months`;
+      : `${monthsInWords(Math.round(Math.abs(cell.movedDays) / 30.44))} ${cell.movedDays >= 0 ? "forward" : "back"}`;
   // The pace, drawn: days the cutoff moved per calendar day held. A full bar
   // kept up with the calendar; a short one fell behind; red went backward.
   const pace =
@@ -80,19 +86,22 @@ function Movement({ cell }: { cell: BoardCell | null }) {
   );
 }
 
-function Board({ cells, title, note }: { cells: BoardCell[]; title: string; note: string }) {
+function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMonth: string; title: string; note: string }) {
+  // The month the movement is measured from: the longest any of the chart's lines has been dated.
+  const months = Math.max(0, ...cells.map((c) => c.spanMonths ?? 0));
   return (
     // Each chart, its title and what it means: the page's answer, so the first-screen check counts its start.
     <section className="mt-10" data-answer="">
       <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{note}</p>{" "}
+      <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
       <ScrollBox label={title} className="mt-4 overscroll-x-none">
-        <table className="w-full min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
+        <table className="w-full sm:min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
             <tr>
               <th className="p-3 text-left text-sm">Category{" "}</th>
               {BOARD_COUNTRIES.map((c) => (
-                <th key={c} className="p-3 text-left text-sm">
+                <th key={c} data-col={c} className="p-3 text-left text-sm">
                   {COUNTRY_LABEL[c]}{" "}
                 </th>
               ))}
@@ -106,7 +115,7 @@ function Board({ cells, title, note }: { cells: BoardCell[]; title: string; note
                   <span className="block text-sm text-muted-foreground">{CATEGORY[cat]?.who ?? ""}</span>{" "}
                 </td>
                 {BOARD_COUNTRIES.map((country) => (
-                  <td key={country} className="p-3">
+                  <td key={country} data-col={country} className="p-3 max-sm:w-[55%]">
                     <Movement cell={cells.find((x) => x.category === cat && x.country === country) ?? null} />{" "}
                   </td>
                 ))}
@@ -114,9 +123,11 @@ function Board({ cells, title, note }: { cells: BoardCell[]; title: string; note
             ))}
           </tbody>
         </table>
-      </ScrollBox>{" "}
+      </ScrollBox>
+      </CountryColumns>{" "}
       {/* The legend after the cutoffs: on a phone the chart comes right under its title and meaning. */}
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+        {months ? `Under each date is how far it has moved since ${formatMonth(shiftMonth(lastMonth, -months))}. A retrogression is a month it went backwards. ` : null}
         Each bar is the cutoff&apos;s pace: full means it kept up with the calendar, half means it moved six months
         a year, red means it ended further back than it started.
       </p>
@@ -167,15 +178,21 @@ export default async function FamilyBulletinPage() {
         <>
           <Board
             cells={board.finalAction}
+            lastMonth={board.lastMonth}
             title={`Final action dates, ${formatMonth(board.lastMonth)}`}
-            note="The cutoff a priority date has to be earlier than for the case to be approved. Movement is measured across the months held, and a retrogression is any month the date went backwards."
-          />
+            note="The cutoff a priority date has to be earlier than for the case to be approved."
+          />{" "}
+          {/* The next step for the reader's own line, right under the chart it watches. */}
+          <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+            <BulletinAlertForm source="visa-bulletin/family" initialCategory="F2A" initialCountry="worldwide" channels />
+          </div>{" "}
           {/* The final action dates first on a phone; which chart USCIS takes and the consulate pause come before the
               dates for filing they qualify. */}
           <UscisChartNote charts={uscisCharts} only="family" className="mt-8" />
           <ConsularPauseNote className="mt-6" />{" "}
           <Board
             cells={board.datesForFiling}
+            lastMonth={board.lastMonth}
             title={`Dates for filing, ${formatMonth(board.lastMonth)}`}
             note="The chart USCIS sometimes lets applicants file an I-485 against, ahead of final action. USCIS decides each month whether it applies. The bulletin doesn't."
           />

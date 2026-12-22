@@ -65,3 +65,29 @@ export function lineName(category: string, country: CountryKey): string {
   const cat = LINE_CATEGORY_SHORT[category] ?? category;
   return cat.includes(" ") ? `${cat}, ${LINE_COUNTRY_SHORT[country]}` : `${cat} ${LINE_COUNTRY_SHORT[country]}`;
 }
+
+/** The employment rows an alert can follow, in the bulletin's order: every row the archive holds. */
+export const EMPLOYMENT_ALERT_CATEGORIES = [
+  "EB1", "EB2", "EB3", "EW3", "EB4", "CRW", "EB5", "EB5R", "EB5HU", "EB5I",
+] as const;
+
+/** The family rows an alert can follow (INA 203(a)). An immediate relative has no row: a visa is always available. */
+export const FAMILY_ALERT_CATEGORIES = ["F1", "F2A", "F2B", "F3", "F4"] as const;
+
+/** Every row an alert can follow, by email, browser notification or Telegram. */
+export const ALERT_CATEGORIES = [...EMPLOYMENT_ALERT_CATEGORIES, ...FAMILY_ALERT_CATEGORIES] as const;
+export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
+
+export function isAlertCategory(value: unknown): value is AlertCategory {
+  return typeof value === "string" && (ALERT_CATEGORIES as readonly string[]).includes(value);
+}
+
+/** True for a row of the bulletin's family-sponsored charts. */
+export function isFamilyLine(category: string): boolean {
+  return (FAMILY_ALERT_CATEGORIES as readonly string[]).includes(category);
+}
+
+/** The page that shows a line: its own page for an employment row, the family cutoffs for a family one. */
+export function linePath(category: string, country: CountryKey): string {
+  return isFamilyLine(category) ? "/visa-bulletin/family" : `/visa-bulletin/categories/${lineSlug(category, country)}`;
+}

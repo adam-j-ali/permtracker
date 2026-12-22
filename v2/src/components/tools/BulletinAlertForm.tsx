@@ -17,24 +17,38 @@ import { AlertDone, AlertNote, EmailField, OptInBox, OptInFold } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { SelectInput } from "@/components/forms/SelectInput";
+import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
+import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
+import {
+  EMPLOYMENT_ALERT_CATEGORIES,
+  FAMILY_ALERT_CATEGORIES,
+  isAlertCategory,
+  LINE_CATEGORY_SHORT,
+  type AlertCategory,
+} from "@convex/lib/bulletinLineNames";
 import { longDate } from "@convex/lib/months";
 import { DateInput } from "@/components/forms/DateInput";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
+/** Short enough to read whole in the closed box on a phone. */
+const FAMILY_LABEL: Record<(typeof FAMILY_ALERT_CATEGORIES)[number], string> = {
+  F1: "F1, citizen's unmarried child 21+",
+  F2A: "F2A, resident's spouse or child",
+  F2B: "F2B, resident's child 21+",
+  F3: "F3, citizen's married child",
+  F4: "F4, citizen's brother or sister",
+};
+
 const CATEGORIES = [
-  { value: "EB1", label: "EB-1" },
-  { value: "EB2", label: "EB-2" },
-  { value: "EB3", label: "EB-3" },
-  { value: "EW3", label: "EB-3 Other Workers" },
-  { value: "EB4", label: "EB-4" },
-  { value: "EB5", label: "EB-5 (unreserved)" },
-] as const;
+  ...EMPLOYMENT_ALERT_CATEGORIES.map((value) => ({ value, label: LINE_CATEGORY_SHORT[value] ?? value, group: "Employment" })),
+  ...FAMILY_ALERT_CATEGORIES.map((value) => ({ value, label: FAMILY_LABEL[value], group: "Family" })),
+];
 
 const COUNTRIES = [
   { value: "worldwide", label: "All countries (worldwide)" },
@@ -44,10 +58,8 @@ const COUNTRIES = [
   { value: "philippines", label: "Philippines" },
 ] as const;
 
-type Category = (typeof CATEGORIES)[number]["value"];
 type Country = (typeof COUNTRIES)[number]["value"];
 
-const isCategory = (v: string | null): v is Category => CATEGORIES.some((c) => c.value === v);
 const isCountry = (v: string | null): v is Country => COUNTRIES.some((c) => c.value === v);
 
 export function BulletinAlertForm({
@@ -57,6 +69,7 @@ export function BulletinAlertForm({
   priorityDate = null,
   headingLevel = "h2",
   bare = false,
+  channels = false,
   extraOptIn,
 }: {
   source: string;
@@ -77,9 +90,11 @@ export function BulletinAlertForm({
    * drawn like the month and wage-request boxes beside it.
    */
   bare?: boolean;
+  /** The same news as a browser notification or a Telegram message, for the line picked in the form. */
+  channels?: boolean;
   /** "h3" where the form sits under a section heading of its own (the alerts page). */
   headingLevel?: "h2" | "h3";
-  initialCategory?: Category;
+  initialCategory?: AlertCategory;
   initialCountry?: Country;
   /**
    * The reader's priority date, "YYYY-MM-DD", when a link carried it (the
@@ -161,7 +176,7 @@ export function BulletinAlertForm({
   }
 
   const Heading = headingLevel;
-  return (
+  const form = (
     <form
       ref={observe}
       onFocusCapture={onFocusCapture}
@@ -185,7 +200,7 @@ export function BulletinAlertForm({
             id={catId}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            options={CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+            options={CATEGORIES}
             className="mt-2 h-12"
           />
         </div>{" "}
@@ -251,6 +266,15 @@ export function BulletinAlertForm({
       />
     </form>
   );
+  if (!channels) return form;
+  return (
+    <>
+      {form}{" "}
+      {/* Keyed by the line, so picking another never shows the last one's "on". */}
+      <BulletinPushAlert key={`push-${category}-${country}`} category={category} country={country} className="mt-4" />{" "}
+      <BulletinTelegramAlert key={`telegram-${category}-${country}`} category={category} country={country} />
+    </>
+  );
 }
 
 /**
@@ -259,7 +283,7 @@ export function BulletinAlertForm({
  * lists are ignored. Render it inside a `SearchParamsBoundary`, so the
  * prerendered page holds the form as it looks with no parameters.
  */
-export function BulletinAlertFormFromUrl({ source }: { source: string }) {
+export function BulletinAlertFormFromUrl({ source, channels }: { source: string; channels?: boolean }) {
   const params = useUrlSearchParams();
   const category = params.get("category");
   const country = params.get("country");
@@ -267,7 +291,8 @@ export function BulletinAlertFormFromUrl({ source }: { source: string }) {
   return (
     <BulletinAlertForm
       source={source}
-      initialCategory={isCategory(category) ? category : undefined}
+      channels={channels}
+      initialCategory={isAlertCategory(category) ? category : undefined}
       initialCountry={isCountry(country) ? country : undefined}
       priorityDate={pd && /^\d{4}-\d{2}-\d{2}$/.test(pd) ? pd : null}
     />

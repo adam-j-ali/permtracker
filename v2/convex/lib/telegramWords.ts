@@ -10,7 +10,7 @@
 import { blockNews, blockUrl } from "../blockAlerts";
 import { bulletinChangeLines, caseChangeLines, receiptChangeLines, receiptChangeSentence } from "./alertChangeWords";
 import type { BlockCounts } from "./blockUpdate";
-import { lineName, lineSlug } from "./bulletinLineNames";
+import { lineName, linePath } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
 import type { CountryKey } from "./perm/calculators/priorityDate";
 import { groupTone, isFinalGroup, receiptPageUrl } from "./uscisWatch";
@@ -109,7 +109,7 @@ export function helpReply(account: boolean): string {
     "/case and a DOL case number: a PERM case (G-100-...), a wage request (P-100-...), an LCA (I-200-...) or an H-2 filing",
     "/uscis and a USCIS receipt number, three letters and ten digits, with its form if you like: /uscis EAC3512345678 I-485",
     "/block and a receipt block, such as /block IOE09366",
-    "/bulletin and a visa bulletin line, such as /bulletin EB-2 India",
+    "/bulletin and a visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico",
     "/queue, DOL's queue and the month you filed, such as /queue PERM 2025-11",
     "You can also send a number or a line on its own. To follow an employer, use Get it on Telegram on its page.",
     "",
@@ -138,7 +138,7 @@ export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   case: "Send /case and the DOL case number, such as a PERM case number starting G-100.",
   receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits. Add its form if you like: /uscis EAC3512345678 I-485.",
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
-  bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India.",
+  bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico.",
   queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11.",
   employer: `To follow an employer's PERM cases, find it at ${SITE_URL}/perm-employers and use Get it on Telegram on its page.`,
 };
@@ -381,7 +381,7 @@ export function blockMessage(a: {
 export function bulletinMessage(a: { month: string; category: string; country: string; from: string; to: string }): TelegramMessage {
   return {
     text: compose(bulletinChangeLines(a), STOP_LINE),
-    url: `${SITE_URL}/visa-bulletin/categories/${lineSlug(a.category, a.country as CountryKey)}`,
+    url: `${SITE_URL}${linePath(a.category, a.country as CountryKey)}`,
     button: "Open the line",
   };
 }

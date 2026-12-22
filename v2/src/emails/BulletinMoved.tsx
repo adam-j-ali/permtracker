@@ -18,6 +18,8 @@ import { bulletinNextSteps } from "../../convex/lib/alertNextSteps";
 export interface BulletinMovedProps {
   /** "EB2 India". */
   seriesLabel: string;
+  /** The line's row as the archive names it ("EB2", "F2A"): a family line gets the family road's next steps. */
+  category?: string;
   /** Bulletin month that changed it, "YYYY-MM". */
   bulletinMonth: string;
   /** Previous cutoff, already expanded to words where C/U. */
@@ -34,6 +36,7 @@ export interface BulletinMovedProps {
 
 export function BulletinMoved({
   seriesLabel,
+  category,
   bulletinMonth,
   fromCutoff,
   toCutoff,
@@ -86,7 +89,7 @@ export function BulletinMoved({
         isn&rsquo;t advice and it isn&rsquo;t a prediction of your case.
       </Text>
 
-      <NextStepsBlock next={bulletinNextSteps()} />
+      <NextStepsBlock next={bulletinNextSteps(category)} />
     </EmailLayout>
   );
 }

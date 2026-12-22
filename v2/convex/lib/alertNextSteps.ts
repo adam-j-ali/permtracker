@@ -35,6 +35,7 @@
  * @module convex/lib/alertNextSteps
  */
 
+import { isFamilyLine } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 import { EASTERN_TIMEZONE, easternDay, MS_PER_DAY } from "./time";
@@ -107,6 +108,8 @@ export const NEXT_PATHS = {
   planner: "/tools/green-card-timeline",
   i140Wait: "/tools/i140-calculator",
   priorityDates: "/tools/i485-queue-position#bulletin",
+  familyCutoffs: "/visa-bulletin/family",
+  consulates: "/consular-posts",
   uscisTimes: "/uscis-processing-times",
   i129Times: "/uscis-processing-times/i-129",
   uscisLookup: "/uscis-case-status",
@@ -150,6 +153,14 @@ export const NEXT_LINKS = {
   priorityDates: {
     href: at(NEXT_PATHS.priorityDates),
     text: "Your place in the green card line: your date against every bulletin",
+  },
+  familyCutoffs: {
+    href: at(NEXT_PATHS.familyCutoffs),
+    text: "Family-sponsored cutoffs: F1 to F4 by country, and how far each moved",
+  },
+  consulates: {
+    href: at(NEXT_PATHS.consulates),
+    text: "Consulates: the month each one is scheduling, and the visas it issues",
   },
   rfeDeadline: {
     href: at(NEXT_PATHS.rfeDeadline),
@@ -662,7 +673,24 @@ export function receiptNextSteps(moves: readonly ReceiptMove[]): NextSteps | nul
 }
 
 /** After a bulletin moved: read your own date against it, then what follows once it's reached. */
-export function bulletinNextSteps(): NextSteps {
+export function bulletinNextSteps(category?: string): NextSteps {
+  if (category && isFamilyLine(category)) {
+    return {
+      steps: [
+        {
+          title: "Your own date",
+          body: "Your priority date is the day USCIS received the I-130. Read it against the new cutoff, and against how far each family line has moved.",
+          link: NEXT_LINKS.familyCutoffs,
+        },
+        {
+          title: "The rest of the way",
+          body: "Once the bulletin reaches your date, a visa interview abroad comes next, or the I-485 if you're in the United States.",
+          link: NEXT_LINKS.consulates,
+        },
+      ],
+      links: [],
+    };
+  }
   return {
     steps: [
       {

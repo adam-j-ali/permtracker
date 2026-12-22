@@ -254,13 +254,10 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
             ) : priority ? (
               <p className="text-soft">Reading the bulletin&hellip;</p>
             ) : null}
-            {/* A failed read of the alert (a server a release behind) leaves the line on show without the switch. The
-                alert's monthly sweep reads the employment charts only, so a family line has no switch. */}
-            {set === "employment" ? (
-              <ErrorBoundary fallback={<></>}>
-                <BulletinAlertSwitch caseId={caseData._id} />
-              </ErrorBoundary>
-            ) : null}
+            {/* A failed read of the alert (a server a release behind) leaves the line on show without the switch. */}
+            <ErrorBoundary fallback={<></>}>
+              <BulletinAlertSwitch caseId={caseData._id} />
+            </ErrorBoundary>
           </>
         ) : (
           <p className="text-soft">{keepWhole(missingLineWords(caseData, where))}</p>

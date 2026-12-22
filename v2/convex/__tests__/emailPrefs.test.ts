@@ -47,6 +47,7 @@ const bulletin = {
     string,
     Record<string, string>
   >,
+  familyFinalAction: null as Record<string, Record<string, string>> | null,
 };
 
 /** Resend sends observed by the stub. */
@@ -69,6 +70,7 @@ function stubFetch() {
             {
               bulletin_month: bulletin.month,
               final_action: JSON.stringify(bulletin.finalAction),
+              family_final_action: bulletin.familyFinalAction && JSON.stringify(bulletin.familyFinalAction),
             },
           ]);
         }
@@ -100,6 +102,7 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_AUTH_TOKEN", "stub-token");
   resendSends = [];
   bulletin.month = "2026-09";
+  bulletin.familyFinalAction = null;
   bulletin.finalAction = { EB2: { worldwide: "C", india: "01SEP21" } };
   stubFetch();
 });
@@ -394,6 +397,28 @@ describe("bulletin alerts", () => {
     out = await t.action(internal.bulletinAlerts.sweep, {});
     expect(out.sent).toBe(0);
     expect(alertSends()).toHaveLength(1);
+  });
+
+  it("mails a family line when the family chart moves it, and never on an employment move", async () => {
+    const t = createTestContext();
+    await t.mutation(internal.bulletinAlerts.subscribe, { email: EMAIL, category: "F2A", country: "mexico", ip: "unknown" });
+    await t.mutation(internal.bulletinAlerts.confirmByToken, { token: await makeUnsubscribeToken(EMAIL, SECRET, "bulletin-confirm") });
+    const alertSends = () => resendSends.filter((s) => s.subject.includes("moved in the"));
+
+    bulletin.familyFinalAction = { F2A: { mexico: "01FEB24" } };
+    expect((await t.action(internal.bulletinAlerts.sweep, {})).baselined).toBe(1);
+    bulletin.month = "2026-10";
+    bulletin.finalAction = { EB2: { worldwide: "C", india: "01NOV21" } };
+    expect((await t.action(internal.bulletinAlerts.sweep, {})).sent).toBe(0);
+    // A bulletin held without its family chart leaves the line where it was.
+    bulletin.month = "2026-11";
+    bulletin.familyFinalAction = null;
+    expect((await t.action(internal.bulletinAlerts.sweep, {})).sent).toBe(0);
+    bulletin.familyFinalAction = { F2A: { mexico: "22MAR24" } };
+    expect((await t.action(internal.bulletinAlerts.sweep, {})).sent).toBe(1);
+    expect(alertSends()).toHaveLength(1);
+    expect(alertSends()[0]!.subject).toBe("F2A Mexico moved in the November 2026 visa bulletin");
+    expect((await t.action(internal.bulletinAlerts.sweep, {})).sent).toBe(0);
   });
 
   it("sends a move once when two sweeps run at the same time", async () => {

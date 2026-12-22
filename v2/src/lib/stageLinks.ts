@@ -34,6 +34,8 @@ export type Stage =
   | "uscis"
   /** A family petition (the I-130, the fiancé petition). */
   | "family"
+  /** The family bulletin: the wait after an I-130. */
+  | "familyVisa"
   /** Temporary work at USCIS: the I-129 and the I-539 beside it. */
   | "nonimmigrant"
   /** DOL's other programs: the H-1B LCA, H-2A, H-2B and CW-1. */
@@ -78,6 +80,7 @@ const ALERT = {
   employer: { href: "/perm-case-alerts#employer", label: "Email me when an employer's cases change" },
   receipt: { href: "/uscis-case-status", label: "Email me when my USCIS receipt changes" },
   bulletin: { href: "/visa-bulletin#bulletin-alert", label: "Email me when my cutoff moves" },
+  familyBulletin: { href: "/visa-bulletin/family#bulletin-alert", label: "Email me when my family cutoff moves" },
 } as const satisfies Record<string, AlertLink>;
 
 type Entry = Omit<StageLinks, "stage" | "before" | "next" | "tool" | "also"> & {
@@ -101,6 +104,8 @@ const ENTRIES: Record<Stage, Entry> = {
   after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/tools/i751-filing-window"] },
   uscis: { name: "USCIS", box: "receipt", before: null, next: ["/i485-by-field-office"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines"] },
   family: { name: "Family petition", box: "receipt", before: null, next: ["/visa-bulletin/family"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status"] },
+  // A family line waits after its I-130, never an I-140; the page carries its own alert form, so its closing box is the receipt's.
+  familyVisa: { name: "Visa availability", box: "receipt", before: "/uscis-processing-times/i-130", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/cspa-age-calculator", alert: ALERT.familyBulletin, also: ["/nvc-waiting-list", "/green-card-timelines"] },
   nonimmigrant: { name: "Work visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages"] },
   students: { name: "Students and OPT", box: "receipt", before: null, next: ["/h1b-lottery-odds"], tool: "/tools/cap-gap-calculator", alert: ALERT.receipt },
@@ -133,6 +138,7 @@ export const STAGE_LINKS: Readonly<Record<Stage, StageLinks>> = {
   after: build("after"),
   uscis: build("uscis"),
   family: build("family"),
+  familyVisa: build("familyVisa"),
   nonimmigrant: build("nonimmigrant"),
   dol: build("dol"),
   students: build("students"),
@@ -140,12 +146,13 @@ export const STAGE_LINKS: Readonly<Record<Stage, StageLinks>> = {
 };
 
 /** The steps past PERM: nothing on them leads back to it. */
-export const PAST_PERM: ReadonlySet<Stage> = new Set<Stage>(["i140", "visa", "i485", "consular", "after", "uscis", "family"]);
+export const PAST_PERM: ReadonlySet<Stage> = new Set<Stage>(["i140", "visa", "i485", "consular", "after", "uscis", "family", "familyVisa"]);
 
 /** Pages read by their address before their menu group, first match wins. */
 const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-processing-times\/(n-400|i-751|i-90)$/, "after"],
   [/^\/uscis-processing-times\/(i-130|i-129f)$/, "family"],
+  [/^\/visa-bulletin\/family$/, "familyVisa"],
   [/^\/uscis-processing-times\/(i-129|i-539)$/, "nonimmigrant"],
   // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],

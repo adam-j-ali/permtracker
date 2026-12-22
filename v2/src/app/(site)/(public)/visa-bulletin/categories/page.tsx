@@ -4,6 +4,7 @@
  * bulletin's final action cutoff on top, dates for filing under it.
  */
 
+import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -77,8 +78,9 @@ export default async function BulletinCategoriesPage() {
 
       {board && categories.length ? (
         <section id="cutoffs" className="mt-10 scroll-mt-28">
-          <div className="relative overflow-x-auto border-t-2 border-[var(--object-border)] bg-card">
-            <table className="w-full min-w-[760px] text-left text-base">
+          <CountryColumns countries={LINE_PAGE_COUNTRIES.map((key) => ({ key, label: LINE_COUNTRY_SHORT[key] }))} initial="india">
+          <div className="relative overflow-x-auto border-t-2 border-[var(--object-border)] bg-card max-sm:mt-4">
+            <table className="w-full sm:min-w-[760px] text-left text-base">
               <caption className="sr-only">
                 Final action and dates for filing cutoffs, {bulletinMonthLabel(board.lastMonth)}, by category and country
               </caption>
@@ -86,7 +88,7 @@ export default async function BulletinCategoriesPage() {
                 <tr>
                   <th scope="col" className="px-4 py-3 font-bold">Category{" "}</th>
                   {LINE_PAGE_COUNTRIES.map((c) => (
-                    <th key={c} scope="col" className="px-4 py-3 font-bold">
+                    <th key={c} data-col={c} scope="col" className="px-4 py-3 font-bold">
                       {LINE_COUNTRY_SHORT[c]}{" "}
                     </th>
                   ))}
@@ -102,7 +104,7 @@ export default async function BulletinCategoriesPage() {
                       const fa = cell(board.finalAction, cat, country);
                       const dff = cell(board.datesForFiling, cat, country);
                       return (
-                        <td key={country} className="px-2 py-1 align-top">
+                        <td key={country} data-col={country} className="px-2 py-1 align-top">
                           {fa ? (
                             <Link
                               href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
@@ -126,7 +128,8 @@ export default async function BulletinCategoriesPage() {
                 ))}
               </tbody>
             </table>
-          </div>{" "}
+          </div>
+          </CountryColumns>{" "}
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {MATRIX_KEY.map((k) => (
               <li key={k.label} className="flex items-center gap-2">

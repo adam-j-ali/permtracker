@@ -385,6 +385,14 @@ describe("what comes next after a USCIS receipt moves", () => {
 });
 
 describe("what comes next after the bulletin moves", () => {
+  it("sends a family line down the family road, never to the employment calculators", () => {
+    expect(bulletinNextSteps("F2A").steps.map((s) => s.link?.href)).toEqual([
+      "https://permtracker.app/visa-bulletin/family",
+      "https://permtracker.app/consular-posts",
+    ]);
+    expect(bulletinNextSteps("EB2")).toEqual(bulletinNextSteps());
+  });
+
   it("reads your own date first, then the planner", () => {
     expect(bulletinNextSteps().steps.map((s) => s.link?.href)).toEqual([
       "https://permtracker.app/tools/i485-queue-position#bulletin",

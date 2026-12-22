@@ -436,6 +436,7 @@ const OTHER_PAGES: readonly SitePage[] = [
   FOR_PROFESSIONALS,
   { href: "/for-employers", name: "For employers" },
   { href: "/visa-bulletin/family", name: "Family-sponsored cutoffs" },
+  { href: "/uscis-processing-times/i-130", name: "I-130 processing time" },
   // Two form pages the steps' links name (src/lib/stageLinks.ts): PERM leads to the I-140, the green card to citizenship.
   { href: "/uscis-processing-times/i-140", name: "I-140 processing time" },
   { href: "/uscis-processing-times/n-400", name: "N-400 processing time" },
