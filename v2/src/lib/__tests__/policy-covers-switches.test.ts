@@ -149,7 +149,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
         phrase("If a law firm's account invites you to see a case it keeps for you, we store your email address with the invitation."),
         phrase("Once you accept, you see that case in your own account, read-only, and you can turn on its alerts."),
         phrase("You or the firm can end the link at any time, and ending it removes the case from your account."),
-        phrase("The firm sees only that you accepted, never anything else in your account"),
+        phrase("The firm sees only that you accepted, unless you choose to show it what your USCIS account says about that case."),
       ]
         .map((r) => r.source)
         .join("[\\s\"+]+"),
