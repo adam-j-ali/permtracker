@@ -11,6 +11,7 @@ import {
   BoardKey,
   BoardTable,
   ContactOutcomes,
+  BiometricsLine,
   InterviewLine,
   RecentApprovals,
   RfeBars,
@@ -473,7 +474,7 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
-          {board.contacts?.some((o) => o.reported > 0) || board.interviews ? (
+          {board.contacts?.some((o) => o.reported > 0) || board.interviews || board.biometrics ? (
             <section className="mt-12" aria-labelledby="contacts-h">
               <h2 id="contacts-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Interviews, and what people did to move a case
@@ -483,6 +484,7 @@ export default async function GreenCardTimelinesPage() {
                   <InterviewLine r={board.interviews} />
                 </div>
               ) : null}{" "}
+              {board.biometrics ? <BiometricsLine r={board.biometrics} /> : null}{" "}
               <div className="mt-4">
                 <ContactOutcomes outcomes={board.contacts ?? []} />
               </div>

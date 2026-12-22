@@ -28,6 +28,8 @@ import {
   I485_CENTERS,
   INTERVIEW_OUTCOMES,
   NVC_DATES,
+  BIOMETRICS_OUTCOME_OPEN,
+  BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
   PERM_CASE,
   ROUTES,
@@ -42,6 +44,7 @@ import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 import {
   AccountUpdates,
+  BiometricsPick,
   CenterPick,
   Contacts,
   DetailDate,
@@ -189,6 +192,9 @@ function planFor(form: TimelineInput, c: Context): Item[] {
         break;
       case "eadOn":
         items.push({ key: "eadAp", fields: ["eadOn", "apOn"], dates: ["eadOn", "apOn"], after });
+        break;
+      case "biometricsOn":
+        items.push({ key: BIOMETRICS_OUTCOME_OPEN ? "biometrics" : id, fields: BIOMETRICS_OUTCOME_OPEN ? ["biometrics", id] : [id], dates: [id], after });
         break;
       case "interviewOn":
         if (!abroad) items.push({ key: "office", fields: ["fieldOffice", "officeMovedOn"], after });
@@ -741,6 +747,15 @@ export function TimelineQuestions({
           </div>
         );
       }
+      case "biometrics":
+        return (
+          <>
+            {dayBlock(i, "biometricsOn", { big: true, first: true })}{" "}
+            <div className={followCls}>
+              <BiometricsPick uid={uid} form={form} set={set} />
+            </div>
+          </>
+        );
       case "country":
         return choices(
           "country",
@@ -870,6 +885,8 @@ export function TimelineQuestions({
           ...day("interviewOn"),
           ...(i.pair ? day("greenCardOn", "Visa issued") : []),
         ];
+      case "biometrics":
+        return [...row("How biometrics went", label(BIOMETRICS_OUTCOMES, form.biometrics)), ...day("biometricsOn")];
       case "country":
         return row("Country of chargeability", label(COUNTRIES, form.country));
       case "applicant":

@@ -550,6 +550,13 @@ def check_counts_table() -> None:
                                                                 counted(ix, "lca_search")),
           (0, truth(ix, "case_search"), truth(ix, "lca_search")))
     check("and the receipts by their status group", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
+
+    # Dec 22 2026: each case's program and status by its row id, which a search of words is counted from.
+    def grouped(table: str) -> tuple[list, list]:
+        return (ix.execute(f"SELECT id, program, status_group FROM {table}_groups ORDER BY id").fetchall(),
+                ix.execute(f"SELECT rowid, program, status_group FROM {table} ORDER BY rowid").fetchall())
+    check("and holds each case's program and status by its row id", [a == b and len(a) > 0 for a, b in map(grouped, (
+        "case_search", "lca_search"))], [True, True])
     db.main.conn.execute("UPDATE uscis_sample_cases SET grp = 'approved', status = 'Case Was Approved' "
                          "WHERE receipt = 'IOE0000000021'")
     db.main.conn.commit()
@@ -565,6 +572,7 @@ def check_counts_table() -> None:
     run(db, "--cases", "G-100-26001-000002,H-400-25300-000007")
     check("a status that moved and a case that went keep the counts exact",
           counted(ix, "case_search"), truth(ix, "case_search"))
+    check("and each case's own program and status", *grouped("case_search"))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
 

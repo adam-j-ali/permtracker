@@ -76,7 +76,7 @@ export const metadata: Metadata = withSocialCard({
   // non-brand clusters. "Track" since Oct 28 2026: searches containing it were common,
   // the homepage ranked low on the first page for most and few clicked. "Free" moved to the description. 57 characters.
   // The Nov 7 2026 freeze on this title was lifted by the owner on Oct 6 2026.
-  title: { absolute: "PERM Tracker: PERM Case Status and Green Card Tracking" },
+  title: { absolute: "PERM Tracker: PERM Status, Processing Times and Green Cards" },
   // LEADS WITH THE PHRASE THIS PAGE ACTUALLY RANKS FOR: "perm tracker" brings
   // close to half the site's clicks in Search Console. A description that
   // never contains the query is one Google ignores, assembling a snippet
@@ -104,7 +104,7 @@ export const metadata: Metadata = withSocialCard({
     // Spread openGraphBase to preserve siteName / locale / type / images that
     // Next.js's shallow merge would otherwise drop from the parent layout.
     ...openGraphBase,
-    title: "PERM Tracker: PERM Case Status and Green Card Tracking",
+    title: "PERM Tracker: PERM Status, Processing Times and Green Cards",
     // THE SOCIAL DESCRIPTION DRIFTED FROM THE META ONE. The `description` above
     // was rewritten to lead with the free case lookup; this one still opened
     // with "Every PERM filing window, PWD expiration and audit deadline,

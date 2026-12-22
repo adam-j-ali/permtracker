@@ -27,6 +27,8 @@ import {
   MAX_MORE_RFES,
   MAX_ACCOUNT_EVENTS,
   NVC_DATES,
+  BIOMETRICS_OUTCOME_OPEN,
+  BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
   RFE_FORMS,
   RFE_OUTCOMES,
@@ -533,10 +535,30 @@ export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DE
   );
 }
 
+/** How biometrics went: waived or reused ones have no appointment, so their day is cleared. */
+function pickBiometrics(form: TimelineInput, set: Set, v: string): void {
+  set("biometrics", v || null);
+  if ((v === "waived" || v === "reused") && form.biometricsOn) set("biometricsOn", null);
+}
+
+export function BiometricsPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+  return (
+    <Pick
+      id={`${uid}-biometrics`}
+      label="How biometrics went"
+      value={form.biometrics ?? ""}
+      empty="Not yet, or not sure"
+      options={BIOMETRICS_OUTCOMES}
+      onChange={(v) => pickBiometrics(form, set, v)}
+    />
+  );
+}
+
 /** The details that refine a step: the interview answer, the move to a field office, the card. */
 function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; set: Set; route: string }) {
   return (
     <>
+      {BIOMETRICS_OUTCOME_OPEN && route === "adjustment" ? <BiometricsPick uid={uid} form={form} set={set} /> : null}{" "}
       <Pick
         id={`${uid}-interview`}
         label="The interview"
@@ -689,6 +711,7 @@ export const KEPT = "This browser keeps a key for it so you can edit or remove i
 /** The path a timeline takes after its petition. Leaving the consulate clears its steps, so no day the form no longer shows is sent. */
 export function pickRoute(form: TimelineInput, set: Set, v: string): void {
   set("route", v);
+  if (v === "consular" && form.biometrics) set("biometrics", null);
   if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
 }
 

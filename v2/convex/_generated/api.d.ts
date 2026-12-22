@@ -341,6 +341,7 @@ import type * as lib_pipelineMatchReads from "../lib/pipelineMatchReads.js";
 import type * as lib_policyAlerts from "../lib/policyAlerts.js";
 import type * as lib_policyConsent from "../lib/policyConsent.js";
 import type * as lib_policyConsentStore from "../lib/policyConsentStore.js";
+import type * as lib_possibleMatches from "../lib/possibleMatches.js";
 import type * as lib_postedAlerts from "../lib/postedAlerts.js";
 import type * as lib_posthog from "../lib/posthog.js";
 import type * as lib_prefsLink from "../lib/prefsLink.js";
@@ -849,6 +850,7 @@ declare const fullApi: ApiFromModules<{
   "lib/policyAlerts": typeof lib_policyAlerts;
   "lib/policyConsent": typeof lib_policyConsent;
   "lib/policyConsentStore": typeof lib_policyConsentStore;
+  "lib/possibleMatches": typeof lib_possibleMatches;
   "lib/postedAlerts": typeof lib_postedAlerts;
   "lib/posthog": typeof lib_posthog;
   "lib/prefsLink": typeof lib_prefsLink;

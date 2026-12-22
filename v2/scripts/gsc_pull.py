@@ -4,8 +4,8 @@ Each run reads the last few days whose figures Google calls final (they settle a
 impressions and the average position, by page and by query, into `gsc_pages` and `gsc_queries`, and each page's figures
 split by country and by device into `gsc_page_segments`. Then it compares the last seven stored days with the seven
 before them and writes perm_docs['gsc_weekly']: the pages that lost the most impressions and the ones that gained, the
-queries that lost and gained, and the pages on Google's first page that few people click. The morning report reads that
-document.
+queries that lost and gained, the queries grouped by what the person wants, and the pages on Google's first page that
+few people click. The morning report reads that document.
 
 Run by permtracker-gsc.timer on the server, the key handed over by systemd (lib_gsc.py). Runs on the Mac too.
 
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
+import re
 import statistics
 import sys
 import time
@@ -49,6 +50,42 @@ PAGE_ONE = 10.0
 LOW_CTR_SHARE = 0.5
 #: The typical click-through at a position is the median of our own pages there that week, once this many share it.
 MIN_PEERS = 5
+#: What a person searching wants, first match wins: a "priority date calculator" wants a calculator, "how long does
+#: PERM take" wants a time, not a how-to.
+INTENTS = tuple((name, re.compile(pattern)) for name, pattern in (
+    ("our name", r"perm ?tracker"),
+    ("a calculator", r"calculat|estimator"),
+    ("a date in the bulletin", r"bulletin|priority date|cut ?off|\bpd\b|final action|dates for filing|retrogress"),
+    ("how long it takes", r"how long|processing time|wait(ing)? time|timeline|when will|queue|how much time"),
+    ("my case's status", r"status|\btrack|my case|case check|check case|receipt number|\b[aig]-\d{3}-\d{5}"),
+    ("how to", r"^(how|what|can|do|does|is|why|should)\b|how to|requirements|\bguide\b|meaning| vs\.? "),
+    ("an employer's record", r"employer|company|sponsor|\bllc\b|\binc\b|\bcorp|law firm|attorney|lawyer|layoff|salar|\blca\b|filings"),
+))
+OTHER_INTENT = "something else"
+
+
+def intent_of(query: str) -> str:
+    """The group a search belongs to, by what the person wants."""
+    q = query.lower()
+    return next((name for name, pattern in INTENTS if pattern.search(q)), OTHER_INTENT)
+
+
+def intent_groups(before: dict, now: dict) -> list[dict]:
+    """Every query's week, summed by intent: clicks, impressions and the position averaged over impressions, this week
+    beside the week before. `before` and `now` are _weeks' per-query totals."""
+    groups: dict[str, list] = {}
+    for week, totals in enumerate((before, now)):
+        for query, (shown, clicks, weighted) in totals.items():
+            got = groups.setdefault(intent_of(query), [[0, 0, 0.0], [0, 0, 0.0]])[week]
+            got[0] += shown
+            got[1] += clicks
+            got[2] += weighted
+    out = []
+    for name, (a, b) in groups.items():
+        out.append({"intent": name, "impressions": [a[0], b[0]], "clicks": [a[1], b[1]],
+                    "position": [round(w[2] / w[0], 1) if w[0] and w[2] else None for w in (a, b)]})
+    out.sort(key=lambda g: (-g["impressions"][1], g["intent"]))
+    return out
 
 DDL = [
     """CREATE TABLE IF NOT EXISTS gsc_pages (
@@ -160,12 +197,14 @@ def weekly(pages: list[dict], end: str, queries: list[dict] = ()) -> dict:
     last_from = (end_day - dt.timedelta(days=2 * WEEK - 1)).isoformat()
     before, now = _weeks(pages, "page", this_from, last_from, end)
     lost, gained = _moves(before, now, "page")
-    queries_lost, queries_gained = _moves(*_weeks(list(queries), "query", this_from, last_from, end), "query")
+    queries_before, queries_now = _weeks(list(queries), "query", this_from, last_from, end)
+    queries_lost, queries_gained = _moves(queries_before, queries_now, "query")
     total = lambda d, i: sum(v[i] for v in d.values())  # noqa: E731
     return {
         "week": [this_from, end], "weekBefore": [last_from, (end_day - dt.timedelta(days=WEEK)).isoformat()],
         "impressions": [total(before, 0), total(now, 0)], "clicks": [total(before, 1), total(now, 1)],
         "lost": lost, "gained": gained, "queriesLost": queries_lost, "queriesGained": queries_gained,
+        "intents": intent_groups(queries_before, queries_now),
         "lowClickThrough": low_click_through(now),
     }
 
@@ -206,7 +245,7 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
     since = (dt.date.fromisoformat(end) - dt.timedelta(days=2 * WEEK - 1)).isoformat()
     pages = query_dicts(db, "SELECT day, page, clicks, impressions, position FROM gsc_pages WHERE day >= ? AND day <= ?",
                         [since, end])
-    queries = query_dicts(db, "SELECT day, query, clicks, impressions FROM gsc_queries WHERE day >= ? AND day <= ?",
+    queries = query_dicts(db, "SELECT day, query, clicks, impressions, position FROM gsc_queries WHERE day >= ? AND day <= ?",
                           [since, end])
     doc = {**weekly(pages, end, queries), "computedAt": int(time.time() * 1000)}
     write_doc(db, "gsc_weekly", doc)

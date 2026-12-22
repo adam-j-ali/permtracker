@@ -777,6 +777,36 @@ def build_counts(db, table: str, log=print) -> None:
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
 
 
+def groups_ddl(table: str) -> list[str]:
+    """Each case's program and status group by its row id, kept in step by three triggers (Dec 22 2026)."""
+    # A plain UPDATE: the index writes UPSERTs, whose own conflict rule overrides an OR REPLACE inside a trigger.
+    put = f"INSERT INTO {table}_groups (id, program, status_group) VALUES (new.rowid, new.program, new.status_group)"
+    move = f"UPDATE {table}_groups SET program = new.program, status_group = new.status_group WHERE id = new.rowid"
+    take = f"DELETE FROM {table}_groups WHERE id = old.rowid"
+    return [
+        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_ai AFTER INSERT ON {table} BEGIN {put}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_ad AFTER DELETE ON {table} BEGIN {take}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_au AFTER UPDATE OF program, status_group ON {table} "
+        f"WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group BEGIN {move}; END",
+    ]
+
+
+def build_groups(db, table: str, log=print) -> None:
+    """Make, fill and connect the narrow table a search of words is counted from, in one transaction, so no write lands
+    between the fill and its triggers; a table that already has it is left alone. A word's matches are row ids, and
+    their program and status were read from the cases themselves, one place in a 13 GB table each (Dec 22 2026, live:
+    "software engineer" in PERM counted in 2.7 s with the server quiet and past the 20 s limit beside a build; its
+    status chips the same; from here 0.6 s and 1.2 s, in about 80 MB)."""
+    if table_exists(db, f"{table}_groups"):
+        return
+    t = time.time()
+    run_stmts(db, [stmt(f"CREATE TABLE {table}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL)"),
+                   stmt(f"INSERT INTO {table}_groups (id, program, status_group) SELECT rowid, program, status_group "
+                        f"FROM {table} ORDER BY rowid"),
+                   *(stmt(s) for s in groups_ddl(table))], per_request=10, one_commit=True)
+    log(f"  {time.time() - t:7.2f} s  {table}_groups made, filled and connected")
+
+
 # Indexes a later one replaced (Dec 2 2026): dropped once their replacements exist.
 RETIRED_INDEXES = ("filed", "decided", "soc_prog_grp", "visa_prog_grp")
 
@@ -845,6 +875,7 @@ def build_indexes(db, log=print) -> None:
             fill_text(db, table, log)
         build_counts(db, table, log)
         build_daily(db, table, log)
+        build_groups(db, table, log)
         # The planner's statistics for this table (a sample of each index where the connection sets analysis_limit,
         # as lib_local_db.open_search_file does): its plans were measured with them (Dec 2 2026).
         t = time.time()

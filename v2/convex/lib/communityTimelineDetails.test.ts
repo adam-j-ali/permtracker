@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BIOMETRICS_OUTCOME_OPEN,
   CONTACT_KINDS,
   DETAIL_DATES,
   INTERVIEW_OUTCOMES,
   MAX_CONTACTS,
   METRIC_MIN_N,
   TIMELINE_TEXT_FIELDS,
+  biometricsShare,
   contactOutcomes,
   interviewShare,
+  timelineTextFields,
   toBoardRow,
   toOfficeRow,
   validateTimeline,
@@ -64,6 +67,29 @@ describe("the detail dates and the interview answer", () => {
       [{ route: "consular", i140FiledOn: "2025-10-01", officeMovedOn: "2026-02-01", i485FiledOn: undefined }, "adjustment-only"],
     ];
     for (const [over, code] of cases) expect(validateTimeline({ ...base, ...over }, TODAY), code).toMatchObject({ ok: false, code });
+  });
+});
+
+describe("how biometrics went", () => {
+  const save = (over: Record<string, unknown>, open = true) => validateTimeline({ ...base, ...over }, TODAY, true, open);
+
+  it("is refused by every save and left out of the fields read while its switch is off", () => {
+    expect(BIOMETRICS_OUTCOME_OPEN).toBe(false);
+    expect(save({ biometrics: "reused" }, false)).toMatchObject({ ok: false, code: "biometrics-held" });
+    expect(timelineTextFields(true)).not.toContain("biometrics");
+    expect(timelineTextFields(true, true)).toContain("biometrics");
+  });
+
+  it("holds a day only for an appointment that was attended, and only for an adjustment", () => {
+    expect(save({ biometrics: "attended", biometricsOn: "2026-02-10" }).ok).toBe(true);
+    expect(save({ biometrics: "reused" }).ok).toBe(true);
+    for (const biometrics of ["reused", "waived"]) expect(save({ biometrics, biometricsOn: "2026-02-10" })).toMatchObject({ ok: false, code: "biometrics-no-date" });
+    expect(save({ biometrics: "waived", route: "consular", i140FiledOn: "2025-10-01", i485FiledOn: undefined })).toMatchObject({ ok: false, code: "biometrics-consular" });
+  });
+
+  it("is counted apart, never as a wait", () => {
+    const rows = [rec({ ...base, biometrics: "reused" }), rec({ ...base, biometrics: "waived" }), rec({ ...base, biometricsOn: "2026-02-10" }), rec(base), rec({ biometrics: "reused", hiddenAt: 1 })];
+    expect(biometricsShare(rows)).toEqual({ answered: 3, reused: 1, waived: 1 });
   });
 });
 

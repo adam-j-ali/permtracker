@@ -26,7 +26,7 @@ from entity_identity import entity_key  # noqa: E402
 from lib_slugs import with_aliases  # noqa: E402
 from lib_load_guard import drift_findings, sanity_findings  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, canon, canon_hash, case_update, query_rows, read_doc, stmt,
+    Database, add_missing_columns, canon, canon_hash, case_update, missing_table, query_rows, read_doc, stmt,
     write_doc,
 )
 from lib_slugs import with_unique_slugs  # noqa: E402
@@ -473,7 +473,9 @@ FINGERPRINT_KEY = "perm_cases_fingerprint"
 def read_fingerprint(db) -> dict | None:
     try:
         return read_doc(db, FINGERPRINT_KEY)
-    except Exception:  # noqa: BLE001 - a database that has never had perm_docs
+    except Exception as exc:  # noqa: BLE001 - a database that has never had perm_docs
+        if not missing_table(exc):
+            raise
         return None
 
 

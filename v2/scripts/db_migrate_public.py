@@ -17,7 +17,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from entity_identity import entity_key  # noqa: E402
-from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, insert_rows, query_rows, stamp_freshness  # noqa: E402
+from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, insert_rows, missing_table, query_rows, stamp_freshness  # noqa: E402
 from lib_soc import canonical_soc, official_titles  # noqa: E402
 from lib_slugs import carry_vanished, plan_aliases, plan_sticky_slugs, with_aliases  # noqa: E402
 
@@ -191,8 +191,10 @@ def main() -> int:
     def count_or_zero(table: str) -> int:
         try:
             return int(db.scalar(f"SELECT count(*) FROM {table}") or 0)
-        except Exception:
-            return 0        # first run: the table does not exist yet
+        except Exception as exc:  # noqa: BLE001 - first run: the table does not exist yet
+            if not missing_table(exc):
+                raise
+            return 0
 
     bulletins_before = count_or_zero("visa_bulletins")
 
@@ -206,8 +208,9 @@ def main() -> int:
     try:
         prior_slug, prior_key = prior_maps(query_rows(
             db, "SELECT kind, name, slug, merge_key, code FROM perm_entities ORDER BY total DESC, slug"))
-    except Exception:  # noqa: BLE001 - first run: no table yet
-        pass
+    except Exception as exc:  # noqa: BLE001 - first run: no table yet
+        if not missing_table(exc):
+            raise
     log(f"  prior entities: {sum(len(v) for v in prior_slug.values()):,} slugs held")
     # The full prior rows, for an entity whose cases left DOL's newest file but stay stored (lib_slugs.carry_vanished).
     prior_rows: dict[tuple[str, str], tuple] = {}
@@ -215,19 +218,24 @@ def main() -> int:
         for r in query_rows(db, "SELECT kind, slug, name, merge_key, total, certified, denied, median_days, "
                                 "median_annual_wage, state, code FROM perm_entities"):
             prior_rows[(r[0], r[1])] = tuple(r)
-    except Exception:  # noqa: BLE001 - first run: no table yet
-        pass
+    except Exception as exc:  # noqa: BLE001 - first run: no table yet
+        if not missing_table(exc):
+            raise
     carried: dict[str, list[tuple]] = {}
     # A job is named by its code's official title, else by the spelling most of its filings used.
     try:
         titles = official_titles(query_rows(db, "SELECT onet_code, title FROM onet_occupations"))
-    except Exception:  # noqa: BLE001 - a database before the first O*NET load
+    except Exception as exc:  # noqa: BLE001 - a database before the first O*NET load
+        if not missing_table(exc):
+            raise
         titles = official_titles([])
 
     # A job's retired addresses, each pointing at the page that took its filings.
     try:
         retired_jobs = {r[0] for r in query_rows(db, "SELECT slug FROM perm_entity_alias WHERE kind = 'occupation'")}
-    except Exception:  # noqa: BLE001 - first run: no table yet
+    except Exception as exc:  # noqa: BLE001 - first run: no table yet
+        if not missing_table(exc):
+            raise
         retired_jobs = set()
 
     planned: dict[str, list] = {}

@@ -37,6 +37,8 @@ import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
+import { PersonCasesCard } from "@/components/cases/detail/PersonCasesCard";
+import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { ClientRoad } from "@/components/cases/detail/ClientRoad";
 import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
 import { SavedAccountSection } from "@/components/cases/detail/SavedAccountSection";
@@ -739,7 +741,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           ) : null}
         </div>
 
-        {!isClosed && !mine && kind === "green-card" ? (
+        {!isClosed && !mine && kind === "green-card" && !PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
           <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} />
         ) : null}
       </header>
@@ -790,6 +792,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             onSaveRecruitmentText={handleSaveRecruitmentText}
             jobDescProps={{ onSave: handleJobDescSave, onClear: handleJobDescClear }}
           />
+          )}
+          {/* A firm's other cases for possibly the same person, and the groups this one waits in. */}
+          {mine || isSample || isOwnCaseMarked(caseData) ? null : (
+            <div className="mt-6 empty:hidden">
+              <PersonCasesCard caseId={caseId} caseData={caseData} />
+            </div>
           )}
           {mine ? null : (
             <div className="mt-6 empty:hidden">

@@ -204,6 +204,24 @@ export const INTERVIEW_OUTCOMES = [
 ] as const;
 export type InterviewOutcomeId = (typeof INTERVIEW_OUTCOMES)[number]["id"];
 
+/**
+ * How biometrics went, beside its date: only an appointment that was attended has one. USCIS can also waive the
+ * appointment, or reuse fingerprints and a photo it already holds.
+ */
+export const BIOMETRICS_OUTCOMES = [
+  { id: "attended", label: "Attended" },
+  { id: "reused", label: "Reused: USCIS used earlier ones" },
+  { id: "waived", label: "Waived: none was needed" },
+] as const;
+export type BiometricsOutcomeId = (typeof BIOMETRICS_OUTCOMES)[number]["id"];
+
+/**
+ * Whether a shared timeline may keep how biometrics went. Off until the Privacy Policy's "Timelines You Share" names it
+ * (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer drops it
+ * (timelineTextFields), every save refuses it (validateTimeline), and no read hands one back.
+ */
+export const BIOMETRICS_OUTCOME_OPEN = false as boolean;
+
 /** What a person did to move a case along, each with its day. */
 export const CONTACT_KINDS = [
   { id: "service-request", label: "A service request (a case outside normal processing time)", short: "service request" },
@@ -374,6 +392,8 @@ export interface TimelineInput {
   nvcDocumentarilyCompleteOn?: string | null;
   /** Whether the interview was held or waived (INTERVIEW_OUTCOMES). */
   interview?: string | null;
+  /** How biometrics went (BIOMETRICS_OUTCOMES), taken only while BIOMETRICS_OUTCOME_OPEN is on. */
+  biometrics?: string | null;
   /** What the person did to move the case, as the form sends it. */
   contacts?: readonly { on?: string | null; kind?: string | null }[] | null;
   /** Updates in the person's USCIS account, as the form sends them. */
@@ -423,6 +443,7 @@ export interface TimelineFields {
   ds260SubmittedOn?: string;
   nvcDocumentarilyCompleteOn?: string;
   interview?: InterviewOutcomeId;
+  biometrics?: BiometricsOutcomeId;
   /** Sorted by day, exact repeats dropped. */
   contacts?: Contact[];
   /** Sorted by day, exact repeats dropped. */
@@ -451,14 +472,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId;
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | "biometrics";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
- * Visa Center's steps once their switch is on. The caller passes the switch it imported, so a test can turn it.
+ * Visa Center's steps and how biometrics went, each once its switch is on. The caller passes the switch it imported, so a
+ * test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN): readonly TimelineTextField[] {
-  return open ? [...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)] : TIMELINE_TEXT_FIELDS;
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN): readonly TimelineTextField[] {
+  if (!open && !biometricsOpen) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -468,6 +491,7 @@ export type TimelineChoiceField =
   | "route"
   | "applicant"
   | "interview"
+  | "biometrics"
   | "h4EadRoute"
   | "i140Center"
   | "fieldOffice"
@@ -497,6 +521,9 @@ export type TimelineProblem =
   | { code: "h4-order"; field: "h4ApprovedOn" }
   | { code: "h4-ead-order"; field: "h4EadApprovedOn" }
   | { code: "interview-waived-date" }
+  | { code: "biometrics-no-date" }
+  | { code: "biometrics-held" }
+  | { code: "biometrics-consular" }
   | { code: "contact-date" }
   | { code: "contact-kind" }
   | { code: "contact-many" }
@@ -549,7 +576,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN): ValidationResult {
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -558,6 +585,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     ["route", ROUTES, input.route, "route"],
     ["applicant", APPLICANTS, input.applicant, "applicant"],
     ["interview", INTERVIEW_OUTCOMES, input.interview, "interview answer"],
+    ["biometrics", BIOMETRICS_OUTCOMES, input.biometrics, "biometrics answer"],
     ["h4EadRoute", H4_EAD_ROUTES, input.h4EadRoute, "H-4 work permit route"],
     ["i140Center", I140_CENTERS, input.i140Center, "I-140 office"],
     ["fieldOffice", OFFICE_CHOICES, input.fieldOffice, "USCIS office"],
@@ -572,6 +600,10 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     if (v !== undefined) (out as unknown as Record<string, unknown>)[key] = v;
   }
   if (input.premium === true || input.premium === false) out.premium = input.premium;
+
+  if (out.biometrics !== undefined && !biometricsOpen) {
+    return { ok: false, code: "biometrics-held", message: "A timeline can't keep how biometrics went yet." };
+  }
 
   const nvcSent = NVC_DATES.some((f) => input[f.id] !== undefined && input[f.id] !== null && input[f.id] !== "");
   if (nvcSent && !nvcOpen) {
@@ -680,6 +712,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   if (out.interview === "waived" && out.interviewOn !== undefined) {
     return { ok: false, code: "interview-waived-date", message: "A waived interview has no date. Remove the date, or say it was held." };
   }
+  if ((out.biometrics === "waived" || out.biometrics === "reused") && out.biometricsOn !== undefined) {
+    return { ok: false, code: "biometrics-no-date", message: "Waived or reused biometrics have no appointment date. Remove the date, or say you attended." };
+  }
   if (before(out.rfeIssuedOn, out.rfeRespondedOn)) {
     return { ok: false, code: "rfe-order", message: "The RFE response is dated before the RFE." };
   }
@@ -701,6 +736,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
         code: "account-consular",
         message: "An account update on the I-485, a work permit or a travel document belongs to an adjustment in the US, not consular processing.",
       };
+    }
+    if (out.biometrics !== undefined) {
+      return { ok: false, code: "biometrics-consular", message: "Biometrics applies to an adjustment in the US, not consular processing." };
     }
     // An adjustment-only date on a consular timeline is a contradiction the
     // board would print as fact. Refuse it rather than silently dropping it.
@@ -1018,6 +1056,19 @@ export function contactOutcomes(records: readonly TimelineRecord[], today: strin
 export function interviewShare(records: readonly TimelineRecord[]): { answered: number; waived: number } {
   const told = records.filter((r) => r.hiddenAt === undefined && r.greenCardOn && (r.interview !== undefined || r.interviewOn !== undefined));
   return { answered: told.length, waived: told.filter((r) => r.interview === "waived").length };
+}
+
+/**
+ * Of the I-485s whose timeline says how biometrics went (an answer or a date), how many had none taken: a count of its
+ * own. A reused or waived one holds no date, so it's never in the days to biometrics.
+ */
+export function biometricsShare(records: readonly TimelineRecord[]): { answered: number; reused: number; waived: number } {
+  const told = records.filter((r) => r.hiddenAt === undefined && r.route !== "consular" && (r.biometrics !== undefined || r.biometricsOn !== undefined));
+  return {
+    answered: told.length,
+    reused: told.filter((r) => r.biometrics === "reused").length,
+    waived: told.filter((r) => r.biometrics === "waived").length,
+  };
 }
 
 /** A row's H-4 papers as durations, filed to approved, never the dates. */
