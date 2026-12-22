@@ -1931,6 +1931,8 @@ def check_figure_keys(p: Parsed) -> None:
     seen = set()
     for r in p.rows:
         key = tuple(r[c] for c in ("breakdown", "item", "item2", "period", "measure"))
+        if not r["item"]:
+            raise Refusal(f"{p.name}: a {r['breakdown']} row has figures and no name")
         if key in seen:
             raise Refusal(f"{p.name}: {' / '.join(k for k in key if k)} is printed twice")
         seen.add(key)
@@ -2844,6 +2846,18 @@ def quarters_named(quarters) -> str:
     return f"{len(got)} later quarter{'s' if len(got) > 1 else ''}, {span}"
 
 
+def tps_total_vouches(p: Parsed) -> bool:
+    """Whether the TPS file's own TOTAL rules out a misread country, so one that's gone was taken off USCIS's list.
+
+    Designations end, so a country leaving is ordinary and only logged. parse_tps has already added the countries up
+    to the TOTAL, but a cell marked H can hide any number and would hide a missing row too. The petitions pending
+    on the quarter's last day have never had one: with none there, a lost row can hold no more than the D cells allow.
+    """
+    pending = [r for r in p.rows if r["period"] == f"{p.fy}Q{p.quarter}" and r["measure"] == "pending"]
+    total = [r for r in pending if r["item"] == "Total"]
+    return bool(total) and total[0]["value"] is not None and not any(r["withheld"] == "H" for r in pending)
+
+
 def drift_findings(previous: set[str] | None, p: Parsed, later: set[str] | None = None) -> list[str]:
     """Keys the previous quarter carried and this one does not, for the kinds that refuse a loss.
 
@@ -2857,10 +2871,11 @@ def drift_findings(previous: set[str] | None, p: Parsed, later: set[str] | None 
     none of them carries was retired by then, as the I-924A was in FY2024 Q4
     and the single I-130 row in FY2025 Q1, and only a key that comes back in
     any later quarter is a finding. The newest quarter has no witness, so any
-    loss there waits for a person. The kinds outside DRIFT_REFUSES report their
+    loss there waits for a person, except a TPS country the file's own total
+    shows wasn't misread (tps_total_vouches). The kinds outside DRIFT_REFUSES report their
     changes through drift_notes.
     """
-    if previous is None or p.kind not in DRIFT_REFUSES:
+    if previous is None or p.kind not in DRIFT_REFUSES or (p.kind == "tps" and tps_total_vouches(p)):
         return []
     lost = previous - {row_key(p, r) for r in p.rows} - p.blank
     if later is not None:
@@ -3270,7 +3285,8 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
         log(f"    changed against the previous quarter: {line}")
     witnesses = drift_witnesses(db, p, ahead)
     later = set().union(*witnesses.values()) if witnesses else None
-    lost = previous - {row_key(p, r) for r in p.rows} if witnesses and previous is not None else set()
+    lost_now = (previous or set()) - {row_key(p, r) for r in p.rows}
+    lost = lost_now if witnesses else set()
     retired = sorted(lost - later) if lost else []
     if lost:
         if retired:
@@ -3290,6 +3306,8 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
     for f in findings:
         log(f"    drift accepted: {f}")
     n = store(db, p)
+    if p.kind == "tps" and lost_now - set(retired):
+        remarks.append(f"tps FY{p.fy} Q{p.quarter} no longer lists: {sorted(lost_now - set(retired))}")
     if retired:
         # Named in the run's note too, each with the quarter it went in, once the quarter is stored.
         remarks.append(f"{p.kind} FY{p.fy} Q{p.quarter} retired (gone from every later quarter known): {retired}")
