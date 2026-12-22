@@ -87,6 +87,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/sponsor-finder": "sponsor sponsors green card employer employers find search filter job occupation state industry wage salary timing transfer cap-exempt",
   "/today": "today now everything board dashboard overview summary hub data live data datasets every page all data all steps wage request pwd perm i-140 i140 visa bulletin cutoff where line stands growing shrinking moved forward back retrogression status",
   "/perm-by-the-numbers": "numbers statistics stats totals counts data pending waiting on hold holds decisions per day new filings jobs crew member new employers sponsors rfi wage requests visa bulletin archive press",
+  "/badges": "badge badges embed embeddable widget iframe case status box on my website",
   "/perm-recruitment": "recruitment sunday ad ads advertisement newspaper newspapers job order notice of filing additional steps professional journal timing",
   "/perm-case-alerts": "email alerts notification notify me track perm case status updates changes watch my case filing month visa bulletin employer follow free telegram browser push uscis receipt block",
   "/uscis-decisions": "uscis approvals approved today approval denials denied rfe evidence requests decided decisions daily by day by form service center i-485 i-140 i-765 i-130 receipt month",
@@ -156,6 +157,21 @@ const OTHER_GO_TO = [
   "/soc-codes/browse",
 ];
 
+/**
+ * Features that live inside a page, under the words people type for them: each opens where it's switched on or used
+ * (an account page asks for sign-in first).
+ */
+const FEATURES: readonly { href: string; name: string; keywords: string }[] = [
+  { href: "/settings?tab=calendar-sync", name: "Calendar sync", keywords: "google calendar sync deadlines to my calendar outlook apple ics calendar address feed" },
+  { href: "/settings?tab=api-keys", name: "Webhooks and API keys", keywords: "webhook webhooks signed events sent to my server api key keys" },
+  { href: "/settings?tab=support", name: "Export your data or delete your account", keywords: "export csv json download my data backup delete my account remove account deletion erase" },
+  { href: "/settings?tab=notifications", name: "Reminders and the weekly summary", keywords: "weekly case summary monday digest deadline reminders email push notifications quiet hours" },
+  { href: "/settings?tab=profile", name: "Hide client details for screen sharing", keywords: "screen sharing share screen privacy mask blur hide client names" },
+  { href: "/dashboard", name: "Passport, I-94 and visa stamp dates", keywords: "passport expiry expiration date renewal i-94 i94 visa stamp end date document dates reminder" },
+  { href: "/cases", name: "Share a case with a client", keywords: "client link share case with client read only view" },
+  { href: "/accessibility#dark-mode", name: "Dark mode: the switch is at the foot of every page", keywords: "dark mode light mode theme night colours colors switch" },
+];
+
 export function staticIndex(): SiteIndexEntry[] {
   const out: SiteIndexEntry[] = [];
   const add = (p: SitePage, group: string, base = "") => {
@@ -204,6 +220,7 @@ export function staticIndex(): SiteIndexEntry[] {
       `${s.status.toLowerCase()} perm status how long wait waiting time processing time cases answered appeal rfi audit`,
     );
   }
+  for (const f of FEATURES) add({ href: f.href, name: f.name }, "Your account and tools", f.keywords);
   // One row per page: a page in two lists keeps its first, most specific group, and the words of every list it's in
   // (the I-485 page is a data section and a form page; dropping the second row lost "adjustment of status").
   const byHref = new Map<string, SiteIndexEntry>();
