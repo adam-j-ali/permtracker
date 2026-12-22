@@ -221,7 +221,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
       {isApproved && form === "I-140" ? (
         <p className="mt-3 text-base leading-relaxed">
           {keepWhole(
-            "The priority date from an approved I-140 is normally kept for later petitions, even with a new employer, unless USCIS revokes the approval for fraud or willful misrepresentation, DOL revokes the labor certification, or USCIS finds the approval rested on a material error.",
+            "The priority date from an approved I-140 is normally kept for a later EB-1, EB-2 or EB-3 petition, even with a new employer. It's lost if USCIS revokes the approval for fraud or a willful misrepresentation, because the labor certification was revoked or invalidated, or because the approval was a material error.",
           )}{" "}
           <a href="https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-8" className="link inline-flex min-h-11 items-center" target="_blank" rel="noopener">
             {keepWhole("USCIS's Policy Manual on priority dates")}

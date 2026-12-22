@@ -68,7 +68,8 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
           {guide ? (
             <p className="mt-4">
               <Link href={guide.href} className="link inline-flex min-h-11 items-center text-base font-bold">
-                The guide: {keepWhole(guide.label)}
+                {guide.href.startsWith("/blog/") ? "The article: " : "The guide: "}
+                {keepWhole(guide.label)}
               </Link>
             </p>
           ) : null}

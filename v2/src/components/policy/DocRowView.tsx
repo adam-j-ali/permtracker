@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 import { billNumber } from "@convex/lib/billNumber";
 import Link from "next/link";
 
