@@ -88,7 +88,10 @@ LABELS = (
     ("biometrics", r"bio(?:metrics?|s)?(?!\s*(?:was\s+|were\s+|is\s+|are\s+|has\s+been\s+|have\s+been\s+|been\s+|got\s+)?"
                    r"(?:waiv|reus|re-us))(?:\s*(?:appointment|appt))?(?:\s*\(?(?:was\s+|were\s+|got\s+)?(?:done|date|scheduled|completed|attended|taken"
                    r"|originally|rescheduled)\)?)?(?:\s*(?:on|to|for))?"),
-    ("transfer", r"transferr?(?:ed|ing)?(?:\s*to\s*[a-z]{2,}(?:\s*fo)?)?(?:\s*(?:date|on))?"),
+    # The office comes between the word and its day, in a few words or a code in brackets: "Transferred to non-local
+    # office (LNY): 10/06/2026", "transferred to San Fernando Valley field office - 09/21".
+    ("transfer", r"transferr?(?:ed|ing)?(?:\s*to\s*(?:the\s*)?(?:(?:[a-z]{2,}[ \t.-]{1,2}){1,4}(?:office|fo|center)\b(?:\s*\([a-z .,-]{1,29}[a-z](?=\)))?"
+                 r"|[a-z]{2,}(?:\s*fo)?))?(?:\s*(?:date|on))?"),
     # The National Visa Center and the consulate: the case opened (its welcome letter or number), documentarily
     # qualified ("DQ"), the interview at the consulate, and the visa issued. Before the I-485's interview labels, so an
     # embassy interview is never the I-485's.
@@ -548,6 +551,12 @@ def _label_before(t: str, matches: list, i: int, kind: str):
     m = matches[i]
     window = _window(t, matches, i)
     labels = list(LABEL_RE.finditer(window))
+    if not labels:
+        # A long office name ("transferred to San Fernando Valley field office") starts before the window does.
+        line = t[max(t.rfind("\n", 0, m.start()) + 1, matches[i - 1].end() if i else 0):m.start()]
+        moved = [lb for lb in LABEL_RE.finditer(line) if lb.lastgroup == "transfer"][-1:]
+        if moved and BETWEEN.match(line[moved[0].end():]):
+            return _named_step(moved[0], line[:moved[0].start()], t, kind)
     if not labels or not BETWEEN.match(window[labels[-1].end():]):
         return None
     label = labels[-1].lastgroup
@@ -816,6 +825,10 @@ def dates_written(text: str, posted: dt.date) -> tuple[set[str], set[str]]:
     return found, yearless
 
 
+OTHER_MOVED = re.compile(r"\b(?:i[- ]?)?(?:765|131|539|130|140|129)\b|\bead\b|\bh-?[14]b?\b", re.I)
+I485_NAMED = re.compile(r"\b(?:i[- ]?)?485\b|\baos\b", re.I)
+
+
 def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'."""
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
@@ -896,6 +909,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                         continue  # the day already read stands
                     del out[field]
                 as_receipt[field] = mine[1]
+            if field == "transfer":
+                line = t[t.rfind("\n", 0, m.start()) + 1:m.start()]
+                if OTHER_MOVED.search(line) and not I485_NAMED.search(line):
+                    continue  # "I-765 transferred to Texas": another form's move
+                # Two moves in one post ("to the NBC", then "to Newark"): the last is the office that decides.
+                if out.get(field, v) != v:
+                    v = max(out[field], v)
+                    del out[field]
             if not put(field, v):
                 return None
             at[field] = i
