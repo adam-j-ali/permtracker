@@ -20,6 +20,7 @@ import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, PERSONAL_DOC_DEADLINE_TYPES, isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, I751_DEADLINE_TYPES, isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
+import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, N400_DEADLINE_TYPES, isN400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, OPT_DEADLINE_TYPES, isOptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { isValidISODate } from "./dateTypes";
@@ -175,7 +176,9 @@ export function formatEventDescription(input: CalendarEventInput): string {
           ? N400_DEADLINE_NOTES[input.eventType]
           : isOptDeadlineType(input.eventType)
             ? OPT_DEADLINE_NOTES[input.eventType]
-            : undefined;
+            : input.eventType === "filing_window_opens"
+              ? QUIET_PERIOD_NOTE
+              : undefined;
   if (note) lines.push(note);
   lines.push("");
 

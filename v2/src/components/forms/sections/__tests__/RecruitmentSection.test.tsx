@@ -348,6 +348,29 @@ describe('RecruitmentSection', () => {
       ]);
     });
 
+    // 20 CFR 656.17(e)(1)(ii)(J), "Radio and television advertisements", is one of the ten alternatives.
+    it('counts radio and TV ads as one method, and offers only one of them', () => {
+      const row = (method: string) => ({ method, date: '', description: '', subEntries: [{ date: '2024-03-15', description: '' }] });
+      const { container, rerender } = renderWithProviders(
+        <RecruitmentSection
+          values={{ ...mockValues, isProfessionalOccupation: true, additionalRecruitmentMethods: [row('radio_ad'), { method: '', date: '', description: '' }] }}
+          onChange={vi.fn()}
+        />
+      );
+      const tv = container.querySelector('#method-1 option[value="tv_ad"]') as HTMLOptionElement;
+      expect(tv.disabled).toBe(true);
+      expect(tv.textContent).toContain('radio and TV count as one');
+
+      rerender(
+        <RecruitmentSection
+          values={{ ...mockValues, isProfessionalOccupation: true, additionalRecruitmentMethods: [row('radio_ad'), row('tv_ad'), { method: 'job_fair', date: '2024-03-16', description: '' }] }}
+          onChange={vi.fn()}
+        />
+      );
+      expect(screen.getByText('2/3 required methods selected')).toBeInTheDocument();
+      expect(screen.getByText(/Radio and television ads count as one method/)).toBeInTheDocument();
+    });
+
     it('renders all 11 recruitment method types', () => {
       const { container } = renderWithProviders(
         <RecruitmentSection

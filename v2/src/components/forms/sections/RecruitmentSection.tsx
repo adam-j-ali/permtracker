@@ -17,6 +17,7 @@ import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 
 // Import extracted constants and components
+import { additionalStepOf, additionalStepsNamed } from "@/lib/perm";
 import { US_STATES, RECRUITMENT_METHODS, ETHNIC_NEWSPAPER_HINT, getMethodCategory } from "./recruitment-section.constants";
 import { RecruitmentDeadlineIndicator } from "./recruitment-section.components";
 import { SubEntriesManager } from "./SubEntriesManager";
@@ -241,10 +242,8 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
   };
 
   const methods = values.additionalRecruitmentMethods || [];
-  const filledMethodsCount = methods.filter(m => m.method).length;
-
-  // Get list of already selected methods for filtering dropdowns
-  const selectedMethods = methods.map(m => m.method).filter(Boolean);
+  const filledMethodsCount = additionalStepsNamed(methods);
+  const pickedMethods = methods.filter((m) => m.method).length;
 
   const addMethod = () => {
     if (methods.length < 3) {
@@ -642,6 +641,11 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
                       <p className="text-sm mt-1">
                         Professional occupations require 3 additional recruitment methods per 20 CFR § 656.17(e)
                       </p>
+                      {pickedMethods > filledMethodsCount && (
+                        <p className="text-sm mt-1">
+                          Radio and television ads count as one method, so choose another in place of one of them.
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -697,10 +701,13 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
                             <option value="">Select method</option>
                             {RECRUITMENT_METHODS.map((opt) => {
                               // A method on another row can't be picked twice; the option says why it's greyed.
-                              const taken = selectedMethods.includes(opt.value) && method.method !== opt.value;
+                              // Radio and television are one alternative in the rule, so one on another row takes both.
+                              const others = methods.filter((_, i) => i !== index).map((m) => m.method).filter(Boolean);
+                              const taken = others.includes(opt.value) && method.method !== opt.value;
+                              const sameStep = !taken && method.method !== opt.value && others.some((m) => additionalStepOf(m) === additionalStepOf(opt.value));
                               return (
-                                <option key={opt.value} value={opt.value} disabled={taken}>
-                                  {taken ? `${opt.label} (already added)` : opt.label}
+                                <option key={opt.value} value={opt.value} disabled={taken || sameStep}>
+                                  {taken ? `${opt.label} (already added)` : sameStep ? `${opt.label} (radio and TV count as one)` : opt.label}
                                 </option>
                               );
                             })}

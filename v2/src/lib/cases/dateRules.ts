@@ -15,7 +15,7 @@ export const FILING_WINDOW_RULE_LIMITED = `Opens ${FILING_WINDOW_WAIT_DAYS} days
 /** The filing window when only the recruitment dates set it. */
 export const FILING_WINDOW_RULE = `The filing window opens ${FILING_WINDOW_WAIT_DAYS} days after the last recruitment step, which is the quiet period, and closes ${FILING_WINDOW_CLOSE_DAYS} days after the first recruitment step.`;
 
-export const QUIET_PERIOD_RULE = `The ETA 9089 can be filed once ${FILING_WINDOW_WAIT_DAYS} days have passed since the last mandatory recruitment step.`;
+export const QUIET_PERIOD_RULE = `The ETA 9089 can be filed once ${FILING_WINDOW_WAIT_DAYS} days have passed since the last mandatory recruitment step, the quiet period.`;
 
 /** Before recruitment starts; `expires` is the determination's last day, as printed. No full stop: a count may follow. */
 export const recruitmentBeginRule = (expires: string) => `Recruitment has to begin by ${expires}, when the PWD expires`;

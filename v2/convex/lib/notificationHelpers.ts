@@ -25,6 +25,7 @@ import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
+import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, isOptDeadlineType, type OptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
@@ -633,7 +634,7 @@ export function getNotificationIcon(type: NotificationType): NotificationIcon {
 const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: keyof typeof VERBS }> = {
   pwd_expiration: { noun: "PWD", verb: "expires" },
   eta9089_expiration: { noun: "ETA 9089 certification", verb: "expires" },
-  filing_window_opens: { noun: "ETA 9089 filing window", verb: "opens" },
+  filing_window_opens: { noun: "ETA 9089", verb: "ready" },
   filing_window_closes: { noun: "ETA 9089 filing window", verb: "closes" },
   recruitment_window: { noun: "Recruitment window", verb: "closes" },
   recruitment_window_closes: { noun: "Recruitment window", verb: "closes" },
@@ -690,11 +691,12 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
 /**
  * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
  * I-94 (the stay itself), the visa stamp (not the stay), an I-751 case's two days (what to file by when),
- * the first day to file an N-400 (open from then on) and an OPT case's days (what each asks for). perm/deadlines/personalDocDeadlines.ts, i751Deadlines.ts,
+ * the first day to file an ETA 9089 (the quiet period before it), the first day to file an N-400 (open from then on) and an OPT case's days (what each asks for). perm/deadlines/personalDocDeadlines.ts, i751Deadlines.ts,
  * n400Deadlines.ts and optDeadlines.ts have the sources.
  */
 export function deadlineReminderNote(deadlineType: string | undefined): string | undefined {
   if (!deadlineType) return undefined;
+  if (deadlineType === "filing_window_opens") return QUIET_PERIOD_NOTE;
   if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
   if (isN400DeadlineType(deadlineType)) return N400_DEADLINE_NOTES[deadlineType];
   if (isOptDeadlineType(deadlineType)) return OPT_DEADLINE_NOTES[deadlineType];
@@ -705,6 +707,7 @@ export function deadlineReminderNote(deadlineType: string | undefined): string |
 const VERBS = {
   due: { title: "due", now: "is due", past: "was due", missed: "overdue" },
   expires: { title: "expires", now: "expires", past: "expired", missed: "expired" },
+  ready: { title: "ready to file", now: "is ready to file", past: "was ready to file", missed: "is ready to file" },
   opens: { title: "opens", now: "opens", past: "opened", missed: "is open" },
   closes: { title: "closes", now: "closes", past: "closed", missed: "closed" },
   is: { title: "is", now: "is", past: "was", missed: "has passed" },

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { readerToday } from "@/lib/readerToday";
-import { denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
+import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { RuleHint } from "./RuleHint";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
@@ -25,7 +25,7 @@ import type { LookupEmployer } from "@/lib/api/employerLookup";
 export function notFiledLine(opens: string | undefined, closes: string | undefined, today: string = readerToday()): ReactNode {
   const day = (iso: string) => <strong className="whitespace-nowrap text-foreground">{fmtISODate(iso)}</strong>;
   if (!opens || !closes) return "Awaiting filing. Recruitment must be completed first.";
-  if (today < opens) return <>Recruitment is done. The filing window opens {day(opens)}.</>;
+  if (today < opens) return <>Recruitment is done. Ready to file from {day(opens)}, when the {FILING_WINDOW_WAIT_DAYS}-day quiet period ends.</>;
   if (today <= closes) return <>The filing window is open. File by {day(closes)}.</>;
   return <>The filing window closed {day(closes)}.</>;
 }

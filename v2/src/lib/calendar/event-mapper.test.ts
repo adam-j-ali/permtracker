@@ -328,7 +328,7 @@ describe("caseToCalendarEvents", () => {
 
       // Ready to file = jobOrderEnd (2024-06-10) + 30 days = 2024-07-10
       expect(openEvent!.start.toISOString().split("T")[0]).toBe("2024-07-10");
-      expect(openEvent!.title).toContain("ETA window opens");
+      expect(openEvent!.title).toContain("Ready to file");
 
       // Filing deadline = first recruitment (2024-05-01) + 180 days = 2024-10-28
       expect(closeEvent!.start.toISOString().split("T")[0]).toBe("2024-10-28");

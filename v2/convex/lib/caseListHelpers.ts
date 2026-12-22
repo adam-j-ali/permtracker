@@ -137,7 +137,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     pwd_rfi_due: "Wage request RFI due",
     rfe_due: "RFE due",
     i140_filing_deadline: "I-140 deadline",
-    filing_window_opens: "Filing opens",
+    filing_window_opens: "Ready to file",
     recruitment_window: "ETA window closes",
     recruitment_window_closes: "Recruitment closes",
     eta9089_expiration: "I-140 deadline",
