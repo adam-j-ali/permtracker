@@ -321,8 +321,19 @@ RECEIPT_COLUMNS: tuple[str, ...] = (
     "program", "case_number", "status", "status_group", "is_final", "filed_on", "decided_on", "decided_seen", "form",
     "block", "moved_on", "since_on", "checked_on", "kind", "sources", "updated_at",
 )
+# The day USCIS received the case (Dec 22 2026): the receipts' table has it once `build_case_index.py --receipt-days` has
+# added the column, and a build reads and writes it only then.
+RECEIVED_DAY = "received_on"
+# USCIS's own words for a filing that came in. "Case Was Received At My Local Office" is a move, never the filing.
+_WAS_RECEIVED = re.compile(r"^case was received(?: and a receipt notice was sent)?\W*$", re.I)
 RECEIPT_DIFF_COLUMNS: tuple[str, ...] = tuple(c for c in RECEIPT_COLUMNS if c != "updated_at")
 _MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def received_day(history: Sequence[Mapping]) -> str | None:
+    """The day USCIS's own page gave under "Case Was Received", the earliest one; None when no check read that status."""
+    return min((d for d in (day(h.get("usc_on")) for h in history if _WAS_RECEIVED.match(str(h.get("status") or "").strip()))
+                if d), default=None)
 
 
 def receipt_row(receipt: str, sample: Mapping | None, events: Sequence[Mapping] = ()) -> dict | None:

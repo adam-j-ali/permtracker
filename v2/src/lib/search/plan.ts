@@ -9,6 +9,7 @@
  * .planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md ("The index contract").
  */
 
+import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
 import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
@@ -61,6 +62,8 @@ export const receiptFiltersAsked = (q: SearchQuery): boolean =>
   q.blocks.length > 0 ||
   q.receivedFrom !== null ||
   q.receivedTo !== null ||
+  q.receivedDayFrom !== null ||
+  q.receivedDayTo !== null ||
   q.movedFrom !== null ||
   q.movedTo !== null;
 
@@ -82,7 +85,7 @@ const dolFiltersAsked = (q: SearchQuery): boolean =>
   changedAsked(q);
 
 const RECEIPT_ONLY_WORDS =
-  "A form, a service center, a receipt block, a received month and the day a status last moved are a USCIS receipt's, so no DOL case is listed";
+  "A form, a service center, a receipt block, a received month or day and the day a status last moved are a USCIS receipt's, so no DOL case is listed";
 const DOL_ONLY_WORDS =
   "USCIS publishes no employer, job, law firm, worksite, occupation, wage or visa class for a receipt, so no receipt is listed";
 
@@ -597,6 +600,8 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   if (to) add(`${plus}filed_on <= ?`, monthStart(to));
   if (q.decidedFrom) add(`${plus}decided_on >= ?`, q.decidedFrom);
   if (q.decidedTo) add(`${plus}decided_on < ?`, boundEnd(q.decidedTo));
+  if (q.receivedDayFrom) add(`${plus}received_on >= ?`, q.receivedDayFrom);
+  if (q.receivedDayTo) add(`${plus}received_on < ?`, boundEnd(q.receivedDayTo));
   if (q.movedFrom) add(`${plus}moved_on >= ?`, q.movedFrom);
   if (q.movedTo) add(`${plus}moved_on < ?`, boundEnd(q.movedTo));
   if (q.sources.length) {
@@ -727,6 +732,7 @@ const SORT_COLUMNS: Record<SortKey, SortColumn> = {
   firm: { expr: "firm COLLATE NOCASE", missing: "firm IS NULL", present: "firm IS NOT NULL", tables: DOL_TABLES },
   visa: { expr: "visa_class", missing: "visa_class IS NULL", present: "visa_class IS NOT NULL", tables: DOL_TABLES },
   form: { expr: "form", missing: "form IS NULL", present: "form IS NOT NULL", tables: RECEIPT_TABLES },
+  received: { expr: "received_on", missing: "received_on IS NULL", present: "received_on IS NOT NULL", tables: RECEIPT_TABLES },
   moved: { expr: "moved_on", missing: "moved_on IS NULL", present: "moved_on IS NOT NULL", tables: RECEIPT_TABLES },
 };
 
@@ -739,7 +745,7 @@ export const sortedHere = (sort: Sort, table: IndexTable): boolean => SORT_COLUM
  */
 export function sortsFor(q: SearchQuery): Sort[] {
   const tables = tablesFor(q);
-  return SORTS.filter((s) => s === q.sort || tables.some((t) => sortedHere(s, t)));
+  return SORTS.filter((s) => s === q.sort || ((RECEIVED_DAYS_ON || sortKeyOf(s) !== "received") && tables.some((t) => sortedHere(s, t))));
 }
 
 /** The expression `sort` orders by, as its index's first column must be written (scripts/data/search_sort_indexes.json). */
@@ -752,7 +758,7 @@ export const sortExpression = (sort: Sort): string => SORT_COLUMNS[sortKeyOf(sor
 export function sortRefusal(sort: Sort, tables: readonly IndexTable[]): string | null {
   if (tables.some((t) => sortedHere(sort, t))) return null;
   return SORT_COLUMNS[sortKeyOf(sort)].tables.includes("uscis_search")
-    ? "A form and the day a status last moved are a USCIS receipt's, so DOL's cases are listed newest filing first"
+    ? "A form, the day USCIS received a case and the day a status last moved are a USCIS receipt's, so DOL's cases are listed newest filing first"
     : "USCIS publishes no employer, job, law firm, worksite, occupation, visa class, wage or days to a decision for a receipt, so the receipts are listed newest first";
 }
 

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
-import { A_NUMBER_MESSAGE, readPartialReceipt, receiptProblemLine, receiptReadingLine, type PartialReceipt } from "@/lib/uscis/receipt";
+import { A_NUMBER_MESSAGE, STATE_NUMBER_MESSAGE, readPartialReceipt, receiptProblemLine, receiptReadingLine, type PartialReceipt } from "@/lib/uscis/receipt";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
@@ -68,6 +68,7 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
   const aNumber = edited && typed.length > 0 && reading.otherKind === "a-number";
   const isDol = edited && !aNumber && DOL_SHAPE.test(typed);
   const showReading = edited && typed.length > 0 && !isDol;
+  const stateNumber = edited && reading.otherKind === "state";
   const problem = showReading && !aNumber ? receiptProblemLine(reading) : null;
   const malformed = problem !== null || aNumber;
 
@@ -116,7 +117,7 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
           <span>Look it up</span>
         </button>
       </div>{" "}
-      {showReading && !aNumber && reading.typed.length > 0 ? (
+      {showReading && !aNumber && !stateNumber && reading.typed.length > 0 ? (
         <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
           {segments(reading).map((s) => (
             <span key={s.label} className="inline-flex flex-col items-start">
@@ -140,6 +141,10 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
             <KeepWhole>
               {A_NUMBER_MESSAGE}
             </KeepWhole>
+          </span>
+        ) : stateNumber ? (
+          <span className="font-bold text-data-warn-ink">
+            <KeepWhole>{STATE_NUMBER_MESSAGE}</KeepWhole>
           </span>
         ) : problem ? (
           <>

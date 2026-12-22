@@ -25,6 +25,20 @@ export async function permsNaming(numbers: readonly string[]): Promise<Map<strin
   return out;
 }
 
+/**
+ * The decided PERM cases DOL's file names these wage requests on, `limit` at most, each with the request it used: a
+ * keyed read on `idx_pc_pwd_number` (one request covers up to a few hundred cases). A failed read throws.
+ */
+export async function permsUsing(numbers: readonly string[], limit: number): Promise<{ caseNumber: string; wageRequest: string }[]> {
+  const asked = [...new Set(numbers)].slice(0, CHUNK);
+  if (asked.length === 0 || limit <= 0) return [];
+  const got = await rows<{ case_number: string; pwd_number: string }>(
+    `SELECT case_number, pwd_number FROM perm_cases WHERE pwd_number IN (${asked.map(() => "?").join(",")}) LIMIT ?`,
+    [...asked, limit],
+  );
+  return got.map((r) => ({ caseNumber: String(r.case_number), wageRequest: String(r.pwd_number) }));
+}
+
 /** How many of each kind the wage request's page lists: the newest, with the rest a search away. */
 export const CITING_LIMIT = 5;
 

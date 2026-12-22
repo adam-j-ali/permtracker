@@ -76,7 +76,7 @@ function CaseFacts({ c, filed, firm }: { c: DayCase; filed: boolean; firm: boole
   const facts: { key: string; node: React.ReactNode }[] = [
     filed && c.filedOn ? `Filed ${longDate(c.filedOn) ?? c.filedOn}` : null,
     // A decided case's day is DOL's own; the day our check first saw it would be a second date for one event.
-    c.decided ? `Decided ${longDate(c.decided) ?? c.decided}` : sinceLine(c, longDate),
+    c.decided ? `Decided ${longDate(c.decided) ?? c.decided}` : c.seenDecided ? `Decided by ${longDate(c.seenDecided) ?? c.seenDecided}` : sinceLine(c, longDate),
     firm && c.firm ? `Filed by ${c.firm}` : null,
     c.state,
     c.wage,

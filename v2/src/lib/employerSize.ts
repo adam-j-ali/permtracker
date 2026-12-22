@@ -70,3 +70,36 @@ export function sizeNote(size: Pick<EmployerSize, "basis" | "since"> & { employe
   if (size.since) return `In business since ${size.since}`;
   return size.basis > 1 ? `Typical of its ${size.basis} newest filings` : "On its newest filing";
 }
+
+/** Employer sizes by the headcount on Form 9089, each up to and including `upTo`. */
+export const SIZE_BANDS = [
+  { upTo: 10, label: "1 to 10 employees" },
+  { upTo: 50, label: "11 to 50" },
+  { upTo: 500, label: "51 to 500" },
+  { upTo: 5000, label: "501 to 5,000" },
+  { upTo: Infinity, label: "More than 5,000" },
+] as const;
+/** A band with fewer decisions than this is left out. */
+export const SIZE_BAND_MIN = 100;
+/** Medians this close, in days, are said as no real difference: DOL works one line, in filing order. */
+export const SIZE_GAP_DAYS = 14;
+
+export interface SizeWait {
+  label: string;
+  n: number;
+  p50: number;
+}
+
+/** What the bands say, from their medians: no real difference, or how many days apart the longest and shortest are. */
+export function sizeWaitVerdict(bands: readonly SizeWait[]): string | null {
+  if (bands.length < 2) return null;
+  const sorted = [...bands].sort((a, b) => a.p50 - b.p50);
+  const low = sorted[0]!;
+  const high = sorted[sorted.length - 1]!;
+  const gap = high.p50 - low.p50;
+  if (gap === 0) return "An employer's size makes no difference: every size waited the same.";
+  const days = `${gap} ${gap === 1 ? "day" : "days"}`;
+  return gap <= SIZE_GAP_DAYS
+    ? `An employer's size makes little difference: the shortest and longest are ${days} apart. DOL works one line, in filing order.`
+    : `The longest wait, at employers with ${high.label.toLowerCase()}, is ${days} more than the shortest, at ${low.label.toLowerCase()}.`;
+}

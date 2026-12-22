@@ -639,6 +639,7 @@ export async function findCases(args: {
         jobTitle: c.jobTitle,
         filedOn: c.filedOn || null,
         decisionDate: c.decided ?? null,
+        firstSeenDecided: c.seenDecided ?? null,
         worksiteState: c.state ?? null,
         wageRequest: c.wageRequest ?? null,
         lawFirm: c.firm ?? null,

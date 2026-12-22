@@ -2012,6 +2012,37 @@ const DAILY_DECISIONS: RecordSet = {
     "Counted from DOL's own published disclosure files by the day DOL decided each case (PERM since October 2007; H-2A, H-2B and CW-1 since October 2024), and from our daily check of DOL's live PERM record by the day it saw each decision, which begins August 2026 and leaves out its first catch-up days. A day with no decisions in a file has no row.",
 };
 
+/**
+ * PERM cases by the month their recruiting began (scripts/build_recruitment.py writes `perm_recruitment_months` after
+ * each quarterly file): a month is listed once its cases are nearly all decided, since DOL's file holds decided cases.
+ */
+const RECRUITMENT_MONTHS: RecordSet = {
+  key: "recruitment-months",
+  label: "Recruitment by month",
+  one: "month",
+  many: "months",
+  shelf: DOL_FIGURES,
+  table: "perm_recruitment_months",
+  fields: [
+    { key: "month", label: "Recruiting began", kind: "date", sql: "month", grain: "month", stored: "month" },
+    count("cases", "PERM cases", { bands: [0, 1000, 5000, 10_000] }),
+    count("certified", "Certified"),
+    count("denied", "Denied"),
+    count("withdrawn", "Withdrawn"),
+    { key: "to_filing_p25", label: "Days to filing, a quarter within", kind: "number", sql: "to_filing_p25", unit: "days" },
+    { key: "to_filing_p50", label: "Median days from first step to filing", kind: "number", sql: "to_filing_p50", unit: "days", bands: [0, 60, 90, 120, 150, 180] },
+    { key: "to_filing_p75", label: "Days to filing, three quarters within", kind: "number", sql: "to_filing_p75", unit: "days" },
+    { key: "to_decision_p50", label: "Median days from filing to decision", kind: "number", sql: "to_decision_p50", unit: "days", bands: DAY_BANDS },
+  ],
+  title: "month",
+  rowLink: { path: "/perm-recruitment" },
+  tie: ["month"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["cases", "to_filing_p50", "certified"],
+  source:
+    "From DOL's PERM disclosure files: every decided case filed on the current Form 9089, by the month its first recruitment step began (the job order, the newspaper ads or an additional step). DOL's file holds decided cases only, so a month is listed once nearly all of its cases have been decided.",
+};
+
 /** One DOL reading's rows from one of its lists, the reading DOL recorded last for its date, as dolRows keeps them. */
 const dolList = (date: "perm_as_of" | "pwd_as_of", list: string, kind: string, item: string, month: string, days = "NULL", remaining = "NULL", period = "NULL") =>
   `SELECT r.${date} AS as_of, '${kind}' AS kind, ${item} AS item, ${month} AS month, ${days} AS days, ${remaining} AS remaining, ${period} AS period ` +
@@ -2302,6 +2333,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   POLICY_NOTICES,
   RULE_PIPELINE,
   DAILY_DECISIONS,
+  RECRUITMENT_MONTHS,
   DOL_TIMES,
   SOC_TITLES,
   ONET,

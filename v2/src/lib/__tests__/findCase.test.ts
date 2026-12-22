@@ -112,6 +112,13 @@ describe("any one thing, for every kind of filing", () => {
     }
   });
 
+  it("keeps the day our check first saw a decision apart from DOL's decision day", async () => {
+    searchCases.mockResolvedValue({ rows: [{ ...indexRow, decided_seen: 1 }, { ...indexRow, decided_seen: 0 }], total: 2, page: 1, refused: [], tables: ["case_search"] });
+    const got = await findCase("pwd", ask({ from: "2024-01-01", to: "2026-06-30" }), TODAY);
+    if (!got.ok) throw new Error("refused");
+    expect(got.answer.cases.map((c) => [c.decided, c.seenDecided])).toEqual([[null, "2026-02-01"], ["2026-02-01", undefined]]);
+  });
+
   it("dates alone a quarter apart or less read those days whole", async () => {
     for (const program of PROGRAMS) {
       getFiledInWindow.mockClear();

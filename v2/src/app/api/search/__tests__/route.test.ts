@@ -41,6 +41,10 @@ main.exec(
   "INSERT INTO pwd_case_status VALUES ('P-100-26050-000004', '2026-02-19', 'DETERMINATION ISSUED', 1, 'Acme Corp', 'acme-corp', " +
     "'Software Engineer', 'PERM', NULL, '2026-02-25T12:00:00.000Z', '2026-08-01T15:00:00.000Z')",
 );
+// DOL's decided PERM file, for the wage request each case used.
+main.exec("CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, pwd_number TEXT)");
+main.exec("CREATE INDEX idx_pc_pwd_number ON perm_cases (pwd_number)");
+main.exec("INSERT INTO perm_cases VALUES ('G-100-26045-000001', 'P-100-26050-000004'), ('G-100-26101-000003', 'P-100-26050-009999')");
 const failing = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
@@ -70,6 +74,18 @@ describe("GET /api/search", () => {
     vi.stubEnv("SEARCH_API", "on");
     failing.current = false;
     resetListPagingForTests();
+  });
+
+  it("lists the PERM case that used a wage request beside the request, and says why it's there", async () => {
+    for (const qs of ["q=P-100-26050-000004", "numbers=P-100-26050-000004"]) {
+      const body = await json(await GET(get(qs)));
+      expect(body.rows.map((r) => r.caseNumber).sort(), qs).toEqual(["G-100-26045-000001", "P-100-26050-000004"]);
+      expect(body.linked, qs).toEqual(["PERM case G-100-26045-000001 used wage request P-100-26050-000004, so it's listed too"]);
+      expect(String(body.query), qs).not.toContain("G-100");
+    }
+    const alone = await json(await GET(get("q=G-100-26045-000001")));
+    expect(alone.rows).toHaveLength(1);
+    expect(alone.linked).toBeUndefined();
   });
 
   it("answers nothing until it's switched on, so no data is served before its guards are in place", async () => {
@@ -249,7 +265,7 @@ describe("GET /api/search", () => {
 
   // Dec 14 2026: the receipts' table is made empty by any run of the builder, and filled and indexed by its own runs.
   it("says the receipts are being added, in every view, and reads nothing of them, until their indexes are built", async () => {
-    for (const name of RECEIPT_INDEXES) main.exec(`DROP INDEX ${name}`);
+    for (const name of [...RECEIPT_INDEXES, "uscis_search_received"]) main.exec(`DROP INDEX ${name}`);
     forgetTableColumns();
     try {
       const asks = [

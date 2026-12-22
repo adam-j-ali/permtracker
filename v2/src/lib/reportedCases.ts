@@ -28,6 +28,8 @@ export interface ReportedCase {
   receiptDate: string | null;
   biometricsDate: string | null;
   transferDate: string | null;
+  /** The day USCIS scheduled the interview or sent its notice; kept from Dec 22 2026 on. */
+  noticeDate: string | null;
   approvalDate: string | null;
   cardDate: string | null;
   /** Whether a visa number was available, as the source says; null when it doesn't. */
@@ -117,6 +119,7 @@ export function fromRow(r: Row): ReportedCase {
     receiptDate: text(r.i485_receipt),
     biometricsDate: text(r.biometrics),
     transferDate: text(r.transfer),
+    noticeDate: text(r.interview_scheduled),
     approvalDate: r.i485_decision === "approved" ? text(r.i485_decided) : null,
     cardDate: text(r.card),
     visaAvailable: avail === null ? null : Number(avail) === 1,

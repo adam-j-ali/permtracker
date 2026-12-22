@@ -8,11 +8,13 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, letterLed, letterWindow, tablesFor, type FacetField, type Lens, type IndexTable } from "@/lib/search/plan";
+import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
 import { indexUpdatedAt } from "@/lib/search/freshness";
+import { withPermsUsing } from "@/lib/search/usedOn";
+import { readCovers, type Cover } from "@/lib/search/covers";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
 import { courtCsv, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/search/courts";
@@ -191,6 +193,14 @@ async function recordsView(request: Request, p: URLSearchParams, query: SearchQu
   );
 }
 
+/** Which days each program's record covers, kept an hour: a record's start moves only when an older file is loaded. */
+const COVERS_MS = 3_600_000;
+let covers: { at: number; rows: Cover[] } | null = null;
+async function coversView(): Promise<NextResponse> {
+  if (!covers || Date.now() - covers.at > COVERS_MS) covers = { at: Date.now(), rows: await readCovers(read) };
+  return NextResponse.json({ covers: covers.rows }, { headers: CACHE });
+}
+
 async function courtNamesView(query: SearchQuery): Promise<NextResponse> {
   const { names, asOf, fy } = await courtNames();
   const words = (query.text ?? "").trim();
@@ -207,6 +217,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const p = new URL(request.url).searchParams;
   const view = p.get("view") ?? "list";
   try {
+    if (view === "covers") return await coversView();
     const occupationRefused = await readOccupation(p);
     const parsed = parseSearch(p);
     // A name withheld at its owner's request is masked by the read; a view with words or a first letter, and a list
@@ -246,7 +257,10 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built), indexUpdatedAt()]);
+      // A wage request's number lists the PERM cases that used it too; the address keeps what was typed.
+      const used = await withPermsUsing(query);
+      const [answer, updatedAt] = await Promise.all([searchCases(used.query, read, built), indexUpdatedAt()]);
+      const direct = idOf(query.text) ?? answer.direct;
       // How long each case has held its status, from DOL's live record. A decided PERM row already prints its day.
       const cases = answer.rows.map(caseOf);
       const since = await statusSinceOf(cases.filter((c) => c.program !== "perm" || !c.decidedOn));
@@ -258,7 +272,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           page: answer.page,
           per: query.per,
           refused: [...refused, ...answer.refused],
-          ...(answer.direct ? { direct: answer.direct } : {}),
+          ...(used.linked.length > 0 ? { linked: used.linked } : {}),
+          ...(direct ? { direct } : {}),
           query: searchToParams(query).toString(),
         },
         { headers: { ...CACHE, ...robotsFor(query) } },
@@ -303,7 +318,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         { headers: { ...CACHE, ...robotsFor(query) } },
       );
     }
-    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, courts, court-names or records`);
+    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, covers, courts, court-names or records`);
   } catch (err) {
     if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
     // The courts' counts arrive with the monthly court load's first run that writes them: said in words until then.

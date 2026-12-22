@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sizeNote, typicalEmployerSize } from "@/lib/employerSize";
+import { sizeNote, sizeWaitVerdict, typicalEmployerSize } from "@/lib/employerSize";
 
 const r = (emp_payroll: unknown, emp_year: unknown = null) => ({ emp_payroll, emp_year });
 
@@ -43,4 +43,11 @@ describe("typicalEmployerSize", () => {
     expect(sizeNote({ basis: 1, since: null })).toBe("On its newest filing");
     expect(sizeNote({ basis: 3, since: 2019, employees: 0 })).toBe("None on payroll, as its filings report it");
   });
+});
+
+it("says plainly when an employer's size makes little difference to the wait", () => {
+  const near = [{ label: "1 to 10 employees", n: 2230, p50: 303 }, { label: "More than 5,000", n: 3020, p50: 300 }];
+  expect(sizeWaitVerdict(near)).toMatch(/little difference: the shortest and longest are 3 days apart/);
+  expect(sizeWaitVerdict([{ ...near[0]!, p50: 340 }, near[1]!])).toMatch(/1 to 10 employees, is 40 days more/);
+  expect(sizeWaitVerdict(near.slice(0, 1))).toBeNull();
 });

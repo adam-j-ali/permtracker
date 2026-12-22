@@ -553,7 +553,7 @@ export const noticesMine = query({
   },
 });
 
-const updateLine = v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean() });
+const updateLine = v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean(), todo: v.optional(v.string()) });
 /** USCIS's newest estimate for a receipt and how it moved since the one before (convex/lib/uscisAccountReads.ts `estimateNow`). */
 const estimateLine = v.object({
   on: v.string(),

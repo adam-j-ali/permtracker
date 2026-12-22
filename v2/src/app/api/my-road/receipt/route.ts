@@ -13,7 +13,8 @@ import { getReceiptLastStatus, getReceiptVisits } from "@/lib/db/uscisSample";
 export const revalidate = 0;
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
-const RECEIVED = /^Case Was Received\b/i;
+// "Case Was Received At My Local Office" is a move, never the day the filing came in.
+const RECEIVED = /^Case Was Received\b(?! at)/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(req: Request): Promise<Response> {

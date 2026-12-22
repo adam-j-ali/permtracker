@@ -530,6 +530,12 @@ function makeUscisFigures(db: DatabaseSync): void {
       (2026, 2, '2026-03-31', 'C09', 'PENDING ADJUSTMENT OF STATUS', 'discretionary', 85000, 79000, 1900, 290000, 48000, 44000, 450, 88000, 900, 800, 10, 190, 4, 4, 0, 9, 133904, 123804, 2360, 378199, 0, 'x.xlsx'),
       (2026, 3, '2026-06-30', 'ALL', 'All eligibility categories', NULL, 900000, 800000, 20000, 2000000, 300000, 280000, 3000, 400000, 9000, 8000, 100, 2000, 50, 50, 0, 100, 1209050, 1088050, 23100, 2402100, 0, 'x.xlsx');
 
+    CREATE TABLE perm_recruitment_months (month TEXT PRIMARY KEY, cases INTEGER NOT NULL, certified INTEGER NOT NULL,
+      denied INTEGER NOT NULL, withdrawn INTEGER NOT NULL, to_filing_p25 INTEGER, to_filing_p50 INTEGER, to_filing_p75 INTEGER,
+      to_decision_p50 INTEGER);
+    INSERT INTO perm_recruitment_months VALUES
+      ('2024-10', 9000, 8500, 300, 200, 90, 120, 160, 480), ('2024-11', 8000, 7600, 250, 150, 92, 124, 163, 470);
+
     CREATE TABLE ice_detention_months (month TEXT PRIMARY KEY, fy INTEGER NOT NULL, adp INTEGER NOT NULL, adp_ice INTEGER,
       adp_cbp INTEGER, adp_convicted INTEGER, adp_pending INTEGER, adp_other INTEGER, alos REAL, alos_ice REAL, alos_cbp REAL,
       partial INTEGER NOT NULL);

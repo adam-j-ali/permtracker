@@ -24,7 +24,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from build_entity_detail import (  # noqa: E402
     LIVE_COLS, busiest_employers, decided_seen_days, employer_waits, et_date, live_norm, live_only_rows, pending_diff,
-    pending_norm, wait_summary)
+    pending_norm, wait_summary, late_bar)
 import build_entity_detail  # noqa: E402
 
 FAILURES: list[str] = []
@@ -128,6 +128,10 @@ def check_wait_summary() -> None:
     # 1 AM UTC on Sep 2 is still Sep 1 in the East: the day comes from Eastern time.
     late = int(_dt.datetime(2026, 9, 2, 1, 0, tzinfo=_dt.timezone.utc).timestamp() * 1000)
     check("the decision day is Eastern", wait_summary([("2025-11-05", late)] * 20)["p50"], 300)
+    # The late bar: first decisions alone, and only over enough of them. The appeals here would double it.
+    many = [(f, t, "ANALYST REVIEW") for f, t in pairs * 60] + [("2024-01-01", noon, st) for st in ("NORD ISSUED", "RECONSIDERATION APPEALS")] * 300
+    check("the bar is the 95th percentile of first decisions, appeals left out", late_bar(many), {"days": 319, "n": 1200})
+    check("too few decisions make no bar", late_bar(many[:900]), None)
     fast = [((_dt.date(2026, 9, 1) - _dt.timedelta(days=280)).isoformat(), noon)] * 25
     slow = [((_dt.date(2026, 9, 1) - _dt.timedelta(days=400)).isoformat(), noon)] * 25
     few = [((_dt.date(2026, 9, 1) - _dt.timedelta(days=100)).isoformat(), noon)] * 5

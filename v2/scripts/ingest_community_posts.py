@@ -105,7 +105,8 @@ def post_key(source: str, chat: str, row_id) -> str:
 
 
 # The steps an I-485 takes at a field office, or on its way there.
-ADJUSTMENT_STEPS = frozenset({"i485_receipt", "biometrics", "transfer", "interview", "i485_decided", "ead", "ap", "card"})
+ADJUSTMENT_STEPS = frozenset({"i485_receipt", "biometrics", "transfer", "interview_scheduled", "interview",
+                              "i485_decided", "ead", "ap", "card"})
 
 
 def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, source: str = "telegram") -> dict:
@@ -286,8 +287,8 @@ def prepare_hand_read(doc: dict, salt: str) -> tuple[list[dict], dict]:
 STAGES = (("H-1B", ("h1b_filed", "h1b_decided", "lca_certified")),
           ("wage and PERM", ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided")),
           ("I-140", ("i140_receipt", "i140_rfe_issued", "i140_rfe_answered", "i140_decided")),
-          ("I-485", ("i485_receipt", "biometrics", "ead", "ap", "i485_rfe_issued", "transfer", "interview",
-                     "i485_decided", "card")),
+          ("I-485", ("i485_receipt", "biometrics", "ead", "ap", "i485_rfe_issued", "transfer", "interview_scheduled",
+                     "interview", "i485_decided", "card")),
           ("consulate", ("nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")))
 
 

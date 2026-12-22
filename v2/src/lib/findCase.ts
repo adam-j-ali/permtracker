@@ -122,6 +122,7 @@ const fromSearch = (c: UnifiedCase): FoundCase => ({
   // Where a case is held isn't said here: a search's row comes from one half, and the other may hold it too.
   fileDate: null,
   decided: c.decidedOn,
+  ...(!c.decidedOn && c.seenDecidedOn ? { seenDecided: c.seenDecidedOn } : {}),
   state: c.state,
   wage: wageText(c.wage, c.wageUnit),
   wageRequest: c.wageRequest ?? null,
@@ -142,7 +143,9 @@ const fromIndex = (r: SearchRow): FoundCase => ({
   jobTitle: (r.job_title ?? "").trim(),
   final: Number(r.is_final) === 1,
   fileDate: null,
-  decided: r.decided_on,
+  // The index holds one day and says which kind it is: DOL's own, or the day our check first saw the decision.
+  decided: Number(r.decided_seen) === 1 ? null : r.decided_on,
+  ...(Number(r.decided_seen) === 1 && r.decided_on ? { seenDecided: r.decided_on } : {}),
   state: r.state,
   wage: wageText(r.wage === null || r.wage === undefined ? null : Number(r.wage), r.wage_unit ?? null),
   filedOn: r.filed_on ?? "",
