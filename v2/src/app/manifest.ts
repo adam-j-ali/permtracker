@@ -22,7 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'en',
     dir: 'ltr',
     background_color: '#ffffff',
-    theme_color: '#22c55e', // green-500, matching icon-192.png and viewport theme
+    theme_color: '#2ECC40', // the site's green, matching icon-192.png and the viewport theme
     categories: ['business', 'productivity', 'utilities'],
     icons: [
       // The rounded tile, for places that show the icon as it is.

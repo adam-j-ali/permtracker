@@ -38,7 +38,7 @@ export const viewport: Viewport = {
   // The page may run under a phone's notch, punch hole or rounded corners (held sideways, mostly), so the
   // header, footer and bands fill the screen; globals.css ("The device's own insets") keeps text clear of them.
   viewportFit: "cover",
-  themeColor: "#22c55e", // green-500 matching logo
+  themeColor: "#2ECC40", // the site's green, as the logo and icons
 };
 
 export const metadata: Metadata = {

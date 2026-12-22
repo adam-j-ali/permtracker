@@ -90,7 +90,7 @@ const styles = {
   },
   badgeBox: {
     backgroundColor: "#dcfce7",
-    border: "2px solid #22c55e",
+    border: "2px solid #2ECC40",
     padding: "12px 20px",
     display: "inline-block" as const,
   },
