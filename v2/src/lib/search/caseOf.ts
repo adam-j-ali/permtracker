@@ -35,6 +35,7 @@ function receiptOf(r: SearchRow): Partial<SearchCase> {
   const since = textOrNull(r.since_on);
   return {
     received: filed ? filed.slice(0, 7) : null,
+    receivedOn: textOrNull(r.received_on),
     movedOn: moved,
     checkedOn: textOrNull(r.checked_on),
     block: textOrNull(r.block),

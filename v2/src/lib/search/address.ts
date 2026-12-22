@@ -130,6 +130,8 @@ export const SORT_LABEL: Record<Sort, string> = {
   "visa-desc": "Visa class, Z to A",
   "form-asc": "USCIS form, A to Z",
   "form-desc": "USCIS form, Z to A",
+  "received-desc": "Newest received day first",
+  "received-asc": "Oldest received day first",
   "moved-desc": "Newest status change first",
   "moved-asc": "Oldest status change first",
 };
@@ -327,7 +329,7 @@ export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   "decided_from", "decided_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa",
   "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
   // A USCIS receipt's own filters (Dec 9 2026).
-  "form", "center", "block", "received", "received_from", "received_to", "moved", "moved_from", "moved_to",
+  "form", "center", "block", "received", "received_from", "received_to", "received_day", "received_day_from", "received_day_to", "moved", "moved_from", "moved_to",
   // How it's shown (readView).
   "view", "grain", "lens", "compare", "focus",
   // The immigration courts' grouping, filters and order (courts.ts).
@@ -459,6 +461,7 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   for (const c of q.centers) add(`center:${c}`, `Receipts starting ${c}`, drop("centers", c));
   for (const b of q.blocks) add(`block:${b}`, `Receipt block: ${b}`, drop("blocks", b));
   if (q.receivedFrom || q.receivedTo) add("received", `Received ${monthRangeWords(q.receivedFrom, q.receivedTo)}`, { receivedFrom: null, receivedTo: null });
+  if (q.receivedDayFrom || q.receivedDayTo) add("received-day", `Received by USCIS ${rangeWords(q.receivedDayFrom, q.receivedDayTo)}`, { receivedDayFrom: null, receivedDayTo: null });
   if (q.movedFrom || q.movedTo) add("moved", `Status changed ${rangeWords(q.movedFrom, q.movedTo)}`, { movedFrom: null, movedTo: null });
   for (const s of q.sources) add(`source:${s}`, `Source: ${SOURCE_LABEL[s]}`, { sources: q.sources.filter((x) => x !== s) });
   // The courts: taking the program off takes its filters with it; each filter's value comes off alone.

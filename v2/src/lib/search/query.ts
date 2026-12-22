@@ -6,6 +6,7 @@
  * from the earlier case search). It knows nothing about SQL or indexes: src/lib/search/plan.ts turns a query into a
  * read. Any filter works on its own; nothing here asks for an employer first.
  */
+import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { INITIAL_RE } from "@/lib/employerInitial";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
@@ -57,6 +58,8 @@ export const SORTS = [
   "form-desc",
   "moved-desc",
   "moved-asc",
+  "received-desc",
+  "received-asc",
 ] as const;
 export type Sort = (typeof SORTS)[number];
 export const DEFAULT_SORT: Sort = "filed-desc";
@@ -121,6 +124,9 @@ export interface SearchQuery {
   blocks: string[];
   receivedFrom: string | null;
   receivedTo: string | null;
+  /** The days USCIS received it, from its own "Case Was Received" (receivedDays.ts). */
+  receivedDayFrom: string | null;
+  receivedDayTo: string | null;
   movedFrom: string | null;
   movedTo: string | null;
   sources: Source[];
@@ -177,6 +183,8 @@ export const EMPTY_QUERY: SearchQuery = {
   blocks: [],
   receivedFrom: null,
   receivedTo: null,
+  receivedDayFrom: null,
+  receivedDayTo: null,
   movedFrom: null,
   movedTo: null,
   sources: [],
@@ -448,13 +456,17 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const blocks = values("block", (v) => blockOfInput(v), (v) => `"${v}" isn't a receipt block (like IOE09366 or EAC359021)`);
   const receivedOne = get("received");
   const [receivedFrom, receivedTo] = monthsOf(get("received_from") || receivedOne, get("received_to") || receivedOne, refused);
+  const dayOne = RECEIVED_DAYS_ON ? get("received_day") : null;
+  const [receivedDayFrom, receivedDayTo] = RECEIVED_DAYS_ON
+    ? rangeOf(get("received_day_from") || dayOne, get("received_day_to") || dayOne, "received", refused)
+    : [null, null];
   const movedOne = get("moved");
   const [movedFrom, movedTo] = rangeOf(get("moved_from") || movedOne, get("moved_to") || movedOne, "move", refused);
 
   const sortRaw = get("sort") ?? get("order");
   let sort: Sort = DEFAULT_SORT;
   if (sortRaw) {
-    if ((SORTS as readonly string[]).includes(sortRaw)) sort = sortRaw as Sort;
+    if ((SORTS as readonly string[]).includes(sortRaw) && (RECEIVED_DAYS_ON || !sortRaw.startsWith("received-"))) sort = sortRaw as Sort;
     else refused.push(`"${sortRaw}" isn't a sort this search knows`);
   }
 
@@ -488,6 +500,8 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     blocks,
     receivedFrom,
     receivedTo,
+    receivedDayFrom,
+    receivedDayTo,
     movedFrom,
     movedTo,
     sources: listOf(get("sources"), SOURCES, "source", refused),
@@ -559,6 +573,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
     set("received_from", q.receivedFrom);
     set("received_to", q.receivedTo);
   }
+  span("received_day", q.receivedDayFrom, q.receivedDayTo);
   span("moved", q.movedFrom, q.movedTo);
   many("sources", q.sources);
   if (q.sort !== DEFAULT_SORT) out.set("sort", q.sort);

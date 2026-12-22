@@ -46,8 +46,8 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_case_index import (  # noqa: E402
-    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, RECEIPT_DIFF_COLUMNS, first_final_day, index_norm, merge_dol,
-    plausible_days, receipt_row, report_row, seasonal_program,
+    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, RECEIPT_DIFF_COLUMNS, RECEIVED_DAY, first_final_day, index_norm, merge_dol,
+    plausible_days, receipt_row, received_day, report_row, seasonal_program,
 )
 from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
@@ -276,7 +276,9 @@ class Family:
 
     @property
     def diff_columns(self) -> tuple[str, ...]:
-        return RECEIPT_DIFF_COLUMNS if self.columns == RECEIPT_COLUMNS else DIFF_COLUMNS
+        if self.columns == COLUMNS:
+            return DIFF_COLUMNS
+        return RECEIPT_DIFF_COLUMNS + tuple(c for c in self.columns if c == RECEIVED_DAY)
 
 
 def families() -> dict[str, Family]:
@@ -316,6 +318,34 @@ def families() -> dict[str, Family]:
             Source("report", "reported_cases", "*", key="case_id"),
         ), target_prefix="report:"),
     }
+
+
+def with_received_day(db, fam: Family) -> Family:
+    """The receipts' family with the day USCIS received each case, once their table holds the column (`--receipt-days`
+    adds it); without it, the family as it was, so a build before then reads and writes what it always did."""
+    if fam.name != "uscis" or RECEIVED_DAY not in {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({fam.target})")}:
+        return fam
+    return dataclasses.replace(fam, columns=(*fam.columns, RECEIVED_DAY), sources=(
+        *fam.sources, Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False)))
+
+
+def add_receipt_days(db, log=print) -> None:
+    """The received day's column and its index on the receipts' table: the column is added empty (no row is rewritten),
+    the next `--family uscis` run fills it, and a later `--receipt-days` run builds the index once the days are in."""
+    have = {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({RECEIPT_TABLE})")}
+    if RECEIVED_DAY not in have:
+        run_stmts(db, [stmt(f"ALTER TABLE {RECEIPT_TABLE} ADD COLUMN {RECEIVED_DAY} TEXT")], per_request=1, one_commit=True)
+        log(f"  {RECEIVED_DAY} added, empty: run --family uscis to fill it, then --receipt-days again for its index")
+        return
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    n = int(query_rows(db, f"SELECT COUNT(*) FROM {RECEIPT_TABLE} WHERE {RECEIVED_DAY} IS NOT NULL")[0][0])
+    if n == 0:
+        log(f"  {RECEIVED_DAY} holds no day yet, so its index isn't built: run --family uscis first")
+        return
+    t = time.time()
+    for s in sort_index_ddl(RECEIPT_TABLE, "receipt_days"):
+        db.execute(s)
+    log(f"  {time.time() - t:7.2f} s  {RECEIPT_TABLE}_received built over {n:,} receipts, about {n * 55 / 1e6:,.0f} MB")
 
 
 FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
@@ -474,6 +504,8 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
             row = report_row(one["report"])
         elif fam.name == "uscis":
             row = receipt_row(key, one.get("sample"), got.get("events", []))
+            if row is not None and RECEIVED_DAY in fam.columns:
+                row[RECEIVED_DAY] = received_day(got.get("received", []))
         else:
             program = seasonal_program(key) if fam.name == "seasonal" else fam.programs[0]
             if program is None:
@@ -692,7 +724,7 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
             by_family[family_of(n)].append(n if n.startswith("report:") else n.upper())
     out: dict[str, Tally] = {}
     for name, keys in sorted(by_family.items()):
-        fam = fams[name]
+        fam = with_received_day(db, fams[name])
         tally = Tally()
         src_keys = [k[len(fam.target_prefix):] if fam.target_prefix and k.startswith(fam.target_prefix) else k
                     for k in keys]
@@ -898,6 +930,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--cases-file", help="a file of case numbers, one a line")
     ap.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
+    ap.add_argument("--receipt-days", action="store_true",
+                    help="add the day USCIS received each case to the receipts' table, then (once filled) its index")
     ap.add_argument("--force", action="store_true", help="delete even when more than half a family would go")
     ap.add_argument("--pause", type=float, default=WRITE_PAUSE_S, help="seconds between write requests")
     ap.add_argument("--from", dest="start", default="", help="the first case number of a part to build")
@@ -925,6 +959,10 @@ def main(argv: list[str] | None = None, db=None) -> int:
     unknown: Counter = Counter()
     if not args.dry_run:
         ensure_tables(db)
+    if args.receipt_days:
+        add_receipt_days(db)
+        record_run(db, f"{SCRIPT} --receipt-days", status="ok", rows_written=0, note="the receipts' received day", started_at=started)
+        return 0
     if args.indexes:
         build_indexes(db)
         record_run(db, SCRIPT, status="ok", rows_written=0, note="indexes and the words table", started_at=started)
@@ -968,7 +1006,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
             tallies = {}
             for name in wanted:
                 t = time.time()
-                tallies[name] = run_family(db, fams[name], dry_run=args.dry_run, force=args.force,
+                tallies[name] = run_family(db, with_received_day(db, fams[name]), dry_run=args.dry_run, force=args.force,
                                            watched_from_ms=WATCHED_FROM_MS, pause=args.pause, unknown=unknown,
                                            start=args.start, stop=args.stop)
                 tl = tallies[name]

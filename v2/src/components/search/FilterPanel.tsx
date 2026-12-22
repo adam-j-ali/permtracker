@@ -1,6 +1,7 @@
 "use client";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { coverNote, daysAsked, uncovered, type Cover } from "@/lib/search/covers";
 import { Fragment, useEffect, useState } from "react";
@@ -458,6 +459,18 @@ export function FilterPanel({
             onChange={(receivedFrom, receivedTo) => set({ receivedFrom, receivedTo })}
           />
         </div>{" "}
+        {RECEIVED_DAYS_ON ? (
+          <div className="mt-4">
+            <DateRange
+              legend="The exact day USCIS received it"
+              id={`${idPrefix}-received-day`}
+              from={query.receivedDayFrom}
+              to={query.receivedDayTo}
+              onChange={(receivedDayFrom, receivedDayTo) => set({ receivedDayFrom, receivedDayTo })}
+            />{" "}
+            <p className="mt-2 text-sm text-soft">Known only for a case whose page still said it was received when we checked it.</p>
+          </div>
+        ) : null}{" "}
         <div className="mt-4">
           <DateRange
             legend="Status last moved"

@@ -40,7 +40,7 @@ export function sortIndexOf(q: SearchQuery, table: IndexTable): string | null {
   const expr = sortExpression(sortedHere(sort, table) ? sort : "case-asc");
   // The receipts' status column is declared COLLATE NOCASE, so its index is written without the collation.
   const asWritten = [expr, expr.replace(" COLLATE NOCASE", "")];
-  const shapes = table === "uscis_search" ? doc.receipts : doc.dol;
+  const shapes = table === "uscis_search" ? [...doc.receipts, ...doc.receipt_days] : doc.dol;
   const found = shapes.find((s) => asWritten.includes(leadOf(s.columns)));
   return found ? `${table}_${found.name}` : null;
 }

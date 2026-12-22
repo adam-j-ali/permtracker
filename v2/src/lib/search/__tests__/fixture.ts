@@ -38,7 +38,7 @@ export const LCA_ROWS: Row[] = [
 export const RECEIPT_COLUMNS = `program TEXT NOT NULL, case_number TEXT NOT NULL, status TEXT COLLATE NOCASE,
   status_group TEXT NOT NULL, is_final INTEGER NOT NULL, filed_on TEXT, decided_on TEXT, decided_seen INTEGER, form TEXT,
   block TEXT, moved_on TEXT, since_on TEXT, checked_on TEXT, kind TEXT, sources TEXT, updated_at INTEGER,
-  PRIMARY KEY (program, case_number)`;
+  received_on TEXT, PRIMARY KEY (program, case_number)`;
 
 /**
  * Seven receipts: two forms of online filings in one block, a paper lockbox and a paper day-series filing from one
@@ -46,8 +46,8 @@ export const RECEIPT_COLUMNS = `program TEXT NOT NULL, case_number TEXT NOT NULL
  * day of the month USCIS received it; moved_on the day the sample saw its status last change, none when it hasn't.
  */
 export const RECEIPT_ROWS: Row[] = [
-  { program: "uscis", case_number: "IOE0000000001", status: "Case Was Received", status_group: "waiting", is_final: 0, filed_on: "2026-04-01", form: "I-765", block: "IOE00000", since_on: "2026-04-10", checked_on: "2026-11-30", sources: "sample" },
-  { program: "uscis", case_number: "IOE0000000002", status: "Case Was Approved", status_group: "approved", is_final: 1, filed_on: "2026-03-01", decided_on: "2026-11-20", decided_seen: 1, form: "I-485", block: "IOE00000", moved_on: "2026-11-20", since_on: "2026-11-20", checked_on: "2026-11-30", sources: "sample" },
+  { program: "uscis", case_number: "IOE0000000001", status: "Case Was Received", status_group: "waiting", is_final: 0, filed_on: "2026-04-01", form: "I-765", received_on: "2026-04-09", block: "IOE00000", since_on: "2026-04-10", checked_on: "2026-11-30", sources: "sample" },
+  { program: "uscis", case_number: "IOE0000000002", status: "Case Was Approved", status_group: "approved", is_final: 1, filed_on: "2026-03-01", decided_on: "2026-11-20", decided_seen: 1, form: "I-485", received_on: "2026-03-18", block: "IOE00000", moved_on: "2026-11-20", since_on: "2026-11-20", checked_on: "2026-11-30", sources: "sample" },
   { program: "uscis", case_number: "IOE0000000003", status: "Request for Additional Evidence Was Sent", status_group: "waiting", is_final: 0, filed_on: "2026-03-01", form: "I-485", block: "IOE00000", moved_on: "2026-10-02", since_on: "2026-10-02", checked_on: "2026-11-30", sources: "sample" },
   { program: "uscis", case_number: "EAC5590000001", status: "Case Was Denied", status_group: "denied", is_final: 1, filed_on: "2025-12-01", decided_on: "2026-06-15", decided_seen: 1, form: "I-130", block: "EAC559000", moved_on: "2026-06-15", since_on: "2026-06-15", checked_on: "2026-11-29", sources: "sample" },
   { program: "uscis", case_number: "EAC5590100002", status: "Case Was Approved", status_group: "approved", is_final: 1, filed_on: "2025-11-01", form: "I-130", block: "EAC559010", since_on: "2026-01-05", checked_on: "2026-11-29", sources: "sample" },
@@ -104,7 +104,7 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
 
 /** The sort indexes as scripts/build_case_index.py --indexes makes them (scripts/data/search_sort_indexes.json), on `table`. */
 export function makeSortIndexes(db: DatabaseSync, table: "case_search" | "lca_search" | "uscis_search"): void {
-  const shapes = table === "uscis_search" ? doc.receipts : doc.dol;
+  const shapes = table === "uscis_search" ? [...doc.receipts, ...doc.receipt_days] : doc.dol;
   for (const s of shapes) {
     db.exec(`CREATE INDEX ${table}_${s.name} ON ${table} (${s.columns})${s.where ? ` WHERE ${s.where}` : ""}`);
   }

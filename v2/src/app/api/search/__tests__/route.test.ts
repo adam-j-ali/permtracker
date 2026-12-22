@@ -262,7 +262,7 @@ describe("GET /api/search", () => {
 
   // Dec 14 2026: the receipts' table is made empty by any run of the builder, and filled and indexed by its own runs.
   it("says the receipts are being added, in every view, and reads nothing of them, until their indexes are built", async () => {
-    for (const name of RECEIPT_INDEXES) main.exec(`DROP INDEX ${name}`);
+    for (const name of [...RECEIPT_INDEXES, "uscis_search_received"]) main.exec(`DROP INDEX ${name}`);
     forgetTableColumns();
     try {
       const asks = [

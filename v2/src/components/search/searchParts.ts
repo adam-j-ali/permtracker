@@ -81,6 +81,8 @@ export interface SearchCase {
    * first saw the status it holds.
    */
   received?: string | null;
+  /** The exact day USCIS received it, where its page said so when we checked (search/receivedDays.ts). */
+  receivedOn?: string | null;
   movedOn?: string | null;
   checkedOn?: string | null;
   block?: string | null;
