@@ -3,7 +3,7 @@
 
     python3 scripts/score_official_figures.py [--dry-run]
 
-Six kinds of score so far, each on the official figure's own definition, window, day and scope (lib_figure_scores.py):
+Seven kinds of score so far, each on the official figure's own definition, window, day and scope (lib_figure_scores.py):
 - our census of open PERM cases against "applications remaining" on the day of DOL's newest Selected Statistics sheet
   (perm_docs['dol_selected_statistics'], from ingest_dol_selected_stats.py), counted two ways;
 - our mean days to a decision out of analyst review against DOL's "Last 30 Days" (and longer) averages on its
@@ -18,7 +18,9 @@ Six kinds of score so far, each on the official figure's own definition, window,
   perm_docs['uscis_sample_month_ends'] (written once a month, never edited), and scored when USCIS reports that month;
 - the sample's frozen month estimates (perm_docs['uscis_sample_month_estimates']) against the same report, for each month
   the sample watched whole: the denial share, the share pending over six months, and the months from receipt to
-  decision against USCIS's average processing time, each a share or a time, so fair whatever the scope.
+  decision against USCIS's average processing time, each a share or a time, so fair whatever the scope;
+- the approvals and denials the sample saw in a month, by the day on USCIS's notice, against USCIS's own for the month:
+  a known part of them, and outside if it's ever more.
 The USCIS figures the method names that score nothing (pending before its first reading meets a report, the month
 estimates before a month watched whole is reported) go to figure_score_waits with why, rewritten whole each run.
 A missing or late official figure scores nothing and the run says why. One row per figure, scope and as-of day,
@@ -39,11 +41,14 @@ from ingest_case_status_direct import HISTORY_FROM, SOURCE as DIRECT_SOURCE  # n
 from lib_figure_scores import (  # noqa: E402
     ESTIMATES_DOC,
     MONTH_ENDS_DOC,
+    MONTH_TOTALS_DOC,
     PWD_SCORABLE_FROM,
     FigureScore,
     analyst_review_scores,
     averages_day,
     keep_month_end,
+    keep_month_totals,
+    month_decision_scores,
     month_estimate_scores,
     pending_month_end_scores,
     pending_scores,
@@ -213,6 +218,12 @@ def main() -> int:
     got, why = month_estimate_scores(official, read_doc(db, ESTIMATES_DOC), read_on=uscis_read_on)
     scores += got
     skipped += why
+    # USCIS's approvals and denials in a month against the ones the sample saw, once a month it watched whole is reported.
+    kept = dict((read_doc(db, MONTH_TOTALS_DOC) or {}).get("months") or {})
+    totals = keep_month_totals(read_doc(db, "uscis_sample_month_so_far"), kept)
+    got, why = month_decision_scores(official, totals, read_on=uscis_read_on)
+    scores += got
+    skipped += why
     # What the method names that scored nothing, each with why, for the scorecard: pending until a month-end reading
     # meets a month USCIS reported, the month estimates until a month watched whole is reported.
     waits = uscis_waits(official, held, {s.figure for s in scores})
@@ -236,6 +247,8 @@ def main() -> int:
         db.execute("ALTER TABLE figure_scores ADD COLUMN kind TEXT")
     if new_end:
         write_doc(db, MONTH_ENDS_DOC, {"months": held})
+    if totals != kept:
+        write_doc(db, MONTH_TOTALS_DOC, {"months": totals})
     now_ms = int(time.time() * 1000)
     if scores:
         db.pipeline([stmt(UPSERT, row_of(s, now_ms)) for s in scores] + [{"type": "close"}])

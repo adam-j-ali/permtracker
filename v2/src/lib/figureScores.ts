@@ -67,6 +67,8 @@ const capitalised = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) :
 
 const USCIS_FAMILIES: Record<string, string> = {
   receipts: "USCIS receipts in the month, by form",
+  approved: "USCIS approvals in the month, by form",
+  denied: "USCIS denials in the month, by form",
   pending: "USCIS pending at the month's end, by form",
   denied_share: "USCIS denials among the month's decisions, by form",
   pending_6mo_share: "USCIS pending over six months, by form",
@@ -94,7 +96,7 @@ export function scopeLabelOf(figure: string, scope: string, asOf: string): strin
   if (scope === "every receipt month DOL lists") return "All months together";
   if (scope === "every open case") return "Every open case";
   if (scope === "DOL's apparent scope") return "The cases DOL counts";
-  if (/^uscis\.(receipts|denied_share|pending_6mo_share|processing_months)\./.test(figure)) return monthWords(asOf);
+  if (/^uscis\.(receipts|approved|denied|denied_share|pending_6mo_share|processing_months)\./.test(figure)) return monthWords(asOf);
   if (/^uscis\.pending\./.test(figure)) return `End of ${monthWords(asOf)}`;
   return scope.charAt(0).toUpperCase() + scope.slice(1);
 }
@@ -104,8 +106,8 @@ function titleOf(figure: string): string {
   if (figure === "pwd.pending_perm") return "PERM wage requests waiting";
   const m = /^perm\.analyst_review_mean_(\d+)d$/.exec(figure);
   if (m) return `Days to a decision out of analyst review, last ${m[1]} days`;
-  const receipts = /^uscis\.receipts\.(.+)$/.exec(figure);
-  if (receipts) return `${receipts[1]} receipts in the month`;
+  const counted = /^uscis\.(receipts|approved|denied)\.(.+)$/.exec(figure);
+  if (counted) return `${counted[2]} ${{ receipts: "receipts", approved: "approvals", denied: "denials" }[counted[1] as "receipts"]} in the month`;
   const pending = /^uscis\.pending\.(.+)$/.exec(figure);
   if (pending) return `${pending[1]} pending at the month's end`;
   const share = /^uscis\.(denied_share|pending_6mo_share)\.(.+)$/.exec(figure);
