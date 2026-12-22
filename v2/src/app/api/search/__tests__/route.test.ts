@@ -56,6 +56,7 @@ vi.mock("@/lib/db/client", () => ({
 }));
 
 const { GET } = await import("../route");
+const { clearSearchAnswers } = await import("@/lib/search/answerCache");
 const { resetListPagingForTests, LIST_ROWS } = await import("@/lib/net/deepPaging");
 const { rows } = await import("@/lib/db/client");
 const { forgetTableColumns } = await import("@/lib/db/tableColumns");
@@ -74,6 +75,7 @@ describe("GET /api/search", () => {
     vi.stubEnv("SEARCH_API", "on");
     failing.current = false;
     resetListPagingForTests();
+    clearSearchAnswers();
   });
 
   it("lists the PERM case that used a wage request beside the request, and says why it's there", async () => {

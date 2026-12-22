@@ -456,9 +456,13 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
 export async function facetsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[]> {
   const total = new Map<string, number>();
   // A table whose cases don't have the field (a receipt's worksite) is never asked.
-  for (const table of tablesFor(q).filter((t) => facetHere(field, t))) {
+  // Read side by side: the LCAs have a database of their own.
+  const countIn = (table: IndexTable) => {
     const plan = planFacets(q, field, table);
-    for (const r of await read(plan.sql, plan.args, table)) total.set(String(r.value), (total.get(String(r.value)) ?? 0) + num(r.n));
+    return read(plan.sql, plan.args, table);
+  };
+  for (const got of await Promise.all(tablesFor(q).filter((t) => facetHere(field, t)).map(countIn))) {
+    for (const r of got) total.set(String(r.value), (total.get(String(r.value)) ?? 0) + num(r.n));
   }
   return [...total.entries()].map(([value, n]) => ({ value, n })).sort((a, b) => b.n - a.n || (a.value < b.value ? -1 : 1));
 }

@@ -37,6 +37,7 @@ vi.mock("@/lib/db/client", () => {
 });
 
 const { GET } = await import("../route");
+const { clearSearchAnswers } = await import("@/lib/search/answerCache");
 const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
 const { resetCourtCachesForTests } = await import("@/lib/db/eoirDecisions");
 
@@ -49,6 +50,7 @@ describe("GET /api/search, the immigration courts", () => {
     vi.stubEnv("SEARCH_API", "on");
     missing.current = false;
     resetListPagingForTests();
+    clearSearchAnswers();
     resetCourtCachesForTests();
   });
 

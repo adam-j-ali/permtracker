@@ -4,6 +4,7 @@ import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
 import { PRESETS, type Preset } from "@/lib/search/compare";
+import { keptCounts, keptList } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
@@ -259,7 +260,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
       // A wage request's number lists the PERM cases that used it too; the address keeps what was typed.
       const used = await withPermsUsing(query);
-      const [answer, updatedAt] = await Promise.all([searchCases(used.query, read, built), indexUpdatedAt()]);
+      const [answer, updatedAt] = await Promise.all([keptList(used.query, () => searchCases(used.query, read, built)), indexUpdatedAt()]);
       const direct = idOf(query.text) ?? answer.direct;
       // How long each case has held its status, from DOL's live record. A decided PERM row already prints its day.
       const cases = answer.rows.map(caseOf);
@@ -295,7 +296,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (!(FACET_FIELDS as readonly string[]).includes(field)) {
         return bad(`"${field ?? ""}" isn't a filter that has counts: ${FACET_FIELDS.join(", ")}`);
       }
-      const values = await chipCountsWithin(query, field, countRead);
+      const values = await keptCounts(query, field, () => chipCountsWithin(query, field, countRead));
       // Uncounted chips may be a busy minute: kept a minute, so the counts come back once the server is quiet.
       return NextResponse.json({ values, refused }, { headers: { ...(values === null ? SHORT_CACHE : CACHE), ...robotsFor(query) } });
     }

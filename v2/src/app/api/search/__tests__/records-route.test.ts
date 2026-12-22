@@ -44,6 +44,7 @@ vi.mock("@/lib/db/client", () => {
 });
 
 const { GET } = await import("../route");
+const { clearSearchAnswers } = await import("@/lib/search/answerCache");
 const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
 const { resetRecordCachesForTests } = await import("@/lib/db/records");
 
@@ -61,6 +62,7 @@ describe("GET /api/search, a list of records", () => {
     missing.current = false;
     missing.column = null;
     resetListPagingForTests();
+    clearSearchAnswers();
     resetRecordCachesForTests();
   });
 

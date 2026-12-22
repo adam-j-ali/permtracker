@@ -75,8 +75,10 @@ async function searchUnder(lists: Record<string, string>) {
   process.env.WITHHELD_FIRMS = lists.WITHHELD_FIRMS;
   vi.resetModules();
   const { GET } = await import("../route");
-  const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
+  const { clearSearchAnswers } = await import("@/lib/search/answerCache");
+const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
   resetListPagingForTests();
+  clearSearchAnswers();
   return async (qs: string) => {
     const res = await GET(new Request(`https://permtracker.app/api/search?${qs}&per=100`, { headers: { "x-real-ip": "203.0.113.9" } }));
     expect(res.status).toBe(200);
