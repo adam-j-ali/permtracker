@@ -50,6 +50,32 @@ export interface LayoffJob {
   slug?: string | null;
 }
 
+/** One decision month: [month, decided, answered, yes, yes certified, denied, withdrawn, no certified, denied, withdrawn]. */
+export type LayoffMonth = [
+  month: string,
+  cases: number,
+  answered: number,
+  yes: number,
+  yesCertified: number,
+  yesDenied: number,
+  yesWithdrawn: number,
+  noCertified: number,
+  noDenied: number,
+  noWithdrawn: number,
+];
+
+/** The months added up. */
+export function addLayoffMonths(months: readonly LayoffMonth[]) {
+  const sum = (at: number) => months.reduce((a, m) => a + (m[at] as number), 0);
+  return {
+    cases: sum(1),
+    answered: sum(2),
+    yes: sum(3),
+    yesOutcomes: { certified: sum(4), denied: sum(5), withdrawn: sum(6) },
+    noOutcomes: { certified: sum(7), denied: sum(8), withdrawn: sum(9) },
+  };
+}
+
 export interface LayoffDoc {
   years: LayoffYear[];
   newestFy: number | null;
@@ -60,6 +86,8 @@ export interface LayoffDoc {
   jobs: LayoffJob[];
   topByYear: Record<string, Omit<LayoffEmployer, "certified">[]>;
   builtOn: string;
+  /** Absent from a document built before months were counted. */
+  months?: LayoffMonth[];
 }
 
 /** The doc, or null when it's missing a part the page reads. */

@@ -1,11 +1,31 @@
+"use client";
+
+import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf } from "@/lib/dolFormat";
-import type { WarnSectorTotals } from "@/lib/warnIndustry";
+import { monthSpanWords } from "@/lib/timeFrame";
+import { addSectorMonths, type WarnSectorMonths, type WarnSectorTotals } from "@/lib/warnIndustry";
 
 const int = (n: number) => n.toLocaleString("en-US");
 
 /** Notices by NAICS sector, for the states whose notices name one, with how much of the whole that covers. */
-export function WarnByIndustry({ totals, notices, asOf }: { totals: WarnSectorTotals; notices: number; asOf: string | null }) {
+export function WarnByIndustry({
+  totals: whole,
+  byMonth,
+  notices,
+  asOf,
+}: {
+  totals: WarnSectorTotals;
+  /** Each month's counts, for a reader's own months. */
+  byMonth: WarnSectorMonths;
+  notices: number;
+  asOf: string | null;
+}) {
+  const first = byMonth.months[0]?.[0] ?? "";
+  const newest = byMonth.months.at(-1)?.[0] ?? "";
+  const { pick, span, set } = useMonthFrame(first, newest);
+  const picked = span ? byMonth.months.filter((m) => m[0] >= span.from && m[0] <= span.to) : [];
+  const totals = span ? addSectorMonths(byMonth, picked) : whole;
   const classified = totals.named - totals.unclassified;
   return (
     <section className="mt-10 max-w-3xl" aria-labelledby="by-industry">
@@ -13,12 +33,21 @@ export function WarnByIndustry({ totals, notices, asOf }: { totals: WarnSectorTo
         Notices by industry
       </h2>{" "}
       <p className="mt-3 text-base leading-relaxed text-soft">
-        Only {int(totals.states)} states print an industry, so this isn&apos;t a national picture. It counts{" "}
-        {int(classified)} of the {int(notices)} notices held{asOf ? ` to ${formatAsOf(asOf)}` : ""}.
+        Only {int(whole.states)} states print an industry, so this isn&apos;t a national picture.{" "}
+        {span
+          ? picked.length
+            ? `It counts ${int(classified)} notices ${monthSpanWords({ from: picked[0]![0], to: picked.at(-1)![0] })}, from ${int(totals.states)} of those states.`
+            : "No notice naming an industry is dated in those months."
+          : `It counts ${int(classified)} of the ${int(notices)} notices held${asOf ? ` to ${formatAsOf(asOf)}` : ""}.`}
         {totals.unclassified > 0
           ? ` Another ${int(totals.unclassified)} name an industry in words that aren't a standard sector.`
           : ""}
       </p>{" "}
+      {byMonth.months.length > 1 ? (
+        <div className="mt-4">
+          <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every month held" label="Pick the months of the notices by industry" />
+        </div>
+      ) : null}{" "}
       <ScrollBox label="Layoff notices by industry" className="mt-4">
         <table className="w-full border-t-2 border-border text-left text-base">
           <thead>

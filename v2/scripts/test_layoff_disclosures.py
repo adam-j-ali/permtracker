@@ -86,7 +86,7 @@ def seeded() -> SqliteTurso:
 
 def main() -> int:
     db = seeded()
-    years = b.read_years(db)
+    years, months = b.read_years(db)
     fy26 = years[2026]
     check(f"FY2026: 13 decided, 12 answered, 5 yes (got {fy26['cases']}, {fy26['answered']}, {fy26['yes']})",
           (fy26["cases"], fy26["answered"], fy26["yes"]) == (13, 12, 5))
@@ -96,6 +96,11 @@ def main() -> int:
     check(f"a blank answer is not a no (FY2015 answered {years[2015]['answered']})", years[2015]["answered"] == 0)
     fys = b.shown_years(years)
     check(f"a year with no answers isn't shown (got {fys})", fys == [2019, 2025, 2026])
+    by_month = b.month_rows(months, years, fys)
+    check(f"each decision month of a year shown, FY2015's left out (got {[r[0] for r in by_month]})",
+          [r[0] for r in by_month] == ["2018-12", "2024-12", "2025-12"])
+    check(f"a month's counts add to its year's (got {by_month[-1]})",
+          by_month[-1] == ["2025-12", 13, 12, 5, 4, 1, 0, 7, 0, 0])
 
     from build_h1b_ranks import read_pages
     page_of, names = read_pages(db)
