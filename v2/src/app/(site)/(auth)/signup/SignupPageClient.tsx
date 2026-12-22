@@ -427,7 +427,7 @@ export function SignupPageClient() {
 
             <div className="space-y-2">
               <Label htmlFor="code" className="text-sm font-bold">
-                Verification Code
+                Verification code
               </Label>
               <Input
                 id="code"

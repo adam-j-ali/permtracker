@@ -16,12 +16,12 @@ import { FACET_VALUE_MAX, type ListSpec } from "./serverList";
 /** Every column the change table sorts on. */
 export const CHANGE_COLUMNS: SortColumn<CaseChange>[] = [
   { key: "case", label: "Case", get: (r) => r.caseNumber },
+  { key: "to", label: "Changed to", get: (r) => r.toStatus },
   { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program] },
   { key: "employer", label: "Employer", get: (r) => r.employerName },
   { key: "title", label: "Job title", get: (r) => r.jobTitle },
   { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate },
   { key: "from", label: "Changed from", get: (r) => r.fromStatus },
-  { key: "to", label: "Changed to", get: (r) => r.toStatus },
 ];
 
 /** The same columns with the day first, for a range of days: a row's day is part of what it says. */

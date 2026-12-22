@@ -94,7 +94,8 @@ import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
-import { monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { longWaits, monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { LongWaits } from "@/components/uscis/LongWaits";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -377,6 +378,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
   // The I-140's question by receipt month, answered under the lead as well as in the sample's section below.
   const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
+  const waitedLong = sample ? longWaits(sample, page.form) : null;
   const sampleSection =
     sample && sampleShown ? (
       <PageSection
@@ -393,6 +395,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <FinePrint summary="Where this comes from" className="mt-3">
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
+        {waitedLong ? <LongWaits form={page.form} waits={waitedLong} /> : null}{" "}
         {followMonths.length > 0 ? (
           <MonthFollowForm
             forms={[{ form: page.form, name: page.form, months: followMonths }]}

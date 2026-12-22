@@ -275,7 +275,7 @@ export default async function Page() {
                   <PagedTable
                     label={`Cap-exempt employers ${SHOWN + 1} to ${list.length}`}
                     boxClassName="border-2 border-border"
-                    tableClassName="w-full min-w-[34rem] border-collapse text-left text-sm"
+                    tableClassName="w-full border-collapse text-left text-sm sm:min-w-[34rem]"
                     noun="employers"
                     caption={
                       <caption className="sr-only">
@@ -286,18 +286,18 @@ export default async function Page() {
                     headClassName="border-b-2 border-border"
                     columns={[
                       { key: "name", label: "Employer", className: "p-2.5 font-semibold", keys: rest.map((r) => r.name) },
+                      { key: "lcas", label: "LCAs", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.lcas), descending: true },
                       { key: "kind", label: "Kind", className: "p-2.5 font-semibold", keys: rest.map((r) => (r.kind ? KIND_WORDS[r.kind].one : null)) },
                       { key: "state", label: "State", className: "p-2.5 font-semibold", keys: rest.map((r) => r.state) },
-                      { key: "lcas", label: "LCAs", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.lcas), descending: true },
                     ]}
                     rows={rest.map((r) => (
                           <tr key={r.slug} className="border-b border-border/40 last:border-b-0">
                             <th scope="row" className="p-2.5 font-semibold">
                               {employerName(r, ROW_LINK)}{" "}
                             </th>
+                            <td className="p-2.5 text-right font-mono tabular-nums">{formatInt(r.lcas)}{" "}</td>
                             <td className="p-2.5">{r.kind ? KIND_WORDS[r.kind].one : "Not said"}{" "}</td>
                             <td className="p-2.5">{r.state ?? "Not said"}{" "}</td>
-                            <td className="p-2.5 text-right font-mono tabular-nums">{formatInt(r.lcas)}{" "}</td>
                           </tr>
                         ))}
                   />

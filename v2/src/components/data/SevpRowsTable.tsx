@@ -53,7 +53,7 @@ export function SevpRowsTable({
       <ChartTips label={label}>
         {/* A card ground of its own, so the sage bar tracks read on any panel. */}
         <ScrollBox cue label={opt ? "Employers of OPT and STEM OPT students" : "Employers of CPT students"} className="border-t-2 border-[var(--object-border)] bg-card">
-          <table className="w-full min-w-[560px] text-left text-base">
+          <table className={cn("w-full text-left text-base", opt ? "min-w-[560px]" : "sm:min-w-[560px]")}>
             <thead className="border-b-2 border-border bg-sage">
               <tr>
                 <th scope="col" className="w-12 px-3 py-2 font-bold">#{" "}</th>
@@ -73,7 +73,7 @@ export function SevpRowsTable({
                     </Link>{" "}
                     {/* The counts sit to the right, off a phone's screen; the
                         total is printed by the bar there too. */}
-                    <span className="mt-1 flex max-w-xs items-center gap-2" aria-hidden="true">
+                    <span className="mt-1 flex max-w-[12rem] items-center gap-2 sm:max-w-xs" aria-hidden="true">
                       <span
                         className="block h-2 min-w-0 flex-1 bg-sage"
                         data-tip={[
