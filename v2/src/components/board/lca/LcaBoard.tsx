@@ -120,7 +120,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
           line.before ? ` and has decided ${Math.round(line.before.decidedShare * 100)}% of those filed ${longDate(line.before.day)}` : ""
         }.`
       : null;
-  const lede = line && lineDay ? `DOL is deciding H-1B LCAs filed ${lineDay}, ${waitPhrase(line.waitDays)} after they were filed.` : "";
+  const lede = line && lineDay ? `DOL is deciding H-1B LCAs filed ${lineDay}.` : "";
 
   const datasetSchema = datasetSchemaFor(SITE_URL, BOARD_DATASETS, {
     name: "H-1B labor condition applications by filing month",
@@ -160,9 +160,10 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
       lead={
         <>
           {lede ? <>{keepWhole(lede)} </> : null}
-          Search by the employer&apos;s name to find one.
+          Find yours by employer, and get an email when DOL moves it.
         </>
       }
+      more={line && lineDay ? keepWhole(`They're decided ${waitPhrase(line.waitDays)} after they're filed.`) : null}
       chapters={sections}
       // The LCA list's own search is the case box: a search opens its answer in place, and its pages of LCAs follow the
       // pictures. Without the list (a frame of the board), a lookup box stands in.

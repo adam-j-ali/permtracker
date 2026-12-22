@@ -25,6 +25,8 @@ export interface StepPageProps {
   title: ReactNode;
   /** The answer first: the sentence a search result or an AI answer quotes. */
   lead: ReactNode;
+  /** What the lead's one sentence leaves out, said at the top of "Right now" (the header holds the answer alone). */
+  more?: ReactNode;
   /** The answer as a picture under the lead (StepAnswer): the figure, its trend, whose it is. */
   answer?: ReactNode;
   /** Said above every figure it qualifies, when the page's figures are provisional. */
@@ -58,13 +60,14 @@ export const STEP_SECTIONS = [
 
 const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
 
-export function StepPage({ title, lead, answer, notice, head, chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
+export function StepPage({ title, lead, more, answer, notice, head, chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
   const middle = (
     <>
       <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
         <h2 id="right-now-h" className="font-heading text-2xl font-bold sm:text-3xl">
           Right now
         </h2>{" "}
+        {more ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">{more}</p> : null}
         <div className="mt-4">{now}</div>
       </section>{" "}
 

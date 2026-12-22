@@ -9,6 +9,7 @@
 
 import type { PostMeta, ContentType, PostSummary } from "@/lib/content/types";
 import { articleStage } from "@/lib/stageLinks";
+import { articleAnswer } from "./ArticleAnswer";
 import { ArticleCaseBox } from "./ArticleCaseBox";
 import ArticleHeader from "./ArticleHeader";
 import ArticleBody from "./ArticleBody";
@@ -39,7 +40,7 @@ export default function ArticleLayout({
     <article>
       {/* A lime bar along the top of the screen that fills as the article is read. */}
       <ReadingProgress />
-      <ArticleHeader meta={meta} type={type} />
+      <ArticleHeader meta={meta} type={type} answer={articleAnswer(type, slug)} />
       {/* Guides and posts open with the case box, like every other page. A release note is for a different reader. */}
       {type === "changelog" ? null : <ArticleCaseBox stage={stage} />}
 

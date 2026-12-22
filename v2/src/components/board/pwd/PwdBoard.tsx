@@ -168,7 +168,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
       answer={<StepAnswer step="pwd" h={heads.pwd} />}
-      lead={`${lede} Search by the employer's name to find one: you rarely see its number.`}
+      lead={`${lede} Find yours by employer, and get an email when DOL moves it.`}
+      more="You rarely see a request's number, so search by the employer's name."
       chapters={sections}
       // The request list's own search is the case box: a search opens its answer in place, and its pages of requests
       // follow the pictures. Without the list (a frame of the board), a lookup box stands in.
