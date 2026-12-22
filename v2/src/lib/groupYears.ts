@@ -3,6 +3,8 @@
  * year is pairs of its place and its count.
  */
 
+import { monthIndex } from "@convex/lib/months";
+
 export type GroupByYear = Record<
   string,
   {
@@ -47,4 +49,26 @@ export function packGroupYears(byYear: GroupByYear): PackedGroupYears {
 /** A flat place-and-count list, back as pairs. */
 export function pairsOf(flat: readonly number[]): [number, number][] {
   return Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2]!, flat[i * 2 + 1]!]);
+}
+
+/** A group's decisions by month (scripts/build_groups.py): certified then denied for each month from `from`. */
+export interface GroupMonths {
+  from: string;
+  /** The newest month any group of its kind holds. */
+  to: string;
+  n: number[];
+}
+
+/** Certified and denied in the months `span` covers, both ends included. */
+export function sumGroupMonths(months: GroupMonths, span: { from: string; to: string }): { certified: number; denied: number } {
+  const first = monthIndex(months.from);
+  const lo = Math.max(0, monthIndex(span.from) - first);
+  const hi = Math.min(months.n.length / 2 - 1, monthIndex(span.to) - first);
+  let certified = 0;
+  let denied = 0;
+  for (let i = lo; i <= hi; i++) {
+    certified += months.n[2 * i]!;
+    denied += months.n[2 * i + 1]!;
+  }
+  return { certified, denied };
 }

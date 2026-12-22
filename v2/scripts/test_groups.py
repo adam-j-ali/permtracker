@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import json
 import pathlib
+import sqlite3
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_groups as g  # noqa: E402
+from lib_local_db import LocalDatabase  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -36,11 +39,47 @@ def row(**over) -> dict:
     return base
 
 
+def months_add_up() -> None:
+    """On a real SQLite case table: each group's months add up to its fiscal years."""
+    cases = [("certified", "2024-10-02", 2025), ("certified", "2025-01-15", 2025), ("denied", "2025-01-20", 2025),
+             ("withdrawn", "2025-02-01", 2025), ("certified", "2025-09-30", 2025), ("certified", "2025-10-01", 2026),
+             ("denied", "2026-03-05", 2026)]
+    with tempfile.TemporaryDirectory() as tmp:
+        d = pathlib.Path(tmp)
+        main = sqlite3.connect(d / "main.db")
+        main.execute(f"CREATE TABLE perm_cases ({', '.join(c + ' TEXT' for c in g.READ_COLS)})")
+        for status, day, fy in cases:
+            r = row(status=status, fiscal_year=fy, decision_date=day)
+            main.execute(f"INSERT INTO perm_cases ({', '.join(r)}) VALUES ({', '.join('?' * len(r))})", list(r.values()))
+        main.commit()
+        main.close()
+        for f in ("lca.db", "search.db"):
+            sqlite3.connect(d / f).close()
+        db = LocalDatabase(d / "main.db", d / "lca.db", d / "search.db")
+        groups, votes, titles = g.aggregate(g.read_table(db, "perm_cases"))
+        db.close()
+    out = {(r[0], r[1]): r for r in g.build_rows(groups, votes, titles, {})}
+    detail = json.loads(out[("city", "mclean-va")][11])
+    months = detail["months"]
+    check(f"months run from the first decision to the newest of the kind (got {months['from']} to {months['to']})",
+          (months["from"], months["to"]) == ("2024-10", "2026-03"))
+    by_fy: dict[int, list[int]] = {}
+    for i in range(len(months["n"]) // 2):
+        at = g.month_index(months["from"]) + i
+        fy = at // 12 + (1 if at % 12 >= 9 else 0)
+        held = by_fy.setdefault(fy, [0, 0])
+        held[0] += months["n"][2 * i]
+        held[1] += months["n"][2 * i + 1]
+    want = {y["fy"]: [y["certified"], y["denied"]] for y in detail["years"]}
+    check(f"each fiscal year is its months added up (got {by_fy}, years {want})", by_fy == want == {2025: [3, 1], 2026: [1, 1]})
+
+
 def main() -> int:
     g.FLOOR = 3
     rows = ([row() for _ in range(3)]
             + [row(worksite_city="McLean", status="denied", wage=10)]
             + [row(worksite_city="Tiny", state="TX", naics="5415", citizenship="CHINA")])
+    months_add_up()
     groups, votes, titles = g.aggregate(rows)
     out = {(r[0], r[1]): r for r in g.build_rows(groups, votes, titles, {"15-1252": "software-developers"})}
     city = out.get(("city", "mclean-va"))
@@ -87,7 +126,7 @@ def main() -> int:
     from lib_sqlite_shim import SqliteTurso
     db = SqliteTurso()
     db.script(["CREATE TABLE perm_cases_history (case_number TEXT PRIMARY KEY, decision_date TEXT, "
-               + ", ".join(c + " TEXT" for c in g.READ_COLS) + ")"])
+               + ", ".join(c + " TEXT" for c in g.READ_COLS if c != "decision_date") + ")"])
     for cn, dec, fy in (("A-09111-00001", "2010-01-04", "2010"), ("A-20001-11111", "2021-03-01", "2021")):
         db.execute("INSERT INTO perm_cases_history (case_number, decision_date, fiscal_year) VALUES (?, ?, ?)",
                    [cn, dec, fy])
