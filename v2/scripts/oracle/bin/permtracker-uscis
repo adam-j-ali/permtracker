@@ -338,9 +338,13 @@ case "$job" in
       else
         rc=1; fail posted_update.py "the posted-times update to Convex failed; posted time alerts wait for the next run"
       fi
-      # State's scheduling table again, for the consulate month follows a spent pool left owed.
-      ( convex_export_env && timeout 3m python3 scripts/consulate_update.py ) \
-        || { rc=1; fail consulate_update.py "State's scheduling table didn't reach Convex; consulate month alerts wait for the next run"; }
+      # State's scheduling table again, for the consulate month follows a spent pool left owed. Its clean run is recorded
+      # too, so one failed send doesn't keep the health check red after the next one gets through.
+      if ( convex_export_env && timeout 3m python3 scripts/consulate_update.py ); then
+        ok consulate_update.py "State's scheduling table to Convex"
+      else
+        rc=1; fail consulate_update.py "State's scheduling table didn't reach Convex; consulate month alerts wait for the next run"
+      fi
     else
       rc=1; fail ingest_uscis_posted_times.py "exited non-zero or ran past 20m"
     fi ;;
