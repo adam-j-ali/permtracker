@@ -503,11 +503,52 @@ def main() -> int:
             r = read(said, kind, oct20) or {}
             check("i485_decided" not in r and "i485_receipt" not in r, f"a Supplement J's step is never the I-485's ({kind}): {said!r} {r}")
     r = read("I-485 filed 02/03/2026\n485J filed 08/12/2026\n485J approved 10/01/2026\nEAD approved 04/30/2026", "i485", oct20)
-    check(r == {"i485_receipt": "2026-02-03", "ead": "2026-04-30"}, f"the rest of a post naming a Supplement J is read: {r}")
+    check(r == {"i485_receipt": "2026-02-03", "ead": "2026-04-30", "i485j_filed": "2026-08-12", "i485j_approved": "2026-10-01"},
+          f"the rest of a post naming a Supplement J is read, and its own two days: {r}")
     r = read("I-485 filed 02/03/2026\n485J approved 09/01/2026\nI-485 approved 10/15/2026", "i485", oct20)
-    check(r == {"i485_receipt": "2026-02-03", "i485_decided": "2026-10-15", "i485_decision": "approved"},
+    check(r == {"i485_receipt": "2026-02-03", "i485j_approved": "2026-09-01", "i485_decided": "2026-10-15", "i485_decision": "approved"},
           f"and the I-485's own approval beside it: {r}")
     check((read("485J approved today!", "i485", oct20) or {}).get("i485_decided") is None, "nor when it was approved today")
+
+    # The papers beside a green card case (Dec 22 2026): a student's OPT and STEM OPT work permits, an I-539 that isn't
+    # an H-4's, the I-485's Supplement J, and DOL's request for information on a PERM.
+    r = read("OPT filed 02/03/2026\nOPT approved 04/10/2026\nOPT card received 04/18/2026", "mixed", oct20)
+    check(r == {"opt_filed": "2026-02-03", "opt_approved": "2026-04-10", "opt_card": "2026-04-18"}, f"an OPT work permit: {r}")
+    r = read("STEM OPT EAD applied 02/03/2026, STEM OPT EAD approved 04/10/2026 with premium processing", "mixed", oct20)
+    check(r == {"stem_filed": "2026-02-03", "stem_approved": "2026-04-10", "stem_premium": "yes"},
+          f"a STEM OPT extension is its own, never OPT's nor the green card case's permit: {r}")
+    r = read("STEM OPT extension filed 02/03/2026 without premium, STEM OPT extension approved 07/10/2026", "mixed", oct20)
+    check(r is not None and r.get("stem_premium") == "none", f"regular said in words: {r}")
+    r = read("I-485 filed 02/03/2026, biometrics 03/01/2026, OPT EAD approved 04/10/2026", "i485", oct20)
+    check(r is not None and "ead" not in r, f"an OPT permit is never the I-485's work permit: {r}")
+    r = read("I-485 filed 02/03/2026, EAD approved 04/30/2026, OPT expires 08/01/2026", "i485", oct20)
+    check(r == {"i485_receipt": "2026-02-03", "ead": "2026-04-30"}, f"the day an OPT ends is no step: {r}")
+    r = read("I-539 COS B-2 to F-1 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
+    check(r == {"i539_filed": "2026-03-02", "i539_approved": "2026-06-20", "i539_kind": "student"}, f"a change to F-1: {r}")
+    r = read("B2 visitor extension. I-539 filed 03/02/2026. I-539 approved 06/20/2026", "mixed", oct20)
+    check(r is not None and r.get("i539_kind") == "visitor", f"a visitor's extension: {r}")
+    r = read("L-2 extension: I-539 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
+    check(r is not None and r.get("i539_kind") == "l2", f"an L-2 spouse's: {r}")
+    r = read("H-4 extension: I-539 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
+    check(r is None, f"an H-4's I-539 is counted from the timelines saved here, never from a post: {r}")
+    r = read("I-539 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
+    check(r is not None and "i539_kind" not in r, f"one that doesn't say which kind says so: {r}")
+    r = read("I-485 filed 02/03/2026\n485J filed 08/01/2026\n485J approved 09/01/2026", "i485", oct20)
+    check(r is not None and r.get("i485j_filed") == "2026-08-01" and r.get("i485j_approved") == "2026-09-01"
+          and "i485_decided" not in r, f"a Supplement J's own two days: {r}")
+    for line in ("I-485 and I-485J filed 02/03/2026", "I-485/I-765/I-485J filed: 02/03/2026", "02/03/2026 - I-485, I-765, I-485J filed",
+                 "**02/03/2026** I-485 + 485J received"):
+        r = read(f"{line}\nBiometrics 03/01/2026\nI-485/I-485J approval - 09/01/2026", "mixed", oct20)
+        check(r == {"i485_receipt": "2026-02-03", "i485j_filed": "2026-02-03", "biometrics": "2026-03-01", "i485_decided": "2026-09-01",
+                    "i485_decision": "approved", "i485j_approved": "2026-09-01"}, f"filed and approved together, the day is both ({line!r}): {r}")
+    r = read("Filed 10/01/2025, RFI received 08/03/2026, RFI response submitted 08/20/2026", "perm", oct20)
+    check(r == {"perm_filed": "2025-10-01", "perm_rfi": "2026-08-03", "perm_rfi_answered": "2026-08-20"}, f"a PERM's RFI: {r}")
+    r = read("PD 10/01/2025. RFI issued 08/03/2026. PERM approved 10/10/2026", "perm", oct20)
+    check(r is not None and r.get("perm_rfi") == "2026-08-03" and r.get("perm_decided") == "2026-10-10", f"and its decision: {r}")
+    check(read("Filed 10/01/2025, RFI issued 08/03/2025", "perm", oct20) is None, "an RFI before the filing was misread")
+    r = read("I-485 filed 02/03/2026, EAD approved 04/30/2026, OPT filed 03/01/2027", "i485", oct20)
+    check(r == {"i485_receipt": "2026-02-03", "ead": "2026-04-30"}, f"a paper's day that can't be right costs that paper alone: {r}")
+    check(read("My OPT filed 04/10/2026, OPT approved 02/03/2026", "mixed", oct20) is None, "nor an approval before its filing")
 
     print(f"{failures} failed")
     return 1 if failures else 0

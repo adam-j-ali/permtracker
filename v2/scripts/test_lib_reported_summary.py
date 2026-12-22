@@ -185,8 +185,11 @@ def main() -> int:
 
     # Beside the case (D7): each form's own RFEs, issued to answered and answered to the form's approval, and a
     # spouse's H-4 papers, the work permit by the way it went in. One figure list, kept apart from the case's steps.
-    check([x["id"] for x in rs.SIDE_STEPS] == ["rfe-answer", "rfe-decision", "i485-rfe-answer", "i485-rfe-decision", "h4-i539", "h4-ead-together", "h4-ead-alone"]
-          and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the seven side figures, in their group")
+    check([x["id"] for x in rs.SIDE_STEPS] == [
+        "rfe-answer", "rfe-decision", "i485-rfe-answer", "i485-rfe-decision", "i485j", "h4-i539", "h4-ead-together", "h4-ead-alone",
+        "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
+        "stem-premium", "stem-regular", "stem-card"]
+          and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
             "i485_rfe_issued": ago(100), "i485_rfe_answered": ago(60), "i485_decided": ago(20), "i485_decision": "approved"}
@@ -205,6 +208,33 @@ def main() -> int:
           "the H-4 work permit by the way it went in")
     check(rs.spans([h4], side("h4-ead-together")) == [] and rs.spans([h4], side("h4-ead-alone")) == [],
           "a work permit that doesn't say how it went in counts in neither")
+    # The papers beside the case (Dec 22 2026): each kind its own figure, premium apart from regular.
+    i539 = {"i539_filed": ago(200), "i539_approved": ago(100)}
+    check(days("i539-visitor", dict(i539, i539_kind="visitor")) == [100] and days("i539-l2", dict(i539, i539_kind="visitor")) == [],
+          "an I-539 counts in its own kind alone")
+    check(all(days(s["id"], i539) == [] for s in rs.SIDE_STEPS), "one that doesn't say its kind counts in none")
+    student = dict(i539, i539_kind="student")
+    check(days("i539-student-premium", dict(student, i539_premium="yes")) == [100]
+          and days("i539-student-regular", dict(student, i539_premium="yes")) == []
+          and days("i539-student-regular", dict(student, i539_premium="none")) == [100], "a change to student status, premium apart")
+    opt = {"opt_filed": ago(200), "opt_approved": ago(170), "opt_card": ago(160)}
+    check(days("opt-premium", opt) == [] and days("opt-regular", opt) == [] and days("opt-card", opt) == [10],
+          "a quick OPT that doesn't say could be either, so it's in neither")
+    check(days("opt-regular", dict(opt, opt_approved=ago(60))) == [140], "a slow one can only have run regular")
+    check(days("opt-premium", dict(opt, opt_premium="yes")) == [30] and days("stem-premium", dict(opt, opt_premium="yes")) == [],
+          "premium when it says so, and OPT is never STEM OPT's")
+    check(days("i485j", {"i485j_filed": ago(90), "i485j_approved": ago(40)}) == [50], "the Supplement J, filed to approved")
+    rfi = {"perm_filed": ago(400), "perm_rfi": ago(100), "perm_decided": ago(20), "perm_decision": "approved"}
+    check([d for _, d in rs.spans([rfi], step("perm-rfi"))] == [300] and [d for _, d in rs.spans([rfi], step("perm-rfi-decided"))] == [80],
+          "a PERM's RFI, from the filing and to the decision")
+    # A person who gave only such papers has no green card case to count at the top.
+    got = rs.headline([dict(opt, as_of=ago(1)), dict(rfi, as_of=ago(1))], TODAY)
+    check(got["cases"] == 1 and got["heard"] == 1, f"papers alone aren't a green card case: {got}")
+    ew = [{"category": "EB-3 EW", "premium": "none", "i140_receipt": ago(200), "i140_decided": ago(20), "i140_decision": "approved"}]
+    cats = lambda cs: {(r["category"], r["reported"]) for r in rs.i140_figures(cs, TODAY)}  # noqa: E731
+    check(cats(ew * 5) == {("EB-3 EW", 5)}, f"EB-3 other workers apart from five people: {cats(ew * 5)}")
+    check(cats(ew * 2 + [dict(ew[0], category="EB-3")]) == {("EB-3", 3)}, "fewer count with the EB-3s, never alone")
+    check(len(rs.spans(ew, step("i140-regular"))) == 1, "and they're PERM-based, so they count in its regular time")
     whole = rs.summarize(rfe_cases + [dict(h4, h4_ead_route="alone")] * 6, TODAY)
     check([x["id"] for x in whole["side"]] == [x["id"] for x in rs.SIDE_STEPS]
           and not {x["id"] for x in whole["side"]} & {x["id"] for x in whole["steps"]}

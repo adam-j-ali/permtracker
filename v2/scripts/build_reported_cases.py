@@ -380,7 +380,9 @@ def case_row(case: dict, built_at: int) -> dict:
         "sources": json.dumps(case["sources"]),
         # A private timeline's source is never named: the case it joined shows only where its public reports came from.
         "source_names": json.dumps(sorted({m["source"] for m in case["sources"] if m.get("shows", True)})),
-        "checked": int(case["checked"]), "shows": int(case["shows"]),
+        "checked": int(case["checked"]),
+        # The lists are of green card cases: papers alone (an OPT work permit) count in their own figures only.
+        "shows": int(case["shows"] and rc.on_the_road(case)),
         "possible_dupes": json.dumps(case["possible_dupes"]), "adds_nothing": int(case["adds_nothing"]),
         "conflicts": json.dumps(case["conflicts"]), "built_at": built_at,
     })

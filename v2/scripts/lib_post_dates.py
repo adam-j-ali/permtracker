@@ -55,7 +55,29 @@ DATE_RE = re.compile(
 )
 
 # Labels, the more specific first: at one spot the first that fits wins, and the nearest label before a date is its.
+_ON = r"(?:\s*(?:date|on))?"
+_FILED = r"(?:\s*(?:was|were|got))?\s*(?:filed|filing|applied|application|submitted|receipt|rd)"
+_APPROVED = r"(?:\s*(?:was|got|is))?\s*approv\w*"
+_IN_HAND = r"(?:\s*(?:was|got))?\s*(?:received|delivered|arrived)"
+# A student's work permits: OPT, and the STEM OPT extension that follows it, each never the other's.
+_OPT = r"(?:(?:post|pre)[- ]?completion\s*|initial\s*)?opt(?:\s*(?:ead|i-?765))?"
+_STEM = r"stem\s*(?:opt)?(?:\s*(?:extension|ext|ead|i-?765))*"
+# "I-539 COS B-2 to F-1 filed": the words between the form and its step.
+_I539 = r"(?:i[- ]?)?539(?:[\s()/>:-]*(?:cos|change\s*of\s*status|extension|ext|to|from|for|[bfhjlm]-?[124]))*[\s():-]*"
 LABELS = (
+    ("i485j_approved", r"supplement-j" + _APPROVED + _ON),
+    ("i485j_filed", r"supplement-j(?:\s*(?:was|got))?\s*(?:filed|filing|submitted|sent|receipt|received|rd)" + _ON),
+    ("stem_card", _STEM + r"(?:\s*card" + _IN_HAND + r"|(?<=ead)" + _IN_HAND + ")" + _ON),
+    ("stem_approved", _STEM + _APPROVED + _ON),
+    ("stem_filed", _STEM + _FILED + _ON),
+    ("opt_card", _OPT + r"(?:\s*card" + _IN_HAND + r"|(?<=ead)" + _IN_HAND + ")" + _ON),
+    ("opt_approved", _OPT + _APPROVED + _ON),
+    ("opt_filed", _OPT + _FILED + _ON),
+    ("i539_approved", _I539 + r"approv\w*" + _ON),
+    ("i539_filed", _I539 + r"(?:was\s*)?(?:filed|filing|submitted|receipt|received|rd)" + _ON),
+    # DOL's request for information on a PERM, and the day it was answered.
+    ("perm_rfi_answered", r"rfi\s*(?:response|responded|answered|replied)(?:\s*(?:received|submitted|sent))?" + _ON),
+    ("perm_rfi", r"rfi(?:\s*(?:was\s*)?(?:issued|received|sent))?" + _ON),
     ("pwd_filed", r"pwd\s*(?:filed|filing|submitted|submission|sent|applied)(?:\s*(?:date|on))?"),
     ("pwd_issued", r"pwd\s*(?:issued|received|approved|determin\w*|came\s*out)(?:\s*(?:date|on))?"),
     # "RFE response received" is the answer's day as one label, so its "received" is never read as a receipt.
@@ -121,7 +143,10 @@ LABELS = (
               r"|silent\s*updates?|soft\s*(?:lob|updates?)|(?:case|status)\s*(?:was\s+|has\s+been\s+)?updated"
               r"|fta\s*-?\s*[01]s?|h0\d\ds?"
               # A consulate's 221(g) hold has no field: its day is never another step's.
-              r"|221\s*\(?g\)?(?:\s*(?:issued|received|given|slip))?"),
+              r"|221\s*\(?g\)?(?:\s*(?:issued|received|given|slip))?"
+              # Any other day of a student's work permit: its start, its end, its receipt or its card (which one
+              # "OPT received" means can't be told), its refusal.
+              r"|(?:stem\s*)?opt(?:\s*ead)?\s*(?:received|start\w*|end\w*|expir\w*|valid\w*|den\w+|card\s*(?:produced|mailed|printed))"),
     ("perm_filed", r"perm\s*(?:filed|filing|submitted|submission|applied)(?:\s*(?:date|on))?"),
     ("perm_decided", r"perm\s*(?:approv\w*|certif\w*)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
     ("perm_audit", r"audit(?:ed)?(?:\s*(?:date|received|issued|on))?"),
@@ -225,6 +250,30 @@ def _h1b_premium(t: str) -> str | None:
     return None
 
 
+def _paper_premium(t: str, out: dict) -> tuple[str, str] | None:
+    """(the field, what it says) for the premium of an OPT, a STEM OPT or a student's I-539, as the post says it: only
+    when it's the one petition the post dates that can have premium, so the word can be nobody else's."""
+    dated = {p for p in ("i140", "h1b", "opt", "stem", "i539") if any(k.startswith(f"{p}_") for k in out)}
+    if len(dated) != 1 or not dated <= {"opt", "stem", "i539"}:
+        return None
+    said = ("after filing" if UPGRADED.search(t) else "none" if NOT_PREMIUM.search(t) else "yes" if PREMIUM.search(t) else None)
+    return (f"{dated.pop()}_premium", said) if said else None
+
+
+# Which kind of stay an I-539 asked for. Changing to a student's status outranks the one it left ("B-2 to F-1").
+_TO_STUDENT = re.compile(r"\b(?:to|cos|status)\b[^.\n]{0,20}\b(?:[fjm]-?1|student)\b", re.I)
+_I539_WORDS = (("h4", re.compile(r"\bh-?4\b", re.I)), ("l2", re.compile(r"\bl-?2\b", re.I)),
+               ("visitor", re.compile(r"\bb-?[12]\b|\bvisitor|\btourist", re.I)))
+
+
+def _i539_kind(t: str) -> str | None:
+    """'student', 'visitor', 'l2' or 'h4' for the I-539 a post is about, or None when it names none or more than one."""
+    if _TO_STUDENT.search(t):
+        return "student"
+    found = [k for k, p in _I539_WORDS if p.search(t)]
+    return found[0] if len(found) == 1 else None
+
+
 EB = re.compile(r"\beb[- ]?([123])(?:[- ]?([abc]))?\b|\b(niw)\b", re.I)
 
 # Another case's petition, named in passing: a clause holding one of these words is about that case, never this one
@@ -250,7 +299,7 @@ SUPPLEMENT_J = re.compile(r"\b(?:form\s+)?(?:i[- ]?)?485\s*[-–]?\s*(?:j\b|\(\s
                           r"|\bsupp?(?:l(?:ement)?)?\.?\s*[-–]?\s*\(?j\b\)?", re.I)
 
 NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit",
-              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete"}
+              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete", "opt_filed", "stem_filed", "i539_filed"}
 AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180, "consular_interview": 180}
 RECENT_DAYS = 120
 ANNOUNCED_WITHIN = 60  # a post giving only a decision day tells news: that day is within two months of the post
@@ -258,6 +307,9 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("perm_audit", "perm_decided"), ("perm_filed", "perm_decided"), ("perm_decided", "i140_receipt"),
             ("i140_receipt", "i140_decided"), ("i485_receipt", "biometrics"), ("i485_receipt", "i485_decided"),
             ("i485_receipt", "transfer"), ("i485_receipt", "interview"),
+            ("perm_filed", "perm_rfi"), ("perm_rfi", "perm_rfi_answered"), ("perm_rfi", "perm_decided"),
+            ("i485j_filed", "i485j_approved"), ("opt_filed", "opt_approved"), ("opt_approved", "opt_card"),
+            ("stem_filed", "stem_approved"), ("stem_approved", "stem_card"), ("i539_filed", "i539_approved"),
             # The H-1B petition, and the family road to a consulate.
             ("h1b_filed", "h1b_rfe_issued"), ("h1b_rfe_issued", "h1b_rfe_answered"), ("h1b_rfe_answered", "h1b_decided"),
             ("h1b_filed", "h1b_decided"), ("i130_receipt", "i130_decided"), ("i130_decided", "nvc_case"),
@@ -678,16 +730,30 @@ def _one_filing(old: tuple[str, bool], new: tuple[str, bool]) -> tuple[str, bool
     return min(old, new)
 
 
+PAPER_STEPS = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
+               "stem_card", "i539_filed", "i539_approved")
 DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided", "priority_date", "i140_receipt",
              "i140_rfe_issued", "i140_rfe_answered", "i140_decided", "i485_receipt", "biometrics", "ead", "ap", "transfer",
              "interview_scheduled", "interview", "i485_decided", "card",
              # Since Dec 14 2026: the H-1B petition, the family petition and the consulate.
              "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
-             "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
+             "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
+             # Since Dec 22 2026: DOL's request for information, and the papers beside a case.
+             "perm_rfi", "perm_rfi_answered", *PAPER_STEPS)
 CONSULAR_STEPS = ("nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
 # The steps read since Dec 14 2026: they never vote on whether a post is written date first.
 NEW_STEP_FIELDS = frozenset({"i130_receipt", "i130_decided", "h1b_filed", "h1b_decided", "h1b_rfe_issued",
-                             "h1b_rfe_answered", *CONSULAR_STEPS})
+                             "h1b_rfe_answered", *CONSULAR_STEPS, *PAPER_STEPS})
+NO_VOTE = NEW_STEP_FIELDS | {"perm_rfi", "perm_rfi_answered"}
+# Steps read since Dec 22 2026: a day of one that can't be right drops that step alone, never the rest of the post, which
+# was read without it before.
+SPARE_STEPS = (*PAPER_STEPS, "perm_rfi", "perm_rfi_answered")
+
+
+def _without_bad_spares(out: dict) -> dict:
+    """The reading without any spare step that contradicts the order of the steps around it."""
+    bad = {f for a, b in IN_ORDER if a in out and b in out and not _earlier(out[a], out[b]) for f in (a, b) if f in SPARE_STEPS}
+    return {k: v for k, v in out.items() if k not in bad}
 NEW_DECISIONS = frozenset({"i130_decision", "h1b_decision", "consular_outcome", "h1b_premium"})
 # An I-130 and an I-485 named together on one line, other forms of the package between them ("I-485 and I-130 filed
 # concurrently", "130 & 485 submitted", "i765, i485, i130 submitted"): the line's date is both forms' step.
@@ -696,6 +762,11 @@ BOTH_PETITIONS = re.compile(rf"\b(?:i[- ]?)?(?:130{_PACKAGE}485|485{_PACKAGE}130
 TWINS = {"i130_receipt": ("i485_receipt", None, None), "i485_receipt": ("i130_receipt", None, None),
          "i130_decided": ("i485_decided", "i485_decision", "approved"),
          "i485_decided": ("i130_decided", "i130_decision", "approved")}
+
+
+# The I-485 and its Supplement J named together on one line ("I-485, I-765, I-485J filed"): the line's date is both's.
+WITH_SUPPLEMENT = re.compile(r"\b(?:i[- ]?)?485(?:[\s,&/+*]|\band\b|\b(?:i[- ]?)?(?:131|765|130|140|864|693)\b)+supplement-j\b", re.I)
+SUPPLEMENT_TWINS = {"i485j_filed": ("i485_receipt", None, None), "i485j_approved": ("i485_decided", "i485_decision", "approved")}
 
 
 def _with_twins(targets: list, t: str, m: re.Match, pd_label: bool, prev_end: int = 0, next_start: int | None = None) -> list:
@@ -712,6 +783,11 @@ def _with_twins(targets: list, t: str, m: re.Match, pd_label: bool, prev_end: in
         for field, _d, decision in targets:
             twin = TWINS.get(field)
             if twin and decision in (None, "approved") and all(f != twin[0] for f, _x, _y in out):
+                out.append(twin)
+    if WITH_SUPPLEMENT.search(t[start:end]):
+        for field, _d, _v in targets:
+            twin = SUPPLEMENT_TWINS.get(field)
+            if twin and all(f != twin[0] for f, _x, _y in out):
                 out.append(twin)
     if pd_label and any(f == "i130_receipt" for f, _x, _y in targets) and all(f != "priority_date" for f, _x, _y in out):
         out.append(("priority_date", None, None))
@@ -845,6 +921,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     out: dict[str, str] = {}
     at: dict[str, int] = {}  # where in the post each step's date is written, for a year slip (_year_slip)
     as_receipt: dict[str, bool] = {}  # whether a filing field's day was labelled a receipt (_one_filing)
+    spoiled: set[str] = set()  # the spare steps (SPARE_STEPS) given a day that can't be right, or two days
     ranks: dict[str, int] = {}  # how close the words of a step's day so far are to the step (_RANKS)
 
     def put(field: str, value: str) -> bool:
@@ -858,7 +935,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     # Whether the post is written date first is voted by the steps read before Dec 14 2026 only, so naming an I-130,
     # an H-1B or the consulate never changes how the rest of a post is read (a vote they swung put an interview day on
     # biometrics and took a completed biometrics away).
-    voted = lambda ts: ts is not None and not all(f in NEW_STEP_FIELDS for f, _d, _v in ts)  # noqa: E731
+    voted = lambda ts: ts is not None and not all(f in NO_VOTE for f, _d, _v in ts)  # noqa: E731
     date_first = sum(voted(a) for a in after) >= 2 and sum(voted(a) for a in after) > sum(voted(b) for b in before)
     for i, m in enumerate(matches):
         if date_first:
@@ -881,6 +958,11 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         for field, decision_field, decision in targets:
             v = value if has_year else _with_year(value, field, posted)
             if v is None:
+                continue
+            if field in SPARE_STEPS and (field in spoiled or v < "2000" or v > (posted + dt.timedelta(days=1)).isoformat()[:len(v)]
+                                         or out.get(field, v) != v):
+                spoiled.add(field)
+                out.pop(field, None)
                 continue
             if v[:4] < "2000":
                 return None
@@ -978,6 +1060,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         if len(filed) == 10 and len(out.get(permit, "")) == 10 and out[permit] < filed:
             del out[permit]
     own = bool(OWN.search(t)) and not ASKING.search(t)
+    out = _without_bad_spares(out)
     if not sound(out, posted, own):
         out = _year_slip(out, at, posted)
         if out is None or not sound(out, posted, own):
@@ -999,4 +1082,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     h1b_premium = _h1b_premium(t) if any(f.startswith("h1b_") for f in out) else None
     if h1b_premium:
         out["h1b_premium"] = h1b_premium
+    paper = _paper_premium(t, out)
+    if paper:
+        out[paper[0]] = paper[1]
+    if "i539_filed" in out or "i539_approved" in out:
+        kind_ = _i539_kind(t)
+        if kind_ == "h4":  # an H-4's I-539 is counted from the timelines saved on the site alone
+            out = {k: v for k, v in out.items() if not k.startswith("i539_")}
+            return out if sound(out, posted, own) else None
+        if kind_:
+            out["i539_kind"] = kind_
     return out
