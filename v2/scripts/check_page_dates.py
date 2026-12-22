@@ -35,10 +35,13 @@ from site_audit import BASE, Upstream, fetch_page  # noqa: E402 - the site's own
 
 SCRIPT = "check_page_dates.py"
 # Every public page of known-routes.json is read (Dec 22 2026: until then only a list by hand, so a page nobody had listed
-# could fall behind unseen), and these: one page of each family, whose addresses the routes file doesn't hold.
+# could fall behind unseen), and these, which it doesn't hold: the homepage
+# and one page of each family.
 # A dataset no page shows is named in the run's note as unchecked.
 ROUTES = pathlib.Path(__file__).resolve().parent / "known-routes.json"
 SAMPLES = [
+    "/",
+    "/changelog/corrections",
     "/perm-employers/google-llc",
     "/uscis-processing-times/i-140",
     "/uscis-processing-times/i-485",
