@@ -51,7 +51,7 @@
 | P1.1 | Privacy notice | `/privacy` page with comprehensive data practices disclosure |
 | P2.1 | Consent | Terms checkbox with AI + analytics clause, version-bumped for re-consent |
 | P3.1 | Data collection | Documented in Privacy Policy sections 2-9 |
-| P4.1 | Data access (DSAR) | "Export All My Data" button in Settings, JSON download |
+| P4.1 | Data access (DSAR) | "Download everything (.json)" button in Settings, JSON download |
 | P5.1 | Data use limitation | User data used only for service operation, AI data not used for training |
 | P6.1 | Data retention | Automated TTL for conversations (90d), notifications (90d), rate limits (24h) |
 | P6.2 | Data disposal | Account deletion purges all user data after 30-day grace |
