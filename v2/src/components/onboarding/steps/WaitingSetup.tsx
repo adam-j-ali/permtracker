@@ -9,6 +9,7 @@ import {
   CaretDownIcon,
   CertificateIcon,
   FlagIcon,
+  HeartIcon,
   GraduationCapIcon,
   IdentificationBadgeIcon,
   IdentificationCardIcon,
@@ -61,6 +62,7 @@ const GOAL_ICON: Record<Goal, ComponentType<{ className?: string; weight?: "bold
   opt: GraduationCapIcon,
   i751: CalendarCheckIcon,
   h4: IdentificationBadgeIcon,
+  k1: HeartIcon,
   h1b: IdentificationCardIcon,
 };
 
@@ -215,6 +217,7 @@ const SHORT_NAME: Partial<Record<Goal, string>> = {
   opt: "OPT",
   i751: "I-751",
   h4: "H-4 work permit",
+  k1: "K-1",
   h1b: "H-1B",
 };
 

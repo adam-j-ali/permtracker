@@ -221,6 +221,16 @@ const KEPT_FROM_CLIENT = [
   "h4CardEndDate",
   "h4RenewalFilingDate",
   "h4Basis",
+  // A K-1's petition, visa, entry and wedding (convex/lib/k1Road.ts): the person's own use alone.
+  "k1ReceiptNumber",
+  "k1FilingDate",
+  "k1ApprovalDate",
+  "k1DenialDate",
+  "k1NvcReceivedDate",
+  "k1InterviewDate",
+  "k1VisaIssuedDate",
+  "k1EntryDate",
+  "k1MarriageDate",
   "conditionalCardEndDate",
   // The work permit's and the travel document's own fingerprints and arrival days (convex/lib/perm/greenCard.ts
   // PERMIT_DETAIL_DATE_FIELDS): kept for the person's own case page.

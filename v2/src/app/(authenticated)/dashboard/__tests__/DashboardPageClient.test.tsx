@@ -13,7 +13,7 @@ vi.mock("convex/react", () => ({
     if (name === "users:currentUser") return { _id: "u", name: "Chrome Review", _creationTime: Date.now() };
     if (name === "users:currentUserProfile") return state.profile;
     if (name === "deadlineEnforcement:isEnforcementEnabled") return false;
-    if (name === "myRoad:openRoads") return { tps: false, daca: false, n400: false, o1: false, opt: false, i751: false, h4: false };
+    if (name === "myRoad:openRoads") return { tps: false, daca: false, n400: false, o1: false, opt: false, i751: false, h4: false, k1: false };
     if (name === "i485jReceipts:isOpen") return false;
     throw new Error(`unexpected query ${name}`);
   },

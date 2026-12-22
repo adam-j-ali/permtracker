@@ -9,11 +9,12 @@ export const GOAL_CHOICES = [
   { goal: "family", label: "A green card through family", hint: "Your I-130 receipt, from your I-797 notice." },
   { goal: "asylum", label: "Asylum", hint: "Add your I-589's dates on your case after this; any USCIS receipt goes here." },
   // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD, N400_ROAD, O1_ROAD, OPT_ROAD,
-  // H4_ROAD, I751_ROAD): its Privacy Policy line ships with it.
+  // H4_ROAD, K1_ROAD, I751_ROAD): its Privacy Policy line ships with it.
   { goal: "tps", label: "Temporary Protected Status", hint: "Your I-821 receipt, from your I-797C notice." },
   { goal: "daca", label: "DACA", hint: "Your I-821D receipt, from your I-797C notice." },
   { goal: "n400", label: "U.S. citizenship", hint: "Your N-400 receipt, from your I-797C notice. Not filed yet? Your case shows when you can." },
   { goal: "o1", label: "An O-1", hint: "Your I-129 receipt, from the I-797C notice your employer or agent got." },
+  { goal: "k1", label: "A K-1 fiancé(e) visa", hint: "The I-129F receipt, from the I-797 notice USCIS sent the citizen who filed." },
   { goal: "h4", label: "A work permit on an H-4", hint: "Your I-765 receipt, from your I-797C notice." },
   { goal: "opt", label: "OPT on an F-1", hint: "Your I-765 receipt, from your I-797C notice." },
   {

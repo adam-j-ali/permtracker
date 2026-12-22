@@ -28,9 +28,9 @@ import { O_POSTED } from "@/lib/o1Posted";
 
 /**
  * The green card steps, whose figures come from all three sources (a family road's I-130 too, its posted time by the
- * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT, H-4 or I-751 road's are USCIS's posted times alone.
+ * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT, H-4, K-1 or I-751 road's are USCIS's posted times alone.
  */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<EstimateStep, string> = {
@@ -50,6 +50,7 @@ const SAMPLE_FORM: Record<EstimateStep, string> = {
   opt: "I-765",
   i751: "I-751",
   h4: "I-765",
+  k1: "I-129F",
 };
 
 /** The reported step each one reads (scripts/lib_reported_summary.py STEPS); the I-130's is in the family summary only. */
@@ -172,6 +173,21 @@ export function h4PostedTime(posted: UscisPosted | null, today: string): Officia
   if (!times) return null;
   const months = times.rows.map((r) => r.months);
   return { min: Math.min(...months), max: Math.max(...months), postedOn: times.published, where: "filed on its own or with the H-4 extension" };
+}
+
+/**
+ * USCIS's posted time for a K-1's petition, from its newest posting while it's current: the I-129F has one category
+ * (src/lib/uscisPosted.ts postedByCategory), its shortest and longest figure across the offices USCIS posts it under.
+ * Null with no figure, or if USCIS ever posts more than one category, which a case can't tell apart.
+ */
+export function k1PostedTime(posted: UscisPosted | null, today: string): OfficialTime | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const categories = postedByCategory(posted, "I-129F");
+  const only = categories.length === 1 ? categories[0]! : null;
+  if (!only || only.min === null || only.max === null) return null;
+  const rows = posted.newest.filter((r) => r.form === "I-129F" && r.posted !== null);
+  const places = [...new Set(rows.map((r) => (/^all field offices$/i.test(r.officeLabel ?? "") ? "field offices" : r.officeLabel ?? r.office)))];
+  return { min: only.min, max: only.max, postedOn: posted.published, where: places.join(" and the ") };
 }
 
 /** The I-751's row in USCIS's posted times: one subtype, posted for every field office together. */
@@ -379,6 +395,7 @@ export function buildStepFigures(input: {
       opt: sampled("opt"),
       i751: sampled("i751"),
       h4: sampled("h4"),
+      k1: sampled("k1"),
     },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
@@ -393,6 +410,7 @@ export function buildStepFigures(input: {
     opt: optPostedTime(input.posted, input.today),
     i751: i751PostedTime(input.posted, input.today),
     h4: h4PostedTime(input.posted, input.today),
+    k1: k1PostedTime(input.posted, input.today),
     petitions: petitionPostedTimes(input.posted, input.today),
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),

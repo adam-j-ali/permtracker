@@ -8,7 +8,8 @@
  * (convex/lib/naturalization.ts), "Your O-1", with the period's end when an extension is due within six months
  * (convex/lib/o1Road.ts), "Your OPT", with the unemployment days used and left and the day it ends while it runs,
  * and the day the cap-gap carries it to when they keep their own H-1B (convex/lib/optRoad.ts), and "Your I-751", with the 90 days to file it when they're a month off, near or open
- * (convex/lib/i751Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
+ * (convex/lib/i751Road.ts), and "Your K-1", with the day to marry by from the entry until the wedding
+ * (convex/lib/k1Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
 import { DESIGNATIONS } from "./tpsDesignations";
@@ -25,6 +26,7 @@ import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
 import { h4WeekLines } from "./h4Road";
 import { i751WeekLines } from "./i751Road";
+import { k1WeekLines } from "./k1Road";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { capGapWeekLines, optWeekLines } from "./optRoad";
@@ -40,6 +42,7 @@ const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: str
   opt: optWeekLines,
   i751: i751WeekLines,
   h4: h4WeekLines,
+  k1: k1WeekLines,
 };
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */

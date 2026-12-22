@@ -36,6 +36,7 @@ export const ROAD_FORMS = [
   "I-765 OPT",
   "I-751",
   "I-765 H-4",
+  "I-129F",
 ] as const;
 export type RoadForm = (typeof ROAD_FORMS)[number];
 
@@ -51,6 +52,7 @@ export const OWN_ROAD_FORM = {
   opt: "I-765 OPT",
   i751: "I-751",
   h4: "I-765 H-4",
+  k1: "I-129F",
 } as const satisfies Record<NoGreenCardBasis, RoadForm>;
 
 /** The road with no green card at its end a form is filed for, or null for a green card road's form. */
@@ -81,8 +83,20 @@ export function ownRoadOfReceiptField(field: string): NoGreenCardBasis | null {
   return hit ? hit[0] : null;
 }
 
-/** The roads whose work permit (Form I-765) is one of their own steps: TPS's and DACA's, filed with their form. */
-export const OWN_ROAD_WORK_PERMIT: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["tps", "daca"]);
+/**
+ * The forms a road read from its own facts files beside its own: TPS's and DACA's work permit, filed with their form, and
+ * a K-1's I-485 after the wedding, with the work permit and the travel document that ride on it.
+ */
+const OWN_ROAD_ALSO_FILES: Partial<Record<CaseBasis, readonly string[]>> = {
+  tps: ["I-765"],
+  daca: ["I-765"],
+  k1: ["I-485", "I-765", "I-131"],
+};
+
+/** Whether a road files a form beside its own (OWN_ROAD_ALSO_FILES), so that form's receipt stays on it. */
+export function ownRoadAlsoFiles(basis: CaseBasis, form: string): boolean {
+  return OWN_ROAD_ALSO_FILES[basis]?.includes(form) ?? false;
+}
 
 /** The saved case's field each form's receipt fills. */
 export const RECEIPT_FIELD = {
@@ -101,6 +115,7 @@ export const RECEIPT_FIELD = {
   "I-765 OPT": "optReceiptNumber",
   "I-751": "i751ReceiptNumber",
   "I-765 H-4": "h4ReceiptNumber",
+  "I-129F": "k1ReceiptNumber",
 } as const satisfies Record<RoadForm, string>;
 export type ReceiptField = (typeof RECEIPT_FIELD)[RoadForm];
 
@@ -139,6 +154,7 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-765 OPT": "I-765, OPT for an F-1 student",
   "I-751": "I-751, removing the conditions on a green card",
   "I-765 H-4": "I-765, an H-4 spouse's work permit",
+  "I-129F": "I-129F, the K-1 fiancé(e) petition",
 };
 
 /** A number a saved case holds: a DOL case number or a USCIS receipt, named as the person's pages name it. */
@@ -166,6 +182,7 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "optReceiptNumber", kind: "receipt", form: "I-765" },
   { field: "i751ReceiptNumber", kind: "receipt", form: "I-751" },
   { field: "h4ReceiptNumber", kind: "receipt", form: "I-765" },
+  { field: "k1ReceiptNumber", kind: "receipt", form: "I-129F" },
   { field: "i140ReceiptNumber", kind: "receipt" },
   { field: "i485ReceiptNumber", kind: "receipt", form: "I-485" },
   { field: "i485jReceiptNumber", kind: "receipt", form: "I-485J" },

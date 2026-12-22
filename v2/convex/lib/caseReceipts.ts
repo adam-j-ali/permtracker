@@ -41,6 +41,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "i751ReceiptNumber", form: "I-751" },
   // An H-4 spouse's I-765 (convex/lib/h4Road.ts), after the green card road's, like an OPT case's.
   { field: "h4ReceiptNumber", form: "I-765" },
+  // A K-1's petition, on its own road (greenCard.ts K1_TEXT_FIELDS).
+  { field: "k1ReceiptNumber", form: "I-129F" },
   // The person's own I-539 (convex/lib/i539.ts), beside whatever the case is: watched once it's saved.
   { field: "i539ReceiptNumber", form: "I-539" },
   // An H-1B or H-2 case's petition (convex/lib/perm/workVisa.ts), filed on Form I-129 as well; last, so a road's own

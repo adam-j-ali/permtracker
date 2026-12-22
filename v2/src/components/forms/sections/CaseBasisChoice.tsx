@@ -15,6 +15,7 @@ import {
   BriefcaseIcon,
   CaretRightIcon,
   FlagIcon,
+  HeartIcon,
   CalendarCheckIcon,
   GraduationCapIcon,
   IdentificationBadgeIcon,
@@ -39,6 +40,7 @@ const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
   o1: ["I-129", "Decision", "Visa or change of status", "O-1 period"],
   opt: ["I-765", "Decision", "Card", "First job", "OPT period"],
   h4: ["I-765", "Decision", "Card", "Renewal"],
+  k1: ["I-129F", "Visa", "Entry", "Wedding", "I-485"],
   i751: ["I-751", "Biometrics", "Interview, often waived", "Decision"],
 };
 
@@ -52,6 +54,7 @@ const BASIS_NOTE: Record<CaseBasis, string> = {
   o1: "An O-1 petition on Form I-129, for extraordinary ability, then a visa or a change of status and the period it gives.",
   opt: "An F-1 student's Optional Practical Training on Form I-765, then the card, the job and the days without one it allows.",
   h4: "The spouse of an H-1B worker applies for a work permit on Form I-765, and renews it before the card ends.",
+  k1: "A U.S. citizen's fiancé(e) comes on a K-1 visa, marries within 90 days, then applies for the green card on Form I-485.",
   i751: "A two-year green card through marriage, and Form I-751 to remove its conditions, filed in the 90 days before it ends.",
 };
 
@@ -66,10 +69,11 @@ const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
   opt: GraduationCapIcon,
   i751: CalendarCheckIcon,
   h4: IdentificationBadgeIcon,
+  k1: HeartIcon,
 };
 
 /** The stage colour each road is drawn in: its first stage's. */
-const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485", opt: "i485", i751: "i485", h4: "i485" } as const;
+const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485", opt: "i485", i751: "i485", h4: "i485", k1: "i485" } as const;
 
 /** The kind of a case, in a few words, once it's chosen. */
 const BASIS_CHOSEN: Record<CaseBasis, string> = {
@@ -83,6 +87,7 @@ const BASIS_CHOSEN: Record<CaseBasis, string> = {
   opt: "OPT case.",
   i751: "I-751 case.",
   h4: "H-4 work permit case.",
+  k1: "K-1 case.",
 };
 
 export interface CaseBasisChoiceProps {

@@ -787,15 +787,15 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
               />
               {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
-              <HouseholdCard caseId={caseId} own />
+              <HouseholdCard caseId={caseId} own k1={caseBasisOf(caseData) === "k1"} />
             </div>
           ) : PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
             <div className="space-y-6">
               <ClientRoad caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
               {/* Each saved receipt: its status, its email alert and its block. */}
               <CaseReceiptsCard caseId={caseId} />{" "}
-              {/* A spouse's H-4 case, or any linked to a main applicant's: the way back to it. */}
-              {caseData.householdOf || caseBasisOf(caseData) === "h4" ? <HouseholdCard caseId={caseId} /> : null}
+              {/* A spouse's H-4 case, a K-1 with its K-2 children, or any linked to a main applicant's: the way back to it. */}
+              {caseData.householdOf || ["h4", "k1"].includes(caseBasisOf(caseData)) ? <HouseholdCard caseId={caseId} k1={caseBasisOf(caseData) === "k1"} /> : null}
             </div>
           ) : (
           <OverviewTab

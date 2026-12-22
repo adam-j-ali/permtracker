@@ -18,7 +18,7 @@
 import { CASE_RECEIPT_FIELDS, receiptsOfCase } from "./caseReceipts";
 import { caseBasisOf, hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
 import { PETITION_FORMS, RECEIPT_DATE_FIELDS } from "./receiptReconcile";
-import { OWN_ROAD_FORM, OWN_ROAD_WORK_PERMIT, RECEIPT_FIELD, uscisFormOf } from "./roadNumbers";
+import { OWN_ROAD_FORM, ownRoadAlsoFiles, RECEIPT_FIELD, uscisFormOf } from "./roadNumbers";
 import { ALL_CLOSED, closedRoadMessage, type SwitchedRoad } from "./roadSwitches";
 import type { AccountRead } from "./uscisAccountReads";
 
@@ -52,10 +52,10 @@ const ADJUSTMENT_FORMS: ReadonlySet<string> = new Set(["I-485", "I-765", "I-131"
 export function slotFor(form: string, c: CaseLike): string | null {
   const basis = caseBasisOf(c as { caseBasis?: CaseBasis });
   if (hasNoGreenCard(c)) {
-    // Each road with no green card files its own form (the I-129 an O-1's, the I-765 OPT's), and TPS and DACA their work permit.
+    // Each road with no green card files its own form (the I-129 an O-1's, the I-765 OPT's), and what it files beside it (a K-1's I-485).
     const own = OWN_ROAD_FORM[basis as NoGreenCardBasis];
     if (uscisFormOf(own) === form) return RECEIPT_FIELD[own];
-    return form === "I-765" && OWN_ROAD_WORK_PERMIT.has(basis) ? RECEIPT_FIELD["I-765"] : null;
+    return ADJUSTMENT_FORMS.has(form) && ownRoadAlsoFiles(basis, form) ? RECEIPT_FIELD[form as "I-485" | "I-765" | "I-131"] : null;
   }
   if (PETITION_FORMS.has(form)) return basis === "employment" && PETITION_STAGES.has(c.caseStatus) ? RECEIPT_FIELD["I-140"] : null;
   if (form === "I-130") return basis === "family" && I130_STAGES.has(c.caseStatus) ? RECEIPT_FIELD["I-130"] : null;
