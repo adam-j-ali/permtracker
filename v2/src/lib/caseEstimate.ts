@@ -20,6 +20,7 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 
 import {
+  boundISO,
   estimateQueueDecision,
   estimateRfiCase,
   type EstimateModelId,
@@ -304,13 +305,14 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
     const at = (n: number) => format(addDays(today, n), "yyyy-MM-dd");
     const passedBy =
       est.monthsBehindFrontier !== null ? Math.abs(est.monthsBehindFrontier) : null;
+    const stillInLine = boundISO(at(s.medianDays), at(1), at(s.p80Days), input.today);
     return {
       kind: "date",
       modelId: "stragglers",
       estimatedDate: at(s.medianDays),
       modelDate: at(s.medianDays),
-      earliestDate: at(1),
-      latestDate: at(s.p80Days),
+      earliestDate: stillInLine[0],
+      latestDate: stillInLine[1],
       totalDays: differenceInCalendarDays(addDays(today, s.medianDays), parseISO(input.filingDate)),
       modelLabel: "Behind DOL's queue",
       basis:
@@ -382,14 +384,18 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
 
   const holidayDays = model.facts && model.facts.id === "decision-pace" ? model.facts.holidayDays || 0 : 0;
 
+  const estimatedDate = format(addDays(filing, totalDays), "yyyy-MM-dd");
+  // The stage stretches the range with the date, so the width limit is applied to what's printed.
+  const [earliestDate, latestDate] = boundISO(estimatedDate, shiftDate(model.earliestDate), shiftDate(model.latestDate), input.today);
+
   return {
     kind: "date",
     modelId: model.id,
     ...(model.rangeFrom ? { rangeFrom: model.rangeFrom } : {}),
-    estimatedDate: format(addDays(filing, totalDays), "yyyy-MM-dd"),
+    estimatedDate,
     modelDate: model.estimatedDate,
-    earliestDate: shiftDate(model.earliestDate),
-    latestDate: shiftDate(model.latestDate),
+    earliestDate,
+    latestDate,
     totalDays,
     ...(holidayDays > 0 ? { holidayDays } : {}),
     modelLabel: model.label,

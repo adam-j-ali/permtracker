@@ -110,6 +110,7 @@ export {
   MIN_BAND_FRACTION,
   MIN_BAND_DAYS,
   MAX_BAND_DAYS,
+  boundISO,
   boundRange,
   type DecisionDay,
   type MeasuredPace,

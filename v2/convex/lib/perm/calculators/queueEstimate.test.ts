@@ -355,8 +355,9 @@ describe('estimateQueueDecision: cohort percentiles and survivorship', () => {
 
     const model = result.models.find((m) => m.id === 'cohort-percentile');
     expect(model?.totalDays).toBe(400);
-    expect(model?.earliestDate).toBe('2025-04-06'); // +300
-    expect(model?.latestDate).toBe('2025-11-12'); // +520
+    // The cohort's own spread, +300 to +520 days, is cut to 60: 20 before the date and 40 after.
+    expect(model?.earliestDate).toBe('2025-06-25');
+    expect(model?.latestDate).toBe('2025-08-24');
     expect(result.cohort?.truncatedBySurvivorship).toBe(false);
   });
 

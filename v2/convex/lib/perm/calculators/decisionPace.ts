@@ -25,7 +25,7 @@
  * quarter the event log covers.
  */
 
-import { dayNumber } from '../../time';
+import { dayFromNumber, dayNumber } from '../../time';
 
 /** Below this many usable weekdays the pace is not measurable. */
 export const MIN_WEEKDAYS = 6;
@@ -154,6 +154,16 @@ export function boundRange(day: number, early: number, late: number, floor: numb
     l = Math.min(l, day + (MAX_BAND_DAYS - before));
   }
   return [e, l];
+}
+
+/**
+ * boundRange over ISO days: the range around `date` as printed, no wider than MAX_BAND_DAYS and never opening before
+ * tomorrow. A model that gives no range, or one end of it, keeps what it gave.
+ */
+export function boundISO(date: string, earliest: string | null, latest: string | null, today: string): [string | null, string | null] {
+  if (!earliest || !latest) return [earliest, latest];
+  const [e, l] = boundRange(dayNumber(date), dayNumber(earliest), dayNumber(latest), dayNumber(today) + 1);
+  return [dayFromNumber(e), dayFromNumber(l)];
 }
 
 /**

@@ -374,6 +374,7 @@ export {
   // queue rather than statutory arithmetic, and they are wrong by construction.
   // Callers must render every model returned, with its own label and source,
   // rather than picking one and presenting it as the answer.
+  boundISO,
   estimateQueueDecision,
   measureFrontierAdvance,
   measureFrontierAdvanceRange,
