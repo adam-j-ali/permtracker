@@ -2,10 +2,12 @@ import Link from "next/link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { LinePicture } from "@/components/tools/LinePicture";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
-import { FILED_BARS, turnSentence, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { FILED_BARS, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthPath } from "@/lib/uscisMonthShare";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
@@ -100,7 +102,29 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
 }
 
 /** Which filing months the approvals came from: what someone waiting looks for, their own month. */
-export function WhoseTurnNow({ form, slug, month, turn, linked }: { form: string; slug: string; month: string; turn: WhoseTurn; linked: ReadonlySet<string> }) {
+export function WhoseTurnNow({
+  form,
+  slug,
+  month,
+  turn,
+  linked,
+  pace,
+  address,
+  premium,
+}: {
+  form: string;
+  slug: string;
+  month: string;
+  turn: WhoseTurn;
+  linked: ReadonlySet<string>;
+  /** The month's count, which the line to share opens on; without it there's nothing to share. */
+  pace: MonthPace | null;
+  /** The page's address as a chat shows it. */
+  address: string;
+  /** USCIS takes premium requests for some cases on this form. */
+  premium: boolean;
+}) {
+  const share = pace ? turnShare(pace, turn, address, premium) : null;
   const rows: BarRow[] = turn.months.map((m) => ({
     key: m.month,
     label: linked.has(m.month) ? (
@@ -134,7 +158,17 @@ export function WhoseTurnNow({ form, slug, month, turn, linked }: { form: string
       <BarRows inline rows={rows} label={`${form}s approved in ${monthYear(month)}, by the month they were filed`} className="mt-5" />{" "}
       <p className="mt-4 text-sm text-muted-foreground">
         {`Share of the ${formatInt(turn.counted)} approved cases whose filing month we know. Every kind of ${form} is counted together, so a busy filing month has more approvals. The newest ${FILED_BARS} months are shown one by one.`}
-      </p>
+      </p>{" "}
+      {share && pace ? (
+        <ShareLine
+          quiet
+          className="mt-6"
+          event="approvals_line_shared"
+          line={share.line}
+          day={pace.to}
+          picture={<LinePicture spec={share.picture} line={share.line} file={`${slug}-approvals-${month}`} event="approvals_line_shared" day={pace.to} />}
+        />
+      ) : null}
     </section>
   );
 }

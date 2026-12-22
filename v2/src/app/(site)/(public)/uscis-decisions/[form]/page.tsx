@@ -22,6 +22,7 @@ import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSo
 import { WeekAgainstLast } from "@/components/uscis/WeekAgainstLast";
 import { SITE_URL } from "@/lib/constants/site";
 import { queryStatic } from "@/lib/convexStatic";
+import { offersPremium } from "@/lib/uscisPremium";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { decisionsReach } from "@/lib/decisionsOverTime";
 import { getFormDecisions, getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
@@ -114,7 +115,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           .
         </p>
       )}{" "}
-      {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} /> : null}{" "}
+      {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} pace={pace} address={`${SITE_URL}${path}`} premium={offersPremium(form)} /> : null}{" "}
       {overTime && decisionsReach(overTime) ? (
         <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
           <h2 id="any-time-title" className="font-heading text-2xl font-bold sm:text-3xl">

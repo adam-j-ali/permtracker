@@ -31,7 +31,18 @@ export interface FigureSpec {
   under: string[];
 }
 
-export type PictureSpec = StatusSpec | FigureSpec;
+/** Bars, one to a row: which filing months a month's approvals came from. */
+export interface BarsSpec {
+  kind: "bars";
+  title: string;
+  /** The count the picture opens on, marked, and the words after it. */
+  lead: { value: string; rest: string };
+  /** `value` sets the bar's length, `text` is what's printed. The one bar for everything older is drawn in blue. */
+  rows: { label: string; value: number; text: string; older?: true }[];
+  note: string;
+}
+
+export type PictureSpec = StatusSpec | FigureSpec | BarsSpec;
 
 /** A DOL lookup (PERM, wage request, LCA, seasonal): the status and the day words, "decided December 1, 2026". */
 export function dolStatusSpec({ kicker, status, when }: { kicker: string; status: string; when: string }): StatusSpec {

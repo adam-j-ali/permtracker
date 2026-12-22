@@ -6,10 +6,11 @@
  */
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt, formatShareOf } from "@/lib/format";
+import type { BarsSpec } from "@/lib/shareSpecs";
 import type { UscisMonthly } from "@/lib/uscisMonthly";
 import { isBusinessDay } from "@convex/lib/perm/dates/holidays";
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { monthYear, shiftMonth } from "@convex/lib/months";
+import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
 
 export interface MonthFigures {
   /** [approved, denied] a day, from the 1st. */
@@ -175,6 +176,34 @@ export function paceSentence(p: Pick<MonthPace, "form" | "month" | "approved">, 
 /** Whose turn it is, in a sentence. */
 export function turnSentence(t: WhoseTurn): string {
   return `Half of them were filed in ${monthYear(t.half)} or later. ${t.overAYear.share} had waited more than a year.`;
+}
+
+/** Rows a picture holds and still reads at the width of a phone; the rest join the one bar for everything older. */
+const PICTURE_MONTHS = 13;
+
+/**
+ * The section's answer for a group chat: the line to paste, and the picture of its bars. A form with premium
+ * processing says its bars hold both kinds, or its newest months would read as how fast a regular case goes.
+ */
+export function turnShare(pace: MonthPace, t: WhoseTurn, address: string, premium: boolean): { line: string; picture: BarsSpec } {
+  const small = t.months.findLastIndex((m) => m.approved / t.counted >= 0.01);
+  const shown = t.months.slice(0, Math.min(PICTURE_MONTHS, small + 1));
+  const older = t.counted - shown.reduce((n, m) => n + m.approved, 0);
+  const through = longDate(pace.to) ?? pace.to;
+  const both = premium ? " Premium and regular cases are counted together." : "";
+  return {
+    line: `USCIS approved at least ${formatInt(pace.approved)} ${pace.form}s in ${monthYear(pace.month)}, counted through ${through}. ${turnSentence(t)}${both} Find your filing month: ${address}`,
+    picture: {
+      kind: "bars",
+      title: `Which ${pace.form}s is USCIS approving now?`,
+      lead: { value: formatInt(pace.approved), rest: `approved so far in ${monthYear(pace.month)}, by month filed` },
+      rows: [
+        ...shown.map((m) => ({ label: monthYear(m.month) ?? m.month, value: m.approved, text: m.share.replace("under ", "<") })),
+        ...(older > 0 ? [{ label: `Before ${monthYear(shown.at(-1)!.month)}`, value: older, text: formatShareOf(older, t.counted), older: true as const }] : []),
+      ],
+      note: `Every kind of ${pace.form} filed online, by the date on USCIS's notice, through ${through}. Shares of the ${formatInt(t.counted)} with a known filing month.${both}`,
+    },
+  };
 }
 
 /** What a saved case needs of its form's month so far (/api/step-estimates sends it; the case's own month stays in the page). */

@@ -1,12 +1,12 @@
 /**
- * The two square pictures behind a share line: a lookup's status and a page's figure. Drawn in the person's browser
+ * The pictures behind a share line: a lookup's status, a page's figure, and a row of bars. Drawn in the person's browser
  * from what's already on their screen (src/lib/shareSpecs.ts), loaded only when "Make a picture" is tapped.
  *
  * Every word passes `clean` first: a case or receipt number is never drawn, whatever a source's text holds.
  */
 import { asciiOnly, textWidth } from "@/lib/pictureFontMetrics";
 import { CHART_FILLS, CONTENT, FIGURE_FOOT, SQUARE, framePicture, lastLineFor, pen, PICTURE_COLORS, wrapWords, type PictureLayout } from "@/lib/pictureFrame";
-import type { FigureSpec, PictureSpec, StatusSpec } from "@/lib/shareSpecs";
+import type { BarsSpec, FigureSpec, PictureSpec, StatusSpec } from "@/lib/shareSpecs";
 import { groupOf } from "@/lib/uscisNext";
 
 const C = PICTURE_COLORS;
@@ -98,6 +98,35 @@ export function layoutFigurePicture(spec: FigureSpec): PictureLayout {
   return framePicture(p.ops, bottom, FIGURE_FOOT, SQUARE);
 }
 
+/** A bar to a row, as tall as its rows need: the label, the bar on its track, the share at the right edge. */
+export function layoutBarsPicture(spec: BarsSpec): PictureLayout {
+  const p = pen();
+  let y = p.title(CONTENT.top, clean(spec.title), 72, 48) + 74;
+  const value = clean(spec.lead.value);
+  const valueW = textWidth("bold", 40, value);
+  p.rect(X0, y - 38, valueW + 24, 52, CHART_FILLS.green!);
+  p.text(X0 + 12, y, value, "bold", 40, C.ink);
+  const [first, ...more] = wrapWords("body", 40, clean(spec.lead.rest), W - valueW - 40);
+  if (first) p.text(X0 + valueW + 40, y, first, "body", 40, C.ink);
+  for (const l of more) p.text(X0, (y += 52), l, "body", 40, C.ink);
+  y += 40;
+  const labels = spec.rows.map((r) => clean(r.label));
+  const labelW = Math.max(...labels.map((l) => textWidth("bold", 34, l)));
+  const textW = Math.max(...spec.rows.map((r) => textWidth("bold", 34, r.text)));
+  const barX = X0 + labelW + 24;
+  const barW = W - labelW - textW - 48;
+  const top = Math.max(1, ...spec.rows.map((r) => r.value));
+  spec.rows.forEach((r, i) => {
+    p.text(X0, y + 36, labels[i]!, "bold", 34, C.ink);
+    p.rect(barX, y + 6, barW, 38, C.tint);
+    if (r.value > 0) p.rect(barX, y + 6, Math.max(4, Math.round((r.value / top) * barW)), 38, r.older ? CHART_FILLS.blue! : CHART_FILLS.green!, C.ink, 2);
+    p.text(X0 + W, y + 36, r.text, "bold", 34, C.ink, "right");
+    y += 62;
+  });
+  return framePicture(p.ops, p.lines(X0, y + 36, clean(spec.note), "body", 30, C.soft, W, 42), FIGURE_FOOT, SQUARE);
+}
+
 export function layoutSharePicture(spec: PictureSpec): PictureLayout {
+  if (spec.kind === "bars") return layoutBarsPicture(spec);
   return spec.kind === "status" ? layoutStatusPicture(spec) : layoutFigurePicture(spec);
 }

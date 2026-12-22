@@ -7,6 +7,8 @@ import { layoutBlockPicture } from "@/lib/blockPicture";
 import { entityHref } from "@/lib/entityPayload";
 import { layoutHoldPicture } from "@/lib/holdPicture";
 import { pictureWords } from "@/lib/pictureFrame";
+import { layoutSharePicture } from "@/lib/sharePictureLayouts";
+import { monthPace, turnShare, whoseTurn } from "@/lib/uscisMonthPace";
 import { blockFormChoices, blockShareLine, blockShareLineMany } from "@/lib/uscisSample";
 
 /**
@@ -69,5 +71,33 @@ describe("share pictures carry the share line's figures", () => {
     expect(figures(words)).toEqual(figures(line));
     expect(words).toContain(longDate("2026-12-13"));
     expect(words).toContain(longDate("2026-12-10"));
+  });
+});
+
+describe("a month's approvals, by the month filed, as a line and a picture", () => {
+  const doc = {
+    month: "2026-12",
+    to: "2026-12-21",
+    forms: { "I-140": { days: [[400, 20], [300, 10], [300, 5]] as [number, number][], filed: { "2026-12": 80, "2026-11": 320, "2026-10": 140, "2026-09": 200, "2026-05": 5, "2025-02": 235 }, undated: 20 } },
+    before: null,
+  };
+  const pace = monthPace(doc, "I-140")!;
+  const turn = whoseTurn(doc, "I-140")!;
+
+  it("draws every filing month down to the last one of any size, and one bar for the rest", () => {
+    const { picture } = turnShare(pace, turn, "https://permtracker.app/uscis-decisions/i-140", true);
+    expect(picture.rows.map((r) => r.label)).toEqual(["December 2026", "November 2026", "October 2026", "September 2026", "Before September 2026"]);
+    // Nothing is lost between the bars: they add up to every case counted.
+    expect(picture.rows.reduce((n, r) => n + r.value, 0)).toBe(turn.counted);
+    const words = pictureWords(layoutSharePicture(picture));
+    expect(words).toContain("1,000");
+    expect(words).toContain("permtracker.app");
+  });
+
+  it("says when premium cases are in the bars, and only then", () => {
+    const address = "https://permtracker.app/uscis-decisions/i-485";
+    expect(turnShare(pace, turn, address, true).line).toContain("Premium and regular cases are counted together.");
+    expect(turnShare(pace, turn, address, true).picture.note).toContain("Premium and regular");
+    expect(turnShare(pace, turn, address, false).line).not.toContain("remium");
   });
 });
