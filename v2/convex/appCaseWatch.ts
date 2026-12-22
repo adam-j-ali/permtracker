@@ -67,7 +67,7 @@ import { dayDolActed } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { queueSavedCaseNote } from "./congratsNotes";
-import { isLapse, watchesDol } from "./lib/caseWatchRules";
+import { isLapse } from "./lib/caseWatchRules";
 import { createLogger } from "./lib/logging";
 import { fillCertificationDays } from "./certificationFromDol";
 
@@ -156,7 +156,7 @@ export async function collectWatchableCases(
     if (c.watchEnabled === false) continue;
 
     const parsed = normaliseFlagCaseNumber(c.caseNumber);
-    if (!parsed || !watchesDol(c)) continue;
+    if (!parsed) continue;
 
     // The account's global switch, read once per account.
     const key = c.userId as unknown as string;

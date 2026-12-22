@@ -158,15 +158,13 @@ describe("the saved case joins the watched set", () => {
     expect(nums).not.toContain("G-100-26100-222222");
   });
 
-  it("leaves out a PERM or wage request number on a case that needs no labor certification, and keeps an H-1B's LCA", async () => {
+  it("keeps watching a DOL number on a case whose category needs no labor certification: the PERM often runs beside it", async () => {
     const t = createTestContext();
     const u = await makeUser(t);
     await makeCase(t, u, { caseNumber: "G-100-26100-111111", ebCategory: "EB-2-NIW" });
     await makeCase(t, u, { caseNumber: "P-100-26100-222222", ebCategory: "EB-1A" });
-    await makeCase(t, u, { caseNumber: "G-100-26100-333333", ebCategory: "EB-2" });
-    await makeCase(t, u, { caseNumber: "I-200-26100-444444", ebCategory: "EB-2-NIW" });
 
-    expect([...(await watchedNumbers(t))].sort()).toEqual(["G-100-26100-333333", "I-200-26100-444444"]);
+    expect([...(await watchedNumbers(t))].sort()).toEqual(["G-100-26100-111111", "P-100-26100-222222"]);
   });
 
   it("excludes a sample case, a deleted case, and a non-DOL number", async () => {

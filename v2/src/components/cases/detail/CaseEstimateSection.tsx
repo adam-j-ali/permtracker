@@ -52,8 +52,6 @@ import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { windowText } from "@/lib/reportedSummary";
-import { watchesDol } from "@convex/lib/caseWatchRules";
-import { EB_CATEGORY_LABELS, type EbCategory } from "@/lib/perm";
 import type { AppCaseCorpus, ReportedSpan } from "@/lib/db/appCaseCorpus";
 
 export interface CaseEstimateSectionCase {
@@ -67,9 +65,6 @@ export interface CaseEstimateSectionCase {
   liveStatusSeenAt?: number | null;
   liveStatusIsFinal?: boolean | null;
   watchEnabled?: boolean | null;
-  /** What the case is based on: one that needs no labor certification isn't watched at DOL. */
-  caseBasis?: string | null;
-  ebCategory?: string | null;
   // The dates and per-step numbers the estimate reads, so it works without a
   // DOL case number.
   pwdFilingDate?: string | null;
@@ -382,13 +377,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
                 "Not seen on DOL yet. We check on weekdays."
               )}
             </span>{" "}
-            {watchesDol(caseData) ? (
-              <WatchToggle caseId={caseData._id} enabled={!watchOff} />
-            ) : (
-              <span className="text-muted-foreground">
-                {keepWhole(`Not watched at DOL: ${EB_CATEGORY_LABELS[caseData.ebCategory as EbCategory] ?? "this road"} needs no labor certification`)}
-              </span>
-            )}
+            <WatchToggle caseId={caseData._id} enabled={!watchOff} />
           </div>
         ) : null}
       </div>
