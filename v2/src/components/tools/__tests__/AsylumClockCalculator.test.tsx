@@ -39,6 +39,8 @@ describe("counting a court case from its hearings", () => {
     set("Adjournment code", "01");
     // January 10 to March 1 2026 is 50 days.
     expect(text()).toContain("your clock stopped at 50 days, at the hearing on March 1, 2026");
+    expect(text()).toContain("No day while the clock is stopped");
+    expect(text()).not.toContain("Enter the day your application was filed");
     pick("Add a hearing");
     fireEvent.change(screen.getAllByLabelText("Day of the hearing")[1]!, { target: { value: "2026-06-01" } });
     fireEvent.change(screen.getAllByLabelText("Adjournment code")[1]!, { target: { value: "13" } });
@@ -58,6 +60,71 @@ describe("counting a court case from its hearings", () => {
     set(/^Judge decided the case/, "2026-01-01");
     expect(text()).toContain("The judge can't decide the case before the I-589 was filed");
     expect(text()).not.toContain("your clock is at");
+  });
+});
+
+describe("8A and 8B, whose effect turns on a change of venue", () => {
+  it("asks whether the judge moved the case, and counts by the answer", () => {
+    const text = inCourt();
+    set("Day of the hearing", "2026-03-01");
+    expect(screen.queryByText("Did the judge move the case to another court?")).toBeNull();
+    set("Adjournment code", "8A");
+    expect(screen.getByRole("group", { name: "Did the judge move the case to another court?" })).toBeInTheDocument();
+    expect(text()).toContain("your clock stopped at 50 days");
+    pick("Yes");
+    // January 10 to December 22 2026 is 346 days.
+    expect(text()).toContain("your clock is at 346 days");
+    expect(screen.getByLabelText("Adjournment code")).toHaveValue("8A");
+    pick("No");
+    expect(text()).toContain("your clock stopped at 50 days");
+  });
+});
+
+describe("a person with no court case", () => {
+  it("sees no court box, no court question and no word on the court's count", () => {
+    const { container } = render(<AsylumClockCalculator />);
+    set("Filing date", "2026-06-01");
+    expect(screen.queryByLabelText("Day of the hearing")).toBeNull();
+    expect(screen.queryByLabelText("Adjournment code")).toBeNull();
+    expect(container.textContent).not.toContain("800-898-7180");
+  });
+});
+
+describe("whose count matters", () => {
+  it("is said once for a case in court, with the way to have it corrected", () => {
+    const text = inCourt();
+    set("Day of the hearing", "2026-03-01");
+    set("Adjournment code", "13");
+    expect(text().split("The count here is ours.")).toHaveLength(2);
+    expect(text().split("800-898-7180")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "ask in writing to have it corrected" })).toHaveAttribute("href", "https://www.justice.gov/eoir/asylum-ead-clock-requests");
+  });
+});
+
+describe("what's typed", () => {
+  it("never leaves the browser: no request, no beacon, nothing kept and no change of address", () => {
+    const fetched = vi.fn();
+    const beacon = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { sendBeacon: beacon }));
+    const opened = vi.spyOn(XMLHttpRequest.prototype, "open");
+    const kept = vi.spyOn(Storage.prototype, "setItem");
+    const address = location.href;
+    try {
+      const text = inCourt();
+      set("Day of the hearing", "2026-03-01");
+      set("Adjournment code", "8B");
+      pick("Yes");
+      set(/^Judge decided the case/, "2026-05-10");
+      set(/^Sent back by a higher court/, "2026-06-09");
+      set(/^Work permit's end date/, "2027-09-01");
+      expect(text()).toContain("your clock is at 346 days");
+      for (const spy of [fetched, beacon, opened, kept]) expect(spy).not.toHaveBeenCalled();
+      expect(location.href).toBe(address);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 });
 

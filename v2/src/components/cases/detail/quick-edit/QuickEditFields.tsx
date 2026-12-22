@@ -14,7 +14,7 @@
  * - Closes card and updates via real-time sync after save
  */
 
-import { useState, useCallback, useMemo } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { pickGreenCardFields, secondAdInJournal } from "@/lib/perm";
 import { useMutation } from "convex/react";
 import { ArrowSquareOutIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
@@ -222,6 +222,8 @@ export function QuickEditFields({
 }: QuickEditFieldsProps) {
   const config = getActionConfig(actionName);
   const updateCase = useMutation(api.cases.update);
+
+  const formId = useId();
 
   // Form data state - initialized from caseData, same pattern as CaseForm
   const [formData, setFormData] = useState<CaseFormData>(() =>
@@ -449,10 +451,12 @@ export function QuickEditFields({
 
           return (
             <div key={field.name} className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">
+              <label htmlFor={`${formId}-${field.name}`} className="text-sm font-medium text-muted-foreground">
                 {journalAd ? "Professional journal ad" : keepWhole(field.label)}
               </label>
               <DateInput
+                id={`${formId}-${field.name}`}
+                aria-describedby={fieldError || constraint?.hint ? `${formId}-${field.name}-says` : undefined}
                 value={value}
                 onChange={(e) => handleFieldChange(field.name, e.target.value)}
                 disabled={field.autoCalculated || submitStatus === "saving"}
@@ -465,9 +469,9 @@ export function QuickEditFields({
                 className="w-full"
               />
               {fieldError ? (
-                <p className="text-sm text-destructive">{fieldError}</p>
+                <p id={`${formId}-${field.name}-says`} className="text-sm text-destructive">{fieldError}</p>
               ) : constraint?.hint ? (
-                <p className="text-sm text-muted-foreground">{constraint.hint}</p>
+                <p id={`${formId}-${field.name}-says`} className="text-sm text-muted-foreground">{constraint.hint}</p>
               ) : null}
             </div>
           );
