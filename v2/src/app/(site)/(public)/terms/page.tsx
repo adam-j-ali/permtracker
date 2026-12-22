@@ -650,8 +650,9 @@ export default function TermsPage() {
               to PostHog from your browser. Ahrefs Web Analytics, which sets no
               cookies and collects no personal data, still counts the page view
               (see our Privacy Policy). We also use Cloudflare
-              Turnstile on our sign-up, password-reset and contact forms to
-              prevent automated abuse; it processes limited device and
+              Turnstile on our sign-up, password-reset, contact, review and
+              consulate report forms, and on the lists and searches that read
+              our data, to prevent automated abuse; it processes limited device and
               interaction signals but doesn’t read the contents of form fields.
               We also enforce per-IP and per-email rate limits on these
               forms and on sign-in. By using the Service, you consent to
