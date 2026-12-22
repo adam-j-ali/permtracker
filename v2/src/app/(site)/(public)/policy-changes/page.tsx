@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ListPages } from "@/components/ui/list-pages";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -202,11 +203,13 @@ export default async function PolicyChangesPage() {
               {ledger.earliest ? ` since ${monthYear(ledger.earliest)}` : ""}, presidential ones included. Open one to
               see the abstract, the effective date and a link to the published document.
             </p>{" "}
-            <div className="mt-6 border-2 border-border bg-card shadow-hard-sm">
+            <div id="register-list" className="mt-6 border-2 border-border bg-card shadow-hard-sm">
               {feed.register.map((d) => (
                 <DocRow key={d.documentNumber} doc={d} today={today} comments={comments.get(d.documentNumber)} explainer={explainers.get(d.documentNumber)} />
               ))}
-            </div>
+            </div>{" "}
+            {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
+            <ListPages listId="register-list" total={feed.register.length} perPage={Math.max(1, feed.register.length)} phonePerPage={8} paramKey="register" noun="documents" />
           </section>{" "}
 
           <section className="mt-12" id="agencies">
@@ -253,11 +256,13 @@ export default async function PolicyChangesPage() {
                 or an employment-based green card, newest action first. Each one&apos;s latest action
                 says where it stands.
               </p>{" "}
-              <div className="mt-6 border-2 border-border bg-card shadow-hard-sm">
+              <div id="bills-list" className="mt-6 border-2 border-border bg-card shadow-hard-sm">
                 {feed.bills.map((d) => (
                   <DocRow key={d.documentNumber} doc={d} today={today} explainer={explainers.get(d.documentNumber)} />
                 ))}
-              </div>
+              </div>{" "}
+              {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
+              <ListPages listId="bills-list" total={feed.bills.length} perPage={Math.max(1, feed.bills.length)} phonePerPage={8} paramKey="congress" noun="bills" />
             </section>
           ) : null}
           </PolicySearch>{" "}
