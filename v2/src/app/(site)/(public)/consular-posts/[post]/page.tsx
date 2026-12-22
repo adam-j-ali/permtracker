@@ -26,9 +26,11 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import ShareButtons from "@/components/content/ShareButtons";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
@@ -173,6 +175,15 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const now = post.now;
   const issued = issuedColumns(post, index.issuedTo);
   const charted = post.history.length > 1;
+  // The page's figure as one line for a group chat, its dates and the page's address typed out: the visas the post
+  // issued, else the month NVC is scheduling.
+  const shareFact =
+    post.issued !== null && post.issued > 0 && post.employment !== null && index.issuedFrom && index.issuedTo
+      ? `The consulate in ${post.name} issued ${formatInt(post.issued)} immigrant visas from ${monthName(index.issuedFrom)} to ${monthName(index.issuedTo)}, ${formatInt(post.employment)} of them employment-based.`
+      : now?.employment.printed && asOf
+        ? `NVC was scheduling employment-based cases complete in ${now.employment.printed} for ${post.name}, by State's update of ${longDate(asOf)}.`
+        : null;
+  const shareText = shareFact ? `${shareFact} ${SITE_URL}${path}` : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -235,6 +246,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           State&apos;s scheduling table doesn&apos;t list {post.name}, so there&apos;s no month to show for it yet.
         </EmptyState>
       )}
+
+      {shareText ? <ShareLine quiet className="mt-6" event="consulate_line_shared" line={shareText} day={asOf ?? index.issuedTo ?? ""} /> : null}
 
       {now && asOf && post.history.length > 0 ? (
         <InterviewEstimate

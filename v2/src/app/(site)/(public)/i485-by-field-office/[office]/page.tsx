@@ -43,6 +43,7 @@ import { softFail } from "@/lib/softRead";
 import { api } from "@convex/_generated/api";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import ShareButtons from "@/components/content/ShareButtons";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { countVs } from "@/lib/uscisTrends";
@@ -447,6 +448,19 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     );
   }
 
+  // The page's answer as one line for a group chat, its date and the page's address typed out.
+  const shareFact =
+    postedMonths !== null && posted
+      ? `USCIS posts ${monthsPhrase(postedMonths)} for employment-based ones at every field office${
+          ownNow && ownNow[0] === posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : ""
+        }, as of ${day(posted.published)}.`
+      : gcStep && gcStep.median !== null
+        ? `people report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
+        : current && current.row.empPending !== null
+          ? `USCIS counted ${formatInt(current.row.empPending)} employment-based ones pending on ${day(current.quarterEnd)}.`
+          : null;
+  const shareText = shareFact ? `I-485s at ${theOffice(office)}: ${shareFact} ${SITE_URL}${path}` : null;
+
   const quarterName = current ? quarterWords(current.fy, current.quarter) : null;
   const faqs = [
     {
@@ -650,6 +664,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             ) : null}
           </section>
         ) : null}{" "}
+
+        {shareText ? <ShareLine quiet className="mt-6" event="office_line_shared" line={shareText} day={posted?.published ?? current?.quarterEnd ?? ""} /> : null}{" "}
 
         {/* Standalone links, so each is a 44px target. A link to a part another group holds opens that group. */}
         <p className="mt-6 flex flex-wrap gap-x-6 text-base">
