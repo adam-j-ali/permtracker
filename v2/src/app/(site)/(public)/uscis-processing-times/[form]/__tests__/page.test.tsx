@@ -28,6 +28,8 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getOfficesByPending,
   getI130Offices: async () => null,
   getI130Where: async () => [],
+  getNetBacklog: async () => [],
+  getPendingWorkPermitDays: async () => [],
   isOfficeRankedForm: (form: string) => form === "N-400" || form === "I-485",
 }));
 const getUscisPosted = vi.fn();
