@@ -2187,6 +2187,12 @@ input[type="week"] {
   a { color: #000 !important; }
   section, figure, table { break-inside: avoid-page; }
 }
+/* One sheet printed instead of the page (components/ui/print-sheet.tsx): never seen on screen, and on paper alone. */
+.print-sheet { display: none; }
+@media print {
+  body:has(> .print-sheet) > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; }
+}
 
 /* THE PRIVACY MASK (src/lib/privacyMask.ts). While <html> carries .privacy-mask, everything marked data-private (a
    client's name, an employer on a case, a case or receipt number, an email address) is blurred, so a shared screen

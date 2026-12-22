@@ -17,8 +17,11 @@ import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
+import { usePrintSheet } from "@/components/ui/print-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { readerToday } from "@/lib/readerToday";
 import AddCaseButton from "./AddCaseButton";
+import { DeadlinesPrintSheet } from "./DeadlinesPrintSheet";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -162,6 +165,20 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
   );
 }
 
+/** What's late and what's due within seven days, on paper; nothing to press when there's neither. */
+function PrintWeek({ items }: { items: readonly DeadlineItem[] }): ReactNode {
+  const printer = usePrintSheet(() => <DeadlinesPrintSheet items={items} printedOn={formatDeadlineDate(readerToday())} />);
+  if (items.length === 0) return null;
+  return (
+    <>
+      <button type="button" onClick={printer.print} className="link inline-flex min-h-11 items-center text-sm">
+        Print this week
+      </button>
+      {printer.sheet}
+    </>
+  );
+}
+
 /** `hideWhenEmpty`: the waiting side's dashboard shows the list only when the person's road has a deadline. */
 export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean } = {}): ReactNode {
   const { isSigningOut } = useAuthContext();
@@ -187,7 +204,13 @@ export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhen
       {data.overdue.length > 0 ? (
         <div data-testid="deadlines-late-strip" aria-hidden="true" className="h-1.5 bg-destructive" />
       ) : null}
-      <WidgetHeader id="deadlines-title" title="Deadlines" count={total} action={<WidgetLink href="/calendar">Calendar</WidgetLink>} />
+      <WidgetHeader id="deadlines-title" title="Deadlines" count={total} action={
+          <span className="flex flex-wrap items-center justify-end gap-x-4">
+            <PrintWeek items={[...data.overdue, ...data.thisWeek]} />{" "}
+            <WidgetLink href="/calendar">Calendar</WidgetLink>
+          </span>
+        }
+      />
       <div className="p-5">
         <p className="text-base font-semibold sm:text-lg">{deadlineAnswer(data, openCases)}</p>
         {noCases ? (

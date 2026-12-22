@@ -8,7 +8,7 @@ import { useQuery, useMutation } from "convex/react";
 import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BookmarkSimpleIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BookmarkSimpleIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, PrinterIcon, TrashIcon } from "@phosphor-icons/react";
 import { Badge, ToneBadge } from "@/components/ui/badge";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseRoadView, nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
@@ -84,6 +84,8 @@ import {
   type DocumentCategory,
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
+import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 
@@ -567,6 +569,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
+  const printer = usePrintSheet(() => <CasePrintSheet caseData={caseData as unknown as Record<string, unknown>} today={readerToday()} />);
   // After recruitment, the 30 days before filing read "Waiting period" with the days left, counted from the reader's day.
   const shownStatus = shownProgress(caseData, readerToday());
   // With auto-close off, an open case whose wage determination expired says it can be closed (ClosureHint).
@@ -574,6 +577,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   return (
     <div className="space-y-8">
+      {printer.sheet}
       <DeleteConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
@@ -664,6 +668,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 border-2 shadow-hard-sm p-1 border-border" onCloseAutoFocus={(e) => e.preventDefault()}>
+                {PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? null : (
+                  <DropdownMenuItem onSelect={printer.print}>
+                    <PrinterIcon className="size-4" />
+                    Print on one page
+                  </DropdownMenuItem>
+                )}
                 {isClosed ? (
                   <DropdownMenuItem onSelect={handleReopen} disabled={isUpdating}>
                     <ArrowCounterClockwiseIcon className="size-4" />
