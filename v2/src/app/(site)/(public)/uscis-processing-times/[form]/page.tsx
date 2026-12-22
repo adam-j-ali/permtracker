@@ -638,6 +638,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </a>
         </p>
       ) : null}{" "}
+      {/* "Transfer" is the word people search, and USCIS posts no row for it: the form calls it a change of employer,
+          and a change of employer that extends the stay is timed with the extensions. */}
+      {page.form === "I-129" && askedRows && fresh ? (
+        <p className="mt-2 text-base leading-relaxed text-soft">
+          <KeepWhole>
+            {"An H-1B “transfer” is a new employer's own I-129. USCIS posts no transfer time, so if it asks to extend your stay in the US, read the extension of stay time."}
+          </KeepWhole>
+        </p>
+      ) : null}{" "}
       {h4 && fresh ? (
         <p className="mt-3 text-lg leading-relaxed">
           <KeepWhole>{`For an H-4 spouse's work permit (category (c)(26)), USCIS posts ${h4.rows.map((r) => `${r.text} ${r.key === "with-i539" ? "when it's filed with the H-4 extension (I-539)" : "when it's filed on its own"}`).join(" and ")}, as of its ${formatAsOf(h4.published)} posting.`}</KeepWhole>{" "}
