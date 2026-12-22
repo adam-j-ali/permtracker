@@ -121,6 +121,10 @@ def probe_filenames() -> None:
         ("i907_premium_processing_fy2026_q3_v1.xlsx", ("i907_premium", 2026, 3)),
         ("n400_performance_data_fy2026_q3_v1.xlsx", ("n400_offices", 2026, 3)),
         ("n400_performancedata_fy2024_q1.xlsx", ("n400_offices", 2024, 1)),
+        ("i130_performance_data_fy2026_q4_v1.xlsx", ("i130_offices", 2026, 4)),
+        ("i130_performancedata_fy2024_q1.xlsx", ("i130_offices", 2024, 1)),
+        ("i130_awaiting_a_visa_availability_fy2026_q4_v1.xlsx", ("family_awaiting", 2026, 4)),
+        ("form_i130_awaiting_a_visa_availability_fy2024_q1.xlsx", ("family_awaiting", 2024, 1)),
         ("i485_performancedata_fy2024_q1.xlsx", ("i485_offices", 2024, 1)),
         ("i485_performance_data_fy2026_q3_v1.xlsx", ("i485_offices", 2026, 3)),
     ):
@@ -1246,10 +1250,46 @@ def probe_history_drift() -> None:
           f"{sorted(got)}; I-129F in the witness: {gone in got.get((2024, 4), set())}")
 
 
+def probe_family() -> None:
+    print("\nthe I-130 by office, and approved family petitions waiting for a visa")
+    name = "i130_performance_data_fy2026_q3_v1.xlsx"
+    p = parse(name)
+    t = next(r for r in p.rows if r["code"] == "ALL")
+    check("FY2026 Q3: 99 offices and centers and the Grand Total", len(p.rows) == 100)
+    check("pending: 786,723 immediate relatives, 2,404,546 in all", (t["imm_pending"], t["all_pending"]) == (786723, 2404546))
+    check("every office has a page on the site", q.offices_without_a_page(p.rows) == [])
+    check("FY2026 Q3 against the all-forms file's two I-130 rows",
+          q.cross_check(p, all_forms_rows()) == "matches the all-forms file", q.cross_check(p, all_forms_rows()))
+    bad = clone(p)
+    next(r for r in bad.rows if r["code"] == "MGA")["imm_received"] += 1
+    refuses("the two groups no longer making a row's total is refused",
+            lambda: q.reconcile_parts(bad, ("imm", "oth"), "immediate and other"), "MGA received")
+    refuses("a quarter the sheet doesn't cover is refused", lambda: parse(name, fy=2026, quarter=2), "not 2026-03-31")
+
+    fam = "i130_awaiting_a_visa_availability_fy2026_q2_v1.xlsx"
+    w = parse(fam)
+    by = {(r["country"], r["category"]): r["count"] for r in w.rows}
+    check("FY2026 Q2: 1,029,813 waiting, 727,405 in F4", (by["TOTAL", "TOTAL"], by["TOTAL", "F4"]) == (1029813, 727405))
+    check("its misprinted year is read past, on its own note naming the March 2026 bulletin", w.as_of == "2026-03-31")
+
+    def no_note(rows: list[dict[int, str]]) -> None:
+        for r in rows:
+            r[0] = str(r.get(0) or "").replace("March 2026 Visa Bulletin", "a Visa Bulletin")
+    item = listed(fam)
+    refuses("without that note the misprinted year is refused",
+            lambda: q.parse_family_awaiting(edited(fam, no_note)[0][1], item), "not 2026-03-31")
+
+    def shifted(rows: list[dict[int, str]]) -> None:
+        row_of(rows, "India")[5] = "61510"
+    refuses("countries no longer adding up to the TOTAL row are refused",
+            lambda: q.parse_family_awaiting(edited(fam, shifted)[0][1], item), "sum to")
+
+
 def probe_registry() -> None:
     print("\nfreshness and the site's dataset sentences")
-    want = {"uscis-i765-categories", "uscis-i765-pending-days", "uscis-net-backlog", "uscis-i907-premium", "uscis-n400-offices"}
-    check("the five datasets are stamped by the ingest", want <= {f["dataset"] for f in q.FRESHNESS.values()})
+    want = {"uscis-i765-categories", "uscis-i765-pending-days", "uscis-net-backlog", "uscis-i907-premium", "uscis-n400-offices",
+            "uscis-i130-offices", "uscis-family-awaiting-visa"}
+    check("the seven datasets are stamped by the ingest", want <= {f["dataset"] for f in q.FRESHNESS.values()})
     # dataset-coverage.test.ts holds the same rule in vitest; this reads the file the same way.
     ts = (HERE.parent / "src" / "lib" / "datasetCoverage.ts").read_text()
     for d in sorted(want):
@@ -1287,6 +1327,7 @@ def main() -> int:
     probe_describe()
     probe_store_and_run()
     probe_history_drift()
+    probe_family()
     probe_registry()
     return report()
 

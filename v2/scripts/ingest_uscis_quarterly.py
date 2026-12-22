@@ -175,6 +175,11 @@ KINDS: dict[str, tuple[re.Pattern[str], ...]] = {
         r"^i907_premium_processing_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
     "n400_offices": (re.compile(
         r"^n400_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "i130_offices": (re.compile(
+        r"^i130_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    # `form_i130_awaiting_..._fy2024_q1.xlsx` is the same sheet under the older spelling.
+    "family_awaiting": (re.compile(
+        r"^(?:form_)?i130_awaiting_a_visa_availability_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
 }
 
 # What each kind stamps in data_freshness. The as-of is the quarter's last
@@ -202,6 +207,10 @@ FRESHNESS: dict[str, dict[str, str]] = {
                          source="USCIS I-907 premium processing requests by form (uscis.gov)"),
     "n400_offices": dict(dataset="uscis-n400-offices",
                          source="USCIS quarterly N-400 by field office (uscis.gov)"),
+    "i130_offices": dict(dataset="uscis-i130-offices",
+                         source="USCIS quarterly I-130 by field office (uscis.gov)"),
+    "family_awaiting": dict(dataset="uscis-family-awaiting-visa",
+                            source="USCIS approved family petitions awaiting a visa (uscis.gov)"),
 }
 MAX_AGE_DAYS = 200
 
@@ -209,11 +218,13 @@ MAX_AGE_DAYS = 200
 # the list (see drift_findings). The others lose and gain keys as USCIS splits
 # and adds rows (I-130 into two, I-526 into three, I-765 codes that come and
 # go), so their changes are logged and loaded.
-DRIFT_REFUSES = frozenset({"all_forms", "i485_offices", "n400_offices"})
+DRIFT_REFUSES = frozenset({"all_forms", "i485_offices", "n400_offices", "i130_offices"})
 
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July",
      "August", "September", "October", "November", "December"])}
+
+MONTH_WORD = {i: m for m, i in MONTHS.items()}
 
 # A form number: a letter prefix, a hyphen, exactly three digits, and at most
 # one letter (I-129F, I-601A, I-956K, G-325A). Everything after that is a
@@ -243,6 +254,10 @@ AWAITING_CATEGORIES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^5th\b", re.I), "EB5U"),
     (re.compile(r"^TOTAL$", re.I), "TOTAL"),
 ]
+# The I-130 sheet's own columns: "F1\nUnmarried\nSons and\nDaughters of\nUSC".
+FAMILY_AWAITING_CATEGORIES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(rf"^{code}\b", re.I), code) for code in ("F1", "F2A", "F2B", "F3", "F4", "TOTAL")
+]
 AWAITING_COUNTRIES = {"TOTAL", "China", "India", "Mexico", "Philippines", "Rest of the World"}
 
 # The office sheet's twenty measures, in column order after the code column:
@@ -257,8 +272,13 @@ I485_GROUP_HEADINGS = (r"^Family", r"^Employment", r"^Humanitarian", r"^Other")
 N400_GROUPS = ("civ", "mil", "all")
 N400_COLUMNS = [f"{g}_{m}" for g in N400_GROUPS for m in OFFICE_MEASURES]
 N400_GROUP_HEADINGS = (r"^Naturalization$", r"^Naturalization \(Military\)$", r"^Total$")
+# The I-130 sheet: immediate relatives, every other relative (the preference categories), and both.
+I130_GROUPS = ("imm", "oth", "all")
+I130_COLUMNS = [f"{g}_{m}" for g in I130_GROUPS for m in OFFICE_MEASURES]
+I130_GROUP_HEADINGS = (r"^Immediate Relative$", r"^All Other Relative$", r"^Total$")
 # Each measure's heading under a group, footnote stripped.
 OFFICE_MEASURE_HEADINGS = (r"^Applications Received$", r"^Approved$", r"^Denied$", r"^Pending$")
+I130_MEASURE_HEADINGS = (r"^Petitions Received$", *OFFICE_MEASURE_HEADINGS[1:])
 
 # The I-765 category sheet: four filing types and their total, four measures each.
 I765_FILINGS = ("initial", "renewal", "replacement", "not_requested", "all")
@@ -774,8 +794,21 @@ def parse_n400_offices(rows: list[dict[int, str]], listed: Listed) -> Parsed:
     return p
 
 
+def parse_i130_offices(rows: list[dict[int, str]], listed: Listed) -> Parsed:
+    """The I-130 by field office and service center: the N-400 file's layout, three groups of four.
+
+    The word Total over the third group sits one row above the other two headings, and the total row is `Grand Total`.
+    """
+    p = parse_offices(rows, listed, I130_GROUP_HEADINGS, I130_COLUMNS, strict=True, measures=I130_MEASURE_HEADINGS)
+    check_quarter_end(listed.name, p.quarter_end, listed.fy, listed.quarter)
+    reconcile_offices(p, I130_COLUMNS)
+    reconcile_parts(p, ("imm", "oth"), "immediate relatives and other relatives")
+    return p
+
+
 def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str, ...],
-                  columns: list[str], *, strict: bool = False) -> Parsed:
+                  columns: list[str], *, strict: bool = False,
+                  measures: tuple[str, ...] = OFFICE_MEASURE_HEADINGS) -> Parsed:
     """One office file: a Total row, state (or territory) label rows, and an office per row with its code.
 
     `strict` (the N-400 and the I-485) reads each cell with strict_count: a word or a blank where
@@ -797,11 +830,11 @@ def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str,
         raise Refusal(f"{listed.name}: no header row or quarter range found")
     group_row, header = rows[header_at - 1], rows[header_at]
     for k, want in enumerate(groups):
-        got = heading(group_row.get(2 + 4 * k))
+        got = heading(group_row.get(2 + 4 * k)) or heading(rows[header_at - 2].get(2 + 4 * k))
         if not re.search(want, got):
             raise Refusal(f"{listed.name}: column group {want!r} not where expected (got {got!r})")
     for c in range(2, 2 + len(columns)):
-        want = OFFICE_MEASURE_HEADINGS[(c - 2) % 4]
+        want = measures[(c - 2) % 4]
         got = heading(header.get(c))
         if not re.search(want, got):
             raise Refusal(f"{listed.name}: column {c} is headed {got!r}, not {want!r}")
@@ -820,7 +853,7 @@ def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str,
             if not first.startswith("Field Office by"):   # the territories' block heading
                 state = first
             continue
-        if first.lower() == "total" and not code:
+        if first.lower() in ("total", "grand total") and not code:
             row = {"state": "", "office": "Total", "code": "ALL"}
         else:
             if not code:
@@ -864,18 +897,21 @@ def reconcile_offices(p: Parsed, columns: list[str] = OFFICE_COLUMNS) -> None:
                           f"cells against a published {published:,}")
 
 
-def reconcile_n400(p: Parsed) -> None:
-    """Within each row, both categories make the total: civilian plus military, measure by measure.
-
-    Checked wherever all three cells are printed (164 D cells in FY2026 Q3 leave
-    the rest of each row to check). Held for every office in three quarters.
-    """
+def reconcile_parts(p: Parsed, parts: tuple[str, str], named: str) -> None:
+    """Within each row, two groups make the total, measure by measure, wherever all three cells are printed."""
     for r in p.rows:
         for m in OFFICE_MEASURES:
-            civ, mil, both = r[f"civ_{m}"], r[f"mil_{m}"], r[f"all_{m}"]
-            if civ is not None and mil is not None and both is not None and civ + mil != both:
-                raise Refusal(f"{p.name}: {r['code']} {m}: civilian {civ:,} and military {mil:,} "
-                              f"against a total of {both:,}")
+            one, two, both = r[f"{parts[0]}_{m}"], r[f"{parts[1]}_{m}"], r[f"all_{m}"]
+            if one is not None and two is not None and both is not None and one + two != both:
+                raise Refusal(f"{p.name}: {r['code']} {m}: {named}, {one:,} and {two:,}, against a total of {both:,}")
+
+
+def reconcile_n400(p: Parsed) -> None:
+    """Civilian plus military makes the total (164 D cells in FY2026 Q3 leave the rest of each row to check).
+
+    Held for every office in three quarters.
+    """
+    reconcile_parts(p, ("civ", "mil"), "civilian and military")
 
 
 # ---------------------------------------------------------------------------
@@ -895,18 +931,54 @@ def parse_eb_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
             break
     if header_at is None or not p.as_of:
         raise Refusal(f"{listed.name}: no Country header or 'As of' line")
+    read_awaiting(p, rows, header_at, AWAITING_CATEGORIES)
+    return p
+
+
+def parse_family_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
+    """Approved I-130s waiting for a visa number, by preference category and country of birth.
+
+    The country heading's own row carries the categories; the same words in the sheet's title have none beside them.
+    FY2026 Q2's date line printed the year before ("Through March 31, 2025") over a table made for the March 2026
+    bulletin, as its own note says: a date line that disagrees with the filename passes only when that note names the
+    quarter's last month.
+    """
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    header_at = None
+    for i, r in enumerate(rows):
+        first = norm(r.get(0))
+        m = re.match(r"^(?:Through|As of) ([A-Z][a-z]+) (\d{1,2}), (\d{4})$", first)
+        if m and m.group(1) in MONTHS:
+            p.as_of = f"{m.group(3)}-{MONTHS[m.group(1)]:02d}-{int(m.group(2)):02d}"
+        if re.match(r"^Beneficiary.s Country of Birth$", first) and norm(r.get(1)).startswith("F1"):
+            header_at = i
+            break
+    if header_at is None or not p.as_of:
+        raise Refusal(f"{listed.name}: no country heading beside F1, or no date line")
+    end = quarter_end(listed.fy, listed.quarter)
+    if p.as_of != end and f"{MONTH_WORD[int(end[5:7])]} {end[:4]} Visa Bulletin" in " ".join(
+            norm(r.get(0)) for r in rows[header_at:]):
+        p.as_of = end
+    check_quarter_end(listed.name, p.as_of, listed.fy, listed.quarter)
+    read_awaiting(p, rows, header_at, FAMILY_AWAITING_CATEGORIES)
+    return p
+
+
+def read_awaiting(p: Parsed, rows: list[dict[int, str]], header_at: int,
+                  categories: list[tuple[re.Pattern[str], str]]) -> None:
+    """The table under an awaiting-a-visa sheet's heading row, every category for every country, checked by its totals."""
     header = rows[header_at]
     columns: list[tuple[int, str]] = []
     for c in sorted(k for k in header if k > 0):
         label = norm(header[c])
         if not label:
             continue
-        code = next((code for rx, code in AWAITING_CATEGORIES if rx.search(label)), None)
+        code = next((code for rx, code in categories if rx.search(label)), None)
         if not code:
-            raise Refusal(f"{listed.name}: unrecognised category heading {label!r}")
+            raise Refusal(f"{p.name}: unrecognised category heading {label!r}")
         columns.append((c, code))
-    if {code for _, code in columns} != {c for _, c in AWAITING_CATEGORIES} or len(columns) != len(AWAITING_CATEGORIES):
-        raise Refusal(f"{listed.name}: category columns are {[c for _, c in columns]}")
+    if {code for _, code in columns} != {c for _, c in categories} or len(columns) != len(categories):
+        raise Refusal(f"{p.name}: category columns are {[c for _, c in columns]}")
     for r in rows[header_at + 1:]:
         country = norm(r.get(0))
         if not country:
@@ -914,29 +986,29 @@ def parse_eb_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
         if country.startswith(("Table Key", "Notes", "Source", "- Represents")):
             break
         if country not in AWAITING_COUNTRIES:
-            raise Refusal(f"{listed.name}: unexpected country row {country!r}")
+            raise Refusal(f"{p.name}: unexpected country row {country!r}")
         for c, code in columns:
             n = cell_int(r.get(c))
             if n is None:
-                raise Refusal(f"{listed.name}: {country} {code} is blank")
+                raise Refusal(f"{p.name}: {country} {code} is blank")
             p.rows.append({"country": country, "category": code, "count": n})
-    reconcile_awaiting(p)
-    return p
+    reconcile_awaiting(p, [code for _, code in categories])
 
 
-def reconcile_awaiting(p: Parsed) -> None:
+def reconcile_awaiting(p: Parsed, codes: list[str] | None = None) -> None:
+    codes = codes or [code for _, code in AWAITING_CATEGORIES]
     countries = {r["country"] for r in p.rows}
     if countries != AWAITING_COUNTRIES:
         raise Refusal(f"{p.name}: countries are {sorted(countries)}")
     by = {(r["country"], r["category"]): r["count"] for r in p.rows}
     parts = sorted(AWAITING_COUNTRIES - {"TOTAL"})
-    for _, code in AWAITING_CATEGORIES:
+    for code in codes:
         summed = sum(by[(c, code)] for c in parts)
         if summed != by[("TOTAL", code)]:
             raise Refusal(f"{p.name}: {code} countries sum to {summed:,} against a "
                           f"TOTAL row of {by[('TOTAL', code)]:,}")
     for c in AWAITING_COUNTRIES:
-        summed = sum(by[(c, code)] for _, code in AWAITING_CATEGORIES if code != "TOTAL")
+        summed = sum(by[(c, code)] for code in codes if code != "TOTAL")
         if summed != by[(c, "TOTAL")]:
             raise Refusal(f"{p.name}: {c} categories sum to {summed:,} against a "
                           f"TOTAL column of {by[(c, 'TOTAL')]:,}")
@@ -1573,8 +1645,24 @@ def check_n400_against_all_forms(p: Parsed, forms: list[dict]) -> list[str]:
     return found
 
 
+def check_i130_against_all_forms(p: Parsed, forms: list[dict]) -> list[str]:
+    """The office file's Grand Total against the all-forms file's two I-130 rows, immediate relatives and the rest."""
+    total = next(r for r in p.rows if r["code"] == "ALL")
+    i130 = [f for f in forms if f["form"] == "I-130"]
+    imm = next((f for f in i130 if "immediate relative" in f["title"].lower()), None)
+    oth = next((f for f in i130 if f is not imm), None)
+    if imm is None or oth is None:
+        return []   # one I-130 row before USCIS split it: nothing to set the two groups against
+    found: list[str] = []
+    for group, row in (("imm", imm), ("oth", oth)):
+        for m in OFFICE_MEASURES:
+            compare_files(p, f"Total {group}_{m}", total[f"{group}_{m}"], row[m], found, exact=False)
+    return found
+
+
 CROSS_CHECKS = {"i765_categories": check_i765_against_all_forms,
-                "n400_offices": check_n400_against_all_forms}
+                "n400_offices": check_n400_against_all_forms,
+                "i130_offices": check_i130_against_all_forms}
 
 
 def cross_check(p: Parsed, forms: list[dict] | None) -> str:
@@ -1673,6 +1761,11 @@ DDL = [
         as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL,
         count INTEGER NOT NULL, source_file TEXT NOT NULL,
         PRIMARY KEY (as_of, country, category))""",
+    """CREATE TABLE IF NOT EXISTS uscis_family_awaiting_visa (
+        fy INTEGER NOT NULL, quarter INTEGER NOT NULL, as_of TEXT NOT NULL,
+        country TEXT NOT NULL, category TEXT NOT NULL,
+        count INTEGER NOT NULL, source_file TEXT NOT NULL,
+        PRIMARY KEY (fy, quarter, country, category))""",
     """CREATE TABLE IF NOT EXISTS uscis_i140_class_country (
         as_of TEXT NOT NULL, country TEXT NOT NULL, preference TEXT NOT NULL,
         measure TEXT NOT NULL, fy INTEGER NOT NULL, count INTEGER NOT NULL,
@@ -1711,6 +1804,12 @@ DDL = [
         """ + ", ".join(f"{c} INTEGER" for c in N400_COLUMNS) + """,
         suppressed INTEGER NOT NULL DEFAULT 0, source_file TEXT NOT NULL,
         PRIMARY KEY (fy, quarter, code))""",
+    """CREATE TABLE IF NOT EXISTS uscis_i130_offices (
+        fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL,
+        state TEXT NOT NULL, office TEXT NOT NULL, code TEXT NOT NULL,
+        """ + ", ".join(f"{c} INTEGER" for c in I130_COLUMNS) + """,
+        suppressed INTEGER NOT NULL DEFAULT 0, source_file TEXT NOT NULL,
+        PRIMARY KEY (fy, quarter, code))""",
     """CREATE TABLE IF NOT EXISTS perm_docs (
         key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER NOT NULL)""",
 ]
@@ -1725,6 +1824,8 @@ TABLES: dict[str, tuple[str, list[str]]] = {
     "net_backlog": ("uscis_net_backlog", ["as_of", "measure", "form", "title", "category", "value"]),
     "i907_premium": ("uscis_i907_premium", ["quarter_end", "form", "title", "concurrent", "upgrade", "total"]),
     "n400_offices": ("uscis_n400_offices", ["quarter_end", "state", "office", "code", *N400_COLUMNS, "suppressed"]),
+    "family_awaiting": ("uscis_family_awaiting_visa", ["as_of", "country", "category", "count"]),
+    "i130_offices": ("uscis_i130_offices", ["quarter_end", "state", "office", "code", *I130_COLUMNS, "suppressed"]),
 }
 
 
@@ -1828,6 +1929,7 @@ DRIFT_KEYS: dict[str, tuple[str, str]] = {
     "all_forms": ("uscis_form_quarters", "form || '|' || title"),
     "i485_offices": ("uscis_i485_offices", "code"),
     "n400_offices": ("uscis_n400_offices", "code"),
+    "i130_offices": ("uscis_i130_offices", "code"),
     "i765_categories": ("uscis_i765_categories", "code"),
     "i907_premium": ("uscis_i907_premium", "form"),
     "net_backlog": ("uscis_net_backlog", "measure || '|' || form || '|' || title"),
@@ -2001,16 +2103,18 @@ def parse_blob(listed: Listed, blob: bytes) -> Parsed:
         raise Refusal(f"{listed.name}: no worksheets")
     if listed.kind in SHEET_PARSERS:
         return SHEET_PARSERS[listed.kind](sheets, listed)
-    if listed.kind == "n400_offices":
+    if listed.kind in ("n400_offices", "i130_offices"):
         rows, _ = find_sheet(sheets, listed.name, "a 'Field Office by State' header",
                              lambda r: norm(r.get(0)).startswith("Field Office by State"))
-        return parse_n400_offices(rows, listed)
+        return (parse_n400_offices if listed.kind == "n400_offices" else parse_i130_offices)(rows, listed)
     if listed.kind == "all_forms":
         return parse_all_forms(sheets[0][1], listed)
     if listed.kind == "i485_offices":
         return parse_i485_offices(sheets[0][1], listed)
     if listed.kind == "eb_awaiting":
         return parse_eb_awaiting(sheets[0][1], listed)
+    if listed.kind == "family_awaiting":
+        return parse_family_awaiting(sheets[0][1], listed)
     return parse_i140_class_country(sheets, listed)
 
 
@@ -2088,6 +2192,13 @@ def describe(p: Parsed) -> str:
     if p.kind == "n400_offices":
         total = next(r for r in p.rows if r["code"] == "ALL")
         return (f"{len(p.rows) - 1} offices; civilian pending {figure(total['civ_pending'])}, "
+                f"all {figure(total['all_pending'])}; {sum(r['suppressed'] for r in p.rows)} suppressed cells")
+    if p.kind == "family_awaiting":
+        by = {(r["country"], r["category"]): r["count"] for r in p.rows}
+        return f"{figure(by[('TOTAL', 'TOTAL')])} approved I-130s waiting for a visa, {figure(by[('TOTAL', 'F4')])} in F4"
+    if p.kind == "i130_offices":
+        total = next(r for r in p.rows if r["code"] == "ALL")
+        return (f"{len(p.rows) - 1} offices; immediate relatives pending {figure(total['imm_pending'])}, "
                 f"all {figure(total['all_pending'])}; {sum(r['suppressed'] for r in p.rows)} suppressed cells")
     countries = sorted({r["country"] for r in p.rows})
     return f"{len(p.rows)} cells across {len(countries)} sheets ({', '.join(countries)})"
@@ -2259,6 +2370,10 @@ def main(argv: list[str] | None = None) -> int:
     if unpaged_n400:
         note += f"; NO PAGE on the site for {len(unpaged_n400)} N-400 office(s): {', '.join(unpaged_n400)}"
     unpaged += unpaged_n400
+    unpaged_i130 = [o for o in offices_without_a_page(newest_office_rows(db, "uscis_i130_offices")) if o not in unpaged]
+    if unpaged_i130:
+        note += f"; NO PAGE on the site for {len(unpaged_i130)} I-130 office(s): {', '.join(unpaged_i130)}"
+    unpaged += unpaged_i130
     # The pages that print these figures are rebuilt only after a run that changed them (permtracker-uscis quarterly).
     if loaded_names or factsheet_moved:
         note_pages_changed(f"uscis quarterly: {', '.join(loaded_names) or 'the historical times factsheet'}")
