@@ -6,6 +6,7 @@
  *
  */
 
+import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { withSocialCard } from "@/lib/socialCard";
@@ -531,6 +532,12 @@ export default function PrivacyPage() {
                 up on, and when we confirmed, checked and emailed. The queue alert also asks, if you choose to say, whether you’re an
                 attorney, an applicant or an employer
               </li>{" "}
+              {BULLETIN_DATE_OPEN ? (
+                <li>
+                  If you add your priority date to a visa bulletin alert, we keep it with the alert and use it only to
+                  tell you whether your date is current. It&apos;s deleted when you stop the alert
+                </li>
+              ) : null}{" "}
               <li>
                 If you&apos;re signed in, the news about a receipt block you follow also shows in your account&apos;s
                 notifications

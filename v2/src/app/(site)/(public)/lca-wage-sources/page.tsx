@@ -1,3 +1,4 @@
+import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -225,7 +226,7 @@ export default async function LcaWageSourcesPage() {
               source, or other legitimate sources of wage data.&quot; DOL&apos;s LCA file records the choice: the OES year,
               or the other source with the survey&apos;s publisher and name as the employer typed them. Spellings of one
               publisher are grouped (Radford, an Aon company, keeps its own line). These count {formatInt(doc.rows)} LCAs
-              whose wage source this site has read so far, decided through {doc.asOf}. The count grows as older quarters
+              whose wage source this site has read so far, decided through {longDate(doc.asOf) ?? doc.asOf}. The count grows as older quarters
               are read.
             </p>
           </FinePrint>

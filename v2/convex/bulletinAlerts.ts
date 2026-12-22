@@ -61,6 +61,9 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { bulletinChangeLines, cutoffInWords } from "./lib/alertChangeWords";
+import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
+import { bulletinDateProblem, bulletinStopped, ownDateVerdict } from "./lib/bulletinDate";
+import { easternDay } from "./lib/time";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("BulletinAlerts");
@@ -102,6 +105,8 @@ export const subscribe = internalMutation({
     category: categoryValidator,
     country: countryValidator,
     source: v.optional(v.string()),
+    /** The reader's own priority date, "YYYY-MM-DD" (lib/bulletinDate.ts). Refused while that's closed. */
+    priorityDate: v.optional(v.string()),
     /**
      * The product-news checkbox on the form. Staged here rather than by a
      * follow-up mutation from the HTTP layer, and passed on to the
@@ -130,6 +135,11 @@ export const subscribe = internalMutation({
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };
+    }
+    const priorityDate = BULLETIN_DATE_OPEN ? args.priorityDate : undefined;
+    if (priorityDate !== undefined) {
+      const problem = bulletinDateProblem(priorityDate, easternDay());
+      if (problem) return { ok: false, message: problem };
     }
 
     const ip = args.ip?.trim();
@@ -193,6 +203,8 @@ export const subscribe = internalMutation({
       // a tombstoned row - and nothing else can.
       await ctx.db.patch(existing._id, {
         pendingSeries: series,
+        // This request's date or none: one staged by an earlier, unconfirmed request isn't carried into this one.
+        pendingPriorityDate: priorityDate,
         lastConfirmationSentAt: now,
       });
     } else {
@@ -201,6 +213,7 @@ export const subscribe = internalMutation({
         category: args.category,
         country: args.country,
         pendingSeries: series,
+        pendingPriorityDate: priorityDate,
         createdAt: now,
         source: args.source,
         lastConfirmationSentAt: now,
@@ -398,6 +411,8 @@ export const confirmByToken = internalMutation({
       await ctx.db.patch(row._id, {
         confirmedAt: row.confirmedAt ?? Date.now(),
         pendingSeries: undefined,
+        priorityDate: row.pendingPriorityDate ?? row.priorityDate,
+        pendingPriorityDate: undefined,
         unsubscribedAt: undefined,
       });
       await recordConsentAtConfirm(ctx, row.email);
@@ -421,10 +436,7 @@ export const unsubscribeByToken = internalMutation({
     const now = Date.now();
     for (const row of rows) {
       if (row.unsubscribedAt !== undefined && row.pendingSeries === undefined) continue;
-      await ctx.db.patch(row._id, {
-        unsubscribedAt: now,
-        pendingSeries: undefined,
-      });
+      await ctx.db.patch(row._id, bulletinStopped(now));
     }
     await dropQueued(ctx, rows[0]!.email, "bulletin");
     return true;
@@ -446,6 +458,7 @@ export const liveSubscriptions = internalQuery({
       country: v.string(),
       lastSeenCutoff: v.optional(v.string()),
       lastSeenBulletin: v.optional(v.string()),
+      priorityDate: v.optional(v.string()),
     }),
   ),
   handler: async (ctx) => {
@@ -456,6 +469,7 @@ export const liveSubscriptions = internalQuery({
       country: string;
       lastSeenCutoff?: string;
       lastSeenBulletin?: string;
+      priorityDate?: string;
     }[] = [];
     for await (const row of ctx.db
       .query("bulletinAlerts")
@@ -468,6 +482,7 @@ export const liveSubscriptions = internalQuery({
         country: row.country,
         lastSeenCutoff: row.lastSeenCutoff,
         lastSeenBulletin: row.lastSeenBulletin,
+        priorityDate: row.priorityDate,
       });
     }
     return out;
@@ -655,6 +670,7 @@ export const sweep = internalAction({
         const label = seriesLabel(sub.category, sub.country);
         const fromWords = cutoffInWords(sub.lastSeenCutoff);
         const toWords = cutoffInWords(cutoff);
+        const own = BULLETIN_DATE_OPEN && sub.priorityDate ? ownDateVerdict(sub.priorityDate, cutoff) : null;
 
         const html = await renderOrTextOnly(
           ctx,
@@ -666,6 +682,7 @@ export const sweep = internalAction({
               bulletinMonth: monthLabel(latest.month),
               fromCutoff: fromWords,
               toCutoff: toWords,
+              ownDate: own?.line,
               unsubscribeUrl: unsubUrl,
               prefsUrl,
             });
@@ -677,7 +694,9 @@ export const sweep = internalAction({
           email: sub.email,
           kind: "bulletin",
           ref: `bulletin:${sub._id}`,
-          subject: `${label} moved in the ${monthLabel(latest.month)} visa bulletin`,
+          subject: own?.current
+            ? `Your date is current: ${label}, ${monthLabel(latest.month)} visa bulletin`
+            : `${label} moved in the ${monthLabel(latest.month)} visa bulletin`,
           html,
           listUnsubscribe: unsubUrl,
           summary: {
@@ -688,6 +707,7 @@ export const sweep = internalAction({
           },
           text: [
             ...bulletinChangeLines({ month: latest.month, category: sub.category, country: sub.country, from: sub.lastSeenCutoff, to: cutoff }),
+            ...(own ? ["", own.line] : []),
             "",
             "This is the State Department's own published figure. It isn't advice",
             "and it isn't a prediction of your case.",

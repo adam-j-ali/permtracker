@@ -210,9 +210,8 @@ export default function SecurityPage() {
               </summary>
               <div className="space-y-4 border-t-2 border-border p-4 text-base leading-relaxed text-soft">
                 <p>
-                  <strong>What happened.</strong> Between approximately{" "}
-                  <span className="font-mono text-sm">2026-04-19 22:38 UTC</span> and{" "}
-                  <span className="font-mono text-sm">2026-04-20 01:13 UTC</span>, an unauthorized third party submitted a
+                  <strong>What happened.</strong> Between approximately 6:38 PM and 9:13 PM Eastern on April 19,
+                  2026 (22:38 to 01:13 UTC), an unauthorized third party submitted a
                   high volume of automated requests to the PERM Tracker public signup endpoint. The attacker placed
                   unsolicited Turkish-language marketing content inside the submitted &quot;name&quot; field, causing
                   that content to appear in standard transactional emails generated for the attacker-supplied recipient
@@ -225,9 +224,8 @@ export default function SecurityPage() {
                   or modified. No existing PERM Tracker user accounts were affected.
                 </p>{" "}
                 <p>
-                  <strong>Immediate action.</strong> The activity was identified and stopped on{" "}
-                  <span className="font-mono text-sm">2026-04-20 01:13 UTC</span>. Additional safeguards were deployed
-                  the same day:
+                  <strong>Immediate action.</strong> The activity was identified and stopped at about 9:13 PM
+                  Eastern that evening. Additional safeguards were deployed on April 20, 2026:
                 </p>{" "}
                 <ul className="ml-5 list-disc space-y-2">
                   <li>

@@ -1485,7 +1485,7 @@ http.route({
       return json({ ok: false, message: "Malformed request." }, 400);
     }
 
-    const { email, category, country, source, news, newsletter } = body as Record<string, unknown>;
+    const { email, category, country, source, news, newsletter, priorityDate } = body as Record<string, unknown>;
     if (
       typeof email !== "string" ||
       typeof category !== "string" ||
@@ -1503,6 +1503,7 @@ http.route({
       email: email.slice(0, 320),
       category: category as "EB1" | "EB2" | "EB3" | "EW3" | "EB4" | "EB5",
       country: country as "worldwide" | "china" | "india" | "mexico" | "philippines",
+      priorityDate: typeof priorityDate === "string" && priorityDate ? priorityDate.slice(0, 10) : undefined,
       source: typeof source === "string" ? source.slice(0, 64) : undefined,
       // Same staged news opt-in as the sibling routes; the bulletin-alert
       // confirm click completes both, and the confirmation email says so.

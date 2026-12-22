@@ -24,6 +24,8 @@ export interface BulletinMovedProps {
   fromCutoff: string;
   /** New cutoff, already expanded to words where C/U. */
   toCutoff: string;
+  /** One sentence on the reader's own priority date, when they gave one (convex/lib/bulletinDate.ts). */
+  ownDate?: string;
   /** Absolute, purpose-scoped opt-out URL. Pairs with List-Unsubscribe. */
   unsubscribeUrl: string;
   /** The address's preference page, every alert it holds, as a magic link scoped by token. Optional for callers that predate it. */
@@ -35,6 +37,7 @@ export function BulletinMoved({
   bulletinMonth,
   fromCutoff,
   toCutoff,
+  ownDate,
   unsubscribeUrl,
   prefsUrl,
 }: BulletinMovedProps) {
@@ -71,6 +74,12 @@ export function BulletinMoved({
           {toCutoff}
         </Text>
       </Section>
+
+      {ownDate ? (
+        <Text className="em-text" style={{ ...styles.body, fontWeight: 600 }}>
+          {ownDate}
+        </Text>
+      ) : null}
 
       <Text className="em-text-body" style={styles.body}>
         This is the State Department&rsquo;s own published figure. It

@@ -2240,6 +2240,12 @@ export default defineSchema({
      * inbox owner clicks a fresh confirm link.
      */
     pendingSeries: v.optional(v.string()),
+    /**
+     * The reader's own priority date, "YYYY-MM-DD", read only to say in this alert whether it's current, and deleted
+     * when the alert is stopped (lib/bulletinDate.ts). Staged as the series is: applied by the confirm click.
+     */
+    priorityDate: v.optional(v.string()),
+    pendingPriorityDate: v.optional(v.string()),
     lastConfirmationSentAt: v.optional(v.number()),
     lastAlertSentAt: v.optional(v.number()),
     alertCount: v.optional(v.number()),

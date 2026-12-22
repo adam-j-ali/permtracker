@@ -22,7 +22,9 @@ import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import { longDate } from "@convex/lib/months";
+import { DateInput } from "@/components/forms/DateInput";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 const CATEGORIES = [
@@ -82,7 +84,8 @@ export function BulletinAlertForm({
   /**
    * The reader's priority date, "YYYY-MM-DD", when a link carried it (the
    * certified PERM alert does: convex/lib/alertNextSteps.ts). Shown beside the
-   * form so the cutoff in the alert can be read against it; never sent.
+   * form so the cutoff in the alert can be read against it. Sent only while BULLETIN_DATE_OPEN is on, when the
+   * reader sees it in a box of its own and can clear it.
    */
   priorityDate?: string | null;
 }) {
@@ -90,13 +93,15 @@ export function BulletinAlertForm({
   const emailId = useId();
   const catId = useId();
   const countryId = useId();
+  const ownId = useId();
   const newsId = useId();
   const extraId = useId();
 
   const [email, setEmail] = useState("");
   const [category, setCategory] = useState<string>(initialCategory);
   const [country, setCountry] = useState<string>(initialCountry);
-  const priorityLabel = longDate(priorityDate);
+  const [own, setOwn] = useState(priorityDate ?? "");
+  const priorityLabel = BULLETIN_DATE_OPEN ? null : longDate(priorityDate);
   const [news, setNews] = useState(false);
   const [newsletter, setNewsletter] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
@@ -122,6 +127,7 @@ export function BulletinAlertForm({
           email: address,
           category,
           country,
+          priorityDate: (BULLETIN_DATE_OPEN && own) || undefined,
           source: extraOptIn?.checked ? `${source}${extraOptIn.sourceSuffix}` : source,
           news: news || extraOptIn?.checked || undefined,
           newsletter: newsletter || undefined,
@@ -172,7 +178,7 @@ export function BulletinAlertForm({
           Your priority date is <strong>{priorityLabel}</strong><KeepWhole>{". Pick the category on your I-140 and your country of birth, and set each cutoff we send against that date."}</KeepWhole>
         </p>
       ) : null}
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+      <div className={cn("mt-5 grid grid-cols-1 gap-4 [&>*]:min-w-0", BULLETIN_DATE_OPEN ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
         <div>
           <Label htmlFor={catId}>Category</Label>{" "}
           <SelectInput
@@ -193,6 +199,21 @@ export function BulletinAlertForm({
             className="mt-2 h-12"
           />
         </div>{" "}
+        {BULLETIN_DATE_OPEN ? (
+          <div>
+            <Label htmlFor={ownId}>Your priority date (optional)</Label>{" "}
+            <DateInput
+              id={ownId}
+              value={own}
+              onChange={(e) => setOwn(e.target.value)}
+              aria-describedby={`${ownId}-why`}
+              className="mt-2 h-12"
+            />{" "}
+            <p id={`${ownId}-why`} className="mt-1.5 text-sm text-muted-foreground">
+              The email then says whether your date is current.
+            </p>
+          </div>
+        ) : null}{" "}
         <div>
           <Label htmlFor={emailId}>Email</Label>{" "}
           <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="mt-2" />

@@ -2,11 +2,12 @@ import Link from "next/link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import type { SocCodesDoc } from "@/lib/db/socTitles";
+import { longDate } from "@convex/lib/months";
 
 /** Which files the titles come from, as dates a reader can check. */
 export function spanText(spans: SocCodesDoc["spans"] | undefined): string {
   const parts: string[] = [];
-  if (spans?.perm) parts.push(`PERM cases decided ${spans.perm.from} to ${spans.perm.to}`);
+  if (spans?.perm) parts.push(`PERM cases decided ${longDate(spans.perm.from) ?? spans.perm.from} to ${longDate(spans.perm.to) ?? spans.perm.to}`);
   if (spans?.pwd) parts.push(`wage requests and LCAs of fiscal years ${spans.pwd.fyFrom} to ${spans.pwd.fyTo}`);
   return parts.length ? ` (${parts.join("; ")})` : "";
 }

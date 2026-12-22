@@ -24,6 +24,7 @@ import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf } from "./lib/pe
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { isPlausibleEmail } from "./lib/emailShape";
+import { bulletinStopped } from "./lib/bulletinDate";
 import { rateLimiter } from "./rateLimitConfig";
 
 const lineValidator = v.union(
@@ -108,7 +109,7 @@ export const set = mutation({
     if (!args.enabled) {
       if (existing && (existing.unsubscribedAt === undefined || existing.pendingSeries !== undefined)) {
         // The same opt-out the email's own link makes (bulletinAlerts.unsubscribeByToken).
-        await ctx.db.patch(existing._id, { unsubscribedAt: now, pendingSeries: undefined });
+        await ctx.db.patch(existing._id, bulletinStopped(now));
         await dropQueued(ctx, email, "bulletin");
       }
       return { state: "off", message: "The alert for this line is off." };

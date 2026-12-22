@@ -78,6 +78,7 @@ import {
 import { recordError } from "./lib/errorRecording";
 import { dropQueued, dropRetries } from "./lib/alertOutboxStore";
 import { turnOffAlerts, turnOffNewsAndDigest } from "./lib/listMailOff";
+import { bulletinStopped } from "./lib/bulletinDate";
 import { deleteWatch, watchStateFor } from "./lib/uscisWatchStore";
 
 /**
@@ -683,7 +684,7 @@ export async function disableForEmail(
     const wanted = ctx.db.normalizeId("bulletinAlerts", id);
     const row = wanted ? await ctx.db.get(wanted) : null;
     if (row && row.email === email && row.unsubscribedAt === undefined) {
-      await ctx.db.patch(row._id, { unsubscribedAt: now, pendingSeries: undefined });
+      await ctx.db.patch(row._id, bulletinStopped(now));
       await dropQueued(ctx, email, `bulletin:${row._id}`);
     }
   } else if (kind === "block") {
