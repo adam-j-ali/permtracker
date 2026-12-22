@@ -81,7 +81,7 @@ export function RequirementsCheckBox({ soc }: { soc: string }) {
             master&apos;s as 4 and a doctorate as 7. DOL also asks whether each requirement is normal for the occupation and the
             employer&apos;s real minimum, which this can&apos;t check. Your answers aren&apos;t saved. This is general
             information, and PERM Tracker isn&apos;t a law firm.{" "}
-            <NewTabLink href="https://www.ecfr.gov/current/title-20/section-656.17">Read the rule</NewTabLink>
+            <NewTabLink href="https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17">Read the rule</NewTabLink>
           </p>
         </div>
       )}
