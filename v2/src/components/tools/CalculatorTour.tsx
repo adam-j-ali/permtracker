@@ -4,6 +4,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { AppWindow } from "@/components/marketing/AppWindow";
 import { StageBand } from "@/components/scroll/StageBand";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { WindowShots } from "@/components/marketing/AppWindow";
 import { CALCULATOR_SHOTS } from "@/components/tools/calculatorShots";
 import { DATA_SHOTS } from "@/components/tools/dataShots";
@@ -160,7 +161,16 @@ export function CalculatorTour() {
             ink={ink}
             title={b.group}
             lead={look.lead}
-            picture={<AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} onBand={ink} />}
+            picture={
+              // A phone shows the first band's picture and folds the rest under their step's calculators.
+              i === 0 ? (
+                <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} onBand={ink} />
+              ) : (
+                <PhoneFold phoneOnly title={<span className="text-base font-bold">See one answered</span>}>
+                  <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} onBand={ink} />
+                </PhoneFold>
+              )
+            }
           >
             <ToolLinks tools={b.tools} ink={ink} />
           </StageBand>

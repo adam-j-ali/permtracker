@@ -203,6 +203,9 @@ describe("GET /api/search", () => {
     failing.current = true;
     const r = await GET(get("programs=perm"));
     expect(r.status).toBe(503);
+    const { error } = (await r.json()) as { error: string };
+    expect(error).toMatch(/^DOL's case records couldn't be read just now/);
+    expect(error).not.toMatch(/case_search/);
   });
 
   // Dec 9 2026: the receipts our sample checked are in the search, and the Privacy Policy keeps those pages out of
