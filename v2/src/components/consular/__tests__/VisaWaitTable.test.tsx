@@ -53,15 +53,16 @@ describe("VisaWaitTable", () => {
     expect(rows[0]!.textContent).toContain("Mumbai");
   });
 
-  it("keeps every visa's column on a phone: none is drawn for wide screens only", () => {
-    // For one release the visitor (B1/B2) and crew columns were hidden under 640px, and only the download had them.
+  it("shows every visa's figure on a phone, in a column or under the consulate's name", () => {
+    // For one release the visitor (B1/B2) and crew figures were hidden under 640px, and only the download had them.
     const { container } = render(<VisaWaitTable posts={posts} />);
     const heads = [...container.querySelectorAll("thead th")];
-    expect(heads.map((th) => th.textContent?.replace(/\s+/g, " ").trim())).toEqual(
-      expect.arrayContaining(["Consulate", "H, L, O, P, Q", "F, M, J", "B1/B2 next", "B1/B2 average", "C, D"]),
-    );
-    for (const cell of container.querySelectorAll("thead th, tbody td")) {
-      expect(cell.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    const underName = container.querySelector("tbody tr td span.sm\\:hidden")?.textContent ?? "";
+    for (const col of WAIT_COLUMNS) {
+      const th = heads.find((h) => h.textContent?.replace(/\s+/g, " ").trim() === col.short);
+      expect(th, col.short).toBeDefined();
+      const onPhone = !/(^|\s)hidden(\s|$)/.test(th!.className) || underName.includes(`${col.short}:`);
+      expect(onPhone, col.short).toBe(true);
     }
   });
 });

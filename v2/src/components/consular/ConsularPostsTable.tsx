@@ -31,7 +31,7 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
     secondary: cat !== "employment",
     render: (p) =>
       p.now && asOf ? (
-        <span className="block whitespace-nowrap">
+        <span className="block sm:whitespace-nowrap">
           <span className="tabular-nums">{p.now[cat].printed || "Not shown"}</span>{" "}
           <span className="block text-sm text-muted-foreground">{behindLabel(p.now[cat], asOf)}</span>
         </span>
@@ -57,6 +57,8 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
       key: "employmentIssued",
       label: "Employment visas, 12 months",
       numeric: true,
+      // Its long header leaves no room for the month beside it on a phone.
+      fold: true,
       sortValue: (p) => p.employment,
       render: (p) => <IssuedCell n={p.employment} />,
     },

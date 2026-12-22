@@ -3,11 +3,13 @@ import { ArrowRightIcon, CalendarCheckIcon, CheckCircleIcon, HourglassMediumIcon
 import { Fragment, type ReactNode } from "react";
 
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
+import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { change } from "@/lib/search/compare";
 import { changeWords } from "@/lib/step/summary";
 import { dayName, soFarLabel, type DayTally, type TodaySoFar } from "@/lib/todaySoFar";
+import { cn } from "@/lib/utils";
 import { easternDay } from "@convex/lib/time";
 import { monthDay, weekdayName } from "@convex/lib/months";
 
@@ -173,14 +175,15 @@ export interface NextStep {
 export function SectionNext({ steps, label = "Next steps" }: { steps: readonly NextStep[]; label?: string }) {
   return (
     <nav aria-label={label} className="mt-8">
-      <ul className="flex flex-wrap gap-x-6 gap-y-1">
+      {/* Each step is a box, the site's link box (HeroSteps): full width on a phone, side by side from there up. */}
+      <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {steps.map((s) => (
           <Fragment key={s.href}>
             {" "}
             <li>
-              <Link href={s.href} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
-                {keepWhole(s.label)}
-                <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+              <Link href={s.href} className={cn(choiceVariants({ on: false }), "h-full w-full gap-2 py-2 font-semibold sm:w-auto")}>
+                <span>{keepWhole(s.label)}</span>
+                <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
               </Link>
             </li>
           </Fragment>

@@ -17,10 +17,9 @@ export interface PostWaits {
  * or for the longest waits, so the list opens with a box to type the city in, starts at the longest work-visa
  * wait, sorts on any column, and shows a short page.
  *
- * A PHONE GETS EVERY COLUMN, in a table that scrolls sideways. For one release (Nov 11 2026) a phone showed the
- * consulate, work visas and students, and the visitor and crew columns were on wide screens and in the download
- * only. The visitor wait is the figure most people open this page for, so nothing here is drawn for wide screens
- * alone.
+ * A PHONE GETS EVERY FIGURE. It shows the consulate, work visas and the visitors' next appointment in columns, and
+ * the other waits named under the consulate's name (`fold`). The visitor wait is the figure most people open this
+ * page for, so nothing here is drawn for wide screens alone.
  */
 export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
   const columns: StatColumn<PostWaits>[] = [
@@ -30,10 +29,12 @@ export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
       sortValue: (p) => p.post,
       render: (p) => <span className="font-semibold">{p.post}</span>,
     },
-    ...WAIT_COLUMNS.map((col): StatColumn<PostWaits> => ({
+    ...WAIT_COLUMNS.map((col, i): StatColumn<PostWaits> => ({
       key: col.key,
       label: col.short,
       numeric: true,
+      // A phone shows the work visas and the visitors' next appointment; the rest sit under the consulate's name.
+      fold: !(i === 0 || col.key === "B1/B2|next"),
       // A cell with no figure sorts last either way, never as zero days.
       sortValue: (p) => {
         const c = p.cells[col.key];
@@ -42,7 +43,7 @@ export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
       render: (p) => {
         const c = p.cells[col.key];
         return (
-          <span className={`whitespace-nowrap tabular-nums ${c && waitBarDays(c) === null ? "text-muted-foreground" : ""}`}>
+          <span className={`tabular-nums sm:whitespace-nowrap ${c && waitBarDays(c) === null ? "text-muted-foreground" : ""}`}>
             {c ? waitWords(c) : "Not listed"}
           </span>
         );

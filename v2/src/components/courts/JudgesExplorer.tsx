@@ -33,7 +33,7 @@ const COLUMNS: StatColumn<JudgeTableRow>[] = [
       </Link>
     ),
   },
-  { key: "court", label: "Court", sortValue: (r) => r.court, render: (r) => r.court },
+  { key: "court", label: "Court", sortValue: (r) => r.court, render: (r) => r.court, fold: true },
   {
     key: "decisions",
     label: "Decisions",
@@ -54,6 +54,7 @@ const COLUMNS: StatColumn<JudgeTableRow>[] = [
     numeric: true,
     sortValue: (r) => r.reliefOrProtection,
     render: (r) => <span className="font-mono tabular-nums">{shareCell(r.reliefOrProtection)}</span>,
+    fold: true,
   },
   {
     key: "vd",

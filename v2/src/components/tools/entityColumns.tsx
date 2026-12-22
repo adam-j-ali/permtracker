@@ -241,7 +241,7 @@ export const OCCUPATION_COLUMNS: StatColumn<EntityRow>[] = [
   },
   totalCol,
   wageCol,
-  approvalCol,
+  { ...approvalCol, fold: true },
   deniedCol,
   daysCol,
 ];

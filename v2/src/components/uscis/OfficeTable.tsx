@@ -26,10 +26,10 @@ export const OFFICE_COLUMNS: StatColumn<OfficeRow>[] = [
       );
     },
   },
-  { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state },
+  { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state, fold: true },
   { key: "code", label: "Code", sortValue: (r) => r.code, render: (r) => <span className="font-mono">{r.code}</span>, secondary: true },
   { key: "received", label: "EB received", numeric: true, sortValue: (r) => r.empReceived, render: (r) => count(r.empReceived), secondary: true },
-  { key: "approved", label: "EB approved", numeric: true, sortValue: (r) => r.empApproved, render: (r) => count(r.empApproved) },
+  { key: "approved", label: "EB approved", numeric: true, sortValue: (r) => r.empApproved, render: (r) => count(r.empApproved), fold: true },
   { key: "denied", label: "EB denied", numeric: true, sortValue: (r) => r.empDenied, render: (r) => count(r.empDenied), secondary: true },
   { key: "pending", label: "EB pending", numeric: true, sortValue: (r) => r.empPending, render: (r) => <span className="font-bold">{count(r.empPending)}</span> },
   {

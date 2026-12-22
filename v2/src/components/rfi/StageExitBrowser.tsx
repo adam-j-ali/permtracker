@@ -47,6 +47,7 @@ const COLUMNS: StatColumn<StageExit>[] = [
   {
     key: "employer",
     label: "Employer",
+    fold: true,
     sortValue: STAGE_EXITS_SPEC.sorts.employer!,
     render: (r) =>
       r.employer && r.employerSlug ? (
@@ -60,6 +61,7 @@ const COLUMNS: StatColumn<StageExit>[] = [
   {
     key: "to",
     label: "Moved to",
+    fold: true,
     sortValue: STAGE_EXITS_SPEC.sorts.to!,
     render: (r) => (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -71,6 +73,9 @@ const COLUMNS: StatColumn<StageExit>[] = [
   {
     key: "left",
     label: "On",
+    sortLabel: "Left on",
+    fold: true,
+    date: true,
     sortValue: STAGE_EXITS_SPEC.sorts.left!,
     render: (r) => <span className="whitespace-nowrap tabular-nums">{tableDay(r.leftOn)}</span>,
   },

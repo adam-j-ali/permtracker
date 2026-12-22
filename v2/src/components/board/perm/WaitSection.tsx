@@ -82,6 +82,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { buttonVariants } from "@/components/ui/button";
+import { choiceVariants } from "@/components/ui/choice";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { cn } from "@/lib/utils";
 import { softFail } from "@/lib/softRead";
@@ -766,7 +767,7 @@ export async function WaitSection() {
           on one page would compete for the same question, and this page's job
           is the reference figures. */}
       <Chapter
-        id="your-case"
+        id="wait-your-case"
         title="Where your case sits"
         dek="Your own filing month against these figures, the steps after PERM as people report them, and an email when DOL reaches your month."
       >
@@ -799,23 +800,25 @@ export async function WaitSection() {
                 : "Not enough reports yet for a median at any step. Add yours from a certified case's page. The PERM half is filled in from DOL's record.",
             )}
           </p>{" "}
-          <Link href="/green-card-timelines#stages-h" className="link mt-4 inline-flex min-h-[44px] items-center font-semibold">
-            Every step after PERM, as people report it
+          <Link href="/green-card-timelines#stages-h" className={cn(choiceVariants({ on: false }), "mt-4 gap-2 py-2 font-semibold")}>
+            <span>Every step after PERM, as people report it</span>
+            <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
           </Link>
         </section>
       ) : null}
 
       {/* The sign-up moved up under the figures (Nov 12 2026); its old place keeps the way to it. */}
       <p className="mt-10">
-        <a href="#month-alert" className="link inline-flex min-h-11 items-center font-bold">
-          Email me when DOL reaches my month
+        <a href="#month-alert" className={cn(choiceVariants({ on: false }), "gap-2 py-2 font-semibold")}>
+          <span>Email me when DOL reaches my month</span>
+          <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
         </a>
       </p>
       </Chapter>
 
       {/* Where the numbers come from is one of the questions (round 3, Oct 15
           2026: it had a section of its own). */}
-      <Chapter id="questions" title="FAQs">
+      <Chapter id="wait-faqs" title="FAQs">
         <FaqList items={faq.map((item) => ({ q: item.question, a: item.answer }))} openFirst={false} />
 
       <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">

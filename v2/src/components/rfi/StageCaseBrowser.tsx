@@ -53,6 +53,7 @@ const COLUMNS: StatColumn<StageCase>[] = [
   {
     key: "employer",
     label: "Employer",
+    fold: true,
     sortValue: STAGE_CASES_SPEC.sorts.employer!,
     render: (r) =>
       r.employer && r.employerSlug ? (
@@ -80,6 +81,8 @@ const COLUMNS: StatColumn<StageCase>[] = [
   {
     key: "since",
     label: "Here since",
+    fold: true,
+    date: true,
     sortValue: STAGE_CASES_SPEC.sorts.since!,
     render: (r) => (
       <span className={r.startOn ? "whitespace-nowrap tabular-nums" : "whitespace-nowrap text-muted-foreground"}>{hereSince(r)}</span>

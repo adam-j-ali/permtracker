@@ -351,6 +351,8 @@ export function RankedRateViews({
       {
         key: "rank",
         label: "#",
+        sortLabel: "Rank",
+        fold: true,
         numeric: true,
         sortValue: (r) => r.rank,
         render: (r) => <span className="text-muted-foreground">{r.rank}</span>,
@@ -388,6 +390,7 @@ export function RankedRateViews({
         key: "denied",
         label: "Denied",
         numeric: true,
+        fold: true,
         sortValue: (r) => r.denied,
         render: (r) => formatInt(r.denied),
       },
