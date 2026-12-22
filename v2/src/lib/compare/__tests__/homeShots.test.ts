@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { webpSize } from "../../../../test-utils/image-size";
-import { HOME_SHOTS } from "../homeShots";
+import { HOME_SHOTS, NO_HOME_PAGE } from "../homeShots";
 import { RIVALS } from "../rivals";
 
 describe("every tracker on /compare has its homepage picture", () => {
-  it("has a picture for each rival, and none for a tracker that isn't listed", () => {
-    expect(Object.keys(HOME_SHOTS).sort()).toEqual(RIVALS.map((r) => r.slug).sort());
+  it("has a picture for each rival, or says why there's none, and none for a tracker that isn't listed", () => {
+    // A tracker with only a store page may go without, named in NO_HOME_PAGE with its reason.
+    expect([...Object.keys(HOME_SHOTS), ...Object.keys(NO_HOME_PAGE)].sort()).toEqual(RIVALS.map((r) => r.slug).sort());
   });
 
   it.each(Object.entries(HOME_SHOTS))("%s: the file exists at the size it declares, with a description", (_slug, shot) => {

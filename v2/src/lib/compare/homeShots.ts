@@ -18,6 +18,7 @@
  * MyCasesHub's was taken the same way on Dec 7 2026, when its row was read again, and MigraConnect's the same day, when
  * its row was first read. Immivi's was taken the same way on Dec 14 2026, signed out, the day its row was first read.
  * CaseSignal's was taken the same way on Dec 22 2026, and Summi's is its App Store listing, its own site being a bare page.
+ * The five apps added that evening were taken the same way, each from the site its maker runs for it.
  */
 export interface HomeShot {
   src: string;
@@ -212,4 +213,44 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
     height: 540,
     alt: "Summi's App Store listing: a blue banner reading Summi: USCIS Case Tracker, AI predicted wait time, with screens showing a predicted wait for an EB-3 case.",
   },
+  "uscis-cases-tracker": {
+    src: "/images/compare/uscis-cases-tracker.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "The homepage of Case Tracker for USCIS Cases: a dark page headed All-in-one immigration case tracking app, an App Store button, and user and star counts.",
+  },
+  immigratus: {
+    src: "/images/compare/immigratus.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "Immigratus's homepage: the headline Follow your immigration case without the guesswork, beside two phone screens of a case status and a court case.",
+  },
+  "1point3acres": {
+    src: "/images/compare/1point3acres.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "1Point3Acres Case Tracker's homepage: a blue header, a QR code with App Store and Google Play buttons, and four phone screens.",
+  },
+  micaso: {
+    src: "/images/compare/micaso.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "MiCaso's homepage: the headline Your case. Your next step. Your updates, explained, with store buttons and a phone screen in Spanish.",
+  },
+  migrausa: {
+    src: "/images/compare/migrausa.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "American Solutions Center's homepage: Apps built to make life simpler, with its Case Tracker for USCIS and EOIR listed first.",
+  },
+};
+
+/** A tracker with no picture, and why: it has a store page and no website of its own to open. */
+export const NO_HOME_PAGE: Record<string, string> = {
+  "uscis-status-tracker": "Its App Store listing names no website of its own.",
 };
