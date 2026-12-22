@@ -270,7 +270,7 @@ export default async function UscisCaseStatusPage({
       {/* How long its form is taking, from USCIS's own figure and from people's reports, and the day it can be asked
           about: the next questions after "where is it". */}
       {seen?.form && STEP_OF_FORM[seen.form] ? (
-        <StepBothSources
+        <StepBothSources gate
           groups={[STEP_OF_FORM[seen.form]!]}
           title={`How long the ${seen.form} is taking, from both sides`}
           id="form-both-sources"
