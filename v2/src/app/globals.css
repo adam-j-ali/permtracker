@@ -2260,6 +2260,10 @@ html.privacy-mask [data-private] ::placeholder {
   .tm-partial { @apply border-foreground bg-hatch text-input; }
   .tm-no { @apply border-input bg-card text-soft; }
   .tm-unknown { @apply border-dashed border-input bg-card text-muted-foreground; }
+  .tm-mark > svg { @apply size-4; }
+  .tm-mark > span { @apply size-2.5 bg-foreground; }
+  .tm-grid tbody td { @apply p-2 text-center; }
+  .tm-grid tbody td > span { @apply inline-flex; }
   /* The evidence list under the grid: one rule per part, never a class string on each of its rows. */
   .tm-ev > li { @apply flex items-start gap-3 text-base; }
   .tm-ev > li > .tm-mark { @apply mt-0.5 size-6 shrink-0; }
