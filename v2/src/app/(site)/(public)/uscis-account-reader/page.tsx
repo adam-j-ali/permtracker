@@ -1,3 +1,4 @@
+import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -180,6 +181,7 @@ export default function UscisAccountReaderPage() {
           Type a code from your account to see what it means and what to do, if anything. A code is never a decision:
           USCIS decides a case in a notice.
         </p>{" "}
+        <SilentUpdateLine className="mt-2 max-w-3xl text-base" />{" "}
         <div className="mt-5">
           <AccountCodeList />
         </div>{" "}

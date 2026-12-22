@@ -5,6 +5,7 @@
  * reconciles every report against itself and against the report before it.
  */
 
+import { Spark as Trend } from "@/components/data/FigureVisual";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -156,15 +157,18 @@ export default async function NvcWaitingListPage() {
             </h2>
             <dl className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
               {[
-                { label: "Employment-based", now: newest.E, prev: before?.E },
-                { label: "Family-sponsored", now: newest.F, prev: before?.F },
-                { label: "Everyone on the list", now: newest.ALL, prev: before?.ALL },
+                { label: "Employment-based", now: newest.E, prev: before?.E, years: series.map((y) => y.E) },
+                { label: "Family-sponsored", now: newest.F, prev: before?.F, years: series.map((y) => y.F) },
+                { label: "Everyone on the list", now: newest.ALL, prev: before?.ALL, years: series.map((y) => y.ALL) },
               ].map((t) => (
                 <Fragment key={t.label}>
                   {" "}
                   <div className="bg-sage p-5 border-2 shadow-hard border-border">
                     <dt className="text-base text-soft">{keepWhole(t.label)}</dt>{" "}
                     <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">{t.now.toLocaleString("en-US")}</dd>{" "}
+                    <dd className="mt-2">
+                      <Trend values={t.years} />
+                    </dd>{" "}
                     <dd className="font-mono text-sm text-muted-foreground">
                       {dateLabel(newest.asOf)}
                       {t.prev ? `, ${changeLabel((t.now - t.prev) / t.prev)} in a year` : ""}

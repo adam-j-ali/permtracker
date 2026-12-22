@@ -6,17 +6,40 @@
       "maxHeight": 1150,
       "wait": 4000
     },
-    "alt": "The green card timeline for a sample PERM filed January 15, 2026, EB-2 rest of world: the PERM certified around November 2, 2026, the I-140 approved around March 2027, the I-485 filed around July 2027 and the green card around January 2028, 15 months from today, with $3,645 in government fees.",
-    "captured": "2026-10-28"
+    "alt": "The green card timeline for a sample PERM filed January 15, 2026, EB-2 rest of world: each step to the green card with its expected month, and the government fees.",
+    "captured": "2026-12-22"
+  },
+  "calculators/plan-phone": {
+    "narrowOf": "plan",
+    "capture": {
+      "url": "/tools/green-card-timeline?where=perm-filed&date=2026-01-15",
+      "clip": "fromm:Your green card timeline",
+      "maxHeight": 760,
+      "wait": 4000,
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/pwd": {
     "capture": {
       "url": "/tools/pwd-calculator",
-      "clip": "fromm:Prevailing wage queue calculator",
+      "clip": "fromm:How long is the prevailing wage queue",
       "maxHeight": 1150,
       "wait": 3000
     },
-    "alt": "The prevailing wage queue calculator for a request DOL received in September 2026: 34,515 requests ahead of it of 49,034 pending, and the backlog month by month."
+    "alt": "The prevailing wage queue calculator: the month DOL received a sample request, how many requests are ahead of it, and the backlog month by month.",
+    "captured": "2026-12-22"
+  },
+  "calculators/pwd-phone": {
+    "narrowOf": "pwd",
+    "capture": {
+      "url": "/tools/pwd-calculator",
+      "clip": "fromm:How long is the prevailing wage queue",
+      "maxHeight": 760,
+      "wait": 3000,
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/deadlines": {
     "capture": {
@@ -38,7 +61,32 @@
         }
       ]
     },
-    "alt": "The deadline calculator for a determination on August 3, 2026 and recruitment from August 23 to September 20: the wage determination's validity, the recruitment, the quiet period and the filing window, drawn to scale."
+    "alt": "The deadline calculator for a determination on August 3, 2026 and recruitment from August 23 to September 20: the wage determination's validity, the recruitment, the quiet period and the filing window, drawn to scale.",
+    "captured": "2026-12-22"
+  },
+  "calculators/deadlines-phone": {
+    "narrowOf": "deadlines",
+    "capture": {
+      "url": "/tools/perm-deadline-calculator",
+      "clip": "fromm:Your PERM deadlines",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2026-08-03"
+        },
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 2)",
+          "text": "2026-08-23"
+        },
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 3)",
+          "text": "2026-09-20"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/decision": {
     "capture": {
@@ -52,8 +100,24 @@
         }
       ]
     },
-    "alt": "The PERM timeline calculator for a case DOL received on January 15, 2026: most likely decided around Monday, November 2, 2026, in a window from October 29 to November 11, with DOL deciding 644 cases a working day and its queue at January 2026.",
-    "captured": "2026-10-28"
+    "alt": "The PERM timeline calculator for a case DOL received on January 15, 2026: the day it's most likely to be decided, the window around it and DOL's pace.",
+    "captured": "2026-12-22"
+  },
+  "calculators/decision-phone": {
+    "narrowOf": "decision",
+    "capture": {
+      "url": "/tools/perm-timeline-calculator",
+      "clip": "fromm:PERM timeline calculator",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2026-01-15"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/i140": {
     "capture": {
@@ -62,8 +126,19 @@
       "maxHeight": 1150,
       "wait": 3000
     },
-    "alt": "The I-140 queue calculator for advanced-degree petitions: 8,644 waiting and 12,477 decided last quarter, USCIS's published time of 3 months and its quarterly median of 3.9 months for every I-140, and the queue 2,999 petitions longer than the quarter before.",
-    "captured": "2026-10-28"
+    "alt": "The I-140 queue calculator: a category picked, the petitions waiting and decided in the last quarter, and USCIS's published time.",
+    "captured": "2026-12-22"
+  },
+  "calculators/i140-phone": {
+    "narrowOf": "i140",
+    "capture": {
+      "url": "/tools/i140-calculator",
+      "clip": "fromm:I-140",
+      "maxHeight": 760,
+      "wait": 3000,
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/line": {
     "capture": {
@@ -77,7 +152,24 @@
         }
       ]
     },
-    "alt": "The green card line for an EB-2 India priority date of June 15, 2019: 146,000 to 366,000 people ahead, 37 to 94 years at the pace of fiscal year 2024."
+    "alt": "The green card line for a sample EB-2 India priority date of June 15, 2019: the people ahead, as a range, and the years at the recent pace.",
+    "captured": "2026-12-22"
+  },
+  "calculators/line-phone": {
+    "narrowOf": "line",
+    "capture": {
+      "url": "/tools/i485-queue-position",
+      "clip": "fromm:Your place in the green card line",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2019-06-15"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/h1b": {
     "capture": {
@@ -95,7 +187,28 @@
         }
       ]
     },
-    "alt": "The H-1B six-year limit for status that began October 1, 2021: six years end September 30, 2027, 344 days left, and a PERM filed March 2, 2026 meets the 365-day rule."
+    "alt": "The H-1B six-year limit for status that began October 1, 2021, with a PERM filed March 2, 2026: when six years end and whether the 365-day rule is met.",
+    "captured": "2026-12-22"
+  },
+  "calculators/h1b-phone": {
+    "narrowOf": "h1b",
+    "capture": {
+      "url": "/tools/h1b-six-year-limit",
+      "clip": "fromm:H-1B six-year limit",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2021-10-01"
+        },
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 2)",
+          "text": "2026-03-02"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/asylum": {
     "capture": {
@@ -110,7 +223,23 @@
       ]
     },
     "alt": "The asylum work permit clock: an asylum application's filing day in, the day its 150-day clock lets the person apply for a work permit out, with the days the clock has run.",
-    "captured": "2026-12-14"
+    "captured": "2026-12-22"
+  },
+  "calculators/asylum-phone": {
+    "narrowOf": "asylum",
+    "capture": {
+      "url": "/tools/asylum-clock",
+      "clip": "fromm:Asylum work permit clock",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2026-09-15"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/capgap": {
     "capture": {
@@ -133,7 +262,31 @@
       ]
     },
     "alt": "The cap-gap calculator for OPT ending June 10, 2026, an H-1B start of October 1, 2026 and a petition filed April 1, 2026: the student's status and OPT work authorization run until April 1, 2027 while the petition is pending.",
-    "captured": "2026-10-31"
+    "captured": "2026-12-22"
+  },
+  "calculators/capgap-phone": {
+    "narrowOf": "capgap",
+    "capture": {
+      "url": "/tools/cap-gap-calculator",
+      "clip": "fromm:Cap-gap and OPT days",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2026-06-10"
+        },
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 2)",
+          "text": "2026-10-01"
+        },
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 3)",
+          "text": "2026-04-01"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/citizenship": {
     "capture": {
@@ -147,12 +300,57 @@
         }
       ]
     },
-    "alt": "The N-400 early filing calculator for a green card holder resident since March 15, 2022: five years complete on March 15, 2027, so the first day to apply for citizenship is Tuesday, December 15, 2026, 20 days away.",
-    "captured": "2026-11-25"
+    "alt": "The N-400 early filing calculator for a green card holder resident since March 15, 2022: when five years are complete and the first day to apply for citizenship.",
+    "captured": "2026-12-22"
+  },
+  "calculators/citizenship-phone": {
+    "narrowOf": "citizenship",
+    "capture": {
+      "url": "/tools/n400-early-filing",
+      "clip": "fromm:N-400 early filing date",
+      "maxHeight": 760,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2022-03-15"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "calculators/i485": {
-    "alt": "The I-485s pending ahead of an India EB-2 priority date of January 2013, as the place-in-line page showed them: at least 418 and at most 877 employment-based adjustment applications pending ahead of it, from USCIS's inventory of October 5, 2026.",
-    "captured": "2026-11-25"
+    "alt": "The I-485s pending ahead of a sample India EB-2 priority date of January 2013, as a range, from USCIS's published inventory.",
+    "captured": "2026-12-22",
+    "capture": {
+      "url": "/tools/i485-queue-position",
+      "clip": "sel:#i485-ahead",
+      "maxHeight": 1150,
+      "wait": 4000,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2013-01-15"
+        }
+      ]
+    }
+  },
+  "calculators/i485-phone": {
+    "narrowOf": "i485",
+    "capture": {
+      "url": "/tools/i485-queue-position",
+      "clip": "sel:#i485-ahead",
+      "maxHeight": 760,
+      "wait": 4000,
+      "fill": [
+        {
+          "sel": ":nth-match(main input[type=\"date\"], 1)",
+          "text": "2013-01-15"
+        }
+      ],
+      "width": 390,
+      "height": 844
+    }
   },
   "data/cases": {
     "capture": {
@@ -222,7 +420,18 @@
       "wait": 5000
     },
     "alt": "The PERM wages page: a job filter, the median certified offer and the wage ladder from the 10th to the 90th percentile. Below it, a filter by occupation and state.",
-    "captured": "2026-12-02"
+    "captured": "2026-12-22"
+  },
+  "data/wages-phone": {
+    "narrowOf": "wages",
+    "capture": {
+      "url": "/perm-wages",
+      "clip": "fromm:PERM wages",
+      "maxHeight": 640,
+      "wait": 5000,
+      "width": 390,
+      "height": 844
+    }
   },
   "data/line": {
     "capture": {
@@ -356,6 +565,17 @@
       "wait": 3000
     },
     "alt": "The consulates page: where immigrant visa interviews stand at each post, with what the State Department has said about them.",
-    "captured": "2026-12-02"
+    "captured": "2026-12-22"
+  },
+  "data/consular-phone": {
+    "narrowOf": "consular",
+    "capture": {
+      "url": "/consular-posts",
+      "clip": "fromm:US consulates and immigrant visas",
+      "maxHeight": 640,
+      "wait": 3000,
+      "width": 390,
+      "height": 844
+    }
   }
 }
