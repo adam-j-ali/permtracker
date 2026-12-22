@@ -9,7 +9,7 @@
 
 import { EMPLOYMENT_ONLY_FIELDS, FAMILY_ONLY_FIELDS, GREEN_CARD_TEXT_FIELDS } from "./greenCard";
 
-export const CASE_TYPES = ["green-card", "h1b", "h2a", "h2b"] as const;
+export const CASE_TYPES = ["green-card", "h1b", "h2a", "h2b", "cw1"] as const;
 export type CaseType = (typeof CASE_TYPES)[number];
 
 export const CASE_TYPE_LABELS: Record<CaseType, string> = {
@@ -17,6 +17,7 @@ export const CASE_TYPE_LABELS: Record<CaseType, string> = {
   h1b: "H-1B",
   h2a: "H-2A",
   h2b: "H-2B",
+  cw1: "CW-1",
 };
 
 /** Whether a value names one of the kinds. */
@@ -81,7 +82,7 @@ export const H1B_FIELDS: readonly string[] = [
   ...WORK_VISA_TEXT_FIELDS.filter((f) => f.startsWith("lca") || f.startsWith("h1b")),
   "h1bRecapturedDays",
 ];
-/** An H-2A or H-2B case's own fields. */
+/** An H-2A, H-2B or CW-1 case's own fields (lib/cw1Cases.ts holds the CW-1's switch). */
 export const H2_FIELDS: readonly string[] = WORK_VISA_TEXT_FIELDS.filter((f) => f.startsWith("h2"));
 
 /**
@@ -128,6 +129,12 @@ export const WORK_VISA_FIELD_LABELS: Record<WorkVisaTextField | "h1bRecapturedDa
   h2ReceiptNumber: "H-2 petition receipt number",
   h1bRecapturedDays: "Days recaptured abroad",
 };
+
+/** A field's name on a case of this kind: a CW-1 case keeps its petition and time in the H-2 fields, under its own name. */
+export function workVisaFieldLabel(field: keyof typeof WORK_VISA_FIELD_LABELS, kind?: CaseType | null): string {
+  const label = WORK_VISA_FIELD_LABELS[field];
+  return kind === "cw1" ? label.replace("H-2", CASE_TYPE_LABELS.cw1) : label;
+}
 
 /** The words a refusal uses for each field. */
 const HELD_WORDS: Record<WorkVisaTextField | "h1bRecapturedDays", string> = {

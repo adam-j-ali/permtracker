@@ -38,6 +38,7 @@ export const SHARE_ROADS: Readonly<Record<RoadKind, { basis: Basis } | { none: s
   h1b: { none: WORK_VISA },
   h2a: { none: WORK_VISA },
   h2b: { none: WORK_VISA },
+  cw1: { none: WORK_VISA },
 };
 
 /**

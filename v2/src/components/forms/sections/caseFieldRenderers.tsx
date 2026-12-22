@@ -22,9 +22,12 @@ import { cn } from "@/lib/utils";
 import {
   GREEN_CARD_FIELD_LABELS,
   WORK_VISA_FIELD_LABELS,
+  workVisaFieldLabel,
   type GreenCardDateField,
   type GreenCardReceiptField,
+  type CaseType,
   type WorkVisaDateField,
+  type WorkVisaTextField,
 } from "@/lib/perm";
 
 type DateField = GreenCardDateField | WorkVisaDateField | PremiumStartField;
@@ -55,11 +58,12 @@ export interface CaseFieldSource {
 }
 
 /** The two box makers, bound to a section's values and handlers. */
-export function caseFieldRenderers({ values, errors, dateConstraints, onChange, onDateChange, onBlur }: CaseFieldSource) {
+export function caseFieldRenderers({ values, errors, dateConstraints, onChange, onDateChange, onBlur }: CaseFieldSource, kind?: CaseType) {
+  const labelOf = (field: keyof typeof LABELS) => (field in WORK_VISA_FIELD_LABELS ? workVisaFieldLabel(field as WorkVisaTextField, kind) : LABELS[field]);
   const dateField = (field: DateField, hint?: React.ReactNode) => {
     const constraint = dateConstraints?.[field];
     return (
-      <FormField key={field} label={LABELS[field]} name={field} error={errors?.[field]} hint={constraint?.hint || hint}>
+      <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint={constraint?.hint || hint}>
         <DateInput
           id={field}
           name={field}
@@ -86,7 +90,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
         ? <span className="text-data-warn-ink">{keepWhole(read.text)}</span>
         : keepWhole(read.text);
     return (
-      <FormField key={field} label={LABELS[field]} name={field} error={errors?.[field]} hint={hint}>
+      <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint={hint}>
         <CharLimit max={50}>
           <Input
             id={field}
@@ -105,7 +109,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
 
   /** A DOL case number, typed as the agency prints it on the certification. */
   const dolNumberField = (field: DolNumberField, example: string) => (
-    <FormField key={field} label={LABELS[field]} name={field} error={errors?.[field]} hint="As DOL prints it on the certification (optional)">
+    <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint="As DOL prints it on the certification (optional)">
       <CharLimit max={50}>
         <Input
           id={field}

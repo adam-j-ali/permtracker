@@ -95,6 +95,7 @@ import {
   caseListQueryArgs,
 } from "./cases-storage";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { ALL_CASES_PARAM, rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
@@ -197,6 +198,7 @@ function CaseManagerCases() {
 
   const [importModalOpen, setImportModalOpen] = useState(false);
   // A client's USCIS account, pasted or dropped, saved on the cases picked for it. Offered once a client's case may take it.
+  const cw1Open = useCw1CasesOpen();
   const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true;
   const [accountOpen, setAccountOpen] = useState(false);
   const [byNumberOpen, setByNumberOpen] = useState(false);
@@ -1117,6 +1119,7 @@ function CaseManagerCases() {
         onSortChange={handleSortChange}
         pageSize={pageSize}
         onPageSizeChange={handlePageSizeChange}
+        cw1Open={cw1Open}
       />
 
       {/* Case Cards/List View, or the empty state when the filters match nothing */}

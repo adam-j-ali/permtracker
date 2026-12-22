@@ -2,12 +2,12 @@
 
 /**
  * The case form's first choice once H-1B and H-2 cases open: a green card case, or a temporary work visa case (H-1B,
- * H-2A or H-2B). Chosen once, when the case is made, so a saved case shows its kind without a control. Offered only
+ * H-2A, H-2B or CW-1, the last while CW1_CASES_OPEN is on). Chosen once, when the case is made, so a saved case shows its kind without a control. Offered only
  * while WORK_VISA_CASES_OPEN is on (convex/lib/perm/workVisa.ts).
  */
 
 import * as React from "react";
-import { BriefcaseIcon, IdentificationCardIcon, PlantIcon, WrenchIcon } from "@phosphor-icons/react";
+import { BriefcaseIcon, IdentificationCardIcon, IslandIcon, PlantIcon, WrenchIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ export const CASE_KIND_NOTE: Record<CaseType, string> = {
   h1b: "The LCA, the I-129 petition, and the six years in H-1B status.",
   h2a: "Seasonal farm work: the job order, the labor certification and the I-129.",
   h2b: "Seasonal work outside farming: the labor certification and the I-129.",
+  cw1: "Work in the Northern Mariana Islands: the labor certification and the I-129CW.",
 };
 
 const KIND_ICON: Record<CaseType, typeof BriefcaseIcon> = {
@@ -26,15 +27,18 @@ const KIND_ICON: Record<CaseType, typeof BriefcaseIcon> = {
   h1b: BriefcaseIcon,
   h2a: PlantIcon,
   h2b: WrenchIcon,
+  cw1: IslandIcon,
 };
 
 export interface CaseKindChoiceProps {
   mode: "add" | "edit";
   kind: CaseType;
   onPick: (kind: CaseType) => void;
+  /** Whether a case may be a CW-1 case yet (convex/lib/cw1Cases.ts). */
+  cw1Open?: boolean;
 }
 
-export function CaseKindChoice({ mode, kind, onPick }: CaseKindChoiceProps) {
+export function CaseKindChoice({ mode, kind, onPick, cw1Open = false }: CaseKindChoiceProps) {
   const headingId = React.useId();
 
   if (mode === "edit") {
@@ -56,7 +60,7 @@ export function CaseKindChoice({ mode, kind, onPick }: CaseKindChoiceProps) {
         What this case tracks
       </legend>{" "}
       <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
-        {CASE_TYPES.map((k) => {
+        {CASE_TYPES.filter((k) => k !== "cw1" || cw1Open).map((k) => {
           const Icon = KIND_ICON[k];
           const titleId = `${headingId}-${k}-title`;
           const noteId = `${headingId}-${k}-note`;

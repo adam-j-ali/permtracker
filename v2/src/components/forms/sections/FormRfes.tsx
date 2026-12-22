@@ -22,12 +22,12 @@ const RFE_LIST_WORDS = {
  * I-140's stay as they are in the I-140 section. Drawn outside the case form (the section's own tests) it has no
  * entries to hold, so it isn't drawn.
  */
-export function FormRfes({ form, filed }: { form: keyof typeof RFE_LIST_WORDS; filed: string | undefined }) {
+export function FormRfes({ form, filed, on }: { form: keyof typeof RFE_LIST_WORDS; filed: string | undefined; /** The form's own name where it differs, a CW-1 petition's I-129CW. */ on?: string }) {
   if (!useHasRequestArrays()) return null;
   const words = RFE_LIST_WORDS[form];
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold">{keepWhole(`Request for Evidence (RFE) on ${words.on}`)}</h3>
+      <h3 className="text-sm font-semibold">{keepWhole(`Request for Evidence (RFE) on ${on ?? words.on}`)}</h3>
       <RequestEntryList
         kind="rfe"
         form={form}

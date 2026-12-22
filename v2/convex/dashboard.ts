@@ -170,7 +170,7 @@ export const getSummary = query({
       // Duplicates (cases marked as duplicates)
       duplicates: 0,
       // H-1B and H-2 cases (convex/lib/perm/workVisa.ts): counted apart, never in a PERM stage
-      workVisa: { total: 0, h1b: 0, h2: 0 },
+      workVisa: { total: 0, h1b: 0, h2: 0, cw1: 0 },
     };
 
     for (const c of cases) {
@@ -183,6 +183,7 @@ export const getSummary = query({
         else {
           counts.workVisa.total++;
           if (kind === "h1b") counts.workVisa.h1b++;
+          else if (kind === "cw1") counts.workVisa.cw1++;
           else counts.workVisa.h2++;
         }
         continue;
@@ -373,7 +374,7 @@ export const getSummary = query({
       },
       workVisa: {
         count: counts.workVisa.total,
-        subtext: [counts.workVisa.h1b ? `${counts.workVisa.h1b} H-1B` : "", counts.workVisa.h2 ? `${counts.workVisa.h2} H-2` : ""]
+        subtext: [counts.workVisa.h1b ? `${counts.workVisa.h1b} H-1B` : "", counts.workVisa.h2 ? `${counts.workVisa.h2} H-2` : "", counts.workVisa.cw1 ? `${counts.workVisa.cw1} CW-1` : ""]
           .filter(Boolean)
           .join(", "),
         progress: 0,

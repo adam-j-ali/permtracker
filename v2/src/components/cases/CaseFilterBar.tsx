@@ -40,6 +40,8 @@ export interface CaseFilterBarProps {
   onSortChange: (sort: CaseListSort) => void;
   pageSize: number;
   onPageSizeChange: (size: number) => void;
+  /** Whether a case may be a CW-1 case yet (convex/lib/cw1Cases.ts), so the kinds offer it. */
+  cw1Open?: boolean;
 }
 
 type ShowByTab = "active" | "completed" | "closed" | "all";
@@ -131,6 +133,7 @@ export function CaseFilterBar({
   onSortChange,
   pageSize,
   onPageSizeChange,
+  cw1Open = false,
 }: CaseFilterBarProps) {
   // ============================================================================
   // STATE
@@ -395,7 +398,7 @@ export function CaseFilterBar({
                     onPick={() => handleKindChange("work-visa")}
                     label="Any H-1B or H-2"
                   />
-                  {CASE_TYPES.map((k) => (
+                  {CASE_TYPES.filter((k) => k !== "cw1" || cw1Open || filters.kind === k).map((k) => (
                     <Fragment key={k}>
                       {" "}
                       <RadioRow

@@ -126,6 +126,7 @@ const NONE: Record<Exclude<CaseType, "green-card">, string> = {
   h1b: "DOL's files hold no H-1B LCAs under this name.",
   h2a: "DOL's files hold no H-2A, H-2B or CW-1 applications under this name.",
   h2b: "DOL's files hold no H-2A, H-2B or CW-1 applications under this name.",
+  cw1: "DOL's files hold no H-2A, H-2B or CW-1 applications under this name.",
 };
 
 function Body({ employer, kind }: { employer: CaseEmployerRecord; kind: Exclude<CaseType, "green-card"> }) {

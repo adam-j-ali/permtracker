@@ -43,6 +43,7 @@ import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused 
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
 import { hasOtherPremiumClock, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
 import { validatePremiumStart } from "./lib/perm/validators/premium";
+import { cw1CasesOpen, cw1Refused } from "./lib/cw1Cases";
 import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetails";
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
@@ -572,6 +573,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // The H-1B and H-2 kinds and fields wait for the Privacy Policy too (WORK_VISA_CASES_OPEN).
   const workVisaRefusal = workVisaRefused(args, WORK_VISA_CASES_OPEN);
   if (workVisaRefusal) validationErrors.push(`[V-WV-01] work_visa: ${workVisaRefusal}`);
+  // A CW-1 case waits for its own switch (CW1_CASES_OPEN, lib/cw1Cases.ts).
+  const cw1Refusal = cw1Refused(args, cw1CasesOpen());
+  if (cw1Refusal) validationErrors.push(`[V-WV-01] work_visa: ${cw1Refusal}`);
   // And the facts of those cases the policy doesn't name yet (WORK_VISA_DETAILS_OPEN: lib/workVisaDetails.ts).
   const detailsRefusal = workVisaDetailsRefused(args, workVisaDetailsOpen());
   if (detailsRefusal) validationErrors.push(`[V-WV-05] work_visa: ${detailsRefusal}`);
@@ -1100,6 +1104,9 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // The H-1B and H-2 kinds and fields wait for the Privacy Policy too (WORK_VISA_CASES_OPEN); a clear is taken.
   const workVisaRefusal = workVisaRefused(args, WORK_VISA_CASES_OPEN);
   if (workVisaRefusal) validationErrors.push(`[V-WV-01] work_visa: ${workVisaRefusal}`);
+  // A CW-1 case waits for its own switch (CW1_CASES_OPEN, lib/cw1Cases.ts).
+  const cw1Refusal = cw1Refused(args, cw1CasesOpen(), caseDoc);
+  if (cw1Refusal) validationErrors.push(`[V-WV-01] work_visa: ${cw1Refusal}`);
   // And the facts of those cases the policy doesn't name yet (WORK_VISA_DETAILS_OPEN: lib/workVisaDetails.ts).
   const detailsRefusal = workVisaDetailsRefused(args, workVisaDetailsOpen(), caseDoc);
   if (detailsRefusal) validationErrors.push(`[V-WV-05] work_visa: ${detailsRefusal}`);
@@ -2818,7 +2825,7 @@ export const importCases = mutation({
     }
     // And the H-1B and H-2 kinds and fields (WORK_VISA_CASES_OPEN).
     for (const c of args.cases) {
-      const refused = workVisaRefused(c, WORK_VISA_CASES_OPEN) ?? workVisaDetailsRefused(c, workVisaDetailsOpen());
+      const refused = workVisaRefused(c, WORK_VISA_CASES_OPEN) ?? cw1Refused(c, cw1CasesOpen()) ?? workVisaDetailsRefused(c, workVisaDetailsOpen());
       if (refused) throw new ConvexError(`${refused} Remove it from the file and import the rest.`);
     }
 

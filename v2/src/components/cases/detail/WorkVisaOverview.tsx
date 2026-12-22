@@ -16,9 +16,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
-  WORK_VISA_FIELD_LABELS,
   rfeEntriesOn,
   workVisaDeadlines,
+  workVisaFieldLabel,
   type CaseType,
   type WorkVisaDeadline,
   type WorkVisaDeadlineCase,
@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 type Field = WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField;
 
-const LABELS: Record<Field, string> = { ...WORK_VISA_FIELD_LABELS, premiumStartDate: PREMIUM_START_LABELS["I-129"] };
+const labelOf = (field: Field, kind: CaseType): string => (field === "premiumStartDate" ? PREMIUM_START_LABELS["I-129"] : workVisaFieldLabel(field, kind));
 
 const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
   h1b: [
@@ -43,6 +43,10 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
   h2a: [
     { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
     { title: "The H-2A petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
+  ],
+  cw1: [
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The CW-1 petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2JobEndedDate"] },
   ],
   h2b: [
     { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
@@ -184,13 +188,13 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
                   const value = shown(caseData, field);
                   return (
                     <div key={field} className="flex items-center justify-between gap-4">
-                      <dt className="text-sm">{keepWhole(LABELS[field])}</dt>{" "}
+                      <dt className="text-sm">{keepWhole(labelOf(field, kind))}</dt>{" "}
                       <dd className="text-right">
                         <Link className="link inline-flex min-h-11 items-center font-mono text-sm" href={buildEditUrl(caseId, field)}>
                           {/* A receipt or case number is the client's: the privacy mask blurs it. */}
                           {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
                           {/* The visible words first, so a spoken name holds what the eye reads. */}
-                          <span className="sr-only">{value ? `, change ${LABELS[field]}` : ` ${LABELS[field]}`}</span>
+                          <span className="sr-only">{value ? `, change ${labelOf(field, kind)}` : ` ${labelOf(field, kind)}`}</span>
                         </Link>
                       </dd>
                     </div>

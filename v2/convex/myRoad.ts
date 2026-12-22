@@ -29,6 +29,8 @@ import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
+import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
+import { CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { isFinalDolStatus } from "./lib/dolFinal";
@@ -79,6 +81,13 @@ export const workVisaDetailsOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => workVisaDetailsSwitch(),
+});
+
+/** For the pages: whether a case may be a CW-1 case yet (CW1_CASES_OPEN, lib/cw1Cases.ts). False until it's on. */
+export const cw1CasesOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => cw1Switch(),
 });
 
 /** The same for DOL's decision against an H-2 application and its appeal (H2_APPEAL_OPEN). */
@@ -373,6 +382,23 @@ export const add = mutation({
         }
       }
       return { ok: true, message: `Added your ${what} to your H-1B.${told}`, caseId: visa._id };
+    }
+
+    // An H-2A, H-2B or CW-1 application: a case of its own beside the road, one for each season's number.
+    if (placed.kind === "seasonal") {
+      if (placed.caseType === "cw1" && !cw1Switch()) return { ok: false, message: CW1_CLOSED };
+      const what = `${CASE_TYPE_LABELS[placed.caseType]} labor certification`;
+      const mine = (await ctx.db
+        .query("cases")
+        .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+        .take(500)).filter((c) => c.ownCase === true && c.caseType === placed.caseType);
+      const had = mine.find((c) => c.h2CaseNumber === placed.value);
+      if (had) return { ok: true, message: `Your ${what} is already in Your cases.`, caseId: had._id };
+      const fields = { caseType: placed.caseType, h2CaseNumber: placed.value };
+      const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", { ownCase: true });
+      const w = await watchCaseForUser(ctx, userId, placed.value, "road");
+      const told = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides it." : " We'll email you when DOL decides it.";
+      return { ok: true, message: `Added your ${what} to Your cases.${told}`, caseId: id };
     }
 
     // The road the number belongs to (numberKindOf): an empty or undecided road takes its kind; a road under way of

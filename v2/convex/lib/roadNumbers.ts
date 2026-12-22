@@ -2,7 +2,9 @@
  * Where a number a person adds goes: their green card road (one road per person) or their own H-1B beside it. A DOL
  * number says what it is; a USCIS receipt doesn't say its form, so the person picks it once, unless our records know it.
  * An LCA number and an I-129 receipt go on the person's own H-1B, an I-129 picked as an O-1 petition on their O-1 road,
- * an I-765 picked as OPT on their OPT road and one picked as an H-4 spouse's on that road; an H-2 filing is an employer's, looked up, not added.
+ * an I-765 picked as OPT on their OPT road and one picked as an H-4 spouse's on that road; an H-2A, H-2B or CW-1
+ * application is a case of its own beside the road, for the worker it's for; a job order or an H-2B wage request is the
+ * employer's alone, looked up, not added.
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { stateCaseNumber } from "../../src/lib/uscis/receipt";
@@ -172,6 +174,8 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "i539ReceiptNumber", kind: "receipt", form: "I-539" },
   { field: "lcaCaseNumber", kind: "case", label: "LCA" },
   { field: "h1bReceiptNumber", kind: "receipt", form: "I-129" },
+  { field: "h2CaseNumber", kind: "case", label: "Labor certification" },
+  { field: "h2ReceiptNumber", kind: "receipt", form: "I-129" },
 ];
 
 /** The numbers a saved case holds (an empty field left out), each with its name and, for a receipt, its form. */
@@ -235,9 +239,14 @@ export type RoadNumber =
   | { kind: "receipt"; field: ReceiptField; value: string; form: RoadForm }
   | { kind: "lca"; field: "lcaCaseNumber"; value: string }
   | { kind: "visaReceipt"; field: "h1bReceiptNumber"; value: string; form: VisaForm }
+  | { kind: "seasonal"; field: "h2CaseNumber"; value: string; caseType: SeasonalCaseType }
   | { kind: "nvc"; field: "nvcCaseNumber"; value: string }
   | { kind: "needsForm"; value: string }
   | { kind: "other"; message: string };
+
+/** The case kind each program's application for a labor certification makes. */
+const SEASONAL_CASE = { "H-300": "h2a", "H-400": "h2b", "C-500": "cw1" } as const;
+export type SeasonalCaseType = (typeof SEASONAL_CASE)[keyof typeof SEASONAL_CASE];
 
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
 
@@ -268,9 +277,11 @@ export function classifyRoadNumber(raw: string, form?: string | null): RoadNumbe
   if (ref?.program === "pwd") return { kind: "pwd", field: "pwdCaseNumber", value: ref.caseNumber };
   if (ref?.program === "lca") return { kind: "lca", field: "lcaCaseNumber", value: ref.caseNumber };
   if (ref) {
+    const application = (Object.entries(SEASONAL_CASE) as [string, SeasonalCaseType][]).find(([code]) => ref.caseNumber.startsWith(`${code}-`));
+    if (application) return { kind: "seasonal", field: "h2CaseNumber", value: ref.caseNumber, caseType: application[1] };
     return {
       kind: "other",
-      message: "That's an employer's H-2 filing, not a step of your own case. Look it up in the search box.",
+      message: "That's your employer's job order or wage request, a step before the labor certification. Look it up in the search box, and add the certification's own number (H-300, H-400 or C-500) here.",
     };
   }
   return {
