@@ -185,6 +185,13 @@ const KEPT_FROM_CLIENT = [
   "optEmploymentStartDate",
   "optEmploymentEndDate",
   "optUnemploymentDaysBefore",
+  "optTrainingPlanDate",
+  "optValidation6Date",
+  "optValidation12Date",
+  "optEvaluation12Date",
+  "optValidation18Date",
+  "optValidation24Date",
+  "optEvaluationFinalDate",
   // An I-751 case (convex/lib/i751Road.ts): its Privacy Policy line names the person's own use alone.
   "i751ReceiptNumber",
   "i751FilingDate",

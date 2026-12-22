@@ -25,7 +25,8 @@ import { recordError } from "./lib/errorRecording";
 import { snapshotFromStored, hashSnapshot, analystReviewQueue } from "./lib/dolProcessingTimes";
 import { query as mirrorQuery } from "./lib/publicMirror";
 import { createLogger } from "./lib/logging";
-import { scheduleQueueChannels } from "./queueAlerts";
+import { DOL_QUEUES } from "./lib/mailKinds";
+import { frontierFor, scheduleQueueChannels } from "./queueAlerts";
 
 const log = createLogger("DolProcessingTimes");
 
@@ -195,20 +196,15 @@ export const refresh = internalAction({
           await scheduleQueueChannels(ctx, reached);
         }
 
-        // The same snapshot carries the prevailing-wage frontiers, so the PWD
-        // month alerts sweep off the identical publication event. A missing
-        // PWD row is not an error the way a missing Analyst Review row is -
+        // The same snapshot carries the prevailing-wage frontiers, PERM's row
+        // and H-1B's, so the PWD month alerts sweep off the identical
+        // publication event. A missing PWD row is not an error the way a missing Analyst Review row is -
         // DOL has published PERM-only updates - so absence just skips.
-        const pwdRow = snapshot.pwdQueues.find(
-          (q) => q.program.toUpperCase() === "PERM",
-        );
-        const pwdSweeps = [
-          { queue: "pwd-oews" as const, frontier: pwdRow?.oewsReceiptDate ?? null },
-          { queue: "pwd-nonoews" as const, frontier: pwdRow?.nonOewsReceiptDate ?? null },
-        ];
-        for (const s of pwdSweeps) {
-          if (s.frontier) {
-            const reached = { frontier: s.frontier, asOf: snapshot.pwdAsOf ?? snapshot.permAsOf, queue: s.queue };
+        for (const queue of DOL_QUEUES) {
+          if (queue === "perm") continue;
+          const frontier = frontierFor(queue, snapshot);
+          if (frontier) {
+            const reached = { frontier, asOf: snapshot.pwdAsOf ?? snapshot.permAsOf, queue };
             await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, reached);
             await scheduleQueueChannels(ctx, reached);
           }

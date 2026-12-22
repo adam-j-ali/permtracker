@@ -1,3 +1,4 @@
+import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
 import Link from "next/link";
 import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 
@@ -117,6 +118,7 @@ export function ReceiptStatusCard({
         </Link>{" "}
         and we check it every hour and email you when it changes.
       </p>{" "}
+      <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
           href={title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses"}

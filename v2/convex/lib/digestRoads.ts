@@ -6,8 +6,8 @@
  * one to act on (convex/lib/tps.ts), "Your DACA", with the renewal window USCIS recommends while it's near or open
  * (convex/lib/daca.ts), "Your citizenship", with the first day to file the N-400 when it's a month off or nearer
  * (convex/lib/naturalization.ts), "Your O-1", with the period's end when an extension is due within six months
- * (convex/lib/o1Road.ts), "Your OPT", with the unemployment days used and left and the day it ends while it runs
- * (convex/lib/optRoad.ts), and "Your I-751", with the 90 days to file it when they're a month off, near or open
+ * (convex/lib/o1Road.ts), "Your OPT", with the unemployment days used and left and the day it ends while it runs,
+ * and the day the cap-gap carries it to when they keep their own H-1B (convex/lib/optRoad.ts), and "Your I-751", with the 90 days to file it when they're a month off, near or open
  * (convex/lib/i751Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
@@ -26,7 +26,7 @@ import { dacaWeekLines } from "./daca";
 import { i751WeekLines } from "./i751Road";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
-import { optWeekLines } from "./optRoad";
+import { capGapWeekLines, optWeekLines } from "./optRoad";
 import { tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
@@ -121,6 +121,11 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   const day = (d: string) => formatWeekdayDay(d) ?? d;
   const uses = new Map<string, number>();
   for (const { title } of titled) uses.set(title, (uses.get(title) || 0) + 1);
+  // The person's own H-1B: its own row after their roads, and the cap-gap on their own OPT.
+  const visa = live.find((c) => {
+    const v = c as unknown as Record<string, unknown>;
+    return v.ownVisa === true && v.isSample !== true && !v.duplicateOf;
+  });
   const rows: DigestRoadRow[] = titled.map(({ c, title }) => {
     const who = typeof c.beneficiaryIdentifier === "string" ? c.beneficiaryIdentifier.trim() : "";
     const wasUpdated = updated.has(String(c._id));
@@ -129,6 +134,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
     const notes = [
       ...(OWN_ROAD_WEEK_LINES[String(c.caseBasis)]?.(c, today, day) ?? []),
+      ...(c.householdRole ? [] : capGapWeekLines(c, visa, today, day)),
       ...(ask ? [ask] : []),
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),
     ];
@@ -147,11 +153,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   });
   // The person's own H-1B, after their roads, on the step the home's H-1B lane shows (h1bSteps): an account whose only
   // case is its own H-1B gets this email rather than the case manager's summary.
-  const visa = ownH1b && live.find((c) => {
-    const v = c as unknown as Record<string, unknown>;
-    return v.ownVisa === true && v.isSample !== true && !v.duplicateOf;
-  });
-  if (visa) {
+  if (ownH1b && visa) {
     const now = h1bSteps(visa as unknown as Record<string, unknown>, today).find((st) => st.state === "now");
     const said = now && !H1B_NOTES_SAYING_NOTHING.has(now.note);
     rows.push({

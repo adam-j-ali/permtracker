@@ -27,7 +27,16 @@ import { requireAdmin } from "./lib/admin";
 import { MS_PER_DAY } from "./lib/time";
 import { sideOf } from "./lib/audience";
 import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
+import type { DolQueue } from "./lib/mailKinds";
 import type { Doc } from "./_generated/dataModel";
+
+const QUEUE_SHORT: Record<DolQueue, string> = {
+  perm: "PERM queue",
+  "pwd-oews": "Wage requests (OEWS)",
+  "pwd-nonoews": "Wage requests (non-OEWS)",
+  "h1b-oews": "H-1B wage requests (OEWS)",
+  "h1b-nonoews": "H-1B wage requests (non-OEWS)",
+};
 
 /** Newest rows of each subscription list the panel shows. */
 const SUBSCRIPTIONS_SHOWN = 500;
@@ -183,7 +192,7 @@ export const getSignals = query({
     const queueAlerts = (await ctx.db.query("dolQueueAlerts").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
       (r): SignalSub => ({
         email: r.email,
-        subject: `${r.queue === "pwd-oews" ? "Wage requests (OEWS)" : r.queue === "pwd-nonoews" ? "Wage requests (non-OEWS)" : "PERM queue"}, ${monthLabel(r.filingMonth)}`,
+        subject: `${QUEUE_SHORT[r.queue ?? "perm"]}, ${monthLabel(r.filingMonth)}`,
         status: status(r),
         createdAt: r._creationTime,
         lastNotifiedAt: r.notifiedAt ?? null,

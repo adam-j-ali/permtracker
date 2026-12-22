@@ -133,9 +133,10 @@ describe("every map keyed by a deadline type names each of the three", () => {
       expect(DEADLINE_TYPE_LABELS[kind]).toMatch(/^[A-Z]/);
     }
     // Beside the renewal's, the two personal document notes (an I-94's end, a visa stamp's: personalDocDeadlines.ts) and
-    // an I-751 case's two (i751Deadlines.ts) and the first day to file an N-400 (n400Deadlines.ts).
+    // an I-751 case's two (i751Deadlines.ts) and the first day to file an N-400 (n400Deadlines.ts)
+    // and an OPT case's four (optDeadlines.ts).
     expect(DEADLINE_TYPE_NOTES).toMatchObject({ eadRenewalOpens: RENEWAL_DEADLINE_NOTES.ead_renewal_opens });
-    expect(Object.keys(DEADLINE_TYPE_NOTES).sort()).toEqual(["conditionalCardEnds", "eadRenewalOpens", "i751WindowOpens", "i94Expires", "n400FilingOpens", "visaStampExpires"]);
+    expect(Object.keys(DEADLINE_TYPE_NOTES).sort()).toEqual(["conditionalCardEnds", "eadRenewalOpens", "i751WindowOpens", "i94Expires", "n400FilingOpens", "optEnds", "optUnemploymentLimit", "stemEvaluationDue", "stemValidationDue", "visaStampExpires"]);
   });
 
   it("the reminders: the one switch, and words of their own", () => {

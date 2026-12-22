@@ -234,16 +234,22 @@ const MONTH_WORDS = new Map<string, number>(
 
 /**
  * The words after /queue as the queue form's fields: one of DOL's queues and the month the person filed, as
- * "PERM 2025-11", "OEWS November 2025" or "pwd non-oews Nov 2025". Null when either is missing or a word is neither.
+ * "PERM 2025-11", "OEWS November 2025", "pwd non-oews Nov 2025" or "H-1B OEWS Aug 2026". Null when either is missing
+ * or a word is neither.
  * Read only for its shape: `checkTarget` then runs the form's own checks on what this returns.
  */
 export function parseQueueText(text: string): { queue: string; filingMonth: string } | null {
   const words = text.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
   let queue: string | undefined;
   let filingMonth: string | undefined;
+  let h1b = false;
   for (let i = 0; i < words.length; i++) {
     const w = words[i]!;
     if (w === "pwd" || w === "queue") continue;
+    if (/^h-?1b1?$/.test(w)) {
+      h1b = true;
+      continue;
+    }
     if (w === "non" && words[i + 1] === "oews") {
       queue = "pwd-nonoews";
       i++;
@@ -268,6 +274,8 @@ export function parseQueueText(text: string): { queue: string; filingMonth: stri
     }
     return null;
   }
+  // "H-1B" names which of DOL's two wage rows, so it needs a survey beside it and never goes with the PERM queue.
+  if (h1b) queue = queue?.startsWith("pwd-") ? queue.replace("pwd-", "h1b-") : undefined;
   return queue && filingMonth ? { queue, filingMonth } : null;
 }
 

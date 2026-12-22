@@ -29,9 +29,50 @@ describe("an H-1B case's dates", () => {
     expect(list).toEqual([]);
   });
 
+  it("lists none of the petition's days once USCIS denies it: not the stay it asked for, an extension or a request; the six years stay", () => {
+    const denied = {
+      caseType: "h1b", h1bFilingDate: "2027-04-10", h1bStartDate: "2027-10-01", h1bEndDate: "2030-09-30", h1bFirstStatusDate: "2025-10-01",
+      premiumStartDate: "2027-05-20", h1bDenialDate: "2027-06-01",
+      rfeEntries: [{ id: "rfe_1", form: "I-129", receivedDate: "2027-05-03", responseDueDate: "2027-07-24" }],
+    } as const;
+    expect(workVisaDeadlines(denied, "2027-06-02").map((d) => [d.type, d.date])).toEqual([["h1b_six_years_end", "2031-09-30"]]);
+    expect(types(workVisaDeadlines({ ...denied, h1bApprovalDate: "2027-06-20", rfeEntries: [] }, "2027-06-21"))).toContain("h1b_stay_ends");
+  });
+
   it("keeps an opening that has passed while nothing is filed: the window is open now", () => {
     const list = workVisaDeadlines({ caseType: "h1b", h1bStartDate: "2027-10-01" }, "2027-05-01");
     expect(list).toEqual([{ type: "h1b_petition_filing_opens", label: "H-1B petition filing opens", date: "2027-04-01", daysUntil: -30 }]);
+  });
+});
+
+describe("an H-1B or H-2 case once the stay or the job is ending", () => {
+  const h1b = { caseType: "h1b", h1bFilingDate: "2027-04-10", h1bEndDate: "2030-09-30" } as const;
+  const days = (c: Parameters<typeof workVisaDeadlines>[0], today: string) => workVisaDeadlines(c, today).map((d) => [d.type, d.date]);
+
+  it("counts 240 days of work from the stay's last day for an extension filed in time, that day included", () => {
+    // Python: date(2030, 9, 30) + 239 days is May 27 2031.
+    const filed = { ...h1b, h1bExtensionFilingDate: "2030-09-30" };
+    expect(days(filed, "2030-09-30")).toEqual([["h1b_stay_ends", "2030-09-30"], ["h1b_extension_work_ends", "2031-05-27"]]);
+    expect(days(filed, "2031-05-27")).toEqual([["h1b_extension_work_ends", "2031-05-27"]]);
+    expect(days(filed, "2031-05-28")).toEqual([]);
+  });
+
+  it("gives no work days to an extension filed late, denied, or filed for the stay before this one", () => {
+    expect(days({ ...h1b, h1bExtensionFilingDate: "2030-10-01" }, "2030-10-02")).toEqual([]);
+    expect(days({ ...h1b, h1bExtensionFilingDate: "2030-09-01", h1bDenialDate: "2030-10-02" }, "2030-10-02")).toEqual([]);
+    expect(days({ ...h1b, h1bExtensionFilingDate: "2027-09-01" }, "2030-01-02")).toEqual([["h1b_extension_filing_opens", "2030-04-01"], ["h1b_stay_ends", "2030-09-30"]]);
+  });
+
+  it("ends the grace period 60 days after the job's last day, or with the stay when that's sooner", () => {
+    // Python: date(2029, 3, 1) + 60 days is Apr 30 2029.
+    expect(days({ ...h1b, h1bJobEndedDate: "2029-03-01" }, "2029-04-30")[0]).toEqual(["work_visa_grace_ends", "2029-04-30"]);
+    expect(types(workVisaDeadlines({ ...h1b, h1bJobEndedDate: "2029-03-01" }, "2029-05-01"))).not.toContain("work_visa_grace_ends");
+    expect(days({ ...h1b, h1bJobEndedDate: "2030-09-01" }, "2030-09-02")).toContainEqual(["work_visa_grace_ends", "2030-09-30"]);
+    expect(days({ caseType: "h2b", h2ApplicationDate: "2027-01-05", h2EndDate: "2027-11-30", h2JobEndedDate: "2027-06-01" }, "2027-06-02")).toEqual([["work_visa_grace_ends", "2027-07-31"]]);
+  });
+
+  it("says no grace day while the stay's end isn't on the case: it could be the sooner one", () => {
+    expect(days({ caseType: "h1b", h1bFilingDate: "2027-04-10", h1bJobEndedDate: "2029-03-01" }, "2029-03-02")).toEqual([]);
   });
 });
 

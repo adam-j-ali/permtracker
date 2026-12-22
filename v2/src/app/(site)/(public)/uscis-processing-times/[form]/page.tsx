@@ -44,7 +44,7 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
 
 /** The forms whose reported steps are family-based people's own (the build's "family" summary). */
 const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
-import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getPostedHistory, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -75,7 +75,7 @@ import {
   type Slot,
 } from "@/lib/uscisForms";
 import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
-import { postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
+import { officeMove, officeTimes, postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
 import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
@@ -445,6 +445,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const startLine = fresh && start && startPoints.length > 1 ? postedLine(fresh, choices, start.choice, start.office, startPoints) : null;
   const keyHistory = key && start?.choice.subtype === key.time.subtype && start.office === key.time.code ? startPoints : [];
   const keyYear = yearChange(keyHistory);
+  // The I-140's Nebraska and Texas centers stopped posting times of their own: said with the day, from the postings
+  // held for the EB-2 row (every employment category moved on the same days).
+  const movedOffices =
+    page.form === "I-140"
+      ? await getPostedReadings("I-140", "136A-E21")
+          .then((r) => officeMove(officeTimes(r.readings, r.newest)))
+          .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
+      : null;
   const slots = quarterSlots(rows);
   const lines = page.lines
     .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
@@ -569,6 +577,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <div className="object p-4 sm:p-5">
           <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
         </div>{" "}
+        {movedOffices ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed">
+            {keepWhole(
+              `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of their own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
+            )}
+          </p>
+        ) : null}{" "}
         {officeLists.map((l) => (
           <FinePrint key={l.key} summary={officeLists.length > 1 ? `${l.label}: each office, quickest first` : "Each office's posted time, quickest first"} className="mt-2">
             <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">

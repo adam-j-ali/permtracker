@@ -19,6 +19,7 @@ import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
 import { i751FieldsOf, type I751InputField } from "./perm/deadlines/i751Deadlines";
 import { n400FieldsOf, type N400Dates } from "./perm/deadlines/n400Deadlines";
+import { optFieldsOf, type OptInputField } from "./perm/deadlines/optDeadlines";
 import { premiumFieldsOf, type PremiumFormDates } from "./perm/calculators/casePremium";
 
 /** An I-751 case's receipt, filing day and conditional card's end, as the calendar rows carry them (i751Deadlines.ts). */
@@ -35,6 +36,13 @@ export type CaseN400Dates = N400Dates;
 /** Those a naturalization case holds; nothing for any other case. */
 export function caseN400Dates(caseDoc: Doc<"cases">): CaseN400Dates {
   return n400FieldsOf(caseDoc);
+}
+
+/** What an OPT case's days are drawn from, as the calendar rows carry it (optDeadlines.ts); nothing for any other case. */
+export type CaseOptDates = Partial<Record<OptInputField, string>>;
+
+export function caseOptDates(caseDoc: Doc<"cases">): CaseOptDates {
+  return optFieldsOf(caseDoc);
 }
 
 /**
@@ -186,6 +194,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...caseI751Dates(caseDoc),
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     ...caseN400Dates(caseDoc),
+    // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
+    ...caseOptDates(caseDoc),
     // What a premium clock on a form other than the I-140 is drawn from (perm/calculators/casePremium.ts)
     ...casePremiumDates(caseDoc),
     // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
@@ -237,6 +247,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     ...caseI751Dates(caseDoc),
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     ...caseN400Dates(caseDoc),
+    // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
+    ...caseOptDates(caseDoc),
     // The green card's appointments, and the decisions that end them (and end the dates above)
     i485BiometricsDate: caseDoc.i485BiometricsDate,
     i485InterviewDate: caseDoc.i485InterviewDate,

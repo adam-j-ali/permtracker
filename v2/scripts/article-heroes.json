@@ -2032,6 +2032,15 @@
     "credit": "Screenshot of permtracker.app, December 21, 2026",
     "alt": "The ICE detention page: people held on an average day each month, as columns, with the newest month marked"
   },
+  "changelog/work-visa-cases-and-a-fuller-today": {
+    "capture": {
+      "url": "/pwd-cases",
+      "scroll": "#pwd-h1b-h",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 22, 2026",
+    "alt": "PERM Tracker's chart of wage requests for H-1B, H-1B1 and E-3 jobs by the month they were filed, with the ones DOL has decided and the ones still waiting"
+  },
   "changelog/ask-in-your-own-words-and-family-petitions": {
     "capture": {
       "url": "/visa-bulletin/family",

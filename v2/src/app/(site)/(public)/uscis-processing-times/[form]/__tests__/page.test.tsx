@@ -28,7 +28,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
 }));
 const getUscisPosted = vi.fn();
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
-vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory }));
+vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory, getPostedReadings: async () => ({ newest: null, readings: [] }) }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);

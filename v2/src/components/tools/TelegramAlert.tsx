@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "@/lib/alertChannels";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { longDate } from "@convex/lib/months";
+import type { DolQueue } from "@convex/lib/mailKinds";
 import { isPermWageRequest } from "@/lib/flagCaseNumber";
 import { cn } from "@/lib/utils";
 
@@ -174,7 +175,7 @@ export function QueueTelegramAlert({
   filingMonth,
   className,
 }: {
-  queue: "perm" | "pwd-oews" | "pwd-nonoews";
+  queue: DolQueue;
   filingMonth: string;
   className?: string;
 }) {

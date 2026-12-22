@@ -128,6 +128,7 @@ describe('what stops it, starts it again and ends it', () => {
   it('the fee is owed the day after the last day, and never once USCIS decided in time', () => {
     expect(casePremium(h1b(), '2026-12-15')?.clock).toMatchObject({ phase: 'running', daysLeft: 0 });
     expect(casePremium(h1b(), '2026-12-16')?.clock.phase).toBe('owed');
+    expect(casePremium(h1b({ h1bDenialDate: '2026-12-15' }), '2027-01-20')?.clock).toMatchObject({ phase: 'decided' });
     expect(casePremium(h1b({ h1bApprovalDate: '2026-12-15' }), '2027-01-20')?.clock).toMatchObject({ phase: 'decided', late: false });
     expect(casePremium(h1b({ h1bApprovalDate: '2026-12-16' }), '2027-01-20')?.clock).toMatchObject({ phase: 'decided', late: true });
     expect(casePremium(opt({ optDenialDate: '2027-01-04' }), '2027-01-20')?.clock).toMatchObject({ phase: 'decided', late: false });

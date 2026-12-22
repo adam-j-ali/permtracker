@@ -249,3 +249,28 @@ export function pwdMonthOutcomes(
     { label: "Returned unprocessed", n: counts.returned },
   ];
 }
+
+/** The wage requests that aren't PERM's (H-1B, H-1B1 and E-3 jobs): how many wait, and each filing month's. */
+export interface OtherJobsRequests {
+  pending: number;
+  months: FiledMonth[];
+}
+
+/**
+ * The whole table less its PERM block, month by month. Null without the block, or where taking PERM's away leaves less
+ * than nothing: the two were counted in different runs, and a wrong split is worse than none.
+ */
+export function otherJobsRequests(
+  all: { pending: number; byMonth: readonly FiledMonth[]; perm?: { pending: number; byMonth: readonly FiledMonth[] } } | null | undefined,
+): OtherJobsRequests | null {
+  if (!all?.perm) return null;
+  const perm = new Map(all.perm.byMonth.map((m) => [m.month, m]));
+  const months = all.byMonth.map((m) => ({
+    month: m.month,
+    total: m.total - (perm.get(m.month)?.total ?? 0),
+    pending: m.pending - (perm.get(m.month)?.pending ?? 0),
+  }));
+  const pending = all.pending - all.perm.pending;
+  if (pending < 0 || months.some((m) => m.total < 0 || m.pending < 0 || m.pending > m.total)) return null;
+  return { pending, months: chartMonths(months) };
+}

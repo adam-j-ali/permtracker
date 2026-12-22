@@ -475,6 +475,7 @@ export const updateUserProfile = mutation({
     emailDeadlineReminderEadAp: v.optional(v.boolean()),
     emailDeadlineReminderI751: v.optional(v.boolean()),
     emailDeadlineReminderN400: v.optional(v.boolean()),
+    emailDeadlineReminderOpt: v.optional(v.boolean()),
     emailStatusUpdates: v.optional(v.boolean()),
     emailRfeAlerts: v.optional(v.boolean()),
     emailWeeklyDigest: v.optional(v.boolean()),
@@ -500,6 +501,7 @@ export const updateUserProfile = mutation({
     calendarSyncWorkVisa: v.optional(v.boolean()),
     calendarSyncEadAp: v.optional(v.boolean()),
     calendarSyncN400: v.optional(v.boolean()),
+    calendarSyncOpt: v.optional(v.boolean()),
     // Google OAuth
     googleEmail: v.optional(v.string()),
     googleRefreshToken: v.optional(v.string()),

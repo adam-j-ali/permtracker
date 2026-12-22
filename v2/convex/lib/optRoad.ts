@@ -25,14 +25,19 @@
  * The cap-gap, 8 CFR 214.2(f)(5)(vii)(A), read the same day: the status and OPT of a student named in a timely filed,
  * nonfrivolous H-1B cap petition asking for a change of status "will be automatically extended until April 1 of the
  * fiscal year for which such H-1B status is being requested or until the validity start date of the approved petition,
- * whichever is earlier". The road says the rule and links the calculator; it never works out the day, since whether a
- * petition qualifies is a finding.
+ * whichever is earlier"; it ends at once when the petition is "rejected, denied, revoked, or withdrawn", (vii)(B). When
+ * the person keeps their own H-1B beside the OPT, the day is worked out from its filing and start (capGapOf, the
+ * calculator's rule); whether the petition asked for a change of status is the person's to know, so the sentence says
+ * "if". Without that H-1B the road says the rule and links the calculator.
  *
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page, the home and the Monday email read the same rules.
  */
-import { optUnemploymentFromJobs, type OptJobDaysResult } from "./perm/calculators/f1Dates";
+import { calculateCapGap, optUnemploymentFromJobs, STEM_OPT_UNEMPLOYMENT_DAYS, type OptJobDaysResult } from "./perm/calculators/f1Dates";
+import { isOptDeadlineType, isStemOpt, optDaysBefore, optJobsOf, type OptFacts } from "./perm/deadlines/optDeadlines";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
-import { dayNumber } from "./time";
+import { dayFromNumber, dayNumber } from "./time";
+
+export { isStemOpt, optDaysBefore } from "./perm/deadlines/optDeadlines";
 
 /** The site's pages the OPT road links: the cap-gap and OPT days calculator, and the H-1B lottery's odds. */
 export const CAP_GAP_PAGE = "/tools/cap-gap-calculator";
@@ -40,20 +45,23 @@ export const H1B_LOTTERY_PAGE = "/h1b-lottery-odds";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A case, read for its OPT facts: any object, its other fields ignored. */
-type OptFacts = object;
 const get = (c: OptFacts, field: string): unknown => (c as Record<string, unknown>)[field];
 const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
 
-/** The STEM extension, (c)(3)(C): 150 days in all. Anything else counts as post-completion OPT's 90. */
-export function isStemOpt(c: OptFacts): boolean {
-  return get(c, "optCategory") === "c3c";
+/**
+ * Whether this deployment may remind about an OPT case's days ahead (perm/deadlines/optDeadlines.ts) and send them to a
+ * calendar outside the app. Closed until the Privacy Policy says so: its OPT line names showing the steps, counting the
+ * days and telling the person the day the OPT ends, and neither a reminder before a day nor an outside calendar. The
+ * Convex env var OPT_REMINDERS_OPEN, set with `npx convex env set OPT_REMINDERS_OPEN on`; anything but "on" is off. The
+ * app's own pages and calendar list the days either way.
+ */
+export function optRemindersOpen(): boolean {
+  return process.env.OPT_REMINDERS_OPEN === "on";
 }
 
-/** The days counted earlier, as typed: a whole number, or null when none is typed. */
-export function optDaysBefore(c: OptFacts): number | null {
-  const v = get(c, "optUnemploymentDaysBefore");
-  return typeof v === "string" && /^\d{1,3}$/.test(v.trim()) ? Number(v.trim()) : null;
+/** The deadlines a reminder or an outside calendar may name: an OPT case's only while its switch is on. */
+export function whileOptRemindersOpen<T extends { type: string }>(deadlines: readonly T[], open: boolean = optRemindersOpen()): T[] {
+  return deadlines.filter((d) => open || !isOptDeadlineType(d.type));
 }
 
 export interface OptClock extends OptJobDaysResult {
@@ -73,8 +81,6 @@ export function optClock(c: OptFacts, today: string): OptClock | null {
   const start = dayOf(get(c, "optStartDate"));
   if (!start || !DAY.test(today)) return null;
   const end = dayOf(get(c, "optEndDate"));
-  const jobStart = dayOf(get(c, "optEmploymentStartDate"));
-  const jobEnd = dayOf(get(c, "optEmploymentEndDate"));
   const stem = isStemOpt(c);
   const before = optDaysBefore(c);
   try {
@@ -82,7 +88,7 @@ export function optClock(c: OptFacts, today: string): OptClock | null {
       optStart: start,
       ...(end ? { optEnd: end } : {}),
       stem,
-      jobs: jobStart ? [{ start: jobStart, ...(jobEnd && jobEnd >= jobStart ? { end: jobEnd } : {}) }] : [],
+      jobs: optJobsOf(c),
       today,
       usedBefore: before ?? 0,
     });
@@ -91,6 +97,67 @@ export function optClock(c: OptFacts, today: string): OptClock | null {
     // A saved day that isn't a real calendar day counts nothing.
     return null;
   }
+}
+
+/**
+ * The days without a job the person used on their first OPT, from the post-completion OPT case they also keep (the same
+ * person's: the caller passes one household member's cases): every day counted through its end, or through the day before
+ * the STEM extension starts. Null when there's no such case, so the number is typed instead.
+ */
+export function firstOptDays<T extends OptFacts>(stem: OptFacts, others: readonly T[]): { used: number; from: T } | null {
+  const starts = dayOf(get(stem, "optStartDate"));
+  if (!isStemOpt(stem) || !starts) return null;
+  const from = others.find((o) => get(o, "caseBasis") === "opt" && !isStemOpt(o) && !dayOf(get(o, "optDenialDate")) && (dayOf(get(o, "optStartDate")) ?? starts) < starts);
+  const k = from ? optClock(from, dayFromNumber(dayNumber(starts) - 1)) : null;
+  return from && k ? { used: Math.min(k.used, STEM_OPT_UNEMPLOYMENT_DAYS), from } : null;
+}
+
+export interface CapGap {
+  /** The day the H-1B petition was filed, and the last day on the OPT card. */
+  filed: string;
+  optEnds: string;
+  /** The day the OPT carries on to: April 1 of the H-1B's fiscal year, or its approved start date when that's first. */
+  until: string;
+  /** `until` is the approved H-1B's own start, not April 1. */
+  approved: boolean;
+}
+
+/**
+ * The cap-gap of a person who keeps both their OPT and their own H-1B: null unless the petition was filed by the OPT's
+ * last day for a start after it, isn't denied, and the day it carries on to hasn't passed.
+ */
+export function capGapOf(opt: OptFacts, visa: OptFacts | null | undefined, today: string): CapGap | null {
+  if (!visa || get(opt, "caseBasis") !== "opt" || dayOf(get(opt, "optDenialDate")) || dayOf(get(visa, "h1bDenialDate"))) return null;
+  const optEnds = dayOf(get(opt, "optEndDate"));
+  const filed = dayOf(get(visa, "h1bFilingDate"));
+  const starts = dayOf(get(visa, "h1bStartDate"));
+  if (!optEnds || !filed || !starts) return null;
+  const approved = !!dayOf(get(visa, "h1bApprovalDate"));
+  try {
+    const r = calculateCapGap({ requestedStart: starts, ...(approved ? { approvedStart: starts } : {}), filed, optEnds });
+    // April 1 already gone by when the OPT ends carries nothing on.
+    return r.optValidAtFiling && r.gap && r.until > optEnds && r.until >= today ? { filed, optEnds, until: r.until, approved: r.byApproval } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The cap-gap in sentences, for the case page and the home. `day` writes a date the way the page does. */
+export function capGapLines(g: CapGap, day: (iso: string) => string): string[] {
+  return g.approved
+    ? [`Your H-1B is approved from ${day(g.until)}. If it asked to change your status, your OPT carries on from ${day(g.optEnds)} until then. That's the cap-gap.`]
+    : [
+        `Your H-1B petition was filed ${day(g.filed)}, before your OPT's last day. If it asked to change your status, your OPT carries on past ${day(g.optEnds)} to ${day(g.until)}, or to the day your H-1B starts if that's sooner. That's the cap-gap.`,
+        "It ends at once if USCIS denies or rejects the petition, or your employer withdraws it.",
+      ];
+}
+
+/** The same for the Monday email, in one sentence, from the OPT's first day. */
+export function capGapWeekLines(opt: OptFacts, visa: OptFacts | null | undefined, today: string, day: (iso: string) => string): string[] {
+  const g = capGapOf(opt, visa, today);
+  const start = dayOf(get(opt, "optStartDate"));
+  if (!g || (start && today < start)) return [];
+  return [`If your H-1B petition asked to change your status, the cap-gap carries your OPT to ${day(g.until)}${g.approved ? ", the day your H-1B starts" : ", or to the day your H-1B starts if that's sooner"}.`];
 }
 
 /** "1 day", "12 days". */

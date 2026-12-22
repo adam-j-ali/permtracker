@@ -39,7 +39,7 @@ import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMo
 import { cleanGroups, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
-import { MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
+import { isDolQueue, MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
 
 const isPrefsKind = (k: string): k is PrefsKind => (PREFS_KINDS as readonly string[]).includes(k);
@@ -397,10 +397,7 @@ http.route({
 
     const validRole =
       role === "attorney" || role === "applicant" || role === "employer" ? role : undefined;
-    const validQueue =
-      queue === "perm" || queue === "pwd-oews" || queue === "pwd-nonoews"
-        ? queue
-        : undefined;
+    const validQueue = isDolQueue(queue) ? queue : undefined;
 
     // The caller's address for the per-IP limit. Convex sets `x-forwarded-for`
     // to the connecting address and drops whatever the client sent (measured on

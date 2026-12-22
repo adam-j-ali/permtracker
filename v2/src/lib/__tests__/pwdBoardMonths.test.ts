@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filingMonthDays, pwdDecidedBars, pwdFiledBars } from "@/lib/pwdBoardMonths";
+import { filingMonthDays, otherJobsRequests, pwdDecidedBars, pwdFiledBars } from "@/lib/pwdBoardMonths";
 
 /** A filing month from DOL's case-status service: its requests, how many still wait, the rest decided. */
 const filed = (month: string, total: number, pending: number) => ({ month, total, pending, decided: total - pending });
@@ -164,5 +164,19 @@ describe("filingMonthDays", () => {
   it("opens no month the record doesn't hold from its first day", () => {
     expect(filingMonthDays(filedByDay, inProcess, "2026-07")).toBeNull();
     expect(filingMonthDays(filedByDay, inProcess, "2026-09")).toBeNull();
+  });
+});
+
+describe("otherJobsRequests", () => {
+  const perm = { pending: 90, byMonth: [filed("2026-08", 900, 40), filed("2026-09", 800, 50)] };
+  it("is the whole table less PERM's block, month by month", () => {
+    expect(otherJobsRequests({ pending: 105, byMonth: [filed("2026-08", 960, 45), filed("2026-09", 850, 60)], perm })).toEqual({
+      pending: 15,
+      months: [{ month: "2026-08", total: 60, pending: 5 }, { month: "2026-09", total: 50, pending: 10 }],
+    });
+  });
+  it("is nothing without the block, or when the two counts disagree", () => {
+    expect(otherJobsRequests({ pending: 5, byMonth: [] })).toBeNull();
+    expect(otherJobsRequests({ pending: 105, byMonth: [filed("2026-08", 960, 30)], perm })).toBeNull();
   });
 });

@@ -163,6 +163,8 @@ export default defineSchema({
     emailDeadlineReminderI751: v.optional(v.boolean()),
     // A naturalization case's first day to file, its own switch: absent means on (lib/naturalization.ts n400RemindersOpen)
     emailDeadlineReminderN400: v.optional(v.boolean()),
+    // An OPT case's days, their own switch: absent means on (lib/optRoad.ts optRemindersOpen)
+    emailDeadlineReminderOpt: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
@@ -209,6 +211,8 @@ export default defineSchema({
     calendarSyncEadAp: v.optional(v.boolean()),
     // A naturalization case's first day to file, its own switch: absent means on (lib/naturalization.ts n400RemindersOpen)
     calendarSyncN400: v.optional(v.boolean()),
+    // An OPT case's days, their own switch: absent means on (lib/optRoad.ts optRemindersOpen)
+    calendarSyncOpt: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -769,6 +773,15 @@ export default defineSchema({
     optEmploymentStartDate: v.optional(v.string()),
     optEmploymentEndDate: v.optional(v.string()),
     optUnemploymentDaysBefore: v.optional(v.string()),
+    // The days a STEM OPT student's I-983, validation reports and self-evaluations went to the school
+    // (convex/lib/stemReports.ts). Kept only while STEM_REPORTS_OPEN is on and the Privacy Policy names them.
+    optTrainingPlanDate: v.optional(v.string()),
+    optValidation6Date: v.optional(v.string()),
+    optValidation12Date: v.optional(v.string()),
+    optEvaluation12Date: v.optional(v.string()),
+    optValidation18Date: v.optional(v.string()),
+    optValidation24Date: v.optional(v.string()),
+    optEvaluationFinalDate: v.optional(v.string()),
     // An I-751 case, removing the conditions on a two-year green card (convex/lib/perm/greenCard.ts I751_TEXT_FIELDS):
     // the I-751's receipt and filing day, its biometrics, the interview (USCIS waives many), the decision, and the day
     // the conditional card ends, which the 90 days to file count back from (convex/lib/i751Road.ts). Kept only while
@@ -894,6 +907,7 @@ export default defineSchema({
         h1b_petition_filing_opens: v.optional(v.string()),
         h1b_extension_filing_opens: v.optional(v.string()),
         h1b_stay_ends: v.optional(v.string()),
+        h1b_extension_work_ends: v.optional(v.string()),
         h1b_six_years_end: v.optional(v.string()),
         h2_job_order_opens: v.optional(v.string()),
         h2_job_order_closes: v.optional(v.string()),
@@ -902,6 +916,7 @@ export default defineSchema({
         h2a_application_due: v.optional(v.string()),
         h2_recruitment_report_due: v.optional(v.string()),
         h2_three_years_end: v.optional(v.string()),
+        work_visa_grace_ends: v.optional(v.string()),
         // A green card case's work permit renewal and the two permits' ends, one slot each (EVENT_TYPE_TO_SLOT)
         ead_renewal_opens: v.optional(v.string()),
         ead_expiration: v.optional(v.string()),
@@ -915,6 +930,11 @@ export default defineSchema({
         conditional_card_ends: v.optional(v.string()),
         // A naturalization case's first day to file (EVENT_TYPE_TO_SLOT)
         n400_filing_opens: v.optional(v.string()),
+        // An OPT case's days, one slot each (EVENT_TYPE_TO_SLOT)
+        opt_ends: v.optional(v.string()),
+        opt_unemployment_limit: v.optional(v.string()),
+        stem_validation_due: v.optional(v.string()),
+        stem_evaluation_due: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),
@@ -1771,6 +1791,8 @@ export default defineSchema({
         v.literal("perm"),
         v.literal("pwd-oews"),
         v.literal("pwd-nonoews"),
+        v.literal("h1b-oews"),
+        v.literal("h1b-nonoews"),
       ),
     ),
     /** Optional, and the only segmentation we collect. */
@@ -2781,7 +2803,13 @@ export default defineSchema({
    * browser: a new month replaces the old one.
    */
   queuePushAlerts: defineTable({
-    queue: v.union(v.literal("perm"), v.literal("pwd-oews"), v.literal("pwd-nonoews")),
+    queue: v.union(
+      v.literal("perm"),
+      v.literal("pwd-oews"),
+      v.literal("pwd-nonoews"),
+      v.literal("h1b-oews"),
+      v.literal("h1b-nonoews"),
+    ),
     /** The month the case or wage request was filed, "YYYY-MM". */
     filingMonth: v.string(),
     subscription: v.string(),

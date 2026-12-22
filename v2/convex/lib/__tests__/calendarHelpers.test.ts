@@ -406,6 +406,7 @@ describe("getEventTypeLabel", () => {
     h1b_petition_filing_opens: "H-1B petition filing opens",
     h1b_extension_filing_opens: "H-1B extension filing opens",
     h1b_stay_ends: "H-1B stay ends",
+    h1b_extension_work_ends: "Work on a pending H-1B extension ends",
     h1b_six_years_end: "Six years in H-1B end",
     h2_job_order_opens: "H-2A job order window opens",
     h2_job_order_closes: "H-2A job order window closes",
@@ -414,6 +415,7 @@ describe("getEventTypeLabel", () => {
     h2a_application_due: "H-2A application due",
     h2_recruitment_report_due: "Recruitment report due",
     h2_three_years_end: "Three years in H-2 end",
+    work_visa_grace_ends: "Grace period after the job ends",
     ead_renewal_opens: "Work permit renewal opens",
     ead_expiration: "Work permit card expires",
     ap_expiration: "Travel document expires",
@@ -423,6 +425,10 @@ describe("getEventTypeLabel", () => {
     i751_window_opens: "I-751 filing window opens",
     conditional_card_ends: "Conditional green card ends",
     n400_filing_opens: "N-400 filing opens",
+    opt_ends: "OPT ends",
+    opt_unemployment_limit: "Unemployment limit reached",
+    stem_validation_due: "STEM OPT validation report due",
+    stem_evaluation_due: "STEM OPT self-evaluation due",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {
