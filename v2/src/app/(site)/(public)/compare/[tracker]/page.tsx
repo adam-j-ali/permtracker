@@ -74,7 +74,7 @@ function Points({ title, items, mine }: { title: string; items: { key: string; t
             <span className="min-w-0">
               {keepWhole(i.text)}{" "}
               {i.note ? <span className="block text-soft">{keepWhole(i.note)}</span> : null}{" "}
-            </span>
+            </span>{" "}
           </li>
         ))}
       </ul>
@@ -250,7 +250,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
               <Link href={`/compare/${r.slug}`} prefetch={false} className="object block min-h-11 p-4">
                 <span className="block font-heading text-lg font-bold">{r.name}</span>{" "}
                 <span className="block text-base text-soft">{keepWhole(r.bestFor)}</span>
-              </Link>
+              </Link>{" "}
             </li>
           ))}
         </ul>{" "}

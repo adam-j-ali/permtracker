@@ -216,11 +216,11 @@ export const BIOMETRICS_OUTCOMES = [
 export type BiometricsOutcomeId = (typeof BIOMETRICS_OUTCOMES)[number]["id"];
 
 /**
- * Whether a shared timeline may keep how biometrics went. Off until the Privacy Policy's "Timelines You Share" names it
+ * Whether a shared timeline may keep how biometrics went. On since the Privacy Policy's "Timelines You Share" names it
  * (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer drops it
  * (timelineTextFields), every save refuses it (validateTimeline), and no read hands one back.
  */
-export const BIOMETRICS_OUTCOME_OPEN = false as boolean;
+export const BIOMETRICS_OUTCOME_OPEN = true as boolean;
 
 /**
  * Papers beside the green card case, never a step of it: each kind with the names of its days, in order. `premium`

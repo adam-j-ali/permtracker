@@ -37,7 +37,7 @@ const rec = (over: Partial<TimelineRecord>): TimelineRecord => ({ public: true, 
 
 describe("the National Visa Center's steps, with the switch off", () => {
   it("leave the field list the HTTP layer narrows and an edit reads back exactly as it was", () => {
-    expect(timelineTextFields(false)).toBe(TIMELINE_TEXT_FIELDS);
+    expect(timelineTextFields(false, false)).toBe(TIMELINE_TEXT_FIELDS);
     for (const f of NVC_DATES) expect(TIMELINE_TEXT_FIELDS).not.toContain(f.id);
   });
 
@@ -74,7 +74,7 @@ describe("the National Visa Center's steps, with the switch on", () => {
   it("are the case form's own steps, in State's order, by the names the case form gives them", () => {
     expect(NVC_DATES.map((f) => f.caseField)).toEqual(CONSULAR_DATE_FIELDS.slice(0, NVC_DATES.length));
     for (const f of NVC_DATES) expect(f.label).toBe(GREEN_CARD_FIELD_LABELS[f.caseField]);
-    expect(timelineTextFields(true)).toEqual([...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)]);
+    expect(timelineTextFields(true, false)).toEqual([...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)]);
   });
 
   it("are kept on a consular timeline, employment or family", () => {

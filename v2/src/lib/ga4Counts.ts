@@ -7,7 +7,7 @@
  * off in the browser, never before a yes where the law asks first. A count made while it's still starting, or while the
  * question is on screen, waits in this page's memory; a "no" drops it.
  *
- * Off (GA4_COUNTS_OPEN, src/lib/ga4.ts) until the Privacy Policy's Google Analytics paragraph is live with its line.
+ * GA4_COUNTS_OPEN (src/lib/ga4.ts) turns it on; the Privacy Policy's Google Analytics paragraph names the two counts.
  */
 import { analyticsOffHere } from "@/lib/analytics";
 import { GA4_COUNTS_OPEN, GA4_ID } from "@/lib/ga4";

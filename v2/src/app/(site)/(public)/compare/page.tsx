@@ -285,7 +285,7 @@ export default async function ComparePage() {
                                     {ownStrengths(t).map((s) => (
                                       <li key={s} className="flex items-start gap-2.5">
                                         <MarkIcon mark="yes" className="mt-0.5 size-5 shrink-0 [&_svg]:size-3" />
-                                        <span>{keepWhole(s)}{" "}</span>
+                                        <span>{keepWhole(s)}{" "}</span>{" "}
                                       </li>
                                     ))}
                                   </ul>
