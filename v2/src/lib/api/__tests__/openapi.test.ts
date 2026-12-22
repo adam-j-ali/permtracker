@@ -88,7 +88,7 @@ describe("every operation is described in full", () => {
     // The names version 1.1 shipped. Adding one is fine; a name that leaves this list broke somebody's client.
     for (const shipped of [
       "getCase", "findCases", "estimateDecision", "getQueue", "getVisaBulletin", "searchEmployers", "getEmployer",
-      "searchLawFirms", "getLawFirm", "searchOccupations", "getOccupation", "lookupEmployer", "lookupSoc",
+      "searchLawFirms", "getLawFirm", "searchOccupations", "getOccupation", "lookupEmployer", "lookupSoc", "lookupAnswer",
       "exportRecords", "listWebhooks", "createWebhook", "deleteWebhook", "listWatches", "createWatch", "deleteWatch",
       "getMe", "getHealth",
     ]) {
@@ -190,9 +190,9 @@ describe("every operation is described in full", () => {
     }
   });
 
-  it("says who may call each one: a key by default, none for the keyless three", () => {
+  it("says who may call each one: a key by default, none for the keyless four", () => {
     const keyless = ops.filter(({ op }) => (op as unknown as { security?: unknown[] }).security?.length === 0).map(({ op }) => op.operationId).sort();
-    expect(keyless).toEqual(["getHealth", "lookupEmployer", "lookupSoc"]);
+    expect(keyless).toEqual(["getHealth", "lookupAnswer", "lookupEmployer", "lookupSoc"]);
     expect(Object.keys(doc.components.securitySchemes).sort()).toEqual(["apiKeyHeader", "bearer"]);
   });
 

@@ -57,6 +57,7 @@ import {
   EmployerLookupSchema,
   EntitySchema,
   EntitySearchSchema,
+  AnswerLookupSchema,
   EstimateSchema,
   ExportSchema,
   HealthSchema,
@@ -71,7 +72,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.5.0";
+export const API_VERSION = "1.6.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -822,6 +823,35 @@ export const ENDPOINTS: EndpointDoc[] = [
       },
     },
     tool: { title: "Find a job title's SOC codes" },
+  },
+  {
+    id: "lookupAnswer",
+    tag: "Lookups",
+    path: "/lookup/answer",
+    summary: "Find the page that answers a question",
+    description:
+      "The PERM Tracker page, and the section on it, that answers a question about PERM, the I-140, premium processing, the visa bulletin, the I-485, a work permit, a consulate, H-1B, family, asylum or naturalization, worded the way people ask it. Read the page for the answer, its figures and their dates. A question no page answers is a 404 with the list of every question answered. No key, under the same shared limits as the employer lookup.",
+    example: "/lookup/answer?q=is%20the%20premium%20fee%20refunded%20after%2015%20business%20days",
+    params: [{ name: "q", in: "query", required: true, description: "A question in plain words, 3 to 300 characters. Leave out names, case numbers and receipt numbers.", example: "is the premium fee refunded after 15 business days", minLength: 3, maxLength: 300 }],
+    counted: false,
+    keyless: true,
+    response: {
+      schema: AnswerLookupSchema,
+      schemaName: "AnswerLookup",
+      example: {
+        query: "is the premium fee refunded after 15 business days",
+        question: "Do you get the premium fee back if USCIS takes longer than 15 business days?",
+        url: "https://permtracker.app/guides/i140-processing-times-and-premium#do-you-get-the-premium-fee-back-after-15-business-days",
+        step: "The I-140 and premium processing",
+        related: [{ question: "How long does premium processing take for an I-140?", url: "https://permtracker.app/uscis-processing-times/i-140#premium-sample" }],
+      },
+      meta: {
+        source: "PERM Tracker; each page names its own sources and dates",
+        asOf: null,
+        url: "https://permtracker.app/guides/i140-processing-times-and-premium#do-you-get-the-premium-fee-back-after-15-business-days",
+      },
+    },
+    tool: { title: "Find the page that answers a question" },
   },
   {
     id: "exportRecords",

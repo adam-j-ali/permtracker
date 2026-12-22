@@ -249,6 +249,11 @@ class PermTracker:
         and its PERM approval rate and median wage. No key needed."""
         return self.get("/lookup/soc", {"q": q}, needs_key=False)
 
+    def lookup_answer(self, q: str) -> Answer:
+        """The PERM Tracker page, and its section, that answers a question in plain words. Leave out names and case
+        numbers. No key needed."""
+        return self.get("/lookup/answer", {"q": q}, needs_key=False)
+
     def receipt_blocks(self, form: Optional[str] = None, near: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares in every online receipt block (IOE and five digits) that
         PERM Tracker's sample counts, each with a 95% margin. I-485 unless form says. near (a block)

@@ -319,6 +319,18 @@ export const EmployerLookupSchema = z
   })
   .describe("The employer page a printed name belongs to, with its PERM record.");
 
+export const AnswerLookupSchema = z
+  .looseObject({
+    query: z.string().describe("The question as sent."),
+    question: z.string().describe("The question it was read as, in the site's words."),
+    url: z.string().describe("The page, and its section, that answers it."),
+    step: z.string().describe("The step it belongs to, e.g. The visa bulletin."),
+    related: z
+      .array(z.looseObject({ question: z.string().describe("Another question answered for that step."), url: z.string().describe("Its page.") }))
+      .describe("The other questions answered for the same step."),
+  })
+  .describe("The page that answers a question.");
+
 export const SocLookupSchema = z
   .looseObject({
     query: z.string().describe("The title or code as sent."),

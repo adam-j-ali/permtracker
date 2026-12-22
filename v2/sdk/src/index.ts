@@ -556,6 +556,14 @@ export class PermTracker {
   }
 
   /**
+   * The PERM Tracker page, and its section, that answers a question in plain words. Leave out names and case numbers.
+   * No key needed.
+   */
+  lookupAnswer(q: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/lookup/answer", { q }, false);
+  }
+
+  /**
    * One USCIS form's approval shares in every online receipt block (IOE and five digits) that PERM Tracker's sample
    * counts, each with a 95% margin. I-485 unless `form` says. `near` (a block) keeps the 10 blocks either side of it.
    * Counts and shares only: never a receipt number.

@@ -39,6 +39,7 @@ import { logShapeMiss } from "./mcpLog";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc } from "./openapi";
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from "./reads";
 import { lookupSoc } from "./socLookup";
+import { lookupAnswer } from "./answerLookup";
 import { ANONYMOUS_ACCOUNT, checkAllowance, countCall, takeMinute } from "./usage";
 
 /** Tool calls a minute from every caller without a key together, in one copy of the site. */
@@ -152,6 +153,7 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getOccupation: (a) => readEntity("occupation", String(a.slug ?? "")),
   lookupEmployer: (a) => lookupEmployer(String(a.name ?? "")),
   lookupSoc: (a) => lookupSoc(String(a.q ?? "")),
+  lookupAnswer: (a) => lookupAnswer(String(a.q ?? "")),
   getReceiptBlocks: (a) => readReceiptBlocks(str(a.form), str(a.near)),
   getReceiptBlock: (a) => readReceiptBlock(String(a.block ?? "")),
   getReceiptMonths: (a) => readReceiptMonths(str(a.form)),

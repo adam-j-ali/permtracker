@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-22",
+    changes: [
+      "A new endpoint, /lookup/answer: send a question in plain words and get the page, and the section on it, that answers it, with the other questions answered for the same step. No key needed. Assistants get it as lookup_answer.",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-21",
     changes: [
