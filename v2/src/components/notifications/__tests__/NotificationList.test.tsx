@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import NotificationList from "../NotificationList";
 import type { Id } from "@convex/_generated/dataModel";
@@ -181,6 +181,17 @@ describe("NotificationList - Pagination", () => {
     expect(screen.getByRole("button", { name: /older/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /newer/i })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /load more/i })).not.toBeInTheDocument();
+  });
+
+  it("asks for the size the reader picks, from the first page", () => {
+    (useQuery as Mock).mockReturnValue({ notifications: [createMockNotification()], hasMore: true, nextCursor: "123" });
+    renderWithProviders(<NotificationList activeTab="all" />);
+    const asked = () => (useQuery as Mock).mock.calls.at(-1)?.[1] as { limit: number; cursor?: string };
+    expect(asked().limit).toBe(20);
+    fireEvent.click(screen.getByRole("button", { name: /older/i }));
+    expect(asked().cursor).toBe("123");
+    fireEvent.click(screen.getByRole("button", { name: "50 rows per page" }));
+    expect(asked()).toMatchObject({ limit: 50, cursor: undefined });
   });
 
   it("keeps the last page on screen while the next one loads", () => {

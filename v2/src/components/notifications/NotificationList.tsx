@@ -13,7 +13,7 @@
  *
  * Features:
  * - Grouped by date: Today, Yesterday, This Week, This Month, Older
- * - 20 notifications per page with "Load More" pagination
+ * - Pages with Newer and Older, and a choice of rows a page (20 on a wide screen, 10 on a phone to start)
  * - Each item shows: an icon coloured by priority, title, message, time
  * - Click to mark as read + navigate to case
  * - Dismiss (mark as read) vs Delete (remove) actions
@@ -30,6 +30,7 @@ import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Pager } from "@/components/ui/pager";
+import { RowsPerPage, useListSize } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpotPicture } from "@/components/ui/spot-picture";
 import { handleOperationError } from "@/lib/errors";
@@ -321,11 +322,13 @@ export default function NotificationList({
   const router = useRouter();
   const { isSigningOut } = useAuthContext();
 
-  // Pages, not an endless list (the owner's call, Oct 21 2026): twenty a page, the
-  // server's cursor for each page kept in a stack so Previous goes back exactly. A new tab starts at page 1.
+  // Pages, not an endless list (the owner's call, Oct 21 2026): a page sized for the screen, or the size the reader
+  // picked, the server's cursor for each page kept in a stack so Previous goes back exactly. A new tab or a new size
+  // starts at page 1.
   const [stack, setStack] = useState<Array<string | undefined>>([undefined]);
   const cursor = stack[stack.length - 1];
   const top = useRef<HTMLDivElement>(null);
+  const list = useListSize({ wide: 20, narrow: 10, options: [10, 20, 50, 100] });
 
   // Build filter based on active tab
   const getFilters = useCallback(() => {
@@ -347,13 +350,13 @@ export default function NotificationList({
   // Query notifications with cursor
   const result = useQuery(
     api.notifications.getNotifications,
-    isSigningOut ? "skip" : { limit: 20, cursor, filters: getFilters() }
+    isSigningOut ? "skip" : { limit: list.size, cursor, filters: getFilters() }
   );
 
-  // A new tab starts at the first page.
-  const [tabSeen, setTabSeen] = useState(activeTab);
-  if (tabSeen !== activeTab) {
-    setTabSeen(activeTab);
+  // A new tab or a new page size starts at the first page.
+  const [viewSeen, setViewSeen] = useState(`${activeTab} ${list.size}`);
+  if (viewSeen !== `${activeTab} ${list.size}`) {
+    setViewSeen(`${activeTab} ${list.size}`);
     setStack([undefined]);
   }
 
@@ -470,7 +473,8 @@ export default function NotificationList({
           scrollTo={top}
           className="pt-4"
         />
-      ) : null}
+      ) : null}{" "}
+      {stack.length > 1 || result?.hasMore || list.picked ? <RowsPerPage list={list} scrollTo={top} /> : null}
     </div>
   );
 }

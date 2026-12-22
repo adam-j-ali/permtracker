@@ -10,6 +10,7 @@ import { RequestFailed } from "@/components/tools/RequestFailed";
 import { choiceVariants } from "@/components/ui/choice";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import {
@@ -153,6 +154,12 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   const [ownTo, setOwnTo] = useState("");
   const [picked, setPicked] = useState<FinderProgram | null>(opensOn ?? null);
   const [allFor, setAllFor] = useState("");
+  // The opened list is paged; a new search starts from its first page, and the size picked holds.
+  const [pageAt, setPageAt] = useState({ key: "", page: 0 });
+  const [perPick, setPerPick] = useState<number | null>(null);
+  const listTop = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const focusList = useRef(false);
   // Read once, so a list open across midnight keeps one idea of today.
   const [today] = useState(() => easternDay());
 
@@ -249,7 +256,24 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   // On a host's day with no name typed, the day's filings wait behind "Show all": the host's own answer (an estimate,
   // a form) stays where it was, and the count above says what the day holds.
   const dayAlone = hosted && !boxFilled(name);
-  const shown = answer ? (allFor === key ? answer.cases : dayAlone ? [] : answer.cases.slice(0, FINDER_SHOWN)) : [];
+  const expanded = allFor === key;
+  const pager = usePagedRows(answer?.cases ?? [], {
+    place: {
+      page: pageAt.key === key ? pageAt.page : 0,
+      per: perPick,
+      set: ({ page, per }) => {
+        if (page !== undefined) setPageAt({ key, page });
+        if (per !== undefined) setPerPick(per);
+      },
+    },
+  });
+  const shown = answer ? (expanded ? pager.shown : dayAlone ? [] : answer.cases.slice(0, FINDER_SHOWN)) : [];
+  // Opening the list takes the pressed button away, so the focus moves to the list it opened.
+  useEffect(() => {
+    if (!expanded || !focusList.current) return;
+    focusList.current = false;
+    listRef.current?.focus({ preventScroll: true });
+  }, [expanded]);
   const names = FINDER_NAMES[program];
   const pickDay = (d: string) => {
     if (hosted) onDay?.(d);
@@ -468,7 +492,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
               </div>
             ) : null}{" "}
             {shown.length > 0 ? (
-              <ul className="mt-2 divide-y-2 divide-border border-y-2 border-border">
+              <div ref={listTop} className="scroll-mt-24">
+              <ul ref={listRef} tabIndex={-1} aria-label={`The ${names.plural} found`} className="mt-2 divide-y-2 divide-border border-y-2 border-border">
                 {shown.map((c) => (
                   <DayCaseRow
                     key={c.caseNumber}
@@ -488,9 +513,30 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
                   />
                 ))}
               </ul>
+              </div>
             ) : null}{" "}
-            {answer.cases.length > shown.length ? (
-              <button type="button" onClick={() => setAllFor(key)} className={cn(choiceVariants({ on: false }), "mt-3")}>
+            {expanded ? (
+              <Pagination
+                className="mt-4"
+                page={pager.page}
+                pageCount={pager.pageCount}
+                onPage={pager.setPage}
+                total={answer.cases.length}
+                perPage={pager.perPage}
+                per={pager.per}
+                noun={names.plural}
+                label={`Pages of ${names.plural}`}
+                scrollTo={listTop}
+              />
+            ) : answer.cases.length > shown.length ? (
+              <button
+                type="button"
+                onClick={() => {
+                  focusList.current = true;
+                  setAllFor(key);
+                }}
+                className={cn(choiceVariants({ on: false }), "mt-3")}
+              >
                 Show all {formatInt(answer.cases.length)}
               </button>
             ) : null}{" "}
