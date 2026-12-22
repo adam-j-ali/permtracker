@@ -18,7 +18,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { COUNTRY_LABEL, cutoffLabel, gapLabel, sameMonthMoves } from "@/lib/bulletinNext";
 import { formatMonth } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { BOARD_COUNTRIES, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
+import { BOARD_COUNTRIES, pastYearMove, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
 import { getFamilyBulletinSeries } from "@/lib/db/publicData";
 import { getFamilyAwaitingVisa } from "@/lib/db/uscisQuarterly";
 import { softFail } from "@/lib/softRead";
@@ -64,12 +64,20 @@ const ORDER = ["F1", "F2A", "F2B", "F3", "F4"];
 /** "13 years, 8 months". */
 const monthsInWords = (months: number) => gapLabel({ years: Math.floor(months / 12), rest: months % 12 });
 
-function Movement({ cell, name, href }: { cell: BoardCell | null; name: string; href: string }) {
+/** "3 months forward", "12 days back", "no move". */
+function yearWords(days: number): string {
+  if (days === 0) return "no move";
+  const size = Math.abs(days) < 31 ? `${Math.abs(days)} ${Math.abs(days) === 1 ? "day" : "days"}` : monthsInWords(Math.round(Math.abs(days) / 30.44));
+  return `${size} ${days > 0 ? "forward" : "back"}`;
+}
+
+function Movement({ cell, name, href, lastMonth }: { cell: BoardCell | null; name: string; href: string; lastMonth: string }) {
   if (!cell) return <span className="text-muted-foreground">not listed</span>;
   const moved =
     cell.movedDays === null || cell.spanMonths === null
       ? null
       : `${monthsInWords(Math.round(Math.abs(cell.movedDays) / 30.44))} ${cell.movedDays >= 0 ? "forward" : "back"}`;
+  const year = pastYearMove(cell, lastMonth);
   // The pace, drawn: days the cutoff moved per calendar day held. A full bar
   // kept up with the calendar; a short one fell behind; red went backward.
   const pace =
@@ -77,6 +85,9 @@ function Movement({ cell, name, href }: { cell: BoardCell | null; name: string; 
   return (
     <>
       <span className="font-mono">{cutoffLabel(cell.latest)}</span>{" "}
+      {year !== null ? (
+        <span className="mt-1 block text-sm font-semibold">{`Past 12 months: ${yearWords(year)}`}</span>
+      ) : null}{" "}
       {/* The bar and its words together are the tap target: the days, the span and a way to every month. */}
       {pace !== null && moved ? (
         <span
@@ -138,6 +149,7 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
                       cell={cells.find((x) => x.category === cat && x.country === country) ?? null}
                       name={`${CATEGORY[cat]?.label ?? cat} ${COUNTRY_LABEL[country]}`}
                       href={bulletinSearchHref(cat, country, "family")}
+                      lastMonth={lastMonth}
                     />{" "}
                   </td>
                 ))}
@@ -150,7 +162,8 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
       </ChartTips>{" "}
       {/* The legend after the cutoffs: on a phone the chart comes right under its title and meaning. */}
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        {months ? `Under each date is how far it has moved since ${formatMonth(shiftMonth(lastMonth, -months))}. A retrogression is a month it went backwards. ` : null}
+        {`Past 12 months is this bulletin's date against ${formatMonth(shiftMonth(lastMonth, -12))}'s: what happened, not a forecast. `}
+        {months ? `The bar under it is how far the date has moved since ${formatMonth(shiftMonth(lastMonth, -months))}. A retrogression is a month it went backwards. ` : null}
         Each bar is the cutoff&apos;s pace: full means it kept up with the calendar, half means it moved six months
         a year, red means it ended further back than it started.
       </p>

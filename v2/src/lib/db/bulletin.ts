@@ -30,6 +30,7 @@ import { unstable_cache } from "next/cache";
 import { getFamilyBulletinSeries, getVisaBulletins } from "./publicData";
 import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff, type PaceBasis } from "@/lib/perm";
 import { DAYS_PER_MONTH, daysBetween } from "@/lib/time";
+import { shiftMonth } from "@convex/lib/months";
 
 export const BOARD_COUNTRIES: readonly CountryKey[] = [
   "worldwide",
@@ -190,6 +191,17 @@ function cellFor(
     retrogressions,
     states,
   };
+}
+
+/**
+ * How far a line's cutoff moved over the 12 months to the newest bulletin, in days: that bulletin's date against the
+ * one of the same month a year earlier. Null when either isn't a date (current or unavailable) or wasn't printed. What
+ * happened, never what comes next.
+ */
+export function pastYearMove(cell: Pick<BoardCell, "latest" | "latestMonth" | "states">, lastMonth: string): number | null {
+  const then = cell.states.find((s) => s.month === shiftMonth(lastMonth, -12))?.cutoff;
+  if (cell.latestMonth !== lastMonth || cell.latest.kind !== "date" || then?.kind !== "date") return null;
+  return daysBetween(then.iso, cell.latest.iso);
 }
 
 /**

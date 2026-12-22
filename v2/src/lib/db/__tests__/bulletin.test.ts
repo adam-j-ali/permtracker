@@ -17,7 +17,7 @@ import { DAYS_PER_MONTH } from "@/lib/time";
 // in the libSQL client. Only the pure half is under test here.
 vi.mock("../publicData", () => ({ getVisaBulletins: vi.fn() }));
 
-const { summariseBulletins, categoriesIn, boardSummary } = await import("../bulletin");
+const { summariseBulletins, categoriesIn, boardSummary, pastYearMove } = await import("../bulletin");
 
 function b(
   month: string,
@@ -202,5 +202,21 @@ describe("boardSummary: what the browser gets", () => {
     expect(sent.finalAction[0]).toEqual(rest);
     expect({ ...sent, finalAction: [], datesForFiling: [] }).toEqual({ ...board, finalAction: [], datesForFiling: [] });
     expect(JSON.stringify(sent)).not.toContain('"states"');
+  });
+});
+
+describe("pastYearMove", () => {
+  const date = (iso: string) => ({ kind: "date" as const, iso });
+  const cell = (then: { month: string; cutoff: ReturnType<typeof date> | { kind: "current" } }) => ({
+    latest: date("2008-03-01"),
+    latestMonth: "2027-01",
+    states: [then, { month: "2027-01", cutoff: date("2008-03-01") }],
+  });
+
+  it("measures against the same month a year earlier, and nothing nearer or without a date", () => {
+    expect(pastYearMove(cell({ month: "2026-01", cutoff: date("2008-01-01") }), "2027-01")).toBe(60);
+    expect(pastYearMove(cell({ month: "2026-01", cutoff: date("2008-03-11") }), "2027-01")).toBe(-10);
+    expect(pastYearMove(cell({ month: "2026-02", cutoff: date("2008-01-01") }), "2027-01")).toBeNull();
+    expect(pastYearMove(cell({ month: "2026-01", cutoff: { kind: "current" } }), "2027-01")).toBeNull();
   });
 });
