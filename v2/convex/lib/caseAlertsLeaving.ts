@@ -2,7 +2,10 @@
  * A number's alert lives as long as a case holds it. When a receipt or a DOL case number leaves a case (the case is
  * deleted, or its box is cleared or changed, as when a typo is fixed), the alert that case started stops, unless
  * another live case of the account still holds the number. Only alerts a case started end this way (`CASE_SOURCES`):
- * one started on the lookup page, in the extension or from the person's USCIS account is their own act and stays.
+ * one started on the lookup page or in the extension is their own act and stays.
+ *
+ * What the account saved from USCIS, pasted or read by the extension, goes with a deleted case too, and the check that
+ * save started stops with it (`deleteReadsLeavingCase`): the Privacy Policy says it's deleted with the case.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -10,6 +13,7 @@ import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { accountEmail } from "../caseReceipts";
 import { disableForEmail } from "../emailPrefs";
 import { receiptsOfCase } from "./caseReceipts";
+import { stopReadingWatch } from "./uscisWatchStore";
 
 /** Where an alert a case started says it came from: the receipt card, the road's number box, setup's number box. */
 export const CASE_SOURCES: ReadonlySet<string> = new Set(["case", "road", "onboarding"]);
@@ -77,4 +81,39 @@ export async function stopAlertsLeavingCase(
     dol++;
   }
   return { receipts, dol };
+}
+
+/**
+ * Delete what the account saved from USCIS for a case that's being deleted, and stop the check each save started unless
+ * the person asked for that one themselves. A saved receipt belongs to the live case holding its number now, and to the
+ * case it was saved to only when none holds it (as `readingFor` in convex/uscisAccountReads.ts reads it), so one that
+ * has since moved to another case stays. `after`: the case an import puts in its place, whose receipts keep theirs.
+ * Call it while the case still exists.
+ */
+export async function deleteReadsLeavingCase(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  before: Doc<"cases">,
+  after: Record<string, unknown> | null = null,
+): Promise<number> {
+  const reads: Doc<"uscisAccountReads">[] = [];
+  for await (const r of ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId))) reads.push(r);
+  if (reads.length === 0) return 0;
+
+  const receipts = (c: Record<string, unknown>) => receiptsOfCase(c as Record<string, string | undefined>).map((r) => r.receipt);
+  const mine = new Set(receipts(before));
+  const elsewhere = new Set(after ? receipts(after) : []);
+  for await (const c of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
+    if (c._id !== before._id && c.deletedAt === undefined) for (const r of receipts(c)) elsewhere.add(r);
+  }
+
+  const email = await accountEmail(ctx, userId);
+  let n = 0;
+  for (const r of reads) {
+    if (elsewhere.has(r.receipt) || !(mine.has(r.receipt) || r.caseId === before._id)) continue;
+    if (email) await stopReadingWatch(ctx, email, r.receipt);
+    await ctx.db.delete(r._id);
+    n++;
+  }
+  return n;
 }

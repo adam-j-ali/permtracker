@@ -42,7 +42,7 @@ import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, per
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
-import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
+import { deleteReadsLeavingCase, stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
 import { receiptsOfCase } from "./lib/caseReceipts";
 import { accountEmail, startReceiptAlert } from "./caseReceipts";
@@ -56,7 +56,6 @@ import {
   deleteCaseEstimateRecords,
   deleteCaseClientLinks,
   deleteCaseReminderRecipients,
-  deleteCaseAccountReads,
   deleteCaseShares,
   unlinkCaseHouseholds,
 } from "./lib/deletion";
@@ -1639,13 +1638,6 @@ async function clearCaseReferences(
     await failed("share links", "cleanupShares", err);
   }
 
-  // What was saved to them from USCIS goes too (convex/uscisAccountReads.ts).
-  try {
-    await deleteCaseAccountReads(ctx, userId, caseIds);
-  } catch (err) {
-    await failed("USCIS account reads", "cleanupAccountReads", err);
-  }
-
   // And the second person who got their deadline reminders (convex/reminderRecipients.ts).
   try {
     await deleteCaseReminderRecipients(ctx, caseIds);
@@ -1766,6 +1758,7 @@ export const remove = mutation({
     // ===== THE CASE'S STORED FILES, THEN THE CASE =====
     await deleteCaseFiles(ctx, userId, caseDoc!, "cases.deleteCase.storage");
     await stopAlertsLeavingCase(ctx, userId, caseDoc!, null);
+    await deleteReadsLeavingCase(ctx, userId, caseDoc!);
     await ctx.db.delete(args.id);
 
     // Told in the app, never by email, with no link to the case: it's gone, and its own notices went with it.
@@ -1864,6 +1857,7 @@ export const bulkRemove = mutation({
         // ===== THE CASE'S STORED FILES, THEN THE CASE =====
         await deleteCaseFiles(ctx, userId, caseDoc, "cases.bulkRemove.storage");
         await stopAlertsLeavingCase(ctx, userId, caseDoc, null);
+        await deleteReadsLeavingCase(ctx, userId, caseDoc);
         await ctx.db.delete(id);
 
         deletedCaseIds.push(id);
@@ -2835,6 +2829,7 @@ export const importCases = mutation({
             resourceId: existingCaseId,
           });
           await deleteCaseFiles(ctx, userId, existingCase, "cases.importCases.replace.storage");
+          await deleteReadsLeavingCase(ctx, userId, existingCase, caseData);
           await ctx.db.delete(existingCaseId);
 
           existingKeyMap.delete(key);

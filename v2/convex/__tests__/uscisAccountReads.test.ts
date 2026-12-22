@@ -503,28 +503,75 @@ describe("saving a pasted account history to your own case", () => {
     expect(await t.run((ctx) => ctx.db.get(client))).toMatchObject({ i485ReceiptNumber: R1, i485ReceiptDate: "2026-03-01" });
   });
 
-  it("deletes what was saved to a case with the case, and nothing saved to another", async () => {
-    vi.stubEnv("PASTE_SAVE_OPEN", "on");
-    vi.stubEnv("PASTE_CLIENT_OPEN", "on");
-    const t = createTestContext();
-    const a = await makeUser(t, "firm@example.com");
-    const b = await makeUser(t, "other@example.com");
-    const [client, other] = [
-      await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" }),
-      await as(t, a).mutation(api.cases.create, { employerName: "Beta", positionTitle: "Analyst" }),
-    ];
-    await as(t, a).mutation(api.uscisAccountReads.savePaste, {
-      reads: [read(R1, "Case Was Received"), read(R2, "Case Was Received")],
-      on: [{ receipt: R1, caseId: client }, { receipt: R2, caseId: other }],
+  describe("a case deleted for good", () => {
+    beforeEach(() => {
+      vi.stubEnv("PASTE_SAVE_OPEN", "on");
+      vi.stubEnv("PASTE_CLIENT_OPEN", "on");
     });
-    // The same receipt in someone else's account stays theirs.
-    await ownRoadAt(t, b, "i485");
-    await as(t, b).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
-    const kept = () => t.run(async (ctx) => (await ctx.db.query("uscisAccountReads").collect()).map((r) => `${r.userId === a ? "a" : "b"} ${r.receipt}`).sort());
-    expect(await kept()).toEqual([`a ${R1}`, `a ${R2}`, `b ${R1}`].sort());
+    const CASE = { employerName: "Acme", positionTitle: "Engineer", beneficiaryIdentifier: "B-1" };
+    const OTHER = { employerName: "Beta", positionTitle: "Analyst", beneficiaryIdentifier: "B-2" };
 
-    await as(t, a).mutation(api.cases.remove, { id: client });
-    expect(await kept()).toEqual([`a ${R2}`, `b ${R1}`].sort());
+    async function saved() {
+      const t = createTestContext();
+      const a = await makeUser(t, "firm@example.com");
+      const me = as(t, a);
+      const [client, other] = [await me.mutation(api.cases.create, CASE), await me.mutation(api.cases.create, OTHER)];
+      await me.mutation(api.uscisAccountReads.savePaste, {
+        reads: [read(R1, "Case Was Received"), read(R2, "Case Was Received", { form: "I-140" })],
+        on: [{ receipt: R1, caseId: client }, { receipt: R2, caseId: other }],
+      });
+      // Someone else's save of the same receipt is never touched.
+      const b = await makeUser(t, "other@example.com");
+      await ownRoadAt(t, b, "i485");
+      await as(t, b).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
+      const mineOf = async (table: "uscisAccountReads" | "uscisWatches") =>
+        await t.run(async (ctx) =>
+          table === "uscisAccountReads"
+            ? (await ctx.db.query(table).withIndex("by_user", (q) => q.eq("userId", a)).collect()).map((r) => r.receipt).sort()
+            : (await ctx.db.query(table).collect()).filter((w) => w.email === "firm@example.com").map((w) => w.receipt).sort(),
+        );
+      expect(await mineOf("uscisAccountReads")).toEqual([R1, R2].sort());
+      expect(await mineOf("uscisWatches")).toEqual([R1, R2].sort());
+      return { t, me, client, other, mineOf, theirs: () => t.run((ctx) => ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", b)).collect()) };
+    }
+
+    it("takes what was saved to it and the check that save started, and nothing saved to another", async () => {
+      const { me, client, mineOf, theirs } = await saved();
+      await me.mutation(api.cases.remove, { id: client });
+      expect(await mineOf("uscisAccountReads")).toEqual([R2]);
+      expect(await mineOf("uscisWatches")).toEqual([R2]);
+      expect(await theirs()).toHaveLength(1);
+    });
+
+    it("takes them when several go at once, one saved for no case included", async () => {
+      const { t, me, client, other, mineOf } = await saved();
+      await t.run(async (ctx) => {
+        for (const r of await ctx.db.query("uscisAccountReads").collect()) if (r.caseId === client) await ctx.db.patch(r._id, { caseId: undefined });
+      });
+      await me.mutation(api.cases.bulkRemove, { ids: [client, other] });
+      expect(await mineOf("uscisAccountReads")).toEqual([]);
+      expect(await mineOf("uscisWatches")).toEqual([]);
+    });
+
+    it("leaves a receipt that has since moved to another case", async () => {
+      const { t, me, client, other, mineOf } = await saved();
+      await t.run(async (ctx) => {
+        await ctx.db.patch(client, { i485ReceiptNumber: undefined });
+        await ctx.db.patch(other, { i485ReceiptNumber: R1 });
+      });
+      await me.mutation(api.cases.remove, { id: client });
+      expect(await mineOf("uscisAccountReads")).toEqual([R1, R2].sort());
+    });
+
+    it("keeps them through an import that replaces the case and still holds the receipt, and not through one that drops it", async () => {
+      const { me, mineOf } = await saved();
+      const row = { ...CASE, caseStatus: "i485" as const, progressStatus: "working" as const };
+      const replace = (more: Record<string, string>) => me.mutation(api.cases.importCases, { cases: [{ ...row, ...more }], resolutions: { "0": "replace" as const } });
+      expect((await replace({ i485ReceiptNumber: R1 })).replacedCount).toBe(1);
+      expect(await mineOf("uscisAccountReads")).toEqual([R1, R2].sort());
+      expect((await replace({})).replacedCount).toBe(1);
+      expect(await mineOf("uscisAccountReads")).toEqual([R2]);
+    });
   });
 
   it("keeps a pasted office only while its own switch is on, fills only the person's own case, and never keeps notices", async () => {
