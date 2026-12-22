@@ -8,6 +8,7 @@ import Link from "next/link";
 import { BuildingsIcon, CalendarBlankIcon, ClockIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { BarRowsSearch } from "@/components/data/BarRowsSearch";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
@@ -23,6 +24,9 @@ import { formatInt, formatShare } from "@/lib/format";
 import { facilityName, facilityType, ICE_DETENTION_PATH, newestWholeMonth, peakMonth, yearEarlier, type IceDetentionDoc } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { recordsPeriodHref } from "@/lib/search/periodLinks";
+import { searchOn } from "@/lib/search/switch";
+import { stateName } from "@/lib/usStateNames";
 import { withSocialCard } from "@/lib/socialCard";
 import { longDate, monthTick, monthYear } from "@convex/lib/months";
 
@@ -63,6 +67,7 @@ function yearRows(doc: IceDetentionDoc): BarRow[] {
         value: avg,
         text: formatInt(Math.round(avg)),
         tone: "blue" as const,
+        href: recordsPeriodHref("ice-detention-months", "fy", String(fy)),
       };
     });
 }
@@ -94,6 +99,7 @@ export default async function IceDetentionPage() {
     tip: `${monthName(m.month)}\n${formatInt(m.adp)} held on an average day${m.partial ? " (first days only)" : ""}`,
     now: i === shown.length - 1,
     partial: m.partial,
+    href: recordsPeriodHref("ice-detention-months", "month", m.month),
   }));
   const parts = [
     { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
@@ -101,8 +107,9 @@ export default async function IceDetentionPage() {
     { key: "other", label: "No criminal conviction or charge", value: last.adpOther ?? 0 },
   ];
   const partsTotal = parts.reduce((a, p) => a + p.value, 0);
-  const facilityRows: BarRow[] = doc.facilities.map((f) => ({
+  const facilityRows: (BarRow & { find: string })[] = doc.facilities.map((f) => ({
     key: `${f.name}-${f.state}`,
+    find: stateName(f.state),
     label: <span className="font-semibold">{facilityName(f.name)}</span>,
     sub: `${f.city}, ${f.state}. ${facilityType(f.type)}${f.alos ? `. Average stay ${formatInt(Math.round(f.alos))} days` : ""}`,
     value: f.adp,
@@ -232,8 +239,23 @@ export default async function IceDetentionPage() {
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           {`${formatInt(doc.facilities.length)} facilities holding anyone when ICE pulled its FY${doc.fy} data, the most people held on an average day first. ICE leaves out hold rooms, hospitals and facilities for children.`}
         </p>{" "}
-        <BarRows inline rows={facilityRows} id="ice-facilities" label="People held on an average day at each ICE detention facility" className="mt-5" />{" "}
-        <ListPages listId="ice-facilities" total={facilityRows.length} perPage={25} phonePerPage={10} noun="facilities" />
+        {searchOn() ? (
+          <p className="mt-1 text-base">
+            <Link href="/case-search?programs=ice-facilities" className="link inline-flex min-h-11 items-center font-bold">
+              Sort and filter every facility in the search
+            </Link>
+          </p>
+        ) : null}{" "}
+        <BarRowsSearch
+          rows={facilityRows}
+          label="Search"
+          placeholder="Name, city or state"
+          noun="facilities"
+          listLabel="People held on an average day at the ICE detention facilities that match"
+        >
+          <BarRows inline rows={facilityRows} id="ice-facilities" label="People held on an average day at each ICE detention facility" className="mt-5" />{" "}
+          <ListPages listId="ice-facilities" total={facilityRows.length} perPage={25} phonePerPage={10} noun="facilities" />
+        </BarRowsSearch>
       </section>{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
         <h2 id="how-title" className="font-heading text-xl font-bold">

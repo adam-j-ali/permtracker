@@ -28,6 +28,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { courtYearHref } from "@/lib/search/periodLinks";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate } from "@convex/lib/months";
 
@@ -73,8 +74,9 @@ export default async function ImmigrationCourtsPage() {
   // The decided figure's history: the fiscal years up to the one shown (a year still running would draw a false fall).
   const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => n.completed_by_fy[y] ?? 0);
   const most = Math.max(...years.map((y) => Math.max(n.received_by_fy[y] ?? 0, n.completed_by_fy[y] ?? 0)));
-  const yearRows = (series: Record<string, number>, tone: BarRow["tone"]): BarRow[] =>
-    years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone }));
+  // A decided year opens in the search; the search counts decisions, so received years open nothing.
+  const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
+    years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone, href: href?.(y) }));
   const courtRows: BarRow[] = courts.map((c) => {
     const done = c.completed_by_fy[fy] ?? 0;
     const removed = outcomeRows(c.outcomes)[0]?.share ?? null;
@@ -207,7 +209,7 @@ export default async function ImmigrationCourtsPage() {
           </div>{" "}
           <div>
             <h3 className="font-heading text-lg font-bold">Decided</h3>{" "}
-            <BarRows rows={yearRows(n.completed_by_fy, "green")} max={most} label="Cases decided each fiscal year" className="mt-3" />
+            <BarRows rows={yearRows(n.completed_by_fy, "green", (y) => courtYearHref(y))} max={most} label="Cases decided each fiscal year" className="mt-3" />
           </div>
         </div>
       </FigurePlate>{" "}

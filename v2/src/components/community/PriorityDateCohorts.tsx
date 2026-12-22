@@ -3,9 +3,8 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { CheckIcon, LinkSimpleIcon } from "@phosphor-icons/react/ssr";
 
-import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { ownKey } from "@/components/community/timelineClient";
+import { ShareFirst, useDaysOpen } from "@/components/community/ShareFirst";
 import { formatInt } from "@/lib/format";
 import { PD_ANCHOR, parsePdPartial, pdSearch, showsFigure, type PdCohort, type PdIndex, type PdPick, type PdStepId } from "@/lib/priorityDateCohorts";
 import { monthYear } from "@convex/lib/months";
@@ -41,16 +40,7 @@ export function PriorityDateCohorts() {
   const [line, setLine] = useState<Line>({ state: "idle" });
   const [copied, setCopied] = useState(false);
   // The days and newest reports open for someone who has shared a timeline in this browser, or who skipped once.
-  const [open, setOpen] = useState(true);
-  useEffect(() => setOpen(Boolean(ownKey()) || skippedBefore()), []);
-  const skip = () => {
-    setOpen(true);
-    try {
-      window.localStorage.setItem(SKIP_KEY, "1");
-    } catch {
-      // A browser that keeps nothing asks again next visit; the skip still opens the detail now.
-    }
-  };
+  const [open, skip] = useDaysOpen();
 
   // The pickers' lists, and a pick the address carried in.
   useEffect(() => {
@@ -203,46 +193,11 @@ export function PriorityDateCohorts() {
   );
 }
 
-/** Where a skip is remembered: only in this browser. */
-const SKIP_KEY = "pt-cohort-detail-skip";
-
-function skippedBefore(): boolean {
-  try {
-    return window.localStorage.getItem(SKIP_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 export function keepKnown(p: Partial<PdPick>, index: PdIndex): Partial<PdPick> {
   if (!p.category || !index.lines.some((l) => l.category === p.category)) return {};
   const line = index.lines.find((l) => l.category === p.category && l.country === p.country);
   if (!line) return { category: p.category };
   return p.month && line.months.includes(p.month) ? { category: p.category, country: p.country, month: p.month } : { category: p.category, country: p.country };
-}
-
-/**
- * The ask before the detail: each step's count shows at once, and its days and the newest reports open on sharing
- * your own dates or on Skip, one tap, never a wall. It sits in a result drawn after a pick, so nothing a search engine
- * reads is held back.
- */
-function ShareFirst({ onSkip }: { onSkip: () => void }) {
-  return (
-    <div className="object mt-5 max-w-2xl p-5">
-      <p className="font-heading text-lg font-bold">Share your dates to see how long each step took</p>{" "}
-      <p className="mt-1 text-base leading-relaxed">
-        {keepWhole("It takes a minute, with no account and no case number, and it's how these figures grow.")}
-      </p>{" "}
-      <div className="mt-4 flex flex-wrap gap-3">
-        <a href="#share" className={buttonVariants()}>
-          Add my dates
-        </a>{" "}
-        <button type="button" onClick={onSkip} className={buttonVariants({ variant: "outline" })}>
-          Skip and show the days
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function CohortView({

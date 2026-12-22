@@ -34,6 +34,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { OfficeReportedCases } from "@/components/community/OfficeReportedCases";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { OfficeTimelines, type OfficeTimelineView } from "@/components/community/OfficeTimelines";
 import { NoteBanner } from "@/components/ui/note";
 import { REPORTED_COMMUNITY_PLACES, type ReportedCase } from "@/lib/reportedCases";
@@ -43,6 +44,7 @@ import { softFail } from "@/lib/softRead";
 import { api } from "@convex/_generated/api";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import ShareButtons from "@/components/content/ShareButtons";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { countVs } from "@/lib/uscisTrends";
@@ -369,6 +371,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         .sort((a, b) => a.form.localeCompare(b.form) || a.subtype.localeCompare(b.subtype))
     : [];
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
+  // USCIS's one posted I-751 time, for every field office together: it posts none for one office.
+  const i751 = !center && posted ? posted.newest.find((r) => r.form === "I-751" && r.office === ALL_FIELD_OFFICES) : undefined;
   const papers = waitPapers(posted);
   // A field office's own family-based posting; a center's page claims no field-office time.
   const ownNow = !center && ownPosted.length > 0 ? ownPosted[ownPosted.length - 1]! : null;
@@ -444,6 +448,19 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       </>
     );
   }
+
+  // The page's answer as one line for a group chat, its date and the page's address typed out.
+  const shareFact =
+    postedMonths !== null && posted
+      ? `USCIS posts ${monthsPhrase(postedMonths)} for employment-based ones at every field office${
+          ownNow && ownNow[0] === posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : ""
+        }, as of ${day(posted.published)}.`
+      : gcStep && gcStep.median !== null
+        ? `people report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
+        : current && current.row.empPending !== null
+          ? `USCIS counted ${formatInt(current.row.empPending)} employment-based ones pending on ${day(current.quarterEnd)}.`
+          : null;
+  const shareText = shareFact ? `I-485s at ${theOffice(office)}: ${shareFact} ${SITE_URL}${path}` : null;
 
   const quarterName = current ? quarterWords(current.fy, current.quarter) : null;
   const faqs = [
@@ -649,6 +666,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </section>
         ) : null}{" "}
 
+        {shareText ? <ShareLine quiet className="mt-6" event="office_line_shared" line={shareText} day={posted?.published ?? current?.quarterEnd ?? ""} /> : null}{" "}
+
         {/* Standalone links, so each is a 44px target. A link to a part another group holds opens that group. */}
         <p className="mt-6 flex flex-wrap gap-x-6 text-base">
           <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
@@ -819,7 +838,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   <div className="mt-8">
                     <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
                     <div className="mt-5">
-                      <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
+                      <ShareFirstGate>
+                        <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
+                      </ShareFirstGate>
                     </div>
                   </div>
                 ) : null}{" "}
@@ -943,6 +964,16 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </section>
         ) : null}{" "}
 
+        {i751 && i751.posted !== null && posted ? (
+          <p className="mt-6 max-w-3xl text-base leading-relaxed">
+            <KeepWhole>{`Removing conditions on a two-year green card (Form I-751): USCIS posts no time for one office. It posts one for every field office together, ${monthsPhrase(i751.posted)}, as of ${day(posted.published)}.`}</KeepWhole>{" "}
+            <Link href="/uscis-processing-times/i-751" className="link">
+              <KeepWhole>{"The I-751 processing times"}</KeepWhole>
+            </Link>
+            .
+          </p>
+        ) : null}{" "}
+
         {sample && sampleShown ? (
           <section id="sample" className="mt-12 scroll-mt-24" aria-labelledby="sample-h">
             <h2 id="sample-h" className="font-heading text-2xl font-bold">
@@ -973,7 +1004,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   How long each step took here, as people report it
                 </h2>{" "}
                 <div className="mt-5">
-                  <StepsByStage shareHref="#share" steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
+                  <ShareFirstGate>
+                    <StepsByStage shareHref="#share" steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
+                  </ShareFirstGate>
                 </div>{" "}
                 <FinePrint summary="How these are counted" className="mt-3">
                   <p>

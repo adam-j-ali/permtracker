@@ -16,6 +16,7 @@ import { ArrowSquareOutIcon, BriefcaseIcon, CalendarBlankIcon, HeartIcon, Megaph
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
 import { ConsularReports } from "@/components/consular/ConsularReports";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -26,9 +27,11 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import ShareButtons from "@/components/content/ShareButtons";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
@@ -173,6 +176,15 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const now = post.now;
   const issued = issuedColumns(post, index.issuedTo);
   const charted = post.history.length > 1;
+  // The page's figure as one line for a group chat, its dates and the page's address typed out: the visas the post
+  // issued, else the month NVC is scheduling.
+  const shareFact =
+    post.issued !== null && post.issued > 0 && post.employment !== null && index.issuedFrom && index.issuedTo
+      ? `The consulate in ${post.name} issued ${formatInt(post.issued)} immigrant visas from ${monthName(index.issuedFrom)} to ${monthName(index.issuedTo)}, ${formatInt(post.employment)} of them employment-based.`
+      : now?.employment.printed && asOf
+        ? `NVC was scheduling employment-based cases complete in ${now.employment.printed} for ${post.name}, by State's update of ${longDate(asOf)}.`
+        : null;
+  const shareText = shareFact ? `${shareFact} ${SITE_URL}${path}` : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -235,6 +247,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           State&apos;s scheduling table doesn&apos;t list {post.name}, so there&apos;s no month to show for it yet.
         </EmptyState>
       )}
+
+      {shareText ? <ShareLine quiet className="mt-6" event="consulate_line_shared" line={shareText} day={asOf ?? index.issuedTo ?? ""} /> : null}
 
       {now && asOf && post.history.length > 0 ? (
         <InterviewEstimate
@@ -336,7 +350,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took here, as people report it
           </h2>{" "}
-          <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <ShareFirstGate>
+            <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
+          </ShareFirstGate>{" "}
           {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
           {thinSteps.length ? (
             <div className="mt-3">
@@ -354,12 +370,14 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took at every consulate, as people report it
           </h2>{" "}
-          <StepFigures
-            steps={everyConsulate}
-            allHref="/green-card-timelines"
-            placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
-            className="mt-5"
-          />{" "}
+          <ShareFirstGate>
+            <StepFigures
+              steps={everyConsulate}
+              allHref="/green-card-timelines"
+              placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
+              className="mt-5"
+            />
+          </ShareFirstGate>{" "}
           <p className="mt-3">
             <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
               {`Add your dates at ${post.name}`}
