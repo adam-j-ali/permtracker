@@ -3598,7 +3598,7 @@ export const numbersHeld = query({
     const { cases } = await readUserCases(ctx, userId);
     const held = new Set<string>();
     for (const c of cases) {
-      for (const n of [c.caseNumber, c.eta9089CaseNumber, c.pwdCaseNumber]) if (n) held.add(n.trim().toUpperCase());
+      for (const n of [c.caseNumber, c.eta9089CaseNumber, c.pwdCaseNumber, c.lcaCaseNumber, c.h2CaseNumber]) if (n) held.add(n.trim().toUpperCase());
     }
     return [...held];
   },

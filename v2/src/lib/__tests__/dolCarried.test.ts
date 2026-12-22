@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { calculatePWDExpiration } from "@/lib/perm";
-import { carriesToMyCases, dolCarriedFields, dolCarryHref, readDolCarry } from "../dolCarried";
+import { carriesToMyCases, dolCarriedFields, workVisaCaseFor, dolCarryHref, readDolCarry } from "../dolCarried";
 
 describe("Add to my cases, from a public case page", () => {
   it("carries a PERM case's public record to the new-case form and reads it back the same", () => {
@@ -59,5 +59,21 @@ describe("an LCA's and a seasonal case's own fields", () => {
     for (const outcome of ["FULL CERTIFICATION - WITHDRAWN", "FULL CERTIFICATION - REVOKED", "DENIED", "IN PROCESS"]) {
       expect(dolCarriedFields({ ...h2, outcome }), outcome).toEqual({ h2ApplicationDate: "2026-11-02" });
     }
+  });
+});
+
+describe("the kind of case a number opens", () => {
+  it("opens an H-1B case from an I-200 and each seasonal kind from its application, with the number in its own field", () => {
+    expect(workVisaCaseFor("I-200-26001-123456")).toEqual({ caseType: "h1b", lcaCaseNumber: "I-200-26001-123456" });
+    expect(workVisaCaseFor("H-300-26001-123456")).toEqual({ caseType: "h2a", h2CaseNumber: "H-300-26001-123456" });
+    expect(workVisaCaseFor("H-400-26001-123456")?.caseType).toBe("h2b");
+    expect(workVisaCaseFor("C-500-26001-123456")?.caseType).toBe("cw1");
+    for (const n of ["I-201-26001-123456", "I-203-26001-123456", "G-100-25318-1", "P-400-26001-123456"]) expect(workVisaCaseFor(n)).toBeNull();
+  });
+
+  it("never takes a withdrawn LCA's day as the day it was certified", () => {
+    const lca = { caseNumber: "I-200-26001-123456", filed: "2026-01-02", decided: "2026-06-01" };
+    expect(dolCarriedFields({ ...lca, outcome: "CERTIFIED - WITHDRAWN" })).toEqual({ lcaFilingDate: "2026-01-02" });
+    expect(dolCarriedFields({ ...lca, outcome: "CERTIFIED" }).lcaCertificationDate).toBe("2026-06-01");
   });
 });

@@ -104,8 +104,8 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
     <div className="flex flex-col">
       <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">Add your cases</h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
-        Paste their PERM case numbers or wage request numbers. We fill in each one from DOL&apos;s record: the employer, the
-        job, the dates and DOL&apos;s decision.
+        Paste their DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We fill in each one from DOL&apos;s record:
+        the employer, the job, the dates and DOL&apos;s decision.
       </p>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         Each case belongs to the account that adds it. A colleague can get its deadline reminders too, set on the

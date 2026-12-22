@@ -11,6 +11,13 @@ describe("numbersIn", () => {
     expect([r.over, r.others]).toEqual([0, 0]);
   });
 
+  it("takes an H-1B's LCA and an H-2 application, a CW-1 only once it's open, and never an E-3's LCA or a job order", () => {
+    const paste = "I-200-26001-123456 H-300-26001-123456 H-400-26001-123456 C-500-26001-123456 I-203-26001-123456 JO-A-300-26001-123456";
+    expect(numbersIn(paste).numbers).toEqual(["I-200-26001-123456", "H-300-26001-123456", "H-400-26001-123456"]);
+    expect(numbersIn(paste).others).toBe(3);
+    expect(numbersIn(paste, true).numbers).toContain("C-500-26001-123456");
+  });
+
   it("counts the numbers that aren't PERM or wage request numbers, and ignores plain words", () => {
     const r = numbersIn("Case numbers: G-100-25324-425560 IOE0000000001 12345");
     expect(r.numbers).toEqual(["G-100-25324-425560"]);
