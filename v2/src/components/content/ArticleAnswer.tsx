@@ -17,12 +17,13 @@ import { longDate } from "@convex/lib/months";
  * already shows, never typed, and a line with no figure to read isn't drawn.
  */
 
-function Answer({ line, href, label, box }: { line: ReactNode; href?: string; label?: string; box?: boolean }) {
+function Answer({ line, more, href, label, box }: { line: ReactNode; more?: ReactNode; href?: string; label?: string; box?: boolean }) {
   return (
     <div className="mt-4 max-w-2xl">
       <p className="text-lg leading-relaxed text-foreground" data-answer="">
         {line}
       </p>{" "}
+      {more ? <p className="mt-2 text-base leading-relaxed text-soft">{more}</p> : null}{" "}
       {href ? (
         <Link href={href} className={`${buttonVariants()} mt-3`}>
           {label}
@@ -65,6 +66,28 @@ async function timelineAnswer() {
   );
 }
 
+async function interviewAnswer() {
+  const summary = await getReportedSummary().catch(softFail("ArticleAnswer.interview", null));
+  const decided = summary?.steps.find((x) => x.id === "interview-gc");
+  const card = summary?.steps.find((x) => x.id === "gc-card");
+  if (!decided || !card || decided.median === null || card.median === null) return null;
+  return (
+    <Answer
+      line={keepWhole(
+        `Approval came ${formatInt(decided.median)} days after the interview in the middle reported case, and the card ${formatInt(card.median)} days after approval.`,
+      )}
+      // The spread beside the middle case, so a few days never reads as what to expect.
+      more={
+        typeof decided.p90 === "number"
+          ? `Cases approved in ${windowText(decided.windowDays)}: 9 in 10 within ${formatInt(decided.p90)} days of the interview.`
+          : null
+      }
+      href="/uscis-case-status"
+      label="Check my receipt"
+    />
+  );
+}
+
 /** "Still" is said with the day the record was last checked, and nothing once the pause has ended. */
 function pauseAnswer() {
   if (!pauseActive(CONSULAR_PAUSE)) return null;
@@ -95,10 +118,21 @@ const ANSWERS: Record<string, () => ReactNode | Promise<ReactNode>> = {
   ),
   "guides/i485-timeline-each-step": timelineAnswer,
   "guides/immigrant-visa-interview-pause": pauseAnswer,
+  "guides/i485-interview-to-green-card": interviewAnswer,
+  "guides/look-up-an-lca-by-number": () => (
+    <Answer line={keepWhole("Paste your I-200 or I-203 number below to see DOL's status. No number? Search your employer's name.")} box />
+  ),
+  "guides/find-your-dol-case-number": () => (
+    <Answer line={keepWhole("Type your employer's name to find your PERM, wage request or LCA number. No lawyer needed.")} box />
+  ),
 };
 
 /** The articles whose answer carries the case box, so the layout doesn't draw it a second time under the header. */
-const OWN_BOX = new Set(["guides/find-your-lca-without-the-number"]);
+const OWN_BOX = new Set([
+  "guides/find-your-lca-without-the-number",
+  "guides/look-up-an-lca-by-number",
+  "guides/find-your-dol-case-number",
+]);
 
 export function answerHoldsBox(type: string, slug: string): boolean {
   return OWN_BOX.has(`${type}/${slug}`);

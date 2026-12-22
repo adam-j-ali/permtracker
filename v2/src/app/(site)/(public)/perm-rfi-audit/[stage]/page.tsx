@@ -264,11 +264,18 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           ledeAnswers
           figures={listing === "list" ? figures : []}
           aside={
-            entry?.deadline ? (
-              <p className="border-l-4 border-[var(--data-warn)] bg-tint px-4 py-3 text-base">
-                <b className="font-bold">Deadline.</b> {entry.deadline}
-              </p>
-            ) : undefined
+            <>
+              {entry?.deadline ? (
+                <p className="border-l-4 border-[var(--data-warn)] bg-tint px-4 py-3 text-base">
+                  <b className="font-bold">Deadline.</b> {entry.deadline}
+                </p>
+              ) : null}{" "}
+              {isRecon ? (
+                <Link href="/perm-case-status" className={`${buttonVariants()} mt-3`}>
+                  Email me when DOL moves my case
+                </Link>
+              ) : null}
+            </>
           }
         />
 
