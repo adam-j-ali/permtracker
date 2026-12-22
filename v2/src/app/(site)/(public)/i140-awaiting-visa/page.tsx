@@ -33,6 +33,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { countryBar } from "@/components/data/countryBar";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { formatMonth } from "@/lib/dolFormat";
 import { countVs } from "@/lib/uscisTrends";
@@ -202,10 +203,6 @@ export default async function I140AwaitingVisaPage() {
               <div className="space-y-6">
                 {table.categories.filter((c) => c !== "TOTAL").map((cat) => {
                   const total = table.cells.TOTAL?.[cat] ?? 0;
-                  const segments = table.countries
-                    .filter((c) => c !== "TOTAL")
-                    .map((c) => ({ key: c, label: c, value: table.cells[c]?.[cat] ?? 0 }))
-                    .filter((s) => s.value > 0);
                   return (
                     <div key={cat}>
                       <div className="flex items-baseline justify-between gap-4">
@@ -213,7 +210,7 @@ export default async function I140AwaitingVisaPage() {
                         <p className="font-mono text-base font-bold tabular-nums">{total.toLocaleString("en-US")}</p>
                       </div>
                       {total > 0 ? (
-                        <StackedBar segments={segments} total={total} label={`${CATEGORY_LABEL[cat] ?? cat} by country of birth`} className="mt-1.5" />
+                        <StackedBar {...countryBar((c) => table.cells[c]?.[cat] ?? 0)} total={total} label={`${CATEGORY_LABEL[cat] ?? cat} by country of birth`} className="mt-1.5" />
                       ) : (
                         <p className="mt-1 text-sm text-muted-foreground">Nobody waiting: the category is current for every country.</p>
                       )}

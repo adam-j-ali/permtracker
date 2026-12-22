@@ -1,5 +1,6 @@
 import { shiftMonth } from "@convex/lib/months";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
+import { FamilyAwaiting } from "@/components/bulletin/FamilyAwaiting";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
@@ -7,12 +8,15 @@ import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import Link from "next/link";
 
+import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { COUNTRY_LABEL, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
 import { formatMonth } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { BOARD_COUNTRIES, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
 import { getFamilyBulletinSeries } from "@/lib/db/publicData";
+import { getFamilyAwaitingVisa } from "@/lib/db/uscisQuarterly";
+import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import { SITE_URL } from "@/lib/constants/site";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -136,7 +140,12 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
 }
 
 export default async function FamilyBulletinPage() {
-  const [series, uscisCharts] = await Promise.all([getFamilyBulletinSeries(), getUscisCharts()]);
+  const [series, uscisCharts, awaiting] = await Promise.all([
+    getFamilyBulletinSeries(),
+    getUscisCharts(),
+    // How many approved petitions wait behind these cutoffs. A failed read loses only its section.
+    getFamilyAwaitingVisa().catch(softFail("visa-bulletin/family.awaiting", null)),
+  ]);
   const board = summariseBulletins(series);
   const dataset = {
     "@context": "https://schema.org",
@@ -172,6 +181,11 @@ export default async function FamilyBulletinPage() {
             ? `Every family cutoff State printed in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}, by category and country: how far each moved, and every month it went backwards.`
             : "The family charts are being read from the bulletin archive. Check back shortly."}
         </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+          <KeepWhole>
+            {"The spouse, parent or unmarried child under 21 of a U.S. citizen isn't in these charts. A visa number is always available to them, so there's no cutoff to wait for."}
+          </KeepWhole>
+        </p>{" "}
       </header>
 
       {board ? (
@@ -199,6 +213,8 @@ export default async function FamilyBulletinPage() {
         </>
       ) : null}
 
+      {awaiting ? <FamilyAwaiting data={awaiting} names={CATEGORY} /> : null}
+
       <section className="mt-10 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">What this page doesn&apos;t do</h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
@@ -221,6 +237,7 @@ export default async function FamilyBulletinPage() {
           .
         </p>
       </section>
+      {awaiting ? <DataProvenance datasets={["visa-bulletin", "uscis-family-awaiting-visa"]} /> : null}
     </div>
   );
 }

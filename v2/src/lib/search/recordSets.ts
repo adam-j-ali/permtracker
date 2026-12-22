@@ -876,6 +876,41 @@ const N400_OFFICES: RecordSet = {
     "From USCIS's quarterly N-400 data by field office (FY2024 on): applications for citizenship received, approved and denied in the quarter and pending at its end, civilian and military. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out.",
 };
 
+/** USCIS's I-130s by field office and service center, each quarter from FY2024 (`uscis_i130_offices`). */
+const I130_OFFICES: RecordSet = {
+  key: "uscis-i130-offices",
+  label: "I-130s by USCIS office",
+  one: "office and quarter",
+  many: "offices and quarters",
+  shelf: USCIS,
+  table: "uscis_i130_offices",
+  base: "code <> 'ALL'",
+  fields: [
+    { key: "office", label: "Office", kind: "text", sql: "office", words: true, group: true },
+    { key: "state", label: "State", kind: "text", sql: "state", group: true },
+    { key: "code", label: "Office code", kind: "text", sql: "code" },
+    fiscalYear(2024),
+    QUARTER,
+    QUARTER_END,
+    ...fourCounts(
+      [
+        ["imm", "Immediate relatives"],
+        ["oth", "Family preference"],
+        ["all", "Every I-130"],
+      ],
+      "all_pending",
+    ),
+  ],
+  title: "office",
+  rowLink: { to: "uscis-office", cols: ["code"] },
+  tie: ["fy", "quarter", "code"],
+  sort: { key: "all_pending", dir: "desc" },
+  lead: ["quarter_end", "all_received", "all_approved", "all_pending"],
+  bound: newestQuarter(["office", "state", "code"]),
+  source:
+    "From USCIS's quarterly I-130 data by field office and service center (FY2024 on): petitions for a relative received, approved and denied in the quarter and pending at its end, with immediate relatives of US citizens and the family preference categories apart. In some quarters USCIS holds back a count under 10 to protect privacy, and those cells are blank.",
+};
+
 /** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
 const REPORT_DAY =
   "(CASE substr(as_of, 7, 1) WHEN '1' THEN (CAST(substr(as_of, 1, 4) AS INTEGER) - 1) || '-12-31' " +
@@ -925,6 +960,34 @@ const I140_CLASS_COUNTRY: RecordSet = {
   start: { filters: { country: ["All Countries"], preference: ["ALL"] } },
   source:
     "From USCIS's quarterly I-140 data by class and country of birth: for each fiscal year received, the petitions received and where they stand now (approved, denied or pending), and the approvals by class. Every country and every class are counts of their own, and the named countries are the top few only, so a sum over countries, classes or kinds of count counts a petition more than once.",
+};
+
+/**
+ * Approved family petitions (I-130) whose relative is waiting for a visa number, by category and country of birth, at
+ * each quarter's end (`uscis_family_awaiting_visa`). Opens on the newest quarter.
+ */
+const FAMILY_AWAITING: RecordSet = {
+  key: "uscis-family-awaiting",
+  label: "Approved family petitions waiting for a visa",
+  one: "count",
+  many: "counts",
+  shelf: USCIS,
+  table: "uscis_family_awaiting_visa",
+  base: "country <> 'TOTAL' AND category <> 'TOTAL'",
+  fields: [
+    { key: "quarter_end", label: "Quarter ended", kind: "date", sql: "as_of", grain: "month" },
+    { key: "country", label: "Country of birth", kind: "choice", sql: "country", choices: { India: "India", China: "China", Mexico: "Mexico", Philippines: "Philippines", "Rest of the World": "Rest of the world" } },
+    { key: "category", label: "Category", kind: "choice", sql: "category", choices: { F1: "F1", F2A: "F2A", F2B: "F2B", F3: "F3", F4: "F4" } },
+    count("count", "Approved petitions waiting", { bands: [0, 1000, 10_000, 100_000] }),
+  ],
+  title: "category",
+  rowLink: { path: "/visa-bulletin/family#waiting" },
+  tie: ["as_of", "country", "category"],
+  sort: { key: "count", dir: "desc" },
+  lead: ["quarter_end", "country", "count"],
+  bound: { field: "quarter_end", max: 1, unless: [] },
+  source:
+    "From USCIS's count of approved family petitions (I-130) whose relative is waiting for a visa number, by preference category and country of birth, at each quarter's end since March 2023. It counts the relative each petition is for, without a spouse or children who would come along, and one person can be counted twice when two relatives filed for them.",
 };
 
 /**
@@ -2212,8 +2275,10 @@ export const RECORD_SETS: readonly RecordSet[] = [
   MONTHLY_FORMS,
   I485_OFFICES,
   N400_OFFICES,
+  I130_OFFICES,
   I140_CLASS_COUNTRY,
   EB_AWAITING,
+  FAMILY_AWAITING,
   I129_RFE,
   I765_CATEGORIES,
   IV_ISSUED,

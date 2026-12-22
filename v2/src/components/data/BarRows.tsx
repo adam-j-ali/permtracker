@@ -160,7 +160,7 @@ export interface StackSegment {
 
 /** The five grounds the stacked bar uses, in segment order: soft colours, no
  *  black or grey (round 3, Oct 15 2026). The legend carries the figures. */
-const STACK_TONES = ["bg-primary", "bg-chart-blue", "bg-chart-yellow", "bg-chart-orange", "bg-chart-sage"] as const;
+export const STACK_TONES = ["bg-primary", "bg-chart-blue", "bg-chart-yellow", "bg-chart-orange", "bg-chart-sage"] as const;
 
 /**
  * One bar split into parts, with a legend that carries the figures. The bar

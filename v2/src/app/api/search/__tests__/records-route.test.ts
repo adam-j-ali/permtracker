@@ -242,6 +242,8 @@ describe("GET /api/search, a list of records", () => {
     expect(await hrefs("programs=uscis-i485-offices")).toEqual(["/i485-by-field-office/montgomery-alabama", "/i485-by-field-office/anchorage-alaska"]);
     expect(await hrefs("programs=uscis-n400-offices")).toEqual(["/i485-by-field-office/phoenix-arizona", "/i485-by-field-office/tucson-arizona"]);
     expect(await hrefs("programs=uscis-eb-awaiting")).toEqual(Array(3).fill("/i140-awaiting-visa"));
+    expect(await hrefs("programs=uscis-i130-offices")).toEqual(["/i485-by-field-office/houston-texas", "/i485-by-field-office/dallas-texas"]);
+    expect(await hrefs("programs=uscis-family-awaiting")).toEqual(Array(2).fill("/visa-bulletin/family#waiting"));
     expect(await hrefs("programs=uscis-i129-rfe&uscis-i129-rfe.visa=tn")).toEqual(["/uscis-rfe-rates"]);
     // A month picked by its address: September's one N-400 row, linked to the N-400's page.
     expect(await hrefs("programs=uscis-monthly-forms&uscis-monthly-forms.month=2026-09")).toEqual(["/uscis-processing-times/n-400"]);

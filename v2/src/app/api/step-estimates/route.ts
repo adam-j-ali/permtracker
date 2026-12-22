@@ -9,7 +9,7 @@ import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
-import { n400Here, type N400Quarter } from "@/lib/n400Office";
+import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 
 /**
  * GET /api/step-estimates
@@ -54,8 +54,8 @@ export async function GET(request: Request) {
     quarterly === "n400" && known ? getN400OfficeQuarters(known.code).catch(softFail("step-estimates.n400Quarter", null)) : Promise.resolve(null),
     quarterly === "daca" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
   ]);
-  const here = n400Rows ? n400Here(n400Rows) : null;
-  const counts = ({ fy, quarter, received, approved, denied, pending }: N400Quarter) => ({ fy, quarter, received, approved, denied, pending });
+  const here = n400Rows ? officeFormHere(n400Rows) : null;
+  const counts = ({ fy, quarter, received, approved, denied, pending }: OfficeFormQuarter) => ({ fy, quarter, received, approved, denied, pending });
   if (unreadable.length === 3) {
     return NextResponse.json(
       { ok: false, message: "The figures couldn't be read just now. Try again in a minute." },

@@ -49,7 +49,7 @@ import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { MONTH_NAMES } from "@convex/lib/months";
-import { getHistoricalMedians, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getI130Offices, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -103,6 +103,7 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { I130Offices } from "@/components/uscis/I130Offices";
 import { FormFacts } from "@/components/uscis/FormFacts";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { isPremiumForm } from "@convex/lib/perm";
@@ -306,7 +307,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -342,6 +343,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     // loses only the Dataset node.
     isPremiumForm(page.form)
       ? getSamplePremium().catch(softFail<PremiumClocksDoc | null>("uscis-processing-times/[form]/page.premium", null))
+      : Promise.resolve(null),
+    // The I-130 at each office: the one form here USCIS counts by office with no page of its own for it.
+    page.form === "I-130"
+      ? getI130Offices().catch(softFail("uscis-processing-times/[form]/page.i130Offices", null))
       : Promise.resolve(null),
   ]);
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
@@ -509,6 +514,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: "What waits for what" }] : []),
     ...(rows.length > 0 ? [{ id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
+    ...(i130Offices ? [{ id: "offices", label: "Each office" }] : []),
     { id: "next", label: "Where to go next" },
   ];
 
@@ -912,6 +918,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FinePrint>
         </PageSection>
       ) : null}{" "}
+      {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
       {factsheet.length > 0 && history ? (
         <PageSection
           id="history"

@@ -296,6 +296,10 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Premium processing requests (I-907) USCIS received in the quarter, by the form they were for, filed with the petition or added to one already pending. These are requests only, with no decisions or processing times."),
   "uscis-n400-offices":
     official("Naturalization applications (N-400) received, approved, denied and pending at each USCIS field office in the quarter, civilian and military apart. Cells USCIS withholds as too small are left blank."),
+  "uscis-i130-offices":
+    official("Petitions for a relative (I-130) received, approved, denied and pending at each USCIS field office and service center in the quarter, immediate relatives and the family preference categories apart. Cells USCIS withholds as too small are left blank."),
+  "uscis-family-awaiting-visa":
+    official("Approved I-130 petitions whose relative is still waiting for a visa number, by family preference category and country of birth, at each quarter's end. Only the relative each petition is for is counted, without a spouse or children who would come along."),
   "uscis-rfe":
     official("I-129 petitions USCIS decided each month from FY2015, by visa, and how many of them had a request for evidence. It covers initial decisions only, and a petition with several RFEs is counted once. There are no figures for the I-140, the I-485 or any employer."),
   // --- ICE SEVIS by the Numbers -------------------------------------------------
@@ -509,6 +513,8 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-net-backlog": "USCIS net backlog",
   "uscis-i907-premium": "Premium processing requests",
   "uscis-n400-offices": "N-400 by field office",
+  "uscis-i130-offices": "I-130 by field office",
+  "uscis-family-awaiting-visa": "Family petitions awaiting a visa",
   "uscis-rfe": "USCIS I-129 requests for evidence",
   "sevp-top-employers": "ICE top OPT and CPT employers",
   "eoir-courts": "Immigration court figures",

@@ -406,6 +406,11 @@ describe("USCIS's own figures", () => {
       ["Phoenix", 9030],
       ["Tucson", 2000],
     ]);
+    const i130 = await page(ask("uscis-i130-offices"), null, "2026-09-30");
+    expect(vals(i130, "office", "all_pending")).toEqual([
+      ["Houston", 100000],
+      ["Dallas", 91000],
+    ]);
     const i765 = await page(ask("uscis-i765-categories"), null, "2026-06-30");
     expect(vals(i765, "code", "all_pending")).toEqual([
       ["C09", 390210],
@@ -431,6 +436,12 @@ describe("USCIS's own figures", () => {
     ]);
     // USCIS's totals left out, the rows add up to the report's total.
     expect(waiting.total.sums.count).toBe(600_000);
+    const family = await page(ask("uscis-family-awaiting"), null, "2026-09-30");
+    expect(vals(family, "country", "category", "count")).toEqual([
+      ["Mexico", "F4", 200000],
+      ["India", "F4", 60000],
+    ]);
+    expect(family.total.sums.count).toBe(260_000);
   });
 
   it("counts requests for evidence by visa and month, each share as the RFE page works it out", async () => {

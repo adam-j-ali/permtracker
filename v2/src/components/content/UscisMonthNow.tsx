@@ -122,7 +122,7 @@ function TrendChart({ trend, field, title }: { trend: UscisMonthTrend; field: "r
   const words = monthWordsAgainst(valueOf(trend.now), valueOf(trend.before));
   return (
     <div className="min-w-0">
-      <p className="text-base font-bold">{title}{" "}</p>
+      <p className="text-base font-bold">{title}</p>{" "}
       <p className="mt-1 text-base">
         <span className="font-mono text-2xl font-bold tabular-nums">{count(valueOf(trend.now))}</span>{" "}
         {words ? <span className="text-muted-foreground">{words}</span> : null}{" "}

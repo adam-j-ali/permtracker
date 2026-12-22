@@ -63,7 +63,8 @@ describe("the chat's public-record tools", () => {
   });
 
   it("covers every MCP tool, read-only, under the chat's own name", () => {
-    expect(Object.keys(PUBLIC_RECORD_TOOLS).sort()).toEqual(MCP_TOOLS.map((t) => t.name).sort());
+    // lookup_answer needs no tool here: the route reads the same list of questions before every reply (siteAnswer).
+    expect([...Object.keys(PUBLIC_RECORD_TOOLS), "lookup_answer"].sort()).toEqual(MCP_TOOLS.map((t) => t.name).sort());
     const tools = createTools("token");
     for (const name of Object.values(PUBLIC_RECORD_TOOLS)) {
       expect(Object.keys(chatTools), name).toContain(name);

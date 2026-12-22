@@ -168,7 +168,7 @@ export interface StepFiguresPayload {
    */
   i485Posted?: Record<string, OfficialTime> | null;
   /**
-   * USCIS's quarterly N-400 counts at the field office the page asked for (src/lib/n400Office.ts n400Here): its newest
+   * USCIS's quarterly N-400 counts at the field office the page asked for (src/lib/officeFormCounts.ts officeFormHere): its newest
    * quarter and the one right before. Sent for a naturalization road only; null with no office asked, or one the
    * newest file doesn't list.
    */

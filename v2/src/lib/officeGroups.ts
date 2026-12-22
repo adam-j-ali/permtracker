@@ -5,7 +5,7 @@
  * The page's switch (src/components/uscis/OfficeGroups.tsx) shows one group's figures at a time.
  */
 
-export type OfficeGroupId = "employment" | "family" | "citizenship";
+export type OfficeGroupId = "employment" | "family" | "petition" | "citizenship";
 
 export interface OfficeGroup {
   id: OfficeGroupId;
@@ -16,6 +16,7 @@ export interface OfficeGroup {
 export const OFFICE_GROUPS: readonly OfficeGroup[] = [
   { id: "employment", label: "Employment-based I-485" },
   { id: "family", label: "Family-based I-485" },
+  { id: "petition", label: "Family petitions (I-130)" },
   { id: "citizenship", label: "Citizenship (N-400)" },
 ];
 
@@ -28,12 +29,12 @@ export type GroupSizes = Partial<Record<"employment" | "family", number | null |
 /**
  * The group a page opens on: of the two I-485 groups the office holds, the one with more people, read from each
  * measure in turn (USCIS's pending count in its newest quarter, then the cases people reported here) until one has a
- * number above zero; a tie, or no number at all, opens on the first group in the page's order. Citizenship is never
- * the default: the page answers the I-485 search its title and heading name, and its server-rendered first screen is
+ * number above zero; a tie, or no number at all, opens on the first group in the page's order. The I-130 and
+ * citizenship are never the default: the page answers the I-485 search its title and heading name, and its server-rendered first screen is
  * that answer.
  */
 export function defaultOfficeGroup(held: readonly OfficeGroupId[], ...measures: GroupSizes[]): OfficeGroupId {
-  const i485 = held.filter((g): g is "employment" | "family" => g !== "citizenship");
+  const i485 = held.filter((g): g is "employment" | "family" => g === "employment" || g === "family");
   for (const sizes of measures) {
     let best: "employment" | "family" | null = null;
     for (const g of i485) {

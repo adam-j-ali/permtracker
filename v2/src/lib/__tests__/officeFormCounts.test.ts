@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { n400Figures, n400Here, type N400Quarter } from "../n400Office";
+import { officeFormFigures, officeFormHere, type OfficeFormQuarter } from "../officeFormCounts";
 
-const q = (fy: number, quarter: number, counts: Partial<N400Quarter> = {}): N400Quarter => ({
+const q = (fy: number, quarter: number, counts: Partial<OfficeFormQuarter> = {}): OfficeFormQuarter => ({
   fy,
   quarter,
   quarterEnd: `${fy}-01-01`,
@@ -14,33 +14,33 @@ const q = (fy: number, quarter: number, counts: Partial<N400Quarter> = {}): N400
   ...counts,
 });
 
-describe("n400Here", () => {
+describe("officeFormHere", () => {
   it("takes the newest quarter and the one right before it", () => {
-    const here = n400Here({ newest: { fy: 2026, quarter: 3 }, rows: [q(2026, 2), q(2026, 3)] });
+    const here = officeFormHere({ newest: { fy: 2026, quarter: 3 }, rows: [q(2026, 2), q(2026, 3)] });
     expect(here?.now.quarter).toBe(3);
     expect(here?.before?.quarter).toBe(2);
   });
 
   it("reads the quarter before a Q1 as the previous year's Q4", () => {
-    const here = n400Here({ newest: { fy: 2026, quarter: 1 }, rows: [q(2025, 4), q(2026, 1)] });
+    const here = officeFormHere({ newest: { fy: 2026, quarter: 1 }, rows: [q(2025, 4), q(2026, 1)] });
     expect(here?.before).toMatchObject({ fy: 2025, quarter: 4 });
   });
 
   it("compares with nothing across a missing quarter", () => {
-    const here = n400Here({ newest: { fy: 2026, quarter: 3 }, rows: [q(2026, 1), q(2026, 3)] });
+    const here = officeFormHere({ newest: { fy: 2026, quarter: 3 }, rows: [q(2026, 1), q(2026, 3)] });
     expect(here?.now.quarter).toBe(3);
     expect(here?.before).toBeNull();
   });
 
   it("gives no figures to an office the newest quarter doesn't list, nor before any quarter is held", () => {
-    expect(n400Here({ newest: { fy: 2026, quarter: 3 }, rows: [q(2026, 2)] })).toBeNull();
-    expect(n400Here({ newest: null, rows: [] })).toBeNull();
+    expect(officeFormHere({ newest: { fy: 2026, quarter: 3 }, rows: [q(2026, 2)] })).toBeNull();
+    expect(officeFormHere({ newest: null, rows: [] })).toBeNull();
   });
 });
 
-describe("n400Figures", () => {
+describe("officeFormFigures", () => {
   it("sets each count against the quarter before, fewer pending and more approved being good", () => {
-    const figs = n400Figures({
+    const figs = officeFormFigures({
       now: q(2026, 3, { received: 1100, approved: 700, denied: 50, pending: 3600 }),
       before: q(2026, 2, { received: 1000, approved: 800, denied: 40, pending: 4000 }),
     });
@@ -53,7 +53,7 @@ describe("n400Figures", () => {
   });
 
   it("keeps a withheld cell null and compares it with nothing, on either side", () => {
-    const figs = n400Figures({ now: q(2026, 3, { denied: null }), before: q(2026, 2, { approved: null }) });
+    const figs = officeFormFigures({ now: q(2026, 3, { denied: null }), before: q(2026, 2, { approved: null }) });
     const by = Object.fromEntries(figs.map((f) => [f.key, f]));
     expect(by.denied!.value).toBeNull();
     expect(by.denied!.trend).toBeUndefined();
@@ -62,6 +62,6 @@ describe("n400Figures", () => {
   });
 
   it("prints no change when the quarter before isn't held", () => {
-    for (const f of n400Figures({ now: q(2026, 3), before: null })) expect(f.trend).toBeUndefined();
+    for (const f of officeFormFigures({ now: q(2026, 3), before: null })) expect(f.trend).toBeUndefined();
   });
 });

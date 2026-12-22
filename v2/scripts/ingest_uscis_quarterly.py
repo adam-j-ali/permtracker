@@ -39,6 +39,10 @@ Five more families from the same page (Nov 21 2026), each with its own table:
 * `n400_performance_data_fy<FY>_q<Q>` - the N-400 by field office, civilian
   and military, laid out like the I-485 office file (whose older
   `i485_performancedata_*` spelling is read too, for history).
+* `i130_performance_data_fy<FY>_q<Q>` - the I-130 by field office, immediate
+  relatives and the family preference relatives, in the same layout.
+* `i130_awaiting_a_visa_availability_fy<FY>_q<Q>` - approved I-130s whose
+  relative waits for a visa number, by preference category and country.
 
 WHY THESE FILES ARE READ THE WAY THEY ARE, each a lesson from a sibling ingest:
 
@@ -107,6 +111,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import calendar
 import csv
 import datetime as dt
 import http.client
@@ -177,9 +182,12 @@ KINDS: dict[str, tuple[re.Pattern[str], ...]] = {
         r"^n400_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
     "i130_offices": (re.compile(
         r"^i130_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
-    # `form_i130_awaiting_..._fy2024_q1.xlsx` is the same sheet under the older spelling.
-    "family_awaiting": (re.compile(
-        r"^(?:form_)?i130_awaiting_a_visa_availability_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    # `form_i130_awaiting_..._fy2024_q1.xlsx` is the same sheet under the older spelling, and the first two of its
+    # history name the month instead of the quarter (`..._as_of_june_2023.csv`).
+    "family_awaiting": (
+        re.compile(r"^(?:form_)?i130_awaiting_a_visa_availability_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.(?:xlsx|csv)$", re.I),
+        re.compile(r"^form_i130_awaiting_a_visa_availability_as_of_(?P<month>march|june|september|december)_(?P<year>\d{4})\.csv$", re.I),
+    ),
 }
 
 # What each kind stamps in data_freshness. The as-of is the quarter's last
@@ -223,8 +231,6 @@ DRIFT_REFUSES = frozenset({"all_forms", "i485_offices", "n400_offices", "i130_of
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July",
      "August", "September", "October", "November", "December"])}
-
-MONTH_WORD = {i: m for m, i in MONTHS.items()}
 
 # A form number: a letter prefix, a hyphen, exactly three digits, and at most
 # one letter (I-129F, I-601A, I-956K, G-325A). Everything after that is a
@@ -535,6 +541,9 @@ def identify(name: str) -> tuple[str, int, int] | None:
     for kind, patterns in KINDS.items():
         for rx in patterns:
             m = rx.match(name)
+            if m and "month" in rx.groupindex:
+                month, year = MONTHS[m.group("month").capitalize()], int(m.group("year"))
+                return kind, year + (month == 12), {12: 1, 3: 2, 6: 3, 9: 4}[month]
             if m:
                 fy = int(m.group("fy"))
                 return kind, (2000 + fy if fy < 100 else fy), int(m.group("q"))
@@ -801,7 +810,8 @@ def parse_i130_offices(rows: list[dict[int, str]], listed: Listed) -> Parsed:
     """
     p = parse_offices(rows, listed, I130_GROUP_HEADINGS, I130_COLUMNS, strict=True, measures=I130_MEASURE_HEADINGS)
     check_quarter_end(listed.name, p.quarter_end, listed.fy, listed.quarter)
-    reconcile_offices(p, I130_COLUMNS)
+    # USCIS's own pending total is one more than its offices add up to in FY2024 Q2 and Q3 (773,494 and 787,399).
+    reconcile_offices(p, I130_COLUMNS, slack=1)
     reconcile_parts(p, ("imm", "oth"), "immediate relatives and other relatives")
     return p
 
@@ -859,6 +869,10 @@ def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str,
             if not code:
                 raise Refusal(f"{listed.name}: office {first!r} has no code")
             row = {"state": state, "office": first, "code": code}
+        # Chula Vista is listed with every cell blank from FY2024 Q4 to FY2025 Q4 of the I-130 file: an office the
+        # quarter has no figures for, never a row of zeros. A row blank only in part is still refused below.
+        if code and not has_numbers and listed.kind == "i130_offices":
+            continue
         row["suppressed"] = sum(1 for v in values if withheld(v))
         for col, v in zip(columns, values):
             row[col] = strict_count(v, f"{listed.name} {row['code']} {col}") if strict else cell_int(v)
@@ -866,7 +880,7 @@ def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str,
     return p
 
 
-def reconcile_offices(p: Parsed, columns: list[str] = OFFICE_COLUMNS) -> None:
+def reconcile_offices(p: Parsed, columns: list[str] = OFFICE_COLUMNS, *, slack: int = 0) -> None:
     total = next((r for r in p.rows if r["code"] == "ALL"), None)
     if not total:
         raise Refusal(f"{p.name}: no Total row")
@@ -890,9 +904,9 @@ def reconcile_offices(p: Parsed, columns: list[str] = OFFICE_COLUMNS) -> None:
         parts = [r[col] for r in offices]
         held = sum(v for v in parts if v is not None)
         missing = sum(1 for v in parts if v is None)
-        if missing == 0 and held != published:
+        if missing == 0 and abs(held - published) > slack:
             raise Refusal(f"{p.name}: {col} sums to {held:,} against a published {published:,}")
-        if missing and not (held <= published <= held + 9 * missing):
+        if missing and not (held - slack <= published <= held + 9 * missing + slack):
             raise Refusal(f"{p.name}: {col} sums to {held:,} with {missing} suppressed "
                           f"cells against a published {published:,}")
 
@@ -939,26 +953,30 @@ def parse_family_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
     """Approved I-130s waiting for a visa number, by preference category and country of birth.
 
     The country heading's own row carries the categories; the same words in the sheet's title have none beside them.
-    FY2026 Q2's date line printed the year before ("Through March 31, 2025") over a table made for the March 2026
-    bulletin, as its own note says: a date line that disagrees with the filename passes only when that note names the
-    quarter's last month.
+    Two date lines are misprinted: FY2024 Q2 still says December 2023 and FY2026 Q2 says March 31, 2025, each over
+    counts no other quarter holds. The sheet's own stamp says when USCIS pulled them ("queried 04/2024"): a date line
+    that disagrees with the filename passes only when that stamp falls in the three months after the named quarter.
     """
     p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
     header_at = None
     for i, r in enumerate(rows):
         first = norm(r.get(0))
-        m = re.match(r"^(?:Through|As of) ([A-Z][a-z]+) (\d{1,2}), (\d{4})$", first)
+        # `Through September 30, 2026`, and until FY2025 Q3 `As of June 2025`: that month's last day.
+        m = re.match(r"^(?:Through|As of) ([A-Z][a-z]+)(?: (\d{1,2}),)? (\d{4})$", first)
         if m and m.group(1) in MONTHS:
-            p.as_of = f"{m.group(3)}-{MONTHS[m.group(1)]:02d}-{int(m.group(2)):02d}"
+            year, month = int(m.group(3)), MONTHS[m.group(1)]
+            p.as_of = f"{year}-{month:02d}-{int(m.group(2) or calendar.monthrange(year, month)[1]):02d}"
         if re.match(r"^Beneficiary.s Country of Birth$", first) and norm(r.get(1)).startswith("F1"):
             header_at = i
             break
     if header_at is None or not p.as_of:
         raise Refusal(f"{listed.name}: no country heading beside F1, or no date line")
     end = quarter_end(listed.fy, listed.quarter)
-    if p.as_of != end and f"{MONTH_WORD[int(end[5:7])]} {end[:4]} Visa Bulletin" in " ".join(
-            norm(r.get(0)) for r in rows[header_at:]):
-        p.as_of = end
+    stamp = next((m for r in rows[header_at:] if (m := re.search(r"\bqueried (\d{1,2})/(\d{4})\b", norm(r.get(0))))), None)
+    if p.as_of != end and stamp:
+        after = (int(stamp.group(2)) - int(end[:4])) * 12 + int(stamp.group(1)) - int(end[5:7])
+        if 1 <= after <= 3:
+            p.as_of = end
     check_quarter_end(listed.name, p.as_of, listed.fy, listed.quarter)
     read_awaiting(p, rows, header_at, FAMILY_AWAITING_CATEGORIES)
     return p

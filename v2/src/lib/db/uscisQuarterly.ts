@@ -5,7 +5,7 @@ import { cache } from "react";
 import { one, rows } from "./client";
 import type { AwaitingCell, ClassCountryCell, OfficeQuarter, OfficeRow } from "@/lib/uscisQuarterlyShape";
 import type { FormQuarterRow } from "@/lib/uscisForms";
-import type { N400OfficeRows } from "@/lib/n400Office";
+import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { beforeFirstLoad } from "./firstLoad";
 
 /**
@@ -311,23 +311,28 @@ export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> =>
 });
 
 // ---------------------------------------------------------------------------
-// The N-400 by office
+// The N-400 and the I-130 by office
 // ---------------------------------------------------------------------------
 
+/** Each form USCIS counts office by office in a file of its own. */
+const OFFICE_FORM_TABLES = { "N-400": "uscis_n400_offices", "I-130": "uscis_i130_offices" } as const;
+
 /**
- * One office's N-400 rows for the two newest quarters the office file holds, and which quarter is newest, so the page
- * can tell an office USCIS stopped listing from one it lists. Civilian and military together (the file's Total
- * columns); a withheld cell is null. Throws on a failed read: the office page names it, never draws it as zeros.
+ * One office's rows of a form for the two newest quarters its office file holds, and which quarter is newest, so the
+ * page can tell an office USCIS stopped listing from one it lists. The file's Total columns (the N-400's civilian and
+ * military together, the I-130's two groups of relatives together); a withheld cell is null. Throws on a failed read:
+ * the office page names it, never draws it as zeros.
  */
-export const getN400OfficeQuarters = cache(async (code: string): Promise<N400OfficeRows> => {
+async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: string): Promise<OfficeFormRows> {
+  const table = OFFICE_FORM_TABLES[form];
   const heads = await rows<{ fy: number; quarter: number }>(
-    "SELECT DISTINCT fy, quarter FROM uscis_n400_offices ORDER BY fy DESC, quarter DESC LIMIT 2",
+    `SELECT DISTINCT fy, quarter FROM ${table} ORDER BY fy DESC, quarter DESC LIMIT 2`,
   ).catch(beforeFirstLoad<{ fy: number; quarter: number }[]>([]));
   const [head, prev] = heads;
   if (!head) return { newest: null, rows: [] };
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
-       FROM uscis_n400_offices
+       FROM ${table}
       WHERE code = ? AND ((fy = ? AND quarter = ?) OR (fy = ? AND quarter = ?))
       ORDER BY fy, quarter`,
     [code, head.fy, head.quarter, prev?.fy ?? head.fy, prev?.quarter ?? head.quarter],
@@ -344,6 +349,56 @@ export const getN400OfficeQuarters = cache(async (code: string): Promise<N400Off
       denied: num(r.all_denied),
       pending: num(r.all_pending),
     })),
+  };
+}
+
+export const getN400OfficeQuarters = cache((code: string) => officeFormQuarters("N-400", code));
+export const getI130OfficeQuarters = cache((code: string) => officeFormQuarters("I-130", code));
+
+/** One office's I-130s in the newest quarter: every figure for the form page's table, most waiting first. */
+export interface I130OfficeRow {
+  code: string;
+  office: string;
+  state: string;
+  received: number | null;
+  approved: number | null;
+  denied: number | null;
+  pending: number | null;
+  /** Of those pending: spouses, parents and children under 21 of US citizens, and the family preference relatives. */
+  immediatePending: number | null;
+  otherPending: number | null;
+}
+
+export interface I130Offices {
+  quarterEnd: string;
+  sourceFile: string;
+  /** USCIS's own Grand Total row, never withheld. */
+  total: I130OfficeRow & { pending: number };
+  offices: I130OfficeRow[];
+}
+
+/** Every office of the I-130 file's newest quarter, a hundred rows by its key. Null before the first load. */
+export const getI130Offices = cache(async (): Promise<I130Offices | null> => {
+  const [head] = await rows<{ fy: number; quarter: number }>(
+    "SELECT fy, quarter FROM uscis_i130_offices ORDER BY fy DESC, quarter DESC LIMIT 1",
+  ).catch(beforeFirstLoad<{ fy: number; quarter: number }[]>([]));
+  if (!head) return null;
+  const list = await rows<Record<string, unknown>>(
+    `SELECT code, office, state, quarter_end, source_file, all_received, all_approved, all_denied, all_pending,
+            imm_pending, oth_pending
+       FROM uscis_i130_offices WHERE fy = ? AND quarter = ? ORDER BY all_pending DESC, code`,
+    [head.fy, head.quarter],
+  );
+  const all = list.map((r) => ({
+    code: String(r.code), office: String(r.office), state: String(r.state),
+    received: num(r.all_received), approved: num(r.all_approved), denied: num(r.all_denied), pending: num(r.all_pending),
+    immediatePending: num(r.imm_pending), otherPending: num(r.oth_pending),
+  }));
+  const total = all.find((r) => r.code === "ALL");
+  if (!total || total.pending === null) return null;
+  return {
+    quarterEnd: String(list[0]!.quarter_end), sourceFile: String(list[0]!.source_file), total: { ...total, pending: total.pending },
+    offices: all.filter((r) => r.code !== "ALL"),
   };
 });
 
@@ -501,4 +556,39 @@ export const getHistoricalMedians = cache(async (): Promise<HistoricalMedians | 
   } catch {
     return null;
   }
+});
+
+// ---------------------------------------------------------------------------
+// Approved family petitions waiting for a visa number
+// ---------------------------------------------------------------------------
+
+export interface FamilyAwaitingVisa {
+  asOf: string;
+  sourceFile: string;
+  cells: AwaitingCell[];
+  /** Every quarter held, oldest first: the total and each category's, over all countries. */
+  history: { asOf: string; category: string; count: number }[];
+}
+
+/** The newest quarter's cells and each earlier quarter's totals: 36 rows and 6 a quarter. Null before the first load. */
+export const getFamilyAwaitingVisa = cache(async (): Promise<FamilyAwaitingVisa | null> => {
+  const list = await rows<Record<string, unknown>>(
+    `SELECT as_of, country, category, count, source_file FROM uscis_family_awaiting_visa
+      WHERE country = 'TOTAL'
+         OR (fy, quarter) = (SELECT fy, quarter FROM uscis_family_awaiting_visa ORDER BY fy DESC, quarter DESC LIMIT 1)
+      ORDER BY fy, quarter`,
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  const last = list[list.length - 1];
+  if (!last) return null;
+  const asOf = String(last.as_of);
+  return {
+    asOf,
+    sourceFile: String(last.source_file),
+    cells: list
+      .filter((r) => String(r.as_of) === asOf)
+      .map((r) => ({ country: String(r.country), category: String(r.category), count: Number(r.count) })),
+    history: list
+      .filter((r) => String(r.country) === "TOTAL")
+      .map((r) => ({ asOf: String(r.as_of), category: String(r.category), count: Number(r.count) })),
+  };
 });

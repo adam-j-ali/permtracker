@@ -546,6 +546,11 @@
    "rule": "kept: the record, one row per USCIS quarter (each quarter rewritten in place); it grows with the source's own activity",
    "by": "scripts/ingest_uscis_quarterly.py"
   },
+  "main:uscis_family_awaiting_visa": {
+   "kind": "record",
+   "rule": "kept: the record, one row per USCIS quarter (each quarter rewritten in place); it grows with the source's own activity",
+   "by": "scripts/ingest_uscis_quarterly.py"
+  },
   "main:uscis_form_quarters": {
    "kind": "record",
    "rule": "kept: the record, one row per USCIS quarter (each quarter rewritten in place); it grows with the source's own activity",
@@ -560,6 +565,11 @@
    "kind": "record",
    "rule": "kept: the record, one row per USCIS month; it grows with the source's own activity",
    "by": "scripts/ingest_uscis_rfe.py"
+  },
+  "main:uscis_i130_offices": {
+   "kind": "record",
+   "rule": "kept: the record, one row per USCIS quarter (each quarter rewritten in place); it grows with the source's own activity",
+   "by": "scripts/ingest_uscis_quarterly.py"
   },
   "main:uscis_i140_class_country": {
    "kind": "record",

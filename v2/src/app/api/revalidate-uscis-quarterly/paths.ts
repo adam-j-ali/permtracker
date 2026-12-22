@@ -26,6 +26,8 @@ export const USCIS_QUARTERLY_PAGES = [
   "/today",
   "/green-card-timelines",
   "/i140-awaiting-visa",
+  // Approved family petitions waiting behind the family cutoffs.
+  "/visa-bulletin/family",
   "/i485-by-field-office",
   "/uscis-processing-times",
   "/uscis-rfe-rates",

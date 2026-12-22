@@ -81,6 +81,16 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
     what: "Approved I-140, I-360 and I-526 petitions still waiting for a visa number, by preference and country of birth.",
   },
   {
+    dataset: "uscis-i130-offices",
+    href: "/uscis-processing-times/i-130#offices",
+    what: "I-130s received, approved, denied and pending at each USCIS field office and service center, each quarter, with immediate relatives apart.",
+  },
+  {
+    dataset: "uscis-family-awaiting-visa",
+    href: "/visa-bulletin/family#waiting",
+    what: "Approved I-130 petitions still waiting for a visa number, by family preference category and country of birth.",
+  },
+  {
     dataset: "uscis-rfe",
     href: "/uscis-rfe-rates",
     what: "How often USCIS asked for more evidence on the I-129 petitions it decided each month since FY2015, by visa classification.",

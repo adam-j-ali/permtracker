@@ -471,6 +471,24 @@ function makeUscisFigures(db: DatabaseSync): void {
       (2026, 3, '2026-06-30', 'Arizona', 'Tucson', 'TUC', 800, 700, 20, 2000, NULL, NULL, NULL, NULL, 800, 700, 20, 2000, 4, 'n.xlsx'),
       (2026, 3, '2026-06-30', 'Total', 'Total', 'ALL', 200000, 180000, 9000, 700000, 900, 800, 20, 1500, 200900, 180800, 9020, 701500, 0, 'n.xlsx');
 
+    CREATE TABLE uscis_i130_offices (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, state TEXT NOT NULL,
+      office TEXT NOT NULL, code TEXT NOT NULL, imm_received INTEGER, imm_approved INTEGER, imm_denied INTEGER, imm_pending INTEGER,
+      oth_received INTEGER, oth_approved INTEGER, oth_denied INTEGER, oth_pending INTEGER, all_received INTEGER, all_approved INTEGER,
+      all_denied INTEGER, all_pending INTEGER, suppressed INTEGER NOT NULL DEFAULT 0, source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, code));
+    INSERT INTO uscis_i130_offices VALUES
+      (2026, 4, '2026-09-30', 'Texas', 'Houston', 'HOU', 5000, 4000, 300, 70000, 900, 200, 90, 30000, 5900, 4200, 390, 100000, 0, 'p.xlsx'),
+      (2026, 4, '2026-09-30', 'Texas', 'Dallas', 'DAL', 4000, 3000, 200, 60000, 800, 100, 80, 31000, 4800, 3100, 280, 91000, 0, 'p.xlsx'),
+      (2026, 4, '2026-09-30', '', 'Total', 'ALL', 170000, 150000, 12000, 838447, 50000, 18000, 9000, 1644909, 220000, 168000, 21000, 2483356, 0, 'p.xlsx');
+
+    CREATE TABLE uscis_family_awaiting_visa (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, as_of TEXT NOT NULL, country TEXT NOT NULL,
+      category TEXT NOT NULL, count INTEGER NOT NULL, source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, country, category));
+    INSERT INTO uscis_family_awaiting_visa VALUES
+      (2026, 4, '2026-09-30', 'Mexico', 'F4', 200000, 'w.xlsx'),
+      (2026, 4, '2026-09-30', 'India', 'F4', 60000, 'w.xlsx'),
+      (2026, 4, '2026-09-30', 'TOTAL', 'F4', 260000, 'w.xlsx'),
+      (2026, 4, '2026-09-30', 'Mexico', 'TOTAL', 200000, 'w.xlsx'),
+      (2026, 3, '2026-06-30', 'Mexico', 'F4', 269201, 'v.xlsx');
+
     CREATE TABLE uscis_i140_class_country (as_of TEXT NOT NULL, country TEXT NOT NULL, preference TEXT NOT NULL, measure TEXT NOT NULL,
       fy INTEGER NOT NULL, count INTEGER NOT NULL, source_file TEXT NOT NULL, PRIMARY KEY (as_of, country, preference, measure, fy));
     INSERT INTO uscis_i140_class_country VALUES

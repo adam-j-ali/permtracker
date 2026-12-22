@@ -1009,8 +1009,8 @@ def probe_store_and_run() -> None:
         loads = q.read_loads(db)
         check("main: every real file loads and the run ends green",
               rc == 0 and set(loads) == {f.name for f in REAL.iterdir()}, log[-300:])
-        check("main: the I-765 and N-400 FY2026 Q3 files were checked against the all-forms file",
-              log.count("matches the all-forms file") == 2, str(log.count("matches the all-forms file")))
+        check("main: the I-765, N-400 and I-130 files were checked against the all-forms file",
+              log.count("matches the all-forms file") == 3, str(log.count("matches the all-forms file")))
         check("main: the quarters with no all-forms file held say so",
               "not checked against the all-forms file (its FY2025 Q1 rows aren't held)" in log)
         fresh = {r[0]["value"]: r[1]["value"] for r in
@@ -1270,19 +1270,44 @@ def probe_family() -> None:
     w = parse(fam)
     by = {(r["country"], r["category"]): r["count"] for r in w.rows}
     check("FY2026 Q2: 1,029,813 waiting, 727,405 in F4", (by["TOTAL", "TOTAL"], by["TOTAL", "F4"]) == (1029813, 727405))
-    check("its misprinted year is read past, on its own note naming the March 2026 bulletin", w.as_of == "2026-03-31")
+    check("its misprinted year is read past, on its own stamp (queried 04/2026)", w.as_of == "2026-03-31")
 
     def no_note(rows: list[dict[int, str]]) -> None:
         for r in rows:
-            r[0] = str(r.get(0) or "").replace("March 2026 Visa Bulletin", "a Visa Bulletin")
+            r[0] = str(r.get(0) or "").replace("queried 04/2026", "queried 04/2025")
     item = listed(fam)
-    refuses("without that note the misprinted year is refused",
+    refuses("with a stamp from another year the misprinted date is refused",
             lambda: q.parse_family_awaiting(edited(fam, no_note)[0][1], item), "not 2026-03-31")
 
     def shifted(rows: list[dict[int, str]]) -> None:
         row_of(rows, "India")[5] = "61510"
     refuses("countries no longer adding up to the TOTAL row are refused",
             lambda: q.parse_family_awaiting(edited(fam, shifted)[0][1], item), "sum to")
+
+
+def probe_family_history() -> None:
+    p = parse("i130_performancedata_fy2024_q3.xlsx")
+    t = next(r for r in p.rows if r["code"] == "ALL")
+    got = sum(r["imm_pending"] for r in p.rows if r["code"] != "ALL" and r["imm_pending"] is not None)
+    check("FY2024 Q3: the printed total is one more than its offices, and passes", (t["imm_pending"], got) == (787399, 787398))
+    bad = clone(p)
+    next(r for r in bad.rows if r["code"] == "YSC")["imm_pending"] -= 1
+    refuses("two off is refused", lambda: q.reconcile_offices(bad, q.I130_COLUMNS, slack=1), "imm_pending sums to")
+
+    def empty(rows: list[dict[int, str]], cells: range) -> None:
+        r = next(r for r in rows if q.norm(r.get(1)) == "CVC")
+        for c in cells:
+            r[c] = " "
+    name = "i130_performance_data_fy2026_q3_v1.xlsx"
+    whole = [r["code"] for r in q.parse_offices(edited(name, lambda rows: empty(rows, range(2, 14)))[0][1], listed(name),
+                                                q.I130_GROUP_HEADINGS, q.I130_COLUMNS, strict=True,
+                                                measures=q.I130_MEASURE_HEADINGS).rows]
+    check("an office listed with every cell blank is left out", "CVC" not in whole and len(whole) == 99)
+    refuses("a row blank in part is refused",
+            lambda: q.parse_i130_offices(edited(name, lambda rows: empty(rows, range(2, 4)))[0][1], listed(name)),
+            "a blank where")
+    w = parse("form_i130_awaiting_a_visa_availability_as_of_june_2023.csv")
+    check("a file named by its month is its quarter: June 2023 is FY2023 Q3", (w.fy, w.quarter, w.as_of) == (2023, 3, "2023-06-30"))
 
 
 def probe_registry() -> None:
@@ -1328,6 +1353,7 @@ def main() -> int:
     probe_store_and_run()
     probe_history_drift()
     probe_family()
+    probe_family_history()
     probe_registry()
     return report()
 
