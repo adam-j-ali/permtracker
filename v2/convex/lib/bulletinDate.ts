@@ -7,6 +7,7 @@
  * @module
  */
 import { parseCutoff } from "./perm/calculators/priorityDate";
+import { FILING_CHART, type AlertChart } from "./bulletinChartWords";
 import { cutoffInWords } from "./alertChangeWords";
 import { longDate } from "./months";
 import { daysBetween } from "./time";
@@ -38,13 +39,16 @@ export interface OwnDateVerdict {
 }
 
 /**
- * The date against a line's new final action cutoff. Current means EARLIER than the cutoff: the cutoff day itself
+ * The date against a line's new cutoff, on the chart the alert follows. Current means EARLIER than the cutoff: the cutoff day itself
  * isn't (the bulletin's own words). Null when the cell can't be read, so the email says nothing about the date.
+ * On the dates-for-filing chart the word is "open" instead: a date past it can file in a month USCIS accepts that
+ * chart, and approval still waits for final action.
  */
-export function ownDateVerdict(priorityDate: string, cell: string): OwnDateVerdict | null {
+export function ownDateVerdict(priorityDate: string, cell: string, chart?: AlertChart): OwnDateVerdict | null {
   const cutoff = parseCutoff(cell);
   if (!cutoff) return null;
   const mine = longDate(priorityDate);
+  if (chart === FILING_CHART) return filingVerdict(priorityDate, cell, cutoff);
   if (cutoff.kind === "current") {
     return { current: true, line: `Your priority date, ${mine}, is current: every date in this line is.` };
   }
@@ -62,5 +66,28 @@ export function ownDateVerdict(priorityDate: string, cell: string): OwnDateVerdi
   return {
     current: false,
     line: `Your priority date, ${mine}, isn't current yet: it's ${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"} after the new cutoff, ${cutoffInWords(cell)}.`,
+  };
+}
+
+/** The same comparison on the dates-for-filing chart. */
+function filingVerdict(priorityDate: string, cell: string, cutoff: NonNullable<ReturnType<typeof parseCutoff>>): OwnDateVerdict {
+  const mine = longDate(priorityDate);
+  if (cutoff.kind === "current") {
+    return { current: true, line: `Your priority date, ${mine}, is open for filing on this chart: every date in this line is.` };
+  }
+  if (cutoff.kind === "unavailable") {
+    return { current: false, line: `Your priority date, ${mine}, isn't open for filing on this chart: no filing dates are available in this line this month.` };
+  }
+  const ahead = daysBetween(priorityDate, cutoff.iso);
+  if (ahead > 0) {
+    return { current: true, line: `Your priority date, ${mine}, is open for filing on this chart: it's earlier than the new cutoff, ${cutoffInWords(cell)}.` };
+  }
+  if (ahead === 0) {
+    return { current: false, line: `Your priority date, ${mine}, is the cutoff day itself, so it isn't open for filing yet: a date has to be earlier.` };
+  }
+  const days = -ahead;
+  return {
+    current: false,
+    line: `Your priority date, ${mine}, isn't open for filing on this chart yet: it's ${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"} after the new cutoff, ${cutoffInWords(cell)}.`,
   };
 }

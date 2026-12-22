@@ -8,6 +8,8 @@ import { TELEGRAM_SEND_CAP } from "./lib/alertBudgets";
 import { countRun } from "./channelSends";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
+import { uscisChartSentence, type UscisChartMonth } from "./lib/bulletinChartWords";
+import { readUscisCharts } from "./lib/uscisChartNotice";
 import { latestFinalAction } from "./lib/bulletinChart";
 import { placeholders, query, type Statement } from "./lib/publicMirror";
 import { callTelegram, sendTelegram, telegramToken, tokenReady, type TelegramHtml, type TelegramOutcome } from "./lib/telegramDelivery";
@@ -401,6 +403,8 @@ export const sweepBulletin = internalAction({
     const latest = await latestFinalAction();
     if (!latest) return out;
     const { month, finalAction } = latest;
+    // USCIS's chart choice, asked once and only when a line has moved.
+    let charts: UscisChartMonth[] | null | undefined;
 
     let run: Run | null = null;
     let held = 0;
@@ -433,7 +437,9 @@ export const sweepBulletin = internalAction({
       }
       if (!claim.send) continue;
       const from = r.lastSeenCutoff;
-      const outcome = await run.send(r.chatId, bulletinMessage({ month, category: r.category, country: r.country, from, to: cutoff }));
+      if (charts === undefined) charts = await readUscisCharts();
+      const accepted = uscisChartSentence(charts, month, r.category);
+      const outcome = await run.send(r.chatId, bulletinMessage({ accepted, month, category: r.category, country: r.country, from, to: cutoff }));
       if (outcome.outcome === "sent") {
         out.sent++;
         await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false }).catch(() => undefined);

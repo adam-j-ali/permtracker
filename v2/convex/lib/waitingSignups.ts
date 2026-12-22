@@ -49,7 +49,7 @@ export const SIGNUP_WORDS = {
     `When DOL reaches ${(r.queue ?? "perm") === "perm" ? "PERM cases" : "wage requests"} filed in ${inMonth(r.pendingFilingMonth ?? r.filingMonth)}`,
   bulletin: (r: Doc<"bulletinAlerts">) => {
     const own = longDate(r.pendingPriorityDate);
-    return `When the visa bulletin moves ${seriesLabel(r.category, r.country)}${own ? `, read against the priority date ${own}` : ""}`;
+    return `When the visa bulletin moves ${seriesLabel(r.category, r.country, r.chart)}${own ? `, read against the priority date ${own}` : ""}`;
   },
   employer: (r: Doc<"employerAlerts">) =>
     firmOfFollow(r.pendingSlug ?? r.slug) !== null

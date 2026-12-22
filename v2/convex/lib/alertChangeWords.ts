@@ -5,6 +5,7 @@
  * tell one change two ways. A receipt block's news has its own
  * shared words already (`blockNews` in convex/blockAlerts.ts).
  */
+import { cutoffName, type AlertChart } from "./bulletinChartWords";
 import { cutoffWords } from "./bulletinPushWords";
 import { seriesLabel } from "./mailKinds";
 import { monthLabel } from "./newsletterCompose";
@@ -54,9 +55,9 @@ export function receiptChangeLines(a: { receipt: string; form: string | null | u
  * A bulletin line's move: which bulletin and which line, then before and now. `month` is the bulletin's "YYYY-MM";
  * `from` and `to` are the cells as State printed them.
  */
-export function bulletinChangeLines(a: { month: string; category: string; country: string; from: string; to: string }): string[] {
+export function bulletinChangeLines(a: { month: string; category: string; country: string; chart?: AlertChart; from: string; to: string }): string[] {
   return [
-    `The State Department's ${monthLabel(a.month)} visa bulletin changed the final-action cutoff for ${seriesLabel(a.category, a.country)}.`,
+    `The State Department's ${monthLabel(a.month)} visa bulletin changed the ${cutoffName(a.chart)} for ${seriesLabel(a.category, a.country)}.`,
     "",
     `Before: ${cutoffInWords(a.from)}`,
     `Now: ${cutoffInWords(a.to)}`,

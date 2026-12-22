@@ -3,6 +3,7 @@ import { firmOfFollow } from "./firmFollow";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
 import { formMonthWords } from "./monthAlerts";
+import { FILING_CHART, type AlertChart } from "./bulletinChartWords";
 import { LINE_COUNTRY_SHORT, lineName } from "./bulletinLineNames";
 import type { CountryKey } from "./perm/calculators/priorityDate";
 
@@ -215,11 +216,12 @@ export function queueLabel(queue: DolQueue): string {
 
 /**
  * "EB-2 India", "EB-3 Other Workers, Rest of World": one visa bulletin line in words, the name its page, its browser
- * notification and its Telegram message use too (`lineName`), never the bulletin's own code ("EW3").
+ * notification and its Telegram message use too (`lineName`), never the bulletin's own code ("EW3"). An alert on the
+ * dates-for-filing chart names it; no chart named is final action.
  */
-export function seriesLabel(category: string, country: string): string {
-  if (country in LINE_COUNTRY_SHORT) return lineName(category, country as CountryKey);
-  return `${category} ${country}`;
+export function seriesLabel(category: string, country: string, chart?: AlertChart): string {
+  const line = country in LINE_COUNTRY_SHORT ? lineName(category, country as CountryKey) : `${category} ${country}`;
+  return chart === FILING_CHART ? `${line} (dates for filing)` : line;
 }
 
 // ============================================================================
@@ -240,7 +242,7 @@ export interface SubscriptionState {
     checkedAt: number | null;
     notFound: boolean;
   }[];
-  bulletinAlerts: { id: string; category: string; country: string; active: boolean }[];
+  bulletinAlerts: { id: string; category: string; country: string; chart?: AlertChart; active: boolean }[];
   /** Employers followed, and law firms (a `slug` under firmFollow.ts's key). */
   employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
@@ -341,7 +343,7 @@ export function subscriptionRows(state: SubscriptionState): {
       })),
     ...state.bulletinAlerts
       .filter((a) => a.active)
-      .map((a) => ({ kind: "bulletin" as const, id: a.id, detail: seriesLabel(a.category, a.country) })),
+      .map((a) => ({ kind: "bulletin" as const, id: a.id, detail: seriesLabel(a.category, a.country, a.chart) })),
     ...state.employerAlerts
       .filter((a) => a.active)
       .map((a) => ({

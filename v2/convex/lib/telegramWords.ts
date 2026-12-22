@@ -389,9 +389,9 @@ export function blockMessage(a: {
   return { text: compose([news.subject, "", ...lines], STOP_LINE), url: blockUrl(a.block, a.form), button: "Open the block", figures: true };
 }
 
-export function bulletinMessage(a: { month: string; category: string; country: string; from: string; to: string }): TelegramMessage {
+export function bulletinMessage(a: { accepted?: string | null; month: string; category: string; country: string; from: string; to: string }): TelegramMessage {
   return {
-    text: compose(bulletinChangeLines(a), STOP_LINE),
+    text: compose([...bulletinChangeLines(a), ...(a.accepted ? ["", a.accepted] : [])], STOP_LINE),
     url: `${SITE_URL}${linePath(a.category, a.country as CountryKey)}`,
     button: "Open the line",
   };

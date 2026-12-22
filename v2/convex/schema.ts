@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
@@ -2320,8 +2321,10 @@ export default defineSchema({
     category: v.string(),
     /** Country column: ALL, CHINA, INDIA, MEXICO, PHILIPPINES. */
     country: v.string(),
+    /** The chart followed: absent is final action, "filing" is dates for filing (lib/bulletinChartWords.ts). */
+    chart: alertChartValidator,
     /**
-     * The final-action cutoff we last told them about, as the bulletin
+     * The cutoff we last told them about, as the bulletin
      * prints it ("C", "U", or "01JAN23"-style). Absent until the first
      * confirmed sweep baselines it, so the first alert is a real movement
      * rather than "here is the current value you already saw when you
@@ -2363,8 +2366,8 @@ export default defineSchema({
     source: v.optional(v.string()),
   })
     .index("by_email", ["email"])
-    /** The upsert key: one row per (address, series). */
-    .index("by_email_series", ["email", "category", "country"])
+    /** The upsert key: one row per (address, series, chart). Every read names the chart, undefined for final action. */
+    .index("by_email_series", ["email", "category", "country", "chart"])
     /**
      * Drives the monthly sweep. The table is small (hundreds, not hundreds of
      * thousands), so live rows are the only cut that matters; `confirmedAt`

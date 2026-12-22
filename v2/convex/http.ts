@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { TimelineWire } from "./communityTimelines";
 import { PERM_LINES } from "./bulletinStart";
 import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
+import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NVC_TIMELINE_OPEN, timelineTextFields } from "./lib/communityTimeline";
@@ -1510,7 +1511,7 @@ http.route({
       return json({ ok: false, message: "Malformed request." }, 400);
     }
 
-    const { email, category, country, source, news, newsletter, priorityDate } = body as Record<string, unknown>;
+    const { email, category, country, chart, source, news, newsletter, priorityDate } = body as Record<string, unknown>;
     if (
       typeof email !== "string" ||
       typeof category !== "string" ||
@@ -1528,6 +1529,8 @@ http.route({
       email: email.slice(0, 320),
       category: category as "EB1" | "EB2" | "EB3" | "EW3" | "EB4" | "EB5",
       country: country as "worldwide" | "china" | "india" | "mexico" | "philippines",
+      // Anything but the filing chart is final action, which a form drawn before the choice sends as nothing.
+      chart: chart === FILING_CHART ? FILING_CHART : undefined,
       priorityDate: typeof priorityDate === "string" && priorityDate ? priorityDate.slice(0, 10) : undefined,
       source: typeof source === "string" ? source.slice(0, 64) : undefined,
       // Same staged news opt-in as the sibling routes; the bulletin-alert
@@ -1570,9 +1573,9 @@ http.route({
     }
     return messagePage(
       "You're on the list",
-      `We'll email you when the State Department moves the final-action cutoff for ${result.series
+      `We'll email you when the State Department moves ${result.series
         .map(escapeHtml)
-        .join(", ")}. The full board is always on permtracker.app/tools/i485-queue-position.`,
+        .join(" and ")}. The full board is always on permtracker.app/tools/i485-queue-position.`,
       undefined,
       confirmOffers("bulletin"),
     );
