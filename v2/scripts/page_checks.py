@@ -133,6 +133,9 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         # Not a page check, but it needs the public database's credentials, which this job has: figures
         # typed into the copy with no date beside them go stale when DOL's next file loads.
         {"key": "figures", "title": "Figures typed into the copy", "cmd": [py, "scripts/audit_staleness.py"], "limit": 300},
+        # About 35 page loads, one at a time: the form pages' headline figures against their stored rows.
+        {"key": "form-figures", "title": "USCIS form pages' headline figures against their source rows",
+         "cmd": [py, "scripts/audit_form_figures.py", "--base", base], "limit": 300},
         # Not a page check either: a sentence that put a deadline ahead ("comments close November 9") goes wrong
         # by itself the day after, with no push to catch it, so it's read against today's date each morning.
         {"key": "deadlines", "title": "Deadlines written as ahead after the day passed", "cmd": [py, "scripts/audit_passed_deadlines.py"], "limit": 60},
