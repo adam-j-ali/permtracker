@@ -695,7 +695,7 @@ Export Options:
 
 To Export:
 1. (Optional) Apply filters or select specific cases
-2. Click "Export" button in toolbar
+2. Open the "Import / export" menu at the foot of the case list
 3. Choose format (JSON or CSV)
 4. File downloads automatically
 5. Check your downloads folder
@@ -716,7 +716,7 @@ Import Options:
 - Options: Skip duplicates, Update existing, Create anyway
 
 To Import:
-1. Click "Import" button in toolbar
+1. Open the "Import / export" menu at the foot of the case list and choose "Import cases"
 2. Select file from your computer
 3. Review import preview and validation results
 4. Configure duplicate handling
