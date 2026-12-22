@@ -581,9 +581,11 @@
    0,
    0,
    1504,
-   1004
+   808
   ],
-  "from": "How long each step took"
+  "from": "How long each step took",
+  "mask": "figures",
+  "script": "for (const root of document.querySelectorAll('li[data-source-kind=community] summary')) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const hits = []; for (let n = w.nextNode(); n; n = w.nextNode()) if (/\\d/.test(n.nodeValue)) hits.push(n); for (const n of hits) { const frag = document.createDocumentFragment(); n.nodeValue.split(/((?<![\\w-])(?<!9 in )(?!9 in 10)\\d[\\d,]*(?![\\w-]))/).forEach((part, i) => { if (i % 2) { const bar = document.createElement('span'); bar.setAttribute('style', 'color:transparent!important;background:#E2E2E2!important'); bar.textContent = part; frag.append(bar); } else frag.append(part); }); n.replaceWith(frag); } }"
  },
  {
   "slug": "uscis-processing-times",
