@@ -106,6 +106,10 @@ import type { Tracker } from "./trackers";
  * and its llms.txt, its sitemap index and the sitemaps under it, in the same folder (`r4` to `r8`). Its pages name no
  * company. Its USCIS lookup and USCIS approvals tracker say they aren't connected to USCIS yet, so both are marked
  * from those words.
+ *
+ * December 22: two iPhone trackers join the green card list, CaseSignal (casesignal.app) and Summi. CaseSignal's
+ * homepage, privacy and support pages and App Store listing, and Summi's App Store listing (its own site is a bare
+ * page), were read by plain GET requests, nothing submitted or installed (`.planning/research-2026-12-22/M2944/`).
  */
 
 const PU ="https://permupdate.com";
@@ -134,12 +138,15 @@ const TMP = "https://trackmyperm.com";
 const IG = "https://www.inmigreat.com";
 const MC = "https://migraconnect.us";
 const IM = "https://immivi.com";
+const CSG = "https://casesignal.app";
 /** App store listings, kept in one object so the stores' own hosts never read as a tracker's address. */
 const STORE = {
   tmvIos: "https://apps.apple.com/us/app/track-my-visa/id6802897282",
   ivIos: "https://apps.apple.com/us/app/case-tracker-for-uscis-nvc/id921827126",
   ivPlay: "https://play.google.com/store/apps/details?id=com.saldous.casetracker",
   igIos: "https://apps.apple.com/us/app/inmigreat-case-tracker/id6450058436",
+  csIos: "https://apps.apple.com/us/app/casesignal-case-tracker/id6788494044",
+  smIos: "https://apps.apple.com/us/app/summi-uscis-case-tracker/id6474602940",
   mcIos: "https://apps.apple.com/us/app/migraconnect-case-tracker/id6596770726",
 };
 /** The day the questions added on December 14 were read on every site (Cell.checkedOn). */
@@ -1654,6 +1661,112 @@ export const RIVALS: readonly Tracker[] = [
       "USCIS case status free in its app with no account, and FOIA request tracking",
       "iPhone and Android apps; its App Store listing had about 207,600 ratings averaging 4.8 on December 7, 2026",
       "Plans for firms with team seats and client records",
+    ],
+  },
+  {
+    slug: "casesignal",
+    name: "CaseSignal",
+    url: CSG,
+    operator: "LosLagartos LLC, by its App Store listing",
+    price: "Free to read your cases. A one-time $1.99 Pro unlock adds alerts, the wait comparison and AI explanations",
+    group: "greenCard",
+    checkedOn: D22,
+    newestData: {
+      day: null,
+      note: "No data stamp on its pages. It reads your own account in the background",
+      evidence: { url: `${CSG}/support`, quote: "The app checks in the background a few times a day" },
+    },
+    cells: {
+      lookup: { mark: "partial", note: "A USCIS receipt typed into its iPhone app. No DOL case lookup", evidence: { url: `${CSG}/privacy`, quote: "The app sends the receipt number you entered" } },
+      pending: { mark: "no", note: "Its comparisons are against reported approvals. No counts of waiting cases on its pages or listing", evidence: { url: CSG } },
+      source: { mark: "no", note: "Your USCIS account and USCIS's status service. Nothing from DOL", evidence: { url: STORE.csIos, quote: "Case data comes from your own USCIS account." } },
+      uscis: { mark: "yes", note: "Read from your own account, or by receipt number, free", evidence: { url: STORE.csIos, quote: "CaseSignal reads your cases from your my.uscis.gov account, tracks them automatically" } },
+      blocks: { mark: "no", note: "Your own case's status and history. No block figures on its site or App Store listing", evidence: { url: CSG } },
+      accountCodes: { mark: "yes", note: "Codes in your account put in plain words", evidence: { url: STORE.csIos, quote: "we turn cryptic USCIS codes (FTA0, RFE, ASCA…)" } },
+      roads: { mark: "partial", note: "Follows the forms in your account. No family, citizenship, TPS or DACA road named", evidence: { url: STORE.csIos, quote: "I-485, I-765, I-140, I-131 and more" } },
+      nvc: { mark: "no", note: "USCIS cases only, on its site and App Store listing", evidence: { url: CSG } },
+      court: { mark: "no", note: "USCIS cases only, on its site and App Store listing", evidence: { url: CSG } },
+      wage: { mark: "no", note: "USCIS cases only, on its site and App Store listing", evidence: { url: CSG } },
+      lca: { mark: "no", note: "USCIS cases only, on its site and App Store listing", evidence: { url: CSG } },
+      seasonal: { mark: "no", note: "USCIS cases only, on its site and App Store listing", evidence: { url: CSG } },
+      alerts: { mark: "no", note: "Its alerts are notifications made on your phone. No email alert on its pages", evidence: { url: `${CSG}/privacy`, quote: "Notifications are generated on your device by comparing the case data it already has." } },
+      push: { mark: "partial", note: "Phone notifications with the one-time Pro unlock", evidence: { url: STORE.csIos, quote: "A one-time Pro unlock ($1.99, no subscription) adds change alerts" } },
+      bulletinAlerts: { mark: "no", note: "No visa bulletin alert on its site or App Store listing", evidence: { url: CSG } },
+      employers: { mark: "no", note: "USCIS cases only, on its site and App Store listing", evidence: { url: CSG } },
+      bulletin: { mark: "partial", note: "Counts the visa bulletin wait into its estimate. No page of dates", evidence: { url: CSG, quote: "including the visa-bulletin wait when your category has one." } },
+      forms: { mark: "no", note: "No form pages, fees or edition dates on its site or App Store listing", evidence: { url: CSG } },
+      community: { mark: "partial", note: "Compares your case with community-reported timelines. No forum", evidence: { url: STORE.csIos, quote: "see where your wait time falls against community-reported timelines for your form" } },
+      attorney: { mark: "no", note: "A personal app. Nothing for firms on its site or listing", evidence: { url: CSG } },
+      firmLink: { mark: "no", note: "No way to link a case to a firm on its site or listing", evidence: { url: CSG } },
+      app: { mark: "yes", note: "iPhone only", evidence: { url: CSG, quote: "Track your USCIS immigration cases on iPhone." } },
+      languages: { mark: "yes", note: "English and Spanish", evidence: { url: STORE.csIos, quote: "every status in both languages, one tap apart." } },
+      noAccount: { mark: "yes", note: "No account with the app. Reading your own cases needs your USCIS sign-in", evidence: { url: STORE.csIos, quote: "There's no CaseSignal account." } },
+      free: { mark: "partial", note: "Reading cases is free. Alerts and comparisons need the one-time unlock", evidence: { url: STORE.csIos, quote: "Reading your cases is free." } },
+      noAds: { mark: "yes", note: "No ads by its own page", evidence: { url: CSG, quote: "no advertising, and no third-party tracking in the app." } },
+      openData: { mark: "no", note: "No download or API offered on its site or listing", evidence: { url: CSG } },
+    },
+    bestFor: "An iPhone app that reads your USCIS account and flags quiet changes",
+    dataFrom: "Your own USCIS account, and timelines applicants reported",
+    beatsUs: [
+      "An iPhone app with home and lock screen widgets. Ours installs from the browser",
+      "Spanish as well as English. Ours is in English only",
+    ],
+    strengths: [
+      "Reads your own USCIS account on the phone and flags changes USCIS makes without a new status",
+      "Account codes in plain words, in English or Spanish",
+      "Your case data stays on your phone, by its privacy policy",
+    ],
+  },
+  {
+    slug: "summi",
+    name: "Summi",
+    url: STORE.smIos,
+    operator: "A developer named on its App Store listing",
+    price: "Free, with Summi+ listed at $0.99",
+    group: "greenCard",
+    checkedOn: D22,
+    newestData: {
+      day: null,
+      note: "No data stamp. The newest version on its listing is from October 7, 2025",
+      evidence: { url: STORE.smIos, quote: "Version 1.0.2 10/07/2025" },
+    },
+    cells: {
+      lookup: { mark: "partial", note: "A USCIS case number in its iPhone app. No DOL case lookup", evidence: { url: STORE.smIos, quote: "You can now enter your USCIS case number to track your case status." } },
+      pending: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      source: { mark: "no", note: "A USCIS case tracker. Nothing from DOL in its listing", evidence: { url: STORE.smIos } },
+      uscis: { mark: "yes", note: "In its iPhone app", evidence: { url: STORE.smIos, quote: "You can now enter your USCIS case number to track your case status." } },
+      blocks: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      accountCodes: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      roads: { mark: "partial", note: "Follows a USCIS case number. Its listing names no family, citizenship, TPS or DACA case", evidence: { url: STORE.smIos, quote: "You can now enter your USCIS case number to track your case status." } },
+      nvc: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      court: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      wage: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      lca: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      seasonal: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      alerts: { mark: "no", note: "No email alert in its listing", evidence: { url: STORE.smIos } },
+      push: { mark: "partial", note: "Its listing names bulletin notifications on Summi+, and no alert for a case change", evidence: { url: STORE.smIos, quote: "Visa Bulletin Notifications: Receive a notification the moment a new visa bulletin is released." } },
+      bulletinAlerts: { mark: "partial", note: "On Summi+", evidence: { url: STORE.smIos, quote: "Receive a notification the moment a new visa bulletin is released." } },
+      employers: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      bulletin: { mark: "no", note: "Notifications only. Its listing names no page of dates", evidence: { url: STORE.smIos } },
+      forms: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      community: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      attorney: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      firmLink: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+      app: { mark: "yes", note: "iPhone only", evidence: { url: STORE.smIos, quote: "Only for iPhone" } },
+      languages: { mark: "no", note: "English only, by its listing", evidence: { url: STORE.smIos, quote: "EN English" } },
+      noAccount: { mark: "unknown", note: "Its listing doesn't say", evidence: { url: STORE.smIos } },
+      free: { mark: "partial", note: "Free, with a paid Summi+", evidence: { url: STORE.smIos, quote: "Upgrade to Summi+ and unlock exclusive benefits" } },
+      noAds: { mark: "partial", note: "Its App Store privacy label declares data used for third-party advertising", evidence: { url: STORE.smIos, quote: "Third-Party Advertising" } },
+      openData: { mark: "no", note: "Nothing on it in the App Store listing", evidence: { url: STORE.smIos } },
+    },
+    bestFor: "A wait-time prediction for a USCIS case on an iPhone",
+    dataFrom: "A USCIS case number and its own prediction model",
+    beatsUs: [
+      "An iPhone app in the App Store. Ours installs from the browser",
+    ],
+    strengths: [
+      "Wait-time predictions that its listing says are worked out on the phone",
+      "A notification when a new visa bulletin is out, on Summi+",
     ],
   },
 ];

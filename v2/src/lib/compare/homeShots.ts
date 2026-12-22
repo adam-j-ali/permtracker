@@ -17,6 +17,7 @@
  * site's robots.txt allowing it, and cut to the top 810 rows before scaling, so they match the others' first screen.
  * MyCasesHub's was taken the same way on Dec 7 2026, when its row was read again, and MigraConnect's the same day, when
  * its row was first read. Immivi's was taken the same way on Dec 14 2026, signed out, the day its row was first read.
+ * CaseSignal's was taken the same way on Dec 22 2026, and Summi's is its App Store listing, its own site being a bare page.
  */
 export interface HomeShot {
   src: string;
@@ -196,5 +197,19 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
     width: 960,
     height: 540,
     alt: "Immivi's homepage: the heading Run every immigration case from intake to approval, beside a sample law firm case card for an EB-2 PERM case at step 5 of 9.",
+  },
+  casesignal: {
+    src: "/images/compare/casesignal.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "CaseSignal's homepage: the headline Know the moment USCIS moves your case, a See how it works button, and four iPhone screens of cases and timelines.",
+  },
+  summi: {
+    src: "/images/compare/summi.webp",
+    captured: "2026-12-22",
+    width: 960,
+    height: 540,
+    alt: "Summi's App Store listing: a blue banner reading Summi: USCIS Case Tracker, AI predicted wait time, with screens showing a predicted wait for an EB-3 case.",
   },
 };
