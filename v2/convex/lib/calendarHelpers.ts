@@ -23,6 +23,7 @@ import { I751_DEADLINE_NOTES, I751_DEADLINE_TYPES, isI751DeadlineType } from "./
 import { N400_DEADLINE_NOTES, N400_DEADLINE_TYPES, isN400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, OPT_DEADLINE_TYPES, isOptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { isValidISODate } from "./dateTypes";
+import { easternDay } from "./time";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
 import { caseTitle } from "./caseLabel";
@@ -63,7 +64,7 @@ export function isFutureDate(dateStr: string, todayISO?: string): boolean {
   }
 
   // Get today in YYYY-MM-DD format
-  const today = todayISO ?? new Date().toISOString().split("T")[0];
+  const today = todayISO ?? easternDay();
 
   if (!today || !isValidISODate(today)) {
     return false;

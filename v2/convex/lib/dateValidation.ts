@@ -11,7 +11,7 @@
  */
 
 import { isValidISODate as isStrictISODate } from "./dateTypes";
-import { MS_PER_DAY } from "./time";
+import { MS_PER_DAY, easternDay } from "./time";
 
 // ============================================================================
 // CONSTANTS
@@ -215,7 +215,7 @@ export function getMaxDate(dates: (string | null | undefined)[]): string | null 
 // ============================================================================
 
 /**
- * Get today's date as ISO string (YYYY-MM-DD) in UTC.
+ * Get today's date as ISO string (YYYY-MM-DD), on the Eastern calendar.
  *
  * @returns Today's date in ISO format
  *
@@ -223,7 +223,7 @@ export function getMaxDate(dates: (string | null | undefined)[]): string | null 
  * getTodayISO(); // "2024-12-31" (or current date)
  */
 export function getTodayISO(): string {
-  return new Date().toISOString().split("T")[0]!;
+  return easternDay();
 }
 
 /**

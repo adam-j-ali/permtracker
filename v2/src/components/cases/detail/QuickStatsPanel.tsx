@@ -7,7 +7,7 @@ import { parseISO, differenceInDays } from "date-fns";
 import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
-import { daysBetween } from "@convex/lib/time";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "./case-detail-types";
 
@@ -97,7 +97,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
 
   // Milestones completed vs total
   const allMilestones = extractMilestones(caseData);
-  const todayStr = now.toISOString().split("T")[0] as string;
+  const todayStr = easternDay(now);
   const completedMilestones = allMilestones.filter(
     (m) => m.date && m.date <= todayStr && !m.isCalculated
   ).length;

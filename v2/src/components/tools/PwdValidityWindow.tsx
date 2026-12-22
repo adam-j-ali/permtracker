@@ -1,6 +1,6 @@
 import { calculatePWDExpiration } from "@/lib/perm";
 import { formatAsOf } from "@/lib/dolFormat";
-import { daysBetween } from "@/lib/time";
+import { daysBetween, easternDay } from "@/lib/time";
 
 /**
  * How long a determination lasts, and the cliff in the middle of the rule.
@@ -80,7 +80,7 @@ export function PwdValidityWindow({ className }: { className?: string }) {
   // Anchored on the current wage year so the dates are the ones a reader is
   // actually planning against. The page revalidates daily, so it rolls over
   // with the calendar rather than freezing on the year it was built.
-  const year = new Date().getUTCFullYear();
+  const year = Number(easternDay().slice(0, 4));
   const rows = regimes(year);
 
   // The cliff, measured rather than asserted: the last day of the short regime

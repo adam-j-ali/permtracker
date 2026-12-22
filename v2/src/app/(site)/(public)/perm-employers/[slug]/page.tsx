@@ -199,7 +199,7 @@ const CARD = "border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6";
 
 /** "Oct 8", or "Nov 1, 2027" when the year isn't this one. */
 function recentDay(iso: string): string {
-  const sameYear = iso.slice(0, 4) === String(new Date().getUTCFullYear());
+  const sameYear = iso.slice(0, 4) === easternDay().slice(0, 4);
   return (sameYear ? monthDay(iso) : shortDate(iso)) ?? iso;
 }
 
