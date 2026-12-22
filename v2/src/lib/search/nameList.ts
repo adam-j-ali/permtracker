@@ -5,6 +5,8 @@
  * and the tests read one rule.
  */
 
+import { FIND_PATH } from "./address";
+
 /** The most names one list looks up: each is a search of the name index. The rest are named and left out. */
 export const NAMES_MAX = 25;
 
@@ -22,6 +24,11 @@ export function namesIn(text: string): string[] | null {
     if (!out.some((n) => n.toLowerCase() === name.toLowerCase())) out.push(name);
   }
   return out.length >= 2 ? out : null;
+}
+
+/** Where a box sends a list of names: the route that finds each one and answers with the search of them. */
+export function namesHref(line: string): string {
+  return `${FIND_PATH}?q=${encodeURIComponent(line)}`;
 }
 
 /**

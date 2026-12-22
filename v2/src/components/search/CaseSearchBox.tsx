@@ -8,8 +8,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_PATH, targetFor } from "@/lib/search/address";
-import { FIND_PATH } from "@/lib/search/address";
-import { namesIn, onPasteLines } from "@/lib/search/nameList";
+import { namesHref, namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 import { TEXT_MAX } from "@/lib/search/query";
 import { formText } from "@/lib/forms/formText";
@@ -72,9 +71,7 @@ export function CaseSearchBox({
     // A list of employer names: the route finds each one's page and opens the search of exactly those.
     if (!listed && namesIn(line)) {
       trackSiteSearch("case-search", "employer names");
-      // A route's answer, never a page of its own, so the browser goes there itself.
-      const list = `${FIND_PATH}?q=${encodeURIComponent(line)}`;
-      window.location.assign(list);
+      window.location.assign(namesHref(line));
       return;
     }
     const words = listed ? line : line.slice(0, TEXT_MAX);
