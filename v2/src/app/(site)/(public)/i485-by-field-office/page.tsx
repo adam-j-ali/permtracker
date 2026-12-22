@@ -34,7 +34,10 @@ import { OfficeTable } from "@/components/uscis/OfficeTable";
 import { countVs } from "@/lib/uscisTrends";
 import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
-import { getI485Offices } from "@/lib/db/uscisQuarterly";
+import { OfficeQuartersPick, type NationalQuarter, type OfficeQuarterCounts } from "@/components/uscis/OfficeQuartersPick";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { officeHref } from "@/lib/uscisOffices";
+import { getI485OfficeQuarters, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { softFail } from "@/lib/softRead";
@@ -112,8 +115,10 @@ const ALL_FIELD_OFFICES = "FOD";
 const EB_I485 = "131A";
 
 export default async function I485ByFieldOfficePage() {
-  const [data, posted] = await Promise.all([
+  const [data, quarters, posted] = await Promise.all([
     getI485Offices(),
+    // Only the quarter picker reads these; without them the page stands on its newest quarter.
+    getI485OfficeQuarters().catch(softFail("i485-by-field-office/getI485OfficeQuarters", [])),
     // The page's answer to "how long at a field office"; a failed read only drops that line.
     getUscisPosted().catch(softFail("i485-by-field-office/getUscisPosted", null)),
   ]);
@@ -288,6 +293,21 @@ export default async function I485ByFieldOfficePage() {
                 applications are received at a service center and routed from there.
               </p>
             </FinePrint>
+            {quarters.length > 1 ? (
+              <SearchParamsBoundary>
+                <OfficeQuartersPick
+                  quarters={quarters.map((q): NationalQuarter => {
+                    const all = q.byCode.ALL;
+                    return [q.quarterEnd.slice(0, 7), all?.empReceived ?? null, all?.empApproved ?? null, all?.empDenied ?? null];
+                  })}
+                  offices={[...fieldOffices, ...serviceCenters].map((o): OfficeQuarterCounts => [
+                    o.office,
+                    officeHref(o.code),
+                    quarters.flatMap((q) => [q.byCode[o.code]?.empApproved ?? null, q.byCode[o.code]?.empDenied ?? null]),
+                  ])}
+                />
+              </SearchParamsBoundary>
+            ) : null}
           </section>
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
