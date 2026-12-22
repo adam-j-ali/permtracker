@@ -362,3 +362,17 @@ describe("a rule's row in an article's comparison", () => {
     expect(ruleCompareCells({ ...ac29, proposedPublished: "2026-11-02" }, today).comments).toEqual({ text: "No deadline on record" });
   });
 });
+
+describe("the review step's note", () => {
+  it.each([
+    ["Prerule", "Sent as a prerule"],
+    ["Proposed Rule", "Sent as a proposed rule"],
+    ["Interim Final Rule", "Sent as an interim final rule"],
+    ["Direct Final Rule", "Sent as a direct final rule"],
+    ["Final Rule", "Sent as a final rule"],
+    ["Notice", "Sent as a notice"],
+  ])("takes the right article for %s", (stage, note) => {
+    const track = buildTrack({ ...EMPTY, rin: "1615-AD99", pStage: stage, pReceived: "2026-10-01" }, "2026-11-01");
+    expect(track.find((s) => s.key === "review")?.note).toBe(note);
+  });
+});

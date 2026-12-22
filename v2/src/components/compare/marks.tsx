@@ -15,7 +15,7 @@ export const MARK_WORD: Record<Mark, string> = {
 
 function Glyph({ id }: { id: "tm-check" | "tm-minus" | "tm-question" }) {
   return (
-    <svg aria-hidden="true" className="size-4">
+    <svg aria-hidden="true">
       <use href={`#${id}`} />
     </svg>
   );
@@ -31,7 +31,7 @@ export function MarkIcon({ mark, className }: { mark: Mark; className?: string }
   if (mark === "partial")
     return (
       <span aria-hidden="true" className={cn("tm-mark tm-partial", className)}>
-        <span className="size-2.5 bg-foreground" />
+        <span />
       </span>
     );
   if (mark === "no")

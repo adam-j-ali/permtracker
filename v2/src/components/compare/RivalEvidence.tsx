@@ -28,10 +28,12 @@ export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rival
                   <MarkIcon mark={mark} />{" "}
                   <div>
                     <p>
-                      <b>{keepWhole(rows[i] ?? "")}:</b> {MARK_WORD[mark]}
-                      {note ? <>. {keepWhole(note)}</> : null}
+                      {/* One string where one will do: React marks each join in the HTML, several thousand of them. */}
+                      <b>{keepWhole(`${rows[i] ?? ""}:`)}</b>
+                      {` ${MARK_WORD[mark]}${note ? ". " : ""}`}
+                      {note ? keepWhole(note) : null}
                       {/* A question added after the site was read carries the day it was answered. */}
-                      {checked ? <>. Checked {checked}</> : null}{" "}
+                      {checked ? `. Checked ${checked} ` : " "}
                     </p>
                     {url ? (
                       <p>
