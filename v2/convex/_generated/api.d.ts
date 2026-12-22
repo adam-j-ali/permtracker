@@ -463,6 +463,7 @@ import type * as reengagement from "../reengagement.js";
 import type * as reminderDaysBackfill from "../reminderDaysBackfill.js";
 import type * as reminderRecipients from "../reminderRecipients.js";
 import type * as retention from "../retention.js";
+import type * as savedCaseMatches from "../savedCaseMatches.js";
 import type * as scheduledJobs from "../scheduledJobs.js";
 import type * as sentryReportAction from "../sentryReportAction.js";
 import type * as serverWatch from "../serverWatch.js";
@@ -957,6 +958,7 @@ declare const fullApi: ApiFromModules<{
   reminderDaysBackfill: typeof reminderDaysBackfill;
   reminderRecipients: typeof reminderRecipients;
   retention: typeof retention;
+  savedCaseMatches: typeof savedCaseMatches;
   scheduledJobs: typeof scheduledJobs;
   sentryReportAction: typeof sentryReportAction;
   serverWatch: typeof serverWatch;

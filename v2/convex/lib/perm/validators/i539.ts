@@ -2,7 +2,7 @@ import { I539_DATE_FIELDS, I539_LABELS, type I539DateField, type I539Facts } fro
 import type { ValidationIssue, ValidationResult } from '../types';
 import { createValidationResult } from '../types';
 import { error } from '../utils/validation';
-import { isCalendarDay } from './dates';
+import { isCalendarDay, PERM_STEP_YEARS_AHEAD, tooFarAhead } from './dates';
 
 /** The days that say something happened: none can be after today. The biometrics and the due day can be ahead. */
 const HAPPENED: ReadonlySet<I539DateField> = new Set<I539DateField>(['i539FilingDate', 'i539RfeDate', 'i539RfeAnsweredDate', 'i539ApprovalDate', 'i539DenialDate']);
@@ -24,6 +24,7 @@ export function validateI539(c: I539Facts, today: string): ValidationResult {
     if (!value) continue;
     if (!isCalendarDay(value)) bad('V-I539-02', field, `${value} isn't a real day. Use a date like 2026-03-15.`);
     else if (HAPPENED.has(field) && value > today) bad('V-I539-02', field, `that day hasn't come yet (${value}). Check the date on your notice.`);
+    else if (tooFarAhead(value, today, PERM_STEP_YEARS_AHEAD)) bad('V-I539-02', field, tooFarAhead(value, today, PERM_STEP_YEARS_AHEAD)!);
     else if (field !== 'i539FilingDate' && c.i539FilingDate && value < c.i539FilingDate) bad('V-I539-03', field, `it can't come before the I-539 was filed (${c.i539FilingDate}).`);
   }
   if (c.i539RfeDate && c.i539RfeDueDate && c.i539RfeDueDate <= c.i539RfeDate) bad('V-I539-03', 'i539RfeDueDate', 'the due date has to come after the day the request came.');

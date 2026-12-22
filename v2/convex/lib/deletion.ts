@@ -87,6 +87,15 @@ export async function deleteCaseShares(ctx: MutationCtx, caseIds: readonly Id<"c
   return n;
 }
 
+/** Delete which possible PERMs were told about the given cases (convex/savedCaseMatches.ts): run when a case is deleted. */
+export async function deleteCaseMatches(ctx: MutationCtx, caseIds: readonly Id<"cases">[]): Promise<void> {
+  for (const caseId of caseIds) {
+    for await (const r of ctx.db.query("savedCaseMatches").withIndex("by_case", (q) => q.eq("caseId", caseId))) {
+      await ctx.db.delete("savedCaseMatches", r._id);
+    }
+  }
+}
+
 /**
  * Delete the private calendar addresses of the given cases (convex/calendarFeeds.ts): run when a case is deleted, so a
  * subscribed calendar reads nothing from then on, as the Privacy Policy's section 11 says.
@@ -203,6 +212,9 @@ export async function purgeAllUserData(
   // The links that shared those cases' recruitment records stop with the account (the Privacy Policy says so).
   for await (const share of ctx.db.query("recruitmentShares").withIndex("by_userId", (q) => q.eq("userId", userId))) {
     await ctx.db.delete("recruitmentShares", share._id);
+  }
+  for await (const r of ctx.db.query("savedCaseMatches").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    await ctx.db.delete("savedCaseMatches", r._id);
   }
   // So do the cases' private calendar addresses.
   for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {

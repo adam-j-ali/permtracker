@@ -25,6 +25,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   cases: { kind: "account", rule: "deleted with the account; a case the person deletes is purged after DELETED_CASE_DAYS" },
   recruitmentApplicants: { kind: "account", rule: "deleted with its case and the account" },
   recruitmentShares: { kind: "account", rule: "deleted with its case and the account, or when the link is turned off" },
+  savedCaseMatches: { kind: "account", rule: "deleted with its case and the account" },
   reminderRecipients: { kind: "account", rule: "deleted with its case and the account" },
   calendarFeeds: { kind: "account", rule: "deleted when turned off or replaced, with its case and with the account" },
   reminderRefusals: { kind: "record", rule: "kept: an address that asked not to be added again" },

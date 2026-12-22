@@ -501,6 +501,13 @@ crons.daily(
   internal.telegramSend.sweepMatches,
   {}
 );
+// And for a saved case, on either side, in the account's notifications (convex/savedCaseMatches.ts).
+crons.daily(
+  "pwd-perm-matches-saved",
+  { hourUTC: 12, minuteUTC: 19 },
+  internal.savedCaseMatches.sweep,
+  {}
+);
 
 crons.daily(
   "alert-bundles-after-bulletin",

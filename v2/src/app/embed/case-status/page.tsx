@@ -70,7 +70,11 @@ function Row({ term, value, noTranslate }: { term: string; value: string | null;
   );
 }
 
-function Answer({ typed, answer }: { typed: string; answer: EmbedCaseAnswer | null }) {
+/** What the frame says when our records can't be read: nothing about the number, which may well be a case. */
+const UNREAD = "We couldn't read the records just now, so we can't say whether this case is in them. That's usually brief: try again in a moment.";
+
+function Answer({ typed, answer }: { typed: string; answer: EmbedCaseAnswer | null | "unread" }) {
+  if (answer === "unread") return <p className="bg-tint p-4 text-base">{UNREAD}</p>;
   if (!answer) {
     return (
       <p className="bg-tint p-4 text-base">
@@ -84,7 +88,9 @@ function Answer({ typed, answer }: { typed: string; answer: EmbedCaseAnswer | nu
     return (
       <div className="bg-tint p-4 text-base">
         <p>
-          {answer.capped
+          {answer.recordsUnread
+            ? UNREAD
+            : answer.capped
             ? "PERM Tracker holds no record of this number, and live checks with DOL from this site are used up for today."
             : answer.dolUnavailable
               ? "PERM Tracker holds no record of this number yet, and DOL didn't answer when we asked just now, so we can't say whether it exists. That's usually brief: try again in a moment."
@@ -160,7 +166,7 @@ export default async function CaseStatusEmbed({
   const sp = await searchParams;
   const site = embedSiteFor((await headers()).get("referer"), sp.site);
   const typed = (sp.case ?? "").trim().slice(0, 40);
-  const answer = typed ? await lookupForEmbed(typed, site).catch(softFail("embed/case-status/page.lookupForEmbed", null)) : null;
+  const answer = typed ? await lookupForEmbed(typed, site).catch(softFail("embed/case-status/page.lookupForEmbed", "unread" as const)) : null;
   // Before anything is typed, where DOL stands: the frame carries a live figure
   // rather than a lone box. A failed read shows nothing, never a stale guess.
   const now = typed

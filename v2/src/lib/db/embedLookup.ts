@@ -60,6 +60,8 @@ export interface EmbedCaseAnswer {
    * our stored record, or nothing. Said on the embed, never shown as "no record".
    */
   dolUnavailable?: boolean;
+  /** Our own records couldn't be read, so nothing found here says nothing about whether the case exists. */
+  recordsUnread?: boolean;
 }
 
 const FLAG: Record<"pwd" | "lca" | "seasonal", FlagProgram> = { pwd, lca, seasonal };
@@ -188,14 +190,16 @@ export async function lookupForEmbed(
   const { program, caseNumber } = which;
   const base = { caseNumber, program };
 
+  let recordsUnread = false;
   const stored = await readStored(program, caseNumber).catch((e) => {
     console.error("[embedLookup] stored read failed:", e);
+    recordsUnread = true;
     return null;
   });
   const fromStored = (capped: boolean, dolUnavailable = false): EmbedCaseAnswer =>
     stored
       ? { ...base, found: true, ...stored, source: "stored", capped, dolUnavailable }
-      : { ...base, found: false, status: null, filingDate: null, decisionDate: null, employerName: null, jobTitle: null, source: null, checkedAt: null, capped, dolUnavailable };
+      : { ...base, found: false, status: null, filingDate: null, decisionDate: null, employerName: null, jobTitle: null, source: null, checkedAt: null, capped, dolUnavailable, ...(recordsUnread ? { recordsUnread } : {}) };
 
   const charge = await chargeEmbedLive(site, now);
   // A budget that couldn't be counted (a write refused) means DOL wasn't asked: say so, never "DOL has no record".

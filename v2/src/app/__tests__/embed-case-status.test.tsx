@@ -77,4 +77,16 @@ describe("/embed/case-status", () => {
     lookupForEmbed.mockResolvedValue(answer({ found: false, status: null, source: null, capped: true }));
     expect(await html({ case: CN })).toContain("live checks with DOL from this site are used up for today");
   });
+
+  it("says the records couldn't be read, never that the number isn't one or has no record", async () => {
+    lookupForEmbed.mockResolvedValue(answer({ found: false, status: null, source: null, recordsUnread: true }));
+    const unread = await html({ case: CN });
+    lookupForEmbed.mockRejectedValue(new Error("database unreachable"));
+    const threw = await html({ case: CN });
+    for (const out of [unread, threw]) {
+      expect(out).toContain("couldn&#x27;t read the records just now");
+      expect(out).not.toContain("isn&#x27;t a DOL case number");
+      expect(out).not.toContain("returned a record");
+    }
+  });
 });
