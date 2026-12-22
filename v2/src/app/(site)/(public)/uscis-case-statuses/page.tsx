@@ -5,6 +5,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { NextStatusMethod, StatusKindNext } from "@/components/uscis/NextStatuses";
+import { StatusBranches } from "@/components/uscis/StatusBranches";
 import { StatusPath } from "@/components/uscis/StatusPath";
 import { SITE_URL } from "@/lib/constants/site";
 import { getSampleNext } from "@/lib/db/uscisSample";
@@ -112,6 +113,15 @@ export default async function UscisCaseStatusesPage() {
           ))}
         </ul>
       </nav>{" "}
+      <section id="usual-order" className="mt-10 scroll-mt-24" aria-labelledby="usual-order-h">
+        <h2 id="usual-order-h" className="font-heading text-2xl font-bold">
+          The usual order
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          Not every case has every step, and some skip straight to a decision. Tap a status for what it means.
+        </p>{" "}
+        <StatusBranches />
+      </section>{" "}
       {i130Road.length > 1 && nextDoc ? (
         <section id="i130-road" className="mt-10 scroll-mt-24" aria-labelledby="i130-road-h">
           <h2 id="i130-road-h" className="font-heading text-2xl font-bold">

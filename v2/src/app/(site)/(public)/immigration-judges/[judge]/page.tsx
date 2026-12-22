@@ -15,6 +15,9 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { LinePicture } from "@/components/tools/LinePicture";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { eoirShare } from "@/lib/eoirShare";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -104,6 +107,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
   const allYears = judgeAllYears(j);
   const asylum = judgeAsylum(j);
   const asylumDecided = asylum[0]?.decided ?? 0;
+  const share = eoirShare({ subject: `Immigration Judge ${j.display}`, title: `How decisions by Judge ${j.display} ended`, fy, outcomes: j.outcomes, asOf, address: `${SITE_URL}${judgeHref(j)}` });
   const colleagues = judgesAt(judges, j.court).filter((x) => x.slug !== j.slug).slice(0, 8);
   const name = `Immigration Judge ${j.display}`;
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
@@ -179,6 +183,16 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
             tones={OUTCOMES.map((o) => o.tone)}
           />
         </FigurePlate>
+      ) : null}{" "}
+      {share ? (
+        <ShareLine
+          quiet
+          className="mt-6"
+          event="judge_line_shared"
+          line={share.line}
+          day={doc.as_of}
+          picture={<LinePicture spec={share.picture} line={share.line} file={`judge-${j.slug}-fy${fy}`} event="judge_line_shared" day={doc.as_of} />}
+        />
       ) : null}{" "}
       {years.length > 1 ? (
         <FigurePlate
