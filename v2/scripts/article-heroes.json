@@ -2100,5 +2100,15 @@
     },
     "credit": "Screenshot of permtracker.app, December 22, 2026",
     "alt": "PERM Tracker's USCIS response deadline calculator, with a notice date filled in and the day the answer must arrive"
+  },
+  "guides/taxes-and-i485-approval": {
+    "pdf": {
+      "file": "f1040.pdf",
+      "page": 1,
+      "top": 0.0
+    },
+    "credit": "Form 1040 (2026), page 1. Internal Revenue Service",
+    "source": "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
+    "alt": "The first page of IRS Form 1040, the US individual income tax return, for 2026"
   }
 }
