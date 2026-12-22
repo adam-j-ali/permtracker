@@ -136,7 +136,7 @@ export function summariseDay(date: string, changes: readonly CaseChange[], progr
 }
 
 const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
-const weekdayAndDay = (iso: string) => at(iso).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+export const weekdayAndDay = (iso: string) => at(iso).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 const monthDay = (iso: string) => at(iso).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
 const fullDay = (iso: string) => at(iso).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 

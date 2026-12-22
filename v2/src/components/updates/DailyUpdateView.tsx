@@ -1,3 +1,5 @@
+import type { FigureSpec } from "@/lib/shareSpecs";
+import { LinePicture } from "@/components/tools/LinePicture";
 import Link from "next/link";
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, EnvelopeSimpleIcon, HandPalmIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
@@ -16,6 +18,7 @@ import {
   shareLine,
   trendAgainst,
   wageLine,
+  weekdayAndDay,
   type DailyUpdate,
   type WageDeterminations,
 } from "@/lib/dailyUpdate";
@@ -134,6 +137,20 @@ function FiledMonths({ months, total }: { months: DailyUpdate["certifiedByMonth"
       </tbody>
     </table>
   );
+}
+
+/** The day's line as a picture: the certified count large, the rest under it. */
+function daySpec(u: DailyUpdate, final: boolean): FigureSpec {
+  const also = [u.denied ? `${formatInt(u.denied)} denied` : null, u.withdrawn ? `${formatInt(u.withdrawn)} withdrawn` : null].filter((x) => x !== null);
+  const none = u.certified + u.denied + u.withdrawn === 0;
+  return {
+    kind: "figure",
+    kicker: "PERM decisions at DOL",
+    title: weekdayAndDay(u.date),
+    value: formatInt(u.certified),
+    unit: none && final ? "PERM decisions" : final ? "certified" : "certified so far",
+    under: also,
+  };
 }
 
 export function DailyUpdateView({
@@ -301,7 +318,12 @@ export function DailyUpdateView({
         </PageSection>
       ) : null}{" "}
       <PageSection id="share" title="The day in one line" lede="For a group chat, with the page's address typed out.">
-        <ShareLine className="mt-4" line={shareLine(perm, { final })} day={day} />
+        <ShareLine
+          className="mt-4"
+          line={shareLine(perm, { final })}
+          day={day}
+          picture={<LinePicture spec={daySpec(perm, final)} line={shareLine(perm, { final })} file={`perm-day-${day}`} event="daily_line_shared" day={day} />}
+        />
       </PageSection>{" "}
       <PageSection
         id="cases"

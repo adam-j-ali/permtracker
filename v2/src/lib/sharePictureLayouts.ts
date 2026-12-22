@@ -4,7 +4,7 @@
  *
  * Every word passes `clean` first: a case or receipt number is never drawn, whatever a source's text holds.
  */
-import { asciiOnly } from "@/lib/pictureFontMetrics";
+import { asciiOnly, textWidth } from "@/lib/pictureFontMetrics";
 import { CHART_FILLS, CONTENT, FIGURE_FOOT, SQUARE, framePicture, pen, PICTURE_COLORS, type PictureLayout } from "@/lib/pictureFrame";
 import type { FigureSpec, PictureSpec, StatusSpec } from "@/lib/shareSpecs";
 import { groupOf } from "@/lib/uscisNext";
@@ -47,7 +47,11 @@ export function layoutFigurePicture(spec: FigureSpec): PictureLayout {
   p.text(X0, y, clean(spec.kicker), "bold", 30, C.muted);
   y = p.title(y + 14, clean(spec.title), 80, 48);
   if (spec.value) {
-    y = p.figure(y + 44, clean(spec.value), clean(spec.unit ?? ""), spec.under.map(clean), 128);
+    // A date or a month is wider than a count: the big line shrinks until it fits the card.
+    const value = clean(spec.value);
+    let size = 128;
+    while (size > 64 && textWidth("heading", size, value) > W - 80) size -= 4;
+    y = p.figure(y + 44, value, clean(spec.unit ?? ""), spec.under.map(clean), size);
   } else {
     y += 24;
     for (const line of spec.under) y = p.lines(X0, y + 56, clean(line), "body", 40, C.ink, W, 54);

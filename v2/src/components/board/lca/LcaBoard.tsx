@@ -1,3 +1,4 @@
+import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
 
 import { SectionNext } from "@/components/board/perm/BoardParts";
@@ -209,7 +210,22 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
           />{" "}
           <p className="mt-3 text-base text-soft">Employers file LCAs with DOL&apos;s National Processing Center.</p>{" "}
           {where && line ? (
-            <ShareLine quiet className="mt-4" event="board_line_shared" line={`${where} ${SITE_URL}/lca-cases`} day={line.asOf} />
+            <ShareLine
+              quiet
+              className="mt-4"
+              event="board_line_shared"
+              line={`${where} ${SITE_URL}/lca-cases`}
+              day={line.asOf}
+              picture={
+                <LinePicture
+                  spec={{ kind: "figure", kicker: "DOL is deciding H-1B LCAs filed", title: lineDay ?? "", under: [where] }}
+                  line={where}
+                  file="lca-queue"
+                  event="board_line_shared"
+                  day={line.asOf}
+                />
+              }
+            />
           ) : null}
         </section>
       }

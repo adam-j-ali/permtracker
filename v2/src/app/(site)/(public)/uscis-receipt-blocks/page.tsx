@@ -19,6 +19,7 @@
  * number shows here (the Privacy Policy, "Our sample of USCIS cases": each block's own page lists its checked numbers).
  */
 
+import { LinePicture } from "@/components/tools/LinePicture";
 import { CsvLink } from "@/components/ui/csv-link";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -260,6 +261,21 @@ export default async function UscisReceiptBlocksPage() {
                     event="board_line_shared"
                     line={`USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}, in PERM Tracker's sample on ${formatAsOf(monthsDoc.as_of)}. ${SITE_URL}/uscis-receipt-blocks`}
                     day={monthsDoc.as_of}
+                    picture={
+                      <LinePicture
+                        spec={{
+                          kind: "figure",
+                          kicker: "PERM Tracker's USCIS receipt sample",
+                          title: "I-485s filed through",
+                          value: monthYear(i485Reached.reached.month) ?? i485Reached.reached.month,
+                          under: [`At least half the online ones have been decided, checked by ${formatAsOf(monthsDoc.as_of)}`],
+                        }}
+                        line={`USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}, in PERM Tracker's sample on ${formatAsOf(monthsDoc.as_of)}.`}
+                        file="uscis-receipt-sample"
+                        event="board_line_shared"
+                        day={monthsDoc.as_of}
+                      />
+                    }
                   />
                 ) : null}
               </section>
