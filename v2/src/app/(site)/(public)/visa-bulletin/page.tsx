@@ -481,7 +481,11 @@ export default async function VisaBulletinPage() {
       </div>
 
       <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} />{" "}
-      <DataProvenance datasets={["visa-bulletin", "i485-inventory"]} />
+      <DataProvenance
+        datasets={["visa-bulletin", "i485-inventory"]}
+        limits="A past move doesn't say what the next bulletin will do, and a date that reaches yours isn't an approval."
+        download={{ href: "/open-data/visa-bulletins.csv", label: "Download every bulletin cutoff (CSV)" }}
+      />
 
       <ToolPageFooter
         guide={{ href: "/guides/how-the-visa-bulletin-works", label: "How the visa bulletin works" }}

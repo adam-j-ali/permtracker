@@ -595,7 +595,10 @@ export default async function EstimateScorecardPage() {
           case.
         </p>
       </FinePrint>{" "}
-      <DataProvenance datasets={["perm-case-status", "decisions-observed", "stage-cohorts", "seasonal-status"]} />
+      <DataProvenance
+        datasets={["perm-case-status", "decisions-observed", "stage-cohorts", "seasonal-status"]}
+        limits="A good score on past estimates doesn't promise the next one, and it says nothing about whether a case will be certified."
+      />
       {/* The shared end of a data page: an email or a free account. */}
       <StageClosingBox stage="perm" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>

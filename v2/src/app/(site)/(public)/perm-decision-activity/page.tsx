@@ -52,7 +52,10 @@ export default function DecisionActivityPage() {
       </header>{" "}
       <DecisionsSection part="record" />{" "}
       <StepBothSources here="/perm-decision-activity" groups={["perm"]} />{" "}
-      <DataProvenance datasets={DECISIONS_DATASETS} />
+      <DataProvenance
+        datasets={DECISIONS_DATASETS}
+        limits="A busy or quiet day doesn't say how fast your own case will move, and a day's mix of outcomes isn't your chance of certification."
+      />
     </div>
   );
 }
