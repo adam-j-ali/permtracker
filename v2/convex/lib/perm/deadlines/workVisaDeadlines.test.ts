@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { workVisaDeadlines } from "./workVisaDeadlines";
+import { h1bEndsWhileI140Waits, workVisaDeadlines } from "./workVisaDeadlines";
 
 // Every date is worked by hand from the rules cited in calculators/h1b.ts and h2.ts.
 
@@ -218,4 +218,30 @@ describe("a CW-1 case's dates", () => {
 
 it("a case holding DOL's application number has no window left to file in", () => {
   expect(workVisaDeadlines({ caseType: "h2b", h2DateOfNeed: "2027-10-01", h2CaseNumber: "H-400-27190-123456" }, "2027-07-15")).toEqual([]);
+});
+
+describe("an H-1B that ends while the I-140 waits (8 CFR 214.1(c)(4))", () => {
+  const i140 = { i140FilingDate: "2026-06-01" };
+  const at = (h1b: Record<string, string>, today = "2026-12-22", petition: Record<string, string> = i140) => h1bEndsWhileI140Waits({ h1bEndDate: "2027-03-31", ...h1b }, petition, today);
+
+  it("speaks from the day the extension's window opens, and says when the stay is already over", () => {
+    expect(at({})).toEqual({ ends: "2027-03-31", ended: false });
+    expect(at({}, "2026-08-01")).toBeNull();
+    expect(at({}, "2027-03-31")).toEqual({ ends: "2027-03-31", ended: false });
+    expect(at({}, "2027-04-01")).toEqual({ ends: "2027-03-31", ended: true });
+  });
+
+  it("says nothing once an extension is filed on time, and still speaks of one filed late", () => {
+    expect(at({ h1bExtensionFilingDate: "2027-01-05" }, "2027-02-01")).toBeNull();
+    expect(at({ h1bExtensionFilingDate: "2027-04-02" }, "2027-04-05")).toEqual({ ends: "2027-03-31", ended: true });
+  });
+
+  it("says nothing with the I-140 decided or not filed yet, the H-1B denied, or a day that isn't real", () => {
+    expect(at({}, "2026-12-22", { ...i140, i140ApprovalDate: "2026-07-01" })).toBeNull();
+    expect(at({}, "2026-12-22", { ...i140, i140DenialDate: "2026-07-01" })).toBeNull();
+    expect(at({}, "2026-12-22", { i140FilingDate: "2027-01-02" })).toBeNull();
+    expect(at({}, "2026-12-22", {})).toBeNull();
+    expect(at({ h1bDenialDate: "2026-07-01" })).toBeNull();
+    expect(at({ h1bEndDate: "2027-02-31" })).toBeNull();
+  });
 });

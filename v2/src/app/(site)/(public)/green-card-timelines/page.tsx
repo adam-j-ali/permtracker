@@ -233,14 +233,7 @@ export default async function GreenCardTimelinesPage() {
           <ShareTimeline
             sharePath="/green-card-timelines"
             shareLabel="the green card timelines"
-            // The board counts timelines added here, never the reported cases the lede counts.
-            progress={
-              !board
-                ? undefined
-                : board.shared > 0
-                  ? shareProgress(board.shared, board.opensAt, "the board's list")
-                  : `Be the first to add one on this site: ${board.opensAt} open the board's list.`
-            }
+            progress={board && board.shared > 0 ? shareProgress(board.shared, board.opensAt, "the board's list") : undefined}
             className="mt-3"
           />
         </section>

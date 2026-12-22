@@ -13,3 +13,15 @@ export function consularDescription(name: string): string {
     `When NVC is scheduling ${name} interviews, and where the interview pause stands.`,
   ]);
 }
+
+/** The heading of a consulate that issues work, student and visitor visas alone. */
+export const workPostHeading = (name: string): string => `${name}: work, student and visitor visas`;
+
+/** The same for a consulate that issues work, student and visitor visas alone. */
+export function workPostDescription(name: string): string {
+  return firstThatFits([
+    `The US consulate in ${name}: the next work, student and visitor visa interviews, how long a 221(g) takes there, and the visas it issued each month.`,
+    `The US consulate in ${name}: the next visa interviews, how long a 221(g) takes there, and the visas it issued each month.`,
+    `The US consulate in ${name}: the next visa interviews and the visas it issued.`,
+  ]);
+}

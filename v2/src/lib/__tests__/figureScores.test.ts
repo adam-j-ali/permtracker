@@ -177,3 +177,12 @@ describe("each line reads as what it is (Dec 9 2026)", () => {
     expect(scoreSummary(lines)).toEqual({ inside: 2, outside: 1, check: 0, other: 1 });
   });
 });
+
+describe("a month's approvals against USCIS's own", () => {
+  it("reads as the share of USCIS's count ours covers, in a card of its own", () => {
+    const [l] = scoreLines([
+      row({ figure: "uscis.approved.I-485", scope: "the sample's online cases, by the day on USCIS's notice", as_of: "2026-12-31", unit: "cases", ours: 24000, theirs: 36000, gap: -12000, gap_pct: -33.33, within: 0, tolerance: 0, kind: "coverage" }),
+    ]);
+    expect(l).toMatchObject({ title: "I-485 approvals in the month", family: "USCIS approvals in the month, by form", status: "coverage", scopeLabel: "December 2026" });
+  });
+});

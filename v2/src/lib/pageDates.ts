@@ -96,6 +96,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/soc-codes/[title]": "2026-10-29",
   // Nov 20 2026: the job title A to Z is new.
   "/soc-codes/browse/[letter]": "2026-11-20",
+  // Dec 22 2026: a busy form's month so far is new.
+  "/uscis-decisions/[form]": "2026-12-22",
   // Oct 28 2026: the form pages are new.
   "/uscis-processing-times/[form]": "2026-10-28",
   // Dec 1 2026: a form's receipt month has its own page to share, with its own link card and dated picture.
@@ -202,7 +204,9 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/consular-posts/[post]": "consular",
 
   "/visa-refusals": "refusals",
+  "/221g-administrative-processing": "refusals",
 
+  "/uscis-decisions/[form]": "uscisSample",
   "/uscis-processing-times/[form]": "uscisSample",
   "/green-card-timelines": "reported",
   "/niw-processing-time": "reported",

@@ -69,20 +69,21 @@ def readings(rows: list[Row], received: dt.date, checked: dt.date) -> list[tuple
     """One form in one block: (day, share approved, share decided in the 30 days before, waiting, decided in the 30 after)."""
     decided = sorted((dt.date.fromisoformat(on), grp, n) for _f, grp, on, _g, n in rows if grp in DECIDED)
     waiting_now = sum(n for _f, grp, _on, _g, n in rows if grp in ("waiting", "rfe"))
-    total = waiting_now + sum(n for *_x, n in decided)
-    if total < MIN_CASES:
+    # Every case in the block, the waiting ones too: a share of the block, never an approval rate over decisions.
+    cases = waiting_now + sum(n for *_x, n in decided)
+    if cases < MIN_CASES:
         return []
     out = []
     ahead = dt.timedelta(days=AHEAD)
     for day in month_starts(received + ahead, checked - ahead):
         approved = sum(n for on, grp, n in decided if on <= day and grp == "approved")
         done = sum(n for on, _g, n in decided if on <= day)
-        waiting = total - done
+        waiting = cases - done
         if waiting < MIN_WAITING:
             continue
         soon = sum(n for on, _g, n in decided if day < on <= day + ahead)
         before = sum(n for on, _g, n in decided if day - ahead < on <= day)
-        out.append((day, approved_share_of_every_case(approved, total), before / (waiting + before), waiting, soon))
+        out.append((day, approved_share_of_every_case(approved, cases), before / (waiting + before), waiting, soon))
     return out
 
 

@@ -95,6 +95,7 @@ async function readSource(src: Source): Promise<{ slug: string; name: string; n:
 
 /** How long a loaded list is used before it's read again; the tables move nightly. */
 const TTL_MS = 6 * 60 * 60 * 1000;
+const RETRY_MS = 5 * 60 * 1000;
 
 const cache = new Map<SuggestKind, { at: number; index: Promise<FuzzyIndex<NameRow>> }>();
 
@@ -131,8 +132,18 @@ function indexFor(kind: SuggestKind): Promise<FuzzyIndex<NameRow>> {
   const hit = cache.get(kind);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.index;
   const index = load(kind);
+  if (hit) {
+    // The list a visitor already has answers until the new one is whole: reading 298,000 names again takes seconds.
+    // One reload at a time; a failed one is tried again in RETRY_MS.
+    cache.set(kind, { at: Date.now(), index: hit.index });
+    index.then(
+      () => cache.set(kind, { at: Date.now(), index }),
+      () => cache.set(kind, { at: Date.now() - TTL_MS + RETRY_MS, index: hit.index }),
+    );
+    return hit.index;
+  }
   cache.set(kind, { at: Date.now(), index });
-  // A failed load must not be served for six hours.
+  // A failed first load must not be served for six hours.
   index.catch(() => {
     if (cache.get(kind)?.index === index) cache.delete(kind);
   });

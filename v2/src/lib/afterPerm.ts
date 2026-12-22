@@ -109,6 +109,7 @@ export const PAGE_LINES: Readonly<Record<string, string>> = {
   "/visa-issuances": "Immigrant visas issued each month, by category, country and consulate.",
   "/consular-posts": "Where each consulate stands: the month it's scheduling, and what it issued.",
   "/visa-wait-times": "How long until the next visa interview at each consulate, for work visas, students and visitors.",
+  "/221g-administrative-processing": "How long a 221(g) takes, what Refused means while it's open, and what to do.",
   "/visa-refusals": "Why consular officers refuse visas, ground by ground, each year.",
 };
 

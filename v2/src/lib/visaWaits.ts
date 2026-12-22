@@ -11,7 +11,9 @@
  */
 
 import { postSlug } from "@convex/lib/consularReport";
+import { longDate } from "@convex/lib/months";
 import { postCountry } from "@/lib/consular/postCountries";
+import { WAIT_ONLY_COUNTRY } from "@/lib/consular/waitPosts";
 
 export type WaitKind = "value" | "na" | "same_day" | "blank" | "unread";
 
@@ -111,113 +113,29 @@ export function monthSlots(readings: readonly string[]): Array<{ month: string; 
   return out;
 }
 
-/**
- * The country of each post State's wait table names that the immigrant visa list (postCountries.ts) doesn't, by the
- * name State prints. Kept by hand: State's table names a city alone.
- */
-const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
-  "Abuja": "Nigeria",
-  "Adana": "Turkey",
-  "Apia": "Samoa",
-  "Astana": "Kazakhstan",
-  "Baku": "Azerbaijan",
-  "Bamako": "Mali",
-  "Bandar Seri Begawan": "Brunei",
-  "Bangui": "Central African Republic",
-  "Banjul": "Gambia",
-  "Barcelona": "Spain",
-  "Beijing": "China",
-  "Belfast": "United Kingdom",
-  "Berlin": "Germany",
-  "Brasilia": "Brazil",
-  "Calgary": "Canada",
-  "Canberra": "Australia",
-  "Cape Town": "South Africa",
-  "Caracas": "Venezuela",
-  "Chengdu": "China",
-  "Chennai (Madras)": "India",
-  "Chiang Mai": "Thailand",
-  "Conakry": "Guinea",
-  "Copenhagen": "Denmark",
-  "Curacao": "Curaçao",
-  "Damascus": "Syria",
-  "Dhahran": "Saudi Arabia",
-  "Dili": "Timor-Leste",
-  "Dubai": "United Arab Emirates",
-  "Durban": "South Africa",
-  "Edinburgh": "United Kingdom",
-  "Erbil": "Iraq",
-  "Florence": "Italy",
-  "Fukuoka": "Japan",
-  "Gaborone": "Botswana",
-  "Guadalajara": "Mexico",
-  "Halifax": "Canada",
-  "Hermosillo": "Mexico",
-  "Hyderabad": "India",
-  "Istanbul": "Turkey",
-  "Jeddah": "Saudi Arabia",
-  "Juba": "South Sudan",
-  "Kaohsiung": "Taiwan",
-  "Karachi": "Pakistan",
-  "Kolkata": "India",
-  "Kolonia": "Micronesia",
-  "Koror": "Palau",
-  "Krakow": "Poland",
-  "Lahore": "Pakistan",
-  "Lisbon": "Portugal",
-  "Luxembourg": "Luxembourg",
-  "Majuro": "Marshall Islands",
-  "Malabo": "Equatorial Guinea",
-  "Maputo": "Mozambique",
-  "Marseille": "France",
-  "Maseru": "Lesotho",
-  "Matamoros": "Mexico",
-  "Mbabane": "Eswatini",
-  "Melbourne": "Australia",
-  "Merida": "Mexico",
-  "Mexicali Tpf": "Mexico",
-  "Mexico City": "Mexico",
-  "Milan": "Italy",
-  "Minsk": "Belarus",
-  "Monterrey": "Mexico",
-  "Munich": "Germany",
-  "N`Djamena": "Chad",
-  "Nogales": "Mexico",
-  "Nouakchott": "Mauritania",
-  "Nuevo Laredo": "Mexico",
-  "Osaka/Kobe": "Japan",
-  "Oslo": "Norway",
-  "Ottawa": "Canada",
-  "Paramaribo": "Suriname",
-  "Perth": "Australia",
-  "Podgorica": "Montenegro",
-  "Ponta Delgada": "Portugal",
-  "Port Louis": "Mauritius",
-  "Porto Alegre": "Brazil",
-  "Pretoria": "South Africa",
-  "Quebec": "Canada",
-  "Quito": "Ecuador",
-  "Recife": "Brazil",
-  "Rome": "Italy",
-  "Sanaa": "Yemen",
-  "Sao Paulo": "Brazil",
-  "Sapporo": "Japan",
-  "Shanghai": "China",
-  "Shenyang": "China",
-  "St Georges": "Grenada",
-  "St Petersburg": "Russia",
-  "Surabaya": "Indonesia",
-  "Tel Aviv": "Israel",
-  "Tijuana": "Mexico",
-  "Toronto": "Canada",
-  "Tripoli": "Libya",
-  "Ulaanbaatar": "Mongolia",
-  "Valletta": "Malta",
-  "Vladivostok": "Russia",
-  "Windhoek": "Namibia",
-  "Wuhan": "China",
-  "Yekaterinburg": "Russia",
-};
+/** The next interview of each kind of nonimmigrant visa, in the order a consulate's page shows them. */
+export const NEXT_INTERVIEWS = [
+  { visaClass: "H,L,O,P,Q", id: "work", label: "work visa" },
+  { visaClass: "F,M,J", id: "student", label: "student visa" },
+  { visaClass: "B1/B2", id: "visitor", label: "visitor visa" },
+] as const;
+
+/** One consulate's next interviews in State's newest table: a kind State lists no row for is left out. */
+export function nextInterviewsAt(newest: readonly WaitCell[], slug: string) {
+  const here = new Map(newest.filter((c) => c.measure === "next" && postSlug(c.post) === slug).map((c) => [c.visaClass, c]));
+  return NEXT_INTERVIEWS.flatMap((k) => {
+    const cell = here.get(k.visaClass);
+    return cell ? [{ ...k, cell }] : [];
+  });
+}
+
+/** The same in one line, for the bot; null when State's table doesn't list the post. */
+export function nextInterviews(waits: { readings: readonly string[]; newest: readonly WaitCell[] }, slug: string): string | null {
+  const got = nextInterviewsAt(waits.newest, slug);
+  const day = waits.readings.at(-1);
+  if (!got.length || !day) return null;
+  return `Next interview, from State's table of ${longDate(day) ?? day}: ${got.map((k) => `${k.label} ${waitWords(k.cell).toLowerCase()}`).join(", ")}.`;
+}
 
 /** The country a post in the wait table sits in, or null for one State added since. */
 export function waitPostCountry(post: string): string | null {

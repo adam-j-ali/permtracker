@@ -18,7 +18,7 @@ import { caseInSentence } from "@convex/lib/caseLabel";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import { finalActionCurrent } from "@/lib/cases/finalActionCurrent";
-import { ac21Reading, bulletinLineOf, casePriorityDate, needsLaborCertification, type Ac21Reading } from "@/lib/perm";
+import { ac21Reading, bulletinLineOf, casePriorityDate, h1bEndsWhileI140Waits, needsLaborCertification, type Ac21Reading } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { fmtISODate } from "./case-detail-utils";
 import type { BulletinLine } from "@/lib/bulletinLineHistory";
@@ -121,13 +121,16 @@ function ThreeYear({ reading, line }: { reading: Ac21Reading["threeYear"]; line:
   );
 }
 
-export function Ac21Card({ caseId, today }: { caseId: string; today: string }) {
+/** The H-1B case's own days the "ends while the I-140 waits" line reads. */
+type H1bDays = Parameters<typeof h1bEndsWhileI140Waits>[0];
+
+export function Ac21Card({ caseId, today, h1b }: { caseId: string; today: string; h1b?: H1bDays }) {
   const source = useQuery(api.cases.greenCardForPerson, { id: caseId });
   // The line is read only when it can decide something: an approved I-140 with a line the case names.
   const at = source?.i140ApprovalDate ? bulletinLineOf(source) : null;
   const { line, failed } = useBulletinLine(at?.set, at?.category, at?.country);
   if (!source) return null;
-  return <Ac21View source={source} line={line} failed={failed} today={today} />;
+  return <Ac21View source={source} line={line} failed={failed} today={today} h1b={h1b} />;
 }
 
 /** The card's drawing, given the green card case and its bulletin line as read (pure, so it can be shown apart). */
@@ -136,16 +139,19 @@ export function Ac21View({
   line,
   failed,
   today,
+  h1b,
 }: {
   source: NonNullable<FunctionReturnType<typeof api.cases.greenCardForPerson>>;
   line: BulletinLine | null;
   failed: boolean;
   today: string;
+  h1b?: H1bDays;
 }) {
   const named = !!bulletinLineOf(source) && !!casePriorityDate(source);
   const lineCurrent = named ? finalActionCurrent(source, line) : null;
   const lineState: LineState = !named ? "unnamed" : failed ? "failed" : line ? "read" : "reading";
   const reading = ac21Reading(source, today, lineCurrent);
+  const gap = h1b ? h1bEndsWhileI140Waits(h1b, source, today) : null;
   const filingField = needsLaborCertification(source) ? "eta9089FilingDate" : "i140FilingDate";
 
   return (
@@ -160,6 +166,20 @@ export function Ac21View({
           Open the green card case
         </Link>
       </p>{" "}
+      {gap ? (
+        <div className="mt-3 border-l-4 border-data-warn pl-3" data-testid="h1b-ends-i140-waits">
+          <p className="text-base">
+            {keepWhole(
+              gap.ended
+                ? `The H-1B ended on ${fmtISODate(gap.ends)} with the I-140 still pending, and no extension filed on time is saved here. A pending I-140 doesn't extend an H-1B.`
+                : `The H-1B ends on ${fmtISODate(gap.ends)} and the I-140 is still pending. A pending I-140 doesn't extend an H-1B: USCIS has to receive the extension (Form I-129) before it ends.`,
+            )}
+          </p>{" "}
+          <Link className="link inline-flex min-h-11 items-center" href="/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending">
+            {keepWhole("If an H-1B ends while the I-140 is pending")}
+          </Link>
+        </div>
+      ) : null}{" "}
       <ul className="mt-3 space-y-4">
         <OneYear reading={reading.oneYear} caseId={source._id} filingField={filingField} />{" "}
         <ThreeYear reading={reading.threeYear} line={lineState} />

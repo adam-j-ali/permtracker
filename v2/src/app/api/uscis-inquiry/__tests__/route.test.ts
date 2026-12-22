@@ -7,7 +7,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const getUscisPosted = vi.fn();
-vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted }));
+const getPostedPair = vi.fn();
+const getSampleMonths = vi.fn();
+const getTwoWeeks = vi.fn();
+const getI130OfficeQuarters = vi.fn();
+vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedPair }));
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getTwoWeeks }));
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getI130OfficeQuarters }));
 
 const { forgetSoftReads } = await import("@/lib/softRead");
 const route = await import("../route");
@@ -23,6 +30,8 @@ const row = (subtype: string, office: string, requestDate: string | null, office
   label: null,
   officeLabel,
 });
+
+const NO_NEWS = { moved: null, over: null, week: null, office: null };
 
 const DOC = {
   published: "2026-12-09",
@@ -41,6 +50,7 @@ const DOC = {
 describe("GET /api/uscis-inquiry", () => {
   beforeEach(() => {
     getUscisPosted.mockReset().mockResolvedValue(DOC);
+    for (const read of [getPostedPair, getSampleMonths, getTwoWeeks, getI130OfficeQuarters]) read.mockReset().mockResolvedValue(null);
     forgetSoftReads();
   });
 
@@ -58,6 +68,7 @@ describe("GET /api/uscis-inquiry", () => {
         { office: "FOD", officeLabel: "All Field Offices", requestDate: "2025-03-05" },
         { office: "SCD", officeLabel: "Service Center Operations (SCOPS)", requestDate: "2022-09-20" },
       ],
+      news: NO_NEWS,
     });
   });
 
@@ -67,11 +78,39 @@ describe("GET /api/uscis-inquiry", () => {
   });
 
   it("says USCIS posts no time for a form it doesn't list", async () => {
-    expect(await (await get("form=I-589")).json()).toEqual({ ok: true, published: "2026-12-09", posted: false, rows: [] });
+    expect(await (await get("form=I-589")).json()).toEqual({ ok: true, published: "2026-12-09", posted: false, rows: [], news: NO_NEWS });
+  });
+
+  it("carries only the asked row's move, the week's approvals and an I-130 office's pace, and drops one it can't read", async () => {
+    // Arrange
+    const moved = (subtype: string, office: string, before: number, now: number) => ({ subtype, office, label: null, officeLabel: office, before, now });
+    getPostedPair.mockResolvedValue({ on: "2026-12-09", was: "2026-11-10", rows: [moved("131A", "FOD", 8, 9), moved("131A", "SCD", 47, 47), moved("131B", "FOD", 3, 4)] });
+    const week = Array.from({ length: 7 }, () => [100, 5]);
+    getTwoWeeks.mockResolvedValue({ from: "2026-12-02", to: "2026-12-08", holidays: [], forms: { "I-485": { now: week, before: week } } });
+    getSampleMonths.mockRejectedValue(new Error("db down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // Act
+    const body = await (await get("form=I-485&category=131A")).json();
+    // Assert
+    expect(body.news).toEqual({
+      moved: { was: "2026-11-10", rows: [{ office: "FOD", label: "FOD", before: 8, now: 9 }] },
+      over: null,
+      week: { now: 700, before: 700, through: "2026-12-08" },
+      office: null,
+    });
+    warn.mockRestore();
+  });
+
+  it("gives an I-130's field office its newest quarter", async () => {
+    getUscisPosted.mockResolvedValue({ ...DOC, newest: [{ ...row("134A-IR", "SCD", "2025-01-01", "SCOPS"), form: "I-130" }] });
+    const now = { fy: 2026, quarter: 3, quarterEnd: "2026-06-30", sourceFile: "x", received: 10, approved: 400, denied: 112, pending: 4096 };
+    getI130OfficeQuarters.mockResolvedValue({ newest: { fy: 2026, quarter: 3 }, rows: [now] });
+    const body = await (await get("form=I-130&category=134A-IR&field=HAR")).json();
+    expect(body.news.office).toEqual({ code: "HAR", fy: 2026, quarter: 3, decided: 512, pending: 4096, share: 0.125 });
   });
 
   it("refuses a malformed ask with 400 and reads nothing", async () => {
-    for (const q of ["", "form=I485", "form=I-485&category=131A%3BDROP", "form=I-485&category=131A&office=hartford", "form=I-485&office=FOD"]) {
+    for (const q of ["", "form=I485", "form=I-485&category=131A%3BDROP", "form=I-485&category=131A&office=hartford", "form=I-485&office=FOD", "form=I-130&field=hartford", "form=I-485&category=131A&field=HAR"]) {
       expect((await get(q)).status, q).toBe(400);
     }
     expect(getUscisPosted).not.toHaveBeenCalled();

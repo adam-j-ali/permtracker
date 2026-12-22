@@ -19,6 +19,7 @@ import type { BulletinMonth } from "@/lib/perm";
 import { summariseBulletins } from "@/lib/db/bulletin";
 import { getVisaBulletins } from "@/lib/db/publicData";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 export const revalidate = 86400;
@@ -79,7 +80,7 @@ export default async function BulletinCategoriesPage() {
       {board && categories.length ? (
         <section id="cutoffs" className="mt-10 scroll-mt-28">
           <CountryColumns countries={LINE_PAGE_COUNTRIES.map((key) => ({ key, label: LINE_COUNTRY_SHORT[key] }))} initial="india">
-          <div className="relative overflow-x-auto border-t-2 border-[var(--object-border)] bg-card max-sm:mt-4">
+          <ScrollBox cue label="Cutoffs by category and country" className="border-t-2 border-[var(--object-border)] bg-card max-sm:mt-4">
             <table className="w-full sm:min-w-[760px] text-left text-base">
               <caption className="sr-only">
                 Final action and dates for filing cutoffs, {bulletinMonthLabel(board.lastMonth)}, by category and country
@@ -128,7 +129,7 @@ export default async function BulletinCategoriesPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollBox>
           </CountryColumns>{" "}
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {MATRIX_KEY.map((k) => (

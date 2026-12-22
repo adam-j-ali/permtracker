@@ -23,6 +23,7 @@
 <url><loc>https://permtracker.app/visa-issuances</loc><lastmod>at /visa-issuances</lastmod><image:image><image:loc>https://permtracker.app/og/visa-issuances.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/consular-posts</loc><lastmod>at /consular-posts</lastmod><image:image><image:loc>https://permtracker.app/og/consular-posts.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/consular-posts/manila</loc><lastmod>at /consular-posts/[post]</lastmod></url>
+<url><loc>https://permtracker.app/consular-posts/hyderabad</loc><lastmod>at /consular-posts/[post]</lastmod></url>
 <url><loc>https://permtracker.app/immigration-courts/miami-florida</loc><lastmod>at /immigration-courts/[court]</lastmod></url>
 <url><loc>https://permtracker.app/immigration-judges/anna-diao</loc><lastmod>at /immigration-judges/[judge]</lastmod></url>
 <url><loc>https://permtracker.app/uscis-receipt-blocks/IOE09366</loc><lastmod>at /uscis-receipt-blocks/[block]</lastmod></url>
@@ -311,6 +312,7 @@
 <url><loc>https://permtracker.app/border-encounters</loc><lastmod>at /border-encounters</lastmod><image:image><image:loc>https://permtracker.app/og/border-encounters.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/status</loc><lastmod>at /status</lastmod><image:image><image:loc>https://permtracker.app/og/status.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/premium-processing</loc><lastmod>at /premium-processing</lastmod></url>
+<url><loc>https://permtracker.app/221g-administrative-processing</loc><lastmod>at /221g-administrative-processing</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/a</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/b</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/c</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>

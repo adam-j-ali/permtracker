@@ -119,11 +119,11 @@ export function WarnOverview({ rows }: { rows: WarnNotice[] }) {
               <Fragment key={s.slug}>
                 <li
                   data-tip={`${s.name}\n${formatInt(s.notices)} ${s.notices === 1 ? "notice" : "notices"}\n${formatInt(s.employees)} employees`}
-                  className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] items-center gap-3 [&>*]:min-w-0"
+                  className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_4.5rem] items-center gap-3 [&>*]:min-w-0"
                 >
                   <Link
                     href={entityHref("employer", s.slug)}
-                    className="link block truncate py-3 text-sm leading-5 sm:py-0"
+                    className="link block break-words py-3 text-sm leading-5 sm:py-0"
                   >
                     {s.name}
                   </Link>{" "}

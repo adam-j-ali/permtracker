@@ -11,6 +11,7 @@
  * use), which takes no case data: the case's dates never leave the page. Pure, so the tests read it directly.
  */
 
+import type { CaseMonth } from "@/lib/uscisMonthPace";
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
@@ -130,6 +131,8 @@ export interface N400QuarterCounts {
 
 export interface StepFiguresPayload {
   steps: Record<EstimateStep, StepFigureSet>;
+  /** Each step's form this month so far at USCIS; absent when it couldn't be read. */
+  thisMonth?: Partial<Record<EstimateStep, CaseMonth | null>>;
   /** The I-140's reported lanes; the case's own lane is chosen by bestWindow. */
   i140?: I140Lanes | null;
   /** People's reported days from answering a request for evidence to approval, either form (the "rfe-decision" side figure). */

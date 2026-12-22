@@ -5,6 +5,7 @@ import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
 
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 
 import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
 
@@ -63,6 +64,16 @@ describe("questionFor", () => {
     ["I-130 transferred to field office (NYC-Queens) - how long for next step? April 2025 PD", "/i485-by-field-office/queens-new-york#i130"],
     ["my I-130 was transferred to a field office", "/uscis-processing-times/i-130#moved-to-field-office"],
     ["USCIS agent told me two different offices for my case", "/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers"],
+    ["did uscis lower the i-130 processing time", "/uscis-processing-times/i-130#went-up-or-down"],
+    ["Did the N-400 processing time change this month?", "/uscis-processing-times/n-400#went-up-or-down"],
+    ["why did my I-765 processing time go up", "/uscis-processing-times/i-765#went-up-or-down"],
+    ["how long does the Dallas field office take for I-130", "/i485-by-field-office/dallas-texas#i130"],
+    ["how long does an I-130 take", "/uscis-processing-times/i-130"],
+    ["my i-751 has been pending over a year", "/uscis-processing-times/i-751#over-a-year"],
+    ["when do I file the I-751", "/tools/i751-filing-window"],
+    ["h1b max out but i140 still pending can I work", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
+    ["is uscis approving more i-485s this week", "/uscis-decisions/i-485#this-week"],
+    ["is uscis approving more cases this week", "/uscis-decisions#this-week"],
     ["why is my I-130 at a field office", "/uscis-processing-times/i-130#moved-to-field-office"],
     ["where do I send a demand letter for my I-130", "/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer"],
     ["Where did you check your i140 process increased 4 months?", "/uscis-processing-times/i-140#went-up-or-down"],
@@ -72,6 +83,12 @@ describe("questionFor", () => {
     ["is there anyway we can track my case through this FO?", "/uscis-case-status"],
     ["does standalone h4 ead really takes 18.5 month ?", "/uscis-processing-times/i-765#waits"],
     ["What is the current time line of I-140 filed under premium processing. My H1B expires on 1/1/2027 and the premium was filed on Dec 16 th", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
+    ["Has anyone experienced administrative processing because of social media check? How long did it take for your visa to be issued and to receive your passport?", "/221g-administrative-processing#what-to-do"],
+    ["H4 interview at Hyderabad on Dec 9, got 221g for social media screening, how long does it take", "/consular-posts/hyderabad#221g"],
+    ["221(g) at chennai how long", "/consular-posts/chennai#221g"],
+    ["administrative processing new delhi", "/consular-posts/new-delhi#221g"],
+    ["administrative processing timeline", "/221g-administrative-processing"],
+    ["how many days to get passport back after visa interview", "/221g-administrative-processing#questions"],
   ])("%s opens %s", (line, page) => {
     expect(questionFor(line)?.page).toBe(page);
   });
@@ -131,6 +148,7 @@ describe("the pages the questions name", () => {
   const map = JSON.parse(readFileSync(join(process.cwd(), "scripts/data/question_map.json"), "utf8")) as Record<"questions" | "typed", { id: string; page: string }[]>;
   const known = new Set(JSON.parse(readFileSync(join(process.cwd(), "scripts/known-routes.json"), "utf8")) as string[]);
   for (const form of FORM_PAGES) known.add(`/uscis-processing-times/${form.slug}`);
+  for (const form of MONTH_FORMS) known.add(`/uscis-decisions/${form.toLowerCase()}`);
 
   // The FAQ, llms.txt and the search box all link these addresses.
   it("all exist, as a page or an article", () => {

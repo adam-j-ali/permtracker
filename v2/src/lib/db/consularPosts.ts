@@ -7,6 +7,7 @@ import { caughtUpByReading, IV_CATEGORIES, postName, postSlug, type IvCategory, 
 import { shiftMonth } from "@convex/lib/months";
 
 import { rows } from "./client";
+import { nivSummary } from "./nivIssuances";
 import { EMPLOYMENT_CATEGORIES, issuanceSummary } from "./visaIssuances";
 
 /**
@@ -137,6 +138,38 @@ export const getConsularIndex = cache(async (): Promise<ConsularIndex> => {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
   return { asOf, readings, posts, issuedFrom, issuedTo };
+});
+
+/** A consulate that issues work, student and visitor visas and no immigrant ones, so State's tool never lists it. */
+export interface WorkPost {
+  key: string;
+  slug: string;
+  name: string;
+}
+
+/** Rows of State's nonimmigrant tables that aren't a consulate: visas the Department itself issued. */
+const NOT_A_CONSULATE: ReadonlySet<string> = new Set(["department"]);
+
+/**
+ * The consulates State's nonimmigrant tables list in the newest 12 months that the immigrant visa list
+ * (getConsularIndex) doesn't have: Hyderabad, Chennai, Toronto. Each has a page of its own under the same address.
+ */
+export const getWorkPosts = cache(async (): Promise<WorkPost[]> => {
+  const [index, niv] = await Promise.all([getConsularIndex(), nivSummary()]);
+  if (!niv?.newest) return [];
+  const got = await rows<{ post_key: string; post: string }>(
+    "SELECT post_key, max(post) AS post FROM niv_issuances WHERE month >= ? AND month <= ? GROUP BY post_key",
+    [shiftMonth(niv.newest, -11), niv.newest],
+  );
+  const slugs = new Set(index.posts.map((p) => p.slug));
+  return got
+    .filter((r) => !NOT_A_CONSULATE.has(r.post_key))
+    .map((r) => {
+      const name = postName(r.post_key, r.post, null);
+      return { key: r.post_key, slug: postSlug(name), name };
+    })
+    .filter((p) => !slugs.has(p.slug))
+    .sort((a, b) => a.name.localeCompare(b.name));
 });
 
 export interface PostReading {

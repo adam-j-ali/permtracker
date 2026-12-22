@@ -276,6 +276,10 @@
     "/status": {
       "day": "2026-12-21",
       "reason": "Is PERM Tracker and its data working right now? One verdict naming any late source, the server's own health check and the newest check of DOL's case record, read again every 10 minutes. /methodology explains how each figure is computed and lists the sources on a day's window; it gives no verdict and says nothing of the server."
+    },
+    "/221g-administrative-processing": {
+      "day": "2026-12-22",
+      "reason": "How long does a 221(g) take, and what do I do meanwhile? State's own words on administrative processing, its yearly 221(g) count, the H-1B and H-4 social media review, how long people waited by visa, consulate and reason, and a form to add yours. /visa-refusals counts refusals by ground each year and gives no wait or steps; a consulate's page holds that consulate alone."
     }
   }
 }

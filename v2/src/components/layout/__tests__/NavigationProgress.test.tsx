@@ -14,7 +14,7 @@ function page() {
   const out = render(
     <div>
       <NavigationProgress />
-      <a href="/uscis-decisions">Decisions</a>
+      <a href="/visa-refusals">Refusals</a>
       <a href="/uscis-case-status">This page</a>
       <a href="/uscis-case-status#how">A heading here</a>
       <a href="https://www.uscis.gov/">USCIS</a>
@@ -55,20 +55,20 @@ describe("NavigationProgress", () => {
   it("shows on a tap of a link to another page, after a short wait, and ends when the page arrives", () => {
     const { out, bar, click } = page();
     expect(bar().dataset.on).toBeUndefined();
-    click("Decisions");
+    click("Refusals");
     act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS - 10));
     expect(bar().dataset.on).toBeUndefined();
     act(() => void vi.advanceTimersByTime(20));
     expect(bar().dataset.on).toBe("true");
-    nav.pathname = "/uscis-decisions";
+    nav.pathname = "/visa-refusals";
     out.rerender(<div><NavigationProgress /></div>);
     expect(bar().dataset.on).toBeUndefined();
   });
 
   it("never shows for a page that arrives inside the wait", () => {
     const { out, bar, click } = page();
-    click("Decisions");
-    nav.pathname = "/uscis-decisions";
+    click("Refusals");
+    nav.pathname = "/visa-refusals";
     out.rerender(<div><NavigationProgress /></div>);
     act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS * 3));
     expect(bar().dataset.on).toBeUndefined();
@@ -82,9 +82,9 @@ describe("NavigationProgress", () => {
       ["USCIS", {}],
       ["A file", {}],
       ["New tab", {}],
-      ["Decisions", { metaKey: true }],
-      ["Decisions", { ctrlKey: true }],
-      ["Decisions", { button: 1 }],
+      ["Refusals", { metaKey: true }],
+      ["Refusals", { ctrlKey: true }],
+      ["Refusals", { button: 1 }],
     ] as const) {
       click(text, init as MouseEventInit);
       act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS * 2));
@@ -103,7 +103,7 @@ describe("NavigationProgress", () => {
 
   it("gives up on a navigation that never arrives, so the bar never stays for good", () => {
     const { bar, click } = page();
-    click("Decisions");
+    click("Refusals");
     act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS + 10));
     expect(bar().dataset.on).toBe("true");
     act(() => void vi.advanceTimersByTime(PROGRESS_GIVE_UP_MS));
@@ -135,7 +135,7 @@ describe("NavigationProgress", () => {
   it("tells a screen reader only when the wait is long", () => {
     const { out, click } = page();
     const status = () => out.container.querySelector("[role=status]")!.textContent;
-    click("Decisions");
+    click("Refusals");
     act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS + 10));
     expect(status()).toBe("");
     act(() => void vi.advanceTimersByTime(1000));

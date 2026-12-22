@@ -135,7 +135,7 @@ describe("signing up", () => {
     expect(told).toHaveLength(1);
     expect(told[0]).toMatchObject({ to: "a@example.com", subject: "USCIS posted a new time for the I-485" });
     expect(told[0]!.text).toContain("USCIS posted new processing times on January 14, 2027. Each figure before is from its December 15, 2026 posting.");
-    expect(told[0]!.text).toContain(`- ${EB}: 10 months, was 9.5 months.`);
+    expect(told[0]!.text).toContain(`- ${EB}: 10 months, up from 9.5 months.`);
     expect(told[0]!.text).toContain("https://permtracker.app/uscis-processing-times/i-485#posted");
     expect(told[0]!.text).toMatch(/\/prefs\/unsubscribe\?token=[^\s]+&kind=posted&id=/);
     expect(told[0]!.text).toContain("/prefs?token=");
@@ -165,9 +165,9 @@ describe("the email", () => {
     expect(told).toHaveLength(1);
     expect(told[0]!.subject).toBe("USCIS posted new processing times you follow");
     expect(told[0]!.text).toContain("USCIS's posted time for the I-485:");
-    expect(told[0]!.text).toContain(`- ${EB}: 9.5 months, was 8 months.`);
+    expect(told[0]!.text).toContain(`- ${EB}: 9.5 months, up from 8 months.`);
     expect(told[0]!.text).toContain("USCIS's posted time for family-based I-485s at the Houston field office:");
-    expect(told[0]!.text).toContain("- 14 months, was 12.5 months.");
+    expect(told[0]!.text).toContain("- 14 months, up from 12.5 months.");
     expect(told[0]!.text).toContain("https://permtracker.app/i485-by-field-office/houston-texas#posted-time");
     // Dallas didn't move, and the I-765 isn't followed: neither is named.
     expect(told[0]!.text).not.toContain("Dallas");
@@ -187,7 +187,7 @@ describe("the email", () => {
     told = alerts(sends);
     expect(told).toHaveLength(2);
     expect(told[1]!.subject).toBe("USCIS posted a new time for the I-485");
-    expect(told[1]!.text).toContain(`- ${EB}: 10 months, was 9.5 months.`);
+    expect(told[1]!.text).toContain(`- ${EB}: 10 months, up from 9.5 months.`);
     expect(told[1]!.text).not.toContain("Houston");
   });
 
@@ -208,7 +208,7 @@ describe("the email", () => {
     expect(told).toHaveLength(1);
     expect(told[0]!.subject).toBe("USCIS posted a new N-400 time for Houston");
     expect(told[0]!.text).toContain("USCIS's posted time for N-400s at the Houston field office:");
-    expect(told[0]!.text).toContain("- 6.5 months, was 7 months.");
+    expect(told[0]!.text).toContain("- 6.5 months, down from 7 months.");
     expect(told[0]!.text).toContain("/i485-by-field-office/houston-texas#n400");
   });
 

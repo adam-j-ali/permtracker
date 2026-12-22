@@ -4,6 +4,9 @@ import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { getPostDetail } from "@/lib/db/consularPosts";
 import { getPostSummary } from "@/lib/db/reportedSummary";
+import { getVisaHolds } from "@/lib/db/visaHolds";
+import { softFail } from "@/lib/softRead";
+import { caseHoldWords, type VisaHolds } from "@/lib/visaHolds";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { POST_SLUG } from "@convex/lib/consularReport";
 
@@ -31,6 +34,8 @@ export async function GET(req: Request) {
     console.error("[consular-scheduling] reported read failed", e);
     return null;
   });
+  // How long a 221(g) lasted for the people who reported one: a line the card can live without too.
+  const holds = getVisaHolds().catch(softFail<VisaHolds | null>("consular-scheduling.holds", null));
   try {
     detail = await getPostDetail(post);
   } catch (e) {
@@ -50,6 +55,7 @@ export async function GET(req: Request) {
       readings: schedulingReadings(detail.history),
       pausedSince: pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null,
       reported: reportedAt(await summary),
+      hold: caseHoldWords(await holds, post),
     },
     // State updates its table about once a month; a day behind it is the most a reader sees.
     { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },

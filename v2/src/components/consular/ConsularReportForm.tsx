@@ -109,6 +109,7 @@ export function ConsularReportForm({
   post,
   name,
   extrasOpen = false,
+  immigrant = true,
   className,
 }: {
   post: string;
@@ -118,6 +119,8 @@ export function ConsularReportForm({
    * page). While closed they're never shown or sent, and the save refuses them.
    */
   extrasOpen?: boolean;
+  /** Off at a consulate that issues no immigrant visas: the kinds it never handles aren't offered. */
+  immigrant?: boolean;
   className?: string;
 }) {
   const uid = useId();
@@ -372,10 +375,10 @@ export function ConsularReportForm({
                         required
                       >
                         <option value="">Choose one</option>
-                        {REPORT_SECTIONS.map((s) => (
+                        {REPORT_SECTIONS.filter((s) => immigrant || s.id !== "family").map((s) => (
                           <optgroup key={s.id} label={s.label}>
                             {REPORT_CATEGORIES.filter(
-                              (c) => c.section === s.id,
+                              (c) => c.section === s.id && (immigrant || c.group !== "immigrant"),
                             ).map((c) => (
                               <option key={c.id} value={c.id}>
                                 {c.label}

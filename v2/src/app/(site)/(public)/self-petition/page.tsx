@@ -87,11 +87,11 @@ function DecisionBar({ path }: { path: SelfPetitionPath }) {
   return (
     <li className="object p-5">
       {" "}
-      <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-heading text-lg font-bold">
+      <p className="flex items-baseline justify-between gap-x-4">
+        <span className="min-w-0 font-heading text-lg font-bold">
           <KeepWhole>{path.name}</KeepWhole>
         </span>{" "}
-        <span className="font-mono text-2xl font-bold tabular-nums">
+        <span className="shrink-0 font-mono text-2xl font-bold tabular-nums">
           {path.approvedShare === null ? "None decided" : formatShare(path.approvedShare)}
         </span>
       </p>{" "}

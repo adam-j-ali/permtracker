@@ -24,9 +24,16 @@ import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
 import { k1Months } from "@/lib/consular/niv";
+import { workPostHeading } from "@/lib/consular/describe";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
+import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
+import { longWaits, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
+import { officePace } from "@/lib/i130Moved";
+import { longWaitsAnswer } from "@/lib/longWaits";
+import { movesSentence, postedMoves, type PostedPair } from "@/lib/postedMoves";
+import { weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { windowText } from "@/lib/reportedSummary";
@@ -34,7 +41,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
 import { i140Figures, i140ReadIsNewer, isCurrent, leadRowsWords, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { FORM_PAGES, type FormPage } from "@/lib/uscisForms";
-import { monthsPhrase, officeYear, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
+import { monthsPhrase, officeYear, quarterMonths, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
 import { isCenter, officePlace, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -152,10 +159,12 @@ export interface ConsulateRow {
   now: Record<IvCategory, IvCell> | null;
   issued: number | null;
   employment: number | null;
+  /** Set on a consulate with work, student and visitor visas alone, which State's scheduling table never lists. */
+  work?: boolean;
 }
 
 /** A post's country names (src/lib/consular/postCountries.ts), the first the one shown. */
-const countriesOf = (slug: string): string[] => (POST_COUNTRY[slug] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+const countriesOf = (slug: string): string[] => (POST_COUNTRY[slug] ?? WORK_POST_COUNTRY[slug] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
 
 /** Every consulate, as the words may name it: its city, its key in State's tables, its country. */
 export function consulatePlaces(posts: readonly ConsulateRow[]): Place<ConsulateRow>[] {
@@ -208,6 +217,17 @@ export interface OfficeReadings {
   quarters: readonly OfficeQuarter[];
   /** USCIS's quarterly citizenship (N-400) file for this office (getN400OfficeQuarters); null when it has none. */
   n400: OfficeFormRows | null;
+  /** USCIS's quarterly I-130 file for this office (getI130OfficeQuarters); null when it has none. */
+  i130?: OfficeFormRows | null;
+}
+
+/** An office's I-130s in one line: what it decided in USCIS's newest quarter against what it had waiting. */
+function i130Line(o: UscisOffice, r: OfficeReadings): string | null {
+  const here = r.i130 && !isCenter(o) ? officeFormHere(r.i130) : null;
+  const pace = here ? officePace(here.now) : null;
+  return here && pace
+    ? `I-130s here: ${formatInt(pace.decided)} decided in ${quarterMonths(here.now.fy, here.now.quarter)}, and ${formatInt(pace.pending)} waiting at the end.`
+    : null;
 }
 
 /** Citizenship here, in one line: USCIS's posted time at this office and the applications pending, what it prints. */
@@ -258,11 +278,11 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     );
   }
   const answer = lines.length ? lines.slice(0, 2) : [`USCIS's newest files have no I-485 figure for ${theOffice(o)} yet.`];
-  const citizenship = n400Line(o, r);
+  const others = [i130Line(o, r), n400Line(o, r)].filter((x): x is string => x !== null);
   return {
     found: true,
     title: officePlace(o),
-    lines: citizenship ? [...answer, citizenship] : answer,
+    lines: [...answer, ...others],
     link: { label: `I-485s at ${theOffice(o)}`, path: `${OFFICE_INDEX.path}/${o.slug}` },
   };
 }
@@ -283,16 +303,34 @@ export function formAsked(words: string): FormPage | null {
 }
 
 /**
+ * What changed lately for a form, in the sentences its page prints: the posting's moves, how many have waited over a
+ * year, and this week's approvals against last week's. A part with nothing to say, or that couldn't be read, is left out.
+ */
+export function formLately(form: string, r: { pair: PostedPair | null; sample: SampleMonthsDoc | null; weeks: TwoWeeksDoc | null }): string[] {
+  const day = (iso: string) => formatAsOf(iso) ?? iso;
+  const moves = postedMoves(r.pair);
+  const waits = r.sample ? longWaits(r.sample, form) : null;
+  const week = weekPair(r.weeks, form);
+  return [
+    moves && moves.moved.length > 0 ? movesSentence(form, moves, day) : null,
+    waits ? longWaitsAnswer(form, waits) : null,
+    week && r.weeks ? weekSentence(week, day(r.weeks.to)) : null,
+  ].filter((x): x is string => x !== null);
+}
+
+/**
  * The time USCIS posts for one form, in the words and from the posting its page reads, with the day. A posting too old
  * to stand for "now" is never quoted, as the page leaves its section out.
  */
-export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: string): LookupFound {
+export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: string, lately: readonly string[] = []): LookupFound {
   const found = (lines: string[]): LookupFound => ({
     found: true,
     title: `${page.form} processing time`,
     lines,
     link: { label: `${page.form} processing time`, path: `/uscis-processing-times/${page.slug}` },
   });
+  // What changed lately goes under a current time only.
+  const now = (lines: string[]): LookupFound => found([...lines, ...lately]);
   const day = (iso: string) => formatAsOf(iso) ?? iso;
   if (!isCurrent(posted, today)) {
     return found([`The newest USCIS posting we hold is from ${day(posted.published)}, too old to quote as today's ${page.form} time.`]);
@@ -316,9 +354,9 @@ export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: strin
   const asked = leadRowsWords(posted, today, page.form);
   const papers = waitPapers(posted);
   const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
-  if (key) return found([`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${day(posted.published)} posting.`, ...lines, ...rows.slice(0, CATEGORIES_SHOWN - 1), ...more(rows.length - (CATEGORIES_SHOWN - 1))]);
-  if (asked) return found([`USCIS posts ${asked.words}, as of its ${day(asked.published)} posting.`, "Each is the time within which it decided 8 cases in 10."]);
-  return found([...lines, ...rows.slice(0, CATEGORIES_SHOWN), ...more(rows.length - CATEGORIES_SHOWN)]);
+  if (key) return now([`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${day(posted.published)} posting.`, ...lines, ...rows.slice(0, CATEGORIES_SHOWN - 1), ...more(rows.length - (CATEGORIES_SHOWN - 1))]);
+  if (asked) return now([`USCIS posts ${asked.words}, as of its ${day(asked.published)} posting.`, "Each is the time within which it decided 8 cases in 10."]);
+  return now([...lines, ...rows.slice(0, CATEGORIES_SHOWN), ...more(rows.length - CATEGORIES_SHOWN)]);
 }
 
 const more = (n: number) => (n > 0 ? [`${formatInt(n)} more ${n === 1 ? "category is" : "categories are"} on the page.`] : []);
@@ -364,6 +402,10 @@ export const CONSULATE_INDEX = { label: "Consulates", path: "/consular-posts" } 
 /** What a consulate's answer adds beside its scheduling: each left out when it couldn't be read. */
 export interface ConsulateExtras {
   niv?: Parameters<typeof k1Months>[0];
+  /** How long a 221(g) lasted here, as people report it. */
+  hold?: string | null;
+  /** The next work, student and visitor visa interviews, from State's wait table. */
+  waits?: string | null;
   refusals?: { fy: number; immigrantFindings: number; top: { code: string; found: number } | null } | null;
 }
 
@@ -387,6 +429,12 @@ export function consulateAnswer(
 ): LookupFound {
   const lines: string[] = [];
   const asOf = index.asOf;
+  if (p.work) {
+    lines.push(`The consulate in ${p.name} issues work, student and visitor visas. Green card interviews are held at another consulate.`);
+    if (extras.waits) lines.push(extras.waits);
+    if (extras.hold) lines.push(`${extras.hold} People's own reports.`);
+    return { found: true, title: consulateChoice(p), lines, link: { label: workPostHeading(p.name), path: `${CONSULATE_INDEX.path}/${p.slug}` } };
+  }
   if (p.now && asOf) {
     const when = `State's update of ${longDate(asOf) ?? asOf}`;
     const eb = p.now.employment;
@@ -416,6 +464,7 @@ export function consulateAnswer(
   }
   const k1 = k1Months(extras.niv ?? null)?.at(-1);
   if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);
+  if (extras.hold) lines.push(`${extras.hold} People's own reports.`);
   const r = extras.refusals;
   if (r) {
     const top = r.top ? `, most often under ${r.top.code} (${formatInt(r.top.found)})` : "";

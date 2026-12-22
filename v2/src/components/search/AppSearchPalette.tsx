@@ -194,7 +194,7 @@ export function AppSearchPalette({
                     onSelect={() => go(`/perm-case-status?case=${encodeURIComponent(caseNumber)}`, caseNumber)}
                     className={ROW}
                   >
-                    DOL&apos;s status for <span data-private>{caseNumber}</span>
+                    <span>DOL&apos;s status for <span data-private>{caseNumber}</span></span>
                   </Command.Item>
                 ) : (
                   <Command.Item
@@ -202,7 +202,7 @@ export function AppSearchPalette({
                     onSelect={() => go(caseSearchHref({ q }), q)}
                     className={ROW}
                   >
-                    Every public filing for &ldquo;<span data-private>{q}</span>&rdquo;
+                    <span>Every public filing for &ldquo;<span data-private>{q}</span>&rdquo;</span>
                   </Command.Item>
                 )}
               </Command.Group>

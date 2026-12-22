@@ -81,6 +81,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Prevailing wage levels (1.10.0).** `/v1/wages/levels` reads `oflc_wage_levels` through the wage-levels tool's state
 > read (`wageLevelsInState`, `src/lib/db/reference.ts`): all industries, the newest wage year.
 >
+> **The month so far (1.13.0).** `/v1/uscis/month-so-far` reads perm_docs `uscis_sample_month_so_far` through the
+> rules `/uscis-decisions/<form>` uses (`src/lib/uscisMonthPace.ts`), with USCIS's own monthly count beside it.
+>
 > **Premium processing (1.10.0).** `/v1/uscis/premium` answers from the premium page's own rows
 > (`src/lib/premiumPage.ts`: the one clock and the one fee schedule) and the nightly sample figures (perm_docs
 > `uscis_sample_premium`). The master search lists the same rows as `programs=premium-processing`.
@@ -112,6 +115,16 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **K-1 visas by consulate (1.11.0).** `/v1/consulates/{slug}` answers `k1Visas` from State's monthly nonimmigrant
 > tables (`niv_issuances`, the consulate page's own read, `postNiv`). A count of visas issued, with no wait estimate.
+>
+> **Work-visa consulates and 221(g) times (1.14.0).** `/v1/consulates` answers `workVisaPosts` (`getWorkPosts`, the
+> consulates State's nonimmigrant tables list and its immigrant ones don't) and `/v1/consulates/{slug}` answers for each
+> of them, `issuesImmigrantVisas` false. `nextInterviews` is State's wait table (`visa_wait_times`).
+> `administrativeProcessing` is `perm_docs['visa_holds']`, self-reported, null until it's loaded and under 5 people.
+>
+> **Posted moves, I-130s by office and the week (1.15.0).** `/v1/uscis/processing-times` answers `previousMonths` from
+> the posting before (`getPostedBefore`). `/v1/uscis/i130` reads `uscis_i130_offices` (`getI130Where`,
+> `getI130Offices`, the pace by `officePace`). `/v1/uscis/month-so-far` answers `weekAgainstLast` from
+> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`).
 
 ### Function Summary
 

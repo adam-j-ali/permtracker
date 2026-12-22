@@ -91,6 +91,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Which USCIS office has my case?](https://permtracker.app/guides/which-uscis-office-has-your-case)
 - [What does a silent update mean?](https://permtracker.app/guides/uscis-silent-updates)
 - [What do FTA0, FTA1, H008 and IAF mean in my USCIS account?](https://permtracker.app/uscis-account-reader#codes)
+- [Did the work permit (I-765) processing time go up or down?](https://permtracker.app/uscis-processing-times/i-765#went-up-or-down)
 - [How long does the I-485's work permit (EAD) take?](https://permtracker.app/uscis-processing-times/i-765)
 - [My spouse's work permit was approved and mine wasn't. Is that normal?](https://permtracker.app/uscis-processing-times/i-765#waits)
 - [How long does advance parole (I-131) take?](https://permtracker.app/uscis-processing-times/i-131)
@@ -113,17 +114,21 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 - [When will my immigrant visa interview be scheduled?](https://permtracker.app/consular-posts#interview)
 - [Is my country in the immigrant visa pause?](https://permtracker.app/guides/immigrant-visa-interview-pause)
-- [What does administrative processing (221(g)) mean, and how long does it take?](https://permtracker.app/consular-posts#interview-questions)
+- [What does administrative processing (221(g)) mean, and how long does it take?](https://permtracker.app/221g-administrative-processing)
+- [Why is my visa on hold for a social media check?](https://permtracker.app/221g-administrative-processing#what-to-do)
+- [When do I get my passport back after the visa interview?](https://permtracker.app/221g-administrative-processing#questions)
 
 ### Family
 
 - [Why was my I-130 transferred to a field office, and how long until the next step?](https://permtracker.app/uscis-processing-times/i-130#moved-to-field-office)
 - [Did family reunification parole end?](https://permtracker.app/uscis-processing-times/i-130#family-reunification-parole)
 - [How many I-130s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-130#over-a-year)
+- [Did the I-130 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-130#went-up-or-down)
 - [How long does an I-130 take?](https://permtracker.app/uscis-processing-times/i-130)
 - [Does it matter if I'm an IR or F2A?](https://permtracker.app/uscis-processing-times/i-130#ir-or-f2a)
 - [Marrying a US citizen: which visa or form, and how long?](https://permtracker.app/guides/marrying-a-us-citizen)
 - [By what day do we have to marry on a K-1?](https://permtracker.app/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1)
+- [How many I-751s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-751#over-a-year)
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)
 
 ### H-1B and H-4
@@ -146,6 +151,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 - [How many N-400s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/n-400#over-a-year)
 - [When can I apply for citizenship?](https://permtracker.app/tools/n400-early-filing)
+- [Did the N-400 processing time go up or down?](https://permtracker.app/uscis-processing-times/n-400#went-up-or-down)
 - [How long does the N-400 take?](https://permtracker.app/uscis-processing-times/n-400)
 
 ## Data and calculators
@@ -247,6 +253,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Visas issued](https://permtracker.app/visa-issuances): Every immigrant visa State's consulates issued each month since March 2017, by employment and family category, by country of chargeability and by consulate, from State's own tables. Each month is checked against State's grand total. Consular issuances only: a green card granted inside the US isn't in it.
 - [Consulates](https://permtracker.app/consular-posts): State's IV Scheduling Status Tool at every monthly update this site holds: for each consulate, the month of completed cases NVC is scheduling for employment, family preference and immediate relative visas, beside the immigrant visas that post issued each month. The worldwide interview pause since about August 25 2026 is dated from State's sworn court filings. A paperwork queue: it doesn't show an interview wait. Each consulate's page also has the work visas it issued (H-1B, L-1 and the rest) and every nonimmigrant class, K-1 fiancé(e) included, from State's monthly nonimmigrant tables, and the index ranks the consulates by H-1B, L-1 and K-1 visas.
 - [Why visas are refused](https://permtracker.app/visa-refusals): State's yearly table of visa ineligibilities by ground of the law, from the Report of the Visa Office, with each year reconciled against State's own total line. It covers public charge (212(a)(4)), 221(g) and 214(b) across the years, and every ground, for immigrant and nonimmigrant visas apart, found ineligible and overcome. Worldwide and yearly only. State's dash (not applicable) is never shown as zero.
+- [221(g) administrative processing](https://permtracker.app/221g-administrative-processing): What a visa refusal under section 221(g) means and how long administrative processing takes. The State Department gives no time for it. The page has State's own words on it (Refused is what an open case shows, and there's one year to send the documents asked for), its yearly worldwide count of 221(g) refusals of nonimmigrant visas and how many were overcome, the online presence review of H-1B and H-4 applicants since December 15 2025, and what to do while waiting. Each consulate's page has a 221(g) part and a form to add how long it took.
 - [Premium processing](https://permtracker.app/premium-processing): Premium processing on every USCIS form that has it, side by side: the business days USCIS gives itself to act (15 for a work visa petition on Form I-129 and most I-140s, 45 for an EB-1C or national interest waiver I-140, 30 for a student's I-539 or OPT I-765), the day the clock starts, the I-907 fee from USCIS's fee schedule, and when USCIS refunds it, with DHS's own count of refunds by form. A request for evidence stops the clock and a whole new period starts with the answer. A calculator counts the last day from a date.
 - [NIW processing time](https://permtracker.app/niw-processing-time): How long an EB-2 national interest waiver (an I-140 the person files for themselves) takes at USCIS: the time USCIS's processing-times page posts for NIW petitions at each office posting it now, the time within which it finished 80% of the NIW petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the Nebraska and Texas Service Centers until July 2025, Service Center Operations since); premium processing's 45 business days for USCIS to act, from USCIS's own premium processing page; and people's reported NIW approvals without premium processing and with it, self-reported and labelled as such beside USCIS's figure. An approved NIW isn't the green card: it waits in the EB-2 line of the visa bulletin.
 - [O-1 visa processing time](https://permtracker.app/o1-visa-processing-time): How long an O-1 petition (Form I-129, the O category, O-1 and O-2 together) takes at USCIS: the time USCIS's processing-times page posts for O petitions at each office posting it now, the time within which it finished 80% of the O petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the California and Vermont Service Centers until July 2025, Service Center Operations since); and premium processing's 15 business days for USCIS to act, from USCIS's own premium processing page. An approved petition isn't the visa: from abroad, the visa is applied for at a consulate.

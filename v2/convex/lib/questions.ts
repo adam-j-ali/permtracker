@@ -9,7 +9,11 @@
  * search boxes, the assistant and the Telegram bot all read this one list.
  */
 import { normalizeText } from "./fuzzy";
+import { MONTH_FORMS } from "./monthAlerts";
 import { MONTH_NAMES } from "./months";
+import { postNameFromSlug } from "./consularReport";
+import { POST_COUNTRY } from "../../src/lib/consular/postCountries";
+import { WORK_POST_COUNTRY } from "../../src/lib/consular/waitPosts";
 import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
 
 import questionMap from "../../scripts/data/question_map.json";
@@ -57,8 +61,17 @@ function officeIn(text: string): UscisOffice | null {
 }
 
 /** The questions a named field office answers with its own figures: how long its I-485s take, and after a move there. */
-const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred", "i130-moved"]);
+const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred", "i130-moved", "i130-wait"]);
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
+
+/** Every consulate with a page, by the words a line names it with, the longest first ("new delhi" before "delhi"). */
+const POST_NAMES: readonly { slug: string; text: string }[] = [
+  ...[...Object.keys(POST_COUNTRY), ...Object.keys(WORK_POST_COUNTRY)].map((slug) => ({ slug, text: ` ${slug.replaceAll("-", " ")} ` })),
+  { slug: "new-delhi", text: " delhi " },
+].sort((a, b) => b.text.length - a.text.length);
+
+/** The questions a named consulate answers with its own 221(g) figures. */
+const CONSULATE_ANSWERS: ReadonlySet<string> = new Set(["admin-processing", "221g-social-media", "passport-back"]);
 
 /** The forms whose every ended receipt month since MONTH_PAGES_FROM has a page of its own, and the step each is on. */
 const MONTH_STEPS: Readonly<Record<string, string>> = {
@@ -109,20 +122,31 @@ const WAIT_ANSWERS = /-wait$|^case-over-a-year$/;
 
 /**
  * The question a line asks, or null when no wording fits it whole. One about an office's wait that names the office
- * opens that office's own page, with the office in the question; one naming a form and the month it was filed opens
+ * opens that office's own page, with the office in the question; one about this week's approvals that names a form opens
+ * that form's; one about a 221(g) that names a consulate opens that
+ * consulate's; one naming a form and the month it was filed opens
  * that month's page.
  */
 export function questionFor(line: string, now: Date = new Date()): TypedQuestion | null {
   const text = wordsOf(line);
   const asked = listedQuestion(text);
+  if (asked && CONSULATE_ANSWERS.has(asked.id)) {
+    const post = POST_NAMES.find((p) => text.includes(p.text));
+    if (!post) return asked;
+    return { ...asked, question: `How long does a 221(g) take at the ${postNameFromSlug(post.slug)} consulate?`, page: `/consular-posts/${post.slug}#221g` };
+  }
+  if (asked?.id === "approvals-this-week") {
+    const named = MONTH_FORMS.filter((f) => text.includes(` i${f.slice(2)} `) || text.includes(` i${f.slice(2)}s `));
+    return named.length === 1 ? { ...asked, question: `Is USCIS approving more ${named[0]}s this week?`, page: `/uscis-decisions/${named[0]!.toLowerCase()}#this-week` } : asked;
+  }
   const forOffice = asked ? OFFICE_ANSWERS.has(asked.id) : / (field office|fo) /.test(text);
   const office = forOffice && HOW_LONG.test(text) ? officeIn(text) : null;
   if (!office) return (!asked || WAIT_ANSWERS.test(asked.id) ? monthQuestion(text, now) : null) ?? asked;
   const base = asked ?? TYPED_QUESTIONS.find((q) => q.id === "i485-wait")!;
-  const petition = base.id === "i130-moved";
+  const petition = base.id === "i130-moved" || base.id === "i130-wait";
   return {
     ...base,
-    question: petition ? `My I-130 moved to the ${office.name} field office. How fast does it decide them?` : `How long does the I-485 take at the ${office.name} field office?`,
+    question: base.id === "i130-wait" ? `How fast does the ${office.name} field office decide I-130s?` : petition ? `My I-130 moved to the ${office.name} field office. How fast does it decide them?` : `How long does the I-485 take at the ${office.name} field office?`,
     page: `/i485-by-field-office/${office.slug}${petition ? "#i130" : ""}`,
   };
 }

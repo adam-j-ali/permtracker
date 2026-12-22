@@ -29,6 +29,11 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getPaperBlockFigures: (...a: unknown[]) => getPaperBlockFigures(...a),
 }));
 const getI140Snapshot = vi.fn();
+const getMonthSoFar = vi.fn(async () => null as unknown);
+const getTwoWeeks = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getTwoWeeks: () => getTwoWeeks() }));
+const getUscisMonthly = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
 const getI140Trends = vi.fn();
 const getI485Trend = vi.fn();
@@ -36,13 +41,18 @@ vi.mock("@/lib/db/publicData", () => ({ getI140Trends: () => getI140Trends(), ge
 const getEbAwaitingVisa = vi.fn();
 const getI485Offices = vi.fn();
 const getUscisFormMedian = vi.fn();
+const getI130Where = vi.fn(async () => [{ quarterEnd: "2026-06-30", centers: 1000, field: 3000, total: 4100 }] as unknown);
+const getI130Offices = vi.fn(async () => I130_OFFICES as unknown);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
+  getI130Where: () => getI130Where(),
+  getI130Offices: () => getI130Offices(),
   getEbAwaitingVisa: () => getEbAwaitingVisa(),
   getI485Offices: () => getI485Offices(),
   getUscisFormMedian: (...a: unknown[]) => getUscisFormMedian(...a),
 }));
 const getUscisPosted = vi.fn();
-vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted() }));
+const getPostedBefore = vi.fn(async (_form: string | null) => null as unknown);
+vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted(), getPostedBefore: (form: string | null) => getPostedBefore(form) }));
 const getRfeMonths = vi.fn();
 const getRfeSummary = vi.fn();
 vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
@@ -55,6 +65,16 @@ const getPostDetail = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: () => getConsularIndex(),
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
+  getWorkPosts: async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }],
+}));
+const getVisaHolds = vi.fn();
+vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds: () => getVisaHolds() }));
+vi.mock("@/lib/db/visaWaits", () => ({
+  getVisaWaits: async () => ({
+    readings: ["2026-12-05"],
+    newest: [{ post: "Hyderabad", visaClass: "H,L,O,P,Q", measure: "next", waitText: "2.5 Months", kind: "value", amount: 2.5, unit: "month", bound: null, days: 75 }],
+    history: [],
+  }),
 }));
 const refusalSummary = vi.fn();
 const refusalsYear = vi.fn();
@@ -109,7 +129,9 @@ import {
   readStepTimes,
   readTimelines,
   readUscisI140,
+  readUscisI130,
   readUscisI485, readUscisProcessingTimes,
+  readUscisMonthSoFar,
   readUscisPremium,
   readWageLevels,
   readUscisRfeRates,
@@ -118,6 +140,14 @@ import {
 import type { ReadResult } from "../reads";
 
 /* ---------------------------------------------------------------- the fixtures */
+
+const i130Office = (code: string, office: string, approved: number | null) => ({ code, office, state: "TX", received: 100, approved, denied: 10, pending: 1000, immediatePending: 0, otherPending: 0 });
+const I130_OFFICES = {
+  quarterEnd: "2026-06-30",
+  sourceFile: "i130.xlsx",
+  total: { ...i130Office("ALL", "Total", 1), pending: 4100 },
+  offices: [i130Office("HOU", "Houston", 40), i130Office("DAL", "Dallas", null), i130Office("NBC", "National Benefits Center", 5)],
+};
 
 const g = (count: number, share: number) => ({ count, estimated: count * 10, share, low: Math.max(0, share - 0.2), high: Math.min(1, share + 0.2) });
 const form = (counted: number, approved: number) => ({
@@ -280,6 +310,13 @@ const RFE_MONTHS = [
   rfeRow("o", 2026, 10, 50, 0, 0),
 ];
 
+const MONTH_DOC = {
+  month: "2026-12",
+  to: "2026-12-10",
+  forms: { "I-485": { days: Array.from({ length: 10 }, () => [100, 5]), filed: { "2026-09": 600, "2025-06": 300 }, undated: 100 } },
+  before: null,
+};
+
 describe("USCIS's request for evidence rates", () => {
   it("gives every visa's fiscal years, the shares worked out from the counts, and no months", async () => {
     const r = await readUscisRfeRates();
@@ -440,6 +477,7 @@ beforeEach(() => {
     { asOf: "2026-09-01", total: 120, available: 40, awaiting: 80 },
   ]);
   getConsularIndex.mockReset().mockResolvedValue({ asOf: "2026-11-20", readings: ["2026-11-20"], posts: [POST], issuedFrom: "2025-09", issuedTo: "2026-08" });
+  getVisaHolds.mockReset().mockResolvedValue(null);
   getPostDetail.mockReset().mockImplementation(async (slug: string) =>
     slug === "mumbai" ? { ...POST, history: [{ asOf: "2026-11-20", cells: POST.now }], months: [{ month: "2026-08", byCategory: { "EB-2": 30 } }] } : null,
   );
@@ -618,6 +656,38 @@ describe("the receipt-number sample", () => {
     expect(months.map((m) => [m.month, m.walked, m.approved.count])).toEqual([["2026-02", false, 10], ["2026-01", true, 30]]);
   });
 
+  it("gives a form's month so far, its newest two days marked as still filling, and the months approved", async () => {
+    getMonthSoFar.mockResolvedValue(MONTH_DOC);
+    const r = await readUscisMonthSoFar();
+    fits("getUscisMonthSoFar", r);
+    if (!r.ok) return;
+    expect(r.data).toMatchObject({ form: "I-485", approved: 1000, denied: 50, uscisOwnCount: null, unreadable: [] });
+    expect((r.data.days as { stillBeingCounted: boolean }[]).map((d) => d.stillBeingCounted).filter(Boolean)).toHaveLength(2);
+    expect(r.data.filedIn).toMatchObject({ halfFiledSince: "2026-09", waitedOverAYear: 300, filingMonthKnown: 900 });
+  });
+
+  it("sets the newest seven days' approvals beside the seven before", async () => {
+    getMonthSoFar.mockResolvedValue(MONTH_DOC);
+    const days = (n: number) => Array.from({ length: 7 }, () => [n, 1]);
+    getTwoWeeks.mockResolvedValueOnce({ from: "2026-12-15", to: "2026-12-21", holidays: ["2026-12-25"], forms: { "I-485": { now: days(80), before: days(100) } } });
+    const r = await readUscisMonthSoFar("I-485");
+    fits("getUscisMonthSoFar", r);
+    expect(r).toMatchObject({ ok: true, data: { weekAgainstLast: { from: "2026-12-15", to: "2026-12-21", approved: 560, approvedWeekBefore: 700, denied: 7, federalHolidays: ["2026-12-25"] } } });
+  });
+
+  it("names the week when it can't be read, and still gives the month", async () => {
+    getMonthSoFar.mockResolvedValue(MONTH_DOC);
+    getTwoWeeks.mockRejectedValueOnce(new Error("down"));
+    expect(await readUscisMonthSoFar("I-485")).toMatchObject({ ok: true, data: { weekAgainstLast: null, unreadable: ["weekAgainstLast"] } });
+  });
+
+  it("names the month's own count when it can't be read, and refuses a form it doesn't count", async () => {
+    getMonthSoFar.mockResolvedValue(MONTH_DOC);
+    getUscisMonthly.mockRejectedValueOnce(new Error("down"));
+    expect(await readUscisMonthSoFar("I-485")).toMatchObject({ ok: true, data: { uscisOwnCount: null, unreadable: ["uscisOwnCount"] } });
+    expect(await readUscisMonthSoFar("I-90")).toMatchObject({ ok: false, status: 400 });
+  });
+
   it("says the sample isn't loaded yet, never that it holds nothing", async () => {
     getSampleBlocks.mockResolvedValue(null);
     expect(await readReceiptBlocks()).toMatchObject({ ok: false, status: 503, code: "unavailable" });
@@ -633,6 +703,27 @@ describe("the receipt-number sample", () => {
 /* ---------------------------------------------------------------- USCIS */
 
 describe("USCIS's own figures", () => {
+  it("gives each posted time with the one before it, and says when that posting couldn't be read", async () => {
+    const plain = await readUscisProcessingTimes();
+    if (!plain.ok) throw new Error("no posting");
+    const [row] = plain.data.times as { form: string; subtype: string; office: string; months: number }[];
+    getPostedBefore.mockResolvedValueOnce({ was: "2026-10-15", months: new Map([[`${row!.form}|${row!.subtype}|${row!.office}`, 6]]) });
+    const r = await readUscisProcessingTimes({ form: row!.form });
+    fits("getUscisProcessingTimes", r);
+    expect(getPostedBefore).toHaveBeenLastCalledWith(row!.form);
+    expect(r).toMatchObject({ ok: true, data: { previousPostedOn: "2026-10-15", unreadable: [], times: expect.arrayContaining([expect.objectContaining({ subtype: row!.subtype, previousMonths: 6 })]) } });
+  });
+
+  it("gives where the waiting I-130s are, and a pace for a field office with both counts only", async () => {
+    const r = await readUscisI130();
+    fits("getUscisRelatives", r);
+    if (!r.ok) return;
+    expect(r.data.whereTheyWait).toEqual([{ quarterEnd: "2026-06-30", serviceCenters: 1000, fieldOffices: 3000, all: 4100 }]);
+    const { offices } = r.data.byOffice as { offices: { code: string; decidedPer100Pending: number | null; url: string | null }[] };
+    expect(offices.map((o) => [o.code, o.decidedPer100Pending])).toEqual([["HOU", 5], ["DAL", null], ["NBC", null]]);
+    expect(offices[0]!.url).toMatch(/\/i485-by-field-office\/houston[^#]*#i130$/);
+  });
+
   it("gives the I-140 quarter, the newest eight quarters, both processing times and the visa-number wait", async () => {
     const r = await readUscisI140();
     fits("getUscisPetitions", r);
@@ -695,6 +786,22 @@ describe("the consulates", () => {
     expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("answers for a consulate with work visas alone, and how long a 221(g) lasted there", async () => {
+    const f = { people: 28, approved: 11, approvedMedian: 26, median: 72, byDay: [{ day: 30, share: 0.3 }] };
+    getVisaHolds.mockResolvedValue({ ...f, asOf: "2026-12-22", since: "2024-12-22", floor: 5, passport: null, groups: { visa: [], reason: [], post: [{ id: "hyderabad", ...f }] } });
+    const r = await readConsulate("hyderabad");
+    fits("getConsulate", r);
+    expect(r.ok && r.data).toMatchObject({
+      name: "Hyderabad", issuesImmigrantVisas: false, scheduling: null, history: [],
+      nextInterviews: { asOf: "2026-12-05", classes: [{ kind: "work", days: 75 }] },
+      administrativeProcessing: { basis: "self-reported", people: 28, medianDaysOfApproved: 26 },
+    });
+    const list = await readConsulates();
+    fits("listConsulates", list);
+    expect(list.ok && list.data.workVisaPosts).toMatchObject([{ slug: "hyderabad" }]);
+    expect((await readConsulate("mumbai"))).toMatchObject({ data: { administrativeProcessing: null, issuesImmigrantVisas: true } });
   });
 
   it("names the K-1 visas as unread rather than sending none", async () => {
@@ -827,9 +934,11 @@ describe("no answer holds a receipt number", () => {
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],
     ["getAccuracy", () => readAccuracy()],
+    ["getUscisMonthSoFar", () => { getMonthSoFar.mockResolvedValue(MONTH_DOC); return readUscisMonthSoFar(); }],
     ["getUscisPremium", () => readUscisPremium(null)],
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
+    ["getUscisRelatives", () => readUscisI130()],
   ];
 
   it("covers every figure operation in the registry", () => {

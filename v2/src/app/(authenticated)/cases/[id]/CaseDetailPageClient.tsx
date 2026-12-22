@@ -770,7 +770,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           {kind !== "green-card" ? (
             <div className="space-y-6">
               <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen}>
-                {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} /> : null}
+                {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} h1b={caseData} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}
               <CaseReceiptsCard caseId={caseId} />{" "}

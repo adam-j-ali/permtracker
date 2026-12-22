@@ -130,6 +130,24 @@ function extensionWorkEnds(filed: string | null, stayEnds: string | null): strin
   return timelyExtensionWorkThrough(stayEnds);
 }
 
+/**
+ * An H-1B that ends, or is about to, while the same person's I-140 waits: a pending petition doesn't extend the stay, and
+ * an extension has to be filed before the stay ends (8 CFR 214.1(c)(4)). From the day the extension's own window opens;
+ * null once an extension is filed on time, the I-140 is decided, or a date it needs is missing.
+ */
+export function h1bEndsWhileI140Waits(
+  h1b: { h1bEndDate?: string | null; h1bExtensionFilingDate?: string | null; h1bApprovalDate?: string | null; h1bDenialDate?: string | null },
+  i140: { i140FilingDate?: string | null; i140ApprovalDate?: string | null; i140DenialDate?: string | null },
+  today: string,
+): { ends: string; ended: boolean } | null {
+  const real = (date: string | null | undefined) => (date ? ruled(() => (calendarDay(date, "date"), date)) : null);
+  const ends = real(h1b.h1bEndDate);
+  const filed = real(i140.i140FilingDate);
+  if (!ends || !filed || filed > today || i140.i140ApprovalDate || i140.i140DenialDate || h1bDeniedOn(h1b) !== null) return null;
+  if (today < extensionFilingOpens(ends) || extensionWorkEnds(real(h1b.h1bExtensionFilingDate), ends)) return null;
+  return { ends, ended: ends < today };
+}
+
 /** The dates ahead for an H-1B or H-2 case, soonest first; none for a green card case. */
 export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkVisaDeadline[] {
   const kind = caseTypeOf({ caseType: c.caseType ?? undefined });

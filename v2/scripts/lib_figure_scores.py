@@ -315,6 +315,58 @@ def receipt_month_scores(official: list[dict], sample: dict | None, *, read_on: 
     return scores, skipped
 
 
+# Where the scorer keeps each finished month's decisions as the sample counted them: the sample's own document holds
+# only the month before this one, and USCIS's report for a month can come out later than that.
+MONTH_TOTALS_DOC = "uscis_sample_month_totals"
+DECISION_SCOPE = "the sample's online cases, by the day on USCIS's notice"
+
+
+def keep_month_totals(month_doc: dict | None, held: dict[str, dict]) -> dict[str, dict]:
+    """`held` ({month: {form: [approved, denied]}}) with the finished month of 'uscis_sample_month_so_far' in it: its
+    'before', read again by the ingest while its last days could still grow."""
+    before = (month_doc or {}).get("before")
+    if not before or before.get("to") != month_end(str(before.get("month"))):
+        return held
+    totals = {form: [sum(int(d[0]) for d in f["days"]), sum(int(d[1]) for d in f["days"])]
+              for form, f in before["forms"].items() if form}
+    return {**held, str(before["month"]): totals}
+
+
+def month_decision_scores(official: list[dict], held: dict[str, dict], *, read_on: str | None
+                          ) -> tuple[list[FigureScore], list[str]]:
+    """USCIS's approvals and denials a month by form (its lines by basis summed) against the sample's own for the month.
+    Ours holds the online cases alone, so it's a known part of USCIS's count and the share it covers is the reading. A
+    part can't be bigger than the whole: more of ours than USCIS's is scored, outside, because something was counted
+    twice or dated in the wrong month."""
+    scores: list[FigureScore] = []
+    skipped: list[str] = []
+    if not held:
+        return [], ["uscis.approved: no month the sample watched whole has finished yet"]
+    for month in sorted(held):
+        rows = [r for r in official if str(r["month"]) == month]
+        if not rows:
+            skipped.append(f"uscis.approved {month}: USCIS's report for the month isn't out yet")
+            continue
+        for form, (approved, denied) in sorted(held[month].items()):
+            mine = [r for r in rows if str(r["form"]) == form]
+            for what, ours, field in (("approved", approved, "approved"), ("denied", denied, "denied")):
+                got = [r.get(field) for r in mine]
+                if not got:
+                    continue
+                if any(n is None for n in got):
+                    skipped.append(f"uscis.{what}.{form} {month}: USCIS left a line blank, so no partial sum")
+                    continue
+                theirs = sum(int(n) for n in got)
+                scores.append(FigureScore(
+                    f"uscis.{what}.{form}", DECISION_SCOPE, month_end(month), "cases", ours, theirs, 0,
+                    f"uscis_sample_events, decided in {month}",
+                    f"USCIS monthly report to Congress, {mine[0].get('source') or 'its file for ' + month}", read_on,
+                    "USCIS counts paper cases too; ours counts only the online cases the sample checks, each on the day "
+                    "of USCIS's notice, so it can only be a part of USCIS's count",
+                    kind="score" if ours > theirs else "coverage"))
+    return scores, skipped
+
+
 def month_end_reading(sample: dict | None, month: str) -> tuple[dict | None, str | None]:
     """The sample's open cases at `month`'s end, by form (R4-USCIS step 2): every case still waiting or answering an
     evidence request among those received from the sample's first receipt month through `month`, read from its month

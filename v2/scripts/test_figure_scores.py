@@ -27,6 +27,8 @@ from lib_figure_scores import (  # noqa: E402
     pending_month_end_scores,
     pending_scores,
     pwd_pending_scores,
+    keep_month_totals,
+    month_decision_scores,
     receipt_month_scores,
     uscis_waits,
 )
@@ -177,6 +179,26 @@ SAMPLE_SEP = {"_skipped": 1839, "_draws": 0, "_walked_share": 1.0, "_whole": 1,
               "I-129": cell({"approved": 25551.0}), "I-140": cell({"approved": 24826.0}),
               "I-131": cell({"waiting": 20207.0}), "I-90": cell({"waiting": 17995.0})}
 SEP_TOTAL = 260046  # the nine forms' cases
+
+
+def test_month_decisions_are_a_part_of_uscis_count():
+    december = {"month": "2026-12", "to": "2026-12-31", "forms": {
+        "": {"days": [[900, 90]]}, "I-485": {"days": [[500, 40], [300, 20]]}, "I-140": {"days": [[100, 9]]}}}
+    held = keep_month_totals({"month": "2027-01", "before": december}, {"2026-11": {"I-485": [1, 1]}})
+    check(held["2026-12"] == {"I-485": [800, 60], "I-140": [100, 9]} and "2026-11" in held, "the finished month is kept beside the older ones")
+    check(keep_month_totals({"before": {**december, "to": "2026-12-30"}}, {}) == {}, "a month still short of its last day isn't kept")
+    check(keep_month_totals({"before": None}, held) == held and keep_month_totals(None, {}) == {}, "nothing finished, nothing added")
+    def line(form, approved, denied):
+        return {"month": "2026-12", "form": form, "approved": approved, "denied": denied, "source": "dec.xlsx"}
+    official = [line("I-485", 700, 70), line("I-485", 400, None), line("I-140", 90, 20)]
+    scores, skipped = month_decision_scores(official, held, read_on="2027-01-20")
+    by = {s.figure: s for s in scores}
+    check((by["uscis.approved.I-485"].ours, by["uscis.approved.I-485"].theirs, by["uscis.approved.I-485"].kind) == (800, 1100, "coverage"),
+          "the online cases' share of USCIS's approvals, its lines by basis summed")
+    check(by["uscis.approved.I-140"].kind == "score" and not by["uscis.approved.I-140"].within, "more than USCIS counted is outside")
+    check("uscis.denied.I-485" not in by and any("denied.I-485" in w for w in skipped), "a blank line makes no partial sum")
+    check(any("2026-11" in w for w in skipped), "a month USCIS hasn't reported says so")
+    check(month_decision_scores(official, {}, read_on=None)[0] == [], "no whole month yet scores nothing")
 
 
 def test_receipts_month_read_in_full():
@@ -620,7 +642,7 @@ def test_pwd_waiting_counts_what_dols_table_counts():
 
 
 def main() -> int:
-    for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows,
+    for fn in (test_month_decisions_are_a_part_of_uscis_count, test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows,
                test_averages_repeated_from_an_earlier_page, test_analyst_review_edges,
                test_pwd_pending_waits_for_a_month_end_after_the_fix, test_pwd_pending_by_month,
                test_pwd_pending_missing_table, test_receipts_month_read_in_full, test_receipts_month_estimated_from_draws,

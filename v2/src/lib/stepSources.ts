@@ -90,6 +90,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/nvc-waiting-list": { groups: ["consular"], reported: true },
   "/visa-issuances": { groups: ["consular"], reported: true },
   "/consular-posts": { exempt: "shows State's figures and the reported consulate steps itself" },
+  "/221g-administrative-processing": { exempt: "how long a 221(g) lasted as people report it, its own figures beside State's yearly count" },
   "/visa-refusals": { exempt: "refusals by ground of the law, each year: not how long a step takes" },
   "/visa-wait-times": { exempt: "State's wait for a temporary visa's interview at each consulate, not a green card step" },
   // H-1B

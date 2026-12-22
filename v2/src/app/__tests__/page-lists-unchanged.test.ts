@@ -187,6 +187,7 @@ vi.mock("@/lib/db/consularPosts", () => ({
     issuedTo: "2026-02",
     posts: [{ key: "manila", slug: "manila", name: "Manila", now: null, issued: 30000, employment: 7523 }],
   })),
+  getWorkPosts: vi.fn(async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }]),
 }));
 vi.mock("@/lib/db/backlog", () => ({
   getBacklogCensus: vi.fn(async () => ({

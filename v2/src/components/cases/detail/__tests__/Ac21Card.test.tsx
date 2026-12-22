@@ -119,4 +119,16 @@ describe("Ways past six years", () => {
     expect(within(route("One year at a time")).getByText("Not yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add the I-140 filing date" })).toHaveAttribute("href", "/cases/gc1/edit?field=i140FilingDate");
   });
+
+  it("says an H-1B about to end isn't extended by the pending I-140, and links the guide's part on it", () => {
+    source.value = { ...GREEN_CARD, i140ApprovalDate: undefined };
+    const { unmount } = render(<Ac21Card caseId="h1" today="2026-12-22" h1b={{ h1bEndDate: "2027-03-31" }} />);
+    const line = screen.getByTestId("h1b-ends-i140-waits");
+    expect(line).toHaveTextContent(/The H-1B ends on .*2027 and the I-140 is still pending\. A pending I-140 doesn't extend an H-1B/);
+    expect(within(line).getByRole("link")).toHaveAttribute("href", expect.stringContaining("#if-your-h-1b-ends-while-the-i-140-is-pending"));
+    unmount();
+    source.value = GREEN_CARD;
+    render(<Ac21Card caseId="h1" today="2026-12-22" h1b={{ h1bEndDate: "2027-03-31" }} />);
+    expect(screen.queryByTestId("h1b-ends-i140-waits")).not.toBeInTheDocument();
+  });
 });
