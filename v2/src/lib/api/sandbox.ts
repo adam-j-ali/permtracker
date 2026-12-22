@@ -615,7 +615,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
   if (head === "consulates" && !params.slug) {
-    return { ok: true, data: { asOf: AS_OF, issuedFrom: "2025-09", issuedTo: "2026-08", posts: [SAMPLE_POST] }, meta: meta("/consular-posts") };
+    return { ok: true, data: { refusalsWorldwide: { fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 120_000, nonimmigrantVisaFindings: 900_000, grounds: [{ code: "221(g)", ground: "Sample ground", immigrantFound: 60_000, immigrantOvercome: 30_000, nonimmigrantFound: 100_000, nonimmigrantOvercome: 50_000 }], url: `${SITE}/visa-refusals` }, unreadable: [], asOf: AS_OF, issuedFrom: "2025-09", issuedTo: "2026-08", posts: [SAMPLE_POST] }, meta: meta("/consular-posts") };
   }
   if (head === "consulates") {
     return params.slug === SAMPLE_POST.slug

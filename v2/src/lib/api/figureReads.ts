@@ -18,6 +18,7 @@ import "server-only";
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, type IvCell } from "@/lib/consular/scheduling";
 import { getConsularIndex, getPostDetail, type PostSummary } from "@/lib/db/consularPosts";
+import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import { postNiv } from "@/lib/db/nivIssuances";
 import { k1Months } from "@/lib/consular/niv";
 import { getReportedOverview } from "@/lib/db/communityReports";
@@ -859,13 +860,38 @@ const postOut = (p: PostSummary, asOf: string | null) => ({
   url: `${SITE_URL}/consular-posts/${p.slug}`,
 });
 
+/** Refusals by ground, worldwide, for the newest year State's table holds; null before the first load. */
+async function worldwideRefusals() {
+  const summary = await refusalSummary();
+  if (!summary || summary.newest === null) return null;
+  const totals = summary.totals[String(summary.newest)] ?? null;
+  const rows = await refusalsYear(summary.newest);
+  return {
+    fiscalYear: summary.newest,
+    scope: "worldwide" as const,
+    immigrantVisaFindings: totals?.iv_found ?? null,
+    nonimmigrantVisaFindings: totals?.niv_found ?? null,
+    grounds: rows.map((r) => ({
+      code: r.code,
+      ground: r.ground,
+      immigrantFound: r.ivFound,
+      immigrantOvercome: r.ivOvercome,
+      nonimmigrantFound: r.nivFound,
+      nonimmigrantOvercome: r.nivOvercome,
+    })),
+    url: `${SITE_URL}/visa-refusals`,
+  };
+}
+
 export async function readConsulates(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("consulates", async () => {
     const index = await getConsularIndex();
     if (!index.posts.length) return notLoaded("State's consulate figures");
+    const { unreadable, soft } = partsReader("readConsulates");
+    const refusalsWorldwide = await soft("refusalsWorldwide", worldwideRefusals());
     return {
       ok: true,
-      data: { asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
+      data: { refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };
   });

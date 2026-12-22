@@ -598,8 +598,34 @@ const postFields = {
   url: z.string().describe("The post's page on permtracker.app."),
 };
 
+const refusals = z
+  .looseObject({
+    fiscalYear: z.number().int().describe("The federal fiscal year (October to September) the counts are for."),
+    scope: z.literal("worldwide").describe("Every consulate and embassy together, never one post."),
+    immigrantVisaFindings: maybeCount("Ineligibility findings on immigrant visa applications, State's own total."),
+    nonimmigrantVisaFindings: maybeCount("Ineligibility findings on nonimmigrant visa applications, State's own total."),
+    grounds: z
+      .array(
+        z
+          .looseObject({
+            code: z.string().describe("The section of law, as State printed it."),
+            ground: z.string().describe("The ground, as State printed it."),
+            immigrantFound: maybeCount("Immigrant visa applications found ineligible on this ground."),
+            immigrantOvercome: maybeCount("Of the immigrant visa findings, how many were overcome."),
+            nonimmigrantFound: maybeCount("Nonimmigrant visa applications found ineligible on this ground."),
+            nonimmigrantOvercome: maybeCount("Of the nonimmigrant visa findings, how many were overcome."),
+          })
+          .describe("One ground."),
+      )
+      .describe("Every ground in State's table for the year, in State's order."),
+    url: z.string().describe("The page on permtracker.app with every year."),
+  })
+  .describe("State's yearly count of visa refusals by ground, worldwide, for the newest fiscal year held.");
+
 export const ConsulatesSchema = z
   .looseObject({
+    refusalsWorldwide: refusals.nullable().describe("Refusals by ground worldwide, not by consulate. Null when State's table couldn't be read or isn't loaded."),
+    unreadable,
     asOf: day("State's newest update to its scheduling tool").nullable(),
     issuedFrom: month("The first of the 12 issuance months counted").nullable(),
     issuedTo: month("The last of them").nullable(),

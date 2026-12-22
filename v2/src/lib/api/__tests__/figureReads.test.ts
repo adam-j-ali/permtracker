@@ -55,6 +55,9 @@ vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: () => getConsularIndex(),
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
 }));
+const refusalSummary = vi.fn();
+const refusalsYear = vi.fn();
+vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: () => refusalSummary(), refusalsYear: (...a: unknown[]) => refusalsYear(...a) }));
 const postNiv = vi.fn();
 vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: (...a: unknown[]) => postNiv(...a) }));
 const getReportedSummary = vi.fn();
@@ -391,6 +394,8 @@ function fits(id: string, r: ReadResult<unknown>) {
 
 beforeEach(() => {
   forgetKeptFigures();
+  refusalSummary.mockReset().mockResolvedValue({ years: [2025], newest: 2025, totals: { "2025": { iv_found: 10, iv_overcome: 4, niv_found: 20, niv_overcome: 5 } } });
+  refusalsYear.mockReset().mockResolvedValue([{ fy: 2025, line: 1, code: "221(g)", ground: "Documents", ivFound: 7, ivOvercome: 3, nivFound: null, nivOvercome: null }]);
   postNiv.mockReset().mockResolvedValue({ months: ["2026-08"], held: ["2026-08"], byMonth: new Map([["2026-08", { K1: 3 }]]) });
   getSampleBlocks.mockReset().mockResolvedValue(BLOCKS);
   getRfeMonths.mockReset().mockResolvedValue(RFE_MONTHS);
@@ -657,6 +662,7 @@ describe("the consulates", () => {
   it("lists each consulate's line with how far behind it is, and its year of issuances", async () => {
     const r = await readConsulates();
     fits("listConsulates", r);
+    expect(r.ok && r.data.refusalsWorldwide).toMatchObject({ fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 10, grounds: [expect.objectContaining({ code: "221(g)", immigrantFound: 7, nonimmigrantFound: null })] });
     expect(r.ok && r.data.posts).toEqual([
       expect.objectContaining({
         slug: "mumbai",

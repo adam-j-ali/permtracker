@@ -295,6 +295,13 @@ describe("a consulate's K-1 visas", () => {
     expect(a.lines.some((l) => l.startsWith("K-1 fiancé(e) visas issued here in November 2026: 412"))).toBe(true);
   });
 
+  it("labels the refusal count worldwide with its fiscal year", () => {
+    const refusals = { fy: 2025, immigrantFindings: 120000, top: { code: "221(g)", found: 60000 } };
+    const line = consulateAnswer(post, index, undefined, { refusals }).lines.at(-1)!;
+    expect(line).toContain("Worldwide, not at this consulate: in FY2025");
+    expect(line).toContain("221(g) (60,000)");
+  });
+
   it("says nothing for a post State's tables don't list", () => {
     const niv = { months: ["2026-11"], held: ["2026-11"], byMonth: new Map() };
     expect(consulateAnswer(post, index, undefined, { niv }).lines.join(" ")).not.toContain("K-1");

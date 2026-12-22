@@ -18,6 +18,7 @@ import { doc } from "@/lib/db/publicData";
 import { getOfficeSummary } from "@/lib/db/reportedSummary";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import { secretMatches } from "@/lib/secretMatch";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
@@ -25,6 +26,7 @@ import { formAsked, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, ty
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
+import { topGrounds } from "@/lib/visaRefusals";
 
 /** A body is a kind and a few words: anything longer isn't one. */
 const BODY_MAX = 1024;
@@ -61,7 +63,21 @@ async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
 
 /** The lines beside a consulate's scheduling: one that can't be read is left out. */
 async function consulateExtras(p: ConsulateRow): Promise<ConsulateExtras> {
-  return { niv: await postNiv(p.key).catch(softFail<PostNiv | null>("telegram-lookup.niv", null)) };
+  const [niv, refusals] = await Promise.all([
+    postNiv(p.key).catch(softFail<PostNiv | null>("telegram-lookup.niv", null)),
+    worldwideRefusals().catch(softFail<ConsulateExtras["refusals"]>("telegram-lookup.refusals", null)),
+  ]);
+  return { niv, refusals };
+}
+
+/** State's newest year of refusals, worldwide: the total and the ground with the most immigrant visa findings. */
+async function worldwideRefusals(): Promise<ConsulateExtras["refusals"]> {
+  const summary = await refusalSummary();
+  if (!summary || summary.newest === null) return null;
+  const totals = summary.totals[String(summary.newest)];
+  if (!totals) return null;
+  const top = topGrounds(await refusalsYear(summary.newest), "ivFound", 1)[0];
+  return { fy: summary.newest, immigrantFindings: totals.iv_found, top: top ? { code: top.code, found: top.ivFound! } : null };
 }
 
 /** "/office I-130": the posted time, and a read that found no posting at all is a failed read, never "no time". */

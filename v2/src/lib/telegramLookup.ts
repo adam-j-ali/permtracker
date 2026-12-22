@@ -364,6 +364,7 @@ export const CONSULATE_INDEX = { label: "Consulates", path: "/consular-posts" } 
 /** What a consulate's answer adds beside its scheduling: each left out when it couldn't be read. */
 export interface ConsulateExtras {
   niv?: Parameters<typeof k1Months>[0];
+  refusals?: { fy: number; immigrantFindings: number; top: { code: string; found: number } | null } | null;
 }
 
 /** "Mar-2023, 14 months back", or that State shows no month. */
@@ -415,6 +416,11 @@ export function consulateAnswer(
   }
   const k1 = k1Months(extras.niv ?? null)?.at(-1);
   if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);
+  const r = extras.refusals;
+  if (r) {
+    const top = r.top ? `, most often under ${r.top.code} (${formatInt(r.top.found)})` : "";
+    lines.push(`Worldwide, not at this consulate: in FY${r.fy} State recorded ${formatInt(r.immigrantFindings)} ineligibility findings on immigrant visa applications${top}.`);
+  }
   return { found: true, title: consulateChoice(p), lines, link: { label: `${p.name}: immigrant visas`, path: `${CONSULATE_INDEX.path}/${p.slug}` } };
 }
 

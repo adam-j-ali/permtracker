@@ -14,6 +14,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     version: "1.11.0",
     date: "2026-12-22",
     changes: [
+      "/consulates has refusalsWorldwide: State's count of visa refusals by ground for its newest fiscal year, for every post together, never one consulate's figure.",
       "/consulates/{slug} has k1Visas: the K-1 fiancé(e) visas the post issued each month, from State's monthly tables. It's a count, with no wait estimate. Assistants get the same through get_consulate.",
     ],
   },
