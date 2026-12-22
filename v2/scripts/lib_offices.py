@@ -113,7 +113,8 @@ _NAME = r"((?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w.'’-]*)"
 _POST_PLACES = (
     re.compile(_NAME + r"\s*(?:FO|F\.O\.|[Ff]ield [Oo]ffice)\b"),
     re.compile(r"\b(?:[Tt]ransferr?ed|[Mm]oved|[Ss]ent)\b[^.\n]{0,40}?\bto\s+(?:the\s+)?" + _NAME),
-    re.compile(r"\b[Ii]nterview(?:ed)?\s+(?:at|in)\s+(?:the\s+)?" + _NAME),
+    re.compile(r"\b[Ii]nterview(?:ed)?\s+(?:day\s+)?(?:at|in)\s+(?:the\s+)?" + _NAME),
+    re.compile(r"\b(?:FO|F\.O\.|[Ff]ield [Oo]ffice)[ \t]*[:=][ \t]*" + _NAME),
 )
 
 
@@ -132,8 +133,12 @@ def office_in_post(text: str | None) -> str | None:
         for m in pattern.finditer(text or ""):
             words = m.group(1).split()
             # The longest run of words that names an office: "Stuck At Santa Ana" names Santa Ana.
-            for i in range(len(words)):
-                code = office_code(" ".join(words[i:]))
+            # and, after a marker, the longest run it starts with: "FO: Providence. TIME LINE" names Providence.
+            runs = [words[i:] for i in range(len(words))]
+            if pattern is not _POST_PLACES[0]:
+                runs += [words[:i] for i in range(len(words) - 1, 0, -1)]
+            for run in runs:
+                code = office_code(" ".join(run).rstrip(".,"))
                 if code:
                     if code not in _centres():
                         found.add(code)

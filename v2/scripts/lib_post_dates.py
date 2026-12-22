@@ -86,7 +86,8 @@ LABELS = (
     ("ap", r"(?:ap|advance\s*parole)\s*(?:approv\w*|received)(?:\s*(?:date|on))?"),
     # Biometrics waived or reused from another case is a state, never an appointment day.
     ("biometrics", r"bio(?:metrics?|s)?(?!\s*(?:was\s+|were\s+|is\s+|are\s+|has\s+been\s+|have\s+been\s+|been\s+|got\s+)?"
-                   r"(?:waiv|reus|re-us))(?:\s*(?:appointment|appt|done|date|scheduled|completed))?(?:\s*on)?"),
+                   r"(?:waiv|reus|re-us))(?:\s*(?:appointment|appt))?(?:\s*\(?(?:was\s+|were\s+|got\s+)?(?:done|date|scheduled|completed|attended|taken"
+                   r"|originally|rescheduled)\)?)?(?:\s*(?:on|to|for))?"),
     ("transfer", r"transferr?(?:ed|ing)?(?:\s*to\s*[a-z]{2,}(?:\s*fo)?)?(?:\s*(?:date|on))?"),
     # The National Visa Center and the consulate: the case opened (its welcome letter or number), documentarily
     # qualified ("DQ"), the interview at the consulate, and the visa issued. Before the I-485's interview labels, so an
@@ -100,16 +101,20 @@ LABELS = (
     ("visa_issued", r"visa\s*(?:issued|approved|printed|stamped|granted)(?:\s*(?:date|on))?"),
     # The day USCIS scheduled the interview, or sent its notice: never the interview itself unless still ahead
     # ("Interview scheduled 11/02/26" then "Dallas interview 12/07/26"). "Scheduled for" names no day here.
+    # The account page's own words name it too: "We scheduled an interview for your Form I-485".
     ("interview_notice", r"interview\s*(?:was\s+|has\s+been\s+|got\s+)?(?:scheduled|sched|notice|letter)(?!\s+for\b)"
-                         r"(?:\s*(?:date|received|on))?"),
+                         r"(?:\s*(?:date|received|on))?"
+                         r"|scheduled\s+an\s+interview(?:\s+for\s+your\s+(?:form\s+)?i-?485)?"),
     # A waived interview is no interview ("06/30 Emma said interview waived", "my interview has been waived").
     ("interview", r"interview(?:ed)?(?!\s*(?:was\s+|is\s+|has\s+been\s+|had\s+been\s+|been\s+|got\s+|gets\s+)?waiv)"
-                  r"(?:\s*(?:date|on))?"),
+                  r"(?:\s*(?:appointment|appt))?(?:\s*\(?(?:attended|completed|done|rescheduled|originally)\)?)?(?:\s*(?:date|on|to|for))?"),
     ("card", r"(?:gc|green\s*card)\s*(?:card\s*)?(?:produced|mailed|delivered|received|is\s*being\s*produced)"
              r"(?:\s*(?:date|on))?"),
     # Events of their own that the merge holds no field for: they take their date, so no other label can, and give
     # nothing. A background check and a silent (timestamp-only) update are never a decision.
-    ("event", r"(?:bg|background|name)\s*checks?(?:\s*(?:updates?|updated|done|completed|cleared|initiated|pending))?"
+    # A receipt notice's paper copy arriving is no step: the receipt has its own day.
+    ("event", r"noa\s*-?1\s*(?:physical\s*)?(?:letter|mail|received\s*in)\w*"
+              r"|(?:bg|background|name)\s*checks?(?:\s*(?:updates?|updated|done|completed|cleared|initiated|pending))?"
               r"|silent\s*updates?|soft\s*(?:lob|updates?)|(?:case|status)\s*(?:was\s+|has\s+been\s+)?updated"
               r"|fta\s*-?\s*[01]s?|h0\d\ds?"
               # A consulate's 221(g) hold has no field: its day is never another step's.
@@ -120,7 +125,8 @@ LABELS = (
     ("pd", r"pd|priority\s*date"),
     ("denied", r"not\s*certified|denial(?:\s*date)?|denied(?:\s*(?:date|on))?"),
     ("filed", r"fil(?:l)?ing(?:\s*date)?|fil(?:l)?ed(?:\s*on)?|file\s*date|submitted(?:\s*on)?|receipt(?:\s*date)?|rd"
-              r"|fd|application(?:\s*date)?|date\s*of\s*(?:application|filing)|submission(?:\s*date)?|applied(?:\s*on)?"),
+              r"|fd|application(?:\s*date)?|date\s*of\s*(?:application|filing)|submission(?:\s*date)?|applied(?:\s*on)?"
+              r"|noa\s*-?1(?:\s*(?:received|date))?"),
     # "Received": a receipt in an I-485 chat; in a PERM post it's the day the decision came, so it labels nothing there.
     ("received", r"received(?:\s*on)?"),
     ("decided", r"approv\w*(?:\s*(?:notice|received))?(?:\s*(?:date|on))?|certif\w*(?:\s*(?:date|on))?|decision(?:\s*date)?|cert\s*date"),
@@ -461,6 +467,24 @@ def _bare_step(label: str, form: str | None, kind: str) -> list[tuple[str, str |
              ("denied" if label == "denied" else "approved") if step == "decided" else None)]
 
 
+# "Forms received", "Application filed", "Receipt letter emailed": the whole package's step, when the post's own package
+# is a green card application (it names the I-485, and no I-140, PERM or wage request whose filing it could be).
+PACKAGE_STEP = re.compile(r"\b(?:forms?|applications?|packages?|packets?)\s+(?:(?:was|were|got|all)\s+)?$"
+                          r"|^receipt\s+(?:letter|notice)|^noa\s*-?1", re.I)
+OTHER_PACKAGE = re.compile(r"\b(?:i[- ]?)?140\b|\bperm\b|\bpwd\b|\bprevailing\s+wage\b|\bh-?1b\b|\bi[- ]?129f?\b", re.I)
+NAMES_I485 = re.compile(r"\b(?:i[- ]?)?485\b|\baos\b", re.I)
+NAMES_I130 = re.compile(r"\bi[- ]?130\b", re.I)
+
+
+def _package_step(label: re.Match, before: str, after: str, t: str) -> list[tuple[str, str | None, str | None]]:
+    """The receipt a bare "filed" or "received" gives when its words are the package's (PACKAGE_STEP), or nothing."""
+    if label.lastgroup not in ("filed", "received") or not NAMES_I485.search(t) or OTHER_PACKAGE.search(t):
+        return []
+    if not (PACKAGE_STEP.search(before[-30:]) or PACKAGE_STEP.search(label.group(0) + after[:12])):
+        return []
+    return [("i485_receipt", None, None)] + ([("i130_receipt", None, None)] if NAMES_I130.search(t) else [])
+
+
 def _both_forms(text: str) -> bool:
     """A sentence naming both the I-140 and the I-485 can't say whose a bare step is."""
     nums = {re.sub(r"[^0-9]", "", f.group(1)) for f in FORM_TOKEN.finditer(text)}
@@ -536,6 +560,10 @@ def _label_before(t: str, matches: list, i: int, kind: str):
         return None
     if form is None and _form_before(t[:label_at], OTHER_PETITION_FORM):
         return None  # "I-130 approved": another form's step
+    if form is None and kind in ("mixed", "i485"):
+        package = _package_step(labels[-1], t[:label_at], t[label_at + len(labels[-1].group(0)):], t)
+        if package:
+            return package
     if form is None and kind == "mixed":
         return _bare_step(label, _subject_form(t), kind) or None
     if form is None and kind == "i485" and _i140_only(t):
@@ -581,7 +609,32 @@ def _label_after(t: str, matches: list, i: int, kind: str):
         return None  # "04/23/2026 I-130 approved": another form's step
     if not forms and kind == "i485" and _i140_only(t):
         return None  # an I-140 post in an I-485 chat: its bare step isn't the I-485's
-    return _bare_step(label, forms[0].group(1) if forms else None, kind) or None
+    package = _package_step(labels[0], seg[:labels[0].start()], seg[labels[0].end():], t) if not forms and kind in ("mixed", "i485") else []
+    return package or _bare_step(label, forms[0].group(1) if forms else None, kind) or None
+
+
+# One step's day written more than once, by how close its words are to the step itself: the day an appointment was made
+# ("Biometrics scheduled", rank 0) gives way to the appointment (1), that to the day it was moved to (2), and that to the
+# day it was attended (3). The work permit's card gives way to its approval, and the first notice (NOA1) to the filing.
+_RANKS = (
+    (("biometrics", "interview"), re.compile(r"\b(?:completed|attended|done|taken|interviewed)\b", re.I), 3),
+    (("biometrics", "interview"), re.compile(r"\brescheduled\b", re.I), 2),
+    (("biometrics", "interview"), re.compile(r"\b(?:scheduled|notice)\b", re.I), 0),
+    (("ead",), re.compile(r"\bead\s+card\s+(?:was\s+|is\s+|being\s+)*(?:produced|mailed|delivered|received|printed|arrived)\b", re.I), 0),
+    (("i485_receipt", "i130_receipt"), re.compile(r"\bnoa\s*-?1\b", re.I), 0),
+)
+RANKED = frozenset(f for fields, _p, _r in _RANKS for f in fields)
+
+
+def _rank(field: str, t: str, matches: list, i: int, after: bool) -> int:
+    """How close date i's own words are to the step `field` (_RANKS); 1 when they say no more than its name."""
+    if after:
+        words = _after_labels(t, matches, i)[0]
+    else:
+        window = _window(t, matches, i)
+        labels = list(LABEL_RE.finditer(window))
+        words = window[labels[-1].start():] if labels else window
+    return next((rank for fields, pattern, rank in _RANKS if field in fields and pattern.search(words)), 1)
 
 
 def _is_pd_label(t: str, matches: list, i: int) -> bool:
@@ -779,6 +832,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     out: dict[str, str] = {}
     at: dict[str, int] = {}  # where in the post each step's date is written, for a year slip (_year_slip)
     as_receipt: dict[str, bool] = {}  # whether a filing field's day was labelled a receipt (_one_filing)
+    ranks: dict[str, int] = {}  # how close the words of a step's day so far are to the step (_RANKS)
 
     def put(field: str, value: str) -> bool:
         if out.get(field, value) != value:
@@ -823,6 +877,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                     return None
             elif v > posted.isoformat()[:7] and field not in AHEAD_OK:
                 return None
+            if field in RANKED:
+                rank = _rank(field, t, matches, i, from_after)
+                if out.get(field, v) != v and rank != ranks[field]:
+                    if rank < ranks[field]:
+                        continue  # the closer day stands
+                    del out[field]
+                    as_receipt.pop(field, None)
+                ranks[field] = max(rank, ranks.get(field, rank)) if field in out else rank
             if field in RECEIPT_FIELDS:
                 mine = (v, _says_receipt(t, matches, i, from_after))
                 if field in out:
@@ -878,6 +940,11 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                 out["perm_decision"] = decision
                 break
 
+    # A work or travel permit dated before the I-485 was filed isn't this filing's: "2 packets filed (AOS & EAD): 04 Jan".
+    filed = out.get("i485_receipt", "")
+    for permit in ("ead", "ap"):
+        if len(filed) == 10 and len(out.get(permit, "")) == 10 and out[permit] < filed:
+            del out[permit]
     own = bool(OWN.search(t)) and not ASKING.search(t)
     if not sound(out, posted, own):
         out = _year_slip(out, at, posted)

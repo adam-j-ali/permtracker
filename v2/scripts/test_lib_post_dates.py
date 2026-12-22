@@ -335,6 +335,30 @@ def main() -> int:
     check(r == {"i485_receipt": "2026-09-11", "i130_receipt": "2026-09-11", "biometrics": "2026-10-08", "ead": "2026-10-09",
                 "interview": "2026-12-08", "i485_decided": "2026-12-09", "i485_decision": "approved",
                 "i130_decided": "2026-12-09", "i130_decision": "approved"}, f"the Providence timeline, its year slip: {r}")
+    # The same timeline as it was posted: the package's receipt with no form beside it, a biometrics day scheduled and
+    # one completed, the permit approved and its card printed. One step's two days had cancelled the whole post.
+    posted = ("Applied: I-130, I-485, I-765.\nFO: Providence.\nTIME LINE:\n"
+              "September 11th 2026: Forms received and receipt notice sent.\nSeptember 19th 2026: Biometrics scheduled.\n"
+              "October 8th 2026: Biometrics completed.\nOctober 9th 2026: Form I-765 approved.\n"
+              "October 13th 2026: RFE response received.\nOctober 15th 2026: EAD Card produced.\n"
+              "October 29th 2026: Interview Scheduled.\nDecember 8th 2025: Interview attended.\n"
+              "December 9th 2025: I-130 + I-485 approved.")
+    for kind in ("mixed", "i485"):
+        r = read(posted, kind, dec10)
+        check(r == {"i485_receipt": "2026-09-11", "i130_receipt": "2026-09-11", "biometrics": "2026-10-08",
+                    "ead": "2026-10-09", "interview": "2026-12-08", "i485_decided": "2026-12-09",
+                    "i485_decision": "approved", "i130_decided": "2026-12-09", "i130_decision": "approved"},
+              f"as it was posted, in a {kind} chat: {r}")
+    packet = ("Married: 06/16/26\nPacket filed: 07/13/26\nNOA1: 07/16/26\nBiometrics scheduled: 07/17/26\n"
+              "Biometrics appointment (Originally): 08/04/26\nBiometrics appointment (Rescheduled): 07/28/26\n"
+              "Interview scheduled: 08/05/26\nInterview appointment: 09/14/26\nI-485 approved: 09/15/26")
+    r = read(packet, "mixed", dec10)
+    check(r == {"i485_receipt": "2026-07-13", "biometrics": "2026-07-28", "interview": "2026-09-14",
+                "i485_decided": "2026-09-15", "i485_decision": "approved"}, f"a day moved is the day it was moved to: {r}")
+    r = read("I-485 and I-765 packets filed (AOS & EAD): 01/04/2026\nNOA1: 01/08/2026\nBiometrics: 02/02/2026", "mixed", dec10)
+    check(r is not None and "ead" not in r, f"a permit's filing is never its approval: {r}")
+    r = read("I-140 and PERM forms received 03/02/2026, biometrics 04/02/2026", "mixed", dec10)
+    check(r is None or "i485_receipt" not in r, f"another package's receipt is never the I-485's: {r}")
     check(read("I-485 filed 09/11/2026, I-485 approved 12/09/2025", "mixed", dec10) is None,
           "one date against one: which is the slip can't be told")
     check(read(providence, "mixed", dt.date(2026, 12, 7)) is None, "a slip put right can't land after the post")
