@@ -219,6 +219,7 @@ const ISOLATED_UNIT_FILES = [
   // Added 2026-11-21, the same way: a withheld employer's older spellings, through rows().
   "src/lib/db/__tests__/olderSpellingsWithheld.test.ts",
   "src/lib/db/__tests__/historyWithheld.test.ts",
+  "src/lib/db/__tests__/filingMonthsWithheld.test.ts",
   // Same again, and it stubs NODE_ENV before each import.
   "src/lib/db/__tests__/clientDevTag.test.ts",
   // Added 2026-09-27. Each mocks ./client (and caseLookupHistory also mocks

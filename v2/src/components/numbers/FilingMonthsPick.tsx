@@ -26,7 +26,7 @@ export function FilingMonthsPick({ data }: { data: PackedFilingMonths }) {
   ];
   return (
     <div className="mt-8">
-      <h3 className="mb-3 font-heading text-lg font-bold">Pick whole months of new filings</h3>{" "}
+      <h3 className="mb-3 font-heading text-lg font-bold">Pick months of new filings</h3>{" "}
       <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="The last 30 days, as above" label="Pick the months of new filings" />{" "}
       {span ? (
         <div className="mt-4 border-2 border-border bg-card p-4" aria-live="polite">
@@ -36,7 +36,7 @@ export function FilingMonthsPick({ data }: { data: PackedFilingMonths }) {
             <>
               <p className="text-lg leading-relaxed">
                 <KeepWhole>
-                  {`${formatInt(sum.filed)} PERM cases were filed ${monthSpanWords({ from: months[0]!.month, to: months[months.length - 1]!.month })}, and ${formatInt(sum.newEmployers)} employers filed their first one.`}
+                  {`${formatInt(sum.filed)} PERM cases were filed ${monthSpanWords({ from: months[0]!.month, to: months[months.length - 1]!.month })}, and ${formatInt(sum.newEmployers)} employers filed their first one.${months[months.length - 1]!.month === newest ? " The newest month can still grow." : ""}`}
                 </KeepWhole>
               </p>{" "}
               <div className="mt-3 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">

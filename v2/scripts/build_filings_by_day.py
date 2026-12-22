@@ -130,7 +130,7 @@ def program_days(db: Database, cfg: dict, since: str, until: str) -> tuple[list[
 MONTHS_POINTER = "filing_months"
 MONTH_DOC = "filings_month:"
 MONTHS_KEPT = 12
-# Names kept per month. A name below it in one month is missing from that month's list, so the page says "at least".
+# Names kept per month. The page adds up only names in every picked month's list, so its counts are exact.
 NAMES_KEPT = 50
 
 # One month at a time, each bounded on the filing date: the published half by idx_pc_received, the live half (every

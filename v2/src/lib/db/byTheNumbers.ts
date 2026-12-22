@@ -22,6 +22,7 @@ import { dolDayOf } from "@/lib/dolDay";
 import { easternDay } from "@convex/lib/time";
 
 import { rows } from "./client";
+import { withheldBySlug } from "../privacy/withheld";
 import { doc } from "./publicData";
 import { DIRECT_EVENT_SOURCE } from "./rfi";
 
@@ -254,5 +255,6 @@ export const getFilingMonths = cache(async (): Promise<FilingMonth[]> => {
   const held = await doc<{ months: string[] }>("filing_months");
   if (!held?.months?.length) return [];
   const months = await Promise.all(held.months.map((m) => doc<FilingMonth>(`filings_month:${m}`)));
-  return months.filter((m): m is FilingMonth => m !== null);
+  // Stored once a day, so a name withheld since then is left out here.
+  return months.flatMap((m) => (m ? [{ ...m, employers: m.employers.filter(([slug]) => !withheldBySlug("employer", slug)) }] : []));
 });
