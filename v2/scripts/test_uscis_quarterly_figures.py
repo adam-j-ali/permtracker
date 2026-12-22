@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The nine USCIS reports kept one figure a row (DACA, TPS, U, T, VAWA, SIJ, waivers, EB-5).
+"""The ten USCIS reports kept one figure a row (DACA, TPS, U, T, VAWA, SIJ, juvenile waits, waivers, EB-5).
 
     python3 scripts/test_uscis_quarterly_figures.py
 
@@ -9,6 +9,7 @@ fixtures are USCIS's own workbooks, less their stylesheet, theme and document pr
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import io
 import os
@@ -19,6 +20,7 @@ import tempfile
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_ingest_health as health  # noqa: E402
 import ingest_uscis_quarterly as q  # noqa: E402
 from test_uscis_quarterly import FakeDb  # noqa: E402
 from test_uscis_quarterly_families import FAILURES, check, last_run, refuses, run_main  # noqa: E402
@@ -34,6 +36,8 @@ VAWA_Q2 = "i360_vawa_performance_data_fy2026_q2_v1.xlsx"
 SIJ = "i360_sij_performance_data_fy2026_q4_v1.xlsx"
 WAIVERS = "waivers_fy2026_q4_v1.xlsx"
 EB5 = "i526_i526E_r_cob_pref_fy2026_q3_v1.xlsx"
+TIMING_THIN = "i360_sij_congressional_fy2024_q1.xlsx"
+TIMING = "i360_sij_congressional_fy2026_q3_v1.xlsx"
 EB5_YEARS = "i526_i526E_cob_pref_r_fy22_fy23_fy24.xlsx"
 
 
@@ -72,7 +76,7 @@ def probe_names() -> None:
                        ("waivers_fy25_q1.xlsx", ("waivers", 2025, 1)), (WAIVERS, ("waivers", 2026, 4)),
                        (EB5, ("eb5_receipts", 2026, 3)), (EB5_YEARS, ("eb5_receipts", 2024, 4))):
         check(f"{name} is {want}", q.identify(name) == want, str(q.identify(name)))
-    for name in ("i821_radp_fy2023_q1.pdf", "i360_sij_congressional_fy2026_q3_v1.xlsx", "waivers_fy2026_q5.xlsx"):
+    for name in ("i821_radp_fy2023_q1.pdf", "waivers_fy2026_q5.xlsx"):
         check(f"{name} is not read", q.identify(name) is None)
 
 
@@ -147,6 +151,41 @@ def probe_totals() -> None:
     refuses("a DACA table short of its total is refused", lambda: parse(DACA, put("Mexico", 1, "10", sheet=1)), "add up")
 
 
+def probe_timing() -> None:
+    print("\nthe juvenile petitions' waits and months")
+    p, thin = parse(TIMING), parse(TIMING_THIN)
+    check("a month's approvals and their average days", (cell(p, "decisions", "approved", "2025-10", "decided")["value"],
+          cell(p, "decisions", "approved", "2025-10", "average_days")["value"]) == (5821, 164.0))
+    check("the total is the year so far, never a quarter", cell(p, "decisions", "approved", "2026", "decided")["span"] == "year_to_date")
+    check("a file that covers its quarter alone says so", cell(thin, "decisions", "approved", "2024Q1", "decided")["span"] == "quarter")
+    check("an average in months is never read as days", cell(thin, "first_touch", "all", "2024Q1", "average_months")["value"] == 3.9
+          and cell(thin, "first_touch", "all", "2024Q1", "average_days") is None)
+    refuses("the waits must be the total waiting", lambda: parse(TIMING, put("30 or fewer days", 1, "1")), "add up")
+    refuses("a month's average that can't make the total's is refused", lambda: parse(TIMING, put("October", 3, "900", sheet=1)), "average")
+
+
+def probe_unread() -> None:
+    print("\na report nobody reads")
+    names = ["i821_radp_fy2027_q1_v1.xlsx", "eb_inventory_may_2027.xlsx", "i140_fy2027_q1.xlsx", "tps_by_country_fy2027_q1_v1.xlsx",
+             "i918u_visastatistics_fy2019_q1.csv", "daca_renewal_data.csv", "appropriation_requirement_may%202027_v1.0.csv"]
+    check("only the recent file with no reader is named", q.unread_reports(names, 2027) == ["tps_by_country_fy2027_q1_v1.xlsx"],
+          str(q.unread_reports(names, 2027)))
+    page = lambda url: "".join(f'<a href="/x/{n}">x</a>' for n in names).encode()  # noqa: E731
+    check("the listing keeps every spreadsheet's name for it", set(q.read_listing(page).names) == set(names))
+
+    def said(note: str) -> tuple[int, str]:
+        class DB:
+            def execute(self, sql, args=None):
+                return {"response": {"result": {"rows": [[{"type": "text", "value": note}]]}}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            return health.check_unread_uscis_reports(DB()), out.getvalue()
+    code, text = said(f"nothing new among 90 listed file(s); {q.UNREAD_NOTE} tps_by_country_fy2027_q1_v1.xlsx; factsheet as of x")
+    check("the morning check warns with the file's name, and doesn't fail",
+          code == 0 and "::warning::" in text and "tps_by_country_fy2027_q1_v1.xlsx." in text, text)
+    check("and is quiet otherwise", "::warning::" not in said("nothing new among 90 listed file(s)")[1])
+
+
 def probe_expiry_months() -> None:
     print("\nthe expiry months Excel turned into days")
     months = [r["item"] for r in parse(DACA).rows if r["breakdown"] == "expiration_month" and r["item"] != "Total"]
@@ -179,14 +218,27 @@ def probe_store() -> None:
     print("\nstorage, corrections and lost rows")
     db = FakeDb()
     count = lambda where="1": db.scalar(f"SELECT count(*) FROM uscis_quarterly_figures WHERE {where}")  # noqa: E731
-    rc, log = run_main(REAL, db)
-    want = sum(len(parse(f.name).rows) for f in REAL.iterdir())
+    # Without the thin first juvenile file: its "60 or fewer days" row went two years before the only other one here, and
+    # a row lost from the newest report rightly waits for a person.
+    names = sorted(f.name for f in REAL.iterdir() if f.name != TIMING_THIN)
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in names:
+            pathlib.Path(tmp, name).write_bytes((REAL / name).read_bytes())
+        rc, log = run_main(tmp, db)
+    want = sum(len(parse(name).rows) for name in names)
     check("every report loads and the run ends green", rc == 0 and count() == want, f"{count()} of {want} rows; {log[-300:]}")
     check("a withheld cell is stored empty, with its mark",
           db.scalar("SELECT count(*) FROM uscis_quarterly_figures WHERE withheld <> '' AND value IS NULL") == count("withheld <> ''") > 0)
     n_vawa = count("family = 'vawa'")
     q.store(db, parse(VAWA_Q1))
     check("a reload replaces its own family's quarter and nobody else's", (count("family = 'vawa'"), count()) == (n_vawa, want))
+
+    printed = lambda period: q.query_rows(db, "SELECT fy, quarter FROM uscis_figure_periods WHERE family = 'vawa' AND period = ?",  # noqa: E731
+                                          [period])
+    check("each period names the newest report that printed it", [[int(v) for v in r] for r in printed("2026Q1")] == [[2026, 2]])
+    db.execute("DELETE FROM uscis_quarterly_figures WHERE family = 'vawa' AND quarter = 2")
+    q.note_newest_printings(db, "vawa")
+    check("and falls back when that report is gone", [[int(v) for v in r] for r in printed("2026Q1")] == [[2026, 1]] and printed("2026Q2") == [])
 
     # USCIS corrects the waivers: the I-193's 3 approvals become 5, and the total with them.
     with tempfile.TemporaryDirectory() as tmp:
@@ -251,13 +303,15 @@ def probe_store() -> None:
 
 
 def main() -> int:
-    print("ingest_uscis_quarterly: the nine figure reports")
-    check("the fixtures exist", len(list(REAL.glob("*.xlsx"))) == 11)
+    print("ingest_uscis_quarterly: the ten figure reports")
+    check("the fixtures exist", len(list(REAL.glob("*.xlsx"))) == 13)
     check("each family is stamped and parsed", q.FIGURE_FAMILIES <= set(q.FRESHNESS) and q.FIGURE_FAMILIES <= set(q.SHEET_PARSERS))
     probe_names()
     probe_withheld()
     probe_spans()
     probe_totals()
+    probe_timing()
+    probe_unread()
     probe_expiry_months()
     probe_store()
     print()

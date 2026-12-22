@@ -314,6 +314,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("VAWA self-petitions (I-360) received, approved, denied and pending by fiscal year since 2010 and by quarter, for spouses, children and parents. The newest quarter's petitions received are often far too low until USCIS's next report raises them."),
   "uscis-sij":
     official("Special immigrant juvenile petitions (I-360) received, approved, denied and pending by fiscal year since 2010 and by quarter."),
+  "uscis-sij-timing":
+    official("Special immigrant juvenile petitions (I-360) by how long they had waited on the quarter's last day, approvals and denials each month with USCIS's average days, and the evidence requests and notices of intent to deny it sent. It's the report Congress asks USCIS for, from October 2023."),
   "uscis-waivers":
     official("Waiver applications received, approved, denied and pending in the quarter for seven forms, among them the I-601, I-212 and I-192, from October 2024. The provisional waiver, Form I-601A, isn't in this report."),
   "uscis-eb5-receipts":
@@ -540,6 +542,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-t-visa": "T visa applications",
   "uscis-vawa": "VAWA self-petitions",
   "uscis-sij": "Special immigrant juvenile petitions",
+  "uscis-sij-timing": "Juvenile petitions by wait and month",
   "uscis-waivers": "Waiver applications by form",
   "uscis-eb5-receipts": "EB-5 petitions received",
   "uscis-rfe": "USCIS I-129 requests for evidence",

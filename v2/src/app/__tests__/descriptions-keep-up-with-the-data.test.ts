@@ -93,6 +93,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "uscis-t-visa": "agency",
   "uscis-vawa": "agency",
   "uscis-sij": "agency",
+  "uscis-sij-timing": "agency",
   "uscis-waivers": "agency",
   "uscis-eb5-receipts": "agency",
   "sevp-top-employers": "agency",

@@ -44,7 +44,7 @@ Five more families from the same page (Nov 21 2026), each with its own table:
 * `i130_awaiting_a_visa_availability_fy<FY>_q<Q>` - approved I-130s whose
   relative waits for a visa number, by preference category and country.
 
-Nine more (Dec 22 2026), in one long table of their own, uscis_quarterly_figures (see FIGURE_FAMILIES
+Ten more (Dec 22 2026), in one long table of their own, uscis_quarterly_figures (see FIGURE_FAMILIES
 for how a row says what it counts):
 
 * `active_daca_recipients_*` - people with DACA on the quarter's last day, by expiry month, birth country,
@@ -52,6 +52,8 @@ for how a row says what it counts):
 * `daca_performance_data_*` - I-821D requests by year since 2012, by this year's quarters, and by country and state.
 * `i821_radp_*` (TPS by country), `i918u_visastatistics_*` (U), `i914t_visastatistics_*` (T),
   `i360_vawa_performance_data_*`, `i360_sij_performance_data_*` and `waivers_*` - received, approved, denied, pending.
+* `i360_sij_congressional_*` - special immigrant juvenile petitions by how long they've waited, decisions by month
+  with the average days, days to a first look, and evidence requests and denial notices.
 * `i526_i526E_r_cob_pref_*` - I-526 and I-526E receipts by month, investment category and country of birth, with
   one workbook of FY2022 to FY2024.
 
@@ -213,6 +215,8 @@ KINDS: dict[str, tuple[re.Pattern[str], ...]] = {
         r"^i360_vawa_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
     "sij": (re.compile(
         r"^i360_sij_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "sij_timing": (re.compile(
+        r"^i360_sij_congressional_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
     # `waivers_fy25_q1.xlsx`, then `waivers_fy2025_q3.xlsx`.
     "waivers": (re.compile(r"^waivers_fy(?P<fy>\d{4}|\d{2})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
     # The second is one workbook of three whole years, read as the report for the last of them.
@@ -258,6 +262,8 @@ FRESHNESS: dict[str, dict[str, str]] = {
     "t_visa": dict(dataset="uscis-t-visa", source="USCIS quarterly I-914, T nonimmigrant status (uscis.gov)"),
     "vawa": dict(dataset="uscis-vawa", source="USCIS quarterly I-360 VAWA self-petitions (uscis.gov)"),
     "sij": dict(dataset="uscis-sij", source="USCIS quarterly I-360 special immigrant juvenile petitions (uscis.gov)"),
+    "sij_timing": dict(dataset="uscis-sij-timing",
+                       source="USCIS I-360 special immigrant juvenile petitions, waits and decisions by month (uscis.gov)"),
     "waivers": dict(dataset="uscis-waivers", source="USCIS quarterly waiver applications by form (uscis.gov)"),
     "eb5_receipts": dict(dataset="uscis-eb5-receipts",
                          source="USCIS I-526 and I-526E receipts by month, category and country (uscis.gov)"),
@@ -269,7 +275,7 @@ MAX_AGE_DAYS = 200
 # and adds rows (I-130 into two, I-526 into three, I-765 codes that come and
 # go), so their changes are logged and loaded.
 DRIFT_REFUSES = frozenset({"all_forms", "i485_offices", "n400_offices", "i130_offices",
-                            "tps", "u_visa", "t_visa", "vawa", "sij", "waivers"})
+                            "tps", "u_visa", "t_visa", "vawa", "sij", "sij_timing", "waivers"})
 
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July",
@@ -701,6 +707,7 @@ class Listing:
     pages: int
     stopped: str = ""      # why the walk stopped before the last page, when it did
     failed: str = ""       # a page that couldn't be read, which the run must end red on
+    names: list[str] = field(default_factory=list)  # every spreadsheet linked, read by us or not
 
 
 def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing:
@@ -716,18 +723,24 @@ def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing
     """
     cap = LISTING_PAGE_CAP if cap is None else cap
     seen: dict[str, Listed] = {}
+    names: set[str] = set()
     url, pages, had_links = first, 0, False
+
+    def end(**why: str) -> Listing:
+        return Listing(sort_listed(seen.values()), pages, names=sorted(names), **why)
+
     while True:
         try:
             html = get(url).decode("utf8", "ignore")
         except READ_ERRORS as exc:
             if pages == 0:
                 raise
-            return Listing(sort_listed(seen.values()), pages, failed=f"listing page {page_number(url)} not read ({exc})")
-        links = bool(FILE_LINK_RE.search(html))
+            return end(failed=f"listing page {page_number(url)} not read ({exc})")
+        on_page = {href.rsplit("/", 1)[-1] for href in FILE_LINK_RE.findall(html)}
+        names |= on_page
+        links = bool(on_page)
         if pages and had_links and not links:
-            return Listing(sort_listed(seen.values()), pages,
-                           failed=f"listing page {page_number(url)} ({url}) holds no file links, "
+            return end(failed=f"listing page {page_number(url)} ({url}) holds no file links, "
                                   "though the page before it did")
         pages += 1
         had_links = links
@@ -735,17 +748,44 @@ def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing
             seen.setdefault(item.name, item)
         nxt = next_page_link(html, url)
         if nxt is None:
-            return Listing(sort_listed(seen.values()), pages)
+            return end()
         if pages >= cap:
-            return Listing(sort_listed(seen.values()), pages,
-                           stopped=f"stopped at the cap of {cap} listing pages; page {page_number(nxt)} on not read")
+            return end(stopped=f"stopped at the cap of {cap} listing pages; page {page_number(nxt)} on not read")
         if not on_uscis(nxt):
-            return Listing(sort_listed(seen.values()), pages,
-                           failed=f"page {page_number(url)}'s Next link leads off {HOST}, to {nxt}; not followed")
+            return end(failed=f"page {page_number(url)}'s Next link leads off {HOST}, to {nxt}; not followed")
         if page_number(nxt) != page_number(url) + 1:
-            return Listing(sort_listed(seen.values()), pages,
-                           failed=f"page {page_number(url)}'s Next link leads to {nxt}, not the following page")
+            return end(failed=f"page {page_number(url)}'s Next link leads to {nxt}, not the following page")
         url = nxt
+
+
+# What else reads this page's spreadsheets, and what nothing reads on purpose. A recent file that neither KINDS nor
+# this list knows is a report nobody loads: the run names it (unread_reports) and the morning check warns.
+OTHER_REPORTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^appropriation_requirement", re.I), "ingest_uscis_monthly_forms.py"),
+    (re.compile(r"^eb_inventory_", re.I), "ingest_i485_inventory.py"),
+    (re.compile(r"^i129_quarterly_request_for_evidence", re.I), "ingest_uscis_rfe.py"),
+    (re.compile(r"^i140_fy\d{4}_q\d", re.I), "ingest_uscis_i140.py"),
+    (re.compile(r"^i485_lrif_performance_?data", re.I), "not read: a closed program for Liberians, last posted for FY2025 Q4"),
+    (re.compile(r"benefit_state_save", re.I), "not read: benefit agencies' status checks, no immigration case in it"),
+    (re.compile(r"^asylumfiscalyear\d{4}todatestats", re.I), "not read: monthly asylum counts, last posted for December 2024"),
+)
+UNREAD_NOTE = "UNREAD REPORTS:"
+
+
+def unread_reports(names: list[str], newest_fy: int) -> list[str]:
+    """The listing's spreadsheets from this fiscal year or the last that nothing of ours reads.
+
+    A new report, or an old one USCIS renamed past its pattern, which would otherwise go quiet until its freshness
+    runs out. The year is the one in the name; the few names with none are from 2019 and before.
+    """
+    out = []
+    for name in names:
+        plain = urllib.parse.unquote(name)
+        years = [int(y) if len(y) == 4 else 2000 + int(y)
+                 for y in re.findall(r"(?<!\d)(20\d\d)(?!\d)|", plain) + re.findall(r"fy(\d\d)(?!\d)", plain, re.I) if y]
+        if years and max(years) >= newest_fy - 1 and not identify(plain) and not any(rx.search(plain) for rx, _ in OTHER_REPORTS):
+            out.append(plain)
+    return sorted(out)
 
 
 def sort_listed(items) -> list[Listed]:
@@ -1760,7 +1800,7 @@ def cross_check(p: Parsed, forms: list[dict] | None) -> str:
 
 
 # ---------------------------------------------------------------------------
-# The nine figure reports: DACA, TPS, U, T, VAWA, SIJ, the waivers and EB-5
+# The ten figure reports: DACA, TPS, U, T, VAWA, SIJ, the waivers and EB-5
 # ---------------------------------------------------------------------------
 
 # Each prints a small grid of its own shape, so all of them land in one long table (uscis_quarterly_figures), one
@@ -1780,8 +1820,8 @@ def cross_check(p: Parsed, forms: list[dict] | None) -> str:
 #
 # EVERY REPORT'S OWN PRINTING IS KEPT. USCIS restates earlier periods: the VAWA receipts for October to December 2025
 # were 12,496 in that quarter's file and 18,518 one file later. A page reads each period from the newest report.
-FIGURE_FAMILIES = frozenset({"daca_active", "daca_requests", "tps", "u_visa", "t_visa", "vawa", "sij", "waivers",
-                             "eb5_receipts"})
+FIGURE_FAMILIES = frozenset({"daca_active", "daca_requests", "tps", "u_visa", "t_visa", "vawa", "sij", "sij_timing",
+                             "waivers", "eb5_receipts"})
 # The families whose sheet carries a row for every year since the first.
 FIGURE_HISTORIES = frozenset({"u_visa", "t_visa", "vawa", "sij"})
 FIGURE_COLUMNS = ["quarter_end", "breakdown", "item", "item2", "span", "period", "measure", "value", "withheld"]
@@ -2032,6 +2072,129 @@ def parse_waivers(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed
                    for c, m in cols.items()]
     check_figure_keys(p)
     reconcile_total(p, "form")
+    return p
+
+
+DECISION_NAMES = {"approvals": "approved", "approved": "approved", "denials": "denied", "denied": "denied"}
+
+
+def average_of(v: object, where: str) -> tuple[float, str]:
+    """An average number of days or months, kept to a tenth (USCIS stores fourteen decimals)."""
+    try:
+        n = float(norm(v))
+    except ValueError:
+        raise Refusal(f"{where}: {norm(v)!r} is not an average") from None
+    if not 0 <= n <= 4000:
+        raise Refusal(f"{where}: an average of {n}")
+    return round(n, 1), ""
+
+
+def parse_sij_timing(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """The report Congress asks for on juvenile petitions: waits, decisions, first looks and notices, by month.
+
+    A file covers its quarter alone in FY2024 and the year so far since, by the dates each sheet prints. The FY2024 Q1
+    one is thinner: no months for decisions, and its first look is one average in months.
+    """
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name, end = listed.name, quarter_end(listed.fy, listed.quarter)
+    seen = set()
+    for sheet, rows in sheets:
+        at = next((i for i, r in enumerate(rows) if norm(r.get(0)) in (
+            "Length of Time Pending", "Month", "Adjudications", "Average Processing Time Months")), None)
+        if at is None:
+            raise Refusal(f"{name}: {sheet} is a table this doesn't know")
+        head = [norm(rows[at].get(c)) for c in range(5)]
+        body = list(body_rows(rows, at + 1))
+        if head[0] == "Length of Time Pending":
+            printed = next((d for r in rows[:at] if (d := as_of_date(norm(r.get(0))))), None)
+            check_quarter_end(name, printed, listed.fy, listed.quarter, snapshot=True)
+            for r in body:
+                item = "Total" if norm(r.get(0)) == "TOTAL" else norm(r.get(0))
+                if item != "Total" and not re.search(r"\d+ .*days$", item):
+                    raise Refusal(f"{name}: {item!r} is not a length of time")
+                p.rows.append(figure_row("pending_by_wait", item, "snapshot", end, "pending",
+                                         marked_count(r.get(1), f"{name} {item}")))
+            reconcile_total(p, "pending_by_wait")
+            seen.add("pending_by_wait")
+            continue
+        start, stop = next((qb for r in rows[:at] if (qb := quarter_bounds(norm(r.get(0))))), (None, None))
+        check_quarter_end(name, stop, listed.fy, listed.quarter)
+        first = dt.date.fromisoformat(start)
+        count = (int(stop[:4]) - first.year) * 12 + int(stop[5:7]) - first.month + 1
+        if count == 3:
+            whole = ("quarter", f"{listed.fy}Q{listed.quarter}")
+        elif count == 3 * listed.quarter:
+            whole = ("fiscal_year" if count == 12 else "year_to_date", str(listed.fy))
+        else:
+            raise Refusal(f"{name}: {sheet} covers {count} months")
+        months = [f"{first.year + (first.month + i - 1) // 12}-{(first.month + i - 1) % 12 + 1:02d}" for i in range(count)]
+
+        def when(label: str) -> tuple[str, str]:
+            if label in ("TOTAL", "Overall"):
+                return whole
+            hit = [m for m in months if label in MONTHS and MONTHS[label] == int(m[5:])]
+            if len(hit) != 1:
+                raise Refusal(f"{name}: {sheet} has a row for {label!r}, outside {start} to {stop}")
+            return "month", hit[0]
+
+        by_month = True
+        if head[:2] == ["Average Processing Time Months", ""]:
+            breakdown, by_month = "first_touch", False
+            p.rows.append(figure_row(breakdown, "all", *whole, "average_months", average_of(body[0].get(0), name)))
+        elif head[:2] == ["Month", "Average Days from Receipt to First Touch"]:
+            breakdown = "first_touch"
+            p.rows += [figure_row(breakdown, "all", *when(norm(r.get(0))), "average_days", average_of(r.get(1), name)) for r in body]
+        elif head[:2] == ["Adjudications", "Petitions"]:
+            breakdown, by_month = "decisions", False
+            counts = {norm(r.get(0)).lower(): marked_count(r.get(1), name) for r in body}
+            if set(counts) != {"total", "approvals", "denials"} or counts["total"][0] != counts["approvals"][0] + counts["denials"][0]:
+                raise Refusal(f"{name}: {sheet} reads {counts}")
+            p.rows += [figure_row(breakdown, DECISION_NAMES[k], *whole, "decided", counts[k]) for k in ("approvals", "denials")]
+        elif head[:4] == ["Month", "Adjudications", "Petitions", "Average Processing Time in Days"]:
+            breakdown, label = "decisions", ""
+            for r in body:
+                label = norm(r.get(0)) or label
+                item = DECISION_NAMES.get(norm(r.get(1)).lower())
+                if item is None:
+                    raise Refusal(f"{name}: {sheet} has a decision {norm(r.get(1))!r}")
+                where = f"{name} {label} {item}"
+                p.rows += [figure_row(breakdown, item, *when(label), "decided", marked_count(r.get(2), where)),
+                           figure_row(breakdown, item, *when(label), "average_days", average_of(r.get(3), where))]
+        elif head in (["Month", "Requests for Evidence", "Notices of Intent to Deny", "", ""],
+                      ["Month", "Requests for Evidence", "Average Days from Receipt to RFE",
+                       "Notices of Intent to Deny", "Average Days from Receipt to NOID"]):
+            breakdown, wide = "notices", bool(head[4])
+            for r in body:
+                at_when = when(norm(r.get(0)))
+                for item, c in (("rfe", 1), ("noid", 3 if wide else 2)):
+                    where = f"{name} {norm(r.get(0))} {item}"
+                    p.rows.append(figure_row(breakdown, item, *at_when, "issued", marked_count(r.get(c), where)))
+                    if wide:
+                        p.rows.append(figure_row(breakdown, item, *at_when, "average_days", average_of(r.get(c + 1), where)))
+        else:
+            raise Refusal(f"{name}: {sheet} is headed {head}")
+        seen.add(breakdown)
+        got = [r for r in p.rows if r["breakdown"] == breakdown]
+        if by_month and {r["period"] for r in got} != {*months, whole[1]}:
+            raise Refusal(f"{name}: {sheet} lacks a month or its total")
+        for total in [r for r in got if by_month and r["span"] != "month" and r["measure"] in ("decided", "issued")]:
+            parts = [r for r in got if r["span"] == "month" and r["item"] == total["item"]]
+            counts = [r for r in parts if r["measure"] == total["measure"]]
+            # A petition sent a notice in two months counts once in each and once in the total, so the months of
+            # notices come to a little more than it. They're never added up on a page.
+            repeats = breakdown == "notices"
+            reconcile_sum(f"{name} {breakdown} {total['item']}", counts, total,
+                          slack=max(5, int((total["value"] or 0) * 0.05)) if repeats else 5, notes=p.notes)
+            days = {r["period"]: r["value"] for r in parts if r["measure"] == "average_days"}
+            said = next((r["value"] for r in got if r["measure"] == "average_days" and r["item"] == total["item"]
+                         and r["period"] == whole[1]), None)
+            if days and total["value"]:
+                worked = sum(r["value"] * days[r["period"]] for r in counts) / total["value"]
+                if abs(worked - said) > (6 if repeats else 2):
+                    raise Refusal(f"{name} {breakdown} {total['item']}: the months average {worked:.1f} days, not the {said} printed")
+    if seen != {"pending_by_wait", "decisions", "first_touch", "notices"}:
+        raise Refusal(f"{name}: holds only {sorted(seen)}")
+    check_figure_keys(p)
     return p
 
 
@@ -2424,13 +2587,19 @@ DDL = [
         """ + ", ".join(f"{c} INTEGER" for c in I130_COLUMNS) + """,
         suppressed INTEGER NOT NULL DEFAULT 0, source_file TEXT NOT NULL,
         PRIMARY KEY (fy, quarter, code))""",
-    # One figure a row for the nine reports in FIGURE_FAMILIES; the spans and marks are explained above parse_tps.
+    # One figure a row for the ten reports in FIGURE_FAMILIES; the spans and marks are explained above parse_tps.
     """CREATE TABLE IF NOT EXISTS uscis_quarterly_figures (
         family TEXT NOT NULL, fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL,
         breakdown TEXT NOT NULL, item TEXT NOT NULL, item2 TEXT NOT NULL DEFAULT '',
         span TEXT NOT NULL, period TEXT NOT NULL, measure TEXT NOT NULL,
         value NUMERIC, withheld TEXT NOT NULL DEFAULT '', source_file TEXT NOT NULL,
-        PRIMARY KEY (family, fy, quarter, breakdown, item, item2, period, measure))""",
+        PRIMARY KEY (family, fy, quarter, breakdown, period, item, item2, measure),
+        CHECK ((value IS NULL) = (withheld <> '')))""",
+    # Which report printed each period last, so a page reads that printing by key (see note_newest_printings).
+    """CREATE TABLE IF NOT EXISTS uscis_figure_periods (
+        family TEXT NOT NULL, breakdown TEXT NOT NULL, period TEXT NOT NULL,
+        fy INTEGER NOT NULL, quarter INTEGER NOT NULL,
+        PRIMARY KEY (family, breakdown, period))""",
     """CREATE TABLE IF NOT EXISTS perm_docs (
         key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER NOT NULL)""",
 ]
@@ -2533,7 +2702,7 @@ def store(db: Database, p: Parsed) -> int:
             args += measures
         named = ["fy", "quarter", *cols, "source_file"]
         if p.kind in FIGURE_FAMILIES:
-            # One table for nine reports: each replaces only its own family's quarter.
+            # One table for ten reports: each replaces only its own family's quarter.
             where, args = where + " AND family = ?", [*args, p.kind]
             named, filled = ["family", *named], [[p.kind, *row] for row in filled]
         db.execute(f"DELETE FROM {table} WHERE {where}", args)
@@ -2544,7 +2713,25 @@ def store(db: Database, p: Parsed) -> int:
     if n != len(p.rows):
         raise Refusal(f"REFUSING {p.name}: parsed {len(p.rows):,} rows but stored {n:,} - "
                       f"{len(p.rows) - n:,} collided on the primary key")
+    if p.kind in FIGURE_FAMILIES:
+        note_newest_printings(db, p.kind)
     return n
+
+
+def note_newest_printings(db: Database, family: str) -> None:
+    """Record, for each period of each of a family's tables, the newest report that printed it.
+
+    USCIS restates earlier periods, so a page wants each period's newest printing, whole: mixing two reports'
+    rows would put one report's country beside another's total. Working that out in a page's query means reading
+    every report held; kept here it's one row a period, and the figures are read by their key.
+    """
+    db.execute("INSERT OR REPLACE INTO uscis_figure_periods (family, breakdown, period, fy, quarter) "
+               "SELECT family, breakdown, period, MAX(fy * 10 + quarter) / 10, MAX(fy * 10 + quarter) % 10 "
+               f"FROM {FIGURES_TABLE} WHERE family = ? GROUP BY family, breakdown, period", [family])
+    db.execute("DELETE FROM uscis_figure_periods WHERE family = ? AND NOT EXISTS (SELECT 1 "
+               f"FROM {FIGURES_TABLE} f WHERE f.family = uscis_figure_periods.family AND f.fy = uscis_figure_periods.fy "
+               "AND f.quarter = uscis_figure_periods.quarter AND f.breakdown = uscis_figure_periods.breakdown "
+               "AND f.period = uscis_figure_periods.period)", [family])
 
 
 def read_loads(db: Database) -> dict:
@@ -2711,6 +2898,7 @@ SHEET_PARSERS = {
     "t_visa": period_kind((("applications", FAMILY_GROUPS, FLOW_MEASURES),)),
     "vawa": period_kind((("petitions", VAWA_GROUPS, FLOW_MEASURES),)),
     "sij": period_kind((("petitions", {"all": r"^Special Immigrant Juvenile"}, FLOW_MEASURES),)),
+    "sij_timing": parse_sij_timing,
     "waivers": parse_waivers,
     "eb5_receipts": parse_eb5_receipts,
 }
@@ -2879,7 +3067,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     started = time.time()
 
-    listing_note, listing_failed = "", ""
+    listing_note, listing_failed, unread = "", "", []
     if args.local:
         listed = local_listing(pathlib.Path(args.local))
         read = lambda item: pathlib.Path(item.url).read_bytes()  # noqa: E731
@@ -2892,6 +3080,9 @@ def main(argv: list[str] | None = None) -> int:
         for line in (listing_note, listing_failed):
             if line:
                 log(f"  {line}")
+        unread = unread_reports(listing.names, max((i.fy for i in listed), default=0))
+        for name in unread:
+            log(f"  WARNING: {name}: a report nothing of ours reads")
         read = lambda item: fetch_uscis(item.url, referer=DATA_PAGE)  # noqa: E731
     if not listed:
         raise SystemExit("no quarterly file found on the USCIS data page")
@@ -3009,6 +3200,9 @@ def main(argv: list[str] | None = None) -> int:
                         max_age_days=MAX_AGE_DAYS)
     note = (f"loaded {', '.join(loaded_names)}" if loaded_names
             else f"nothing new among {len(listed)} listed file(s)") + factsheet_note
+    if unread:
+        # Read by check_ingest_health.check_unread_uscis_reports. The run itself stays green: nothing failed.
+        note += f"; {UNREAD_NOTE} {', '.join(unread)}"
     if listing_note:
         note += f"; {listing_note}"
     for remark in remarks:
