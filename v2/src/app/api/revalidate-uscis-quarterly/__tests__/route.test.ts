@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
-import { either, explain, isServed, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
+import { either, explain, isServed, missingFrom, modules, partsReading, readersOf, excusedFromSteps, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
 // These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
 // limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
@@ -79,6 +79,7 @@ describe("the lists match the pages that print USCIS's quarterly figures", () =>
     );
     const EXCLUDED: Record<string, string> = {
       ...SHARED_EXCUSES,
+      ...excusedFromSteps("i140", "i485"),
       "/uscis-processing-times/[form]/[month]/share.png":
         "a social card per form and month, on an hour's window: it rebuilds within the hour",
     };

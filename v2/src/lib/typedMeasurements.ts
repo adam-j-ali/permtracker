@@ -227,6 +227,7 @@ const not = (file: string, why: string, ...names: string[]): NotAMeasurement[] =
 
 export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/api/employerLookup.ts", FLOOR, "MIN_DECIDED_FOR_SHARE"),
+  ...not("src/lib/uscisWeeks.ts", CUT_OFF, "LEVEL_PCT"),
   ...not("src/lib/board.ts", CUT_OFF, "LEVEL_SHARE"),
   ...not("src/lib/capExempt.ts", CUT_OFF, "CAP_EXEMPT_SHARE"),
   ...not("convex/lib/signupQuiet.ts", WINDOW, "PACE_DAYS"),

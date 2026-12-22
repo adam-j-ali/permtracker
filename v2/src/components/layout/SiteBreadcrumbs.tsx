@@ -56,7 +56,9 @@ export function SiteBreadcrumbs({
   const route = routeOf(pathname);
   const ownCopy = Boolean(pageName) || date !== undefined;
   if (!ownCopy && route && OWN_DATE.has(route)) return null;
-  const updated = date ?? (route && sources && !pageName ? pageDate(route, sources) : null);
+  // A page whose own heading states its date shows no second one, so its hidden data claims none either.
+  const statesOwn = Boolean(route && STATES_ITS_DATE.has(route));
+  const updated = statesOwn ? null : (date ?? (route && sources && !pageName ? pageDate(route, sources) : null));
   const page = updated && !(route && OWN_PAGE_NODE.has(route)) ? <PageDateSchema path={pathname} date={updated} /> : null;
   const base = breadcrumbTrail(pathname);
   // An article that is also a named page (the corrections log) already ends the trail: it keeps its one name, once.
@@ -66,7 +68,7 @@ export function SiteBreadcrumbs({
   if (trail.length === 0) return page;
   const endsAtPage = Boolean(pageName) || trailEndsAtPage(pathname);
   const emitsList = !pageName && trailNamesPage(pathname);
-  const day = updated && !(route && STATES_ITS_DATE.has(route)) ? longDate(updated) : null;
+  const day = updated ? longDate(updated) : null;
   // The page one step up the trail: the phone's whole trail.
   const up = trail.length > 1 ? trail[endsAtPage ? trail.length - 2 : trail.length - 1]! : null;
   // A page's own copy sits where the layout's would: in the content column

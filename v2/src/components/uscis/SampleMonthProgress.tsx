@@ -32,11 +32,20 @@ const PARTS = [
   { key: "withdrawn", fill: "bg-data-purple-ink" },
 ] as const;
 
+/**
+ * Why a month looks small beside its neighbours, for the reader who opened it. USCIS dates a case by the day it
+ * received it, and spent the first days of 2026 numbering December's: our record holds 80 to 2,000 notices a day dated
+ * December 30 to January 12, against 10,000 to 20,000 on an ordinary day (read December 22, 2026).
+ */
+const MONTH_NOTE: Partial<Record<string, string>> = {
+  "2026-01": " January 2026 is a small month: hardly any USCIS notice is dated from December 30 to January 12, because USCIS was still numbering cases it received in December.",
+};
+
 /** How many filed that month are still open, in words: a count where every number was checked, else the share of those checked. */
 const stillOpen = (r: MonthProgress, form: string, dated: string) =>
-  r.counts
+  (r.counts
     ? `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)}, ${formatInt(r.counts.open)} (${shareOf(r.open, r.counted)}) were still open on ${dated}. We checked every one.`
-    : `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)} that we checked, ${shareOf(r.open, r.counted)} were still open on ${dated}.`;
+    : `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)} that we checked, ${shareOf(r.open, r.counted)} were still open on ${dated}.`) + (MONTH_NOTE[r.month] ?? "");
 
 const tip = (r: MonthProgress) =>
   [
@@ -139,7 +148,7 @@ export function SampleMonthProgress({
               >
                 <div>
                   <p className="font-heading text-base font-bold">{monthWords(r.month)}</p>{" "}
-                  {on ? <p className="text-sm font-bold">Shared with you</p> : null}
+                  {on ? <p className="text-sm font-bold">The month you opened</p> : null}
                 </div>{" "}
                 <div
                   className={cn("flex h-5 w-full gap-[2px] border-2 border-foreground bg-background", shared && "col-span-2 sm:col-span-1")}

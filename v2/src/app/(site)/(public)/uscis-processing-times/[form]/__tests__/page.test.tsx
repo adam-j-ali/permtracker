@@ -21,6 +21,8 @@ const getUscisFormRows = vi.fn(async () => []);
 const getHistoricalMedians = vi.fn(async () => null);
 const getOfficesByPending = vi.fn(async () => [] as string[]);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
+  getUscisFormMedianSeries: async () => [],
+  getUscisFormMedian: async () => null,
   getUscisFormRows,
   getHistoricalMedians,
   getOfficesByPending,
@@ -38,7 +40,7 @@ vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSamplePremium: async () => null }));
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSamplePremium: async () => null, getSampleSteps: async () => null }));
 
 const { default: UscisFormPage, generateMetadata: formMetadata } = await import("../page");
 const { FORM_PAGES } = await import("@/lib/uscisForms");
@@ -337,7 +339,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     expect(getAllByRole("button", { name: /^Share / }).map((b) => b.textContent)).toEqual(["Share October 2026", "Share September 2026"]);
     expect(section.querySelector("#month-2026-10")).not.toBeNull();
     expect(section.querySelector("[data-marked]")).toBeNull();
-    expect(section.textContent).not.toContain("Shared with you");
+    expect(section.textContent).not.toContain("The month you opened");
   });
 });
 
@@ -372,7 +374,7 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
     expect(container.querySelector("h1")?.textContent).toBe("I-765 processing time");
     const marked = [...container.querySelectorAll("[data-marked]")];
     expect(marked.map((el) => el.id)).toEqual(["month-2026-04"]);
-    expect(marked[0]!.textContent).toContain("Shared with you");
+    expect(marked[0]!.textContent).toContain("The month you opened");
     expect(marked[0]!.textContent).toContain("46% approved");
     expect(container.querySelector("#month-2026-03")?.hasAttribute("data-marked")).toBe(false);
   });

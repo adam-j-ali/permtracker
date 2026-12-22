@@ -43,6 +43,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How soon does the USCIS receipt notice arrive?](https://permtracker.app/guides/uscis-receipt-number#how-soon-the-notice-arrives)
 - [What does my USCIS case status mean?](https://permtracker.app/uscis-case-statuses)
 - [My case is past the normal time. Who do I ask?](https://permtracker.app/guides/uscis-congressional-inquiry)
+- [Is USCIS approving more cases this week?](https://permtracker.app/uscis-decisions#this-week)
 - [Which USCIS cases were approved today?](https://permtracker.app/uscis-decisions)
 
 ### The wage request and PERM

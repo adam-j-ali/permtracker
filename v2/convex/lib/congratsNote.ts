@@ -54,7 +54,7 @@ const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: st
     verb: "certified",
     next:
       "Next comes the I-140, which your employer has 180 days to file. Once it's filed, look up its receipt number " +
-      "at permtracker.app/uscis-case-status, where our beta emails you when USCIS changes its status. You can also " +
+      "at permtracker.app/uscis-case-status, where you can ask for an email when USCIS changes its status. You can also " +
       "get an email when your visa bulletin cutoff moves, at permtracker.app/visa-bulletin.",
   },
   lca: {
@@ -65,7 +65,7 @@ const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: st
     verb: "certified",
     next:
       "Next comes the H-1B petition. Once it's filed, you can look up its receipt number at " +
-      "permtracker.app/uscis-case-status, where our beta emails you when USCIS changes its status.",
+      "permtracker.app/uscis-case-status, where you can ask for an email when USCIS changes its status.",
   },
   pwd: {
     thing: "your prevailing wage request",

@@ -7,6 +7,7 @@ import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 import type { BlockFigures } from "@/lib/uscisSample";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
+import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
 
 import { one, rows } from "./client";
 import { getBlockReceivedSpans } from "./uscisSample";
@@ -85,9 +86,22 @@ export async function getWeekdays(): Promise<WeekdaysDoc | null> {
   return got;
 }
 
+const TWO_WEEKS = new ListCache<TwoWeeksDoc | null>(30 * 60_000, 1);
+
+/** This week's approvals against last week's, counted by the nightly history load; null before the first. */
+export async function getTwoWeeks(): Promise<TwoWeeksDoc | null> {
+  const got = await TWO_WEEKS.get("weeks", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_sample_two_weeks'");
+    return row ? (JSON.parse(String(row.json)) as TwoWeeksDoc) : null;
+  });
+  if (!got) TWO_WEEKS.delete("weeks");
+  return got;
+}
+
 /** Test hook: forget what this copy keeps. */
 export function resetDecisionReadsForTests(): void {
   DAY_LIST.clear();
+  TWO_WEEKS.clear();
   SPANS.clear();
   DAYS.clear();
   WEEKDAYS.clear();

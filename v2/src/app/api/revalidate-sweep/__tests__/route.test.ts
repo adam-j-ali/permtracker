@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { reviewStages } from "@/components/rfi/stageMeta";
 
-import { explain, isServed, missingFrom, partsReading, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
+import { explain, isServed, missingFrom, partsReading, readersOf, excusedFromSteps, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
 // These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
 // limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
@@ -139,7 +139,7 @@ describe("the list covers every cached page that reads a sweep-written figure", 
     // The POST test above verifies every concrete URL in this family.
     families: ["/perm-rfi-audit/[stage]"],
     parts: SWEEP_PARTS,
-    excused: { ...SHARED_EXCUSES, ...EXCLUDED },
+    excused: { ...SHARED_EXCUSES, ...excusedFromSteps("perm"), ...EXCLUDED },
   };
 
   const READS_SWEEP = source(new RegExp(`\\b(${READERS.join("|")})\\s*\\(`));

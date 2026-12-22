@@ -1227,6 +1227,34 @@ def test_decisions_by_weekday():
     check((doc["days"], doc["holidays"]) == ([4, 4, 4, 4, 3, 4, 4], ["2026-12-25"]), "the holiday isn't a Friday")
 
 
+def test_this_week_against_last():
+    """Both weeks at the same age: a decision of last week found after its week ago today isn't counted."""
+    import json
+    import ingest_uscis_sample as m
+    from lib_sqlite_shim import SqliteTurso
+
+    day = m.dt.date.fromisoformat
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    m.ensure_events(db)
+    # (seen, decided, was, to): the newest whole day is Dec 21, so last week counts what was seen by Dec 14.
+    moves = [("2026-12-21", "2026-12-21", "waiting", "approved"), ("2026-12-21", "2026-12-15", "waiting", "denied"),
+             ("2026-12-14", "2026-12-14", "waiting", "approved"), ("2026-12-15", "2026-12-14", "waiting", "approved"),
+             ("2026-12-14", "2026-12-08", "waiting", "approved"), ("2026-12-21", "2026-12-20", "approved", "approved"),
+             ("2026-12-22", "2026-12-21", "waiting", "approved")]
+    for i, (seen, on, was, to) in enumerate(moves):
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
+                   "VALUES (?, ?, ?, ?, 's', 'I-485', ?)", [f"IOE000000000{i}", seen, was, to, on])
+    check(m.write_two_weeks(db, day("2026-12-22")) == 2, "today's own rows wait for the day to end")
+    doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_two_weeks'"))
+    check((doc["from"], doc["to"]) == ("2026-12-15", "2026-12-21"), "seven whole days")
+    got = doc["forms"][""]
+    check(got["now"] == [[0, 1], *[[0, 0]] * 5, [1, 0]], f"this week, by day ({got['now']})")
+    check(got["before"] == [[1, 0], *[[0, 0]] * 5, [1, 0]], f"last week, as far as it was seen then ({got['before']})")
+    check("I-485" not in doc["forms"], "a form with a handful of decisions isn't compared")
+    check(m.write_two_weeks(db, day("2026-12-31")) == 0, "a sample that stopped has no this week")
+
+
 def test_an_asked_blocks_load():
     """An asked block's figures in minutes (Dec 14 2026): block-figures.json's blocks get their estimate row and a card
     counted from their own cases in the table, every other block's rows stay, and written.json names what was written.
@@ -1310,7 +1338,7 @@ def test_an_asked_blocks_load():
 
 
 def main() -> int:
-    for fn in (test_decisions_by_weekday, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+    for fn in (test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent,

@@ -781,6 +781,46 @@ def write_weekdays(db, today: dt.date) -> int:
     return sum(days)
 
 
+# ---- This week against last, for /uscis-decisions and the form pages ----
+# A day's decisions keep turning up for about two days after it, so the newest days always read low. Last week is
+# therefore counted as far as the sample had seen it a week ago (on_day at least seven days before the newest one):
+# the two weeks have had the same time to be found, and a drop is a drop.
+WEEKS_FORM_FLOOR = 50
+WEEKS_SQL = ("SELECT form, to_grp, COUNT(*) FROM uscis_sample_events WHERE decided_on = ? "
+             "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp AND on_day <= ? GROUP BY 1, 2")
+
+
+def write_two_weeks(db, today: dt.date) -> int:
+    """Write 'uscis_sample_two_weeks': for every form together and each busy one, the approvals and denials of each of
+    the newest seven whole days, and of the same seven a week before at the same age. Returns the newest week's count."""
+    from lib_db import query_rows, write_doc
+    from lib_holidays import is_federal_holiday
+
+    newest = db.scalar("SELECT MAX(on_day) FROM uscis_sample_events WHERE on_day < ?", [today.isoformat()])
+    # A sample that stopped days ago has no "this week".
+    if not newest or (today - dt.date.fromisoformat(str(newest))).days > SETTLE_DAYS:
+        return 0
+    end = dt.date.fromisoformat(str(newest))
+    days = [end - dt.timedelta(days=6 - i) for i in range(7)]
+    forms: dict[str, dict[str, list[list[int]]]] = {}
+    for week, back in (("now", 0), ("before", 7)):
+        seen_by = (end - dt.timedelta(days=back)).isoformat()
+        for i, day in enumerate(days):
+            on = (day - dt.timedelta(days=back)).isoformat()
+            for form, grp, n in query_rows(db, WEEKS_SQL, [on, seen_by]):
+                for key in {"", str(form or "")}:
+                    both = forms.setdefault(key, {w: [[0, 0] for _ in range(7)] for w in ("now", "before")})
+                    both[week][i][grp == "denied"] += int(n)
+    kept = {k: v for k, v in sorted(forms.items())
+            if k == "" or max(sum(map(sum, v["now"])), sum(map(sum, v["before"]))) >= WEEKS_FORM_FLOOR}
+    if "" not in kept:
+        return 0
+    shut = [d.isoformat() for back in (0, 7) for d in (x - dt.timedelta(days=back) for x in days) if is_federal_holiday(d)]
+    write_doc(db, "uscis_sample_two_weeks", {"from": days[0].isoformat(), "to": end.isoformat(), "holidays": sorted(shut),
+                                             "forms": kept})
+    return sum(map(sum, kept[""]["now"]))
+
+
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     from lib_db import Database, read_doc, record_run, write_doc
 
@@ -1506,6 +1546,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
 
     note += redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
     note += f", {write_weekdays(db, today_et())} days by weekday"
+    note += f", {write_two_weeks(db, today_et()):,} decisions this week"
     print(note)
     return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()),
                            note=note, started_at=started) else 1

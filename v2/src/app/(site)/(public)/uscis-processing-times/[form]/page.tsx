@@ -96,6 +96,7 @@ import { waitAnswers, waitFaqs } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
+import { getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
@@ -103,6 +104,7 @@ import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { longWaits, monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { LongWaits, LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/uscis/LongWaits";
+import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
@@ -376,6 +378,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ? getI130Offices().catch(softFail("uscis-processing-times/[form]/page.i130Offices", null))
       : Promise.resolve(null),
   ]);
+  // This week's approvals against last week's, from the same sample. A failed read loses only that part.
+  const weeks = sample ? await getTwoWeeks().catch(softFail("uscis-processing-times/[form]/page.weeks", null)) : null;
+  const weekSaid = weekAnswer(weeks, page.form);
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
   const isI130 = page.form === "I-130";
@@ -483,6 +488,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <FinePrint summary="Where this comes from" className="mt-3">
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
+        <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
         {waitedLong ? <LongWaits form={page.form} waits={waitedLong} /> : null}{" "}
         {followMonths.length > 0 ? (
           <MonthFollowForm
@@ -590,9 +596,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(moves ? [{ q: postedMovesQuestion(page.form), a: postedMovesAnswer(page.form, moves) }] : []),
     ...(page.form === "I-130" ? [{ q: FAMILY_PAROLE_QUESTION, a: FAMILY_PAROLE_ANSWER }] : []),
     ...(i130Moved ? [{ q: I130_MOVED_QUESTION, a: i130MovedAnswer(i130Moved) }] : []),
+    ...(sampleShown && weekSaid ? [{ q: weekQuestion(page.form), a: weekSaid }] : []),
     ...(waitedLong ? [{ q: longWaitsQuestion(page.form), a: longWaitsAnswer(page.form, waitedLong) }] : []),
   ];
   const chapters = [
+    ...(sampleShown && weekSaid ? [{ id: WEEK_AGAINST_LAST_ID, label: "This week" }] : []),
     ...(waitedLong ? [{ id: LONG_WAITS_ID, label: "Waiting over a year" }] : []),
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
     ...(isI130 ? [{ id: IR_F2A_ANCHOR, label: "IR or F2A" }] : []),
