@@ -1,9 +1,8 @@
 /**
- * Quick Stats shows each figure at once, never a 0 stand-in.
+ * Quick Stats draws each real figure on its first paint, never a 0 stand-in.
  *
- * The panel used to count up from 0 when it scrolled into view. When the case
- * data arrived after that, the counter reset to 0 with its observer already
- * disconnected, so a live case could read "0 days left" on a wage
+ * An earlier count-up reset to 0 when the case data arrived after its observer
+ * had disconnected, so a live case could read "0 days left" on a wage
  * determination good for another nine months (Sep 28 2026).
  */
 import { describe, it, expect } from "vitest";

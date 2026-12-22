@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { useInView, useReducedMotion } from "motion/react";
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
 import { parseISO, differenceInDays } from "date-fns";
 import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
@@ -13,14 +15,45 @@ interface QuickStatsPanelProps {
   caseData: CaseDetailData;
 }
 
-// The figure itself, at once. A count-up used to start when the panel scrolled
-// into view and reset to 0 whenever the case data arrived after that, with its
-// observer already gone, so the panel could sit at "0 days left" for good.
+/** The figures that have counted up since the page loaded, by their label: each does it once. */
+const counted = new Set<string>();
+const COUNT_MS = 800;
+
+/**
+ * A figure that counts up to itself when it scrolls into view. What's drawn is the real figure except during the count:
+ * the server's HTML holds it, a figure that hasn't arrived stays a dash and counts when it does, and reduced motion or a
+ * hidden tab (which draws no frames) shows it at once. Stopping the count for any reason puts the real figure back, so
+ * the panel can never sit at 0.
+ */
 function CountUpStat({ target, color, label, sub }: { target: number | null; color?: string; label: string; sub: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true });
+  const still = useReducedMotion();
+  const [step, setStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!inView || still || !target || document.hidden || counted.has(label)) return;
+    let frame = 0;
+    let start: number | null = null;
+    const tick = (now: number) => {
+      start ??= now;
+      const done = Math.min(1, (now - start) / COUNT_MS);
+      if (done === 1) return setStep(null);
+      counted.add(label);
+      setStep(Math.round(target * (1 - (1 - done) ** 3)));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      setStep(null);
+    };
+  }, [inView, still, target, label]);
+
   return (
-    <div className="stat">
+    <div className="stat" ref={ref}>
       {/* No date is a dash, never a 0 that reads as "expires today". */}
-      <div className="stat-val" style={color ? { color } : undefined}>{target === null ? "-" : target}</div>
+      <div className="stat-val" style={color ? { color } : undefined}>{target === null ? "-" : (step ?? target)}</div>
       <div className="stat-label">{label}</div>
       <div className="stat-sub">{sub}</div>
     </div>
