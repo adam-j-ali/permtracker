@@ -98,8 +98,20 @@ function Row({ line }: { line: ScoreLine }) {
   );
 }
 
+/** Lines a card shows before the rest fold: a form's months since 2022 made the phone page 30,000 px long. */
+const SHOWN_LINES = 6;
+
+/** A card's open lines and its folded ones: what's outside or needs a check is always open, then the newest. */
+function openAndFolded(lines: ScoreLine[]): [ScoreLine[], ScoreLine[]] {
+  const off = lines.filter((l) => l.status === "outside" || l.status === "check");
+  const rest = lines.filter((l) => !off.includes(l));
+  const room = Math.max(0, SHOWN_LINES - off.length);
+  return [[...off, ...rest.slice(0, room)], rest.slice(room)];
+}
+
 function GroupCard({ group }: { group: ScoreGroup }) {
   const asOf = group.lines[0]?.asOf;
+  const [open, folded] = openAndFolded(group.lines);
   return (
     <article className="object p-4" aria-labelledby={`fs-${group.key}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -113,10 +125,22 @@ function GroupCard({ group }: { group: ScoreGroup }) {
       </div>{" "}
       {group.note ? <p className="mt-1 text-sm text-soft">{keepWhole(group.note)}</p> : null}{" "}
       <ul className="mt-1 divide-y-2 divide-border">
-        {group.lines.map((l) => (
+        {open.map((l) => (
           <Row key={l.key} line={l} />
         ))}
-      </ul>
+      </ul>{" "}
+      {folded.length > 0 ? (
+        <details className="border-t-2 border-border">
+          <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
+            {`${folded.length} more, none outside its tolerance`}
+          </summary>{" "}
+          <ul className="divide-y-2 divide-border">
+            {folded.map((l) => (
+              <Row key={l.key} line={l} />
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </article>
   );
 }

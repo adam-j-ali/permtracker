@@ -42,6 +42,7 @@ from lib_figure_scores import (  # noqa: E402
     PWD_SCORABLE_FROM,
     FigureScore,
     analyst_review_scores,
+    averages_day,
     keep_month_end,
     month_estimate_scores,
     pending_month_end_scores,
@@ -130,14 +131,17 @@ def main() -> int:
         scores += got
         skipped += why
 
-    reading_rows = query_rows(db, "SELECT json, fetched_at FROM processing_time_readings ORDER BY fetched_at DESC LIMIT 1")
+    # A year of readings: far enough back to find the page that first printed the averages DOL still prints.
+    reading_rows = query_rows(db, "SELECT json, fetched_at FROM processing_time_readings ORDER BY fetched_at DESC LIMIT 24")
+    averaged_to = None
     if not reading_rows:
         skipped.append("perm.analyst_review: no reading of DOL's processing-times page")
     else:
         reading = json.loads(reading_rows[0][0])
         as_of = reading.get("permAsOf")
         if as_of:
-            end_ms = int(dt.datetime.fromisoformat(as_of).replace(tzinfo=dt.timezone.utc).timestamp()) * 1000
+            averaged_to = averages_day([json.loads(r[0]) for r in reading_rows]) or as_of
+            end_ms = int(dt.datetime.fromisoformat(averaged_to).replace(tzinfo=dt.timezone.utc).timestamp()) * 1000
             # Every decision out of analyst review the check saw within 181 days before DOL's day and 2 after; the
             # day each counts on is D5's one rule (decided_on), and each window keeps its own days.
             rows = query_rows(db, """
@@ -150,7 +154,7 @@ def main() -> int:
             source = reading.get("sourceUrl") or "https://flag.dol.gov/processingtimes"
             read_on = et_date(int(reading_rows[0][1]))
             got, why = analyst_review_scores(reading, decisions, history_from=HISTORY_FROM, source=source,
-                                             read_on=read_on)
+                                             read_on=read_on, averaged_to=averaged_to)
             scores += got
             skipped += why
         else:
@@ -235,6 +239,9 @@ def main() -> int:
     now_ms = int(time.time() * 1000)
     if scores:
         db.pipeline([stmt(UPSERT, row_of(s, now_ms)) for s in scores] + [{"type": "close"}])
+    if averaged_to:
+        # Scored on a later page's date before it was known DOL had repeated older averages: not a score of anything.
+        db.execute("DELETE FROM figure_scores WHERE figure LIKE 'perm.analyst\\_review\\_mean\\_%' ESCAPE '\\' AND as_of > ?", [averaged_to])
     # Replaced whole in one request: a figure that starts scoring drops out of the list.
     db.pipeline([stmt("DELETE FROM figure_score_waits")]
                 + [stmt(WAIT_INSERT, [w.figure, w.scope, w.reason, now_ms]) for w in waits] + [{"type": "close"}])

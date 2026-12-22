@@ -107,14 +107,34 @@ def pending_scores(sheet: dict, census: list[tuple[str, int]], *, source: str, r
     ], []
 
 
+def averages_day(readings: list[dict]) -> str | None:
+    """The day DOL's 'Last N Days' averages run to, from its readings newest first: the as-of day of the first page that
+    printed the averages the newest page still prints. DOL moves the page's date without always recomputing them: its
+    November 30 2026 page repeated October 31's three (300, 315, 360) while the decisions' own mean had fallen 23 days,
+    and October 31's match ours of that day. None when the newest reading has no day."""
+    def of(r: dict) -> list[tuple]:
+        return [(a.get("determination"), a.get("period"), a.get("calendarDays")) for a in r.get("permAverageDays") or []]
+    day = readings[0].get("permAsOf") if readings else None
+    for r in readings[1:]:
+        if of(r) != of(readings[0]):
+            break
+        if r.get("permAsOf") and day and r["permAsOf"] < day:
+            day = r["permAsOf"]
+    return day
+
+
 def analyst_review_scores(reading: dict, decisions: list[tuple[str, str]], *, history_from: str, source: str,
-                          read_on: str | None) -> tuple[list[FigureScore], list[str]]:
+                          read_on: str | None, averaged_to: str | None = None) -> tuple[list[FigureScore], list[str]]:
     """Our mean days from filing to a decision out of analyst review, over each window DOL averages ('Last 30 Days'
-    and so on, ending on DOL's as-of day), against DOL's average. `decisions` are (filing day, decided day) pairs. A
+    and so on, ending on DOL's as-of day, or on `averaged_to` when DOL repeats averages from an earlier page:
+    `averages_day`), against DOL's average. `decisions` are (filing day, decided day) pairs. A
     window that starts before our history doesn't score: it would hold only part of its decisions."""
     as_of = reading.get("permAsOf")
     if not as_of:
         return [], ["perm.analyst_review: DOL's reading has no as-of day"]
+    printed = as_of
+    as_of = averaged_to or as_of
+    repeats = f"; DOL's {printed} page still prints its {as_of} averages, so they're scored as of {as_of}" if as_of < printed else ""
     end = dt.date.fromisoformat(as_of)
     scores: list[FigureScore] = []
     skipped: list[str] = []
@@ -141,7 +161,8 @@ def analyst_review_scores(reading: dict, decisions: list[tuple[str, str]], *, hi
             figure, "analyst review decisions", as_of, "days", round(statistics.mean(waits), 1),
             float(avg["calendarDays"]), DAYS_TOLERANCE,
             f"perm_case_events, {len(waits):,} decisions out of analyst review, {start} to {as_of}", source, read_on,
-            f"DOL's '{period}' average; ours is the mean over the decisions our daily check saw, withdrawals left out"))
+            f"DOL's '{period}' average; ours is the mean over the decisions our daily check saw, withdrawals left out"
+            f"{repeats}"))
     return scores, skipped
 
 
@@ -162,8 +183,8 @@ def pwd_pending_scores(reading: dict, ours_by_month: dict[str, int], *, source: 
     ours_source = f"pwd_case_status and pwd_case_events, P-100 requests not decided by the end of {as_of}"
     # Traced Dec 7 2026 (v2/docs/notes/data.md): every request we count as waiting is one DOL's own case-status
     # service answers as in process, each asked daily; DOL's processing-times table counts a little fewer.
-    note = ("by the month DOL received each request; DOL's table holds PERM wage requests only, and counts a little "
-            "fewer than DOL's own case-status service holds open, which ours follows request by request")
+    note = ("by the month DOL received each request; the gap is between two of DOL's own counts: its case-status service "
+            "answers every request ours counts as still in process, and its table of remaining requests counts a little fewer")
     scores: list[FigureScore] = []
     for row in table:
         month, theirs = str(row["receiptMonth"]), int(row["remainingRequests"])

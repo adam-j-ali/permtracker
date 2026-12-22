@@ -20,6 +20,7 @@ from lib_figure_scores import (  # noqa: E402
     RECEIPT_FORMS,
     RECEIPT_SCOPE,
     analyst_review_scores,
+    averages_day,
     keep_month_end,
     month_estimate_scores,
     month_end_reading,
@@ -84,6 +85,21 @@ def test_analyst_review_windows():
     check(scores[0].tolerance == DAYS_TOLERANCE and not scores[0].within, "307 against 300 is outside 3 days")
     check(len(skipped) == 2 and all("before our history" in s for s in skipped),
           "the 90- and 180-day windows start before our history, and say so")
+
+
+def test_averages_repeated_from_an_earlier_page():
+    def page(day, *values):
+        return {"permAsOf": day, "permAverageDays": [
+            {"determination": "Analyst Review", "period": f"Last {n} Days", "calendarDays": v} for n, v in zip((30, 90, 180), values)]}
+    nov, late, octo = page("2026-11-30", 300, 315, 360), page("2026-10-31", 300, 315, 360), page("2026-10-31", 300, 315, 360)
+    older = page("2026-09-30", 320, 340, 380)
+    check(averages_day([nov, late, octo, older]) == "2026-10-31", "averages DOL repeats belong to the page that first printed them")
+    check(averages_day([page("2026-11-30", 279, 315, 360), octo]) == "2026-11-30", "one average moved: the newest page recomputed them")
+    check(averages_day([nov]) == "2026-11-30" and averages_day([]) is None, "one reading keeps its own day, and none has none")
+    s, _ = analyst_review_scores(nov, [("2026-01-03", "2026-10-30"), ("2026-03-01", "2026-11-20")],
+                                 history_from="2026-08-29", source="x", read_on=None, averaged_to="2026-10-31")
+    check([(x.as_of, x.ours) for x in s] == [("2026-10-31", 300)], "the window ends on the averages' own day")
+    check("still prints its 2026-10-31 averages" in s[0].note, "and the row says so")
 
 
 def test_analyst_review_edges():
@@ -604,7 +620,8 @@ def test_pwd_waiting_counts_what_dols_table_counts():
 
 
 def main() -> int:
-    for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows, test_analyst_review_edges,
+    for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows,
+               test_averages_repeated_from_an_earlier_page, test_analyst_review_edges,
                test_pwd_pending_waits_for_a_month_end_after_the_fix, test_pwd_pending_by_month,
                test_pwd_pending_missing_table, test_receipts_month_read_in_full, test_receipts_month_estimated_from_draws,
                test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
