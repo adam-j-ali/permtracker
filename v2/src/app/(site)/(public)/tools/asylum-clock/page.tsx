@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { AdjournmentCodeTable } from "@/components/tools/AdjournmentCodeTable";
+import { AdjournmentCodeFinder } from "@/components/tools/AdjournmentCodeFinder";
 import { AsylumClockCalculator } from "@/components/tools/AsylumClockCalculator";
 import { FaqList } from "@/components/tools/FaqList";
 import { AsylumFeesTable } from "@/components/tools/AsylumFeesTable";
@@ -10,7 +10,9 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { ANNUAL_FEE } from "@/lib/asylumClock";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { longDate } from "@convex/lib/months";
 import { Fold, FoldList } from "@/components/data/Fold";
 
 /**
@@ -55,7 +57,7 @@ const FAQS = [
   },
   {
     q: "What if my clock is wrong?",
-    a: "With USCIS, check Case Status Online, then send an e-Request under Typographic Error with the sub type for the asylum EAD clock under the Garcia Perez settlement. In court, ask the judge at a hearing, or write to the court administrator through the court's asylum clock email. Both answer within 25 business days.",
+    a: "With USCIS, check Case Status Online, then send an e-Request under Typographic Error with the sub type for the asylum EAD clock under the Garcia Perez settlement. In court, ask the judge at a hearing, or write to the court administrator through the court's asylum clock email. While a case is on appeal, write to EOIR's Office of the General Counsel. Each answers within 25 business days.",
   },
   {
     q: "Is the wait now 365 days?",
@@ -63,7 +65,7 @@ const FAQS = [
   },
   {
     q: "What is the annual asylum fee, and what happens if I don't pay?",
-    a: "The principal applicant pays it for each year the application is pending, after a notice from USCIS. It's $105 for fiscal year 2027 (USCIS's notice of October 1, 2026). If it isn't paid within 30 days of the notice, the asylum application is rejected, which stops the clock, ends a pending work permit application and ends a current card (8 CFR 208.3(c)(6)).",
+    a: `The principal applicant pays it for each year the application is pending, after a notice from USCIS. It's $${ANNUAL_FEE.dollars} for fiscal year ${ANNUAL_FEE.fiscalYear} (USCIS's notice of ${longDate(ANNUAL_FEE.setOn)}). If it isn't paid within 30 days of the notice, the asylum application is rejected, which stops the clock, ends a pending work permit application and ends a current card (8 CFR 208.3(c)(6)).`,
   },
   {
     q: "Does my asylum work permit renew automatically?",
@@ -92,32 +94,6 @@ export default function AsylumClockPage() {
         <AsylumClockCalculator />
       </section>{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Hearing codes that stop the clock</h2>{" "}
-        <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          When an immigration court hearing ends or moves, the court records a code for why. These seven stop the clock on
-          the day of the hearing. The exception is 8A or 8B recorded for a change of venue the judge granted, which runs it. In the court&apos;s
-          words, the respondent is the person in court, IJ is the immigration judge and DHS is the Department of Homeland Security.
-        </p>{" "}
-        <div className="mt-4">
-          <AdjournmentCodeTable effect="stops" caption="Codes that stop the work permit clock" />
-        </div>{" "}
-        <FoldList className="mt-6 max-w-3xl sm:mt-6">
-          <Fold title="Codes that run the clock" hint="They start a stopped clock again on the day of the hearing">
-            <AdjournmentCodeTable effect="runs" caption="Codes that run the work permit clock" />
-          </Fold>
-          <Fold title="Codes that change nothing" hint="A running clock keeps running, and a stopped one stays stopped">
-            <AdjournmentCodeTable effect="neutral" caption="Codes that leave the work permit clock as it was" />
-          </Fold>
-        </FoldList>{" "}
-        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
-          From the immigration courts&apos;{" "}
-          <a href="https://www.justice.gov/eoir/policy-manual-eoir/part-VII/appendices/m" target="_blank" rel="noopener noreferrer" className="link">
-            list of adjournment codes
-          </a>
-          , read on Dec 22, 2026.
-        </p>
-      </section>{" "}
-      <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Asylum and work permit fees</h2>{" "}
         <AsylumFeesTable />
       </section>{" "}
@@ -137,6 +113,20 @@ export default function AsylumClockPage() {
       </section>{" "}
       {/* The rules' sources are for whoever checks them: a fold at the foot, every link inside. */}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">
+        <Fold id="codes" title="Every hearing code" hint="The 60 codes a court records when a hearing ends or moves, and what each does to the clock">
+          <p className="mb-4 text-base leading-relaxed">
+            A code takes effect on the day of the hearing. In the court&apos;s words, the respondent is the person in court, IJ is the
+            immigration judge and DHS is the Department of Homeland Security.
+          </p>{" "}
+          <AdjournmentCodeFinder />{" "}
+          <p className="mt-4 text-sm leading-relaxed text-soft">
+            From the immigration courts&apos;{" "}
+            <a href="https://www.justice.gov/eoir/policy-manual-eoir/part-VII/appendices/m" target="_blank" rel="noopener noreferrer" className="link">
+              list of adjournment codes
+            </a>
+            , read on Dec 22, 2026.
+          </p>
+        </Fold>{" "}
         <Fold title="Where this comes from" hint="The rule, USCIS's notice and the courts' own policy, read Dec 7, 2026">
           <p className="text-base leading-relaxed">
             Each rule was read on Dec 7, 2026, from the agency&apos;s own page:{" "}

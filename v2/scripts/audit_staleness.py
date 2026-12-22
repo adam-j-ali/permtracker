@@ -6,7 +6,11 @@ lived as a literal in thirteen places, so the social card said 367 while the
 header said 369. A hardcoded figure is not wrong when it is written. It goes
 wrong silently, later, and only a reader notices.
 
-Three classes, in descending severity:
+Four classes, in descending severity:
+
+  TYPED    a figure an agency set for a time (a fiscal year's fee), listed in
+           scripts/data/typed_figures.json: past its last day, or no longer the
+           value the site types
 
   FIGURE   a number that also appears in the live payload, so there is a
            source of truth it is failing to read
@@ -17,9 +21,12 @@ Run:  python3 scripts/audit_staleness.py   (with the public database's credentia
 """
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import sys
+
+from lib_days import today_et
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCAN = [ROOT / "src" / "app", ROOT / "src" / "components", ROOT / "content"]
@@ -70,6 +77,19 @@ def live_figures() -> set[str] | None:
     return out
 
 
+def typed_problems(rows: list[dict], today: str, read=None) -> list[str]:
+    """What's wrong with the figures typed for a set time: one past its last day, or a value the file no longer types."""
+    read = read or (lambda name: (ROOT / name).read_text(encoding="utf-8"))
+    out = []
+    for r in rows:
+        typed = re.findall(rf"\b{re.escape(r['key'])}: ([\d.]+)", CODE_COMMENT.sub(" ", read(r["file"])))
+        if typed != [str(r["value"])]:
+            out.append(f"{r['name']}: {r['file']} types {', '.join(typed) or 'nothing'} for {r['key']}, the list says {r['value']}")
+        if today > r["last_day"]:
+            out.append(f"{r['name']}: {r['value']} ran through {r['last_day']}; read {r['source']} again")
+    return out
+
+
 def files() -> list[pathlib.Path]:
     out: list[pathlib.Path] = []
     for base in SCAN:
@@ -88,6 +108,12 @@ def files() -> list[pathlib.Path]:
 
 
 def main() -> int:
+    listed = json.loads((ROOT / "scripts" / "data" / "typed_figures.json").read_text(encoding="utf-8"))["figures"]
+    typed = typed_problems(listed, today_et().isoformat())
+    print(f"TYPED  ({len(typed)})  {len(listed)} figures set for a time, each held to its last day and its file")
+    for t in typed:
+        print(f"    {t}")
+
     figures = live_figures()
     paths = files()
     print(f"scanned        : {len(paths)} files under src/app, src/components, content, and the page record")
@@ -149,8 +175,8 @@ def main() -> int:
         if len(hits) > 12:
             print(f"    ... and {len(hits) - 12} more")
 
-    # FIGURE is the only class that is unambiguously a defect.
-    return 1 if fig_hits else 0
+    # FIGURE and TYPED are the classes that are unambiguously defects.
+    return 1 if fig_hits or typed else 0
 
 
 if __name__ == "__main__":

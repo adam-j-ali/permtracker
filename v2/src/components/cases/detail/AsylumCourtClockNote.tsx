@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { CourtCountNote } from "@/components/tools/CourtCountNote";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ASYLUM_RULES } from "@/lib/asylumClock";
 import type { CourtClock } from "@/lib/asylumCourtClock";
@@ -66,7 +67,7 @@ export function AsylumCourtClockNote({
   clock: CourtClock;
   caseId?: string;
   className?: string;
-  /** Drawn on /tools/asylum-clock itself, which the link would only reload. */
+  /** Drawn on /tools/asylum-clock itself, which the link would only reload and which says whose count matters for every court case. */
   onCalculator?: boolean;
 }) {
   const { answer, detail } = wordsFor(clock);
@@ -86,16 +87,14 @@ export function AsylumCourtClockNote({
       {clock.state === "counted" ? (
         <p className="mt-2 text-sm leading-relaxed text-soft">
           <KeepWhole>
-            {"Counted from the day you filed. It can't see a delay while USCIS had the case, or a continuance granted between hearings. " +
-              "USCIS goes by its own count. "}
+            {"Counted from the day you filed. It can't see a delay while USCIS had the case, or a continuance granted between hearings. "}
           </KeepWhole>
           {clock.appealDays > 0 ? (
             <KeepWhole>{"If a US Court of Appeals sent the case back, USCIS's notice counts from the Board's decision, so check the days with an attorney."}</KeepWhole>
-          ) : (
-            <KeepWhole>{"The court's line, 800-898-7180, gives the days it has."}</KeepWhole>
-          )}
+          ) : null}
         </p>
       ) : null}{" "}
+      {clock.state !== "missing" && !onCalculator ? <CourtCountNote remanded={clock.state === "counted" && clock.appealDays > 0} className="mt-2 text-sm leading-relaxed text-soft" /> : null}{" "}
       {onCalculator ? null : (
         <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />

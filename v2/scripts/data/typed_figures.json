@@ -1,0 +1,41 @@
+{
+  "_about": "Figures typed by hand from an agency's notice that run for a set time. scripts/audit_staleness.py reads each morning that the site still types this value, and that its last day hasn't passed: after it, read the source again, then change the figure and its row here.",
+  "figures": [
+    {
+      "name": "Asylum application fee (I-589)",
+      "file": "convex/lib/perm/calculators/greenCardFees.ts",
+      "key": "i589Filing",
+      "value": 100,
+      "last_day": "2027-09-30",
+      "read": "2026-12-22",
+      "source": "91 FR 62540 and Form G-1055"
+    },
+    {
+      "name": "First asylum work permit fee",
+      "file": "convex/lib/perm/calculators/greenCardFees.ts",
+      "key": "i765AsylumFirst",
+      "value": 570,
+      "last_day": "2027-09-30",
+      "read": "2026-12-22",
+      "source": "91 FR 62540 and Form G-1055"
+    },
+    {
+      "name": "Asylum work permit renewal, added fee",
+      "file": "convex/lib/perm/calculators/greenCardFees.ts",
+      "key": "i765AsylumRenewalAdded",
+      "value": 275,
+      "last_day": "2027-09-30",
+      "read": "2026-12-22",
+      "source": "91 FR 62540 and Form G-1055"
+    },
+    {
+      "name": "Annual asylum fee",
+      "file": "src/lib/asylumClock.ts",
+      "key": "dollars",
+      "value": 105,
+      "last_day": "2027-09-30",
+      "read": "2026-12-22",
+      "source": "91 FR 62540"
+    }
+  ]
+}

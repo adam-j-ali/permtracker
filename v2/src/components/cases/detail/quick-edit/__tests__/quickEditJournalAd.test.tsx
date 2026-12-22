@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /** The quick edit on a case whose second ad is a professional journal's: named for what it is, any day after the wage determination. */
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("convex/react", () => ({ useMutation: () => vi.fn() }));
+const update = vi.hoisted(() => vi.fn());
+vi.mock("convex/react", () => ({ useMutation: () => update }));
 
 import type { NextUpCaseData } from "../../next-up-section.utils";
 import { QuickEditFields } from "../QuickEditFields";
@@ -14,7 +15,24 @@ const base = {
 } as unknown as NextUpCaseData;
 const open = (c: NextUpCaseData) => render(<QuickEditFields actionName="Place Sunday ads" caseId={"x" as never} caseData={c} />);
 
+beforeEach(() => update.mockReset().mockResolvedValue(null));
+
 describe("quick edit of the second ad", () => {
+  // September 16 2026 is a Wednesday.
+  const typeWednesday = (label: string) => {
+    fireEvent.change(screen.getByLabelText(new RegExp(label)), { target: { value: "2026-09-16" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+  };
+  it("saves a journal ad's weekday", async () => {
+    open({ ...base, sundayAdSecondInJournal: true });
+    typeWednesday("Professional journal ad");
+    await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ id: "x", sundayAdSecondDate: "2026-09-16" })));
+  });
+  it("still refuses a weekday for a second Sunday ad", () => {
+    open(base);
+    typeWednesday("Second Sunday ad");
+    expect(update).not.toHaveBeenCalled();
+  });
   it("names a professional journal ad and takes any day", () => {
     open({ ...base, sundayAdSecondInJournal: true });
     expect(screen.getByText("Professional journal ad")).toBeInTheDocument();
