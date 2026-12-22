@@ -4,7 +4,8 @@ import { cache } from "react";
 
 import { one, rows } from "@/lib/db/client";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
-import { summariseWaits, type WaitSummary } from "@/lib/waitSummary";
+import { parseEmployerMonths, type EmployerMonthsStored } from "@/lib/employerMonths";
+import { summariseDays, summariseWaits, type WaitSummary } from "@/lib/waitSummary";
 import { daysPastBar, type LateBar } from "@/lib/lateCases";
 import { MS_PER_DAY } from "@/lib/time";
 import { easternDay } from "@convex/lib/time";
@@ -19,7 +20,8 @@ import { easternDay } from "@convex/lib/time";
  * months after DOL decided it can't read as a 500-day wait. Expirations and
  * withdrawals are left out. The all-employers figure is precomputed after
  * each sweep (`perm_docs['recent_decision_wait']`, build_entity_detail.py);
- * the employer's own is one bounded read keyed on its slug.
+ * the employer's own is one row keyed on its slug (perm_employer_months, filled
+ * nightly), or until that table is filled, one bounded join.
  */
 
 export const RECENT_WAIT_DAYS = 90;
@@ -42,6 +44,8 @@ export interface FieldWait extends WaitSummary {
   minDecisions?: number;
   fastest?: RankedEmployerWait[];
   slowest?: RankedEmployerWait[];
+  /** The months perm_employer_months holds. Absent until the job has filled it. */
+  employerMonths?: { from: string; to: string };
 }
 
 export const getFieldWait = cache(async (): Promise<FieldWait | null> => {
@@ -72,7 +76,23 @@ export const getEmployerLate = cache(async (slug: string): Promise<{ n: number; 
   return { n: got.filter((r) => daysPastBar({ status: r.status, filed: r.filing_date, isFinal: false }, bar, today) !== null).length, bar };
 });
 
+/**
+ * One employer's months, by its key. Null until the table is filled (read what the page read before) and for an
+ * employer with no row, which means no months, never zero.
+ */
+export const getEmployerMonths = cache(async (slug: string): Promise<{ months: EmployerMonthsStored | null; from: string; to: string } | null> => {
+  const held = (await getFieldWait())?.employerMonths;
+  if (!held) return null;
+  const r = await one<{ filed: string; waits: string; moves: string; recent: string }>(
+    "SELECT filed, waits, moves, recent FROM perm_employer_months WHERE slug = ?",
+    [slug],
+  );
+  return { months: r ? parseEmployerMonths(r) : null, ...held };
+});
+
 export const getEmployerWait = cache(async (slug: string): Promise<WaitSummary> => {
+  const stored = await getEmployerMonths(slug);
+  if (stored) return summariseDays(stored.months?.recent ?? {});
   const since = Date.now() - RECENT_WAIT_DAYS * MS_PER_DAY;
   const got = await rows<{ f: string; t: number | string }>(
     `SELECT r.filing_date AS f, MIN(e.changed_at) AS t

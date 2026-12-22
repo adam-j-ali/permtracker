@@ -22,8 +22,17 @@ export function summariseWaits(pairs: readonly { filed: string; stamp: number }[
       const decided = easternDay(p.stamp);
       return daysBetween(p.filed.slice(0, 10), decided);
     })
-    .filter((d) => Number.isFinite(d) && d >= 0)
-    .sort((a, b) => a - b);
+    .filter((d) => Number.isFinite(d) && d >= 0);
+  return summarise(days);
+}
+
+/** The same summary from days held as counts ({"431": 2}), which months can be added together. */
+export function summariseDays(counts: Readonly<Record<string, number>>): WaitSummary {
+  return summarise(Object.entries(counts).flatMap(([d, n]) => Array<number>(n).fill(Number(d))));
+}
+
+function summarise(unsorted: number[]): WaitSummary {
+  const days = [...unsorted].sort((a, b) => a - b);
   if (days.length < EMPLOYER_MIN_DECISIONS) return { n: days.length, p25: null, p50: null, p75: null };
   const q = (x: number) => days[Math.min(days.length - 1, Math.floor(x * days.length))]!;
   return { n: days.length, p25: q(0.25), p50: q(0.5), p75: q(0.75) };

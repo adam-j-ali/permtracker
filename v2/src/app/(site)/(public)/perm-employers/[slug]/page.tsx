@@ -65,7 +65,7 @@ import { employerOwnDate, publishedEmployerDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { LiveQueueBand } from "@/components/entities/LiveQueueBand";
 import { EmployerWait } from "@/components/entities/EmployerWait";
-import { getEmployerLate, getEmployerWait, getFieldWait, getFiledTodayEstimate } from "@/lib/db/employerWait";
+import { getEmployerLate, getEmployerMonths, getEmployerWait, getFieldWait, getFiledTodayEstimate } from "@/lib/db/employerWait";
 import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
 import { waitLines } from "@/lib/entityTimes";
 import { getPwdLinks } from "@/lib/db/pwdLinks";
@@ -128,6 +128,7 @@ import { NameChanges } from "@/components/employers/NameChanges";
 import { EmployerFollow } from "@/components/employers/EmployerFollow";
 import { EmployerWeek } from "@/components/employers/EmployerWeek";
 import { getEmployerWeek } from "@/lib/db/employerWeek";
+import { EmployerMonths } from "@/components/employers/EmployerMonths";
 import { employerMoves } from "@/lib/employerStages";
 import { DebarmentNotice } from "@/components/entities/DebarmentNotice";
 import { EnforcementNotice } from "@/components/entities/EnforcementNotice";
@@ -168,6 +169,7 @@ import { FilingRows } from "@/components/entities/FilingRows";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { softFail } from "@/lib/softRead";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { EmployerAnswers } from "@/components/entities/EmployerAnswers";
 import {
@@ -737,6 +739,7 @@ export default async function EmployerPage({
         historyMakeup("employer", slug),
       ]);
     const liveWeek = await getEmployerWeek(slug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
+    const liveMonths = await getEmployerMonths(slug).catch(softFail("perm-employers/[slug]/page.getEmployerMonths", null));
     const updated = employerOwnDate(await liveOnlyLastChanged(slug), await getDateSources());
     return (
       <>
@@ -785,6 +788,11 @@ export default async function EmployerPage({
           follow={
             <>
               <EmployerWeek week={liveWeek} name={live.record.name} className="mt-10" />{" "}
+              {liveMonths?.months ? (
+                <SearchParamsBoundary>
+                  <EmployerMonths name={live.record.name} months={liveMonths.months} first={liveMonths.from} newest={liveMonths.to} className="mt-10" />
+                </SearchParamsBoundary>
+              ) : null}{" "}
               <EmployerFollow
                 slug={slug}
                 name={live.record.name}
@@ -975,6 +983,7 @@ export default async function EmployerPage({
   const late = await getEmployerLate(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
   // The page reads the same without its week, so a failed read only drops the list.
   const week = await getEmployerWeek(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
+  const byMonth = await getEmployerMonths(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerMonths", null));
   const stageRow = stagesDoc?.employers.find((e) => e.slug === canonicalSlug) ?? null;
   const today = easternDay();
   const tags: ProfileTag[] = [];
@@ -1222,6 +1231,11 @@ export default async function EmployerPage({
           </section>
         ) : null}{" "}
         <EmployerWeek week={week} name={row.name} className={queueShown || recentLive.length > 0 ? "mt-6" : "mt-0"} />{" "}
+        {byMonth?.months ? (
+          <SearchParamsBoundary>
+            <EmployerMonths name={row.name} months={byMonth.months} first={byMonth.from} newest={byMonth.to} className="mt-6" />
+          </SearchParamsBoundary>
+        ) : null}{" "}
         <EmployerFollow
           slug={canonicalSlug}
           name={row.name}
