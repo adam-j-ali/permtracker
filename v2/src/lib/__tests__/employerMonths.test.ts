@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { spanFigures, type EmployerMonthsStored } from "@/lib/employerMonths";
+import { waitChoices, waitSpan, type WaitMonths } from "@/lib/waitMonths";
 import { summariseDays, summariseWaits } from "@/lib/waitSummary";
 
 const held: EmployerMonthsStored = {
@@ -31,5 +32,24 @@ describe("employer months", () => {
 
   it("gives no median under the employer floor", () => {
     expect(summariseDays({ "400": 4 })).toEqual({ n: 4, p25: null, p50: null, p75: null });
+  });
+});
+
+describe("wait by month", () => {
+  const lists = { employersRanked: 1, fastest: [{ slug: "a", name: "A", n: 20, p50: 400 }], slowest: [{ slug: "a", name: "A", n: 20, p50: 400 }] };
+  const months: WaitMonths = {
+    newest: "2026-12",
+    days: { "2026-09": { "400": 5 }, "2026-11": { "500": 6 } },
+    spans: { "2": lists, "2026-09": lists },
+  };
+
+  it("takes a span's median from the months inside it", () => {
+    expect(waitSpan(months, { kind: "last", months: 2 })).toMatchObject({ n: 6, p50: 500 });
+    expect(waitSpan(months, { kind: "month", month: "2026-09" })).toMatchObject({ n: 5, p50: 400 });
+  });
+
+  it("offers only what has lists, and nothing for a month not held", () => {
+    expect(waitChoices(months).map((c) => c.value)).toEqual(["2", "2026-09"]);
+    expect(waitSpan(months, { kind: "month", month: "2026-10" })).toBeNull();
   });
 });

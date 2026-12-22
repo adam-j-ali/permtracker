@@ -40,11 +40,15 @@ export function spanFigures(m: EmployerMonthsStored, span: { from: string; to: s
     add("withdrawn", withdrawn);
     add("other", other);
   }
-  const days: Record<string, number> = {};
-  for (const [, hist] of held(m.waits)) {
-    for (const [d, n] of Object.entries(hist)) days[d] = (days[d] ?? 0) + n;
-  }
+  const days = addDays(held(m.waits).map(([, hist]) => hist));
   if (Object.keys(days).length > 0) out.days = days;
+  return out;
+}
+
+/** Several months' days as one. */
+export function addDays(hists: readonly DayCounts[]): DayCounts {
+  const out: Record<string, number> = {};
+  for (const hist of hists) for (const [d, n] of Object.entries(hist)) out[d] = (out[d] ?? 0) + n;
   return out;
 }
 
