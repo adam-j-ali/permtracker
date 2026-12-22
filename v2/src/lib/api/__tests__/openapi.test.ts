@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { API_ERRORS, errorAnchor } from "../errors";
-import { ENDPOINTS, LEGACY_TOOLS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, openApiDocument, toolName } from "../openapi";
+import { ASSISTANT_TOOLS, toolFor } from "../mcpTools";
+import { ENDPOINTS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, openApiDocument, toolName } from "../openapi";
 import { sandboxAnswer } from "../sandbox";
 import { MetaSchema, ProblemSchema } from "../schemas";
 import { WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION } from "@convex/lib/webhookSign";
@@ -233,9 +234,10 @@ const SAMPLE_SLUG: Record<string, string> = {
 };
 
 describe("the assistant tools come from the same registry", () => {
-  it("offers one tool per read operation, named after it", () => {
+  it("answers each read operation from one tool, and the OpenAPI document names it", () => {
     expect(TOOL_ENDPOINTS.length).toBeGreaterThan(8);
-    expect(MCP_TOOLS.map((t) => t.name)).toEqual(TOOL_ENDPOINTS.map((e) => toolName(e.id)));
+    expect(MCP_TOOLS.map((t) => t.name)).toEqual(ASSISTANT_TOOLS.map((t) => t.name));
+    for (const e of TOOL_ENDPOINTS) expect(toolFor(e.id), e.id).not.toBeNull();
     for (const t of MCP_TOOLS) expect(t.name, t.name).toMatch(/^[a-z]+(_[a-z]+)+$/);
     expect(toolName("getVisaBulletin")).toBe("get_visa_bulletin");
   });
@@ -249,16 +251,8 @@ describe("the assistant tools come from the same registry", () => {
 
   it("registers no tool by hand: the server builds them from the registry", () => {
     const src = readFileSync(join(ROOT, "src", "lib", "api", "mcp.ts"), "utf8");
-    expect(src).toContain("TOOL_ENDPOINTS");
+    expect(src).toContain("ASSISTANT_TOOLS");
     expect([...src.matchAll(/registerTool\(\s*"/g)]).toHaveLength(0);
-  });
-
-  it("keeps a new name for every tool name version 1.0 used", () => {
-    const now = new Set(MCP_TOOLS.map((t) => t.name));
-    for (const [old, next] of Object.entries(LEGACY_TOOLS)) {
-      expect(now.has(old), `${old} is still a current name`).toBe(false);
-      for (const name of next.split(/, | or /)) expect(now.has(name), `${old} -> ${name}`).toBe(true);
-    }
   });
 });
 

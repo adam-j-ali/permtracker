@@ -155,6 +155,7 @@ APPLICATIONS = [
     appln(5, 18, 115, "ASYL", "G"),    # decided in FY2025
     appln(6, 1, 101, "ASYL", " "),     # still open
     appln(7, 10, 109, "ASYL", "I"),    # a stipulated grant at ATL
+    appln(8, 7, 106, "ASYL", "D"),     # denied at MIA, but the decision gave protection
 ]
 
 
@@ -364,9 +365,9 @@ def test_figures(tmp: pathlib.Path) -> None:
           (0.0, 0.5))
 
     # Asylum applications on proceedings decided in FY2026: granted or denied.
-    check("asylum, nation", nat["asylum"], {"decided": 3, "granted": 2})
+    check("asylum, nation", nat["asylum"], {"decided": 4, "granted": 2})
     check("asylum, by court", (courts["ATL"]["asylum"], courts["MIA"]["asylum"]),
-          ({"decided": 2, "granted": 1}, {"decided": 1, "granted": 1}))
+          ({"decided": 2, "granted": 1}, {"decided": 2, "granted": 1}))
 
     # The court's name and place come from EOIR's lookups.
     check("a court named by its own hearing location", (courts["ATL"]["name"], courts["ATL"]["city"],
@@ -382,7 +383,7 @@ def test_figures(tmp: pathlib.Path) -> None:
                                                                       "gate": True})
     check("nothing unmapped", checks["unmapped_codes"], {})
     check("rows read, and a broken line skipped and counted", checks["rows"],
-          {"B_TblProceeding.csv": 23, "B_TblProceeding.csv: rows of the wrong width": 1, "tbl_Court_Appln.csv": 7,
+          {"B_TblProceeding.csv": 23, "B_TblProceeding.csv: rows of the wrong width": 1, "tbl_Court_Appln.csv": 8,
            "tbl_RepsAssigned.csv": 7})
 
     status, note = last_run(db)
@@ -449,6 +450,12 @@ def test_judges(tmp: pathlib.Path) -> None:
         check(f"FY{s['fy']}: and its in absentia share", row.get("in_absentia"), eoir.share(s["in_absentia"], s["decisions"]))
     check("a year with no decision isn't listed", all(r["decisions"] > 0 for r in j.get("by_fy") or []), True)
     check("the years run oldest first", [r["fy"] for r in j.get("by_fy") or []], sorted(by_fy))
+    check("the judge's asylum applications by year: granted, denied beside other relief, denied", j.get("asylum_by_fy"),
+          [{"fy": 2025, "granted": 1, "other_relief": 0, "denied": 0},
+           {"fy": 2026, "granted": 2, "other_relief": 1, "denied": 1}])
+    newest = (j.get("asylum_by_fy") or [{}])[-1]
+    check("the newest year's add up to the nation's", sum(v for k, v in newest.items() if k != "fy"),
+          courts["national"]["asylum"]["decided"])
     text = json.dumps(got)
     leaks = [s for s in (JUDGE_STREET, JUDGE_PHONE, NATION, LANGUAGE, ATTORNEY) if s in text]
     leaks += [str(CASE0 + n) for n in range(100, 130) if str(CASE0 + n) in text]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EoirJudge, EoirJudgesDoc } from "../eoirJudges";
-import { judgeHref, judgeName, judgeShares, judgesAt, judgeYears, MIN_SHARE_DECISIONS, packJudges, shownJudges, unpackJudgeYear } from "../eoirJudges";
+import { judgeAllYears, judgeAsylum, judgeHref, judgeName, judgeShares, judgesAt, judgeYears, MIN_SHARE_DECISIONS, packJudges, shownJudges, unpackJudgeYear } from "../eoirJudges";
 
 const outcomes = (removal: number, relief = 0, protection = 0, other = 0) => ({
   removal,
@@ -155,5 +155,21 @@ describe("packJudges and unpackJudgeYear: the judges table's data", () => {
     const y2025 = unpackJudgeYear(packed, 2025);
     expect(y2025).toHaveLength(1);
     expect(y2025[0]).toMatchObject({ decisions: 5, removed: null, reliefOrProtection: null, voluntaryDeparture: null, inAbsentia: null });
+  });
+});
+
+describe("a judge's asylum applications", () => {
+  it("give the years together first, and no share for a year under the floor", () => {
+    const rows = judgeAsylum({ asylum_by_fy: [{ fy: 2025, granted: 2, other_relief: 1, denied: 2 }, { fy: 2026, granted: 5, other_relief: 0, denied: 10 }] });
+    expect(rows.map((r) => [r.fy, r.decided])).toEqual([["all", 20], [2026, 15], [2025, 5]]);
+    expect(rows[0]).toMatchObject({ granted: 0.35, otherRelief: 0.05, denied: 0.6 });
+    expect(rows[2]!.granted).toBeNull();
+    expect(judgeAsylum({})).toEqual([]);
+  });
+  it("sum every outcome year only once each year holds its in absentia count", () => {
+    const o = { removal: 6, protection: 1, relief: 2, voluntary_departure: 1, terminated: 0, other: 0 };
+    const y = { decisions: 10, outcomes: o, in_absentia: 0.2, absentia: 2 };
+    expect(judgeAllYears({ by_fy: [{ fy: 2025, ...y }, { fy: 2026, ...y }] })).toMatchObject({ decisions: 20, removed: 0.6, reliefOrProtection: 0.3, inAbsentia: 0.2 });
+    expect(judgeAllYears({ by_fy: [{ fy: 2025, ...y, absentia: undefined }, { fy: 2026, ...y }] })).toBeNull();
   });
 });

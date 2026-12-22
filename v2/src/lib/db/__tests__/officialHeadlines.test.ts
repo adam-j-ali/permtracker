@@ -44,6 +44,7 @@ describe("getOfficialHeadlines", () => {
     expect(h.i485).toMatchObject({ value: "262,000", kind: "official" });
     expect(h.i485?.note).toContain("September 2026");
     expect(h.consular?.value).toBe("1 of 2");
+    expect(h.h1b?.span?.steps).toEqual(["h1b-premium", "h1b-regular"]);
     expect(h.h1b).toMatchObject({ value: "2.3 months", href: "/uscis-processing-times/i-129", kind: "official" });
   });
 

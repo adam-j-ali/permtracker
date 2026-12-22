@@ -55,6 +55,9 @@ def http(code: int) -> urllib.error.HTTPError:
     return urllib.error.HTTPError(co.API, code, "x", {}, None)
 
 
+NO_DOCKETS = json.dumps({"count": 0, "next": None, "previous": None, "results": []})
+
+
 def fetcher(answers: list):
     """A stand-in fetch: each call takes the next answer (text, or an
     exception to raise); the last repeats."""
@@ -62,6 +65,8 @@ def fetcher(answers: list):
 
     def fetch(url: str, _sleep, token=None) -> str:
         calls.append((url, token))
+        if "court=scotus" in url:
+            return NO_DOCKETS
         a = answers[min(len(calls) - 1, len(answers) - 1)]
         if isinstance(a, BaseException):
             raise a
@@ -76,16 +81,16 @@ def no_sleep(_s):
 
 def work_calls(f) -> list:
     """The work-visa search's requests (a run also asks the refugee and asylum search once)."""
-    return [c for c in f.calls if "refugee" not in urllib.parse.unquote(c[0])]
+    return [c for c in f.calls if "refugee" not in urllib.parse.unquote(c[0]) and "court=scotus" not in c[0]]
 
 
-def by_query(work, refugee):
+def by_query(work, refugee, scotus=NO_DOCKETS):
     """A stand-in fetch answering each search with its own answer (text, or an exception to raise)."""
     calls: list[tuple[str, str | None]] = []
 
     def fetch(url: str, _sleep, token=None) -> str:
         calls.append((url, token))
-        a = refugee if "refugee" in urllib.parse.unquote(url) else work
+        a = scotus if "court=scotus" in url else refugee if "refugee" in urllib.parse.unquote(url) else work
         if isinstance(a, BaseException):
             raise a
         return a
@@ -350,7 +355,7 @@ def main() -> int:
     f = by_query(work_answer, ref_answer)
     rc = co.run(db, fetch=f, sleep=no_sleep, force=True)
     got = {r["document_number"]: json.loads(r["topics"]) if isinstance(r["topics"], str) else r["topics"] for r in rows(db)}
-    check("one run asks both searches", rc == 0 and len(f.calls) == 2, f"rc={rc} calls={len(f.calls)}")
+    check("one run asks each search once", rc == 0 and len(f.calls) == 3, f"rc={rc} calls={len(f.calls)}")
     check("the refugee and asylum ruling is written with its topic", co.REFUGEE_TOPIC in got.get("cl-900", []), str(got))
     check("a ruling both searches found stays in the work-visa list", co.REFUGEE_TOPIC not in got.get("cl-78", ["x"]),
           str(got))
@@ -365,6 +370,43 @@ def main() -> int:
           f"rc={rc} {rows(db)} {runs(db)}")
     check("and says the second search went unread", "refugee and asylum search unread" in (runs(db)[-1]["note"] or ""),
           str(runs(db)[-1]["note"]))
+
+    # --- the Supreme Court's dockets: the shape is CourtListener's published serializer's, the cases invented ---
+    def docket(name: str, did: int, passage: str, **kw) -> dict:
+        return {"caseName": name, "court": co.SCOTUS, "court_id": "scotus", "docketNumber": "26-101", "docket_id": did,
+                "docket_absolute_url": f"/docket/{did}/x/", "dateFiled": "2026-12-01", "dateArgued": None,
+                "recap_documents": [{"description": "Petition for a writ of certiorari filed.", "snippet": passage}], **kw}
+
+    url = urllib.parse.unquote_plus(co.search_url("2026-12-23", query=co.SCOTUS_QUERY))
+    check("the third search asks the docket search for the Supreme Court alone",
+          "type=r" in url and "court=scotus" in url and '"Immigration and Nationality Act"' in url, url)
+    dockets = json.dumps({"count": 4, "next": None, "previous": None, "results": [
+        docket("Acme Farms, LLC v. Mullin", 5001, "whether a <mark>labor certification</mark> binds the agency"),
+        docket("Fulano v. Blanche", 5002, "the <mark>Immigration and Nationality Act</mark>"),
+        docket("Common Cause v. Census Bureau", 5003, "the count of persons"),
+        docket("Acme Farms, LLC v. Mullin", 5004, "<mark>H-2A</mark>", court="District Court, D. Columbia"),
+    ]})
+    db = SqliteTurso()
+    f = by_query(work_answer, ref_answer, dockets)
+    rc = co.run(db, fetch=f, sleep=no_sleep, force=True)
+    row = {r["document_number"]: r for r in rows(db)}
+    check("a Supreme Court case on a visa program is written as a court filing, linked to its docket",
+          rc == 0 and row.get("cl-d-5001", {}).get("type") == "Court filing"
+          and row["cl-d-5001"]["html_url"].startswith(f"{co.SITE}/docket/5001/"), str(row.get("cl-d-5001")))
+    check("a removal case, a case without the words and another court's are left out",
+          not {"cl-d-5002", "cl-d-5003", "cl-d-5004"} & set(row), str(sorted(row)))
+    fresh = query_dicts(db, "SELECT * FROM data_freshness")
+    check("a docket's day never stands for the newest opinion", "2026-12-01" not in json.dumps(fresh), str(fresh))
+    db = SqliteTurso()
+    rc = co.run(db, fetch=by_query(work_answer, ref_answer), sleep=no_sleep, force=True)
+    note = runs(db)[-1]["note"] or ""
+    check("no Supreme Court case yet is an answer, and says nothing", rc == 0 and "Supreme" not in note, note)
+    db = SqliteTurso()
+    rc = co.run(db, fetch=by_query(work_answer, ref_answer, json.dumps({"results": [{"caseName": "A v. B"}]})),
+                sleep=no_sleep, force=True)
+    note = runs(db)[-1]["note"] or ""
+    check("a docket answer of another shape writes nothing of its own and is named",
+          rc == 0 and "Supreme Court search unread" in note and "cl-78" in {r["document_number"] for r in rows(db)}, note)
 
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0

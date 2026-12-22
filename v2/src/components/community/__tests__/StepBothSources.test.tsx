@@ -8,6 +8,10 @@ import type { ReportedSummary, StepFigure, StepGroup } from "@/lib/reportedSumma
 const headlines = vi.fn();
 const summary = vi.fn();
 vi.mock("@/lib/db/officialHeadlines", () => ({ getOfficialHeadlines: (g: StepGroup[]) => headlines(g) }));
+const marks = vi.fn(async (_groups: unknown, official: Partial<Record<StepGroup, OfficialHeadline>>) =>
+  Object.values(official).flatMap((h) => (h.span ? [{ ...h.span, kind: h.kind }] : [])),
+);
+vi.mock("@/lib/db/stepMarks", () => ({ getStepMarks: (g: unknown, o: Partial<Record<StepGroup, OfficialHeadline>>) => marks(g, o) }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: () => summary() }));
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() } }));
 
@@ -138,13 +142,14 @@ describe("StepBothSources", () => {
     // Every fold starts shut, and the picture carries no words of its own to a screen reader.
     expect(root.querySelectorAll("details[open]")).toHaveLength(0);
     for (const bar of root.querySelectorAll(".bg-chart-blue")) expect(bar.closest('[aria-hidden="true"]')).not.toBeNull();
-    // Each step's row says its name and six words more at most ("79 cases median 64 days 7 days slower"), where a
+    // Each step's row says its name and six words more at most ("79 cases median 64 days 7 days slower"), and one more short line where another
+    // source measures the same step ("USCIS's median: about 119 days"), where a
     // card said about 60: its count line, its median sentence, the 6 months before and each month's median.
     const rows = [...root.querySelectorAll('li[data-source-kind="community"]')];
     expect(rows).toHaveLength(3);
     for (const row of rows) {
       const name = row.querySelector(".font-heading")!.textContent!.replace(/\s+/g, " ");
-      expect(words(facing(row as HTMLElement)) - words(name), name).toBeLessThanOrEqual(6);
+      expect(words(facing(row as HTMLElement)) - words(name), name).toBeLessThanOrEqual(row.querySelector(".border-dashed") ? 10 : 6);
     }
   });
 

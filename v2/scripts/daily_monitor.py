@@ -1181,10 +1181,17 @@ def newsworthy_verdict(lines: list[str]) -> dict:
 def newsworthy_section(now_ms: int) -> dict:
     from lib_db import Database  # noqa: PLC0415 - only needed here
     import lib_newsworthy as nw  # noqa: PLC0415
+    import lib_policy_figures  # noqa: PLC0415
 
     since = now_ms - 86_400_000
     items = nw.newsworthy(nw.read_inputs(Database(), since), since, now_ms)
-    return newsworthy_verdict([nw.line(i) for i in items])
+    lines = [nw.line(i) for i in items]
+    # A new policy item our own figures answer, said beside the moves; an item none answers adds nothing.
+    try:
+        lines += lib_policy_figures.lines_for(Database(), since, dt.datetime.fromtimestamp(now_ms / 1000, tz=ET).date().isoformat())
+    except Exception as e:  # noqa: BLE001 - an unread match is said, never a crash of the section
+        lines.append(f"New policy items couldn't be matched to our figures ({type(e).__name__})")
+    return newsworthy_verdict(lines)
 
 
 # ── the API and the assistants ─────────────────────────────────────────────

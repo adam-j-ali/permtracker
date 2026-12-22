@@ -8,8 +8,9 @@ import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { api } from "@convex/_generated/api";
+import { nameSources, nameSourcesIn, type SourceNames } from "@convex/lib/sourceNames";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
-import { CASE_KINDS, HORIZONS, TOO_EARLY, tooEarly, type CaseKind, type Cell, type HeadToHead, type Summary } from "@/lib/scorecard/score";
+import { CASE_KINDS, HORIZONS, TOO_EARLY, tooEarly, type CaseKind, type Cell, type HeadToHead, type MonthLeadCell, type Summary } from "@/lib/scorecard/score";
 import type { SeasonalCheck } from "@/lib/seasonalTiming";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import {
@@ -28,7 +29,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * The private competitor scorecard: our daily sample against the same cases
  * as the rivals predicted them, graded the same way. Rivals are letters here
  * and everywhere in this repository. Rival C is never called: its published
- * method is re-run on our own data, and the panel says so.
+ * method is re-run on our own data, and the panel says so. The names the
+ * owner reads instead come with the answer, from the server alone.
  *
  * VERDICTS FIRST, FIGURES FOLDED (Oct 7 2026). Ten columns of figures read as
  * "Rival A beats us 8 to 4" with nothing to say whether that was a real lead
@@ -47,7 +49,11 @@ interface Doc {
   bulletin?: Summary;
   seasonalChecks?: SeasonalCheck | null;
   alarms?: string[];
+  /** Dec 22 2026 on: our dates by the month recorded and how far ahead they reached. */
+  monthLead?: Partial<Record<"perm" | "pwd" | "seasonal", MonthLeadCell[]>>;
 }
+
+const MONTH_LEAD_NAMES = { perm: "PERM", pwd: "Wage requests", seasonal: "H-2A, H-2B and CW-1" } as const;
 
 const days = (x: number | null | undefined) => (x == null ? "-" : `${formatInt(Math.round(x))}d`);
 
@@ -119,7 +125,7 @@ const MARK: Record<RivalReading["leader"], string> = {
   none: "bg-muted",
 };
 
-function RivalCard({ r, h }: { r: RivalReading; h: HeadToHead | undefined }) {
+function RivalCard({ r, h, names }: { r: RivalReading; h: HeadToHead | undefined; names: SourceNames }) {
   return (
     <article className="border-2 border-border bg-background p-4 sm:p-5">
       <h3 className="flex items-start gap-2 font-heading text-lg font-bold leading-snug">
@@ -134,19 +140,19 @@ function RivalCard({ r, h }: { r: RivalReading; h: HeadToHead | undefined }) {
       </ul>
       {r.source === "rival-c" ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          Rival C is never asked: its published method is run on our own data.
+          {nameSources("Rival C", names)}: a published method we run on our own data. Its site is never asked.
         </p>
       ) : null}
     </article>
   );
 }
 
-function GradeRow({ name, c }: { name: string; c: Cell }) {
+function GradeRow({ name, c, names }: { name: string; c: Cell; names: SourceNames }) {
   const early = tooEarly(c.graded);
   const grade = early ? null : letterFor(gradedMiss(c));
   return (
     <tr className="border-t-2 border-border">
-      <th scope="row" className="px-3 py-2 text-left font-bold">{`${sourceName(name)} `}</th>
+      <th scope="row" className="px-3 py-2 text-left font-bold">{`${nameSources(sourceName(name), names)} `}</th>
       <td className="px-3 py-2 text-center">
         {grade ? (
           <span className="inline-flex size-8 items-center justify-center border-border bg-card font-heading text-lg font-bold border">
@@ -171,7 +177,7 @@ export function ScorecardPanel() {
     | { kind: "loading" }
     | { kind: "empty" }
     | { kind: "error"; message: string }
-    | { kind: "ready"; doc: Doc; computedAt: number }
+    | { kind: "ready"; doc: Doc; computedAt: number; names: SourceNames }
   >({ kind: "loading" });
 
   useEffect(() => {
@@ -180,7 +186,7 @@ export function ScorecardPanel() {
       .then((r) => {
         if (!live) return;
         if (!r) return setState({ kind: "empty" });
-        setState({ kind: "ready", doc: JSON.parse(r.json) as Doc, computedAt: r.computedAt });
+        setState({ kind: "ready", doc: JSON.parse(r.json) as Doc, computedAt: r.computedAt, names: r.names ?? {} });
       })
       .catch((e: unknown) => live && setState({ kind: "error", message: e instanceof Error ? e.message : String(e) }));
     return () => {
@@ -197,12 +203,13 @@ export function ScorecardPanel() {
       </p>
     );
   }
-  const { doc, computedAt } = state;
+  const { computedAt, names } = state;
+  const doc = nameSourcesIn(state.doc, names);
   const perm = doc.perm;
   // headToHead arrived Oct 3 2026 and readings Oct 7; an older doc has neither.
   const h2h = doc.headToHead ?? {};
   const mine = perm.bySource.ours;
-  const rivals = doc.readings?.rivals ?? Object.entries(h2h).map(([s, h]) => readRival(s, h));
+  const rivals = doc.readings?.rivals ?? Object.entries(h2h).map(([s, h]) => nameSourcesIn(readRival(s, h), names));
   const ours =
     doc.readings?.ours ??
     (mine ? [...readOurs(mine.current ?? mine.all, mine.currentByHorizon ?? mine.byHorizon, perm.since, null), ...readMethods(mine.byModel), ...readWithoutPace(mine.withoutPace)] : []);
@@ -241,7 +248,7 @@ export function ScorecardPanel() {
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
             {rivals.map((r) => (
-              <RivalCard key={r.source} r={r} h={h2h[r.source]} />
+              <RivalCard key={r.source} names={names} r={r} h={h2h[r.source]} />
             ))}
           </div>
         )}
@@ -290,7 +297,7 @@ export function ScorecardPanel() {
             </thead>
             <tbody>
               {sources.map((s) => (
-                <GradeRow key={s} name={s} c={perm.bySource[s]!.all} />
+                <GradeRow key={s} names={names} name={s} c={perm.bySource[s]!.all} />
               ))}
             </tbody>
           </table>
@@ -355,7 +362,7 @@ export function ScorecardPanel() {
                   const c = perm.bySource[s]!.all;
                   return (
                     <tr key={s} className="border-t-2 border-border">
-                      <th scope="row" className="px-3 py-2 text-left font-bold">{`${sourceName(s)} `}</th>
+                      <th scope="row" className="px-3 py-2 text-left font-bold">{`${nameSources(sourceName(s), names)} `}</th>
                       <td className="px-3 py-2 text-right tabular-nums">{`${c.recorded} `}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{`${c.graded} `}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{`${days(c.typicalMissDays)} `}</td>
@@ -386,7 +393,7 @@ export function ScorecardPanel() {
                 </thead>
                 <tbody>
                   {Object.entries(h2h).flatMap(([src, h]) => [
-                    <HeadToHeadRow key={src} label={sourceName(src)} h={h} />,
+                    <HeadToHeadRow key={src} label={nameSources(sourceName(src), names)} h={h} />,
                     ...CASE_KINDS.flatMap((kind) => {
                       const k = h.byKind?.[kind];
                       return k ? [<HeadToHeadRow key={`${src}-${kind}`} label={KIND_SHORT[kind]} h={k} sub />] : [];
@@ -412,7 +419,7 @@ export function ScorecardPanel() {
               <tbody>
                 {sources.map((s) => (
                   <tr key={s} className="border-t-2 border-border">
-                    <th scope="row" className="px-3 py-2 text-left font-bold">{`${sourceName(s)} `}</th>
+                    <th scope="row" className="px-3 py-2 text-left font-bold">{`${nameSources(sourceName(s), names)} `}</th>
                     {HORIZONS.map((h) => {
                       const c = perm.bySource[s]!.byHorizon[h];
                       return (
@@ -423,7 +430,41 @@ export function ScorecardPanel() {
                 ))}
               </tbody>
             </table>
-          </ScrollBox>
+          </ScrollBox>{" "}
+          {(["perm", "pwd", "seasonal"] as const).map((program) => {
+            const cuts = doc.monthLead?.[program] ?? [];
+            const months = [...new Set(cuts.map((c) => c.month))];
+            return months.length === 0 ? null : (
+              <ScrollBox key={program} label={`${MONTH_LEAD_NAMES[program]}, by month and distance`} className="border border-border">
+                <table className="pin-first w-full min-w-[560px] text-sm">
+                  <caption className="p-2 text-left text-sm text-muted-foreground">
+                    <KeepWhole>{`${MONTH_LEAD_NAMES[program]}: our miss by the month the date was given and how far ahead it reached, waiting cases counted at the days they're late so far, with how many were graded.`}</KeepWhole>
+                  </caption>
+                  <thead className="bg-muted">
+                    <tr>
+                      <th scope="col" className="px-3 py-2 text-left font-bold">{"Month "}</th>
+                      {HORIZONS.map((h) => (
+                        <th key={h} scope="col" className="px-3 py-2 text-right font-bold">{`${h} days `}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {months.map((m) => (
+                      <tr key={m} className="border-t-2 border-border">
+                        <th scope="row" className="px-3 py-2 text-left font-bold">{`${m} `}</th>
+                        {HORIZONS.map((h) => {
+                          const c = cuts.find((x) => x.month === m && x.horizon === h)?.cell;
+                          return (
+                            <td key={h} className="px-3 py-2 text-right tabular-nums">{`${c ? `${days(c.missAtLeastDays)} (${c.graded} of ${c.recorded})` : "-"} `}</td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollBox>
+            );
+          })}
         </div>
       </details>
     </div>

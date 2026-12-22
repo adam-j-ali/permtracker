@@ -78,9 +78,10 @@ import {
   WebhookCreatedSchema,
   WebhookListSchema,
 } from "./schemas";
+import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.11.0";
+export const API_VERSION = "1.12.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -155,9 +156,16 @@ export interface EndpointDoc {
   tool?: { title: string };
 }
 
-/** `getCase` to `get_case`: an operation's assistant tool name. */
+/** `getCase` to `get_case`: an operation's name in the snake case assistants and logs use. */
 export function toolName(id: string): string {
   return id.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+}
+
+/** How an assistant asks for an operation: "the get_wages tool", with the argument that picks it when several share it. */
+export function toolCallWords(id: string): string {
+  const t = toolFor(id)!;
+  const picked = Object.entries(t.pickedBy).map(([k, v]) => `${k}: ${v}`).join(", ");
+  return `the ${t.name} tool${picked ? ` (${picked})` : ""}`;
 }
 
 /** A sandbox key's answer for a path, as the docs' example of that endpoint's answer. */
@@ -1243,7 +1251,7 @@ export function openApiDocument(): Record<string, unknown> {
     const notes = [
       e.keyless ? "No key needed." : e.scope ? `Needs a key with the ${e.scope} scope.` : "Needs a key.",
       e.counted ? "Counted as one call." : "Not counted against the plan's allowance.",
-      e.tool ? `Also offered to AI assistants as the ${toolName(e.id)} tool at ${MCP_URL}.` : "",
+      e.tool ? `Also offered to AI assistants as ${toolCallWords(e.id)} at ${MCP_URL}.` : "",
     ].filter(Boolean);
     const op = {
       operationId: e.id,
@@ -1341,23 +1349,8 @@ export function openApiDocument(): Record<string, unknown> {
 const SAMPLE_META = { source: "PERM Tracker", asOf: null, url: DEVELOPERS_URL };
 
 /** The assistant tools at /mcp, for the docs. A test holds this list to the tools the server registers. */
-export const MCP_TOOLS: { name: string; title: string; summary: string }[] = TOOL_ENDPOINTS.map((e) => ({
-  name: toolName(e.id),
-  title: e.tool!.title,
-  summary: e.description.split(". ")[0]!.replace(/\.$/, "") + ".",
+export const MCP_TOOLS: { name: string; title: string; summary: string }[] = ASSISTANT_TOOLS.map((t) => ({
+  name: t.name,
+  title: t.title,
+  summary: t.description.split(/[.:] /)[0]!.replace(/\.$/, "") + ".",
 }));
-
-/**
- * The tool names version 1.0 used, and what each is now. A call under an old
- * name is still answered (src/app/mcp/route.ts rewrites it), so an assistant
- * or a script that learned the old names keeps working.
- */
-export const LEGACY_TOOLS: Record<string, string> = {
-  lookup_case: "get_case",
-  find_case: "find_cases",
-  queue_status: "get_queue",
-  visa_bulletin: "get_visa_bulletin",
-  search_sponsors: "search_employers, search_law_firms or search_occupations",
-  employer_profile: "get_employer, get_law_firm or get_occupation",
-  find_soc_code: "lookup_soc",
-};

@@ -8,8 +8,9 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { SourceSwitch } from "@/components/community/SourceSwitch";
-import { StepFigures, WaitingSteps, waitingLine, type AgencyMark } from "@/components/community/StepFigures";
+import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
+import { getStepMarks } from "@/lib/db/stepMarks";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { softFail } from "@/lib/softRead";
 import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
@@ -27,8 +28,8 @@ import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
  *
  * Picture first (Dec 1 2026): each step group is one pair, the agency's figure card beside people's steps drawn as
  * bars on one scale of days (StepFigures). Where the agency's figure is itself a wait for the same span (USCIS's
- * median for the I-140, DOL's wage request wait), it's a dashed mark on those bars, so the two sources compare by
- * eye. The card shows its figure and its date. The sentence behind that figure sits in the card's fold.
+ * median for the I-140), it's a dashed mark on those bars, and what we measured ourselves is a ring (getStepMarks), so
+ * every source compares by eye on one scale. The card shows its figure and its date. The sentence behind that figure sits in the card's fold.
  *
  * Each side reads on its own: a failed read loses only its side and says so. A step people rarely report (the wage
  * request) shows the headline figure and a hatched row with its count, never a 0 that reads as a measurement.
@@ -135,7 +136,7 @@ export async function StepBothSources({
   const measuredAll = groups.flatMap((g) => stepsIn(summary.steps, g)).filter((s) => s.median !== null);
   // The key says what the tick and the bar mean once, over the first group that draws any.
   const keyed = groups.find((g) => measuredAll.some((s) => s.group === g));
-  const marks: AgencyMark[] = officials.flatMap(({ h }) => (h.span ? [h.span] : []));
+  const marks = await getStepMarks(groups, official);
 
   return (
     <PageSection id={id} title={title} lede={lede}>

@@ -15,7 +15,8 @@ import { API_LIVE_DAILY_CAP, API_PLANS, GRANTABLE_SCOPES, SCOPE_LABELS } from "@
 import { RETRY_DELAYS_MS, WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS } from "@convex/lib/webhookSign";
 import { API_CHANGES } from "@/lib/api/changes";
 import { API_ERRORS, errorAnchor } from "@/lib/api/errors";
-import { API_BASE, API_VERSION, ENDPOINTS, LEGACY_TOOLS, MCP_TOOLS, MCP_URL, TAGS } from "@/lib/api/openapi";
+import { API_BASE, API_VERSION, ENDPOINTS, MCP_TOOLS, MCP_URL, TAGS } from "@/lib/api/openapi";
+import { RETIRED_TOOLS } from "@/lib/api/mcpTools";
 import { longDate } from "@convex/lib/months";
 import { SANDBOX_CASE_NUMBERS } from "@/lib/api/sandbox";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -478,8 +479,8 @@ export default function DevelopersPage() {
           AI assistants
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
-          {MCP_TOOLS.length} read-only tools over the Model Context Protocol, one for each read endpoint and named after
-          it. Each calls the same code as its endpoint, so an assistant and the API can&rsquo;t disagree.
+          {MCP_TOOLS.length} read-only tools over the Model Context Protocol, covering every read endpoint. Each
+          calls the same code as its endpoints, so an assistant and the API can&rsquo;t disagree.
         </p>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
           {MCP_TOOLS.map((t) => (
@@ -491,13 +492,13 @@ export default function DevelopersPage() {
           ))}
         </ul>{" "}
         <details className="mt-4 bg-tint px-4 py-3 border-2 border-border">
-          <summary className="cursor-pointer py-2.5 font-bold">Tool names from version 1.0</summary>
+          <summary className="cursor-pointer py-2.5 font-bold">Older tool names</summary>
           <p className="mt-3 text-sm leading-relaxed text-soft">
-            The tools were renamed in version 1.1 to match the endpoints. A call under an old name is still answered, so
-            nothing that learned the old names breaks. The list an assistant sees shows the new names only.
+            Tools that answer the same kind of question were joined in version 1.12, so an assistant reads a shorter list.
+            A call under an old name is still answered. The list an assistant sees shows the new names only.
           </p>{" "}
           <ul className="mt-3 space-y-1 text-sm">
-            {Object.entries(LEGACY_TOOLS).map(([old, now]) => (
+            {Object.entries(RETIRED_TOOLS).map(([old, now]) => (
               <li key={old}>
                 <code className="font-mono font-bold">{old}</code> is now <code className="font-mono">{now}</code>{" "}
               </li>

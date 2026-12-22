@@ -2,6 +2,7 @@ import "server-only";
 
 import { estimatePwdDay, estimatePwdDetermination } from "@/lib/perm";
 import {
+  byMonthAndLead,
   decidedOnFromSeen,
   DOL_DAY_MODELS,
   headToHead,
@@ -823,6 +824,11 @@ export async function writeScorecardDocs(today: string): Promise<{ rows: number 
     pwd: pub.pwd,
     seasonal: pub.seasonal,
     bulletin: pub.bulletin,
+    monthLead: {
+      perm: byMonthAndLead(ours, today, "perm"),
+      pwd: byMonthAndLead(ours, today, "pwd"),
+      seasonal: byMonthAndLead(ours, today, "seasonal"),
+    },
     seasonalChecks: await getSeasonalCheck().catch(softFail("predictions.getSeasonalCheck", null)),
     alarms,
     headToHead: h2h,

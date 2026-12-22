@@ -1,6 +1,7 @@
+import { toolFor } from "@/lib/api/mcpTools";
 import { NextResponse } from "next/server";
 
-import { API_BASE, API_VERSION, ENDPOINTS, MCP_URL, toolName } from "@/lib/api/openapi";
+import { API_BASE, API_VERSION, ENDPOINTS, MCP_URL } from "@/lib/api/openapi";
 import { DOCS_URL } from "@/lib/api/route";
 
 export const dynamic = "force-static";
@@ -25,7 +26,7 @@ export function GET(): NextResponse {
         description: e.description,
         example: `${API_BASE}${e.example}`,
         key: e.keyless ? "none" : e.scope ? `needs the ${e.scope} scope` : "needed",
-        ...(e.tool ? { tool: toolName(e.id) } : {}),
+        ...(e.tool ? { tool: toolFor(e.id)!.name } : {}),
       })),
     },
     // Readable from a browser on any site, like the OpenAPI document: it describes the API and holds no data.

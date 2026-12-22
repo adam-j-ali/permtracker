@@ -397,6 +397,7 @@ import type * as lib_signupMethods from "../lib/signupMethods.js";
 import type * as lib_signupQuiet from "../lib/signupQuiet.js";
 import type * as lib_siteReview from "../lib/siteReview.js";
 import type * as lib_socCode from "../lib/socCode.js";
+import type * as lib_sourceNames from "../lib/sourceNames.js";
 import type * as lib_spamCheck from "../lib/spamCheck.js";
 import type * as lib_stemCipList from "../lib/stemCipList.js";
 import type * as lib_stemReports from "../lib/stemReports.js";
@@ -909,6 +910,7 @@ declare const fullApi: ApiFromModules<{
   "lib/signupQuiet": typeof lib_signupQuiet;
   "lib/siteReview": typeof lib_siteReview;
   "lib/socCode": typeof lib_socCode;
+  "lib/sourceNames": typeof lib_sourceNames;
   "lib/spamCheck": typeof lib_spamCheck;
   "lib/stemCipList": typeof lib_stemCipList;
   "lib/stemReports": typeof lib_stemReports;

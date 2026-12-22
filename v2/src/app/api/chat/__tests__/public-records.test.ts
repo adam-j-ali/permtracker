@@ -38,7 +38,7 @@ const figures = {
 vi.mock("@/lib/api/figureReads", () => figures);
 
 const { createTools, PUBLIC_RECORD_TOOLS } = await import("../create-tools");
-const { MCP_TOOLS } = await import("@/lib/api/openapi");
+const { TOOL_ENDPOINTS, toolName } = await import("@/lib/api/openapi");
 const { chatTools } = await import("@/lib/ai/tools");
 const { getToolPermission } = await import("@/lib/ai/tool-permissions");
 
@@ -66,7 +66,7 @@ describe("the chat's public-record tools", () => {
 
   it("covers every MCP tool, read-only, under the chat's own name", () => {
     // lookup_answer needs no tool here: the route reads the same list of questions before every reply (siteAnswer).
-    expect([...Object.keys(PUBLIC_RECORD_TOOLS), "lookup_answer"].sort()).toEqual(MCP_TOOLS.map((t) => t.name).sort());
+    expect([...Object.keys(PUBLIC_RECORD_TOOLS), "lookup_answer"].sort()).toEqual(TOOL_ENDPOINTS.map((e) => toolName(e.id)).sort());
     const tools = createTools("token");
     for (const name of Object.values(PUBLIC_RECORD_TOOLS)) {
       expect(Object.keys(chatTools), name).toContain(name);

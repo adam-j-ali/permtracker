@@ -305,6 +305,31 @@ export function summarise(
   return { computedOn: today, since, bySource };
 }
 
+/** The dates recorded in one month that reached one distance ahead, graded. */
+export interface MonthLeadCell {
+  /** The month they were recorded, YYYY-MM. */
+  month: string;
+  horizon: Horizon;
+  cell: Cell;
+}
+
+/**
+ * Our dates by the month they were recorded and how far ahead they reached, every method that dated one then: whether
+ * the dates are getting better or worse can only be read at the same distance, since a month's far-out dates are the
+ * last to be graded. Months newest first, a pair nothing was recorded for left out.
+ */
+export function byMonthAndLead(rows: readonly PredictionRow[], today: string, program: Program): MonthLeadCell[] {
+  const mine = rows.filter((r) => r.source === "ours" && r.program === program);
+  const months = [...new Set(mine.map((r) => r.recordedOn.slice(0, 7)))].sort().reverse();
+  return months.flatMap((month) => {
+    const these = mine.filter((r) => r.recordedOn.startsWith(month));
+    return HORIZONS.flatMap((horizon) => {
+      const cut = these.filter((r) => horizonOf(r.recordedOn, r.predicted) === horizon);
+      return cut.length > 0 ? [{ month, horizon, cell: summariseCell(cut, today) }] : [];
+    });
+  });
+}
+
 /** One rival against ours, on the cases both predicted the same day. */
 export interface HeadToHead {
   /** Cases both predicted on the same day. */

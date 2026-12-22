@@ -1,7 +1,8 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 
 import { authenticate } from "@/lib/api/auth";
-import { buildMcpServer, callerFromAuthInfo, legacyToolCall } from "@/lib/api/mcp";
+import { buildMcpServer, callerFromAuthInfo } from "@/lib/api/mcp";
+import { currentToolCall } from "@/lib/api/mcpTools";
 import { logMcpError } from "@/lib/api/mcpLog";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ async function serve(request: Request): Promise<Response> {
 const MAX_BODY = 256 * 1024;
 
 /**
- * A `tools/call` under a tool name version 1.0 used, rewritten to the tool it is now (`legacyToolCall`). Anything
+ * A `tools/call` under a name a tool used to have, rewritten to the tool it is now (`currentToolCall`). Anything
  * else passes through untouched, and so does a body this can't read: the server then answers it as it would have.
  */
 async function withCurrentToolNames(request: Request): Promise<Request> {
@@ -81,7 +82,7 @@ async function withCurrentToolNames(request: Request): Promise<Request> {
   const rewrite = (m: unknown): unknown => {
     const call = m as { method?: unknown; params?: { name?: unknown; arguments?: Record<string, unknown> } } | null;
     if (!call || call.method !== "tools/call" || typeof call.params?.name !== "string") return m;
-    const now = legacyToolCall(call.params.name, call.params.arguments ?? {});
+    const now = currentToolCall(call.params.name, call.params.arguments ?? {});
     if (!now) return m;
     changed = true;
     return { ...call, params: { ...call.params, name: now.name, arguments: now.arguments } };
