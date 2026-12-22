@@ -5,6 +5,8 @@
  * updated it and the day we read it. Plain module: the page and its FAQ markup read the same words.
  */
 
+import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION, PAROLE_TRAVEL_URL } from "./paroleTravel";
+
 export interface WaitSource {
   /** The page's title on USCIS's site. */
   name: string;
@@ -16,6 +18,12 @@ export interface WaitSource {
 }
 
 export const WAIT_SOURCES = {
+  unlawfulPresence: {
+    name: "Policy Manual, volume 8, part O, chapter 5",
+    href: PAROLE_TRAVEL_URL,
+    updated: "2026-12-18",
+    read: "2026-12-22",
+  },
   h4Ead: {
     name: "Employment Authorization for Certain H-4 Dependent Spouses",
     href: "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/employment-authorization-for-certain-h-4-dependent-spouses",
@@ -149,10 +157,21 @@ const I140_PREMIUM: WaitAnswer = {
   source: "premium",
 };
 
+/** The travel warning for past unlawful presence (src/lib/paroleTravel.ts), on each form whose holders travel on it. */
+const PAROLE_TRAVEL: WaitAnswer = {
+  id: "travel-unlawful-presence",
+  question: PAROLE_TRAVEL_QUESTION,
+  answer: PAROLE_TRAVEL_ANSWER,
+  quote: "departed on or after August 14, 2026",
+  source: "unlawfulPresence",
+};
+
 const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
   "I-140": [I140_PREMIUM],
   "I-765": [H4_EAD, WORK_PERMIT_AND_I485, SPOUSE_WORK_PERMIT_FIRST],
-  "I-131": [TRAVEL_DOCUMENT_AND_I485],
+  "I-131": [TRAVEL_DOCUMENT_AND_I485, PAROLE_TRAVEL],
+  "I-821": [PAROLE_TRAVEL],
+  "I-821D": [PAROLE_TRAVEL],
   "I-485": [I485J_AND_I485],
   "I-129": [H4_AND_H1B],
   "I-539": [H4_EAD],

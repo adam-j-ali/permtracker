@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -93,6 +94,7 @@ export default async function DacaPage() {
       a: "Two years. The regulation gives a first grant or a renewal for a period of 2 years, at DHS's discretion, and the work permit runs for the same period (8 CFR 236.23(a)(4)).",
     },
     { q: "Is my current DACA still valid?", a: `USCIS says: "${STILL_VALID_WORDS}"` },
+    { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
   ];
 
   return (

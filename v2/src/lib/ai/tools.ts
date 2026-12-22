@@ -2227,6 +2227,11 @@ export const ReceiptSampleInputSchema = z.object({
 export const ConsulatesInputSchema = z.object({
   slug: z.string().max(120).optional().describe("One consulate's slug, from the list. Leave out for every consulate."),
 });
+export const ImmigrationCourtsInputSchema = z.object({
+  court: z.string().max(120).optional().describe("One immigration court's slug, from this tool's list. Every court when all are left out."),
+  judge: z.string().max(120).optional().describe("One judge's slug, from judgesAt."),
+  judgesAt: z.string().max(120).optional().describe("A court's slug, for the list of its judges."),
+});
 export const ReportedTimelinesInputSchema = z.object({
   office: z.string().max(3).optional().describe("A USCIS office's three-letter code, like SFV."),
   consulate: z.string().max(120).optional().describe("A consulate's slug, from the consulates tool."),
@@ -2327,6 +2332,10 @@ export const consulatesTool = tool({
   description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug.`,
   inputSchema: ConsulatesInputSchema,
 });
+export const immigrationCourtsTool = tool({
+  description: `Immigration courts and judges, from the records EOIR publishes: cases waiting, how long they take, and how asylum cases were decided. Every court, one court, one court's judges, or one judge. Past decisions never say how a case will end.`,
+  inputSchema: ImmigrationCourtsInputSchema,
+});
 export const reportedTimelinesTool = tool({
   description: `How long each green card step took for the people who reported their own cases, counted once each, and who's still waiting. For everyone, one USCIS office (its family-based cases apart with basis family) or one consulate. Self-reported: say so.`,
   inputSchema: ReportedTimelinesInputSchema,
@@ -2358,6 +2367,7 @@ export const chatTools = {
   lcaWages: lcaWagesTool,
   uscisFilingCharts: uscisFilingChartsTool,
   consulates: consulatesTool,
+  immigrationCourts: immigrationCourtsTool,
   reportedTimelines: reportedTimelinesTool,
   estimateAccuracy: estimateAccuracyTool,
 
