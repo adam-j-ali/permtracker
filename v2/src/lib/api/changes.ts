@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.10.0",
+    date: "2026-12-22",
+    changes: [
+      "/estimate takes an H-2A, H-2B or CW-1 application's number (H-300-, H-400-, C-500-...) and gives the date and range its own page shows, with how often that range held on applications DOL has finished. Where the test doesn't support a date, or DOL is past its first decision, note says why.",
+      "/queue has seasonal: the H-2A, H-2B and CW-1 applications waiting, by filing month, and why DOL gives no month for each.",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-22",
     changes: [

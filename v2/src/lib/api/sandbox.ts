@@ -247,6 +247,15 @@ const SAMPLE_QUEUE = {
     { month: "2026-01", filed: 10_100, decided: 900, pending: 9_200, inAnalystReview: 9_050 },
     { month: "2026-02", filed: 9_800, decided: 410, pending: 9_390, inAnalystReview: 9_300 },
   ],
+  seasonal: [
+    {
+      program: "CW-1",
+      pending: 240,
+      pendingByFilingMonth: [{ month: "2026-09", pending: 150 }, { month: "2026-08", pending: 90 }],
+      workingOnMonth: null,
+      order: "DOL prints no filing month for these.",
+    },
+  ],
 };
 
 const SAMPLE_BULLETIN = {

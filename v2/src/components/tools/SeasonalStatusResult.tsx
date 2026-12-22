@@ -31,7 +31,8 @@ import { getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
 import { pickGroup } from "@/lib/h2bGroups";
 import { SeasonalTimingPanel } from "@/components/tools/SeasonalTimingPanel";
-import { formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { currentMonthEastern, formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { dolPwdQueue } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
@@ -452,6 +453,18 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
               }. It works each visa's requests in filing order.`,
             )}
           </p>
+        </PageSection>
+      ) : null}{" "}
+
+      {wageVisa && !done ? (
+        <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
+          <QueueAlertForm
+            source="seasonal-status"
+            newestMonth={currentMonthEastern()}
+            defaultMonth={timingFiled?.slice(0, 7)}
+            queue={wageVisa === "H-2B" ? "h2b-oews" : "cw1-oews"}
+            bare
+          />
         </PageSection>
       ) : null}{" "}
 

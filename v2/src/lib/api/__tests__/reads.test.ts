@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The entity answers carry two dates: the last decision in DOL's published
 // files (meta.asOf) and the sweep that read DOL's live status (pendingNow.asOf).
@@ -49,6 +49,15 @@ vi.mock("@/lib/db/permEstimate", () => ({
 
 const findCase = vi.fn();
 vi.mock("@/lib/findCase", () => ({ findCase: (...a: unknown[]) => findCase(...a) }));
+
+const timing = vi.fn();
+const check = vi.fn();
+vi.mock("@/lib/db/seasonalTiming", () => ({ getSeasonalTiming: () => timing(), getSeasonalCheck: () => check() }));
+const waiting = vi.fn(async (): Promise<unknown> => [
+  { code: "C-500", month: "2026-09", pending: 14 },
+  { code: "P-400", month: "2026-09", pending: 12 },
+]);
+vi.mock("@/lib/db/seasonalBoard", () => ({ getSeasonalWaiting: () => waiting() }));
 
 import { getLiveBacklog } from "@/lib/db/publicData";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
@@ -489,5 +498,61 @@ describe("findCases", () => {
   it("throws when the record can't be read, so the route answers an error and never 'none'", async () => {
     findCase.mockRejectedValue(new Error("database is locked"));
     await expect(findCases({ employer: "acme", filed: "2026-01-30" })).rejects.toThrow("database is locked");
+  });
+});
+
+describe("a seasonal application's date", () => {
+  const row = { caseNumber: "C-500-26300-123456", status: "IN PROCESS", isFinal: false, filingDate: "2026-10-01", submittedDate: null, lastCheckedAt: null };
+  const pct = { n: 900, p10: 20, p25: 40, p50: 60, p75: 80, p90: 100 };
+  const cw1 = { asOf: "2026-10-01", "CW-1": { daysToDecision: pct, leadDays: null, decidedFrom: null, decidedTo: null, files: 4 } };
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-10-05T16:00:00Z") });
+    seasonalLookup.mockReset().mockResolvedValue(row);
+    seasonalRecord.mockReset().mockResolvedValue(null);
+    seasonalPosting.mockReset().mockResolvedValue(null);
+    timing.mockReset().mockResolvedValue(cw1);
+    check.mockReset().mockResolvedValue({ "CW-1": { share: 0.5, cases: 2086, quarters: 6 } });
+  });
+  afterEach(() => vi.useRealTimers());
+  const ask = (caseNumber: string) => readEstimate({ caseNumber });
+
+  it("is the page's own, with what the test measured", async () => {
+    expect(await ask(row.caseNumber)).toMatchObject({
+      ok: true,
+      data: { kind: "date", estimatedDate: "2026-11-30", earliest: "2026-11-10", latest: "2026-12-20" },
+    });
+    const got = await ask(row.caseNumber);
+    expect(got.ok && got.data.caveats).toEqual([
+      "The range is the middle half of past decisions. Tested on 2,086 CW-1 applications DOL has finished, the middle half of past decisions held 50% of the later ones.",
+    ]);
+  });
+
+  it("isn't given where the test doesn't support it, or hasn't run", async () => {
+    check.mockResolvedValue({ "CW-1": { share: 0.21, cases: 2086, quarters: 6 } });
+    const weak = await ask(row.caseNumber);
+    expect(weak).toMatchObject({ ok: true, data: { kind: "none" } });
+    expect(weak.ok && weak.data.note).toMatch(/held 21%.*too few/);
+    expect(weak.ok && weak.data.estimatedDate).toBeUndefined();
+    check.mockResolvedValue(null);
+    expect(await ask(row.caseNumber)).toMatchObject({ ok: true, data: { kind: "none" } });
+  });
+
+  it("is no record only when every read answered", async () => {
+    seasonalLookup.mockResolvedValue(null);
+    seasonalDisclosed.mockReset().mockResolvedValue(null);
+    expect(await ask(row.caseNumber)).toMatchObject({ ok: false, status: 404 });
+    seasonalDisclosed.mockRejectedValue(new Error("deadline"));
+    await expect(ask(row.caseNumber)).rejects.toThrow("deadline");
+  });
+
+  it("is never given for a wage request, a job order, an appeal or a decided case", async () => {
+    for (const caseNumber of ["P-400-26270-123456", "JO-A-300-26270-123456"]) {
+      seasonalLookup.mockResolvedValue({ ...row, caseNumber });
+      expect(await ask(caseNumber), caseNumber).toMatchObject({ ok: true, data: { kind: "none" } });
+    }
+    seasonalLookup.mockResolvedValue({ ...row, status: "CENTRAL OFFICE - APPEAL" });
+    expect(await ask(row.caseNumber)).toMatchObject({ data: { kind: "none" } });
+    seasonalLookup.mockResolvedValue({ ...row, status: "FULL CERTIFICATION", isFinal: true });
+    expect(await ask(row.caseNumber)).toMatchObject({ data: { kind: "decided", status: "FULL CERTIFICATION" } });
   });
 });

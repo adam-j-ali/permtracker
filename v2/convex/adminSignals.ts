@@ -37,6 +37,8 @@ const QUEUE_SHORT: Record<DolQueue, string> = {
   "pwd-nonoews": "Wage requests (non-OEWS)",
   "h1b-oews": "H-1B wage requests (OEWS)",
   "h1b-nonoews": "H-1B wage requests (non-OEWS)",
+  "h2b-oews": "H-2B wage requests",
+  "cw1-oews": "CW-1 wage requests",
 };
 
 /** Newest rows of each subscription list the panel shows. */

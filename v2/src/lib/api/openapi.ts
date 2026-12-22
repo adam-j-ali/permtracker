@@ -465,17 +465,17 @@ export const ENDPOINTS: EndpointDoc[] = [
     id: "estimateDecision",
     tag: "Timing",
     path: "/estimate",
-    summary: "Estimate a PERM decision date",
+    summary: "Estimate a decision date",
     description:
-      "When a pending PERM case or PERM wage request is likely to be decided, with the range, how it was worked out and its caveats. Send a case number, or a filing date for a PERM case in analyst review. It's an estimate from DOL's measured pace and makes no promise: show the caveats with the date.",
+      "When a pending PERM case, PERM wage request, or H-2A, H-2B or CW-1 application is likely to be decided, with the range, how it was worked out and its caveats. Send a case number, or a filing date for a PERM case in analyst review. Where past decisions don't support a date, the answer says why in note. It's an estimate from DOL's measured pace and makes no promise: show the caveats with the date.",
     example: "/estimate?filed=2026-02-15",
     params: [
-      { name: "case", in: "query", required: false, description: "A PERM case number, or a PERM wage request's (P-100-...). Its own status and filing date are used.", example: "G-100-26045-123456", maxLength: 40 },
+      { name: "case", in: "query", required: false, description: "A PERM case number, a PERM wage request's (P-100-...), or an H-2A, H-2B or CW-1 application's (H-300-, H-400-, C-500-...). Its own status and filing date are used.", example: "G-100-26045-123456", maxLength: 40 },
       { name: "filed", in: "query", required: false, description: "A filing date, for a case in analyst review, when there's no case number.", example: "2026-02-15", format: "date" },
     ],
     counted: true,
     response: { schema: EstimateSchema, schemaName: "Estimate", ...sample("/estimate?filed=2026-02-10") },
-    tool: { title: "Estimate a PERM decision date" },
+    tool: { title: "Estimate a decision date" },
   },
   {
     id: "getQueue",
@@ -483,7 +483,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/queue",
     summary: "Get DOL's processing times and the pending queue",
     description:
-      "DOL's processing times (average days, and the month each queue is working on when DOL prints one), the filing month DOL is deciding by PERM Tracker's daily check of case statuses (perm.decidingNow: DOL stopped printing a PERM month on Oct 31 2026), the oldest month still open, and the pending PERM cases by filing month.",
+      "DOL's processing times (average days, and the month each queue is working on when DOL prints one), the filing month DOL is deciding by PERM Tracker's daily check of case statuses (perm.decidingNow: DOL stopped printing a PERM month on Oct 31 2026), the oldest month still open, the pending PERM cases by filing month, and the H-2A, H-2B and CW-1 applications waiting.",
     example: "/queue",
     counted: true,
     response: { schema: QueueSchema, schemaName: "Queue", ...sample("/queue") },

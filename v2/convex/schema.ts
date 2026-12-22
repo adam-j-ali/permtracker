@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
@@ -1842,15 +1843,7 @@ export default defineSchema({
      * "YYYY-MM" month against the OEWS / non-OEWS receipt-date frontiers
      * from the same DOL snapshot.
      */
-    queue: v.optional(
-      v.union(
-        v.literal("perm"),
-        v.literal("pwd-oews"),
-        v.literal("pwd-nonoews"),
-        v.literal("h1b-oews"),
-        v.literal("h1b-nonoews"),
-      ),
-    ),
+    queue: v.optional(dolQueueValidator),
     /** Optional, and the only segmentation we collect. */
     role: v.optional(
       v.union(v.literal("attorney"), v.literal("applicant"), v.literal("employer")),
@@ -2865,13 +2858,7 @@ export default defineSchema({
    * browser: a new month replaces the old one.
    */
   queuePushAlerts: defineTable({
-    queue: v.union(
-      v.literal("perm"),
-      v.literal("pwd-oews"),
-      v.literal("pwd-nonoews"),
-      v.literal("h1b-oews"),
-      v.literal("h1b-nonoews"),
-    ),
+    queue: dolQueueValidator,
     /** The month the case or wage request was filed, "YYYY-MM". */
     filingMonth: v.string(),
     subscription: v.string(),

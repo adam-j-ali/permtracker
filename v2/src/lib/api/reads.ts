@@ -26,6 +26,13 @@ import { LOOKS_YEARLY_NOTE, looksYearly } from "@/lib/wageFormat";
 import { pwd } from "@/lib/db/pwdCases";
 import { lca } from "@/lib/db/lcaCases";
 import { lookupSeasonalPosting, lookupSeasonalRecord, seasonal } from "@/lib/db/seasonalCases";
+import { getSeasonalWaiting } from "@/lib/db/seasonalBoard";
+import { getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
+import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
+import { pickGroup } from "@/lib/h2bGroups";
+import { decidedInFileOnly } from "@/lib/seasonalDetails";
+import { isSeasonalApplication, isSeasonalWageRequest } from "@/lib/seasonalForms";
+import { awaitingFirstDecision, backtestSupport, timingView, viewEstimate } from "@/lib/seasonalTiming";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getPwdDayData } from "@/lib/db/pwdDayQueue";
 import { isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate";
@@ -263,13 +270,21 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
 /* Queue                                                               */
 /* ------------------------------------------------------------------ */
 
+/** The three seasonal applications in /queue, and why each has no month DOL is working on. */
+const SEASONAL_APPLICATIONS = [
+  { code: "H-300", program: "H-2A", order: "DOL prints no filing month for these: it decides H-2A applications by the first day of work, 30 days before it (20 CFR 655.160)." },
+  { code: "H-400", program: "H-2B", order: "DOL prints no filing month for these: it works the applications filed in a season's first days by randomly assigned groups." },
+  { code: "C-500", program: "CW-1", order: "DOL prints no filing month for these." },
+] as const;
+
 export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> {
   // A backlog that can't be read is sent as null, never as an empty list that reads as "nothing pending".
   // The month by our own check is sent as null when it can't be read, never as DOL's last printed month.
-  const [pt, backlog, line] = await Promise.all([
+  const [pt, backlog, line, seasonalWaiting] = await Promise.all([
     getProcessingTimes(),
     getLiveBacklog().catch(softFail("api/reads.readQueue.getLiveBacklog", null)),
     getPermLine().catch(softFail("api/reads.readQueue.getPermLine", null)),
+    getSeasonalWaiting().catch(softFail("api/reads.readQueue.getSeasonalWaiting", null)),
   ]);
   if (!pt) return { ok: false, status: 503, code: "unavailable", message: "DOL's processing times aren't loaded right now. Try again later." };
   return {
@@ -304,6 +319,18 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
             pending: m.pending,
             inAnalystReview: m.analystReview ?? null,
           }))
+        : null,
+      seasonal: seasonalWaiting
+        ? SEASONAL_APPLICATIONS.map(({ code, program, order }) => {
+            const months = seasonalWaiting.filter((w) => w.code === code);
+            return {
+              program,
+              pending: months.reduce((n, w) => n + w.pending, 0),
+              pendingByFilingMonth: months.map(({ month, pending }) => ({ month, pending })),
+              workingOnMonth: null,
+              order,
+            };
+          })
         : null,
     },
     meta: {
@@ -528,6 +555,83 @@ async function readWageRequestEstimate(caseNumber: string, today: string): Promi
   return { ok: true, data: { kind: "none", filingDate, status, note: "Nothing we hold gives this request a defensible date." }, meta };
 }
 
+/**
+ * One H-2A, H-2B or CW-1 application's date, as its own page gives it (`timingView`), and only where the weekly
+ * backtest supports the method (`backtestSupport`). Everything else says why there's no date, in one sentence.
+ */
+async function readSeasonalEstimate(caseNumber: string, today: string): Promise<ReadResult<Record<string, unknown>>> {
+  const url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
+  const isH2b = caseNumber.startsWith("H-400-");
+  const [row, record, posting, timing, check, groupOf, groupTiming] = await Promise.all([
+    seasonal.lookup(caseNumber, { discover: false }),
+    lookupSeasonalRecord(caseNumber),
+    lookupSeasonalPosting(caseNumber),
+    getSeasonalTiming(),
+    getSeasonalCheck(),
+    isH2b ? h2bGroupOf(caseNumber) : null,
+    isH2b ? getH2bGroupTiming() : null,
+  ]);
+  // The record's own read hides a failure as null; this one throws, so a failed read is never "no record".
+  if (!row && !record && !(await seasonal.lookupDisclosed(caseNumber))) {
+    return { ok: false, status: 404, code: "not_found", message: "No record of this application yet, so no estimate. Try again tomorrow.", url };
+  }
+  if (!row || row.isFinal || decidedInFileOnly(row.status, record?.decisionDate ?? null)) {
+    return {
+      ok: true,
+      data: { kind: "decided", status: row?.isFinal ? row.status : (record?.status ?? row?.status ?? null), decisionDate: record?.decisionDate ?? null },
+      meta: { source: DOL_SOURCE, asOf: day(row?.lastCheckedAt) ?? record?.decisionDate ?? null, url },
+    };
+  }
+  const filingDate = (row.submittedDate ?? row.filingDate)?.slice(0, 10) ?? null;
+  const status = row.status;
+  const meta: ApiMeta = {
+    source: "PERM Tracker's estimate, from how long DOL took on the applications it has decided. An estimate, not a promise.",
+    asOf: today,
+    url,
+  };
+  const none = (note: string): ReadResult<Record<string, unknown>> => ({ ok: true, data: { kind: "none", filingDate, status, note }, meta });
+  if (isSeasonalWageRequest(caseNumber)) {
+    return none("No date: DOL works these wage requests in filing order and prints only the month it's on, which /queue gives (prevailingWage.queues).");
+  }
+  if (!isSeasonalApplication(caseNumber)) {
+    return none("No date: a job order comes before the H-2A application, and no estimate for one has been tested.");
+  }
+  if (!awaitingFirstDecision(status)) return none("No date: DOL has already made its first decision on this application, and what follows has no tested estimate.");
+  const view = timingView({
+    caseNumber,
+    filingDate,
+    firstDay: posting?.beginDate ?? record?.beginDate ?? null,
+    today,
+    timing,
+    group: groupOf && groupTiming ? pickGroup(groupTiming, groupOf.peak, groupOf.letter) : null,
+  });
+  if (!view) return none("No date: DOL's record gives this application no day to count from.");
+  const support = backtestSupport(view, check);
+  if (!support.ok) return none(support.sentence);
+  const { predicted, early, late } = viewEstimate(view);
+  return {
+    ok: true,
+    data: {
+      kind: "date",
+      filingDate,
+      status,
+      estimatedDate: predicted,
+      earliest: early,
+      latest: late,
+      basis: view.group
+        ? `DOL's H-2B assignment group ${view.group.letter} of ${view.group.of}, spaced from the ${view.group.previous} groups.`
+        : view.basis === "start"
+          ? "How many days before the first day of work DOL decided the H-2A applications it certified."
+          : `How many days after filing DOL decided the ${view.visa} applications it certified${view.season ? ` that were filed ${view.season}` : ""}.`,
+      caveats: [
+        support.sentence,
+        ...(view.anyDayNow ? ["The usual day has passed, so the decision could come any day now."] : []),
+      ],
+    },
+    meta,
+  };
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function readEstimate(args: { caseNumber?: string | null; filed?: string | null }): Promise<
@@ -543,7 +647,10 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
     const ref = normaliseFlagCaseNumber(args.caseNumber.slice(0, 40));
     if (!ref) return bad("That isn't a case number.");
     if (ref.program === "pwd") return readWageRequestEstimate(ref.caseNumber, today);
-    if (ref.program !== "perm") return bad("Decision estimates cover PERM cases (G-100-...) and PERM wage requests (P-100-...).");
+    if (ref.program === "seasonal") return readSeasonalEstimate(ref.caseNumber, today);
+    if (ref.program !== "perm") {
+      return bad("Decision estimates cover PERM cases (G-100-...), PERM wage requests (P-100-...) and H-2A, H-2B and CW-1 applications (H-300-, H-400-, C-500-...).");
+    }
     url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(ref.caseNumber)}`;
     const r = await lookupCase(ref.caseNumber, { discover: false });
     if (!r || (!r.live && !r.decided)) {
@@ -568,7 +675,7 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
     if (args.filed > today) return bad("filed can't be in the future.");
     filingDate = args.filed;
   } else {
-    return bad("Pass case=G-100-..., case=P-100-... or filed=YYYY-MM-DD.");
+    return bad("Pass case= with a PERM, PERM wage request, H-2A, H-2B or CW-1 number, or filed=YYYY-MM-DD for a PERM case.");
   }
   if (!filingDate) return { ok: false, status: 404, code: "not_found", message: "This case has no filing date on record, so no estimate.", url };
 

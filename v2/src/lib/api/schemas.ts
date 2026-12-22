@@ -146,7 +146,7 @@ export const EstimateSchema = z
     waitedDays: z.number().int().optional().describe("Days the case has waited, for the no-date kind."),
     decisionDate: day("The day DOL decided the case, for the decided kind").nullable().optional(),
   })
-  .describe("When a pending PERM case or PERM wage request is likely to be decided. An estimate from DOL's own pace: it makes no promise.");
+  .describe("When a pending PERM case, PERM wage request, or H-2A, H-2B or CW-1 application is likely to be decided. An estimate from DOL's own pace: it makes no promise.");
 
 const printedQueue = z
   .looseObject({
@@ -220,6 +220,20 @@ export const QueueSchema = z
       )
       .nullable()
       .describe("Pending PERM cases by filing month. Null when the count can't be read, never an empty list."),
+    seasonal: z
+      .array(
+        z.looseObject({
+          program: z.string().describe("H-2A, H-2B or CW-1: the applications, not the wage requests before them (prevailingWage.queues has those)."),
+          pending: z.number().int().describe("Applications still pending."),
+          pendingByFilingMonth: z
+            .array(z.looseObject({ month: month("The filing month"), pending: z.number().int().describe("Still pending.") }))
+            .describe("The same by filing month, newest first."),
+          workingOnMonth: z.string().nullable().describe("Always null today: DOL prints no filing month for these applications."),
+          order: z.string().describe("Why there's no month, in one sentence."),
+        }),
+      )
+      .nullable()
+      .describe("H-2A, H-2B and CW-1 applications waiting. Null when the count can't be read."),
   })
   .describe("DOL's processing times and the pending PERM queue by filing month.");
 

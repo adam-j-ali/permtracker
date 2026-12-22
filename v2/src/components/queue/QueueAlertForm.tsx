@@ -224,6 +224,8 @@ export function QueueAlertForm({
               { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
               { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
               { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
+              { value: "h2b-oews", label: "H-2B job" },
+              { value: "cw1-oews", label: "CW-1 job" },
             ]}
             className="mt-2"
           />

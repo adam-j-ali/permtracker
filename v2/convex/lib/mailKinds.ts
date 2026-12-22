@@ -180,9 +180,13 @@ export const MAIL_RULES = [
  * Which DOL queue a queue alert measures its month against. "perm" is the
  * analyst-review queue; the prevailing-wage queues are DOL's OEWS and
  * non-OEWS receipt-date frontiers from the same snapshot, one pair for PERM
- * jobs and one for H-1B, H-1B1 and E-3 jobs, as DOL prints them apart.
+ * jobs and one for H-1B, H-1B1 and E-3 jobs, as DOL prints them apart, and
+ * the OEWS one alone for H-2B and CW-1 jobs: DOL prints no other for them.
+ * The H-2A, H-2B and CW-1 applications have no queue here, because DOL prints
+ * no filing month for them and works H-2A by the first day of work and H-2B by
+ * assignment group.
  */
-export const DOL_QUEUES = ["perm", "pwd-oews", "pwd-nonoews", "h1b-oews", "h1b-nonoews"] as const;
+export const DOL_QUEUES = ["perm", "pwd-oews", "pwd-nonoews", "h1b-oews", "h1b-nonoews", "h2b-oews", "cw1-oews"] as const;
 export type DolQueue = (typeof DOL_QUEUES)[number];
 
 export function isDolQueue(q: unknown): q is DolQueue {
@@ -190,10 +194,10 @@ export function isDolQueue(q: unknown): q is DolQueue {
 }
 
 /** A wage queue's row on DOL's page and its column there; null for the PERM queue. */
-export function wageQueue(queue: DolQueue): { program: "PERM" | "H-1B"; survey: "oews" | "nonOews" } | null {
+export function wageQueue(queue: DolQueue): { program: "PERM" | "H-1B" | "H-2B" | "CW-1"; survey: "oews" | "nonOews" } | null {
   if (queue === "perm") return null;
   return {
-    program: queue.startsWith("h1b") ? "H-1B" : "PERM",
+    program: queue.startsWith("h1b") ? "H-1B" : queue.startsWith("h2b") ? "H-2B" : queue.startsWith("cw1") ? "CW-1" : "PERM",
     survey: queue.endsWith("nonoews") ? "nonOews" : "oews",
   };
 }
@@ -211,6 +215,10 @@ export function queueLabel(queue: DolQueue): string {
       return "H-1B prevailing-wage queue (OEWS)";
     case "h1b-nonoews":
       return "H-1B prevailing-wage queue (non-OEWS)";
+    case "h2b-oews":
+      return "H-2B prevailing-wage queue";
+    case "cw1-oews":
+      return "CW-1 prevailing-wage queue";
   }
 }
 

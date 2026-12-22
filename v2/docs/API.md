@@ -85,6 +85,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `firstSeenDecided` (the day our daily check first saw the decision, for a case no file dates yet), and the cases
 > export ends with `decision_first_seen`. The case index keeps both in `decided_on`, told apart by `decided_seen`.
 
+> **Seasonal estimates (1.10.0).** `/v1/estimate?case=H-300-...` (or `H-400-`, `C-500-`) answers with the date and range
+> the application's own page shows, only while the weekly backtest holds at least 40% of later decisions in the middle
+> half (`backtestSupport`, `src/lib/seasonalTiming.ts`); otherwise `note` says why. `/v1/queue` has `seasonal`, the
+> applications waiting by filing month.
+
 > **Wage request estimates (1.9.0).** `/v1/estimate?case=P-100-...` answers through the rule the request's own page uses
 > (`src/lib/pwdCaseEstimate.ts`): `kind: "date"` with a range, or `kind: "month"` with `estimatedMonth`.
 

@@ -145,3 +145,12 @@ export const getSeasonalDecisionHours = cache(
     return { moves, from: Math.min(...moves.map((m) => m.t)) };
   },
 );
+
+/** Seasonal filings still waiting, by form code ("H-300") and filing month, newest month first. A failed read throws. */
+export const getSeasonalWaiting = cache(async (): Promise<{ code: string; month: string; pending: number }[]> => {
+  const r = await rows<{ p: string; m: string | null; n: number }>(
+    "SELECT substr(case_number, 1, 5) AS p, substr(filing_date, 1, 7) AS m, COUNT(*) AS n FROM seasonal_case_status " +
+      "WHERE is_final = 0 GROUP BY p, m ORDER BY m DESC",
+  );
+  return r.filter((x) => x.m).map((x) => ({ code: String(x.p), month: String(x.m), pending: Number(x.n) || 0 }));
+});
