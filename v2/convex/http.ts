@@ -650,7 +650,7 @@ http.route({
     if (!token) return badLinkPage();
     return messagePage(
       "One more step",
-      "Press Confirm to turn this alert on.",
+      "Press Confirm to turn this alert on. We'll email you when the Department of Labor's status for your case changes, and for a year after it's decided, in case it's appealed or reopened.",
       {
         post: `/case-alert/confirm?token=${encodeURIComponent(token)}`,
         label: "Confirm",
