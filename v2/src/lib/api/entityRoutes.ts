@@ -17,5 +17,5 @@ export function entitySearchRoute(kind: EntityKind) {
 }
 
 export function entityBySlugRoute(kind: EntityKind) {
-  return apiGet<{ slug: string }>(async (_ctx, { slug }) => readEntity(kind, slug));
+  return apiGet<{ slug: string }>(async ({ url }, { slug }) => readEntity(kind, slug, url.searchParams.get("time")));
 }

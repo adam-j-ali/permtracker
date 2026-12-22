@@ -390,7 +390,18 @@ export const UscisRfeRatesSchema = z
     months: z
       .array(z.looseObject({ month: month("The month"), ...rfeCounts }).describe("One month. A share is null when nothing was decided."))
       .nullable()
-      .describe("The visa's months, oldest first, when the call names a visa. Null without one."),
+      .describe("The visa's months, oldest first, when the call names a visa. Null without one. With time, only the months counted."),
+    period: z
+      .looseObject({
+        time: z.string().describe("The time asked for."),
+        months: z.object({ from: z.string().describe("The first month, YYYY-MM."), to: z.string().describe("The last month, YYYY-MM.") }).describe("The first and last month counted, YYYY-MM."),
+        wholeMonths: z.boolean().describe("Always true: USCIS prints these counts by the month."),
+        visas: z
+          .array(z.looseObject({ visa: z.string().describe("The visa's key."), label: z.string().describe("The visa in words."), monthsHeld: count("Months held in the span."), ...rfeCounts }).describe("One visa's sums over those months."))
+          .describe("Each visa's sums over those months. A visa with no month held in them is left out."),
+      })
+      .optional()
+      .describe("Only when time is sent."),
   })
   .describe("How often USCIS sent a request for evidence before deciding an I-129, by visa: USCIS's counts, with the shares worked out from them.");
 

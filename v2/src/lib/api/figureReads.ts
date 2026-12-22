@@ -102,6 +102,7 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reportability } from "@/lib/wageStats";
 
 import type { ReadResult } from "./reads";
+import { TIME_WORDS, monthsAsked } from "./timeAsked";
 
 /** A receipt number's shape: three letters and ten digits, the way USCIS prints one. */
 export const RECEIPT_SHAPE = /[A-Za-z]{3}\d{10}/;
@@ -531,8 +532,6 @@ export async function readUscisMonthSoFar(formInput?: string | null): Promise<Re
   });
 }
 
-const TIME_WORDS = "time must be 1, 2, 3, 6 or 12 (the last so many months), a month like 2026-11, two days like 2026-07-01..2026-09-30, or all.";
-
 /**
  * A form's approvals and denials over the time frame asked for, the last three months unless `time` says: our daily
  * count and USCIS's monthly one, each with the days or months it covers, never added (src/lib/decisionsOverTime.ts).
@@ -814,12 +813,19 @@ const rfeFigures = (t: RfeTotals) => ({
  * month for one visa: the rows and the sums /uscis-rfe-rates draws (scripts/ingest_uscis_rfe.py). The I-129 is the one
  * form USCIS prints these counts for.
  */
-export async function readUscisRfeRates(visaInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+export async function readUscisRfeRates(visaInput?: string | null, timeInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   const asked = (visaInput ?? "").slice(0, 20).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(h|l|r)_(?=\d)/, "$1").replace(/^o_?[12]$/, "o");
   if (asked && !RFE_VISAS.some((v) => v.key === asked)) return bad(`visa must be one of ${RFE_VISAS.map((v) => v.key).join(", ")}.`);
-  return keep(`rfe:${asked}`, async () => {
+  const pick = timeInput ? parseTimeFrame(timeInput) : null;
+  if (timeInput && !pick) return bad(TIME_WORDS);
+  return keep(`rfe:${asked}${pick ? `:${timeFrameKey(pick)}` : ""}`, async () => {
     const [rows, summary] = await Promise.all([getRfeMonths(), getRfeSummary()]);
     if (rows.length === 0) return notLoaded("USCIS's request for evidence counts");
+    const keys = rows.map((r) => monthKey(r.fy, r.month)).sort();
+    const counted = pick ? monthsAsked(pick, keys[0]!, keys[keys.length - 1]!) : null;
+    if (typeof counted === "string") return bad(counted);
+    const inSpan = (m: { fy: number; month: number }) =>
+      !counted || (monthKey(m.fy, m.month) >= counted.months.from && monthKey(m.fy, m.month) <= counted.months.to);
     return {
       ok: true,
       data: {
@@ -829,7 +835,19 @@ export async function readUscisRfeRates(visaInput?: string | null): Promise<Read
         years: RFE_VISAS.filter((v) => !asked || v.key === asked).flatMap((v) =>
           yearsFor(rows, v.key).map((y) => ({ visa: v.key, label: visaLabel(v.key), fiscalYear: y.fy, monthsHeld: y.months, ...rfeFigures(y) })),
         ),
-        months: asked ? monthsFor(rows, asked).map((m) => ({ month: monthKey(m.fy, m.month), ...rfeFigures(totals([m])) })) : null,
+        months: asked ? monthsFor(rows, asked).filter(inSpan).map((m) => ({ month: monthKey(m.fy, m.month), ...rfeFigures(totals([m])) })) : null,
+        ...(counted
+          ? {
+              period: {
+                ...counted,
+                wholeMonths: true,
+                visas: RFE_VISAS.filter((v) => !asked || v.key === asked).flatMap((v) => {
+                  const mine = monthsFor(rows, v.key).filter(inSpan);
+                  return mine.length ? [{ visa: v.key, label: v.label, monthsHeld: mine.length, ...rfeFigures(totals(mine)) }] : [];
+                }),
+              },
+            }
+          : {}),
       },
       meta: {
         source: `${USCIS}: the quarterly I-129 request for evidence files. The shares are worked out from its counts.`,

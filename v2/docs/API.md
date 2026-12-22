@@ -132,6 +132,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `/v1/uscis/decisions` reads one `perm_docs['uscis_decision_days:<form>']` and USCIS's monthly report through the
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`.
+>
+> **Time frames (1.16.0).** `/v1/employers/{slug}?time=` adds `period` from the employer's row in
+> `perm_employer_months` (`getEmployerMonths`); `/v1/uscis/rfe-rates?time=` adds `period` from the months the RFE
+> page's picker reads. Both count whole months, refuse a month or range outside what's held, and change nothing
+> without `time`.
 
 ### Function Summary
 

@@ -736,8 +736,8 @@ AUTONOMOUS: No confirmation needed.`,
     sponsorProfile: {
       description: "An employer's, law firm's or occupation's PERM record and its cases pending at DOL now. Find the slug with searchSponsors.",
       inputSchema: SponsorProfileInputSchema,
-      execute: async ({ kind, slug }: { kind: keyof typeof SPONSOR_KIND; slug: string }) =>
-        publicRecord(() => readEntity(SPONSOR_KIND[kind], slug)),
+      execute: async ({ kind, slug, time }: { kind: keyof typeof SPONSOR_KIND; slug: string; time?: string }) =>
+        publicRecord(() => readEntity(SPONSOR_KIND[kind], slug, time)),
     },
 
     findSocCode: {
@@ -750,7 +750,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-130, where the waiting petitions are held and each field office's pace. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record. With thisMonth, a form's approvals this month by day, this week against last, and the filing months being approved. With time, how many were approved and denied over that time.",
       inputSchema: UscisFiguresInputSchema,
       execute: async ({ form, visa, premium, thisMonth, time }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string }) =>
-        publicRecord(() => (time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
+        publicRecord(() => (time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     receiptSample: {

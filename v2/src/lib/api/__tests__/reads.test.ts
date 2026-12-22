@@ -15,6 +15,8 @@ vi.mock("@/lib/db/publicData", () => ({
   getLiveBacklog: vi.fn(),
 }));
 vi.mock("@/lib/db/entityDetail", () => ({ entityPending: (...a: unknown[]) => entityPending(...a) }));
+const getEmployerMonths = vi.fn();
+vi.mock("@/lib/db/employerWait", () => ({ getEmployerMonths: (...a: unknown[]) => getEmployerMonths(...a) }));
 vi.mock("@/lib/db/entities", () => ({ searchByName: (...a: unknown[]) => searchByName(...a) }));
 const lookupCase = vi.fn();
 vi.mock("@/lib/db/caseLookup", () => ({ lookupCase: (...a: unknown[]) => lookupCase(...a) }));
@@ -94,6 +96,38 @@ beforeEach(() => {
     oldest: "2025-02-11T00:00:00Z",
   });
   searchByName.mockReset().mockResolvedValue([adobe]);
+});
+
+describe("an employer over a time", () => {
+  const held = {
+    from: "2026-09",
+    to: "2026-11",
+    months: { filed: { "2026-09": 4, "2026-11": 2 }, waits: { "2026-11": { "400": 3 } }, moves: { "2026-11": [3, 1, 0, 0] }, recent: {} },
+  };
+
+  it("adds the months asked, naming them, with null where nothing is held", async () => {
+    getEmployerMonths.mockReset().mockResolvedValue(held);
+    const r = await readEntity("employer", "adobe-inc", "2026-11");
+    if (!r.ok) throw new Error(r.message);
+    expect(r.data.period).toMatchObject({ time: "2026-11", months: { from: "2026-11", to: "2026-11" }, wholeMonths: true, filed: 2, certified: 3, denied: 1, decidedForMedian: 3 });
+    const none = await readEntity("employer", "adobe-inc", "2026-10");
+    expect(none.ok && none.data.period).toMatchObject({ filed: null, certified: null, denied: null, medianDays: null });
+  });
+
+  it("refuses a time it can't count, and answers as before without one", async () => {
+    getEmployerMonths.mockReset().mockResolvedValue(held);
+    expect(await readEntity("employer", "adobe-inc", "2019-01")).toMatchObject({ ok: false, status: 400 });
+    expect(await readEntity("employer", "adobe-inc", "soon")).toMatchObject({ ok: false, status: 400 });
+    getEmployerMonths.mockClear();
+    const plain = await readEntity("employer", "adobe-inc");
+    expect(plain.ok && "period" in plain.data).toBe(false);
+    expect(getEmployerMonths).not.toHaveBeenCalled();
+  });
+
+  it("says the months aren't loaded before the table is filled", async () => {
+    getEmployerMonths.mockReset().mockResolvedValue(null);
+    expect(await readEntity("employer", "adobe-inc", "3")).toMatchObject({ ok: false, status: 503 });
+  });
 });
 
 describe("readEntity", () => {
