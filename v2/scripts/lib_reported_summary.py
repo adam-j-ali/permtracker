@@ -789,6 +789,64 @@ def report_summaries(reports: list[dict], today: dt.date) -> dict[str, dict]:
     return out
 
 
+# How long a 221(g) lasted, from the interview or the drop box to the approval, over holds people reported. Two readings,
+# since each alone misleads: the days of those approved, which leaves out everyone still waiting, and the share of
+# everyone approved by each day. In the second, a person counts until the day they were last heard from and then leaves
+# the count, neither approved nor still waiting (the product-limit estimate): someone who stops writing says nothing
+# about the days after. A share needs FLOOR people still counted on its day.
+HOLD_WINDOW = 730          # holds that began in the last two years: older ones describe other rules
+HOLD_DAYS = (14, 30, 60, 90, 180, 365)
+HOLD_GROUPS = ("visa", "post", "reason")
+
+
+def _hold_span(r: dict) -> tuple[int, bool] | None:
+    """(days, approved) for one hold: to the approval, or to the day the person was last heard from."""
+    start, end, seen = _day(r.get("start")), _day(r.get("approved")), _day(r.get("seen"))
+    if not start or not (end or seen):
+        return None
+    days = ((end or seen) - start).days
+    return (days, end is not None) if 0 <= days <= MAX_DAYS else None
+
+
+def _hold_figures(rows: list[dict]) -> dict:
+    spans_ = [s for s in map(_hold_span, rows) if s]
+    done = [d for d, approved in spans_ if approved]
+    left, curve = 1.0, []
+    for day in sorted(set(done)):
+        counted = sum(1 for d, _a in spans_ if d >= day)
+        left *= 1 - done.count(day) / counted
+        curve.append((day, 1 - left, counted))
+    by_day = []
+    for day in HOLD_DAYS if len(done) >= FLOOR else ():  # a share built on one or two approvals would point at them
+        # The people whose story reaches this day: approved by then, or still heard from on it.
+        if sum(1 for d, _a in spans_ if d >= day) >= FLOOR:
+            by_day.append({"day": day, "share": round(next((s for d, s, _n in reversed(curve) if d <= day), 0.0), 4)})
+    half = next(((d, n) for d, s, n in curve if s >= 0.5), None)
+    return {"people": len(spans_), "approved": len(done) if len(done) >= FLOOR else None,
+            "approvedMedian": _median(done) if len(done) >= FLOOR else None,
+            "median": half[0] if half and half[1] >= FLOOR else None, "byDay": by_day}
+
+
+def hold_view(rows: list[dict], today: dt.date) -> dict | None:
+    """The 221(g) figures over `rows` ({start, approved, seen, passport, visa, post, reason}, each a day or a choice from
+    a fixed list), for all of them and by visa, consulate and reason. None under FLOOR people."""
+    since = _plus(today, -HOLD_WINDOW)
+    kept = [r for r in rows if (r.get("start") or "") >= since and _hold_span(r)]
+    if len(kept) < FLOOR:
+        return None
+    groups = {}
+    for field in HOLD_GROUPS:
+        by: dict[str, list[dict]] = {}
+        for r in kept:
+            if r.get(field):
+                by.setdefault(r[field], []).append(r)
+        groups[field] = [{"id": k, **_hold_figures(v)} for k, v in sorted(by.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+                         if len(v) >= FLOOR]
+    back = [(b - a).days for r in kept if (a := _day(r.get("approved"))) and (b := _day(r.get("passport"))) and b >= a]
+    return {"asOf": today.isoformat(), "since": since, "floor": FLOOR, **_hold_figures(kept),
+            "passport": {"people": len(back), "median": _median(back)} if len(back) >= FLOOR else None, "groups": groups}
+
+
 # "Has my consulate resumed?" (Dec 13 2026): State paused immigrant visa interviews worldwide from the hand-kept
 # record's `pause.since` and names no post that restarted, so each consulate's answer here is the interviews people
 # report there since that day. People's reports, never State's word; the pages say so.
