@@ -226,6 +226,15 @@ export const ReceiptMonthsSchema = z
           .describe("One receipt month's figures for the form."),
       )
       .describe("Every receipt month the sample counted the form, newest first."),
+    waitingOverAYear: z
+      .looseObject({
+        cases: count("Online cases filed over a year ago and still open, an estimate."),
+        open: count("Every online case of the form still open, an estimate."),
+        share: z.number().describe("cases over open, 0 to 1."),
+        filedThrough: z.string().describe("The newest filing month counted as over a year ago, as YYYY-MM."),
+      })
+      .nullable()
+      .describe("How many of the form's open online cases have waited over a year. Null for a form whose old open cases aren't all still waiting, such as the I-765."),
   })
   .describe("The share of one form's online filings approved, sent an evidence request and still waiting, by the month USCIS received them. Estimates with a 95% margin.");
 

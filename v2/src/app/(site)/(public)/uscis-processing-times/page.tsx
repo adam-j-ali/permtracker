@@ -539,11 +539,11 @@ export default async function UscisProcessingTimesPage() {
                         <thead>
                           <tr className="border-b border-border text-left">
                             <th className="px-4 py-2 font-bold">Form{" "}</th>
+                            <th className="px-2 py-2 text-right font-bold">Median{" "}</th>
                             <th className="px-2 py-2 font-bold">Title{" "}</th>
                             <th className="px-2 py-2 text-right font-bold">Received{" "}</th>
                             <th className="px-2 py-2 text-right font-bold">Decided{" "}</th>
-                            <th className="px-2 py-2 text-right font-bold">Pending{" "}</th>
-                            <th className="px-4 py-2 text-right font-bold">Median{" "}</th>
+                            <th className="px-4 py-2 text-right font-bold">Pending{" "}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -553,11 +553,11 @@ export default async function UscisProcessingTimesPage() {
                               <Fragment key={`${r.form}|${r.title}`}>
                                 <tr id={daca?.id} className={daca ? "scroll-mt-24" : "border-b border-border/50"}>
                                   <td className="px-4 py-1.5 font-mono font-bold">{r.form}{" "}</td>
+                                  <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">{monthsLabel(r.medianMonths)}{" "}</td>
                                   <td className="px-2 py-1.5">{keepWhole(r.title)}{daca?.suffix}{" "}</td>
                                   <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.received === null ? "n/a" : r.received.toLocaleString("en-US")}{" "}</td>
                                   <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.completed === null ? "n/a" : r.completed.toLocaleString("en-US")}{" "}</td>
-                                  <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.pending === null ? "n/a" : r.pending.toLocaleString("en-US")}{" "}</td>
-                                  <td className="px-4 py-1.5 text-right font-mono font-bold tabular-nums">{monthsLabel(r.medianMonths)}{" "}</td>
+                                  <td className="px-4 py-1.5 text-right font-mono tabular-nums">{r.pending === null ? "n/a" : r.pending.toLocaleString("en-US")}{" "}</td>
                                 </tr>
                                 {daca ? (
                                   <tr className="border-b border-border/50">

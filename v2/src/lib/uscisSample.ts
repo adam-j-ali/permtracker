@@ -27,11 +27,13 @@ import {
 
 // The sample's month figures and the reached rule live in convex/lib/sampleMonths.ts, so Convex reads the same rule.
 export {
+  LONG_WAIT_FORMS,
   SAMPLE_GROUPS,
   PROGRESS_PARTS,
   decidedThrough,
   formFigure,
   formReached,
+  longWaits,
   monthFigures,
   monthProgress,
   monthReached,
@@ -42,6 +44,7 @@ export type {
   DecidedMonth,
   FormFigure,
   GroupFigure,
+  LongWaits,
   MonthProgress,
   ProgressPart,
   SampleGroup,
