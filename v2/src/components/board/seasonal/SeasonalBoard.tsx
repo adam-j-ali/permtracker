@@ -290,7 +290,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
       perVisa,
       forms,
       timing: visas.map((v) => timingRow(v, timing)).filter((r): r is TimingRow => !!r),
-      dolQueues: wageVisas.map((v) => ({ visa: v, month: dolQueue(v) })),
+      dolQueues: wageVisas.map((v) => ({ visa: v, month: dolQueue(v), wait: dolPwdQueue(times, v)?.wait ?? null })),
     };
   };
 
