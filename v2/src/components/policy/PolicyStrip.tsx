@@ -213,7 +213,7 @@ function MonthColumns({ strip }: { strip: Strip }) {
   const busiest = Math.max(1, ...months.map((m) => m.posts));
   return (
     <svg
-      viewBox={`0 0 ${PHONE_W} ${PHONE_H}`}
+      viewBox={`-6 0 ${PHONE_W + 12} ${PHONE_H}`}
       className="block h-auto w-full sm:hidden"
       role="img"
       aria-label={`Documents and announcements by month, ${dayLabel(strip.start)} to ${dayLabel(strip.end)}.`}
