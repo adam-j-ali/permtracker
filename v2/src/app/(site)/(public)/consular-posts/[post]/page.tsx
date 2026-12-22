@@ -37,7 +37,7 @@ import { embassyVisasUrl, shortExcerpt } from "@/lib/consular/embassies";
 import { getConsularIndex, getEmbassyNotices, getPostDetail, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
-import { StepFigures } from "@/components/community/StepFigures";
+import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
 import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
 import type { PlaceSummary } from "@/lib/reportedSummary";
@@ -167,6 +167,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const everyConsulate = postMeasured
     ? []
     : (merged?.steps ?? []).filter((st) => st.group === "consular" && st.median !== null);
+  const thinSteps = postMeasured ? (summary?.steps ?? []).filter((st) => st.median === null) : [];
   const path = `/consular-posts/${post.slug}`;
   const asOf = index.asOf;
   const now = post.now;
@@ -336,6 +337,12 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
             How long each step took here, as people report it
           </h2>{" "}
           <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />{" "}
+          {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
+          {thinSteps.length ? (
+            <div className="mt-3">
+              <WaitingSteps steps={thinSteps} shareHref="#share" summary={waitingLine(thinSteps.length, true)} />
+            </div>
+          ) : null}{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
               {`From the ${formatInt(summary.cases)} cases people reported at ${post.name} in community sheets and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
@@ -353,6 +360,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
             placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
             className="mt-5"
           />{" "}
+          <p className="mt-3">
+            <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
+              {`Add your dates at ${post.name}`}
+            </Link>
+          </p>{" "}
           <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
             <p>
               {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site, and a step that's mostly one consulate's cases names it. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
