@@ -196,7 +196,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
                     <span className="block text-sm font-normal text-muted-foreground">{keepWhole(PERIOD_WORDS[f.form])}</span>{" "}
                     {WHO_CAN_BUY[f.form] ? (
                       <span className="block text-sm font-normal text-muted-foreground">{keepWhole(WHO_CAN_BUY[f.form]!)}</span>
-                    ) : null}
+                    ) : null}{" "}
                   </th>
                   <td className="px-3 py-3 text-right tabular-nums">{formatInt(f.watched)}{" "}</td>
                   {decidedColumn ? (
