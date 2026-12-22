@@ -579,7 +579,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             <CaseEmployerLine employer={employerPage} />
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
@@ -625,6 +625,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               ) : (
                 <CalendarBlankIcon className="size-5 text-muted-foreground" />
               )}
+            </Button>
+            {/* The two actions that are also in the menu have their own buttons on the page: the timeline switch here,
+                deleting after the tabs. */}
+            <Button variant="outline" className="ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
+              <ChartBarHorizontalIcon aria-hidden="true" />
+              {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
             </Button>
             {mine ? null : (
               <Link href={editPath} className={buttonVariants({ className: "ml-1" })}>
@@ -795,6 +801,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           <NotesTab notes={caseData.notes || []} onUpdateNotes={handleUpdateNotes} />
         </TabPanel>
       </CaseDetailTabs>
+
+      <div className="flex justify-end">
+        <Button variant="outline" className="text-data-bad-ink" onClick={() => setDeleteDialogOpen(true)} disabled={isUpdating}>
+          <TrashIcon aria-hidden="true" />
+          Delete case
+        </Button>
+      </div>
 
       <footer className="space-y-3 border-t border-border pt-4">
         <NotLegalAdviceNotice variant="deadline" className="border-t-0 pt-0" />
