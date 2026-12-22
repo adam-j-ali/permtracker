@@ -314,6 +314,14 @@
       "repeat": "Each note, at most 20 a day."
     },
     {
+      "id": "mail.low-score",
+      "runs": "mail",
+      "channel": "email",
+      "section": "reviews",
+      "what": "A low star rating came in, with the person's private note when they left one.",
+      "repeat": "Each low rating, at most 20 a day."
+    },
+    {
       "id": "mail.timeline-review",
       "runs": "mail",
       "channel": "email",

@@ -124,7 +124,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_gov_data import (  # noqa: E402
-    RobotsDisallowed, fetch, iter_rows, log, quarter_end, read_shared_strings,
+    USCIS_CRAWL_DELAY_S, RobotsDisallowed, fetch, iter_rows, log, quarter_end, read_shared_strings,
 )
 from lib_db import (  # noqa: E402
     Database, et_today, insert_rows, note_pages_changed, query_rows, read_doc, record_run, rows_of, stamp_freshness,
@@ -141,9 +141,6 @@ FACTSHEET_URL = ("https://www.uscis.gov/sites/default/files/document/fact-sheets
                  "historical_pt_factsheet_fy16_to_fy24.pdf")
 LOADS_DOC = "uscis_quarterly_loads"
 FACTSHEET_DOC = "uscis_historical_pt"
-# www.uscis.gov's robots.txt: `Crawl-delay: 10` (read Nov 21 2026). The shared
-# POLITE_PAUSE_S (1.5 s) is DOL's pace and too quick for this host.
-USCIS_CRAWL_DELAY_S = 10.0
 # The listing ran to 18 pages of 100 on Nov 21 2026 (page 17 the last). A run
 # that reaches this many stops reading pages, loads what it found, and says so.
 LISTING_PAGE_CAP = 25

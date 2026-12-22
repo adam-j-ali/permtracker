@@ -5,6 +5,7 @@
  *
  * @module
  */
+import { storedIdentifier } from "../lib/rateLimit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
@@ -64,11 +65,12 @@ describe("typed receipt numbers", () => {
   it("refuses an address past its daily limit though each hour stayed under its own, with no trace", async () => {
     const t = createTestContext();
     const now = Date.now();
+    const address = await storedIdentifier("203.0.113.7");
     // The day's new numbers from one address, spread over the last 23 hours so no hour holds more than its limit.
     await t.run(async (ctx) => {
       for (let i = 0; i < TYPED_PER_ADDRESS_DAY; i++) {
         const at = now - MS_PER_HOUR - Math.floor((i * 22 * MS_PER_HOUR) / TYPED_PER_ADDRESS_DAY);
-        await ctx.db.insert("rateLimits", { key: "uscis_typed:203.0.113.7", timestamp: at, identifier: "203.0.113.7", action: "uscis_typed" });
+        await ctx.db.insert("rateLimits", { key: `uscis_typed:${address}`, timestamp: at, identifier: address, action: "uscis_typed" });
       }
     });
     expect((await send(t, { receipt: "IOE0000000099" })).status).toBe(429);

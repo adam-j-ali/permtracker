@@ -60,7 +60,9 @@ import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { receiptThing, updatesForCase, type UpdateDoors, type UpdatesByField } from "@/lib/uscis/accountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
+import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
 import type { MyCaseField } from "@/lib/myCase/fields";
@@ -919,8 +921,8 @@ function RoadStep({
   const receipts = step.numbers.flatMap((n) =>
     RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, thing: receiptThing(n.label), lines: updates[n.field as CaseReceiptField] ?? [] }] : [],
   );
-  // With none saved for a receipt the person still waits on, one line says how to add them, by the ways open.
-  const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0 && receipts.every((r) => r.lines.length === 0);
+  // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
+  const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
   const tiles = (
     <>
       {numbers.length > 0 ? (
@@ -1038,7 +1040,7 @@ function RoadStep({
           ) : null,
         )}{" "}
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} /> : null))}{" "}
-        {offer && doors ? <AddAccountUpdates doors={doors} /> : null}{" "}
+        {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         <StepExtra step={step} caseData={caseData} />{" "}
         <StepInquiryLines inquiries={inquiries} className="mt-3" />
       </div>
@@ -1259,31 +1261,20 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
  * How to add a receipt's updates from the person's own USCIS account, by the ways open: a paste on the account reader
  * saved to the case, or the Chrome extension's reading. Both keep only what the Privacy Policy already names.
  */
-function AddAccountUpdates({ doors }: { doors: UpdateDoors }) {
+function AddAccountUpdates({ doors, none }: { doors: UpdateDoors; none: boolean }) {
   return (
-    <p className="mt-3 text-base text-muted-foreground">
-      {"Add the updates from your USCIS account:"}{" "}
+    <div className="mt-3 flex flex-wrap items-center gap-x-5">
       {doors.paste ? (
-        <>
-          {"paste them on"}{" "}
-          <Link href="/uscis-account-reader" className="link">
-            the account reader
-          </Link>{" "}
-          {"and press Save to my case"}
-        </>
+        <AccountPasteButton from="case" className="text-base font-semibold">
+          {none ? "Add the updates from your USCIS account" : "Add newer updates"}
+        </AccountPasteButton>
+      ) : null}{" "}
+      {none && doors.extension && CHROME_STORE_URL ? (
+        <Link href="/extension" className="link inline-flex min-h-11 items-center text-base">
+          Let our Chrome extension read them
+        </Link>
       ) : null}
-      {doors.paste && doors.extension ? ", or " : null}
-      {doors.extension ? (
-        <>
-          {"let"}{" "}
-          <Link href="/extension" className="link">
-            our Chrome extension
-          </Link>{" "}
-          {"read them"}
-        </>
-      ) : null}
-      .
-    </p>
+    </div>
   );
 }
 

@@ -29,10 +29,9 @@ import type { LookupAnswer } from "../../../../../extension/src/api";
 import { buttonVariants } from "@/components/ui/button";
 import { ExtensionTour } from "@/components/marketing/ExtensionTour";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
-/** The listing's address, once the Chrome Web Store publishes it. */
-const CHROME_STORE_URL: string | null = null;
 /** The employer the example panel shows. */
 const EXAMPLE = "Google";
 

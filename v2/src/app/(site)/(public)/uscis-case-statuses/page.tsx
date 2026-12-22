@@ -13,7 +13,8 @@ import { formatInt } from "@/lib/format";
 import { mainPath } from "@/lib/uscisNext";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
+import { OpenOnHash } from "@/components/legal/OpenOnHash";
+import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 
@@ -42,7 +43,6 @@ export const metadata: Metadata = withSocialCard(
   "uscis-case-statuses",
 );
 
-const anchor = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export default async function UscisCaseStatusesPage() {
   const nextDoc = await getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null));
@@ -56,7 +56,7 @@ export default async function UscisCaseStatusesPage() {
     hasDefinedTerm: USCIS_STATUS_GROUPS.flatMap((g) =>
       g.titles.map((t) => ({
         "@type": "DefinedTerm" as const,
-        "@id": `${base}${PATH}#${anchor(t)}`,
+        "@id": `${base}${PATH}#${statusAnchor(t)}`,
         name: t,
         description: g.means,
         inDefinedTermSet: `${base}${PATH}`,
@@ -121,7 +121,10 @@ export default async function UscisCaseStatusesPage() {
         </section>
       ) : null}{" "}
       <div className="mt-10 grid grid-cols-1 gap-8">
-        {USCIS_STATUS_GROUPS.map((g) => (
+        {USCIS_STATUS_GROUPS.map((g) => {
+          const asking = askingLines(g.titles);
+          const rest = g.titles.filter((t) => !ownNext(t));
+          return (
           <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6">
             <h2 id={`${g.key}-title`} className="font-heading text-2xl font-bold">
               {keepWhole(g.name)}
@@ -130,23 +133,44 @@ export default async function UscisCaseStatusesPage() {
             <p className="mt-2 max-w-2xl text-base text-soft">
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
             </p>{" "}
+            {asking.length > 0 ? (
+              <div className="mt-4 max-w-2xl">
+                <h3 className="font-heading text-lg font-bold">{keepWhole(`With their own next step: ${g.name}`)}</h3>{" "}
+                <ul className="mt-2 grid grid-cols-1 gap-3 [&>*]:min-w-0">
+                  {asking.map((a) => (
+                    <li key={a.next} className="border-l-4 border-border pl-3 text-base">
+                      {a.titles.map((t) => (
+                        <b key={t} id={statusAnchor(t)} className="block scroll-mt-24">
+                          {keepWhole(t)}{" "}
+                        </b>
+                      ))}{" "}
+                      <span className="mt-0.5 block text-soft">{keepWhole(a.next)}</span>{" "}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}{" "}
             <StatusKindNext doc={nextDoc} kind={g.key} name={g.name} titles={g.titles} />{" "}
-            <details className="mt-3">
-              <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
-                {`USCIS's ${g.titles.length === 1 ? "wording" : `${g.titles.length} wordings`}`}
-              </summary>
-              <ul id={`${g.key}-wordings`} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
-                {g.titles.map((t) => (
-                  <li key={t} id={anchor(t)} className="text-base">
-                    {keepWhole(t)}{" "}
-                  </li>
-                ))}
-              </ul>{" "}
-              <ListPages listId={`${g.key}-wordings`} total={g.titles.length} perPage={20} phonePerPage={10} paramKey={g.key} noun="wordings" />
-            </details>
+            {rest.length > 0 ? (
+              <details className="mt-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
+                  {`USCIS's ${asking.length > 0 ? "other " : ""}${rest.length === 1 ? "wording" : `${rest.length} wordings`}`}
+                </summary>
+                <ul id={`${g.key}-wordings`} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
+                  {rest.map((t) => (
+                    <li key={t} id={statusAnchor(t)} className="scroll-mt-24 text-base">
+                      {keepWhole(t)}{" "}
+                    </li>
+                  ))}
+                </ul>{" "}
+                <ListPages listId={`${g.key}-wordings`} total={rest.length} perPage={20} phonePerPage={10} paramKey={g.key} noun="wordings" />
+              </details>
+            ) : null}
           </section>
-        ))}
+          );
+        })}
       </div>{" "}
+      <OpenOnHash />{" "}
       {nextDoc ? (
         <div id="next-method" className="mt-10 scroll-mt-24 border-t-2 border-border pt-4">
           <NextStatusMethod doc={nextDoc} />

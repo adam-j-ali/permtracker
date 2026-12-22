@@ -11,8 +11,10 @@ import {
   readCarriedNumber,
   subscribeCarried,
   type CarriedDates,
+  carriedReceipt,
   type CarriedNumber,
 } from "@/lib/carriedCase";
+import { carriedPasted } from "@/lib/uscis/pastedCarry";
 
 /** The encoded form is the snapshot: a string compares equal between reads, an object wouldn't. */
 function snapshot(): string {
@@ -42,6 +44,19 @@ function numberSnapshot(): string {
  */
 export function useCarriedNumber(): { carried: CarriedNumber | null; key: string } {
   const key = useSyncExternalStore(subscribeCarried, numberSnapshot, () => "");
+  const carried = useMemo(() => decodeCarriedNumber(key), [key]);
+  return { carried, key };
+}
+
+function pastedSnapshot(): string {
+  const n = carriedPasted().flatMap((r) => carriedReceipt(r.receipt, r.form) ?? [])[0];
+  return n ? encodeCarriedNumber(n) : "";
+}
+const never = () => () => {};
+
+/** The first receipt of a paste on its way to being saved (src/lib/uscis/pastedCarry.ts), so setup's box starts with it. */
+export function usePastedNumber(): { carried: CarriedNumber | null; key: string } {
+  const key = useSyncExternalStore(never, pastedSnapshot, () => "");
   const carried = useMemo(() => decodeCarriedNumber(key), [key]);
   return { carried, key };
 }

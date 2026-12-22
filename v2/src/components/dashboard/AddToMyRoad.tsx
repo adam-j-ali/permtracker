@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { PathIcon } from "@phosphor-icons/react";
 
+import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { cn } from "@/lib/utils";
 import { RoadNumberForm } from "./RoadNumberForm";
 import { WIDGET_CONTAINER_CLASSES } from "./widget-primitives";
@@ -28,7 +29,12 @@ export function AddToMyRoad({ className, initialNumber, quiet = false }: { class
           </h2>
         </div>
       </div>{" "}
-      <RoadNumberForm className="mt-4 px-5 pb-5" initialNumber={initialNumber} quiet={quiet} />
+      <RoadNumberForm className="mt-4 px-5" initialNumber={initialNumber} quiet={quiet} />{" "}
+      <div className="px-5 pb-4 pt-1">
+        <AccountPasteButton from="home" className="text-base">
+          Or add everything from your USCIS account
+        </AccountPasteButton>
+      </div>
     </section>
   );
 }

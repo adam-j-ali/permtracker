@@ -11,8 +11,7 @@
  * meaning we can't match across a rename stays its own line, drawn only over
  * the quarters it existed.
  *
- * A quarter USCIS published but nobody kept (FY2024 Q2: the Internet Archive
- * holds no copy of that workbook) is a gap: a dashed empty frame on the
+ * A quarter we hold no file for is a gap: a dashed empty frame on the
  * charts, never a zero and never a line drawn through it.
  */
 

@@ -248,3 +248,21 @@ describe("clearRateLimit", () => {
     expect(resetAfter.allowed).toBe(false); // untouched, still exhausted
   });
 });
+
+describe("a visitor's address", () => {
+  it("is kept only as a hash, and still counts against its own limit", async () => {
+    const t = createTestContext();
+    for (const address of ["203.0.113.7", "2001:db8::7"]) {
+      const { rows, after, other } = await t.run(async (ctx) => {
+        for (let i = 0; i < 2; i++) await checkAndRecordRateLimit(ctx, address, "sign_up_ip", { limit: 2, windowMs: 60_000 });
+        return {
+          rows: await ctx.db.query("rateLimits").collect(),
+          after: await checkRateLimit(ctx, address, "sign_up_ip", { limit: 2, windowMs: 60_000 }),
+          other: await checkRateLimit(ctx, "203.0.113.8", "sign_up_ip", { limit: 2, windowMs: 60_000 }),
+        };
+      });
+      expect(JSON.stringify(rows)).not.toContain(address);
+      expect([after.allowed, other.allowed]).toEqual([false, true]);
+    }
+  });
+});

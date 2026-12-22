@@ -118,6 +118,15 @@ describe("paging and opening documents", () => {
     category: i < 12 ? "general" : "pwd",
   })) as never[];
 
+  it("moves an open document to another category", async () => {
+    const user = userEvent.setup();
+    const onCategory = vi.fn(async () => {});
+    render(<DocumentsTab documents={docs} onCategory={onCategory} />);
+    await user.click(screen.getByRole("button", { name: "file-1.pdf" }));
+    await user.selectOptions(screen.getByLabelText("Category for file-1.pdf"), "i140");
+    expect(onCategory).toHaveBeenCalledWith(expect.any(String), "i140");
+  });
+
   it("opens a document from the keyboard, by its name", async () => {
     // Arrange
     const user = userEvent.setup();

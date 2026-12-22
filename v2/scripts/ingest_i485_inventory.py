@@ -33,7 +33,7 @@ import time
 import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_gov_data import POLITE_PAUSE_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
+from lib_gov_data import USCIS_CRAWL_DELAY_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
 from lib_db import Database, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
 
 # The full listing, not the landing page: the bare data page shows only the ten
@@ -345,7 +345,7 @@ def main() -> int:
         log(f"    as of {as_of}: {n:,} cells, {total:,} applications, "
             f"{sup:,} suppressed")
         newest_as_of, newest_total, newest_sup = as_of, total, sup
-        time.sleep(POLITE_PAUSE_S)
+        time.sleep(USCIS_CRAWL_DELAY_S)
 
     if not newest_as_of:
         raise SystemExit("stored nothing - refusing to report success")

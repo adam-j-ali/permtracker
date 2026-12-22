@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { validateTimeline } from "@/lib/communityTimeline";
-import { accountRoad, easternDay, formIdOf, readAccount, readAccountValue, timelineFrom } from "@/lib/uscis/accountReader";
+import { accountSteps, easternDay, formIdOf, readAccount, readAccountValue, timelineFrom } from "@/lib/uscis/accountReader";
 
 /**
  * Reading what a person pastes from their own USCIS account, in the browser only. The JSON below is invented in the
@@ -81,19 +81,18 @@ describe("reading a pasted account", () => {
 
 describe("a case's updates as its road (plan N27 E.5)", () => {
   it("draws the person's own steps from the codes, dated by the account, from the day USCIS received it", () => {
-    const road = accountRoad(readAccount(ACCOUNT).cases[0]!);
-    expect(road.receivedOn).toBe("2026-03-02");
-    expect(road.steps.map((s) => [s.step, s.on, s.exact, s.afterDays])).toEqual([
-      ["received", "2026-03-02", true, 0],
-      ["other", "2026-03-04", true, 2],
-      ["other", "2026-06-01", true, 91],
-      ["other", "2026-08-01", true, 152],
+    const steps = accountSteps(readAccount(ACCOUNT).cases[0]!, "2026-08-20");
+    expect(steps.map((x) => [x.kind, x.on, x.code, x.afterDays])).toEqual([
+      ["received", "2026-03-02", null, 0],
+      ["update", "2026-03-04", "IAF", 2],
+      ["update", "2026-06-01", "FTA0", 91],
+      ["update", "2026-08-01", "XQ7", 152],
+      ["touch", "2026-08-20", null, 171],
     ]);
-    expect(road.steps.map((s) => s.status)).toEqual(["Received by USCIS", "Receipt letter emailed", "Database checks received", "XQ7, not in our list yet"]);
   });
 
-  it("takes the step each code names, and a receipt letter as received when the data gives no received day", () => {
-    const road = accountRoad({
+  it("colours each update by the step its code names, and counts from the first one when the data gives no received day", () => {
+    const steps = accountSteps({
       receipt: null, formLabel: "I-485", form: "i485", center: null, receivedOn: null,
       updates: [
         { on: "2026-04-10", code: "IMAG" },
@@ -101,8 +100,7 @@ describe("a case's updates as its road (plan N27 E.5)", () => {
         { on: "2026-09-01", code: "IEA" },
       ],
     });
-    expect(road.steps.map((s) => [s.step, s.grp])).toEqual([["received", "waiting"], ["biometrics", "waiting"], ["approved", "approved"]]);
-    expect(road.steps[1]?.afterDays).toBe(37);
+    expect(steps.map((x) => [x.code, x.group, x.afterDays])).toEqual([["IAF", "waiting", 0], ["IMAG", "waiting", 37], ["IEA", "approved", 181]]);
   });
 });
 

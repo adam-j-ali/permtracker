@@ -32,7 +32,8 @@ import {
   silentUpdate,
   staleRead,
 } from "./lib/uscisAccountReads";
-import { placeRead } from "./lib/uscisAccountPlace";
+import { receiptsOfCase } from "./lib/caseReceipts";
+import { placeOnChosen, placeRead, type CaseLike } from "./lib/uscisAccountPlace";
 import { updateLines } from "./lib/uscisAccountUpdates";
 import { openRoads } from "./lib/roadSwitches";
 import { ACCOUNT_READING_SOURCE, stopReadingWatch } from "./lib/uscisWatchStore";
@@ -42,6 +43,17 @@ import { easternDay } from "./lib/time";
 
 const result = v.object({ ok: v.boolean(), message: v.string() });
 type Result = typeof result.type;
+
+/** What a pasted save did with each receipt: the case it's on, or why it isn't on one yet. */
+const placed = v.object({
+  receipt: v.string(),
+  form: v.union(v.string(), v.null()),
+  caseId: v.union(v.id("cases"), v.null()),
+  /** For a receipt the person picked a case for: that case can't take it. */
+  refused: v.optional(v.union(v.literal("sample"), v.literal("form"), v.literal("taken"))),
+});
+type Placed = typeof placed.type;
+const pasteResult = v.object({ ok: v.boolean(), message: v.string(), placed: v.optional(v.array(placed)) });
 
 const NOT_OPEN: Result = { ok: false, message: "Reading your USCIS account isn't open yet." };
 const SIGNED_OUT: Result = { ok: false, message: "This browser is signed out. Sign in again from the extension." };
@@ -69,6 +81,14 @@ const pasteSaveOpen = () => process.env.PASTE_SAVE_OPEN === "on";
  * line doesn't name them.
  */
 const pasteOfficeOpen = () => pasteSaveOpen() && process.env.PASTE_OFFICE_OPEN === "on";
+
+/**
+ * Putting a pasted receipt on a client's, a spouse's or a child's case the account holder picks, once the Privacy
+ * Policy's line on saving a paste names those cases: PASTE_CLIENT_OPEN=on. A case that already holds the receipt needs
+ * no picking.
+ */
+const pasteClientOpen = () => pasteSaveOpen() && process.env.PASTE_CLIENT_OPEN === "on";
+const isOwnCase = (c: { ownRoad?: unknown; ownCase?: unknown }) => c.ownRoad === true || c.ownCase === true;
 
 async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisReadingConsents"> | null> {
   const rows = await ctx.db
@@ -109,8 +129,8 @@ export async function saveReads(
   ctx: MutationCtx,
   userId: Id<"users">,
   raw: readonly ReadArg[],
-  how: { paste?: boolean } = {},
-): Promise<Result> {
+  how: { paste?: boolean; chosen?: ReadonlyMap<string, Id<"cases">> } = {},
+): Promise<typeof pasteResult.type> {
   if (!how.paste) {
     if (!open()) return NOT_OPEN;
     if (!(await activeConsent(ctx, userId))) return { ok: false, message: "Turn on reading your USCIS account first." };
@@ -133,6 +153,7 @@ export async function saveReads(
   let changed = 0;
   let silentCount = 0;
   let officesFilled = 0;
+  const placedOn: Placed[] = [];
 
   for (const read of reads) {
     const existing = await ctx.db
@@ -141,7 +162,14 @@ export async function saveReads(
       .first();
     // Older than the newest USCIS timestamp kept: its updates and notices join, nothing else it says replaces what's newer.
     const stale = staleRead(existing ?? null, read);
-    const place = placeRead(read, live, roadsOpen);
+    const pick = how.chosen?.get(read.receipt);
+    const picked = pick ? live.find((c) => c._id === pick && (isOwnCase(c) || pasteClientOpen())) : undefined;
+    const auto = placeRead(read, live, roadsOpen);
+    // A case that already holds the receipt is its case, whatever was picked.
+    const isHeld = live.some((c) => receiptsOfCase(c as Record<string, string | undefined>).some((r) => r.receipt === read.receipt));
+    const chosen = !isHeld && picked ? placeOnChosen(read, picked as unknown as CaseLike) : null;
+    const refused = chosen?.kind === "refused" ? chosen.why : null;
+    const place = chosen && chosen.kind !== "refused" ? chosen : pick && !isHeld ? ({ kind: "none" } as const) : auto;
     let caseId = existing?.caseId;
     let filled = existing?.filled ?? [];
     if (place.kind !== "none") caseId = place.caseId as Id<"cases">;
@@ -205,6 +233,7 @@ export async function saveReads(
     };
     if (existing) await ctx.db.patch(existing._id, row);
     else await ctx.db.insert("uscisAccountReads", { userId, receipt: read.receipt, firstReadAt: now, ...row });
+    placedOn.push({ receipt: read.receipt, form: read.form, caseId: caseId ?? null, ...(refused ? { refused } : {}) });
     // A receipt seen for the first time starts its receipt alert, the way a saved case's "Watch it" does: from then
     // on its changes come from our own checks of USCIS's public status page, with no account involved.
     if (!existing && email) await startReceiptAlert(ctx, userId, email, read.receipt, ACCOUNT_READING_SOURCE);
@@ -245,7 +274,7 @@ export async function saveReads(
   const moved = changed === 0 ? "" : ` ${changed === 1 ? "1 status" : `${changed} statuses`} changed.`;
   const quiet = silentCount === 0 ? "" : ` ${silentCount === 1 ? "1 silent update" : `${silentCount} silent updates`} found.`;
   const filledOffice = officesFilled === 0 ? "" : " Filled in your I-485's field office.";
-  return { ok: true, message: `${saved}${moved}${quiet}${filledOffice}` };
+  return { ok: true, message: `${saved}${moved}${quiet}${filledOffice}`, ...(how.paste ? { placed: placedOn } : {}) };
 }
 
 /**
@@ -324,6 +353,7 @@ export const readsValidator = v.object({
       updates: v.number(),
       readAt: v.number(),
       onCase: v.boolean(),
+      caseId: v.union(v.id("cases"), v.null()),
     }),
   ),
 });
@@ -331,6 +361,12 @@ export const readsValidator = v.object({
 /** The person's reading state and what it saved, for the extension's popup and Settings. */
 export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<typeof readsValidator.type> {
   const [consent, rows] = await Promise.all([activeConsent(ctx, userId), readsOf(ctx, userId)]);
+  // The case each receipt is on now: a number added to a case after it was saved, or a case since deleted, counts.
+  const cases = rows.length > 0 ? (await readUserCases(ctx, userId, 1_000)).cases : [];
+  const holder = new Map<string, Id<"cases">>();
+  for (const c of cases) for (const { receipt } of receiptsOfCase(c as unknown as Record<string, string | undefined>)) holder.set(receipt, c._id);
+  const liveIds = new Set(cases.map((c) => c._id));
+  const caseOf = (r: Doc<"uscisAccountReads">) => holder.get(r.receipt) ?? (r.caseId && liveIds.has(r.caseId) ? r.caseId : null);
   return {
     open: open(),
     on: open() && consent !== null,
@@ -351,7 +387,8 @@ export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<ty
           lastUpdate: last ? { on: last.on, code: last.code ?? null } : null,
           updates: r.updates.length,
           readAt: r.readAt,
-          onCase: r.caseId !== undefined,
+          onCase: caseOf(r) !== null,
+          caseId: caseOf(r),
         };
       }),
   };
@@ -499,15 +536,22 @@ export const updatesMine = query({
 /** Whether the account reader may offer Save to my case. */
 export const pasteSaveIsOpen = query({ args: {}, returns: v.boolean(), handler: async () => pasteSaveOpen() });
 
-/** The account reader's Save to my case, signed in: each receipt's updates go to the person's own case that holds it. */
+/** Whether a pasted receipt may be put on a client's case the account holder picks. */
+export const pasteClientIsOpen = query({ args: {}, returns: v.boolean(), handler: async () => pasteClientOpen() });
+
+/**
+ * The account reader's Save to my case, signed in: each receipt's updates go to the case that holds it, or to the one
+ * the person picked for it (`on`), and `placed` says where each one went.
+ */
 export const savePaste = mutation({
-  args: { reads: v.array(readArg) },
-  returns: result,
-  handler: async (ctx, args): Promise<Result> => {
+  args: { reads: v.array(readArg), on: v.optional(v.array(v.object({ receipt: v.string(), caseId: v.id("cases") }))) },
+  returns: pasteResult,
+  handler: async (ctx, args): Promise<typeof pasteResult.type> => {
     if (!pasteSaveOpen()) return { ok: false, message: "Saving a pasted history to your case isn't open yet." };
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return { ok: false, message: "Sign in to save these updates to your case." };
-    return await saveReads(ctx, userId, args.reads, { paste: true });
+    if ((args.on?.length ?? 0) > MAX_READS) return { ok: false, message: `One save carries ${MAX_READS} receipts at most.` };
+    return await saveReads(ctx, userId, args.reads, { paste: true, chosen: new Map((args.on ?? []).map((o) => [o.receipt, o.caseId])) });
   },
 });
 

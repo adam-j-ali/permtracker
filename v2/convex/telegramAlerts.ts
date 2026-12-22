@@ -34,6 +34,7 @@ import {
   stopWhichReply,
   STOPPED_REPLY,
   STOPPED_UNLINKED_LINE,
+  ACCOUNT_ANSWER_REPLY,
   unknownReply,
   notFollowedReply,
 } from "./lib/telegramWords";
@@ -546,6 +547,17 @@ export const helpChat = internalMutation({
     if (!TELEGRAM_ON) return { reply: null };
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
     return { reply: (await mayReply(ctx, a.chatHash)) ? helpReply(telegramAccountLinkOn()) : null };
+  },
+});
+
+/** A USCIS account's answer sent to the chat: where to read it, and that the message is better deleted. Nothing of it reaches here. */
+export const accountAnswerChat = internalMutation({
+  args: chatArgs,
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON) return { reply: null };
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
+    return { reply: (await mayReply(ctx, a.chatHash)) ? ACCOUNT_ANSWER_REPLY : null };
   },
 });
 

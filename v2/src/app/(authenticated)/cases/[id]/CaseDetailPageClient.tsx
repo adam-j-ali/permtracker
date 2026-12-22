@@ -307,6 +307,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const generateUploadUrlMutation = useMutation(api.documents.generateUploadUrl);
   const saveDocumentMutation = useMutation(api.documents.saveDocument);
   const removeDocumentMutation = useMutation(api.documents.removeDocument);
+  const setDocumentCategoryMutation = useMutation(api.documents.setDocumentCategory);
 
   // Resolves to null when the file is saved, or to the reason it wasn't, which
   // the documents tab shows beside the file (and keeps the file to try again).
@@ -366,6 +367,14 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       return message;
     }
   }, [generateUploadUrlMutation, saveDocumentMutation, caseId, caseData.documents?.length]);
+
+  const handleDocumentCategory = useCallback(async (documentId: string, category: DocumentCategory) => {
+    try {
+      await setDocumentCategoryMutation({ caseId, documentId, category });
+    } catch (error) {
+      handleOperationError(error, { userMessage: "Couldn’t change the category. Try again." });
+    }
+  }, [setDocumentCategoryMutation, caseId]);
 
   const handleDeleteDocument = useCallback(async (documentId: string) => {
     try {
@@ -795,7 +804,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           <GreenCardTab caseData={caseData} />
         </TabPanel>
         <TabPanel id="documents" activeTab={activeTab}>
-          <DocumentsTab documents={caseData.documents || []} onUpload={handleUploadDocument} onDelete={handleDeleteDocument} />
+          <DocumentsTab documents={caseData.documents || []} onUpload={handleUploadDocument} onDelete={handleDeleteDocument} onCategory={handleDocumentCategory} />
         </TabPanel>
         <TabPanel id="notes" activeTab={activeTab}>
           <NotesTab notes={caseData.notes || []} onUpdateNotes={handleUpdateNotes} />

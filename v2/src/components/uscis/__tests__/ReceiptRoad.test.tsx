@@ -58,9 +58,4 @@ describe("ReceiptRoad", () => {
     expect(text).not.toContain("so far");
     expect(text).toContain("Every status our sample saw this receipt hold");
   });
-
-  it("marks a road read from a person's own account as theirs", () => {
-    const { container } = render(<ReceiptRoad road={receiptRoad(visits)} form="I-485" source="account" steps={null} />);
-    expect(container.textContent).toContain("They stay in this browser.");
-  });
 });

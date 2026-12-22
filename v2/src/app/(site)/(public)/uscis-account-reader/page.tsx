@@ -9,6 +9,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
 import { AccountCodeList } from "@/components/tools/AccountCodeList";
 import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
+import { AccountAnswerLinks } from "@/components/uscis/AccountAnswerLinks";
 import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
 import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -45,7 +46,15 @@ export const metadata: Metadata = withSocialCard(
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Does this page see my USCIS account?",
-    a: "No. It never signs in to USCIS and never asks for your login. It reads only what you paste, in this browser. Nothing is sent unless you tick the box to save the updates to your timeline. Close the page and the paste is gone.",
+    a: "No. It never signs in to USCIS and never asks for your login. It reads only what you paste or the files you choose, in this browser. Nothing is sent unless you save it, to your timeline or to your own case. Close the page and the paste is gone.",
+  },
+  {
+    q: "How do I get my case data from my USCIS account?",
+    a: "Sign in at my.uscis.gov, then type your receipt number under \"Get it from your USCIS account\" on this page and press the pages you want. Each opens one of USCIS's own pages about your case, in your browser: its updates, its office, USCIS's estimate and its letters. Copy what the page shows and paste it here. If your phone downloads a file instead, choose that file.",
+  },
+  {
+    q: "What is the estimate in my USCIS account, and why did it jump?",
+    a: "For some forms USCIS's account gives a count of days to the next step and to a decision. It drops by one a day and starts again when USCIS sets a new one, so it can jump back up. It's USCIS's guess about your case, never a promise.",
   },
   {
     q: "What does FTA0 mean in my USCIS account?",
@@ -90,43 +99,77 @@ export default function UscisAccountReaderPage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
       <IndexHeader
         title="Read your USCIS account updates"
-        lede="See each USCIS account update by date and what its code means: have it read for you, or paste it here."
+        lede="Paste what your USCIS account shows, or choose its files, and see every update, your office and USCIS's own estimate."
         aside={
           <p className="text-base leading-relaxed text-soft">
-            The reading stays in your browser, and your updates join your timeline only if you choose to save them.{" "}
+            Nothing to paste yet?{" "}
+            <Link href="#get" className="link">
+              Get it from your USCIS account
+            </Link>
+            , or{" "}
             <Link href="#codes" className="link">
-              Look up one code
+              look up one code
             </Link>
             .
           </p>
         }
       />{" "}
 
-      <AccountReaderInvite />{" "}
-      <section className="mt-8 max-w-4xl" aria-label="The reader">
+      <section className="mt-8 max-w-4xl" aria-label="The reader" data-answer>
         <UscisAccountReader />
       </section>{" "}
 
-      <FinePrint summary="Where to copy it from" className="mt-6 max-w-3xl">
-        <p>
-          Sign in to your USCIS account on a computer and open your case. If it lists its updates, copy that list and
-          paste it here. The account page itself doesn&apos;t print the codes, so filers who want them copy the case data
-          their own browser received from their USCIS account: open the browser&apos;s developer tools (F12 on most
-          computers), choose Network, reload the case page, pick the request named with your receipt number, and copy its
-          response.
+      <section id="get" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="get-h">
+        <h2 id="get-h" className="font-heading text-2xl font-bold">
+          Get it from your USCIS account
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          {keepWhole(
+            "USCIS keeps four answers about each case in your online account. Open the ones you want, then paste them above, one at a time or all together.",
+          )}
         </p>{" "}
-        <p className="mt-3">
-          That&apos;s your own data, read by your own browser. Nothing here touches USCIS, and the paste itself never
-          leaves this page.
-        </p>{" "}
-        <p className="mt-3">
-          Looking for the office that holds your case? See{" "}
-          <Link href="/guides/which-uscis-office-has-your-case" className="link">
-            how to check which USCIS office has your case
-          </Link>
-          .
-        </p>
-      </FinePrint>{" "}
+        <div className="mt-5">
+          <AccountAnswerLinks />
+        </div>{" "}
+        <FinePrint summary="If a page doesn't open, or looks strange" className="mt-4 max-w-3xl">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <span className="font-semibold">It asks you to sign in, or says unauthorized.</span>{" "}
+              Sign in at{" "}
+              <a href="https://my.uscis.gov" className="link" target="_blank" rel="noopener noreferrer">
+                my.uscis.gov
+              </a>{" "}
+              in the same browser, then press it again.
+            </li>{" "}
+            <li>
+              <span className="font-semibold">Your phone downloads a file.</span>{" "}
+              That file is the answer. Press Choose files above and pick it: on an iPhone it&apos;s in the Files app, under
+              Downloads.
+            </li>{" "}
+            <li>
+              <span className="font-semibold">It&apos;s a page of brackets and quotes.</span>{" "}
+              That&apos;s what we read. Select all of it, copy, and paste it above.
+            </li>{" "}
+            <li>
+              <span className="font-semibold">It says not found.</span>{" "}
+              USCIS shows these only for a case in your own account, and gives an estimate for some forms only.
+            </li>
+          </ul>{" "}
+          <p className="mt-3">
+            It&apos;s your own data, opened by your own browser. A list copied from your case page works too, with a date and
+            a code on each line.
+          </p>{" "}
+          <p className="mt-3">
+            Looking for the office that holds your case? See{" "}
+            <Link href="/guides/which-uscis-office-has-your-case" className="link">
+              how to check which USCIS office has your case
+            </Link>
+            .
+          </p>
+        </FinePrint>
+      </section>{" "}
+
+      <AccountReaderInvite />{" "}
 
       <section id="codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="codes-h">
         <h2 id="codes-h" className="font-heading text-2xl font-bold">

@@ -71,6 +71,22 @@ describe("saving a document", () => {
   });
 });
 
+describe("changing a saved document's category", () => {
+  it("moves it, drops the recruitment step it proved when it leaves recruitment, and is the owner's alone", async () => {
+    const { t, owner, caseId } = await seed();
+    await save(owner, caseId, await upload(t));
+    const id = (await caseDocs(t, caseId))[0]!.id;
+    await owner.mutation(api.documents.setDocumentStep, { caseId, documentId: id, step: "sunday_ad_1" });
+    await owner.mutation(api.documents.setDocumentCategory, { caseId, documentId: id, category: "i140" });
+    expect((await caseDocs(t, caseId))[0]).toMatchObject({ id, category: "i140" });
+    expect((await caseDocs(t, caseId))[0]).not.toHaveProperty("step");
+
+    const other = await createAuthenticatedContext(t, "Someone else");
+    await expect(other.mutation(api.documents.setDocumentCategory, { caseId, documentId: id, category: "pwd" })).rejects.toThrow();
+    expect((await caseDocs(t, caseId))[0]?.category).toBe("i140");
+  });
+});
+
 describe("a case's own document list", () => {
   const entry = (storageId: string) => ({
     id: "doc-1-abc",

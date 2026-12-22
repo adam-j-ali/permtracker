@@ -166,6 +166,8 @@ const RECEIPT_SEARCH_KEYS: { type: "query"; key: string; value?: string }[] = [
  * during a deploy is never served chunks from a different build.
  */
 const nextConfig: NextConfig = {
+  // DEV_POLL_MS=1000 makes the dev server look for changes on a timer, for a Mac that has stopped reporting them.
+  ...(process.env.DEV_POLL_MS ? { watchOptions: { pollIntervalMs: Number(process.env.DEV_POLL_MS) } } : {}),
   // The deploy's build skips Next's own type check (95 s of an 18-minute deploy, Dec 14 2026): the deploy ships only
   // after the Tests workflow, whose typecheck job runs both typecheckers, passed on the same commit, and pnpm check
   // runs them before every push. Every other build still checks.

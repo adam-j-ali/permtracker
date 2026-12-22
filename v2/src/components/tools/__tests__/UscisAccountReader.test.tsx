@@ -41,15 +41,16 @@ describe("the USCIS account reader", () => {
     expect(heading.textContent).toContain("MSC••••••2345");
     expect(heading.textContent).toContain("National Benefits Center");
     const items = within(screen.getByRole("list", { name: /^Updates on / })).getAllByRole("listitem");
-    expect(items[0]!.textContent).toContain("June 1, 2026");
-    expect(items[0]!.textContent).toContain("FTA0");
-    expect(items[0]!.textContent).toContain("Database checks received");
-    expect(items[1]!.textContent).toContain("Not in our list yet");
+    expect(items[0]!.textContent).toContain("Received by USCIS");
+    expect(items[1]!.textContent).toContain("June 1, 2026");
+    expect(items[1]!.textContent).toContain("FTA0");
+    expect(items[1]!.textContent).toContain("Database checks received");
+    expect(items[2]!.textContent).toContain("Not in our list yet");
     // Each code's full reading once, below the list.
     expect(screen.getAllByText(/DATABASE CHECKS RECEIVED/)).toHaveLength(1);
     // Beyond the box the person pasted into, the number never appears whole.
     expect(screen.getByTestId("reading").textContent).not.toContain("2690012345");
-    expect(container.textContent).toMatch(/digits\. \d+ updates/);
+    expect(container.textContent).toMatch(/digits\.\s+2 updates on 1 case/);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(beaconSpy).not.toHaveBeenCalled();
   });
@@ -60,15 +61,12 @@ describe("the USCIS account reader", () => {
     expect(screen.getByLabelText("Paste what your USCIS account shows").className).toContain("ph-no-capture");
   });
 
-  it("draws the person's own steps as the lookup's road, marked as theirs, from the day USCIS received it", () => {
+  it("draws the person's own steps from the day USCIS received it", () => {
     render(<UscisAccountReader />);
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: PASTE } });
     const road = screen.getByRole("region", { name: "Your steps, from your account" });
-    expect(road.textContent).toContain("Received by USCIS");
-    expect(road.textContent).toContain("March 2, 2026, from your account");
-    expect(road.textContent).toContain("91 days after USCIS received it");
-    expect(road.textContent).toContain("They stay in this browser.");
-    expect(road.textContent).not.toContain("What each status means");
+    expect(road.textContent).toContain("March 2, 2026");
+    expect(road.textContent).toContain("91 days in");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -141,7 +139,8 @@ describe("the USCIS account reader", () => {
     render(<UscisAccountReader />);
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: info } });
     const reading = screen.getByTestId("reading");
-    expect(within(reading).getByRole("heading", { level: 3 }).textContent).toBe("Your case is at the National Benefits Center");
+    expect(within(reading).getByRole("heading", { level: 3 }).textContent).toBe("I-485, receipt IOE••••••0000");
+    expect(within(reading).getByText("Your case is at")).toBeTruthy();
     expect(within(reading).getByRole("link", { name: "the National Benefits Center" }).getAttribute("href")).toBe("/i485-by-field-office/national-benefits-center");
     expect(reading.textContent).not.toMatch(/0 updates|JANE|IOE0000000000/);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -151,7 +150,38 @@ describe("the USCIS account reader", () => {
   it("says it found nothing rather than guessing", () => {
     render(<UscisAccountReader />);
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: "still waiting, no news" } });
-    expect(screen.getByText(/No updates found in that/)).toBeTruthy();
+    expect(screen.getByText(/We couldn't find a case in that/)).toBeTruthy();
+  });
+
+  it("takes several files at once, reads each, names the one it can't, and a file can be taken out", async () => {
+    const times = JSON.stringify({ data: { display_text: "Case decision", ordered_display_text: ["Attend biometrics appointment (if necessary)", "Case decision"], overall: 93, overall_days_remaining: 75, start_date: "2026-03-02" } });
+    render(<UscisAccountReader />);
+    const files = [
+      new File([PASTE], "case.json", { type: "application/json" }),
+      new File([times], "MSC3590012345.json", { type: "application/json" }),
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])], "photo.png", { type: "image/png" }),
+    ];
+    fireEvent.change(screen.getByLabelText("Choose files"), { target: { files } });
+    // The estimate's file names the same receipt, so both are one case.
+    expect(await screen.findByText("2 updates on 1 case")).toBeTruthy();
+    const reading = screen.getByTestId("reading");
+    expect(within(reading).getByText(/About 75 days to a decision/)).toBeTruthy();
+    expect(screen.getByText(/^photo\.png: That's a picture or a document/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("MSC3590012345");
+    fireEvent.click(screen.getByRole("button", { name: "Remove photo.png" }));
+    expect(screen.queryByText(/That's a picture or a document/)).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(beaconSpy).not.toHaveBeenCalled();
+  });
+
+  it("offers a save only for what a save may carry: updates and the I-485's office, never an estimate or a letter", () => {
+    render(<UscisAccountReader />);
+    const box = screen.getByLabelText("Paste what your USCIS account shows");
+    fireEvent.change(box, { target: { value: JSON.stringify({ data: { overall: 9, overall_days_remaining: 4, display_text: "Case decision" } }) } });
+    expect(screen.getByText(/About 4 days to a decision/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save to my case" })).toBeNull();
+    fireEvent.change(box, { target: { value: PASTE } });
+    expect(screen.getByRole("button", { name: "Save to my case" })).toBeTruthy();
   });
 
   it("shows the example picture until a paste, then a picture of each form with no receipt number, made without a request", async () => {

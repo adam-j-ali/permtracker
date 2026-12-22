@@ -449,6 +449,60 @@ describe("saving a pasted account history to your own case", () => {
     expect(rows[0]).toMatchObject({ userId: a, receipt: R1, caseId });
   });
 
+  it("says where each receipt went, and puts one on the case the person picks when that case can take it", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const b = await makeUser(t, "b@example.com");
+    const first = await ownRoadAt(t, a, "i485");
+    const second = await as(t, a).mutation(api.cases.create, { employerName: "Beta", positionTitle: "Analyst" });
+    await t.run((ctx) => ctx.db.patch(second, { ownCase: true, caseStatus: "i485" }));
+    const paste = (more = {}) => as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")], ...more });
+    // Two cases could take it, so it goes on neither until the person says.
+    expect((await paste()).placed).toEqual([{ receipt: R1, form: "I-485", caseId: null }]);
+    const theirs = await as(t, b).mutation(api.cases.create, { employerName: "Other", positionTitle: "Clerk" });
+    expect((await paste({ on: [{ receipt: R1, caseId: theirs }] })).placed).toEqual([{ receipt: R1, form: "I-485", caseId: null }]);
+    expect((await paste({ on: [{ receipt: R1, caseId: second }] })).placed).toEqual([{ receipt: R1, form: "I-485", caseId: second }]);
+    expect(await t.run((ctx) => ctx.db.get(second))).toMatchObject({ i485ReceiptNumber: R1, i485ReceiptDate: "2026-03-01" });
+    // Once a case holds it, that's its case, whatever is picked after.
+    expect((await paste({ on: [{ receipt: R1, caseId: first }] })).placed).toEqual([{ receipt: R1, form: "I-485", caseId: second }]);
+    // A field holding another receipt is never replaced.
+    const other = await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R2, "Case Was Received")], on: [{ receipt: R2, caseId: second }] });
+    expect(other.placed).toEqual([{ receipt: R2, form: "I-485", caseId: null, refused: "taken" }]);
+    expect(await t.run((ctx) => ctx.db.get(second))).toMatchObject({ i485ReceiptNumber: R1 });
+  });
+
+  it("fills an empty received day on the person's own case that holds the receipt, never one they typed or a client's", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const own = await ownRoadAt(t, a, "i485");
+    const client = await as(t, a).mutation(api.cases.create, { employerName: "Beta", positionTitle: "Analyst" });
+    await t.run(async (ctx) => {
+      await ctx.db.patch(own, { i485ReceiptNumber: R1 });
+      await ctx.db.patch(client, { i485ReceiptNumber: R2, caseStatus: "i485" });
+    });
+    await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received"), read(R2, "Case Was Received")] });
+    expect(await t.run((ctx) => ctx.db.get(own))).toMatchObject({ i485ReceiptDate: "2026-03-01" });
+    expect((await t.run((ctx) => ctx.db.get(client)))?.i485ReceiptDate).toBeUndefined();
+    await t.run((ctx) => ctx.db.patch(own, { i485ReceiptDate: "2026-02-27" }));
+    await as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received", { receivedOn: "2026-03-02" })] });
+    expect(await t.run((ctx) => ctx.db.get(own))).toMatchObject({ i485ReceiptDate: "2026-02-27" });
+  });
+
+  it("puts a receipt on a client's case only while its own switch is on", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const client = await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+    const paste = () => as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")], on: [{ receipt: R1, caseId: client }] });
+    expect(await t.query(api.uscisAccountReads.pasteClientIsOpen, {})).toBe(false);
+    expect((await paste()).placed).toEqual([{ receipt: R1, form: "I-485", caseId: null }]);
+    vi.stubEnv("PASTE_CLIENT_OPEN", "on");
+    expect((await paste()).placed).toEqual([{ receipt: R1, form: "I-485", caseId: client }]);
+    expect(await t.run((ctx) => ctx.db.get(client))).toMatchObject({ i485ReceiptNumber: R1, i485ReceiptDate: "2026-03-01" });
+  });
+
   it("keeps a pasted office only while its own switch is on, fills only the person's own case, and never keeps notices", async () => {
     vi.stubEnv("PASTE_SAVE_OPEN", "on");
     // The extension's switches don't open a paste's office or notices.

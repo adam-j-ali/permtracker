@@ -29,7 +29,7 @@ import { ChoiceCard, ProgressStrip } from "@/components/onboarding/QuestionParts
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
-import { useCarriedNumber } from "@/hooks/useCarriedDates";
+import { useCarriedNumber, usePastedNumber } from "@/hooks/useCarriedDates";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
@@ -73,7 +73,10 @@ const GOAL_ICON: Record<Goal, ComponentType<{ className?: string; weight?: "bold
  */
 export function WaitingSetup(): ReactNode {
   const cases = useQuery(api.cases.list, {}) as Row[] | undefined;
-  const { carried, key } = useCarriedNumber();
+  const lookedUp = useCarriedNumber();
+  const pasted = usePastedNumber();
+  const { carried, key } = lookedUp.carried ? lookedUp : pasted;
+  const carriedBy = lookedUp.carried ? "looked up" : "pasted";
   const finish = useMutation(api.onboarding.updateOnboardingStep);
   // Where setup opens comes from what the account already holds; once the person moves, their screen holds.
   const [moved, setScreen] = useState<Screen | null>(null);
@@ -143,6 +146,7 @@ export function WaitingSetup(): ReactNode {
             goal={goal}
             carried={carried}
             carriedKey={key}
+            carriedBy={carriedBy}
             onBack={sawGoal ? () => setScreen("goal") : undefined}
             onAdded={(message) => {
               forgetCarriedNumber();
@@ -339,6 +343,7 @@ function NumberScreen({
   goal,
   carried,
   carriedKey,
+  carriedBy,
   onBack,
   onAdded,
   onStarted,
@@ -347,6 +352,8 @@ function NumberScreen({
   goal: Goal | null;
   carried: ReturnType<typeof useCarriedNumber>["carried"];
   carriedKey: string;
+  /** How the number got here, for the heading. */
+  carriedBy: "looked up" | "pasted";
   onBack?: () => void;
   onAdded: (message: string) => void;
   onStarted: () => void;
@@ -361,7 +368,7 @@ function NumberScreen({
         </button>
       ) : null}{" "}
       <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
-        {carried ? <KeepWhole>{`Add the ${carriedNumberNoun(carried)} you looked up`}</KeepWhole> : "Add a number from your case"}
+        {carried ? <KeepWhole>{`Add the ${carriedNumberNoun(carried)} you ${carriedBy}`}</KeepWhole> : "Add a number from your case"}
       </h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         <KeepWhole>

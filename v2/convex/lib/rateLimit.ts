@@ -8,6 +8,7 @@
  * older values (5, 3 and 10) and drifted, so it no longer restates them.
  */
 
+import { ipHash } from "./ipHash";
 import { MutationCtx, QueryCtx } from "../_generated/server";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./time";
 
@@ -56,6 +57,13 @@ function getRateLimitKey(identifier: string, action: string): string {
   return `${action}:${identifier}`;
 }
 
+const looksLikeAddress = (s: string): boolean => /^\d{1,3}(\.\d{1,3}){3}$/.test(s) || (s.includes(":") && /^[\da-f:.]+$/i.test(s));
+
+/** What a limit is kept under: a visitor's network address only ever as its keyed hash (ipHash), anything else as it is. */
+export async function storedIdentifier(identifier: string): Promise<string> {
+  return looksLikeAddress(identifier) ? await ipHash("limit", identifier) : identifier;
+}
+
 /**
  * Check rate limit for an action
  *
@@ -73,7 +81,7 @@ export async function checkRateLimit(
   action: string,
   config: RateLimitConfig
 ): Promise<RateLimitResult> {
-  const key = getRateLimitKey(identifier, action);
+  const key = getRateLimitKey(await storedIdentifier(identifier), action);
   const now = Date.now();
   const windowStart = now - config.windowMs;
 
@@ -119,12 +127,12 @@ export async function recordRateLimitAttempt(
   identifier: string,
   action: string
 ): Promise<void> {
-  const key = getRateLimitKey(identifier, action);
+  const stored = await storedIdentifier(identifier);
 
   await ctx.db.insert("rateLimits", {
-    key,
+    key: getRateLimitKey(stored, action),
     timestamp: Date.now(),
-    identifier,
+    identifier: stored,
     action,
   });
 }
@@ -167,7 +175,7 @@ export async function clearRateLimit(
   identifier: string,
   action: string
 ): Promise<void> {
-  const key = getRateLimitKey(identifier, action);
+  const key = getRateLimitKey(await storedIdentifier(identifier), action);
 
   const records = await ctx.db
     .query("rateLimits")

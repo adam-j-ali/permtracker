@@ -35,7 +35,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_gov_data import POLITE_PAUSE_S, fetch, log  # noqa: E402
+from lib_gov_data import USCIS_CRAWL_DELAY_S, fetch, log  # noqa: E402
 from lib_db import Database, query_rows, record_run, stamp_freshness, write_doc  # noqa: E402
 
 HOST = "https://www.uscis.gov"
@@ -235,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         check_month(named, month)
         total += store(db, month, rows, url.rsplit("/", 1)[-1])
         newest = month
-        time.sleep(POLITE_PAUSE_S)
+        time.sleep(USCIS_CRAWL_DELAY_S)
     if newest is None:
         raise Refusal("stored nothing: refusing to report success")
     finish(db, newest, total)

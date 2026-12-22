@@ -31,7 +31,8 @@ describe("ReceiptStatusCard", () => {
     const out = getByRole("link", { name: /Today's status on USCIS's site/ });
     expect(out.getAttribute("href")).toBe(URL);
     expect(out.getAttribute("target")).toBe("_blank");
-    expect(getByRole("link", { name: "What this status means" }).getAttribute("href")).toBe("/uscis-case-statuses");
+    expect(getByRole("link", { name: "What this status means" }).getAttribute("href")).toBe("/uscis-case-statuses#case-was-approved");
+    expect(text).toContain("What to do: Watch the mail for the approval notice");
     expect(getByRole("link", { name: "How far people with your priority date have got" }).getAttribute("href")).toBe(
       "/green-card-timelines#your-date",
     );

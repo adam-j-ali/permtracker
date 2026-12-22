@@ -138,8 +138,6 @@ export default async function PolicyChangesPage() {
         .
       </p>{" "}
 
-      <PolicyFollowForm className="mt-8 max-w-3xl" />{" "}
-
       {empty ? (
         <p className="mt-10 bg-tint p-5 text-base border-2 border-border">
           No documents are held yet. The feed reads the Federal Register every
@@ -149,6 +147,8 @@ export default async function PolicyChangesPage() {
       ) : (
         <>
           <RecordStrip record={record} label="Policies recorded" />{" "}
+
+          <PolicyFollowForm className="mt-8 max-w-3xl" />{" "}
 
           <RulePipeline rules={pipeline.rules} today={today} comments={comments} explainers={ruleExplainers()} />{" "}
 

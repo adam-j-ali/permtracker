@@ -79,7 +79,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
     key: "approved",
     name: "Approved",
     means: "USCIS approved the case, or a step that follows an approval happened, such as a card mailed or an oath ceremony scheduled.",
-    next: "Watch for the card or the document in the mail. A card USCIS mailed should arrive within a few weeks.",
+    next: "Watch the mail for the approval notice, and for the card or document if the form gives one. A card USCIS mailed should arrive within a few weeks.",
     titles: [
       "Advance Parole Document Was Produced",
       "Approval Case Decision Rendered",
@@ -224,6 +224,73 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
   },
 ];
 
+// Read against USCIS's own pages on Dec 21 2026: the biometric services appointment, naturalization ceremonies, how to
+// track delivery of its notices and documents, and Form I-751.
+/** What to do about a card or document the post office sent back, one that was destroyed after that, an approval that
+ * ended, and a name or birth date USCIS changed. */
+const RETURNED = "USCIS may have an old address. Correct it in your USCIS online account, then contact the USCIS Contact Center so it can go out again.";
+const DESTROYED = "Contact the USCIS Contact Center. The approval stands, but what USCIS mailed was destroyed after it couldn't be delivered, and USCIS generally asks for a new form before it makes another.";
+const REVOKED = "The approval has ended. The notice says why, and whether you can appeal or file a motion, and by when. Ask a lawyer before that day.";
+const UPDATED = "Nothing, unless you didn't ask for the change. Then contact the USCIS Contact Center.";
+
+/**
+ * The statuses whose "what to do" isn't their group's: an appointment to go to, a fee to pay, a card that came back.
+ * The group's line is for the rest, so a status that asks something of the person never reads "nothing is due".
+ */
+const STATUS_NEXT: Readonly<Record<string, string>> = {
+  "Biometrics Appointment Was Scheduled": "Go on the day and time the notice gives, with the notice and a photo ID. If you can't, ask to move it in your USCIS online account at least 12 hours before.",
+  "Interview Was Scheduled": "Go on the day and time the notice gives, with the notice, a photo ID and the original papers it lists.",
+  "Case Was Updated To Show That No One Appeared for In-Person Processing": "Contact USCIS right away: a missed appointment can end the case. Write to the office on the notice to say why you missed it, with papers that show it.",
+  "Interview Cancelled": "Wait for USCIS to schedule the interview again. A new notice comes in the mail.",
+  "Immigration Parole Fee Notice Issued": "Pay the fee before the deadline on the notice.",
+  "Issue with Payment": "Contact the USCIS Contact Center about the payment.",
+  "Case Required USCIS To Send A Notice": "Watch the mail and your USCIS online account for the notice, and answer by its deadline if it asks for something.",
+  "Notice Explaining USCIS' Actions Was Mailed": "Wait for the notice. It says what USCIS did and whether you have to do anything.",
+  "Premium Processing Clock Was Stopped For My Case": "USCIS usually stops the clock when it asks for something. Look in the mail and your USCIS online account for a notice, and answer by its deadline.",
+  "DACA Renewal Converted To Initial": "Ask a lawyer. USCIS handles a first request differently from a renewal.",
+  "Withdrawal Request Received": "Nothing, unless you didn't ask to withdraw. Then contact the USCIS Contact Center.",
+  "Withdrawal Acknowledgement Notice Was Sent": "Nothing, unless you didn't ask to withdraw. Then contact the USCIS Contact Center.",
+  "Oath Ceremony Was Scheduled": "Go on the day and time the notice gives, with the notice (Form N-445) filled in and your green card, which you hand in there.",
+  "Reminder Notice To Submit I-751": "File Form I-751 in the 90 days before the two-year green card expires.",
+  "Case Was Sent To The Department of State": "The case goes to the State Department's National Visa Center. Watch your email and mail for its welcome letter.",
+  "Case Was Approved And USCIS Notified The U.S. Consulate or Port of Entry": "The consulate takes it from here. For a green card, wait for the National Visa Center's letter. For a work or fiancé(e) visa, follow the consulate's own steps.",
+  "Special Immigrant Juvenile Deferred Action Not Granted": "Read the notice, and ask a lawyer about the next step. This is a separate decision from the one on the I-360.",
+  "Special Immigrant Juvenile Deferred Action Granted": "Read the notice for how long it lasts and what you can file with it.",
+  "Card Is Being Returned to USCIS by Post Office": RETURNED,
+  "Card Was Determined As Undeliverable By The Post Office": RETURNED,
+  "Card Was Returned To USCIS": RETURNED,
+  "Document Was Returned As Undeliverable": RETURNED,
+  "Document Was Returned To USCIS": RETURNED,
+  "Notice Was Returned To USCIS Because The Post Office Could Not Deliver It": RETURNED,
+  "Card Destroyed": DESTROYED,
+  "Card Was Destroyed": DESTROYED,
+  "Document Destroyed": DESTROYED,
+  "Travel Document Was Destroyed": DESTROYED,
+  "Travel Document Was Destroyed After USCIS Held It For 60 Days": DESTROYED,
+  "Case Approval Was Revoked": REVOKED,
+  "Case Was Automatically Revoked": REVOKED,
+  "I-765 Automatically Revoked": REVOKED,
+  "Revocation Notice Was Issued": REVOKED,
+  "Revocation Notice Was Sent": REVOKED,
+  "TPS Country Designation Terminated by FRN": "The Federal Register notice gives the day the protection ends. Ask a lawyer before that day what else you can file.",
+  "Form G-28 Was Rejected Because It Was Improperly Filed": "Ask your attorney to file the G-28 again. It's the form that names your attorney.",
+  "Request Was Rejected": "Wait for the rejected filing to come back, then go over it with an attorney before you file again.",
+  "Duplicate Notice Was Mailed": "Nothing. It's a second copy of a notice USCIS already sent.",
+  "Name Was Updated": UPDATED,
+  "Date of Birth Was Updated": UPDATED,
+};
+
+/** What to do at a status, in USCIS's own title: its own line, or its group's; null for a title in no group. */
+export function whatToDo(title: string): string | null {
+  return STATUS_NEXT[title] ?? USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title))?.next ?? null;
+}
+
+/** A status's place on /uscis-case-statuses. */
+export const statusAnchor = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** A status's own line, apart from its group's; null when the group's is all there is to say. */
+export const ownNext = (title: string): string | null => STATUS_NEXT[title] ?? null;
+
 const TITLE_BY_WORDS: ReadonlyMap<string, string> = new Map(
   USCIS_STATUS_GROUPS.flatMap((g) => g.titles.map((t) => [t.toLowerCase(), t] as const)),
 );
@@ -237,3 +304,16 @@ export function uscisStatusTitle(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length > 200) return null;
   return TITLE_BY_WORDS.get(raw.trim().replace(/\s+/g, " ").toLowerCase()) ?? null;
 }
+
+/** A group's statuses that have their own line, one entry per instruction with every wording it covers. */
+export function askingLines(titles: readonly string[]): { next: string; titles: string[] }[] {
+  const by = new Map<string, string[]>();
+  for (const t of titles) {
+    const next = ownNext(t);
+    if (next) by.set(next, [...(by.get(next) ?? []), t]);
+  }
+  return [...by].map(([next, ts]) => ({ next, titles: ts }));
+}
+
+/** Every status given its own line, for the test that holds each one to a listed title. */
+export const STATUSES_WITH_OWN_LINE: readonly string[] = Object.keys(STATUS_NEXT);

@@ -75,6 +75,8 @@ type Ask =
   /** A place's figures at once (convex/telegramLookup.ts), with the words naming it. */
   | { act: "lookup"; kind: LookupKind; text: string }
   | { act: "help" }
+  /** What someone's USCIS account shows, pasted or sent as a file: answered with the reader's page, its words never carried. */
+  | { act: "accountAnswer" }
   /** A code from Settings to link the chat to an account (convex/telegramAccount.ts); empty when none was given. */
   | { act: "account"; code: string }
   | { act: "unlink" }
@@ -159,6 +161,17 @@ export const ANSWERED_COMMANDS: readonly string[] = [...READS.keys()];
 // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the optional @bot name as nesting; it starts at a required '@' its class leaves out, and the text is capped at 200 before it runs, so the match is linear
 const COMMAND_RE = /^\/(\w+)(?:@\w+)?(?:\s+([^\n]*))?$/;
 
+/** The words only a USCIS account's own answers hold: their keys, or a list of updates with codes and days. */
+const ACCOUNT_ANSWER = /"(?:receiptNumber|receipt_number|receipt_details|eventCode|formType|display_text|milestone)"/;
+const ACCOUNT_FILE = /\.(?:json|txt|html?)$/i;
+
+/** Whether a message is a USCIS account's answer, pasted (Telegram cuts one at 4,096 characters) or sent as its file. */
+function isAccountAnswer(message: { text?: unknown; document?: unknown }): boolean {
+  if (typeof message.text === "string") return ACCOUNT_ANSWER.test(message.text);
+  const name = (message.document as { file_name?: unknown } | null | undefined)?.file_name;
+  return typeof name === "string" && ACCOUNT_FILE.test(name);
+}
+
 /**
  * What a private chat's message, or its tap on a rating button, asks for. A group's message or tap, a non-text
  * update, any other tap or an empty text is null.
@@ -171,8 +184,9 @@ export function readUpdate(update: unknown): ChatAsk | null {
   if (typeof message !== "object" || message === null) return null;
   const { chat, text } = message as { chat?: { id?: unknown; type?: unknown }; text?: unknown };
   if (!chat || chat.type !== "private" || typeof chat.id !== "number" || !Number.isSafeInteger(chat.id)) return null;
-  if (typeof text !== "string" || text.length > 200) return null;
   const chatId = String(chat.id);
+  if (isAccountAnswer(message)) return { chatId, act: "accountAnswer" };
+  if (typeof text !== "string" || text.length > 200) return null;
   const trimmed = text.trim();
   if (trimmed.startsWith("/")) {
     // A command from the list, read by its own entry. One the bot doesn't answer, a bare /start, /help, or words a
@@ -321,6 +335,9 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           break;
         case "help":
           out = await ctx.runMutation(internal.telegramAlerts.helpChat, chat);
+          break;
+        case "accountAnswer":
+          out = await ctx.runMutation(internal.telegramAlerts.accountAnswerChat, chat);
           break;
         case "follow":
           out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text, ...(asked.kind ? { kind: asked.kind } : {}) });

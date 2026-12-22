@@ -197,6 +197,48 @@ export function noticesIn(body: unknown): { receipt: string; notice: AccountNoti
   return [...out.values()];
 }
 
+/** Every letter in a scrubbed documents list that names no receipt anywhere: shown to the person, never saved. */
+export function noticesInDocuments(body: unknown): AccountNotice[] {
+  const out = new Map<string, AccountNotice>();
+  walkCases(body, (o, receipt, inNotices) => {
+    const n = inNotices && !receipt ? noticeOf(o) : null;
+    if (n) out.set(`${n.on}|${n.title}`, n);
+  });
+  return [...out.values()];
+}
+
+/** The day of the appointment each notice in a scrubbed answer sets, with the notice's own day and title. */
+export function appointmentsIn(body: unknown): { receipt: string; title: string; noticeOn: string; on: string }[] {
+  const out: { receipt: string; title: string; noticeOn: string; on: string }[] = [];
+  walkCases(body, (o, receipt, inNotices) => {
+    const n = inNotices && receipt ? noticeOf(o) : null;
+    const at = str(o.appointmentDateTime);
+    const on = at ? easternDay(at) : null;
+    if (n && on) out.push({ receipt: receipt!, title: n.title, noticeOn: n.on, on });
+  });
+  return out;
+}
+
+/**
+ * Each request for evidence a scrubbed case answer lists (`evidenceRequests`): the day the account gives for the
+ * answer, and whether one was received. Shown to the person, never saved: the date on the letter is the one that counts.
+ */
+export function evidenceIn(body: unknown): { receipt: string | null; dueOn: string | null; answered: boolean }[] {
+  const out: { receipt: string | null; dueOn: string | null; answered: boolean }[] = [];
+  walkCases(body, (o, receipt) => {
+    if (!Array.isArray(o.evidenceRequests)) return;
+    for (const r of o.evidenceRequests.slice(0, 20)) {
+      if (!r || typeof r !== "object") continue;
+      const e = r as Record<string, unknown>;
+      const due = str(e.expirationDate);
+      const answered = e.isRespondedTo === true || (typeof e.responseCount === "number" && e.responseCount > 0);
+      const dueOn = due ? easternDay(due) : null;
+      if (dueOn || answered) out.push({ receipt, dueOn, answered });
+    }
+  });
+  return out;
+}
+
 /**
  * The office a scrubbed answer says holds each receipt: a receipt detail's `location` ("receipt"), or a case status's
  * `jurisdiction`, else its description ("status"). Only an office the list holds.

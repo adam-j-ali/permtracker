@@ -2,51 +2,59 @@
 
 /**
  * The account reader's Save to my case, finished in the app: what the person pasted on the public reader waits in this
- * tab (lib/uscis/pastedCarry.ts) until they say yes here, signed in. Each receipt's updates go to their own case that
- * holds it (convex/uscisAccountReads.ts savePaste), and the office a pasted receipt detail names fills that I-485's
- * field office when the reader carried one (lib/uscis/pastedOffice.ts PASTE_OFFICE_SAVE).
+ * tab (lib/uscis/pastedCarry.ts) until they say yes here, signed in, so it comes through a sign-up, an emailed code or
+ * a Google sign-in. usePasteSave says where each receipt goes, and the list after says it back.
  */
-import { useMutation, useQuery } from "convex/react";
-import { useSearchParams } from "next/navigation";
+import { useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 
 import { api } from "@convex/_generated/api";
+import { PasteResults, pasteHeading } from "@/components/cases/PasteResults";
+import { noStep, usePasteSave } from "@/components/cases/usePasteSave";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import type { PastedRead } from "@/lib/uscis/accountReader";
-import { carriedPasted, dropPasted } from "@/lib/uscis/pastedCarry";
+import { carriedPasted, carryPasted, dropPasted } from "@/lib/uscis/pastedCarry";
 import { officeByCode, theOffice } from "@/lib/uscisOffices";
 
 /** What a save does with the office a pasted I-485 receipt detail names, in words; null when it carries none. */
 function officeLine(reads: readonly PastedRead[]): string | null {
-  for (const r of reads) {
-    const place = r.form === "I-485" && r.office ? officeByCode(r.office) : undefined;
-    if (place) {
-      return `Your USCIS account puts your I-485 at ${theOffice(place)}. Saving fills in the field office on your case that holds that receipt, unless you've entered one.`;
-    }
-  }
-  return null;
+  const place = reads.flatMap((r) => (r.form === "I-485" && r.office ? (officeByCode(r.office) ?? []) : []))[0];
+  return place
+    ? `Your USCIS account puts ${reads.length > 1 ? "an" : "your"} I-485 at ${theOffice(place)}. Saving fills in the field office on the case that holds that receipt, unless one is entered there.`
+    : null;
 }
 
 export function PastedReadsSaver() {
-  const params = useSearchParams();
+  const showWizard = useOnboardingOptional()?.showWizard ?? false;
   const open = useQuery(api.uscisAccountReads.pasteSaveIsOpen);
-  const save = useMutation(api.uscisAccountReads.savePaste);
   const [reads, setReads] = useState<PastedRead[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  // Keep in this tab only what still has no case, so a reload asks about those alone.
+  const save = usePasteSave((rows) => {
+    const left = rows.filter((r) => r.caseId === null && !noStep(r.read)).map((r) => r.read);
+    if (left.length > 0) carryPasted(left);
+    else dropPasted();
+  });
+  const { rows, said, busy, waiting } = save;
 
-  useEffect(() => {
-    if (params.get("save") === "pasted") setReads(carriedPasted());
-  }, [params]);
+  useEffect(() => setReads(carriedPasted()), []);
 
-  if (said) {
+  // The setup wizard asks for a number itself; this waits under it.
+  if (showWizard) return null;
+
+  if (rows) {
     return (
-      <p role="status" className="mb-6 border-2 border-border bg-card p-4 text-base">
-        {said}
-      </p>
+      <section aria-labelledby="pasted-saved" className="mb-6 border-2 border-foreground bg-card p-5" aria-live="polite" data-private>
+        <h2 id="pasted-saved" className="font-heading text-lg font-bold">
+          {pasteHeading(rows)}
+        </h2>{" "}
+        {said ? <p role="alert" className="mt-2 border-l-4 border-data-warn pl-3 text-base">{said}</p> : null}{" "}
+        <PasteResults save={save} />
+      </section>
     );
   }
+
   if (reads.length === 0 || open !== true) return null;
   const updates = reads.reduce((n, r) => n + r.updates.length, 0);
   const receipts = `${reads.length} ${reads.length === 1 ? "receipt" : "receipts"}`;
@@ -59,7 +67,7 @@ export function PastedReadsSaver() {
       </h2>{" "}
       {updates > 0 || !office ? (
         <p className="mt-2 text-base text-soft">
-          {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with its receipt number, saved to your own case that holds it, as if you had typed them in.`}
+          {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with its receipt number, saved to the case that holds it, as if you had typed them in.${waiting ? " If none does yet, it's added to your road." : ""}`}
         </p>
       ) : null}{" "}
       {office ? (
@@ -67,23 +75,9 @@ export function PastedReadsSaver() {
           {keepWhole(office)}
         </p>
       ) : null}{" "}
+      {said ? <p role="alert" className="mt-3 border-l-4 border-data-warn pl-3 text-base">{said}</p> : null}{" "}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          loading={busy}
-          loadingText="Saving..."
-          onClick={async () => {
-            setBusy(true);
-            try {
-              const r = await save({ reads });
-              dropPasted();
-              setSaid(r.ok ? r.message || "Saved to your case." : r.message);
-            } catch {
-              setSaid("That didn't save. Your pasted updates are still here: try again.");
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
+        <Button loading={busy} loadingText="Saving..." onClick={() => void save.saveAllOf(reads)}>
           Save to my case
         </Button>{" "}
         <Button

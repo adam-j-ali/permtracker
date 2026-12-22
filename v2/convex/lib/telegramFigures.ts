@@ -17,6 +17,7 @@ const NUMBER = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
 const UNIT = String.raw`(?:%| (?:business |calendar )?(?:day|week|month|year|hour)s?\b)`;
 
 /** In reading order: what's kept plain comes first, so its digits are spent before the figures are looked for. */
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from this file's own words, never input
 const TOKEN = new RegExp(
   [
     // How fresh the reading is, and a weekday's own date: plain.
