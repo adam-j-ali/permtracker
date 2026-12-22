@@ -121,6 +121,7 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { K1ReportedWaits } from "@/components/consular/K1ReportedWaits";
 import { FamilyParoleEnded, FAMILY_PAROLE_ANSWER, FAMILY_PAROLE_ID, FAMILY_PAROLE_QUESTION } from "@/components/uscis/FamilyParoleEnded";
 import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
@@ -1176,6 +1177,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
       {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}
+      {page.form === "I-129F" ? <K1ReportedWaits /> : null}{" "}
       {factsheet.length > 0 && history ? (
         <PageSection
           id="history"
