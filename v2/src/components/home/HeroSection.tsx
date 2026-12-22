@@ -305,7 +305,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
             {figures.map((f) => (
               <Fragment key={f.label}>
                 {" "}
-                <div className="border-l-4 border-primary pl-3">
+                <div className="border-l-4 border-foreground pl-3">
                   <dt className="text-sm text-soft">{keepWhole(f.label)}</dt>{" "}
                   <dd className="m-0 mt-0.5 font-heading text-xl font-bold tabular-nums sm:text-[1.75rem]">
                     {f.href ? (

@@ -82,9 +82,14 @@ export function HoldCheck({
             {`Follow ${picked.name}`}
           </Link>{" "}
           {answer.kind === "held" ? (
-            <Link href="/guides/employer-suspended-from-perm" className={QUIET}>
-              What a hold means at each stage
-            </Link>
+            <>
+              <Link href="/guides/employer-suspended-from-perm" className={QUIET}>
+                What a hold means at each stage
+              </Link>{" "}
+              <Link href="/sponsor-finder" className={QUIET}>
+                Find other sponsors
+              </Link>
+            </>
           ) : null}
         </div>
       ) : null}{" "}

@@ -103,6 +103,28 @@ codes2 = B.code_list(rows, onet, {"15-1132": Counter({"SOFTWARE DEVS": 9})}, {},
 c1132 = next(c for c in codes2 if c[0] == "15-1132")
 check(c1132[1] == "Software Developers, Applications", "a 2010 code takes BLS's title from the crosswalk before DOL's spelling")
 
+# ── a code no list names: DOL's own PERM or LCA title, else the plain words, never the code twice ──
+from lib_sqlite_shim import SplitSqlite  # noqa: E402
+
+db = SplitSqlite()
+db.script([
+    "CREATE TABLE perm_cases (job_title TEXT, soc_code TEXT, soc_title TEXT, decision_date TEXT)",
+    "CREATE TABLE pwd_cases (job_title TEXT, soc_code TEXT, soc_title TEXT, fiscal_year INTEGER)",
+    "CREATE TABLE lca_cases (job_title TEXT, soc_code TEXT, soc_title TEXT, fiscal_year INTEGER)",
+    "INSERT INTO perm_cases VALUES ('A', '15-1217', 'SYSTEMS ARCHITECTS', '2026-01-01'), "
+    "('B', '15-1218', '15-1218', '2026-01-01'), ('C', '15-1293', 'N/A', '2026-01-01'), "
+    "('D', '15-1251', 'SOMETHING ELSE', '2026-01-01')",
+    "INSERT INTO pwd_cases VALUES ('E', '15-1251', 'Computer Programmers', 2026)",
+    "INSERT INTO lca_cases VALUES ('F', '15-1247', 'Network Specialists', 2025), ('G', '15-1247', 'Network Specialists', 2026)",
+])
+_, _, dol_titles = B.read_dol(db, log=lambda _m: None)
+named = lambda soc: B.code_list([["k", soc, "t", "dol", 3, 3, 0, 0, None, 3]], onet, dol_titles, {})[0][1]
+check(named("15-1217") == "Systems Architects", "a code only DOL's PERM file names takes its title, read as written")
+check(named("15-1247") == "Network Specialists", "a code only the LCA files name takes their title")
+check(named("15-1251") == "Computer Programmers", "the wage-request file's title still comes before PERM's")
+check(named("15-1218") == B.UNLISTED, "a code typed as its own title names nothing")
+check(named("15-1293") == B.UNLISTED and named("15-1298") == B.UNLISTED, "no list and no usable title says so in words")
+
 # ── each code's occupation page ──
 slugs = B.choose_slugs([
     ("15-2051.01", "business-intelligence-analysts", "Business Intelligence Analysts", 900),

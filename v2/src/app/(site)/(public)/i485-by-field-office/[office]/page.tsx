@@ -64,6 +64,8 @@ import { formatAsOf } from "@/lib/dolFormat";
 import {
   monthsPhrase,
   officeYear,
+  pendingTrend,
+  type PendingTrend,
   quarterMonths,
   quartersOfWork,
   splitOffices,
@@ -154,6 +156,14 @@ function FoldedCounts({ received, approved, denied }: { received: number | null;
       ))}
     </span>
   );
+}
+
+/** How the pile moved over the quarters in the table, in one sentence. */
+function trendSentence(t: PendingTrend): string {
+  const start = `${formatInt(t.from)} ${t.from === 1 ? "case was" : "cases were"} waiting here on ${day(t.fromEnd)} and ${formatInt(t.to)} on ${day(t.toEnd)}`;
+  const span = `${t.months} months`;
+  if (t.to === t.from) return `${start}, the same number ${span} apart.`;
+  return `${start}, ${t.to > t.from ? "up" : "down"} ${formatInt(Math.abs(t.to - t.from))} over ${span}.`;
 }
 
 /** "December 9, 2026", or the ISO day when it can't be read as one. */
@@ -270,6 +280,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     </>
   );
   const year = officeYear(quarters, office.code);
+  const pile = pendingTrend(year);
   const newest = quarters[quarters.length - 1];
   const now = year[year.length - 1];
   // The office's newest row has to be the file's newest quarter: an office USCIS stopped listing gets no figures here.
@@ -497,7 +508,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         // "356 days" reads as a number and printed larger, people's figure louder than USCIS's.
         value={<>{daysWord(s.median!)}</>}
         trend={stepTrend(s) ?? undefined}
-        note={`The median of ${formatInt(s.n)} ${who}, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.`}
+        note={`The median of ${formatInt(s.n)} ${who}, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.${s.p25 !== null && s.p75 !== null ? ` The middle half took ${formatInt(s.p25)} to ${daysWord(s.p75)}.` : ""}`}
       />{" "}
     </Fragment>
   );
@@ -703,6 +714,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   It&apos;s the {ordinal(pendingPlace.rank)} largest pile of {pendingPlace.of} {kindWord}.
                 </p>
               ) : null}{" "}
+              {pile ? <p className="mt-4 max-w-2xl text-base leading-relaxed">{trendSentence(pile)}</p> : null}{" "}
               <div id="quarters-table" className="scroll-mt-24">
                 <ScrollBox label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
                   <table className="w-full border-collapse text-left text-base sm:min-w-[640px]">

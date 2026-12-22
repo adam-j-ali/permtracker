@@ -13,12 +13,12 @@ import {
   pwdBearingFromCase,
   pwdFilingLimitFromCase,
   type MethodDateFields,
-  FILING_WINDOW_CLOSE_DAYS,
   FILING_WINDOW_WAIT_DAYS,
   getFirstRecruitmentDate,
   PWD_RECRUITMENT_BUFFER_DAYS,
   RECRUITMENT_WINDOW_DAYS,
 } from "@/lib/perm";
+import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
 import { CLOSING_SOON_DAYS, DEADLINE_WARNING_DAYS } from "@/components/forms/FilingWindowIndicator";
 
 // ============================================================================
@@ -92,7 +92,7 @@ export function RecruitmentDeadlineIndicator({
     // Recruitment hasn't begun: the PWD expiry is the day it has to begin by
     const expirationDate = parseISO(pwdExpirationDate);
     return note(
-      `Recruitment has to begin by ${format(expirationDate, "MMM d, yyyy")}, when the PWD expires (${differenceInDays(expirationDate, today)} days)`,
+      `${recruitmentBeginRule(format(expirationDate, "MMM d, yyyy"))} (${differenceInDays(expirationDate, today)} days)`,
     );
   }
 
@@ -138,9 +138,9 @@ export function RecruitmentDeadlineIndicator({
 
       <p className="text-sm text-muted-foreground">
         {!recWindow.isPwdLimited
-          ? `Recruitment must be complete within ${RECRUITMENT_WINDOW_DAYS} days of the first recruitment step${firstDate ? ` (${format(parseISO(firstDate), "MMM d, yyyy")})` : ""}, leaving a ${FILING_WINDOW_WAIT_DAYS}-day quiet period (${FILING_WINDOW_CLOSE_DAYS} days total).${bearing === "began-inside" ? " Recruitment began while the PWD was valid, so its expiry no longer limits the filing (20 CFR 656.40(c))." : ""}${professionalNote}`
+          ? `${recruitmentCompleteRule(firstDate ? format(parseISO(firstDate), "MMM d, yyyy") : undefined)}${bearing === "began-inside" ? ` ${BEGAN_INSIDE_RULE}` : ""}${professionalNote}`
           : firstDate
-            ? `Recruitment must complete ${PWD_RECRUITMENT_BUFFER_DAYS} days before PWD expires to preserve the filing window. This PWD constraint is earlier than the ${RECRUITMENT_WINDOW_DAYS}-day rule.${professionalNote}`
+            ? `${PWD_LIMITED_RULE} This PWD constraint is earlier than the ${RECRUITMENT_WINDOW_DAYS}-day rule.${professionalNote}`
             : `Recruitment must complete ${PWD_RECRUITMENT_BUFFER_DAYS} days before PWD expires to allow for the mandatory waiting period before ETA 9089 filing.${professionalNote}`}
       </p>
     </div>

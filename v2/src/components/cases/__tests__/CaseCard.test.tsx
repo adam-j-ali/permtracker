@@ -122,13 +122,13 @@ describe("CaseCard - Badges", () => {
   });
 });
 
-describe("CaseCard - Favorite Star", () => {
+describe("CaseCard - Bookmark", () => {
   it.each([
     [true, "true"],
     [false, "false"],
-  ])("shows star with aria-pressed=%s when isFavorite=%s", (isFavorite, pressed) => {
+  ])("shows the bookmark with aria-pressed=%s when isFavorite=%s", (isFavorite, pressed) => {
     renderWithProviders(<CaseCard case={createMockCaseCardData({ isFavorite })} />);
-    expect(screen.getByRole("button", { name: /favorite/i })).toHaveAttribute("aria-pressed", pressed);
+    expect(screen.getByRole("button", { name: "Bookmark" })).toHaveAttribute("aria-pressed", pressed);
   });
 });
 
@@ -187,7 +187,7 @@ describe("CaseCard - Action Buttons", () => {
     expect(screen.queryByRole("button", { name: /^view$/i })).not.toBeInTheDocument();
   });
 
-  it.each(["edit", "delete", "archive"])("shows %s option in More menu", async (option) => {
+  it.each(["edit", "delete", "close"])("shows %s option in More menu", async (option) => {
     const { user } = renderWithProviders(<CaseCard case={createMockCaseCardData()} />);
     await user.click(screen.getByRole("button", { name: /more options/i }));
     expect(await screen.findByRole("menuitem", { name: new RegExp(option, "i") })).toBeInTheDocument();

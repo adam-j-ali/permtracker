@@ -16,7 +16,7 @@ import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import type { I140Category } from "@/lib/processing-times/i140ProcessingTimes";
-import { CheckCircleIcon as CheckCircle2, InfoIcon, WarningIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon as CheckCircle2, WarningIcon } from "@phosphor-icons/react";
 import { CharLimit } from "@/components/ui/char-limit";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -451,7 +451,6 @@ export function I140Section(props: I140SectionProps) {
                   className="font-semibold cursor-pointer flex items-center gap-2"
                 >
                   Premium processing
-                  <InfoIcon className="h-4 w-4 text-muted-foreground" />
                 </Label>
                 <p className="text-sm text-muted-foreground">
                   Expedited processing (15 business days guaranteed review). Additional fee required.

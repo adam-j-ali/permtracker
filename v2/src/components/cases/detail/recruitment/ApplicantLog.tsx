@@ -81,6 +81,7 @@ export function ApplicantLog({
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [confirming, setConfirming] = useState<Id<"recruitmentApplicants"> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<Id<"recruitmentApplicants"> | null>(null);
   // Pressing Remove swaps the row's buttons for Remove and Keep, and removing takes the row away: focus follows.
   const focusNext = useFocusNext();
   const keepRef = useRef<HTMLButtonElement>(null);
@@ -114,11 +115,14 @@ export function ApplicantLog({
   };
 
   const drop = async (a: Applicant) => {
+    setRemoving(a._id);
     try {
       await remove({ id: a._id });
       setConfirming(null);
     } catch {
       toast.error("Couldn't remove the applicant. Try again.");
+    } finally {
+      setRemoving(null);
     }
   };
 
@@ -191,6 +195,8 @@ export function ApplicantLog({
                             variant="destructive"
                             size="sm"
                             className="min-h-11"
+                            loading={removing === a._id}
+                            loadingText="Removing..."
                             onClick={(e) => {
                               const back = keepRowFocus(e.currentTarget);
                               void drop(a).then(back);

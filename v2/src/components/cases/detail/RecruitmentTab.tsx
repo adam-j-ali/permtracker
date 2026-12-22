@@ -10,12 +10,13 @@ import { RecruitmentProof } from "./recruitment/RecruitmentProof";
 import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
 import { format, parseISO, differenceInDays, addDays } from "date-fns";
-import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, InfoIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
+import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
 import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, FILING_WINDOW_WAIT_DAYS, calculateRecruitmentWindowFromCase, pwdBearingFromCase } from "@/lib/perm";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
+import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
+import { RuleHint } from "./RuleHint";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtISOShort, computeWindowStatus } from "./case-detail-utils";
 import { WindowCard } from "./WindowCard";
@@ -117,22 +118,8 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
   );
 }
 
-function StatusTooltip({ color, message }: { color: "amber" | "emerald"; message: string }) {
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="shrink-0 cursor-help">
-            <InfoIcon className={`h-3 w-3 ${color === "amber" ? "text-data-warn-ink" : "text-primary"}`} />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-[240px] text-sm">
-          {message}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
+const PROJECTED_DATES = "Based on current dates. Complete all recruitment activities for final dates.";
+const FINAL_DATES = "Recruitment complete. Dates are final.";
 
 interface RecruitmentTabProps {
   caseData: CaseDetailData;
@@ -170,6 +157,15 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
     done: begun && recruitmentComplete && recruitEndDate ? `Last step ended ${fmtISODate(recruitEndDate)}` : undefined,
   });
 
+  // Which rule set the window the card shows.
+  const windowRule = !begun
+    ? caseData.pwdExpirationDate
+      ? `${recruitmentBeginRule(fmtISODate(caseData.pwdExpirationDate))}.`
+      : null
+    : recruitWindow.isPwdLimited
+      ? PWD_LIMITED_RULE
+      : [recruitmentCompleteRule(), pwdBearingFromCase(caseData) === "began-inside" ? BEGAN_INSIDE_RULE : ""].filter(Boolean).join(" ");
+
   const quietPeriodEndDate = useMemo(() => {
     if (!recruitEndDate) return null;
     try {
@@ -189,6 +185,13 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           stageColor="var(--stage-recruitment)"
           startDate={windowStart}
           endDate={windowEnd}
+          hint={
+            windowRule ? (
+              <RuleHint label="How the recruitment window is worked out">
+                <p>{windowRule}</p>
+              </RuleHint>
+            ) : null
+          }
         />
       )}
 
@@ -413,11 +416,10 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
             <div className="field-cell">
               <div className="fc-label flex items-center gap-1">
                 Recruitment Period{!recruitmentComplete && recruitStartDate && " (Projected)"}
-                {!recruitmentComplete && recruitStartDate && (
-                  <StatusTooltip color="amber" message="Based on current dates. Complete all recruitment activities for final dates." />
-                )}
-                {recruitmentComplete && (
-                  <StatusTooltip color="emerald" message="Recruitment complete. Dates are final." />
+                {recruitStartDate && (
+                  <RuleHint label="About the recruitment period" className={recruitmentComplete ? "text-primary-text" : "text-data-warn-ink"}>
+                    <p>{recruitmentComplete ? FINAL_DATES : PROJECTED_DATES}</p>
+                  </RuleHint>
                 )}
               </div>
               <div className="fc-val num">
@@ -429,11 +431,11 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
             <div className="field-cell">
               <div className="fc-label flex items-center gap-1">
                 Quiet Period Ends{!recruitmentComplete && recruitEndDate && " (Projected)"}
-                {!recruitmentComplete && recruitEndDate && (
-                  <StatusTooltip color="amber" message="Based on current dates. Complete all recruitment activities for final dates." />
-                )}
-                {recruitmentComplete && recruitEndDate && (
-                  <StatusTooltip color="emerald" message="Recruitment complete. Dates are final." />
+                {recruitEndDate && (
+                  <RuleHint label="How the quiet period's end is worked out" className={recruitmentComplete ? "text-primary-text" : "text-data-warn-ink"}>
+                    <p>{QUIET_PERIOD_RULE}</p>{" "}
+                    <p>{recruitmentComplete ? FINAL_DATES : PROJECTED_DATES}</p>
+                  </RuleHint>
                 )}
               </div>
               <div className="fc-val num">

@@ -79,13 +79,13 @@ export function DolDaysBoard({
             className="mt-6 max-w-3xl"
             label="PERM decisions and wage determinations for each day"
             noun="days"
-            tableClassName="w-full table-fixed border-collapse text-left tabular-nums"
+            tableClassName="w-full border-collapse text-left tabular-nums sm:table-fixed"
             caption={<caption className="sr-only">PERM decisions and wage determinations DOL issued each day, newest first</caption>}
             sortParam="dol-days"
             headClassName="border-b-2 border-border text-sm text-muted-foreground"
             columns={[
-              { key: "day", label: "Day", className: "w-[7.5rem] py-1.5 pr-3 font-bold sm:w-[11rem]", keys: days.map((d) => d.date), descending: true },
-              { key: "perm", label: "PERM decisions", className: "py-1.5 pr-3 font-bold", keys: days.map((d) => d.perm ?? null), descending: true },
+              { key: "day", label: "Day", className: "py-1.5 pr-3 font-bold max-sm:pr-2 sm:w-[11rem]", keys: days.map((d) => d.date), descending: true },
+              { key: "perm", label: "PERM decisions", className: "py-1.5 pr-3 font-bold max-sm:pr-2", keys: days.map((d) => d.perm ?? null), descending: true },
               { key: "wage", label: "Wage determinations", className: "py-1.5 font-bold", keys: days.map((d) => d.wage ?? null), descending: true },
             ]}
             rows={days.map((d) => {
@@ -94,7 +94,7 @@ export function DolDaysBoard({
               const weekend = dayName === "Saturday" || dayName === "Sunday";
               return (
                 <tr key={d.date} className={cn("border-b border-border/60", weekend && "bg-muted/40")}>
-                  <th scope="row" className="py-2.5 pr-3 align-top text-base font-bold">
+                  <th scope="row" className="py-2.5 pr-3 align-top text-base font-bold max-sm:pr-2">
                     <span className="whitespace-nowrap">{dayName.slice(0, 3)},</span>{" "}
                     <span className="whitespace-nowrap">{monthDay(d.date) ?? d.date}</span>{" "}
                     {holiday ? <span className="block text-sm font-normal text-muted-foreground">{holiday}, DOL closed </span> : null}
@@ -146,7 +146,7 @@ function week(t: WeekTotals | null): string {
 /** One day's count over its bar; "not counted" with no bar when the record doesn't cover the day. */
 function Count({ value, max, tone, last }: { value: number | null; max: number; tone: string; last?: boolean }) {
   return (
-    <td className={cn("py-2.5 align-top", last ? null : "pr-3")}>
+    <td className={cn("py-2.5 align-top", last ? null : "pr-3 max-sm:pr-2")}>
       {value === null ? (
         // The space ends the cell's words, so they never run into the next cell's.
         <>

@@ -416,7 +416,7 @@ const EYEBROW: Record<GroupKind, (key: string) => string> = {
 const CASE_QUESTION: Record<GroupKind, (label: string) => string> = {
   city: (l) => `Waiting on a case for a job in ${l}?`,
   industry: () => "Waiting on a case in this industry?",
-  country: () => "Waiting on your own PERM case?",
+  country: () => "Waiting on a case of your own?",
 };
 
 /** The busiest groups, prerendered at build; the rest render on first visit. */

@@ -185,7 +185,7 @@ function groupByFavorites(cases: CaseCardData[]): CaseGroup[] {
 
   const result: CaseGroup[] = [];
   if (favorites.length > 0) {
-    result.push({ key: "favorites", label: "Favorites", cases: favorites });
+    result.push({ key: "favorites", label: "Bookmarked", cases: favorites });
   }
   if (others.length > 0) {
     result.push({ key: "others", label: "Others", cases: others });

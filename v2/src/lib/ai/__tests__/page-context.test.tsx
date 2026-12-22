@@ -642,7 +642,7 @@ describe('summarizePageContext', () => {
     expect(summary).toContain('status=pwd');
     expect(summary).toContain('progress=in_progress');
     expect(summary).toContain('search="test query"');
-    expect(summary).toContain('favorites only');
+    expect(summary).toContain('bookmarked only');
   });
 
   it('includes pagination total count', () => {

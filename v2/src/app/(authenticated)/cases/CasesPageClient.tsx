@@ -66,7 +66,6 @@ import { CaseListEmptyState } from "@/components/cases/CaseListEmptyState";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
-import { useIsMobile } from "@/hooks/useIsMobile";
 import { CasesLoadingSkeleton, NewUserEmptyState } from "./components";
 import { sortCases } from "@convex/lib/caseListHelpers";
 import { compareByCustomOrder, orderLookup } from "@/lib/cases/customOrder";
@@ -191,8 +190,6 @@ function CaseManagerCases() {
 
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedCaseIds, setSelectedCaseIds] = useState<Set<string>>(new Set());
-  // On a phone, Select is an item of the Import / export menu (the header's button is hidden below md).
-  const isPhone = useIsMobile();
 
   // ============================================================================
   // IMPORT MODAL STATE
@@ -462,7 +459,7 @@ function CaseManagerCases() {
     return cases;
   }, [caseListData, sort.sortBy, localOrder, customOrderData]);
 
-  // Check if any selected cases are closed (enables Re-open button)
+  // Check if any selected cases are closed (enables the Reopen button)
   const hasClosedCases = useMemo(() => {
     if (selectedCaseIds.size === 0) return false;
     return processedCases.some(
@@ -775,13 +772,13 @@ function CaseManagerCases() {
         const result = await bulkUpdateStatusMutation({ ids, status: "closed" });
         if (result.successCount > 0) {
           analytics.capture("case_archived", { count: result.successCount, bulk: true });
-          toast.success(`Archived ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
+          toast.success(`Closed ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
         }
         if (result.unchangedCount > 0) {
-          toast.info(`${result.unchangedCount} case${result.unchangedCount !== 1 ? "s were" : " was"} already archived`);
+          toast.info(`${result.unchangedCount} case${result.unchangedCount !== 1 ? "s were" : " was"} already closed`);
         }
         if (result.failedCount > 0) {
-          toast.error(`Couldn’t archive ${result.failedCount} case${result.failedCount !== 1 ? "s" : ""}. Try again.`);
+          toast.error(`Couldn’t close ${result.failedCount} case${result.failedCount !== 1 ? "s" : ""}. Try again.`);
         }
       } else if (confirmDialog.type === "reopen") {
         // Reopening puts each case at the stage its dates support (the server
@@ -847,7 +844,7 @@ function CaseManagerCases() {
       } else if (singleCaseConfirm.type === "archive") {
         await updateMutation({ id: caseId, caseStatus: "closed" });
         analytics.capture("case_archived", { case_id: caseId, bulk: false });
-        toast.success("Case archived");
+        toast.success("Case closed");
       }
 
       // Close dialog
@@ -858,7 +855,7 @@ function CaseManagerCases() {
       toast.error(
         singleCaseConfirm.type === "delete"
           ? "Failed to delete case. Please try again."
-          : "Failed to archive case. Please try again."
+          : "Failed to close case. Please try again."
       );
     } finally {
       setSingleCaseLoading(false);
@@ -953,6 +950,57 @@ function CaseManagerCases() {
     return <CasesLoadingSkeleton />;
   }
 
+  // Moving cases in and out: at the foot of the list, beside the pager (and under an empty account's panel).
+  const importExport = (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="h-11 w-full md:w-auto" loading={exportLoading} loadingText="Exporting...">
+          <ArrowsDownUpIcon className="max-sm:hidden" aria-hidden="true" />
+          Import / export
+          <CaretDownIcon aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuItem onSelect={() => setByNumberOpen(true)} className="min-h-11 gap-2">
+          <ListNumbersIcon className="size-4" aria-hidden="true" />
+          Add cases by number
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setImportModalOpen(true)} className="min-h-11 gap-2">
+          <UploadSimpleIcon className="size-4" aria-hidden="true" />
+          Import cases (JSON or CSV)
+        </DropdownMenuItem>
+        {pasteOpen ? (
+          <DropdownMenuItem onSelect={() => setAccountOpen(true)} className="min-h-11 gap-2">
+            <IdentificationCardIcon className="size-4" aria-hidden="true" />
+            Add from a USCIS account
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
+          {totalCount === 0
+            ? "No cases shown to export"
+            : `Export the ${totalCount} case${totalCount === 1 ? "" : "s"} shown`}
+        </DropdownMenuLabel>
+        <DropdownMenuItem
+          disabled={totalCount === 0}
+          onSelect={() => void handleExportShown("csv")}
+          className="min-h-11 gap-2"
+        >
+          <FileCsvIcon className="size-4" aria-hidden="true" />
+          As a spreadsheet (CSV)
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={totalCount === 0}
+          onSelect={() => void handleExportShown("json")}
+          className="min-h-11 gap-2"
+        >
+          <BracketsCurlyIcon className="size-4" aria-hidden="true" />
+          As a backup file (JSON)
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   // ============================================================================
   // EMPTY STATES
   // ============================================================================
@@ -968,6 +1016,8 @@ function CaseManagerCases() {
           <SharedWithYouList className="mb-8" />
         </ErrorBoundary>
         <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
+        <div className="mt-4 flex justify-center">{importExport}</div>
+        {accountOpen ? <AccountPasteDialog onClose={() => setAccountOpen(false)} /> : null}
         {/* An account with no cases yet can bring its cases in: the moment someone with a spreadsheet arrives. */}
         <ImportModal
           open={importModalOpen}
@@ -1012,12 +1062,12 @@ function CaseManagerCases() {
           </div>
           <ViewToggle view={viewMode} onChange={handleViewModeChange} />
         </div>
-        {/* Phone: the primary action first, the import and export menu beside it on one row, and Select inside that
-            menu, so the first case sits a row higher. A wider screen keeps Select as its own button. */}
+        {/* Phone: the primary action first with Select beside it on one row, so the first case sits a row higher.
+            Import and export live at the foot of the list. */}
         <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0 md:flex md:flex-wrap md:items-center">
           <Button
             variant="outline"
-            className="h-11 max-md:hidden"
+            className="h-11 max-md:h-12"
             aria-pressed={selectionMode}
             onClick={handleToggleSelectionMode}
             aria-label={selectionMode ? "Exit selection mode" : "Enter selection mode"}
@@ -1025,62 +1075,6 @@ function CaseManagerCases() {
             <CheckSquareIcon className="max-sm:hidden" />
             {selectionMode ? "Done selecting" : "Select"}
           </Button>
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-11 max-md:h-12" loading={exportLoading} loadingText="Exporting...">
-                <ArrowsDownUpIcon className="max-sm:hidden" aria-hidden="true" />
-                Import / export
-                <CaretDownIcon aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-              {isPhone ? (
-                <>
-                  <DropdownMenuItem onSelect={handleToggleSelectionMode} className="min-h-11 gap-2">
-                    <CheckSquareIcon className="size-4" aria-hidden="true" />
-                    {selectionMode ? "Done selecting" : "Select cases"}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              ) : null}
-              <DropdownMenuItem onSelect={() => setByNumberOpen(true)} className="min-h-11 gap-2">
-                <ListNumbersIcon className="size-4" aria-hidden="true" />
-                Add cases by number
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setImportModalOpen(true)} className="min-h-11 gap-2">
-                <UploadSimpleIcon className="size-4" aria-hidden="true" />
-                Import cases (JSON or CSV)
-              </DropdownMenuItem>
-              {pasteOpen ? (
-                <DropdownMenuItem onSelect={() => setAccountOpen(true)} className="min-h-11 gap-2">
-                  <IdentificationCardIcon className="size-4" aria-hidden="true" />
-                  Add from a USCIS account
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
-                {totalCount === 0
-                  ? "No cases shown to export"
-                  : `Export the ${totalCount} case${totalCount === 1 ? "" : "s"} shown`}
-              </DropdownMenuLabel>
-              <DropdownMenuItem
-                disabled={totalCount === 0}
-                onSelect={() => void handleExportShown("csv")}
-                className="min-h-11 gap-2"
-              >
-                <FileCsvIcon className="size-4" aria-hidden="true" />
-                As a spreadsheet (CSV)
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={totalCount === 0}
-                onSelect={() => void handleExportShown("json")}
-                className="min-h-11 gap-2"
-              >
-                <BracketsCurlyIcon className="size-4" aria-hidden="true" />
-                As a backup file (JSON)
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           <Button
             size="lg"
             className="order-first md:order-none"
@@ -1190,17 +1184,22 @@ function CaseManagerCases() {
       </div>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <CasePagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalCount={totalCount}
-          pageSize={pageSize}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      )}
+      {/* The foot of the list: the pager, and beside it moving cases in and out. */}
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+        {totalPages > 1 && (
+          <div className="min-w-0 md:flex-[1_1_36rem]">
+            <CasePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalCount={totalCount}
+              pageSize={pageSize}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+            />
+          </div>
+        )}
+        <div className="md:ml-auto">{importExport}</div>
+      </div>
 
       {/* Selection Bar (fixed at bottom) */}
       {selectionMode && (
@@ -1239,8 +1238,8 @@ function CaseManagerCases() {
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className={`size-5 ${confirmDialog.type === "delete" ? "text-destructive" : "text-primary"}`} />
               {confirmDialog.type === "delete" && "Delete cases"}
-              {confirmDialog.type === "archive" && "Archive Cases"}
-              {confirmDialog.type === "reopen" && "Re-open Cases"}
+              {confirmDialog.type === "archive" && "Close cases"}
+              {confirmDialog.type === "reopen" && "Reopen cases"}
             </DialogTitle>
             <DialogDescription>
               {confirmDialog.type === "delete" && (
@@ -1250,13 +1249,13 @@ function CaseManagerCases() {
               )}
               {confirmDialog.type === "archive" && (
                 <>
-                  Are you sure you want to archive {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
-                  Archived cases can be re-opened later.
+                  Are you sure you want to close {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
+                  Closed cases can be reopened later.
                 </>
               )}
               {confirmDialog.type === "reopen" && (
                 <>
-                  Are you sure you want to re-open {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
+                  Are you sure you want to reopen {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
                   Each case goes back to the stage its dates support.
                 </>
               )}
@@ -1276,12 +1275,12 @@ function CaseManagerCases() {
               loading={bulkOperationLoading}
               loadingText={
                 confirmDialog.type === "delete" ? "Deleting..." :
-                confirmDialog.type === "archive" ? "Archiving..." : "Re-opening..."
+                confirmDialog.type === "archive" ? "Closing..." : "Reopening..."
               }
             >
               {confirmDialog.type === "delete" && "Delete"}
-              {confirmDialog.type === "archive" && "Archive"}
-              {confirmDialog.type === "reopen" && "Re-open"}
+              {confirmDialog.type === "archive" && "Close"}
+              {confirmDialog.type === "reopen" && "Reopen"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1293,7 +1292,7 @@ function CaseManagerCases() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className={`size-5 ${singleCaseConfirm.type === "delete" ? "text-destructive" : "text-primary"}`} />
-              {singleCaseConfirm.type === "delete" ? "Delete case" : "Archive case"}
+              {singleCaseConfirm.type === "delete" ? "Delete case" : "Close case"}
             </DialogTitle>
             <DialogDescription>
               {singleCaseConfirm.type === "delete" ? (
@@ -1302,8 +1301,8 @@ function CaseManagerCases() {
                 </>
               ) : (
                 <>
-                  Are you sure you want to archive &quot;<span data-private>{singleCaseConfirm.caseName}</span>&quot;?
-                  Archived cases can be re-opened later.
+                  Are you sure you want to close &quot;<span data-private>{singleCaseConfirm.caseName}</span>&quot;?
+                  Closed cases can be reopened later.
                 </>
               )}
             </DialogDescription>
@@ -1320,9 +1319,9 @@ function CaseManagerCases() {
               variant={singleCaseConfirm.type === "delete" ? "destructive" : "default"}
               onClick={handleConfirmSingleCaseAction}
               loading={singleCaseLoading}
-              loadingText={singleCaseConfirm.type === "delete" ? "Deleting..." : "Archiving..."}
+              loadingText={singleCaseConfirm.type === "delete" ? "Deleting..." : "Closing..."}
             >
-              {singleCaseConfirm.type === "delete" ? "Delete" : "Archive"}
+              {singleCaseConfirm.type === "delete" ? "Delete" : "Close"}
             </Button>
           </DialogFooter>
         </DialogContent>

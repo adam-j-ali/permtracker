@@ -24,6 +24,13 @@ export interface TypedMeasurement {
 
 export const TYPED_MEASUREMENTS: readonly TypedMeasurement[] = [
   {
+    name: "QUEUED_READ_MINUTES",
+    file: "src/lib/uscisSample.ts",
+    source: "how long typed receipts waited to be read, before Nov 29 2026: a median of 17 minutes, 26 at the 90th percentile",
+    recheckBy: "2027-02-28",
+    next: "time typed receipts again from the sample's queue and round up",
+  },
+  {
     name: "PERM_DAYS_BY_DECISION_QUARTER",
     file: "src/lib/greenCardLine.ts",
     source: "medians over perm_cases by decision quarter, FY2024 Q1 to FY2026 Q4, recomputed Nov 25 2026",

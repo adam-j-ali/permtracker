@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 /**
  * The calendar with nothing on it still shows its heading and its filter row,
  * and every empty state has a way out. Before, hiding the last visible case
- * (one tap on "Hide from Calendar") or closing every case left a page with a
+ * (a switch in the filters) or closing every case left a page with a
  * message and no control: the filters that undo either weren't rendered.
  */
 const state = vi.hoisted(() => ({

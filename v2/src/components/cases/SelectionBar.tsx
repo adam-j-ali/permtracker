@@ -6,7 +6,7 @@
  * - Fixed at bottom of screen (z-[60], above the page and the footer)
  * - Left: Selected count
  * - Middle: Select All | Deselect All
- * - Right: Export CSV | Export JSON | Archive | Delete
+ * - Right: Export CSV | Export JSON | Close | Delete
  * - Cancel button to exit selection mode
  * - Dark mode compatible
  *
@@ -14,8 +14,8 @@
  * - Desktop: Single row with all actions inline
  * - Mobile: Stacked rows grouped by action type:
  *   - Row 1: Export actions (CSV, JSON)
- *   - Row 2: Case management (Archive, Delete) + Calendar sync (when connected)
- *   - Row 3: Recovery actions (Re-open, when applicable)
+ *   - Row 2: Case management (Close, Delete) + Calendar sync (when connected)
+ *   - Row 3: Recovery actions (Reopen, when applicable)
  */
 
 "use client";
@@ -39,7 +39,7 @@ interface SelectionBarProps {
   onBulkArchive: () => void;
   onBulkReopen: () => void;
   onCancel: () => void;
-  /** Whether any selected cases are closed (enables Re-open button) */
+  /** Whether any selected cases are closed (enables the Reopen button) */
   hasClosedCases?: boolean;
   /** Loading state for bulk operations */
   isLoading?: boolean;
@@ -151,22 +151,22 @@ export function SelectionBar({
                 variant="outline"
                 size="sm"
                 onClick={onBulkReopen}
-                aria-label="Re-open"
+                aria-label="Reopen"
                 disabled={isLoading}
               >
                 <RotateCcw className="size-4 mr-1.5" />
-                Re-open
+                Reopen
               </Button>
             )}
             <Button
               variant="outline"
               size="sm"
               onClick={onBulkArchive}
-              aria-label="Archive"
+              aria-label="Close"
               disabled={isLoading}
             >
               <ArchiveIcon className="size-4 mr-1.5" />
-              Archive
+              Close
             </Button>
             {isCalendarConnected && (
               <>
@@ -279,12 +279,12 @@ export function SelectionBar({
               variant="outline"
               size="sm"
               onClick={onBulkArchive}
-              aria-label="Archive"
+              aria-label="Close"
               className="flex-1"
               disabled={isLoading}
             >
               <ArchiveIcon className="size-4 mr-1.5" />
-              Archive
+              Close
             </Button>
             <Button
               variant="destructive"
@@ -332,12 +332,12 @@ export function SelectionBar({
                 variant="outline"
                 size="sm"
                 onClick={onBulkReopen}
-                aria-label="Re-open"
+                aria-label="Reopen"
                 className="flex-1"
                 disabled={isLoading}
               >
                 <RotateCcw className="size-4 mr-1.5" />
-                Re-open Selected Cases
+                Reopen selected cases
               </Button>
             </div>
           )}

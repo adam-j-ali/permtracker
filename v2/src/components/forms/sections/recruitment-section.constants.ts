@@ -92,6 +92,10 @@ export const RECRUITMENT_METHODS = [
 
 export type RecruitmentMethodValue = (typeof RECRUITMENT_METHODS)[number]['value'];
 
+/** Said under the method picker once the newspaper option is chosen. */
+export const ETHNIC_NEWSPAPER_HINT =
+  "\"Ethnic\" is the regulation's own word (20 CFR 656.17(e)(1)(ii)(I)). DOL doesn't define it. It's usually read as a newspaper written for one community, often in its own language.";
+
 // ============================================================================
 // METHOD CATEGORIES (re-exported from canonical PERM logic)
 // ============================================================================

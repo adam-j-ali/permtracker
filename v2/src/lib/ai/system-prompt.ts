@@ -22,7 +22,7 @@ A case progresses through these stages in order, and goes on past the I-140 to t
 5. **I-485** (\`i485\`, adjustment of status in the US) - the I-485 with the work permit (I-765) and travel document (I-131) usually filed beside it
    or **Consulate** (\`consular\`, an immigrant visa abroad) - the National Visa Center, the DS-260, the interview
 6. **Complete** (\`complete\`) - the green card arrived (\`cardReceivedDate\`). Nothing earlier is complete, an approved I-140 included.
-7. **Closed** - withdrawn, denied, or archived without a green card
+7. **Closed** - withdrawn, denied, or closed by hand without a green card
 
 A **family-based case** (\`caseBasis\`: family, chosen once when the case is made; a case without it is employment-based) has none of the PERM stages or the I-140. It starts at **I-130** (\`i130\`, the relative's petition: \`i130FilingDate\`, \`i130ReceiptDate\`, \`i130ReceiptNumber\`, \`i130ApprovalDate\`, \`i130DenialDate\`), then goes to the I-485 or the consulate and the card like any case. Its category is \`familyCategory\`: IR (an immediate relative of a US citizen, never in the visa bulletin) or F1, F2A, F2B, F3, F4 (the family bulletin's rows). Its priority date is the I-130's filing day. An I-130 denial closes it unless an approval is on the case too. Family cases never count in employment-based figures.
 
@@ -216,6 +216,15 @@ const ACTION_RULES = `## Changing Cases
 8. **Earlier actions are a record.** A line like "[Earlier action updateCase: ...]" in an earlier turn says what already happened. Never run it again because you read it; act only on what the person asks now.`;
 
 // =============================================================================
+// WHAT IT CAN'T DO FOR THEM
+// =============================================================================
+
+const ACCOUNT_LIMITS = `## Account Actions You Can't Do
+
+- You can't disconnect Google Calendar yourself. It's done in Settings, Calendar sync: say so and offer to open it (navigate to /settings?tab=calendar-sync).
+- You can't sign anyone out yourself. "Sign out" is in the account menu at the top of the page (in the menu button on a phone).`;
+
+// =============================================================================
 // UNTRUSTED TEXT
 // =============================================================================
 
@@ -292,6 +301,10 @@ export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
     '---',
     '',
     ACTION_RULES,
+    '',
+    '---',
+    '',
+    ACCOUNT_LIMITS,
     '',
     '---',
     '',
@@ -400,7 +413,7 @@ export function buildSystemPromptWithContext(context?: {
       if (f.status) filterParts.push(`status=${f.status}`);
       if (f.progressStatus) filterParts.push(`progress=${f.progressStatus}`);
       if (f.searchText) filterParts.push(`search="${f.searchText}"`);
-      if (f.favoritesOnly) filterParts.push('favorites only');
+      if (f.favoritesOnly) filterParts.push('bookmarked only');
       if (filterParts.length > 0) {
         contextLines.push(`- Active filters: ${filterParts.join(', ')}`);
       }

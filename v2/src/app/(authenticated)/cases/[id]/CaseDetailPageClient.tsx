@@ -8,7 +8,7 @@ import { useQuery, useMutation } from "convex/react";
 import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, StarIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BookmarkSimpleIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { Badge, ToneBadge } from "@/components/ui/badge";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseRoadView, nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
@@ -405,10 +405,10 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     setIsUpdating(true);
     try {
       await updateMutation({ id: caseId, caseStatus: "closed" });
-      toast.success("Case archived");
+      toast.success("Case closed");
     } catch (error) {
       handleOperationError(error, {
-        userMessage: "Couldn’t archive the case. Try again.",
+        userMessage: "Couldn’t close the case. Try again.",
       });
     } finally {
       setIsUpdating(false);
@@ -455,7 +455,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       await toggleFavoriteMutation({ id: caseId });
     } catch (error) {
       handleOperationError(error, {
-        userMessage: "Couldn’t update the favorite. Try again.",
+        userMessage: "Couldn’t update the bookmark. Try again.",
       });
     } finally {
       setIsTogglingFavorite(false);
@@ -594,11 +594,11 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               size="icon"
               onClick={handleToggleFavorite}
               disabled={isTogglingFavorite}
-              aria-label={caseData.isFavorite ? "Remove from favorites" : "Add to favorites"}
+              aria-label="Bookmark"
               aria-pressed={caseData.isFavorite}
-              title={caseData.isFavorite ? "Favorite" : "Add to favorites"}
+              title={caseData.isFavorite ? "Bookmarked" : "Bookmark"}
             >
-              <StarIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
+              <BookmarkSimpleIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
             </Button>
             <Button
               variant="ghost"
@@ -666,7 +666,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 ) : (
                   <DropdownMenuItem onSelect={handleArchive} disabled={isUpdating}>
                     <ArchiveIcon className="size-4" />
-                    Archive case
+                    Close case
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />

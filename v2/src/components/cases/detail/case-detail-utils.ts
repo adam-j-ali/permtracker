@@ -25,9 +25,9 @@ export function fmtTimestamp(ts: number): string {
   return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** USD currency formatting */
+/** A wage on the case page: always two decimals, so cents are never dropped ("$120,000.00"). */
 export function fmtCurrency(amount: number | string): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(amount));
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
 }
 
 /* ------------------------------------------------------------------ */

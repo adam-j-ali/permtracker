@@ -162,7 +162,9 @@ export default function SupportSection({ profile }: SupportSectionProps) {
   };
 
   // Handle cancel deletion
+  const [isCancelling, setIsCancelling] = useState(false);
   const handleCancelDeletion = async () => {
+    setIsCancelling(true);
     try {
       await cancelDeletion({});
       toast.success("Account deletion cancelled");
@@ -170,6 +172,8 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       handleOperationError(error, {
         userMessage: "Couldn’t cancel the deletion. Try again.",
       });
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -287,7 +291,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
               <p className="text-sm">Your account will be permanently deleted on {deletionDate}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={handleCancelDeletion}>
+              <Button variant="outline" onClick={handleCancelDeletion} loading={isCancelling} loadingText="Cancelling...">
                 Cancel deletion
               </Button>
               <Button variant="destructive" onClick={() => setDeleteNowOpen(true)}>

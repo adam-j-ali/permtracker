@@ -13,7 +13,7 @@
  * 5. Edit navigates to edit page
  * 6. Delete shows confirmation dialog
  * 7. Delete calls mutation on confirm
- * 8. Archive sets status to closed
+ * 8. Close case sets status to closed
  * 9. Reopen changes status appropriately
  * 10. Back button navigates to /cases
  * 11. Shows not found state when case is null
@@ -617,8 +617,8 @@ describe("CaseDetailPage - Quick Actions Dropdown", () => {
     const actionsButton = screen.getByRole("button", { name: /actions/i });
     await user.click(actionsButton);
 
-    // Dropdown should be open with menu items (Archive + Delete)
-    expect(await screen.findByRole("menuitem", { name: /archive case/i })).toBeInTheDocument();
+    // Dropdown should be open with menu items (Close + Delete)
+    expect(await screen.findByRole("menuitem", { name: /close case/i })).toBeInTheDocument();
   });
 
   it("shows Delete Case option in dropdown", async () => {
@@ -632,7 +632,7 @@ describe("CaseDetailPage - Quick Actions Dropdown", () => {
     expect(await screen.findByRole("menuitem", { name: /delete case/i })).toBeInTheDocument();
   });
 
-  it("shows Archive Case option when case is not closed", async () => {
+  it("shows Close case option when case is not closed", async () => {
     mockCaseData.mockReturnValue(createMockCaseData({ caseStatus: "pwd" }));
 
     const { user } = await renderPageAndWait("test-id");
@@ -640,7 +640,7 @@ describe("CaseDetailPage - Quick Actions Dropdown", () => {
     const actionsButton = screen.getByRole("button", { name: /actions/i });
     await user.click(actionsButton);
 
-    expect(await screen.findByRole("menuitem", { name: /archive case/i })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: /close case/i })).toBeInTheDocument();
   });
 
   it("shows Reopen Case option when case is closed", async () => {
@@ -793,14 +793,14 @@ describe("CaseDetailPage - Delete Confirmation", () => {
 
 // ARCHIVE/REOPEN TESTS
 
-describe("CaseDetailPage - Archive and Reopen", () => {
+describe("CaseDetailPage - Close and Reopen", () => {
   beforeEach(() => {
     resetMocks();
     mockUpdate.mockResolvedValue(undefined);
     mockReopenCase.mockResolvedValue({ success: true, newCaseStatus: "pwd", newProgressStatus: "working" });
   });
 
-  it("calls update mutation with closed status on Archive", async () => {
+  it("calls update mutation with closed status on Close case", async () => {
     mockCaseData.mockReturnValue(createMockCaseData({ caseStatus: "pwd" }));
 
     const { user } = await renderPageAndWait("test-id");
@@ -808,7 +808,7 @@ describe("CaseDetailPage - Archive and Reopen", () => {
     const actionsButton = screen.getByRole("button", { name: /actions/i });
     await user.click(actionsButton);
 
-    const archiveOption = await screen.findByRole("menuitem", { name: /archive case/i });
+    const archiveOption = await screen.findByRole("menuitem", { name: /close case/i });
     await user.click(archiveOption);
 
     await waitFor(() => {
@@ -1101,7 +1101,7 @@ describe("CaseDetailPage - Error Handling", () => {
     const actionsButton = screen.getByRole("button", { name: /actions/i });
     await user.click(actionsButton);
 
-    const archiveOption = await screen.findByRole("menuitem", { name: /archive case/i });
+    const archiveOption = await screen.findByRole("menuitem", { name: /close case/i });
     await user.click(archiveOption);
 
     // handleOperationError shows a toast — verify mutation was attempted

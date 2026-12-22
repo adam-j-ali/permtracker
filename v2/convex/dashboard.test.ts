@@ -289,7 +289,7 @@ describe("dashboard.getSummary", () => {
       i485: { count: 0, subtext: "0 filed", progress: 0 },
       consular: { count: 0, subtext: "0 filed", progress: 0 },
       complete: { count: 0, subtext: "Green card received", progress: 100 },
-      closed: { count: 0, subtext: "Archived", progress: 100 },
+      closed: { count: 0, subtext: "", progress: 100 },
       workVisa: { count: 0, subtext: "", progress: 0 },
       duplicates: { count: 0, subtext: "Marked as duplicate", progress: 0 },
     });
@@ -366,7 +366,7 @@ describe("dashboard.getSummary", () => {
       cardReceivedDate: daysAgo(1),
     });
 
-    // Create closed case (archived)
+    // Create closed case
     await auth.mutation(api.cases.create, {
       ...fixtures.special.closedCase(),
       caseStatus: "closed",
@@ -380,7 +380,7 @@ describe("dashboard.getSummary", () => {
     expect(result.i485).toMatchObject({ count: 1, subtext: "1 filed" });
     expect(result.consular).toMatchObject({ count: 1, subtext: "1 interview" });
     expect(result.complete.count).toBe(1); // The green card arrived
-    expect(result.closed.count).toBe(1); // Archived
+    expect(result.closed.count).toBe(1);
   });
 
   test("builds correct subtexts per perm_flow.md", async () => {

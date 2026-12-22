@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { CharLimitNote, useCharLimit } from '@/components/ui/char-limit';
 import { CHAT_LIMITS } from '@convex/lib/chatLimits';
 import { captureError } from '@/lib/sentry';
+import { putFormNumbersRight } from "./voiceWords";
 
 // Web Speech API types
 interface SpeechRecognitionEvent extends Event {
@@ -264,7 +265,7 @@ export function ChatInput({
         .join('');
 
       if (newResults.trim()) {
-        insertTranscriptAtCursor(newResults);
+        insertTranscriptAtCursor(putFormNumbersRight(newResults));
         // Note: cursor position is updated inside insertTranscriptAtCursor
       }
     };

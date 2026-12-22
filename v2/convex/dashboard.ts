@@ -366,7 +366,7 @@ export const getSummary = query({
       },
       closed: {
         count: counts.closed,
-        subtext: "Archived",
+        subtext: "",
         progress: 100,
       },
       workVisa: {

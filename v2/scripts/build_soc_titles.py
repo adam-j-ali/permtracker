@@ -90,6 +90,8 @@ PAGE_MIN = 50
 YEARS = 3
 SPELLINGS_KEPT = 5
 SOC_RE = re.compile(r"^\d{2}-\d{4}$")
+# A code that nothing names: the 2018 list holds no such code and DOL's files print no title for it.
+UNLISTED = "Not in the 2018 job code list"
 
 ONET_PAGE = "https://www.onetcenter.org/database.html"
 ONET_HOST = "https://www.onetcenter.org"
@@ -211,7 +213,8 @@ PROGRAMS = ("perm", "pwd", "lca")
 
 
 def read_dol(db: Database, log=print) -> tuple[dict[str, Counter], dict[str, dict], dict[str, Counter]]:
-    """Filings per raw title and code, by program; the span each program covers; DOL's own code titles."""
+    """Filings per raw title and code, by program; the span each program covers; DOL's own code titles
+    (the wage-request files', and for a code they don't name, the PERM and LCA files')."""
     counts: dict[str, Counter] = {p: Counter() for p in PROGRAMS}
     spans: dict[str, dict] = {}
     code_titles: dict[str, Counter] = defaultdict(Counter)
@@ -244,6 +247,26 @@ def read_dol(db: Database, log=print) -> tuple[dict[str, Counter], dict[str, dic
         s = soc7_of(soc)
         if s and (title or "").strip():
             code_titles[s][(title or "").strip()] += int(n or 0)
+
+    # PERM's and LCA's own titles, for a code the wage-request files don't name. One fiscal year a request for LCA.
+    others: dict[str, Counter] = defaultdict(Counter)
+
+    def take_titles(sql: str, args: list) -> None:
+        for soc, title, n in rows_of(db.execute(sql, args)):
+            s = soc7_of(soc)
+            t = re.sub(r"\s+", " ", (title or "").strip())
+            # A blank, "N/A" or the code typed as its own title names nothing.
+            if s and not JUNK_NAME.match(t) and not soc7_of(t):
+                others[s][nice_case(t)] += int(n or 0)
+
+    take_titles("SELECT substr(soc_code, 1, 7), soc_title, count(*) FROM perm_cases "
+                "WHERE soc_title IS NOT NULL GROUP BY 1, 2", [])
+    for fy in range(spans["lca"]["fyFrom"], spans["lca"]["fyTo"] + 1):
+        take_titles("SELECT substr(soc_code, 1, 7), soc_title, count(*) FROM lca_cases "
+                    "WHERE fiscal_year = ? AND soc_title IS NOT NULL GROUP BY 1, 2", [fy])
+    for soc, titles in others.items():
+        if soc not in code_titles:
+            code_titles[soc] = titles
     return counts, spans, code_titles
 
 
@@ -305,7 +328,8 @@ def build(dol: dict[str, Counter], onet: dict) -> tuple[list[list], dict[str, di
 def code_list(rows: list[list], onet: dict, dol_code_titles: dict[str, Counter], slugs: dict[str, str],
               old_titles: dict[str, str] | None = None) -> list[list]:
     """Every code a row points at: [soc, title, zone, perm, pwd, lca, slug, titles]. A code's title
-    is O*NET's, else BLS's 2010 title from the crosswalk, else the one DOL's files print most."""
+    is O*NET's, else BLS's 2010 title from the crosswalk, else the one DOL's files print most, else UNLISTED:
+    never the code standing in as its own title."""
     old_titles = old_titles or {}
     agg: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
     for r in rows:
@@ -318,7 +342,7 @@ def code_list(rows: list[list], onet: dict, dol_code_titles: dict[str, Counter],
     for soc in sorted(agg):
         perm, pwd, lca, n = agg[soc]
         title = (onet["code_titles"].get(soc) or old_titles.get(soc)
-                 or (dol_code_titles[soc].most_common(1)[0][0] if dol_code_titles.get(soc) else soc))
+                 or (dol_code_titles[soc].most_common(1)[0][0] if dol_code_titles.get(soc) else UNLISTED))
         out.append([soc, title, onet["zones"].get(soc), perm, pwd, lca, slugs.get(soc), n])
     return out
 

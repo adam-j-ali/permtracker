@@ -887,7 +887,7 @@ function SettingsToggles({ formData, onChange }: { formData: CaseFormData; onCha
   return (
     <div className="pt-4 border-t-2 border-border space-y-4">
       <SettingsToggle id="calendarSync" label="Calendar sync" description="Sync deadlines to your Google Calendar" checked={formData.calendarSyncEnabled} onChange={(checked) => onChange("calendarSyncEnabled", checked)} />
-      <SettingsToggle id="favorite" label="Favorite" description="Mark as favorite for quick access" checked={formData.isFavorite} onChange={(checked) => onChange("isFavorite", checked)} />
+      <SettingsToggle id="favorite" label="Bookmark" description="Keep this case easy to find" checked={formData.isFavorite} onChange={(checked) => onChange("isFavorite", checked)} />
       <SettingsToggle id="showOnTimeline" label="Show on timeline" description="Display this case on the timeline view" checked={formData.showOnTimeline} onChange={(checked) => onChange("showOnTimeline", checked)} />
     </div>
   );

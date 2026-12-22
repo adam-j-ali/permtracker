@@ -27,6 +27,7 @@ import {
   type FiguresState,
 } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
+import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { formName, reachedLine, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
@@ -34,6 +35,19 @@ import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-pri
 import { PagedList } from "@/components/ui/paged-list";
 
 const caseHref = (r: AppReceipt) => `/cases/${r.caseId}?tab=greenCard`;
+
+/** For a receipt the alert's checker holds and hasn't read: no time is promised, only the next check. */
+const NEXT_CHECK = "We’ll read it at the next check.";
+
+/** The lookup asks for a receipt nothing has read yet. */
+function CheckNow({ receipt }: { receipt: string }) {
+  const href = receiptPageHref(receipt);
+  return href ? (
+    <Link href={href} className="link inline-flex min-h-11 items-center text-sm font-bold">
+      Check it now
+    </Link>
+  ) : null;
+}
 
 /** One receipt's row: the form and number, the case, the status, the block's share, the alert. */
 export function MyReceiptRow({
@@ -63,7 +77,10 @@ export function MyReceiptRow({
       ? "Status couldn’t be read just now"
       : state === "loading"
         ? "Reading the status…"
-        : "Not checked by our sample yet";
+        : item.watch.state === "on"
+          ? NEXT_CHECK
+          : "Not checked by our sample yet";
+  const unread = !shown && state === "ready" && !sampleUnreadable;
   return (
     <li className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] sm:items-center [&>*]:min-w-0">
       <div>
@@ -78,7 +95,8 @@ export function MyReceiptRow({
         </p>{" "}
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {shown ? <ReceiptStatusBadge grp={shown.grp} /> : null}{" "}
-          <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>
+          <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>{" "}
+          {unread ? <CheckNow receipt={item.receipt} /> : null}
         </p>
       </div>{" "}
       {block || figures?.reached ? (
@@ -141,7 +159,10 @@ function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
             {f.watch.group ? (
               <ReceiptStatusBadge grp={f.watch.group} />
             ) : (
-              <span className="text-sm text-soft">{f.watch.state === "pending" ? "Waiting for the email's confirm link" : "Not read yet"}{" "}</span>
+              <>
+                <span className="text-sm text-soft">{f.watch.state === "pending" ? "Waiting for the email's confirm link" : NEXT_CHECK}{" "}</span>{" "}
+                <CheckNow receipt={f.receipt} />
+              </>
             )}
           </li>
         )} />

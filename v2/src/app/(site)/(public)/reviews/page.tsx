@@ -1,7 +1,7 @@
 /**
  * Reviews: the form to leave one first (owner, Oct 23 2026), then what people said, as rows of cards that drift
- * slowly (ReviewCarousel: one row, up to three as reviews grow), and the whole list folded under them once the
- * reviews outgrow the rows.
+ * slowly (ReviewCarousel: one row, up to three as reviews grow) holding the written reviews, and every other one
+ * (ratings with no words, written ones past the rows' cap) folded under them. Each shows once (splitForRows).
  *
  * Read from the site's own reviews (convex/siteReviews.ts, through getSiteReviews), the same read as the
  * homepage's rating line, so the two never disagree. A review shows once the owner approves it, which is never by
@@ -24,7 +24,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { pageDate } from "@/lib/pageDates";
 import { getSiteReviews } from "@/lib/reviews/read";
-import { IN_ROWS_MAX } from "@/lib/reviews/rows";
+import { splitForRows } from "@/lib/reviews/rows";
 import { newestReviewDay } from "@/lib/reviews/senjaParse";
 import { withSocialCard } from "@/lib/socialCard";
 import { cardDay } from "@/lib/reviews/cardDay";
@@ -71,6 +71,19 @@ export default async function ReviewsPage() {
     day: cardDay(r.date, r.viaAlert),
     ...(r.viaAlert ? { viaAlert: true } : {}),
   }));
+  // The rows hold the written reviews; the folded list holds only what they don't.
+  const { rows: inRows, rest } = splitForRows(cards);
+  // Reviews past the newest 500 the page was built with, loaded from the list's foot.
+  const older = cards.length < count && reviews.length > 0;
+  const restWritten = rest.filter((r) => r.text.trim() !== "").length;
+  const more = older ? count - inRows.length : rest.length;
+  const moreLabel = older
+    ? `${more} more reviews`
+    : restWritten === 0
+      ? `${more} more, stars only`
+      : restWritten === more
+        ? `${more} more written ${more === 1 ? "review" : "reviews"}`
+        : `${more} more: ${restWritten} written, ${more - restWritten} stars only`;
   const breakdown = [5, 4, 3, 2, 1].map((n) => ({ n, count: byStars[n - 1] ?? 0 }));
   const most = Math.max(1, ...breakdown.map((b) => b.count));
 
@@ -127,20 +140,18 @@ export default async function ReviewsPage() {
               </p>
             )}
           </div>{" "}
-          {cards.length > IN_ROWS_MAX ? (
+          {rest.length > 0 || older ? (
             <details className="mx-auto mt-10 max-w-3xl">
-              <summary className="cursor-pointer py-2.5 text-center font-heading text-lg font-bold">
-                {cards.length < count ? `The newest ${cards.length} of ${count} reviews` : `All ${count} reviews`}
-              </summary>{" "}
+              <summary className="cursor-pointer py-2.5 text-center font-heading text-lg font-bold">{moreLabel}</summary>{" "}
               <ul id="review-list" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-5 sm:grid-cols-2 [&>*]:min-w-0">
-                {cards.map((r) => (
+                {rest.map((r) => (
                   <li key={r.id} className="flex">
                     <ReviewCard review={r} compact lines={6} className="w-full" />
                   </li>
                 ))}
               </ul>{" "}
-              <ListPages listId="review-list" total={cards.length} perPage={PER_PAGE} noun="reviews" />{" "}
-              {cards.length < count && reviews.length ? <OlderReviews before={Date.parse(reviews[reviews.length - 1]!.date)} /> : null}
+              <ListPages listId="review-list" total={rest.length} perPage={PER_PAGE} noun="reviews" />{" "}
+              {older ? <OlderReviews before={Date.parse(reviews[reviews.length - 1]!.date)} /> : null}
             </details>
           ) : null}
         </section>

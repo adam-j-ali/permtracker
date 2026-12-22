@@ -166,7 +166,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   // Case CRUD tools
   createCase: 'Create case',
   updateCase: 'Update case',
-  archiveCase: 'Archive case',
+  archiveCase: 'Close case',
   reopenCase: 'Reopen case',
   deleteCase: 'Delete case',
 
@@ -198,7 +198,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
 
   // Bulk operation tools
   bulkUpdateStatus: 'Bulk update status',
-  bulkArchiveCases: 'Bulk archive cases',
+  bulkArchiveCases: 'Bulk close cases',
   bulkDeleteCases: 'Bulk delete cases',
   bulkCalendarSync: 'Bulk calendar sync',
 } as const;
@@ -233,7 +233,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   // Case CRUD tools
   createCase: 'Creating case...',
   updateCase: 'Updating case...',
-  archiveCase: 'Archiving case...',
+  archiveCase: 'Closing case...',
   reopenCase: 'Reopening case...',
   deleteCase: 'Deleting case...',
 
@@ -262,7 +262,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
 
   // Bulk operation tools
   bulkUpdateStatus: 'Updating case statuses...',
-  bulkArchiveCases: 'Archiving cases...',
+  bulkArchiveCases: 'Closing cases...',
   bulkDeleteCases: 'Deleting cases...',
   bulkCalendarSync: 'Updating calendar sync...',
 } as const;

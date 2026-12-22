@@ -8,9 +8,8 @@
  * - Month/Week/Day views with a custom toolbar
  * - Stage-based event coloring (PWD blue, Recruitment purple, etc.)
  * - Custom event rendering with urgency indicators
- * - Click to show event popover with case details
- * - "View Case" navigation from popover
- * - "Hide from Calendar" option in popover
+ * - Each event is a link to its case, with a summary on hover or focus (CalendarEvent); hiding a case from the
+ *   calendar is in the filters
  * - Range change callback for future optimization
  * - Responsive: Mobile list view (<768px), full calendar (768px+)
  * - Toggle between list/calendar view on any screen size
@@ -33,11 +32,9 @@ import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { usePrivacyMaskOn } from "@/components/security/PrivacyMask";
 import type { CalendarEvent } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
-import type { Id } from "@convex/_generated/dataModel";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { CalendarListToggleContext } from "./calendar-view-context";
 import { CalendarEvent as CalendarEventComponent } from "./CalendarEvent";
-import { CalendarEventPopover } from "./CalendarEventPopover";
 import { CalendarMobileList } from "./CalendarMobileList";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -49,9 +46,9 @@ import { GridNineIcon, ListIcon } from "@phosphor-icons/react/ssr";
 // ============================================================================
 
 /**
- * Case data for popover display
+ * What the list names each case by
  */
-export interface CaseDataForPopover {
+export interface CaseDataForList {
   employerName: string;
   beneficiaryIdentifier: string;
   positionTitle: string;
@@ -61,7 +58,7 @@ export interface CaseDataForPopover {
 /**
  * Map of case ID to case data for quick lookup
  */
-export type CaseDataMap = Map<string, CaseDataForPopover>;
+export type CaseDataMap = Map<string, CaseDataForList>;
 
 // ============================================================================
 // Props Interface
@@ -75,10 +72,8 @@ type ViewMode = "calendar" | "list";
 interface CalendarViewProps {
   /** Calendar events to display */
   events: CalendarEvent[];
-  /** Map of case ID to case data for popover display */
+  /** Map of case ID to case data, for the list view */
   caseDataMap?: CaseDataMap;
-  /** Current hidden cases list (for updating preferences) */
-  hiddenCases?: Id<"cases">[];
   /** Callback when date range changes (for future optimization) */
   onRangeChange?: (range: Date[] | { start: Date; end: Date }) => void;
   /** Default view (month, week, day) */
@@ -97,7 +92,6 @@ interface CalendarViewProps {
 export function CalendarView({
   events,
   caseDataMap,
-  hiddenCases,
   onRangeChange,
   defaultView = "month",
   defaultDate = new Date(),
@@ -107,11 +101,8 @@ export function CalendarView({
   const [currentDate, setCurrentDate] = useState<Date>(defaultDate);
   const [currentView, setCurrentView] = useState<View>(defaultView);
 
-  // State for selected event and popover visibility
-  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   // A native tooltip isn't blurred: while the privacy mask is on, the grid's tooltip names only what's due.
   const masked = usePrivacyMaskOn();
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   // State for user's explicit view mode preference (null = use responsive default)
   const [userViewMode, setUserViewMode] = useState<ViewMode | null>(null);
@@ -149,31 +140,6 @@ export function CalendarView({
     }),
     []
   );
-
-  /**
-   * Handle event selection - show event popover with details.
-   */
-  const handleSelectEvent = useCallback((event: CalendarEvent) => {
-    setSelectedEvent(event);
-    setIsPopoverOpen(true);
-  }, []);
-
-  /**
-   * Close the event popover.
-   */
-  const handleClosePopover = useCallback(() => {
-    setIsPopoverOpen(false);
-    // Clear selected event after animation completes
-    setTimeout(() => setSelectedEvent(null), 200);
-  }, []);
-
-  /**
-   * Get case data for the selected event from the map.
-   */
-  const selectedCaseData = useMemo(() => {
-    if (!selectedEvent || !caseDataMap) return undefined;
-    return caseDataMap.get(selectedEvent.caseId as string);
-  }, [selectedEvent, caseDataMap]);
 
   /**
    * Handle range change - notify parent for future optimization.
@@ -254,7 +220,6 @@ export function CalendarView({
       onNavigate={handleNavigate}
       onView={handleViewChange}
       components={customComponents}
-      onSelectEvent={handleSelectEvent}
       onRangeChange={handleRangeChange}
       formats={formats}
       popup
@@ -309,15 +274,6 @@ export function CalendarView({
           {grid}
         </>
       ) : null}
-
-      {/* Event details popover - Only shown for calendar view */}
-      <CalendarEventPopover
-        event={selectedEvent}
-        isOpen={isPopoverOpen}
-        onClose={handleClosePopover}
-        hiddenCases={hiddenCases}
-        caseData={selectedCaseData}
-      />
 
     </div>
     </CalendarListToggleContext.Provider>

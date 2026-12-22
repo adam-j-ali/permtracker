@@ -321,6 +321,9 @@ export function progressShare(share: number, counted: number): string {
  */
 export const RECEIPT_LAST_STATUS_SHOWN = true;
 
+/** About how long a typed receipt waits to be read, in minutes (a median of 17 measured). Every place that says it reads this. */
+export const QUEUED_READ_MINUTES = 20;
+
 /** A sample group's word and its colour on the site's one status code (certified green, denied red, waiting yellow, withdrawn purple). */
 export const SAMPLE_GROUP_WORD: Record<string, string> = {
   approved: "Approved",

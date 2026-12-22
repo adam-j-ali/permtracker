@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { EventProps } from "react-big-calendar";
 
 import { createCalendarEvent, type CalendarEvent as CalendarEventType } from "@/lib/calendar/types";
+import { RENEWAL_DEADLINE_NOTES } from "@/lib/perm";
 import type { Id } from "@convex/_generated/dataModel";
 import { CalendarEvent, urgentWords } from "../CalendarEvent";
 
@@ -152,3 +153,26 @@ describe("urgentWords", () => {
   });
 });
 
+
+describe("why a date falls where it does", () => {
+  const noted = (deadlineType: "eadRenewalOpens" | "eadExpires") => ({
+    ...props,
+    event: { ...event, id: deadlineType, title: "Work permit renewal opens: Acme", deadlineType, stage: "i485" as const, isFilingWindow: false },
+  });
+
+  it("is said in the summary for a kind that has a reason", async () => {
+    const user = userEvent.setup();
+    render(<CalendarEvent {...noted("eadRenewalOpens")} />);
+    await user.tab();
+    const [note] = await screen.findAllByTestId("deadline-note");
+    expect(note.textContent).toBe(RENEWAL_DEADLINE_NOTES.ead_renewal_opens);
+  });
+
+  it("is left out for a card's expiry, which has no window", async () => {
+    const user = userEvent.setup();
+    render(<CalendarEvent {...noted("eadExpires")} />);
+    await user.tab();
+    await screen.findAllByText("Stage");
+    expect(screen.queryByTestId("deadline-note")).not.toBeInTheDocument();
+  });
+});

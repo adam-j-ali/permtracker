@@ -64,7 +64,7 @@ export default function AccessibilityPage() {
           <section>
             <h2 className="font-heading text-2xl font-bold mt-8 mb-4">What that means here</h2>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
-              <li>Body text is at least 16px and text contrast is at least 4.5:1 (3:1 for large text), in light and dark mode.</li>{" "}
+              <li id="dark-mode">Body text is at least 16px and text contrast is at least 4.5:1 (3:1 for large text), in light and dark mode.</li>{" "}
               <li>Every control can be reached and operated from a keyboard, with a visible focus state, and nothing depends on hovering.</li>{" "}
               <li>Standalone tap targets are at least 44px so they work on a phone.</li>{" "}
               <li>Pages carry one heading outline, landmarks, and labels on every form field; native controls are used where they exist.</li>{" "}

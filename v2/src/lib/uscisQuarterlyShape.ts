@@ -379,3 +379,30 @@ export function countryOrder(countries: readonly string[]): string[] {
   const set = new Set(countries);
   return [...preferred.filter((c) => set.has(c)), ...countries.filter((c) => !preferred.includes(c)).sort()];
 }
+
+/** The pile at the earliest and latest quarter shown that have a figure, and the months between the two. */
+export interface PendingTrend {
+  from: number;
+  to: number;
+  fromEnd: string;
+  toEnd: string;
+  months: number;
+}
+
+/**
+ * How an office's employment-based pile moved over the quarters a page shows. A withheld quarter is left out, never
+ * read as zero; null when fewer than two quarters have a figure.
+ */
+export function pendingTrend(points: readonly OfficePoint[]): PendingTrend | null {
+  const known = points.flatMap((p) => (p.row.empPending === null ? [] : [{ ...p, pending: p.row.empPending }]));
+  if (known.length < 2) return null;
+  const first = known[0]!;
+  const last = known[known.length - 1]!;
+  return {
+    from: first.pending,
+    to: last.pending,
+    fromEnd: first.quarterEnd,
+    toEnd: last.quarterEnd,
+    months: ((last.fy - first.fy) * 4 + last.quarter - first.quarter) * 3,
+  };
+}

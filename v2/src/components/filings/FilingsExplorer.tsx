@@ -32,6 +32,7 @@ import { formatInt } from "@/lib/format";
 import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures, PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 
 /**
  * The daily filings for any program and any period since FY2020 (the owner's call, Nov 5 2026). The page carries the
@@ -49,6 +50,11 @@ const SORT_COLS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: "fileOnly", label: "Only in DOL's files", numeric: true },
   { key: "mismatch", label: "Files give another day", numeric: true },
 ];
+/** The columns a phone has no room for: they print under the day, and sort from a box. */
+const FOLDED: ReadonlySet<SortKey> = new Set<SortKey>(["fileOnly", "mismatch"]);
+const SORT_OPTIONS = SORT_COLS.flatMap((c) =>
+  [true, false].map((desc) => ({ value: `${c.key}:${desc ? "desc" : "asc"}`, words: sortWords(c.label, desc, c.numeric ? "number" : "date") })),
+);
 /** A month of days a page on a wide screen and ten on a phone, until the reader picks. */
 const PAGE_SIZES = { wide: 31, narrow: 10, options: [10, 31, 100] } as const;
 
@@ -259,8 +265,17 @@ export function FilingsExplorer({
               See its {names.plural}
             </button>
           </form>{" "}
-          <div className="mt-8 relative overflow-x-auto" role="region" aria-label={`${names.plural} by day`} tabIndex={0}>
-            <table className="w-full min-w-[36rem] border-collapse text-left">
+          <PhoneSortBox
+            className="mt-8"
+            value={`${sort.key}:${sort.dir}`}
+            onChange={(value) => {
+              const [key, dir] = value.split(":");
+              setView({ sort: key as SortKey, desc: dir === "desc", page: 0 });
+            }}
+            options={SORT_OPTIONS}
+          />{" "}
+          <div className="relative overflow-x-auto max-sm:mt-3 sm:mt-8" role="region" aria-label={`${names.plural} by day`} tabIndex={0}>
+            <table className="w-full border-collapse text-left sm:min-w-[36rem]">
               <caption className="sr-only">{`${names.plural} filed each day, ${longDate(from)} to ${longDate(to)}`}</caption>
               <thead>
                 <tr className="border-b-2 border-foreground">
@@ -269,7 +284,7 @@ export function FilingsExplorer({
                       key={c.key}
                       scope="col"
                       aria-sort={sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                      className={c.numeric ? "py-2 text-right" : "py-2"}
+                      className={`${c.numeric ? "py-2 text-right max-sm:pl-3" : "py-2"}${FOLDED.has(c.key) ? " hidden sm:table-cell" : ""}`}
                     >
                       <button
                         type="button"
@@ -284,16 +299,22 @@ export function FilingsExplorer({
               </thead>
               <tbody>
                 {paged.shown.map((r, i) => (
-                  <tr key={r.day} className={`border-b border-border ${paged.hide(i) ?? ""}`}>
-                    <td className="py-2">
+                  <tr key={r.day} className={`border-b border-border max-sm:align-top ${paged.hide(i) ?? ""}`}>
+                    <td className="py-2 max-sm:w-full">
                       <Link href={dayHref(r.day, program)} className="link inline-flex min-h-11 items-center whitespace-nowrap">
                         {(weekdayName(r.day) ?? "").slice(0, 3)} {shortDate(r.day)}
                       </Link>{" "}
+                      <FoldedFigures
+                        items={[
+                          { key: "fileOnly", label: "Only in DOL's files", value: formatInt(r.fileOnly) },
+                          { key: "mismatch", label: "Files give another day", value: formatInt(r.mismatch) },
+                        ]}
+                      />
                     </td>
-                    <td className="py-2 text-right font-mono tabular-nums">{formatInt(r.filed)}{" "}</td>
-                    <td className="py-2 text-right font-mono tabular-nums">{formatInt(r.waiting)}{" "}</td>
-                    <td className="py-2 text-right font-mono tabular-nums">{formatInt(r.fileOnly)}{" "}</td>
-                    <td className="py-2 text-right font-mono tabular-nums">{formatInt(r.mismatch)}{" "}</td>
+                    <td className="py-2 text-right font-mono tabular-nums max-sm:py-[18px] max-sm:pl-3">{formatInt(r.filed)}{" "}</td>
+                    <td className="py-2 text-right font-mono tabular-nums max-sm:py-[18px] max-sm:pl-3">{formatInt(r.waiting)}{" "}</td>
+                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(r.fileOnly)}{" "}</td>
+                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(r.mismatch)}{" "}</td>
                   </tr>
                 ))}
               </tbody>

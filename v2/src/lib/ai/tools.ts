@@ -944,7 +944,7 @@ export const CreateCaseInputSchema = z.object({
     .boolean()
     .optional()
     .describe("Set to true if position requires Bachelor's degree or higher"),
-  isFavorite: z.boolean().optional().describe('Mark case as favorite'),
+  isFavorite: z.boolean().optional().describe('Bookmark the case (the person may also call it a favorite or a star)'),
   calendarSyncEnabled: z
     .boolean()
     .optional()
