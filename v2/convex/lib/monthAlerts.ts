@@ -84,6 +84,8 @@ export interface MonthTarget {
   /** "USCIS reaches I-765s filed online in October 2026" and "USCIS has reached ...", after "when" or on its own. */
   reaches: (month: string) => string;
   hasReached: (month: string) => string;
+  /** The one email's subject, short enough for an inbox to show whole. */
+  subject: (month: string) => string;
   /** The cases of the month, "I-765s filed online in October 2026". */
   what: (month: string) => string;
   /** What the one email waits for, in a sentence. */
@@ -104,6 +106,7 @@ function formTarget(form: string): MonthTarget {
     what,
     reaches: (m) => `USCIS reaches ${what(m)}`,
     hasReached: (m) => `USCIS has reached ${what(m)}`,
+    subject: (m) => `USCIS has reached ${what(m)}`,
     promise: "We'll send one email, when our sample of USCIS's Case Status page shows at least half that month's online cases decided. It's about the month as a whole. Your own case may be decided sooner or later.",
     page: (m) => formMonthPage(form, m),
     news: (m, reached, asOf) => {
@@ -132,6 +135,7 @@ function consulateTarget({ kind, slug }: { kind: ConsulateKind; slug: string }):
     what,
     reaches: (m) => `NVC reaches ${what(m)}`,
     hasReached: (m) => `NVC has reached ${what(m)}`,
+    subject: (m) => `NVC has reached ${monthYear(m) ?? m} for ${post}`,
     promise: "We'll send one email, when the State Department's scheduling table shows the National Visa Center (NVC) scheduling interviews for that month there. State updates the table about once a month.",
     page: () => page,
     news: (m, reached, asOf) => {

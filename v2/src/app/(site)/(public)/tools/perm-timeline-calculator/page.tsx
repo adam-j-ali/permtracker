@@ -165,7 +165,7 @@ export default async function PermTimelineCalculatorPage() {
         <QueueAlertForm source="perm-timeline-calculator" newestMonth={currentMonthEastern()} />
       </section>
 
-      <StepBothSources here="/tools/perm-timeline-calculator" groups={["perm"]} />{" "}
+      <StepBothSources gate here="/tools/perm-timeline-calculator" groups={["perm"]} />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} />

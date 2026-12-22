@@ -1,10 +1,12 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Sparkline } from "@/components/data/Sparkline";
 import { readTrend } from "@/lib/figureTrend";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { SourceSwitch } from "@/components/community/SourceSwitch";
 import { StepFigures, WaitingSteps, waitingLine, type AgencyMark } from "@/components/community/StepFigures";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
@@ -72,6 +74,10 @@ const NO_FIGURE = "This step's figures can't be read right now.";
 /** Under a step people rarely report, in its fold: which figure to read until they do. */
 const GO_BY_THE_CARD = "Until then, go by the figure in the card: it covers every case.";
 
+function Days({ gate, children }: { gate: boolean; children: ReactNode }) {
+  return gate ? <ShareFirstGate shareHref={shareTimelineHref()}>{children}</ShareFirstGate> : children;
+}
+
 export async function StepBothSources({
   groups,
   reported: withReported = true,
@@ -79,6 +85,7 @@ export async function StepBothSources({
   id = "both-sources",
   here,
   lede: ledeOverride,
+  gate = false,
 }: {
   groups: readonly StepGroup[];
   /** The page's own path: a figure whose page this is links nowhere. */
@@ -89,6 +96,8 @@ export async function StepBothSources({
   id?: string;
   /** The words under the title, for a page whose own words differ (the homepage shows no reported steps beside it). */
   lede?: string;
+  /** Ask for the reader's own dates before people's reported days (ShareFirstGate); the agency's figure stays open. */
+  gate?: boolean;
 }) {
   const [official, summary] = await Promise.all([
     getOfficialHeadlines(groups),
@@ -159,13 +168,15 @@ export async function StepBothSources({
                   </div>{" "}
                   <div data-source-kind="community" className="min-w-0 flex-1">
                     {measured.length ? (
-                      <StepFigures
-                        steps={measured}
-                        scaleFrom={measuredAll}
-                        marks={marks}
-                        legend={g === keyed}
-                        label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
-                      />
+                      <Days gate={gate}>
+                        <StepFigures
+                          steps={measured}
+                          scaleFrom={measuredAll}
+                          marks={marks}
+                          legend={g === keyed}
+                          label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
+                        />
+                      </Days>
                     ) : few.length ? (
                       <WaitingSteps
                         steps={few}

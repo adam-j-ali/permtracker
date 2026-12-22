@@ -8,6 +8,10 @@ checker that cannot see its subject reads exactly like a pass.
 
     python3 scripts/audit_all_pages.py --base https://permtracker.app
     python3 scripts/audit_all_pages.py --base http://127.0.0.1:3100 --limit 40
+
+The weekly pass/fail list, a line an address with the fix for each failure, goes to the private .planning folder:
+
+    python3 scripts/audit_all_pages.py --report
 """
 from __future__ import annotations
 
@@ -27,6 +31,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from lib_audit import audit_headers, audit_urlopen  # noqa: E402
+from lib_days import today_et  # noqa: E402
 
 UA = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -277,6 +282,46 @@ def audit(base: str, path: str, lastmod: str | None = None) -> list[str]:
     return out
 
 
+# What to do about each finding `audit` prints, by the words it prints.
+FIXES: tuple[tuple[str, str], ...] = (
+    (r"^HTTP 0", "the connection failed twice; load it by hand, then check the server and its tunnel"),
+    (r"^HTTP 404", "restore the page, redirect its address, or take it out of the sitemap"),
+    (r"^HTTP ", "read the server's log for this address and fix the error"),
+    (r"^page is ", "cut the page's weight: fewer rows per page, or smaller props"),
+    (r"dateModified|sitemap says", "set the page's one date in lib/pageDates.ts (scripts/page_dates.mjs) and show it"),
+    (r"^no (og|twitter):", "name the page's social card through withSocialCard"),
+    (r"^no <title>", "give the page a title in its metadata"),
+    (r"^title ", "shorten the title to 60 characters with the brand"),
+    (r"description", f"write a meta description of {DESC_MIN} to {DESC_MAX} characters"),
+    (r"<h1", "give the page exactly one h1"),
+    (r"^no canonical", "add alternates.canonical to the page's metadata"),
+    (r"^em-dash", "rewrite the sentence without the dash"),
+    (r"EMPTY STATE|no live figure", "check the data read behind the page and its ingest, then revalidate it"),
+)
+
+
+def fix_for(problem: str) -> str:
+    return next((fix for pattern, fix in FIXES if re.search(pattern, problem)), "read the finding and fix the page")
+
+
+def report_lines(results: list[tuple[str, list[str]]]) -> list[str]:
+    """One line an address, failures first: PASS, or FAIL with each problem and its fix."""
+    lines: list[str] = []
+    for path, found in sorted(results, key=lambda r: (not r[1], r[0])):
+        problems = [f.removeprefix(f"{path}: ") for f in found]
+        lines.append(f"- FAIL {path}: " + "; ".join(f"{p} (fix: {fix_for(p)})" for p in problems) if problems else f"- PASS {path}")
+    return lines
+
+
+def write_report(out: str, base: str, results: list[tuple[str, list[str]]]) -> None:
+    failed = sum(1 for _, found in results if found)
+    day = today_et().isoformat()
+    head = f"# Site audit, {day}: {len(results) - failed} pass, {failed} fail ({base})\n\n"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(head + "\n".join(report_lines(results)) + "\n")
+
+
 def url_lastmods(xml: str) -> dict[str, str]:
     """Each <url>'s path and its <lastmod>, from one sitemap file."""
     out: dict[str, str] = {}
@@ -297,6 +342,13 @@ def main() -> int:
         type=int,
         default=3,
         help="URLs to audit per route template (0 = every URL, slow)",
+    )
+    ap.add_argument(
+        "--report",
+        nargs="?",
+        const="",
+        default=None,
+        help="also write the pass/fail list; with no path, ../.planning/site-audit-<day>.md",
     )
     args = ap.parse_args()
 
@@ -349,9 +401,17 @@ def main() -> int:
     print(f"urls audited   : {len(paths)}")
 
     findings: list[str] = []
+    results: list[tuple[str, list[str]]] = []
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for res in pool.map(lambda p: audit(args.base, p, lastmods.get(p)), paths):
+        for path, res in zip(paths, pool.map(lambda p: audit(args.base, p, lastmods.get(p)), paths)):
+            results.append((path, res))
             findings.extend(res)
+
+    if args.report is not None:
+        planning = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".planning")
+        out = args.report or os.path.normpath(os.path.join(planning, f"site-audit-{today_et().isoformat()}.md"))
+        write_report(out, args.base, results)
+        print(f"report         : {out}")
 
     print(f"findings       : {len(findings)}\n")
     for f in sorted(findings):

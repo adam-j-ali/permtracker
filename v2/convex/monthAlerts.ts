@@ -500,7 +500,7 @@ export const sendForForm = internalAction({
       }
       let delivered = false;
       try {
-        const subject = target.hasReached(f.month).slice(0, 78);
+        const subject = target.subject(f.month);
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "month", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `month:${f.id}`);
         const result = await deliverAlert(ctx, {

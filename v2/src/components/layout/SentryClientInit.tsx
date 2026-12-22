@@ -5,7 +5,7 @@ import { isStaleDeploymentError } from "@/components/error/auth-error";
 import { sentryEventFramelessStackOverflowOnChromeIos, sentryEventFromInjectedPageScript } from "@/lib/exceptionNoise";
 import { SENTRY_DATA_COLLECTION } from "@/lib/sentryDataCollection";
 import { CLIENT_IGNORE_ERRORS } from "@/lib/sentryIgnore";
-import { redactBrowserEvent, scrubShareKeys, scrubShareKeysOnSend } from "@/lib/sentryRedact";
+import { redactBrowserEvent, scrubLog, scrubShareKeys, scrubShareKeysOnSend } from "@/lib/sentryRedact";
 
 let sentryInitialized = false;
 
@@ -78,6 +78,8 @@ export function SentryClientInit() {
         // A span, should one ever be sent from here, carries no share key either. Streamed, the format this takes.
         traceLifecycle: "stream",
         beforeSendSpan: (span) => scrubShareKeys(span),
+        // A console warning carries no email address and no share key.
+        beforeSendLog: (log) => scrubLog(log),
         // NO SESSION REPLAY, here or in PostHog: the Privacy Policy says it's
         // off (session-replay-off.test.ts). Sentry stays for the explicit
         // captureError() calls throughout the app and its console integration;

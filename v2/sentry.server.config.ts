@@ -12,7 +12,7 @@ import * as Sentry from "@sentry/nextjs";
 import { serverEventFromStrayPost } from "./src/lib/exceptionNoise";
 import { createSentryBudget } from "./src/lib/sentryBudget";
 import { SENTRY_DATA_COLLECTION } from "./src/lib/sentryDataCollection";
-import { scrubShareKeys, scrubShareKeysOnSend } from "./src/lib/sentryRedact";
+import { scrubLog, scrubShareKeys, scrubShareKeysOnSend } from "./src/lib/sentryRedact";
 
 // A per-process ceiling on what reaches Sentry in an hour (src/lib/sentryBudget.ts):
 // far above a normal day, so a storm cannot spend the monthly allowance.
@@ -56,7 +56,7 @@ Sentry.init({
   // scrubbed again as it goes (scrubShareKeysOnSend, below).
   beforeSend: (event) => (serverEventFromStrayPost(event) ? null : budget.error(scrubShareKeys(event))),
   beforeSendSpan: (span) => scrubShareKeys(span),
-  beforeSendLog: (log) => budget.log(scrubShareKeys(log)),
+  beforeSendLog: (log) => budget.log(scrubLog(log)),
 
   integrations: [
     // Forward console.warn and console.error to Sentry Logs. This integration is what turns logs on: there is no
