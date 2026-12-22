@@ -118,6 +118,13 @@ export default function UscisAccountReaderPage() {
         <p className="mt-3">
           That&apos;s your own data, read by your own browser. Nothing here touches USCIS, and the paste itself never
           leaves this page.
+        </p>{" "}
+        <p className="mt-3">
+          Looking for the office that holds your case? See{" "}
+          <Link href="/guides/which-uscis-office-has-your-case" className="link">
+            how to check which USCIS office has your case
+          </Link>
+          .
         </p>
       </FinePrint>{" "}
 

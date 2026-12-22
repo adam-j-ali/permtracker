@@ -254,7 +254,11 @@ export default async function I485ByFieldOfficePage() {
             <h2 className="font-heading text-2xl font-bold">Find your office</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               {fieldOffices.length} field offices and {serviceCenters.length} service
-              centers, busiest first.
+              centers, busiest first. Not sure which one has your case? See{" "}
+              <Link href="/guides/which-uscis-office-has-your-case" className="link">
+                how to check which office has your case
+              </Link>
+              .
             </p>{" "}
             <div className="mt-4">
               <OfficeTable rows={[...fieldOffices, ...serviceCenters]} />
