@@ -8,8 +8,7 @@
  * and open from 640px up. Every link comes from `lib/siteMap.ts`, so a page is
  * called here what it's called in the header and its own title.
  *
- * The signed-in app gets one line instead: public data, help, the two legal
- * pages and the changelog.
+ * The signed-in app has the same footer, plus Help and Report a bug.
  *
  * Kept as a client component on purpose: in the RSC payload a client
  * component is a small reference, where a server component is its whole
@@ -36,6 +35,7 @@ import { NOT_LEGAL_SERVICES } from "@/lib/constants/about";
 import { SOCIAL_LINKS } from "@/lib/constants/externalLinks";
 import { APP_FOOTER, FOOTER_COLUMNS, FOOTER_LEGAL } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { OnetMark } from "@/components/data/OnetMark";
 import { PhoneFold } from "@/components/ui/phone-fold";
 
 const SOCIAL_ICONS = {
@@ -51,38 +51,25 @@ const SOCIAL_ICONS = {
 
 const LINK = "text-soft transition-colors hover:text-foreground";
 
+/** The four agencies most figures come from, each linked to its own site. */
+const SOURCE_SITES = [
+  { href: "https://www.dol.gov/agencies/eta/foreign-labor", name: "Department of Labor" },
+  { href: "https://www.uscis.gov", name: "USCIS" },
+  { href: "https://travel.state.gov", name: "State Department" },
+  { href: "https://www.justice.gov/eoir", name: "Immigration courts (EOIR)" },
+] as const;
+
 export default function Footer({ audience = "public" }: { audience?: "public" | "app" }) {
   const year = new Date().getFullYear();
 
-  if (audience === "app") {
-    return (
-      <footer className="border-t border-border bg-muted print:hidden">
-        {/* The right padding keeps the theme switch and the copyright clear of the
-            chat button fixed in the corner (it covered both, Oct 30 2026). */}
-        <nav aria-label="Footer" className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 py-4 pl-4 pr-20 text-sm sm:pl-6 md:pr-24">
-          {APP_FOOTER.map((p) => (
-            <Fragment key={p.href}>
-              <IntentLink href={p.href} className={`flex min-h-11 items-center ${LINK}`}>
-                <span className="hover-underline">{p.name}</span>
-              </IntentLink>{" "}
-            </Fragment>
-          ))}
-          <ReportBugButton className={`flex min-h-11 items-center gap-1.5 ${LINK}`} />{" "}
-          <span className="ml-auto flex items-center gap-3 text-muted-foreground">
-            &copy; {year} PERM Tracker
-            <ThemeToggle />
-          </span>
-        </nav>
-        {/* Every page, every audience: see NOT_LEGAL_SERVICES for why. */}
-        <p className="mx-auto max-w-[1440px] pb-4 pl-4 pr-20 text-sm text-muted-foreground sm:pl-6 md:pr-24">{NOT_LEGAL_SERVICES}</p>
-      </footer>
-    );
-  }
+  // The signed-in app has the same footer, with Help and the bug report beside the legal pages and room under it
+  // for the chat button fixed in the corner.
+  const app = audience === "app";
 
   return (
     // Ink, in both themes: the .dark scope gives it the dark tokens.
     <footer className="dark bg-[#141414] text-foreground print:hidden">
-      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6">
+      <div className={app ? "mx-auto max-w-[1440px] px-4 pt-12 pb-28 sm:px-6" : "mx-auto max-w-[1440px] px-4 py-12 sm:px-6"}>
         <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="mb-8 sm:col-span-2 sm:mb-0 lg:col-span-1">
             {/* The brand name links home from every page. */}
@@ -130,15 +117,30 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-border pt-6 lg:flex-row lg:items-center lg:justify-between">
+        {/* Where the figures come from. The agencies are named in words (their seals need written permission);
+            O*NET gives its mark for crediting it. */}
+        <nav aria-label="Data sources" className="mt-10 flex flex-wrap items-center gap-x-6 border-t border-border pt-4 text-sm">
+          <span className="text-muted-foreground">Data from</span>{" "}
+          {SOURCE_SITES.map((src) => (
+            <Fragment key={src.href}>
+              <a href={src.href} target="_blank" rel="noopener noreferrer" className={`flex min-h-11 items-center ${LINK}`}>
+                <span className="hover-underline">{src.name}</span>
+              </a>{" "}
+            </Fragment>
+          ))}
+          <OnetMark />
+        </nav>{" "}
+
+        <div className="mt-6 flex flex-col gap-4 border-t border-border pt-6 lg:flex-row lg:items-center lg:justify-between">
           <nav aria-label="Legal" className="flex flex-wrap gap-x-6 text-sm">
-            {FOOTER_LEGAL.map((p) => (
+            {(app ? [...APP_FOOTER, ...FOOTER_LEGAL] : FOOTER_LEGAL).map((p) => (
               <Fragment key={p.href}>
                 <IntentLink href={p.href} className={`flex min-h-11 items-center ${LINK}`}>
                   <span className="hover-underline">{p.name}</span>
                 </IntentLink>{" "}
               </Fragment>
             ))}
+            {app ? <ReportBugButton className={`flex min-h-11 items-center gap-1.5 ${LINK}`} /> : null}
           </nav>{" "}
           <div className="flex items-center">
             <ThemeToggle />

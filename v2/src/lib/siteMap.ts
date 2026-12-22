@@ -595,9 +595,5 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
 /** The footer's last line. */
 export const FOOTER_LEGAL: readonly SitePage[] = named("/privacy", "/terms", "/api-terms", "/security", "/accessibility");
 
-/** The signed-in app's one-line footer. */
-export const APP_FOOTER: readonly SitePage[] = [
-  { href: OVERVIEW.href, name: OVERVIEW.name },
-  { href: "/guides/getting-started", name: "Help" },
-  ...named("/privacy", "/terms", "/changelog"),
-];
+/** What the signed-in app's footer adds beside the legal pages: the public footer is otherwise the same. */
+export const APP_FOOTER: readonly SitePage[] = [{ href: "/guides/getting-started", name: "Help" }];

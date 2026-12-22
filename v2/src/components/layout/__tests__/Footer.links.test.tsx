@@ -8,7 +8,7 @@ import { APP_FOOTER, FOOTER_COLUMNS, FOOTER_LEGAL } from "@/lib/siteMap";
 
 /**
  * One footer component for the public site and the signed-in app (Oct 14
- * 2026): three columns and a legal line in public, one line in the app.
+ * 2026): the same columns, sources and legal line for both, the app's with Help.
  * Every page, both audiences, says this isn't a law firm.
  */
 describe("Footer", () => {
@@ -37,9 +37,13 @@ describe("Footer", () => {
     expect(screen.getByRole("link", { name: "PERM Tracker" })).toHaveAttribute("href", "/");
   });
 
-  it("gives the signed-in app one line", () => {
-    const { container } = renderWithProviders(<Footer audience="app" />);
-    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(APP_FOOTER.map((p) => p.href));
+  it("gives the signed-in app the public footer, with Help beside the legal pages", () => {
+    renderWithProviders(<Footer audience="app" />);
+    for (const col of FOOTER_COLUMNS) {
+      const nav = screen.getByRole("navigation", { name: col.title });
+      for (const p of col.pages) expect(nav.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();
+    }
+    const legal = screen.getByRole("navigation", { name: "Legal" });
+    for (const p of [...APP_FOOTER, ...FOOTER_LEGAL]) expect(legal.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { CiteThis } from "@/components/data/CiteThis";
 import { FinePrint } from "@/components/data/FinePrint";
+import { OnetMark } from "@/components/data/OnetMark";
 import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { coverageFor, datasetLabel, isNewsFeed } from "@/lib/datasetCoverage";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ export async function DataProvenance({ datasets, className }: { datasets: readon
         </Link>
         .
       </p>{" "}
+      {rows.some((r) => r.dataset === "onet") ? <OnetMark className="mt-2" /> : null}{" "}
       {/* The rest folds, side by side: each source by name with its cadence and what it includes, and the citation. */}
       <div className="flex flex-wrap items-start gap-x-6">
         {fresh.length > 0 || covered.length > 0 ? (
