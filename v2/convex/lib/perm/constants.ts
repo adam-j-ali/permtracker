@@ -135,6 +135,15 @@ export const RFI_DUE_DAYS = 30;
 export const DENIAL_REVIEW_DAYS = 30;
 
 /**
+ * Days from the date on DOL's audit letter to answer it: 20 CFR 656.20(a)(2), "Specify a date, 30 days from the date of
+ * the audit letter, by which the required documentation must be submitted". Calendar days, counted like RFI_DUE_DAYS.
+ */
+export const AUDIT_ANSWER_DAYS = 30;
+
+/** The most the Certifying Officer may add, once: 20 CFR 656.20(c), "one extension, of up to 30 days". */
+export const AUDIT_EXTENSION_MAX_DAYS = 30;
+
+/**
  * Days before RFI due date to show warning (approaching deadline).
  */
 export const RFI_WARNING_DAYS = 7;

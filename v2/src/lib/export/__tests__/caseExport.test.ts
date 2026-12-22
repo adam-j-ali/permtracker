@@ -735,6 +735,8 @@ describe("exportFullCasesCSV", () => {
       "pwdRfiReceivedDate",
       "pwdRfiDueDate",
       "pwdRfiSubmittedDate",
+      "eta9089AuditDueDate",
+      "eta9089AuditResponseDate",
       "i485FieldOffice",
       "offeredWageAmount",
     ]);

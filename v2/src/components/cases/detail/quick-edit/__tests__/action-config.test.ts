@@ -30,6 +30,7 @@ const cases: Array<[string, NextUpCaseData, string[]]> = [
   ["Start recruitment", { ...base, pwdFilingDate: "2025-06-02", pwdDeterminationDate: "2025-08-01" }, ["jobOrderStartDate", "jobOrderEndDate"]],
   ["Post job order", { ...base, pwdFilingDate: "2025-06-02", pwdDeterminationDate: "2025-08-01", sundayAdFirstDate: "2025-09-07" }, ["jobOrderStartDate", "jobOrderEndDate"]],
   ["Wait for certification", { ...filed, caseStatus: "eta9089" }, ["eta9089CertificationDate", "eta9089ExpirationDate", "eta9089DenialDate"]],
+  ["Answer the audit", { ...filed, caseStatus: "eta9089", eta9089AuditDate: "2026-02-20", eta9089AuditDueDate: "2026-03-22" }, ["eta9089AuditResponseDate"]],
   ["Respond to denial", { ...filed, caseStatus: "eta9089", eta9089DenialDate: "2026-03-02" }, ["eta9089ReconsiderationDate", "eta9089BalcaRequestDate"]],
   ["Wait for reconsideration", { ...filed, caseStatus: "eta9089", eta9089DenialDate: "2026-03-02", eta9089ReconsiderationDate: "2026-03-20" }, ["eta9089CertificationDate", "eta9089ExpirationDate", "eta9089ReconsiderationDeniedDate"]],
   ["Request BALCA review", { ...filed, caseStatus: "eta9089", eta9089DenialDate: "2026-03-02", eta9089ReconsiderationDate: "2026-03-20", eta9089ReconsiderationDeniedDate: "2026-06-01" }, ["eta9089BalcaRequestDate"]],

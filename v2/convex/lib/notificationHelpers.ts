@@ -74,6 +74,7 @@ export type DeadlineNotificationType =
   | "notice_of_filing_start_deadline"
   | "first_sunday_ad_deadline"
   | "second_sunday_ad_deadline"
+  | "audit_answer_due"
   | "denial_review_due"
   | "balca_request_due"
   // An immigration court hearing (lib/courtHearings.ts): a date the court set, reminded like a deadline
@@ -197,6 +198,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   filing_window_opens: "emailDeadlineReminderEta9089",
   filing_window_closes: "emailDeadlineReminderEta9089",
   eta9089_expiration: "emailDeadlineReminderEta9089",
+  audit_answer_due: "emailDeadlineReminderEta9089",
   denial_review_due: "emailDeadlineReminderEta9089",
   balca_request_due: "emailDeadlineReminderEta9089",
   i140_filing_deadline: "emailDeadlineReminderI140",
@@ -646,6 +648,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   rfi_due: { noun: "RFI response", verb: "due" },
   pwd_rfi_due: { noun: "Wage request RFI response", verb: "due" },
   rfe_due: { noun: "RFE response", verb: "due" },
+  audit_answer_due: { noun: "Audit answer", verb: "due" },
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },

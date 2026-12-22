@@ -15,6 +15,7 @@ import type {
   ExtractedDeadline,
 } from "./types";
 import { ALL_DEADLINE_TYPES, DEADLINE_LABELS } from "./types";
+import { auditAnswerDue, auditAnswerLapsed } from "./auditAnswer";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./buildDeadlineInput";
 import {
   isDeadlineActive,
@@ -106,6 +107,7 @@ export function extractActiveDeadlines(
     { type: "filing_window_closes", date: caseData.filingWindowCloses },
     { type: "i140_filing_deadline", date: caseData.eta9089ExpirationDate },
     { type: "recruitment_window_closes", date: caseData.recruitmentWindowCloses },
+    { type: "audit_answer_due", date: auditAnswerDue(caseData) },
     // 30 calendar days to ask DOL to look again at a denial (constants.ts, DENIAL_REVIEW_DAYS)
     {
       type: "denial_review_due",
@@ -127,6 +129,7 @@ export function extractActiveDeadlines(
     // simply open (perm_flow.md: "ready to file ... only goes away when filed
     // or passes"). Kept, it read as an overdue deadline on every surface.
     if (deadline && type === "filing_window_opens" && deadline.daysUntil < 0) continue;
+    if (deadline && type === "audit_answer_due" && auditAnswerLapsed(caseData, deadline.daysUntil)) continue;
     // USCIS's premium day is USCIS's to meet, never the person's: once passed it isn't an overdue task. The case page
     // says the fee is owed back instead (PremiumNote).
     if (deadline && type === "premium_action_due" && deadline.daysUntil < 0) continue;
@@ -450,6 +453,8 @@ export function shouldRemindForDeadline(
       return !!getActiveRfiEntry(caseData.rfiEntries ?? [])?.responseDueDate;
     case "rfe_due":
       return !!getActiveRfeEntry(caseData.rfeEntries ?? [])?.responseDueDate;
+    case "audit_answer_due":
+      return !!auditAnswerDue(caseData);
     case "denial_review_due":
       return !!caseData.eta9089DenialDate;
     case "balca_request_due":

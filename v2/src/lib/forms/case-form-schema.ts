@@ -287,6 +287,8 @@ export const caseFormSchema = z
     // ETA 9089
     eta9089FilingDate: optionalIsoDateSchema,
     eta9089AuditDate: optionalIsoDateSchema,
+    eta9089AuditDueDate: optionalIsoDateSchema,
+    eta9089AuditResponseDate: optionalIsoDateSchema,
     eta9089CertificationDate: optionalIsoDateSchema,
     eta9089ExpirationDate: optionalIsoDateSchema,
     eta9089DenialDate: optionalIsoDateSchema,
@@ -717,6 +719,8 @@ export const FIELD_LABELS: Record<string, string> = {
   // ETA 9089
   eta9089FilingDate: 'ETA 9089 Filing Date',
   eta9089AuditDate: 'ETA 9089 Audit Date',
+  eta9089AuditDueDate: 'Audit Answer Due',
+  eta9089AuditResponseDate: 'Audit Answered',
   eta9089CertificationDate: 'ETA 9089 Certification Date',
   eta9089ExpirationDate: 'ETA 9089 Expiration Date',
   eta9089DenialDate: 'ETA 9089 Denial Date',

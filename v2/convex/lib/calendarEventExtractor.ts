@@ -45,6 +45,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   rfi_due: "rfi_due",
   pwd_rfi_due: "pwd_rfi_due",
   rfe_due: "rfe_due",
+  audit_answer_due: "audit_answer_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
   premium_action_due: "premium_action_due",

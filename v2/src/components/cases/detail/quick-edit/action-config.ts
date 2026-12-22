@@ -250,6 +250,18 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: [...CERTIFICATION_FIELDS, DENIAL_FIELD],
   },
 
+  "Answer the audit": {
+    type: "editable",
+    fields: [
+      {
+        name: "eta9089AuditResponseDate",
+        label: "Audit answered",
+        type: "date",
+        placeholder: "Enter when sent",
+      },
+    ],
+  },
+
   // ========== ETA 9089 denial: reconsideration or BALCA review ==========
   "Respond to denial": {
     type: "editable",
