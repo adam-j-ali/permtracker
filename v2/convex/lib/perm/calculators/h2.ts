@@ -24,6 +24,13 @@ export const H2B_DEFICIENCY_BUSINESS_DAYS = 10;
 export const H2A_DEFICIENCY_BUSINESS_DAYS = 5;
 /** 20 CFR 655.142(a): an H-2A application is "deemed abandoned" with no modified one "within 12 calendar days after the NOD was issued". */
 export const H2A_ABANDONED_DAYS = 12;
+/**
+ * An appeal of DOL's decision on the application. H-2A, 20 CFR 655.171(a)(1): the request "must be received by the
+ * Chief ALJ, and the CO who issued the decision, within 10 business days from the date of the CO's decision". H-2B,
+ * 20 CFR 655.61(a)(1): it "must be sent to the BALCA, with a copy simultaneously sent to the CO who issued the
+ * determination, within 10 business days from the date of determination". Both count from the letter's own date.
+ */
+export const H2_APPEAL_BUSINESS_DAYS = 10;
 /** 8 CFR 214.2(h)(5)(viii)(C), (h)(6)(vii)(B): "held H-2A or H-2B status for a total of 3 years". */
 export const H2_LIMIT_YEARS = 3;
 /** The same rules: "remain outside the United States for an uninterrupted period of at least 60 days". */
@@ -57,6 +64,11 @@ export function h2aApplicationDue(firstDateOfNeed: string): string {
 /** The last day to answer DOL's notice of deficiency: counted from the notice's date for an H-2B, from the day it came for an H-2A. */
 export function h2DeficiencyResponseDue(kind: "h2a" | "h2b", notice: string): string {
   return addBusinessDays(format(day(notice, "h2DeficiencyDate"), "yyyy-MM-dd"), kind === "h2a" ? H2A_DEFICIENCY_BUSINESS_DAYS : H2B_DEFICIENCY_BUSINESS_DAYS);
+}
+
+/** The last day to appeal DOL's decision on an H-2A or H-2B application, from the decision's date. */
+export function h2AppealDue(decision: string): string {
+  return addBusinessDays(format(day(decision, "h2DenialDate"), "yyyy-MM-dd"), H2_APPEAL_BUSINESS_DAYS);
 }
 
 /** The last day of three years of H-2 status, counted from the first day in it. */

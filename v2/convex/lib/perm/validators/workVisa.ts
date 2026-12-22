@@ -12,7 +12,7 @@ import { isCalendarDay, PERM_STEP_YEARS_AHEAD, tooFarAhead } from './dates';
  *   certification, the H-1B petition (filed with a certified LCA, 8 CFR 214.2(h)(4)(i)(B)(1)) and its approval or denial; an H-2
  *   job order, the application, the labor certification, the petition (filed with it, 8 CFR 214.2(h)(5)(i)(A) and
  *   (h)(6)(iii)(C)) and its approval; DOL's notice of deficiency not before the application, nor its answer before the
- *   notice; and each period's end not before its start. The same day is allowed throughout.
+ *   notice; DOL's decision not before the application, nor the appeal before the decision; and each period's end not before its start. The same day is allowed throughout.
  * - V-WV-05: no date further ahead than a real step reaches (V-DT-03, ./dates.ts): an H-1B period runs three years
  * (V-WV-01 is the save's own refusal while the kinds were closed, convex/cases.ts.)
  */
@@ -41,10 +41,12 @@ const PERIODS: readonly (readonly [string, string, string])[] = [
   ['h1bStartDate', 'h1bEndDate', "The H-1B's end can't be before its start"],
   ['h2ApplicationDate', 'h2DeficiencyDate', "DOL's notice of deficiency can't come before the application was filed"],
   ['h2DeficiencyDate', 'h2DeficiencyResponseDate', "The answer can't be before DOL's notice of deficiency"],
+  ['h2ApplicationDate', 'h2DenialDate', "DOL's decision can't come before the application was filed"],
+  ['h2DenialDate', 'h2ReviewRequestDate', "The appeal can't go in before DOL's decision"],
   ['h2DateOfNeed', 'h2EndDate', "The season's end can't be before the date of need"],
 ];
 
-const DECIDED = new Set(['lcaCertificationDate', 'h1bApprovalDate', 'h1bDenialDate', 'h2CertificationDate', 'h2PetitionApprovalDate', 'h2DeficiencyDate', 'h2DeficiencyResponseDate']);
+const DECIDED = new Set(['lcaCertificationDate', 'h1bApprovalDate', 'h1bDenialDate', 'h2CertificationDate', 'h2PetitionApprovalDate', 'h2DeficiencyDate', 'h2DeficiencyResponseDate', 'h2DenialDate', 'h2ReviewRequestDate']);
 
 export function validateWorkVisa(dates: WorkVisaDates | null | undefined, today?: string): ValidationResult {
   const errors: ValidationIssue[] = [];

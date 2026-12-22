@@ -25,6 +25,7 @@ import {
   h1bPetitionValidityEnd,
   h2aApplicationDue,
   h2aJobOrderWindow,
+  h2AppealDue,
   h2DeficiencyResponseDue,
   h2bApplicationWindow,
   h2ThreeYearEnd,
@@ -44,6 +45,8 @@ export interface WorkVisaSectionProps {
   premiumOpen?: boolean;
   /** Whether the case may keep the facts the Privacy Policy doesn't name yet (convex/lib/workVisaDetails.ts). */
   detailsOpen?: boolean;
+  /** Whether the case may keep DOL's decision against the application and its appeal (the same file). */
+  appealOpen?: boolean;
   values?: Partial<CaseFormData>;
   errors?: Record<string, string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -82,7 +85,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, ...props }: WorkVisaSectionProps) {
+export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, appealOpen = false, ...props }: WorkVisaSectionProps) {
   const section = useI140Section(props);
   const { values: v, errors, onChange } = section;
   const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section);
@@ -180,6 +183,21 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
       ? `The job order goes to the state from ${longDate(jobOrder.opens)} to ${longDate(jobOrder.closes)}, and the application to DOL by ${applicationDue}.`
       : null;
   const noticeDue = v.h2DeficiencyDate ? dayFrom(() => h2DeficiencyResponseDue(kind, v.h2DeficiencyDate!)) : null;
+  // An application denied, or granted for fewer workers or days, can be appealed (calculators/h2.ts H2_APPEAL_BUSINESS_DAYS).
+  const appealBy = v.h2DenialDate ? dayFrom(() => h2AppealDue(v.h2DenialDate!)) : null;
+  const appeal =
+    appealOpen || v.h2DenialDate || v.h2ReviewRequestDate ? (
+      <>
+        {dateField(
+          "h2DenialDate",
+          hintOf(
+            [appealBy && (kind === "h2a" ? `DOL's judges and the officer who decided must have your appeal by ${appealBy}.` : `Your appeal must be sent by ${appealBy}.`)],
+            "Only if DOL denied it or granted part of it: the date on the decision",
+          ),
+        )}
+        {v.h2DenialDate ? dateField("h2ReviewRequestDate", "When your appeal went in") : null}
+      </>
+    ) : null;
   // DOL's notice asks for changes; an unanswered one is denied, and an H-2A's can be deemed abandoned (calculators/h2.ts).
   const deficiency =
     detailsOpen || v.h2DeficiencyDate || v.h2DeficiencyResponseDate ? (
@@ -202,6 +220,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {dateField("h2JobOrderDate", "When the job order went to the state workforce agency")}
         {dateField("h2ApplicationDate", "When the application went to DOL")}
         {deficiency}
+        {appeal}
         {dateField("h2RecruitmentReportDue", "The day DOL set in its notice of acceptance")}
         {dateField("h2CertificationDate", "The date DOL certified it")}
       </Group>{" "}

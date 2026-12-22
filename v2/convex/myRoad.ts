@@ -27,7 +27,7 @@ import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwi
 import { optRemindersOpen as optRemindersSwitch } from "./lib/optRoad";
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
-import { workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
+import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
@@ -79,6 +79,13 @@ export const workVisaDetailsOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => workVisaDetailsSwitch(),
+});
+
+/** The same for DOL's decision against an H-2 application and its appeal (H2_APPEAL_OPEN). */
+export const h2AppealOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => h2AppealSwitch(),
 });
 
 /**
