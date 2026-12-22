@@ -4,6 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { dolCaseNumberOnUpdate, dolNumberKey, holdsWageRequest } from "./lib/dolCaseNumber";
 import { restage } from "./lib/caseRestage";
 import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
 import { longDay, type ReceiptChecks } from "./lib/receiptReconcile";
@@ -113,7 +114,7 @@ export const premiumFormsOpen = query({
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -322,6 +323,7 @@ function caseChoiceLabel(c: Doc<"cases">): string {
     c.o1ReceiptNumber ||
     c.optReceiptNumber ||
     c.i751ReceiptNumber ||
+    c.h4ReceiptNumber ||
     c.i485ReceiptNumber;
   return number ? `${name} (${number})` : name;
 }
@@ -447,7 +449,8 @@ export const add = mutation({
       }
     }
 
-    const held = road[placed.field];
+    // The wage request the watch follows sits in the case number box until the PERM is filed: a PERM number takes its place.
+    const held = placed.kind === "perm" && holdsWageRequest(road) ? undefined : road[placed.field];
     const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
     if (held === placed.value) return { ok: true, message: `Your ${label} is already on your road.`, caseId: road._id };
     if (typeof held === "string" && held.length > 0) {
@@ -459,13 +462,22 @@ export const add = mutation({
     }
     // An I-360 or I-526 names the road's category when it has none yet (EB-4, EB-5), so the petition reads its form.
     const category = placed.kind === "receipt" && !road.ebCategory ? (placed.form === "I-360" ? "EB-4" : placed.form === "I-526" ? "EB-5" : null) : null;
-    await ctx.db.patch(road._id, { [placed.field]: placed.value, ...(category ? { ebCategory: category } : {}), updatedAt: Date.now() });
+    const watched = placed.kind === "perm" ? placed.value : placed.kind === "pwd" ? dolCaseNumberOnUpdate(road, { ...road, pwdCaseNumber: placed.value }) : null;
+    await ctx.db.patch(road._id, {
+      [placed.field]: placed.value,
+      ...(category ? { ebCategory: category } : {}),
+      // The number DOL's status is read for, and that status starts over with it, as an edit's does (cases.update).
+      ...(watched !== null && dolNumberKey(watched) !== dolNumberKey(road.caseNumber)
+        ? { caseNumber: watched, liveStatus: undefined, liveStatusSeenAt: undefined, liveStatusChangedAt: undefined, liveStatusIsFinal: undefined }
+        : {}),
+      updatedAt: Date.now(),
+    });
     // A later step's number puts the person on that step, whatever is empty before it.
     await restage(ctx, road._id);
-    // "a TPS case", "an O-1 case", "an OPT case": the article by the short name's first letter.
+    // "a TPS case", "an O-1 case", "an H-4 work permit case": the article by the short name's first letter.
     const aCase = (k: CaseBasis | "green card" | null) => {
       const short = ownRoadShortName(k);
-      return short ? `${/^[AEIOU]/i.test(short) ? "an" : "a"} ${short} case` : null;
+      return short ? `${/^([AEIOU]|H-)/i.test(short) ? "an" : "a"} ${short} case` : null;
     };
     const roadWords =
       separate === "family"
@@ -534,6 +546,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("o1ReceiptNumber") || held("o1FilingDate")) return "o1";
   if (held("optReceiptNumber") || held("optFilingDate")) return "opt";
   if (held("i751ReceiptNumber") || held("i751FilingDate")) return "i751";
+  if (held("h4ReceiptNumber") || held("h4FilingDate")) return "h4";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
 }
 
@@ -571,7 +584,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -584,6 +597,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   o1: { caseBasis: "o1" },
   opt: { caseBasis: "opt" },
   i751: { caseBasis: "i751" },
+  h4: { caseBasis: "h4" },
 };
 
 /**

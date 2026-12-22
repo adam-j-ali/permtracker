@@ -161,6 +161,14 @@ describe("lookupForEmbed", () => {
     expect(fetchDolCase).not.toHaveBeenCalled();
   });
 
+  it("marks a failed read of our records, so nothing found isn't taken for no record", async () => {
+    lookupCase.mockRejectedValue(new Error("database unreachable"));
+    const a = await lookupForEmbed(CN, "example.com", NOW);
+    expect(a).toMatchObject({ found: false, recordsUnread: true });
+    lookupCase.mockResolvedValue(MISS);
+    expect(await lookupForEmbed(CN, "example.com", NOW)).not.toHaveProperty("recordsUnread");
+  });
+
   it("falls back to the stored record when DOL does not answer", async () => {
     const a = await lookupForEmbed(CN, "example.com", NOW);
     expect(a).toMatchObject({ source: "stored", capped: false, checkedAt: "2026-09-26T08:30:00Z" });

@@ -99,6 +99,7 @@ const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = {
   o1: OWN_ROAD_STAGES,
   opt: OWN_ROAD_STAGES,
   i751: OWN_ROAD_STAGES,
+  h4: OWN_ROAD_STAGES,
 };
 
 function caseStatusOptions(road: CaseRoad) {

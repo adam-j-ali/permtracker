@@ -1,7 +1,7 @@
 import type { ValidationIssue, ValidationResult } from '../types';
 import { createValidationResult } from '../types';
 import { error } from '../utils/validation';
-import { isCalendarDay } from './dates';
+import { isCalendarDay, PERM_STEP_YEARS_AHEAD, tooFarAhead } from './dates';
 
 /**
  * An H-1B or H-2 case's dates, by the form's own field names (the issues name them, so the form shows each beside its
@@ -13,6 +13,7 @@ import { isCalendarDay } from './dates';
  *   job order, the application, the labor certification, the petition (filed with it, 8 CFR 214.2(h)(5)(i)(A) and
  *   (h)(6)(iii)(C)) and its approval; DOL's notice of deficiency not before the application, nor its answer before the
  *   notice; and each period's end not before its start. The same day is allowed throughout.
+ * - V-WV-05: no date further ahead than a real step reaches (V-DT-03, ./dates.ts): an H-1B period runs three years
  * (V-WV-01 is the save's own refusal while the kinds were closed, convex/cases.ts.)
  */
 export type WorkVisaDates = Readonly<Record<string, string | null | undefined>>;
@@ -59,6 +60,9 @@ export function validateWorkVisa(dates: WorkVisaDates | null | undefined, today?
     real.set(field, value);
     if (today && DECIDED.has(field) && value > today) {
       errors.push(error('V-WV-03', field, `This happened on a day that hasn't come yet (${value}). Check the date on your notice.`));
+    } else if (today) {
+      const far = tooFarAhead(value, today, PERM_STEP_YEARS_AHEAD);
+      if (far) errors.push(error('V-WV-05', field, far));
     }
   }
   for (const chain of [H1B_CHAIN, H1B_DENIAL_CHAIN, H2_CHAIN]) {

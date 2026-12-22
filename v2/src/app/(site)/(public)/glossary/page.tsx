@@ -112,7 +112,7 @@ export default function GlossaryPage() {
       <TermMap names={names} />
 
       <h2 className="mt-14 font-heading text-2xl font-bold sm:text-3xl">A to Z</h2>{" "}
-      <nav aria-label="Jump to a letter" className="mt-5 flex flex-wrap gap-2">
+      <nav aria-label="Jump to a letter" data-answer="" className="mt-5 flex flex-wrap gap-2">
         {letters.map((l) => (
           // Mapped siblings arrive with nothing between them; the space is part
           // of each iteration or it does not exist, and a whitespace-only node

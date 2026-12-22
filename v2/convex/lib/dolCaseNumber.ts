@@ -58,3 +58,8 @@ export function dolCaseNumberOnUpdate(before: CaseNumbers, after: CaseNumbers): 
   if (!step || dolNumberKey(step) === ownAfter) return null;
   return step;
 }
+
+/** True while the DOL case number box holds a wage request, carried there from its own box: no PERM is filed yet. */
+export function holdsWageRequest(n: { caseNumber?: unknown }): boolean {
+  return typeof n.caseNumber === "string" && normaliseFlagCaseNumber(n.caseNumber)?.program === "pwd";
+}

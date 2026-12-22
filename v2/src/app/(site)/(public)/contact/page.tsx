@@ -69,7 +69,7 @@ export default function ContactPage() {
         <div className="mt-6 space-y-8">
           {/* Email */}
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center text-primary-text border-black bg-primary">
+            <div className="flex size-12 shrink-0 items-center justify-center border-2 border-border bg-primary text-primary-foreground">
               <Mail className="h-6 w-6" />
             </div>{" "}
             <div>
@@ -88,8 +88,8 @@ export default function ContactPage() {
 
           {/* Feature Requests */}
           <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center border-black bg-secondary border">
-              <ChatTextIcon className="h-6 w-6 text-secondary-foreground" />
+            <div className="flex size-12 shrink-0 items-center justify-center border-2 border-border bg-card text-foreground">
+              <ChatTextIcon className="h-6 w-6" />
             </div>{" "}
             <div>
               <h2 className="font-heading text-lg font-bold mb-1">
@@ -110,8 +110,8 @@ export default function ContactPage() {
 
           {/* Bug Reports */}
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center text-primary-text border-black bg-primary">
-              <BugIcon className="h-6 w-6 text-accent-foreground" />
+            <div className="flex size-12 shrink-0 items-center justify-center border-2 border-border bg-primary text-primary-foreground">
+              <BugIcon className="h-6 w-6" />
             </div>{" "}
             <div>
               <h2 className="font-heading text-lg font-bold mb-1">

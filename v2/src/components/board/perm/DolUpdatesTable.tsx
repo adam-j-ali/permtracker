@@ -1,3 +1,6 @@
+"use client";
+
+
 import { PagedTable } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { formatMonth } from "@/lib/dolFormat";
@@ -9,6 +12,9 @@ import { DOL_PROCESSING_TIMES_URL } from "@convex/lib/dolProcessingTimes";
  * Every update DOL made to its processing-times page, newest first (src/lib/dolUpdates.ts): the date DOL printed,
  * the filing months its queues were working, its analyst review average, and where the reading came from: our own
  * reading of DOL's page from Aug 20 2026, the Internet Archive's copy of it before.
+ *
+ * A client component so the page carries each row once as facts, not a second time as drawn cells: about 90 rows of
+ * them were 120 KB of the page's data.
  */
 export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateRow[]; className?: string }) {
   const month = (m: string | null) => (m ? (formatMonth(m) ?? m) : "Not printed");

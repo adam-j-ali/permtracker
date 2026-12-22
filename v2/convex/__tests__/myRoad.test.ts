@@ -52,6 +52,23 @@ describe("adding a number to your road", () => {
     await finishScheduledFunctions(t);
   });
 
+  it("watches the wage request until the PERM number takes its place, and starts DOL's status over", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "wage-first@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "P-100-26152-966538" });
+    const [road] = await roadOf(t, u);
+    expect(road).toMatchObject({ pwdCaseNumber: "P-100-26152-966538", caseNumber: "P-100-26152-966538" });
+    await t.run((ctx) => ctx.db.patch(road!._id, { liveStatus: "DETERMINATION ISSUED", liveStatusIsFinal: true }));
+
+    const r = await as(t, u).mutation(api.myRoad.add, { number: "G-100-26059-671463" });
+    expect(r.ok).toBe(true);
+    const after = (await roadOf(t, u))[0]!;
+    expect(after).toMatchObject({ pwdCaseNumber: "P-100-26152-966538", caseNumber: "G-100-26059-671463" });
+    expect(after.liveStatus).toBeUndefined();
+    expect(after.liveStatusIsFinal).toBeUndefined();
+    await finishScheduledFunctions(t);
+  });
+
   it("never treats the sample case as the road, and turns away an employer's filing", async () => {
     const t = createTestContext();
     const u = await makeUser(t, "road3@example.com");

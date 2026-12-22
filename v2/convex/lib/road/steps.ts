@@ -131,6 +131,20 @@ export const OPT_ROAD = [
 export type OptStepId = (typeof OPT_ROAD)[number]["id"];
 
 /**
+ * An H-4 spouse's own work permit, a road with no green card at its end: the I-765 filed (its receipt and day), USCIS's
+ * decision, the card, then its renewal before the card ends (convex/lib/h4Road.ts). One list, in order, read by the
+ * same two places.
+ */
+export const H4_ROAD = [
+  { id: "h4Filed", name: "I-765 for an H-4 spouse" },
+  { id: "h4Decision", name: "I-765 decision" },
+  { id: "h4Card", name: "Work permit card" },
+  { id: "h4Renewal", name: "Renewal" },
+] as const;
+
+export type H4StepId = (typeof H4_ROAD)[number]["id"];
+
+/**
  * Removing the conditions on a two-year green card (Form I-751), the family road's next step after a marriage-based
  * card: the I-751 filed (its receipt and day) in the 90 days before the card ends, the biometrics appointment, the
  * interview (USCIS waives many, 8 CFR 216.4(b)(1)), then USCIS's decision (convex/lib/i751Road.ts). One list, in

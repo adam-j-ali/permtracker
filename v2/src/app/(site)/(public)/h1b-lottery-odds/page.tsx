@@ -74,6 +74,66 @@ const FAQS = [
   },
 ];
 
+/**
+ * The year chart: eligible registrations as the frame, selected filled in. Drawn twice, each to its own width, so every
+ * year fits a phone without a sideways scroll; the one that's hidden is out of the page for a screen reader too.
+ */
+function YearBars({ wide, className }: { wide: boolean; className: string }) {
+  const years = H1B_REGISTRATIONS;
+  const newest = years[years.length - 1]!;
+  const titleId = wide ? "years-title" : "years-title-phone";
+  const W = wide ? 720 : 300;
+  const H = 240;
+  const type = wide ? 16 : 14;
+  const PAD = { l: 8, r: 8, t: 34, b: 34 };
+  const max = Math.max(...years.map((y) => y.eligible));
+  const slot = (W - PAD.l - PAD.r) / years.length;
+  const bw = slot * (wide ? 0.62 : 0.74);
+  const plotH = H - PAD.t - PAD.b;
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={`w-full text-foreground ${className}`} role="img" aria-labelledby={titleId}>
+      <title id={titleId}>{`Eligible and selected H-1B registrations, FY${years[0]!.fy} to FY${newest.fy}`}</title>
+      {years.map((y, i) => {
+        const x = PAD.l + i * slot + (slot - bw) / 2;
+        const he = (plotH * y.eligible) / max;
+        const hs = (plotH * y.selected) / max;
+        return (
+          <g key={y.fy}>
+            <ChartHit
+              tip={[
+                `FY${y.fy}`,
+                `${y.eligible.toLocaleString("en-US")} eligible registrations`,
+                `${y.selected.toLocaleString("en-US")} selected, ${formatPercent(perRegistrationRate(y), 1)}`,
+                `${y.multipleRegistrations.toLocaleString("en-US")} from people registered more than once`,
+                y.uniqueBeneficiaries ? `About ${y.uniqueBeneficiaries.toLocaleString("en-US")} unique beneficiaries` : null,
+              ]
+                .filter(Boolean)
+                .join("\n")}
+              x={PAD.l + i * slot}
+              width={slot}
+              y={PAD.t}
+              height={plotH}
+            >
+              {/* Eligible in the soft waiting yellow with its own edge,
+                  selected in green inside it (round 3: no black or grey marks). */}
+              <rect x={x} y={H - PAD.b - he} width={bw} height={he} className="fill-soft-wait stroke-data-warn" strokeWidth={2} />
+              <rect x={x} y={H - PAD.b - hs} width={bw} height={hs} className="fill-chart-green stroke-data-good-ink" strokeWidth={2} />
+            </ChartHit>
+            <text x={x + bw / 2} y={H - PAD.b - he - 10} fontSize={type} textAnchor="middle" className="fill-foreground font-bold">
+              {`${formatPercent(perRegistrationRate(y), 1)} `}
+            </text>
+            <text x={x + bw / 2} y={H - 10} fontSize={type} textAnchor="middle" className="fill-foreground">
+              {wide ? `FY${y.fy} ` : `FY${String(y.fy).slice(2)} `}
+            </text>
+          </g>
+        );
+      })}
+      <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
+    </svg>
+  );
+}
+
 export default function H1bLotteryOddsPage() {
   const years = H1B_REGISTRATIONS;
   const newest = years[years.length - 1]!;
@@ -81,15 +141,6 @@ export default function H1bLotteryOddsPage() {
   const perBen = registrationsPerBeneficiary(newest);
 
   const faqSchema = getFAQPageSchema(FAQS);
-
-  // The year chart: eligible registrations as the frame, selected filled in.
-  const W = 720;
-  const H = 240;
-  const PAD = { l: 8, r: 8, t: 34, b: 34 };
-  const max = Math.max(...years.map((y) => y.eligible));
-  const slot = (W - PAD.l - PAD.r) / years.length;
-  const bw = slot * 0.62;
-  const plotH = H - PAD.t - PAD.b;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -128,45 +179,8 @@ export default function H1bLotteryOddsPage() {
         </FinePrint>
 
         <ChartTips label="Eligible and selected H-1B registrations by fiscal year" className="mt-6" scroll="">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px] text-foreground" role="img" aria-labelledby="years-title">
-            <title id="years-title">{`Eligible and selected H-1B registrations, FY${years[0]!.fy} to FY${newest.fy}`}</title>
-            {years.map((y, i) => {
-              const x = PAD.l + i * slot + (slot - bw) / 2;
-              const he = (plotH * y.eligible) / max;
-              const hs = (plotH * y.selected) / max;
-              return (
-                <g key={y.fy}>
-                  <ChartHit
-                    tip={[
-                      `FY${y.fy}`,
-                      `${y.eligible.toLocaleString("en-US")} eligible registrations`,
-                      `${y.selected.toLocaleString("en-US")} selected, ${formatPercent(perRegistrationRate(y), 1)}`,
-                      `${y.multipleRegistrations.toLocaleString("en-US")} from people registered more than once`,
-                      y.uniqueBeneficiaries ? `About ${y.uniqueBeneficiaries.toLocaleString("en-US")} unique beneficiaries` : null,
-                    ]
-                      .filter(Boolean)
-                      .join("\n")}
-                    x={PAD.l + i * slot}
-                    width={slot}
-                    y={PAD.t}
-                    height={plotH}
-                  >
-                    {/* Eligible in the soft waiting yellow with its own edge,
-                        selected in green inside it (round 3: no black or grey marks). */}
-                    <rect x={x} y={H - PAD.b - he} width={bw} height={he} className="fill-soft-wait stroke-data-warn" strokeWidth={2} />
-                    <rect x={x} y={H - PAD.b - hs} width={bw} height={hs} className="fill-chart-green stroke-data-good-ink" strokeWidth={2} />
-                  </ChartHit>
-                  <text x={x + bw / 2} y={H - PAD.b - he - 10} fontSize={16} textAnchor="middle" className="fill-foreground font-bold">
-                    {`${formatPercent(perRegistrationRate(y), 1)} `}
-                  </text>
-                  <text x={x + bw / 2} y={H - 10} fontSize={16} textAnchor="middle" className="fill-foreground">
-                    {`FY${y.fy} `}
-                  </text>
-                </g>
-              );
-            })}
-            <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
-          </svg>
+          <YearBars wide={false} className="sm:hidden" />{" "}
+          <YearBars wide className="hidden sm:block" />
         </ChartTips>{" "}
         <p className="mt-3 text-base text-soft">
           Yellow, the whole bar: eligible registrations. Green, the part inside it: selected. The share above each bar is selected over eligible.

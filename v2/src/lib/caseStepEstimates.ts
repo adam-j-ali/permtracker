@@ -31,7 +31,7 @@ import type { SourceKind } from "@/lib/sourceKind";
  * case's field office (`n400` below), an O-1 road's I-129 (`o1` below), an OPT road's I-765 (`opt` below), and an
  * I-751 road's petition (`i751` below).
  */
-export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751";
+export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -152,6 +152,8 @@ export interface StepFiguresPayload {
   opt?: OfficialTime | null;
   /** USCIS's posted time for the I-751, removing the conditions on a green card; null when it can't be read. */
   i751?: OfficialTime | null;
+  /** USCIS's posted times for an H-4 spouse's work permit, filed with the H-4 extension or on its own. */
+  h4?: OfficialTime | null;
   /**
    * USCIS's posted times for the petitions, every category's, by `${form}|${category}` (src/lib/caseInquiry.ts
    * petitionPostedKey): the I-130 by family category, the I-140 by preference category, the I-526 and the I-526E. The
@@ -261,6 +263,12 @@ export interface EstimateCaseDates {
   i751FilingDate?: string | null;
   i751ApprovalDate?: string | null;
   i751DenialDate?: string | null;
+  // An H-4 road's I-765 (convex/lib/h4Road.ts): its filing and decision, and the card that can't come without one.
+  h4FilingDate?: string | null;
+  h4ApprovalDate?: string | null;
+  h4DenialDate?: string | null;
+  h4CardReceivedDate?: string | null;
+  h4CardEndDate?: string | null;
 }
 
 export interface StepEstimate {
@@ -369,6 +377,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to decision",
     done: "decided",
   },
+  h4: {
+    posted: "a work permit for an H-4 spouse (category (c)(26))",
+    sample: "online work permit applications (I-765, every category)",
+    reported: "from filing to decision",
+    done: "decided",
+  },
   i751: {
     posted: "I-751s, removing the conditions on a green card",
     sample: "online I-751s",
@@ -398,6 +412,10 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // And an OPT road's I-765: the card can't come without its approval.
   if (step === "opt") {
     return { filed: day(c.optFilingDate), reportedFrom: null, decided: Boolean(c.optApprovalDate || c.optDenialDate || c.optCardReceivedDate || c.optStartDate) };
+  }
+  // And an H-4 road's.
+  if (step === "h4") {
+    return { filed: day(c.h4FilingDate), reportedFrom: null, decided: Boolean(c.h4ApprovalDate || c.h4DenialDate || c.h4CardReceivedDate || c.h4CardEndDate) };
   }
   // And an I-751 road's petition.
   if (step === "i751") return { filed: day(c.i751FilingDate), reportedFrom: null, decided: Boolean(c.i751ApprovalDate || c.i751DenialDate) };
@@ -481,6 +499,7 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   if (step === "o1") return figures.o1 ?? null;
   if (step === "opt") return figures.opt ?? null;
   if (step === "i751") return figures.i751 ?? null;
+  if (step === "h4") return figures.h4 ?? null;
   return figures.steps[step]?.official ?? null;
 }
 
@@ -513,6 +532,7 @@ const RFE_STEP_FORM: Partial<Record<EstimateStep, RfeEntryForm>> = {
   tpsEad: "I-765",
   dacaEad: "I-765",
   opt: "I-765",
+  h4: "I-765",
 };
 
 /**

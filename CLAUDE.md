@@ -1,6 +1,6 @@
 # CLAUDE.md - PERM Tracker
 
-**Status:** Production | **Version:** 2.0.0 | **Last Updated:** 2026-11-07
+**Status:** Production | **Version:** 2.0.0 | **Last Updated:** 2026-12-22
 
 **Private notes stay on this machine** (owner, Nov 9 2026): `CLAUDE.local.md` (the private standing decisions),
 `v2/docs/notes/` and `.planning/` (all but `codebase/` and `github-audit-history.md`) are gitignored, because the
@@ -89,11 +89,12 @@ The site runs on an Oracle server behind Cloudflare (since Sep 28 2026; runbook
 | Convex prod | See `.env.local` | `pnpm convex:deploy` from `v2/` |
 | Convex dev | See `.env.local` | `npx convex dev` from `v2/` |
 
-**Always run commands from `v2/` ## Standing decisions
+**Always run commands from `v2/`.**
+
+## Standing decisions
 
 The owner's standing decisions live in the private `CLAUDE.local.md` (loaded with this file, never in the public
 repository). Read them there before changing anything they cover.
-ort mail, contact messages and ratings are kept (Nov 4).
 
 ## Resources
 

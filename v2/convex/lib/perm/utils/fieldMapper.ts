@@ -150,6 +150,14 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   i751InterviewDate?: string | null;
   i751ApprovalDate?: string | null;
   i751DenialDate?: string | null;
+  // An H-4 case's own dates and what it rests on (greenCard.ts H4_TEXT_FIELDS)
+  h4FilingDate?: string | null;
+  h4ApprovalDate?: string | null;
+  h4DenialDate?: string | null;
+  h4CardReceivedDate?: string | null;
+  h4CardEndDate?: string | null;
+  h4RenewalFilingDate?: string | null;
+  h4Basis?: string | null;
   conditionalCardEndDate?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
@@ -360,6 +368,13 @@ export function mapToValidatorFormat(
     i751_interview_date: fields.i751InterviewDate || null,
     i751_approval_date: fields.i751ApprovalDate || null,
     i751_denial_date: fields.i751DenialDate || null,
+    h4_filing_date: fields.h4FilingDate || null,
+    h4_approval_date: fields.h4ApprovalDate || null,
+    h4_denial_date: fields.h4DenialDate || null,
+    h4_card_received_date: fields.h4CardReceivedDate || null,
+    h4_card_end_date: fields.h4CardEndDate || null,
+    h4_renewal_filing_date: fields.h4RenewalFilingDate || null,
+    h4_basis: fields.h4Basis || null,
     conditional_card_end_date: fields.conditionalCardEndDate || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,

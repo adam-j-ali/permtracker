@@ -154,7 +154,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-rfiDue-2025-01-19",
@@ -170,7 +173,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "urgent"
+   "urgency": "urgent",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "calendarRow": {
@@ -236,7 +242,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-rfiDue-2025-01-19",
@@ -252,7 +261,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "urgent"
+   "urgency": "urgent",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "google": [

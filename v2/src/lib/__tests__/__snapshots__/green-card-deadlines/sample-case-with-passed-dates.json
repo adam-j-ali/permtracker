@@ -139,7 +139,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdExpires-2024-12-31",
@@ -155,7 +158,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "overdue"
+   "urgency": "overdue",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "calendarRow": {
@@ -213,7 +219,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdExpires-2024-12-31",
@@ -229,7 +238,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "recruitment",
-   "urgency": "overdue"
+   "urgency": "overdue",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "google": []

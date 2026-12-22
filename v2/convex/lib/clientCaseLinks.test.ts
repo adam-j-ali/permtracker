@@ -204,6 +204,15 @@ const KEPT_FROM_CLIENT = [
   "i751InterviewDate",
   "i751ApprovalDate",
   "i751DenialDate",
+  // An H-4 spouse's work permit (convex/lib/h4Road.ts): the person's own use alone.
+  "h4ReceiptNumber",
+  "h4FilingDate",
+  "h4ApprovalDate",
+  "h4DenialDate",
+  "h4CardReceivedDate",
+  "h4CardEndDate",
+  "h4RenewalFilingDate",
+  "h4Basis",
   "conditionalCardEndDate",
   // The work permit's and the travel document's own fingerprints and arrival days (convex/lib/perm/greenCard.ts
   // PERMIT_DETAIL_DATE_FIELDS): kept for the person's own case page.

@@ -30,7 +30,7 @@ import { PREMIUM_START_FIELDS } from "../premiumForms";
  * What the green card rests on: an employer's PERM and I-140, or a relative's I-130 (8 CFR 204.1). Chosen once, when
  * the case is made. Family cases never count in an employment-based figure.
  */
-export const CASE_BASES = ["employment", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751"] as const;
+export const CASE_BASES = ["employment", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4"] as const;
 export type CaseBasis = (typeof CASE_BASES)[number];
 
 /**
@@ -52,6 +52,7 @@ export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
   o1: "O-1: the I-129 petition, then the visa or change of status and its period",
   opt: "OPT: an F-1 student's I-765, then the card, the job and the unemployment days",
   i751: "Removing conditions: the I-751 on a two-year green card, filed in the 90 days before it ends",
+  h4: "H-4 work permit: the I-765 of an H-1B worker's spouse, then the card and its renewal",
 };
 
 export function isCaseBasis(value: unknown): value is CaseBasis {
@@ -130,11 +131,20 @@ export function isI751(c: { caseBasis?: CaseBasis | null }): boolean {
 }
 
 /**
- * The roads with no green card at their end, each its own road beside any green card road: Temporary Protected Status,
- * DACA, naturalization (the green card already in hand), the person's own O-1 and their OPT, and the I-751 (a
- * conditional green card already in hand). The green card's home, its line and its figures never read them.
+ * An H-4 spouse's own work permit (Form I-765, category (c)(26)): its application, decision, card and renewal. Its
+ * receipt, dates and what it rests on are kept only as its Privacy Policy line says, and only while H4_ROAD is on
+ * (convex/lib/h4Road.ts). Never in a public figure, the client view or the assistant.
  */
-export const NO_GREEN_CARD_BASES = ["tps", "daca", "n400", "o1", "opt", "i751"] as const satisfies readonly CaseBasis[];
+export function isH4(c: { caseBasis?: CaseBasis | null }): boolean {
+  return caseBasisOf(c) === "h4";
+}
+
+/**
+ * The roads with no green card at their end, each its own road beside any green card road: Temporary Protected Status,
+ * DACA, naturalization (the green card already in hand), the person's own O-1, OPT and H-4 work permit, and the I-751
+ * (a conditional green card already in hand). The green card's home, its line and its figures never read them.
+ */
+export const NO_GREEN_CARD_BASES = ["tps", "daca", "n400", "o1", "opt", "i751", "h4"] as const satisfies readonly CaseBasis[];
 export type NoGreenCardBasis = (typeof NO_GREEN_CARD_BASES)[number];
 
 export function hasNoGreenCard(c: object): boolean {
@@ -143,10 +153,10 @@ export function hasNoGreenCard(c: object): boolean {
 
 /**
  * The kinds of case whose Privacy Policy lines keep their details for the person's own case page and reminders alone:
- * asylum, TPS, DACA, naturalization, the person's own O-1 and OPT, and the I-751. That a case is one of these is itself
+ * asylum, TPS, DACA, naturalization, the person's own O-1, OPT and H-4 work permit, and the I-751. That a case is one of these is itself
  * never in a public figure, the client view or the assistant.
  */
-export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400", "o1", "opt", "i751"]);
+export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4"]);
 
 export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "family";
@@ -324,6 +334,30 @@ export const I751_TEXT_FIELDS = [...I751_DATE_FIELDS, "i751ReceiptNumber"] as co
 export type I751TextField = (typeof I751_TEXT_FIELDS)[number];
 
 /**
+ * An H-4 work permit case's days, in the road's order (convex/lib/road/steps.ts H4_ROAD): the I-765 filed, USCIS's
+ * decision (approved or denied), the card received and its last day, and the day its renewal was filed.
+ */
+export const H4_DATE_FIELDS = [
+  "h4FilingDate",
+  "h4ApprovalDate",
+  "h4DenialDate",
+  "h4CardReceivedDate",
+  "h4CardEndDate",
+  "h4RenewalFilingDate",
+] as const;
+
+/** Everything an H-4 case keeps of its own, each clearable on update: its days, the I-765's receipt and what it rests on. */
+export const H4_TEXT_FIELDS = [...H4_DATE_FIELDS, "h4ReceiptNumber", "h4Basis"] as const;
+export type H4TextField = (typeof H4_TEXT_FIELDS)[number];
+
+/**
+ * The two ways an H-4 spouse qualifies (8 CFR 214.2(h)(9)(iv), perm/calculators/h4Ead.ts): the H-1B spouse's approved
+ * I-140, or their H-1B extended past six years under AC21.
+ */
+export const H4_BASES = ["i140", "ac21"] as const;
+export type H4Basis = (typeof H4_BASES)[number];
+
+/**
  * The USCIS field office handling the I-485 (its code in src/lib/uscisOffices.json), used only to show that office's
  * times and page; and the National Visa Center's case number, shown on the case and never looked up. Neither counts
  * in a public figure.
@@ -342,7 +376,7 @@ export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
 
 /**
  * Every field a Privacy Policy line keeps for the person's own case page and reminders alone: an asylum case's, a TPS
- * case's, a DACA case's, a naturalization case's, an O-1 case's, an OPT case's, an I-751 case's, the field office, the
+ * case's, a DACA case's, a naturalization case's, an O-1 case's, an OPT case's, an I-751 case's, an H-4 case's, the field office, the
  * NVC case number, the case's own name, the days the person's passport, I-94 and visa stamp end
  * (../personalDocDates.ts), the person's country of citizenship (../citizenship.ts), the day premium processing
  * started on a form other than the I-140 (../premiumForms.ts), and the days a STEM OPT student's reports went to the
@@ -358,6 +392,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...O1_TEXT_FIELDS,
   ...OPT_TEXT_FIELDS,
   ...I751_TEXT_FIELDS,
+  ...H4_TEXT_FIELDS,
   ...CASE_DETAIL_TEXT_FIELDS,
   ...PERSONAL_DOC_DATE_FIELDS,
   ...CITIZENSHIP_FIELDS,
@@ -807,10 +842,10 @@ export function isSelfPetition(c: Pick<GreenCardFields, "caseBasis" | "ebCategor
  * What comes before the case's petition: a PERM ("perm"), nothing, the I-140 being the first step ("petition"), or a
  * relative's I-130 ("family"); an asylum case's I-589 ("asylum"); or no green card at all, Temporary Protected Status
  * ("tps") or DACA ("daca"); or the roads after it, naturalization ("n400") and removing a conditional card's conditions
- * ("i751"); or the person's own O-1 ("o1") or OPT ("opt"). Every place that shows, counts or calculates a case's steps
+ * ("i751"); or the person's own O-1 ("o1"), OPT ("opt") or H-4 work permit ("h4"). Every place that shows, counts or calculates a case's steps
  * reads this one answer.
  */
-export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751";
+export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4";
 
 export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): CaseRoad {
   if (isFamilyBased(c)) return "family";
@@ -821,6 +856,7 @@ export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">)
   if (isO1(c)) return "o1";
   if (isOpt(c)) return "opt";
   if (isI751(c)) return "i751";
+  if (isH4(c)) return "h4";
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 

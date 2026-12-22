@@ -83,7 +83,7 @@ export function stageCasesCsv(slug: string, status: string, asOf: string | null)
       status,
       r.startOn ?? null,
       fromWords(r.startSource),
-      daysHere(r),
+      daysHere(r, asOf ?? undefined),
       caseUrl(r.caseNumber),
     ],
   };

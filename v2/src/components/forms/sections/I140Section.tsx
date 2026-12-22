@@ -20,6 +20,7 @@ import { CheckCircleIcon as CheckCircle2, WarningIcon } from "@phosphor-icons/re
 import { CharLimit } from "@/components/ui/char-limit";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ReceiptRecordOffer } from "@/components/forms/ReceiptRecordOffer";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { needsLaborCertification, petitionFormOf } from "@/lib/perm";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
@@ -348,6 +349,17 @@ export function I140Section(props: I140SectionProps) {
               />
             </CharLimit>
           </FormField>
+          <div className="md:col-span-2 empty:hidden">
+            <ReceiptRecordOffer
+              field="i140ReceiptNumber"
+              typed={values.i140ReceiptNumber}
+              values={values as Record<string, unknown>}
+              onFill={(field, value) => {
+                onChange(field as keyof CaseFormData, value);
+                if (field !== "i140ServiceCenter") onDateChange?.(field as keyof CaseFormData, value);
+              }}
+            />
+          </div>
 
           {/* Approval Date */}
           <FormField

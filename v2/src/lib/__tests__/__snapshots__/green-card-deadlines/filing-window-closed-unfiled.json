@@ -172,7 +172,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-jobOrderStart-2024-07-07",
@@ -188,7 +191,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-noticeOfFilingStart-2024-07-07",
@@ -204,7 +210,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-sundayAdSecond-2024-07-14",
@@ -220,7 +229,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-jobOrderEnd-2024-08-08",
@@ -236,7 +248,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-noticeOfFilingEnd-2024-08-08",
@@ -252,7 +267,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-filingWindowCloses-2025-01-03",
@@ -268,7 +286,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "overdue"
+   "urgency": "overdue",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdExpires-2025-06-30",
@@ -284,7 +305,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "calendarRow": {
@@ -342,7 +366,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-jobOrderStart-2024-07-07",
@@ -358,7 +385,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-noticeOfFilingStart-2024-07-07",
@@ -374,7 +404,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-sundayAdSecond-2024-07-14",
@@ -390,7 +423,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-jobOrderEnd-2024-08-08",
@@ -406,7 +442,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-noticeOfFilingEnd-2024-08-08",
@@ -422,7 +461,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-filingWindowCloses-2025-01-03",
@@ -438,7 +480,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "overdue"
+   "urgency": "overdue",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdExpires-2025-06-30",
@@ -454,7 +499,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "eta9089",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "google": [

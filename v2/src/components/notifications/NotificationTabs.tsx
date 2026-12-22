@@ -73,7 +73,7 @@ export default function NotificationTabs({
           >
             {keepWhole(tab.label)}
             {count !== undefined && count > 0 && (
-              <span className="text-muted-foreground tabular-nums">
+              <span className={cn("tabular-nums", !isActive && "text-muted-foreground")}>
                 {" "}
                 {count > 99 ? "99+" : count}
               </span>

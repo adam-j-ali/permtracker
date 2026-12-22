@@ -14,10 +14,10 @@ async function account() {
   const me = await createAuthenticatedContext(t, "Owner");
   const greenCard = await me.mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", pwdFilingDate: "2026-11-02" });
   const h1b = await me.mutation(api.cases.create, {
-    employerName: "Acme", positionTitle: "Analyst", caseType: "h1b", h1bStartDate: "2099-10-01", h1bEndDate: "2102-09-30",
+    employerName: "Acme", positionTitle: "Analyst", caseType: "h1b", h1bStartDate: "2030-10-01", h1bEndDate: "2033-09-30",
   });
   const h2b = await me.mutation(api.cases.create, {
-    employerName: "Shore Hotels", positionTitle: "Housekeeper", caseType: "h2b", h2DateOfNeed: "2099-04-01",
+    employerName: "Shore Hotels", positionTitle: "Housekeeper", caseType: "h2b", h2DateOfNeed: "2030-04-01",
   });
   await finishScheduledFunctions(t);
   return { t, me, greenCard, h1b, h2b };
@@ -49,8 +49,8 @@ describe("an account with green card, H-1B and H-2 cases", () => {
     const cards = (await me.query(api.cases.listFiltered, { pageSize: 50 })).cases;
     const by = (id: string) => cards.find((c) => c._id === id)!;
     expect(by(greenCard).caseType).toBeUndefined();
-    expect(by(h1b)).toMatchObject({ caseType: "h1b", nextDeadline: "2099-04-01", nextDeadlineLabel: "H-1B petition filing opens" });
-    // 90 days before April 1, 2099 (20 CFR 655.15(b)): January 1, 2099.
-    expect(by(h2b)).toMatchObject({ caseType: "h2b", nextDeadline: "2099-01-01", nextDeadlineLabel: "H-2B application window opens" });
+    expect(by(h1b)).toMatchObject({ caseType: "h1b", nextDeadline: "2030-04-01", nextDeadlineLabel: "H-1B petition filing opens" });
+    // 90 days before April 1, 2030 (20 CFR 655.15(b)): January 1, 2030.
+    expect(by(h2b)).toMatchObject({ caseType: "h2b", nextDeadline: "2030-01-01", nextDeadlineLabel: "H-2B application window opens" });
   });
 });
