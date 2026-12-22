@@ -9,7 +9,7 @@
 
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -27,6 +27,8 @@ import {
 } from "@/lib/consularReport";
 import { shortDate } from "@convex/lib/months";
 import { PagedList } from "@/components/ui/paged-list";
+import { keepRowFocus } from "@/components/ui/keep-row-focus";
+import { useFocusNext } from "@/components/ui/use-focus-next";
 
 export type ConsularReportsData = FunctionReturnType<typeof api.consularReports.listForAdmin>;
 type Row = ConsularReportsData[number];
@@ -77,11 +79,15 @@ function ReportItem({ r }: { r: Row }) {
   const [sure, setSure] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
-  async function del(id: Id<"consularReports">) {
+  const focusNext = useFocusNext();
+  const deleteRef = useRef<HTMLButtonElement>(null);
+
+  async function del(id: Id<"consularReports">, pressed: HTMLElement) {
     if (!sure) {
       setSure(true);
       return;
     }
+    const back = keepRowFocus(pressed);
     setBusy(true);
     setFailed(null);
     try {
@@ -92,6 +98,7 @@ function ReportItem({ r }: { r: Row }) {
     } finally {
       setBusy(false);
     }
+    back();
   }
 
   async function toggle(id: Id<"consularReports">, hidden: boolean) {
@@ -107,7 +114,7 @@ function ReportItem({ r }: { r: Row }) {
   }
 
   return (
-    <li className="border-2 border-border bg-card p-4">
+    <li data-row={r.id} className="border-2 border-border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-heading text-lg font-bold">
           {r.post}: {CATEGORY_LABEL[r.category as ReportCategoryId] ?? r.category},{" "}
@@ -124,13 +131,21 @@ function ReportItem({ r }: { r: Row }) {
         <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => toggle(r.id, !r.hidden)}>
           {r.hidden ? "Show again" : "Hide"}
         </Button>{" "}
-        <Button type="button" variant={sure ? "destructive" : "ghost"} size="sm" disabled={busy} onClick={() => del(r.id)}>
+        <Button ref={deleteRef} type="button" data-act="delete" variant={sure ? "destructive" : "ghost"} size="sm" disabled={busy} onClick={(e) => del(r.id, e.currentTarget)}>
           {sure ? "Delete for good" : "Delete"}
         </Button>
         {sure && !busy ? (
           <>
             {" "}
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSure(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                focusNext(() => deleteRef.current);
+                setSure(false);
+              }}
+            >
               Keep it
             </Button>
           </>
@@ -148,8 +163,8 @@ function ReportItem({ r }: { r: Row }) {
 
 export function ConsularReportsPanel({ data }: { data: ConsularReportsData | undefined }) {
   return (
-    <section aria-labelledby="consular-reports-h">
-      <h2 id="consular-reports-h" className="font-heading text-2xl font-bold">
+    <section aria-labelledby="consular-reports-h" data-rows="">
+      <h2 id="consular-reports-h" data-rows-heading="" tabIndex={-1} className="font-heading text-2xl font-bold">
         Consulate reports
       </h2>{" "}
       <p className="mt-1 max-w-3xl text-base text-muted-foreground">

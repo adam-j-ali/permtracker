@@ -1,7 +1,7 @@
 "use client";
 
 import { plainError } from "@/lib/caseWriteErrors";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon, UsersIcon } from "@phosphor-icons/react";
 
@@ -20,6 +20,8 @@ import { recruitmentStep, type RecruitmentStep } from "@convex/lib/perm/recruitm
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { keepRowFocus } from "@/components/ui/keep-row-focus";
+import { useFocusNext } from "@/components/ui/use-focus-next";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -79,6 +81,10 @@ export function ApplicantLog({
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [confirming, setConfirming] = useState<Id<"recruitmentApplicants"> | null>(null);
   const [saving, setSaving] = useState(false);
+  // Pressing Remove swaps the row's buttons for Remove and Keep, and removing takes the row away: focus follows.
+  const focusNext = useFocusNext();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const trashRefs = useRef(new Map<string, HTMLButtonElement>());
 
   const open = (a?: Applicant) => {
     setEditing(a ? a._id : "new");
@@ -120,9 +126,9 @@ export function ApplicantLog({
   const notHired = draft.outcome !== "hired" && draft.outcome !== "pending";
 
   return (
-    <section className="detail-card" aria-labelledby={`${id}-h`}>
+    <section className="detail-card" aria-labelledby={`${id}-h`} data-rows="">
       <div className="detail-card-head ch-rec">
-        <h2 id={`${id}-h`} className="flex items-center gap-1.5">
+        <h2 id={`${id}-h`} data-rows-heading="" tabIndex={-1} className="flex items-center gap-1.5">
           <UsersIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Applicants
         </h2>{" "}
@@ -157,7 +163,7 @@ export function ApplicantLog({
               </thead>
               <tbody>
                 {applicants.map((a) => (
-                  <tr key={a._id} className="border-b border-border/50 align-top">
+                  <tr key={a._id} data-row={a._id} className="border-b border-border/50 align-top">
                     <td className="p-2 font-semibold" data-private>{`${a.ref} `}</td>
                     <td className="p-2">
                       {`${a.appliedOn ? fmtISOShort(a.appliedOn) : "-"} `}
@@ -179,10 +185,30 @@ export function ApplicantLog({
                           <span className="text-sm">
                             Remove <span data-private>{a.ref}</span>?
                           </span>{" "}
-                          <Button type="button" variant="destructive" size="sm" className="min-h-11" onClick={() => void drop(a)}>
+                          <Button
+                            type="button"
+                            data-act="remove"
+                            variant="destructive"
+                            size="sm"
+                            className="min-h-11"
+                            onClick={(e) => {
+                              const back = keepRowFocus(e.currentTarget);
+                              void drop(a).then(back);
+                            }}
+                          >
                             Remove
                           </Button>{" "}
-                          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setConfirming(null)}>
+                          <Button
+                            ref={keepRef}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                            onClick={() => {
+                              focusNext(() => trashRefs.current.get(a._id) ?? null);
+                              setConfirming(null);
+                            }}
+                          >
                             Keep
                           </Button>
                         </span>
@@ -191,7 +217,22 @@ export function ApplicantLog({
                           <Button type="button" variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => open(a)} aria-label={`Change ${a.ref}`}>
                             <PencilSimpleIcon aria-hidden="true" className="h-4 w-4" />
                           </Button>{" "}
-                          <Button type="button" variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => setConfirming(a._id)} aria-label={`Remove ${a.ref}`}>
+                          <Button
+                            ref={(el) => {
+                              if (el) trashRefs.current.set(a._id, el);
+                              else trashRefs.current.delete(a._id);
+                            }}
+                            type="button"
+                            data-act="remove"
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-11 min-w-11"
+                            onClick={() => {
+                              focusNext(() => keepRef.current);
+                              setConfirming(a._id);
+                            }}
+                            aria-label={`Remove ${a.ref}`}
+                          >
                             <TrashIcon aria-hidden="true" className="h-4 w-4" />
                           </Button>
                         </span>

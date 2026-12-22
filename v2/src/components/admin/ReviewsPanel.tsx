@@ -12,12 +12,14 @@
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { DECLINE_NOTE_MAX } from "@convex/lib/siteReview";
 import { choiceVariants } from "@/components/ui/choice";
+import { keepRowFocus } from "@/components/ui/keep-row-focus";
+import { useFocusNext } from "@/components/ui/use-focus-next";
 import { PagedList } from "@/components/ui/paged-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REVIEW_VIA_LABEL } from "@convex/lib/reviewSources";
@@ -100,8 +102,19 @@ function ReviewCard({ r }: { r: Row }) {
   };
   const id = r._id as Id<"siteReviews">;
   const shown = r.status === "approved" && !r.insider;
+  // An action that takes the pressed button away keeps focus in the list; opening or closing a chooser moves it to
+  // what replaced the button.
+  const act = (pressed: HTMLElement, fn: () => Promise<unknown>) => {
+    const back = keepRowFocus(pressed);
+    void run(fn).then(back);
+  };
+  const focusNext = useFocusNext();
+  const declineRef = useRef<HTMLButtonElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const firstReasonRef = useRef<HTMLButtonElement>(null);
   return (
-    <li className="border-2 border-border bg-card p-4 shadow-hard-sm">
+    <li data-row={r._id} className="border-2 border-border bg-card p-4 shadow-hard-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-heading text-lg font-bold">{`${r.name}, ${r.rating} of 5`}</span>{" "}
         <span className="text-sm font-bold">
@@ -174,8 +187,9 @@ function ReviewCard({ r }: { r: Row }) {
           </p>{" "}
           <button
             type="button"
+            data-act="merge"
             disabled={busy}
-            onClick={() => run(() => merge({ reviewId: id, ratingReviewId: r.maybeSameAs!.id as Id<"siteReviews"> }))}
+            onClick={(e) => act(e.currentTarget, () => merge({ reviewId: id, ratingReviewId: r.maybeSameAs!.id as Id<"siteReviews"> }))}
             className={`${BTN} mt-2 border-2 border-input`}
           >
             Merge: they&apos;re one person
@@ -185,17 +199,37 @@ function ReviewCard({ r }: { r: Row }) {
       {r.insider ? null : (
         <div className="mt-3 flex flex-wrap gap-2">
           {r.status !== "approved" && !r.scrubbed ? (
-            <button type="button" disabled={busy} onClick={() => run(() => approve({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
+            <button type="button" data-act="approve" disabled={busy} onClick={(e) => act(e.currentTarget, () => approve({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
               Approve and show
             </button>
           ) : null}{" "}
           {!choosing ? (
-            <button type="button" disabled={busy} onClick={() => setChoosing(true)} className={`${BTN} bg-background`}>
+            <button
+              ref={declineRef}
+              type="button"
+              data-act="decline"
+              disabled={busy}
+              onClick={() => {
+                focusNext(() => firstReasonRef.current);
+                setChoosing(true);
+              }}
+              className={`${BTN} bg-background`}
+            >
               {r.status === "approved" ? "Take it down" : r.status === "declined" ? "Change the reason" : "Decline"}
             </button>
           ) : null}{" "}
           {!deleting ? (
-            <button type="button" disabled={busy} onClick={() => setDeleting(true)} className={`${BTN} bg-background`}>
+            <button
+              ref={deleteRef}
+              type="button"
+              data-act="delete"
+              disabled={busy}
+              onClick={() => {
+                focusNext(() => keepRef.current);
+                setDeleting(true);
+              }}
+              className={`${BTN} bg-background`}
+            >
               Delete for good
             </button>
           ) : null}
@@ -208,10 +242,19 @@ function ReviewCard({ r }: { r: Row }) {
             rating and reason, but deleting keeps nothing.
           </p>{" "}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => run(() => remove({ id }))} className={`${BTN} bg-background`}>
+            <button type="button" data-act="delete" disabled={busy} onClick={(e) => act(e.currentTarget, () => remove({ id }))} className={`${BTN} bg-background`}>
               Yes, delete it
             </button>{" "}
-            <button type="button" disabled={busy} onClick={() => setDeleting(false)} className={`${BTN} bg-background`}>
+            <button
+              ref={keepRef}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                focusNext(() => deleteRef.current);
+                setDeleting(false);
+              }}
+              className={`${BTN} bg-background`}
+            >
               Keep it
             </button>
           </div>
@@ -229,7 +272,7 @@ function ReviewCard({ r }: { r: Row }) {
                   setError("Say why in a few words.");
                   return;
                 }
-                void run(async () => {
+                act((e.nativeEvent as SubmitEvent).submitter ?? e.currentTarget, async () => {
                   await decline({ id, reason: "other", note: note.trim() });
                   setChoosing(false);
                   setWriting(false);
@@ -250,7 +293,7 @@ function ReviewCard({ r }: { r: Row }) {
                 className="mt-1 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 text-sm"
               />{" "}
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="submit" disabled={busy} className={`${BTN} bg-background`}>
+                <button type="submit" data-act="decline" disabled={busy} className={`${BTN} bg-background`}>
                   Save
                 </button>{" "}
                 <button type="button" disabled={busy} onClick={() => setWriting(false)} className={`${BTN} bg-background`}>
@@ -260,15 +303,17 @@ function ReviewCard({ r }: { r: Row }) {
             </form>
           ) : (
             <div className="mt-2 flex flex-wrap gap-2">
-              {REASONS.map((x) => (
+              {REASONS.map((x, n) => (
                 <button
                   key={x.id}
+                  ref={n === 0 ? firstReasonRef : undefined}
                   type="button"
+                  data-act="decline"
                   disabled={busy}
-                  onClick={() =>
+                  onClick={(e) =>
                     x.id === "other"
                       ? setWriting(true)
-                      : run(async () => {
+                      : act(e.currentTarget, async () => {
                           await decline({ id, reason: x.id });
                           setChoosing(false);
                         })
@@ -278,7 +323,15 @@ function ReviewCard({ r }: { r: Row }) {
                   {x.label}
                 </button>
               ))}{" "}
-              <button type="button" disabled={busy} onClick={() => setChoosing(false)} className={`${BTN} bg-background`}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  focusNext(() => declineRef.current);
+                  setChoosing(false);
+                }}
+                className={`${BTN} bg-background`}
+              >
                 Cancel
               </button>
             </div>
@@ -324,8 +377,8 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
         ))}
       </div>{" "}
       {filter === "posted" || filter === "declined" ? null : (
-      <section aria-labelledby="reviews-waiting">
-        <h2 id="reviews-waiting" className="font-heading text-xl font-bold">
+      <section aria-labelledby="reviews-waiting" data-rows="">
+        <h2 id="reviews-waiting" data-rows-heading="" tabIndex={-1} className="font-heading text-xl font-bold">
           {data.waiting.length ? `Waiting for you: ${data.waiting.length}` : "Nothing waiting"}
         </h2>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
@@ -343,8 +396,8 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
       </section>
       )}{" "}
       {filter === "waiting" ? null : (
-      <section aria-labelledby="reviews-decided">
-        <h2 id="reviews-decided" className="font-heading text-xl font-bold">
+      <section aria-labelledby="reviews-decided" data-rows="">
+        <h2 id="reviews-decided" data-rows-heading="" tabIndex={-1} className="font-heading text-xl font-bold">
           {filter === "posted" ? "Posted on the site" : filter === "declined" ? "Declined or kept off" : "Decided"}
         </h2>{" "}
         {decidedShown.length ? (

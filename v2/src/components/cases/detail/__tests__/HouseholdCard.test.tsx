@@ -5,12 +5,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 /** The household card on a case page: the family's cases with their stages and receipts, from either end. */
 const view = vi.hoisted(() => ({ value: null as unknown }));
 const start = vi.hoisted(() => vi.fn(async (_args: Record<string, unknown>) => ({ caseId: "c4" })));
+const unlink = vi.hoisted(() => vi.fn(async (_args: Record<string, unknown>) => ({ ok: true })));
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   return {
     useConvex: () => ({ query: async () => null }),
     useQuery: vi.fn(() => view.value),
-    useMutation: vi.fn((ref: Parameters<typeof getFunctionName>[0]) => (getFunctionName(ref) === "myRoad:start" ? start : async () => ({ ok: true }))),
+    useMutation: vi.fn((ref: Parameters<typeof getFunctionName>[0]) => {
+      const name = getFunctionName(ref);
+      return name === "myRoad:start" ? start : name === "households:unlink" ? unlink : async () => ({ ok: true });
+    }),
   };
 });
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -32,6 +36,29 @@ describe("HouseholdCard", () => {
     expect(screen.getByRole("button", { name: "Link to this household" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Link another of your cases"), { target: { value: "c3" } });
     expect(screen.getByRole("button", { name: "Link to this household" })).toBeEnabled();
+  });
+
+  it("keeps focus in the card after an unlink: the next case's Unlink, and the heading when none is left", async () => {
+    const child = { ...spouse, caseId: "c3", name: "Child", role: "child" };
+    view.value = { isMain: true, main, members: [spouse, child], candidates: [] };
+    const card = () => <HouseholdCard caseId={"c1" as never} />;
+    const { rerender } = render(card());
+    const unlinks = () => screen.getAllByRole("button", { name: "Unlink" });
+    const childButton = unlinks()[1]!;
+    const press = (button: HTMLElement, members: unknown[]) => {
+      unlink.mockImplementationOnce(async () => {
+        await Promise.resolve();
+        view.value = { isMain: true, main, members, candidates: [] };
+        rerender(card());
+        return { ok: true };
+      });
+      button.focus();
+      fireEvent.click(button);
+    };
+    press(unlinks()[0]!, [child]);
+    await waitFor(() => expect(document.activeElement).toBe(childButton));
+    press(childButton, []);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your family's cases" })));
   });
 
   it("points a linked case to the main applicant's case", () => {

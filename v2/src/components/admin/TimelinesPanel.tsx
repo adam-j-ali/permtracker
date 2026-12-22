@@ -15,7 +15,7 @@
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -23,6 +23,8 @@ import { DECLINE_REASONS, type DeclineReasonId } from "@convex/lib/communityTime
 import { Skeleton } from "@/components/ui/skeleton";
 import { shortDate } from "@convex/lib/months";
 import { PagedList } from "@/components/ui/paged-list";
+import { keepRowFocus } from "@/components/ui/keep-row-focus";
+import { useFocusNext } from "@/components/ui/use-focus-next";
 
 export type TimelinesData = FunctionReturnType<typeof api.communityTimelines.listForAdmin>;
 type Row = TimelinesData["waiting"][number];
@@ -75,11 +77,22 @@ function TimelineCard({ r }: { r: Row }) {
     }
   };
   const id = r._id as Id<"communityTimelines">;
+  // An action that takes the pressed button away keeps focus in the list; opening or closing a chooser moves it to
+  // what replaced the button.
+  const act = (pressed: HTMLElement, fn: () => Promise<unknown>) => {
+    const back = keepRowFocus(pressed);
+    void run(fn).then(back);
+  };
+  const focusNext = useFocusNext();
+  const declineRef = useRef<HTMLButtonElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const firstReasonRef = useRef<HTMLButtonElement>(null);
   const about = [r.office ?? "No office given", r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.premium ? "premium I-140" : null]
     .filter(Boolean)
     .join(", ");
   return (
-    <li className="border-2 border-border bg-card p-4 shadow-hard-sm">
+    <li data-row={r._id} className="border-2 border-border bg-card p-4 shadow-hard-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-heading text-lg font-bold">{about}</span>{" "}
         <span className="text-sm font-bold">{`${standing(r)}${r.edited ? ", changed since you approved it" : ""}`}</span>
@@ -113,17 +126,27 @@ function TimelineCard({ r }: { r: Row }) {
       </dl>{" "}
       <div className="mt-3 flex flex-wrap gap-2">
         {r.status !== "approved" ? (
-          <button type="button" disabled={busy} onClick={() => run(() => approve({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
+          <button type="button" data-act="approve" disabled={busy} onClick={(e) => act(e.currentTarget, () => approve({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
             Approve and show
           </button>
         ) : null}{" "}
         {r.edited ? (
-          <button type="button" disabled={busy} onClick={() => run(() => keepEdit({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
+          <button type="button" data-act="keep" disabled={busy} onClick={(e) => act(e.currentTarget, () => keepEdit({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
             Looks fine
           </button>
         ) : null}{" "}
         {r.status !== "declined" && !choosing ? (
-          <button type="button" disabled={busy} onClick={() => setChoosing(true)} className={`${BTN} bg-background`}>
+          <button
+            ref={declineRef}
+            type="button"
+            data-act="decline"
+            disabled={busy}
+            onClick={() => {
+              focusNext(() => firstReasonRef.current);
+              setChoosing(true);
+            }}
+            className={`${BTN} bg-background`}
+          >
             {r.status === "approved" ? "Take it down" : "Decline"}
           </button>
         ) : null}{" "}
@@ -133,7 +156,17 @@ function TimelineCard({ r }: { r: Row }) {
           </button>
         ) : null}{" "}
         {!deleting ? (
-          <button type="button" disabled={busy} onClick={() => setDeleting(true)} className={`${BTN} bg-background`}>
+          <button
+            ref={deleteRef}
+            type="button"
+            data-act="delete"
+            disabled={busy}
+            onClick={() => {
+              focusNext(() => keepRef.current);
+              setDeleting(true);
+            }}
+            className={`${BTN} bg-background`}
+          >
             Delete for good
           </button>
         ) : null}
@@ -142,12 +175,28 @@ function TimelineCard({ r }: { r: Row }) {
         <div className="mt-3">
           <p className="text-sm font-bold">Why? The author still sees their timeline, with a note that its dates didn&apos;t look right.</p>{" "}
           <div className="mt-2 flex flex-wrap gap-2">
-            {DECLINE_REASONS.map((x) => (
-              <button key={x.id} type="button" disabled={busy} onClick={() => run(() => decline({ id, reason: x.id as DeclineReasonId }))} className={`${BTN} bg-background`}>
+            {DECLINE_REASONS.map((x, n) => (
+              <button
+                key={x.id}
+                ref={n === 0 ? firstReasonRef : undefined}
+                type="button"
+                data-act="decline"
+                disabled={busy}
+                onClick={(e) => act(e.currentTarget, () => decline({ id, reason: x.id as DeclineReasonId }))}
+                className={`${BTN} bg-background`}
+              >
                 {x.label}
               </button>
             ))}{" "}
-            <button type="button" disabled={busy} onClick={() => setChoosing(false)} className={`${BTN} bg-background`}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                focusNext(() => declineRef.current);
+                setChoosing(false);
+              }}
+              className={`${BTN} bg-background`}
+            >
               Never mind
             </button>
           </div>
@@ -157,10 +206,19 @@ function TimelineCard({ r }: { r: Row }) {
         <div className="mt-3">
           <p className="text-sm font-bold">Delete this timeline for good? Use it when its author asks, or for a test. Declining keeps it for them to fix.</p>{" "}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => run(() => remove({ id }))} className={`${BTN} bg-background`}>
+            <button type="button" data-act="delete" disabled={busy} onClick={(e) => act(e.currentTarget, () => remove({ id }))} className={`${BTN} bg-background`}>
               Yes, delete it
             </button>{" "}
-            <button type="button" disabled={busy} onClick={() => setDeleting(false)} className={`${BTN} bg-background`}>
+            <button
+              ref={keepRef}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                focusNext(() => deleteRef.current);
+                setDeleting(false);
+              }}
+              className={`${BTN} bg-background`}
+            >
               Keep it
             </button>
           </div>
@@ -177,8 +235,8 @@ function TimelineCard({ r }: { r: Row }) {
 
 function Group({ title, note, rows, empty }: { title: string; note: string; rows: Row[]; empty: string }) {
   return (
-    <section>
-      <h3 className="font-heading text-xl font-bold">{`${title} (${rows.length})`}</h3>{" "}
+    <section data-rows="">
+      <h3 data-rows-heading="" tabIndex={-1} className="font-heading text-xl font-bold">{`${title} (${rows.length})`}</h3>{" "}
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{note}</p>{" "}
       {rows.length === 0 ? (
         <p className="mt-3 text-sm">{empty}</p>

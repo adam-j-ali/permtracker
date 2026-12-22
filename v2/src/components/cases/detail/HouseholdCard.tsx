@@ -10,6 +10,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { CASE_STATUS_LABELS } from "@convex/lib/notificationHelpers";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { plainError } from "@/lib/caseWriteErrors";
@@ -33,9 +34,9 @@ function stage(status: string): string {
   return (CASE_STATUS_LABELS as Record<string, string>)[status] ?? status;
 }
 
-function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onUnlink?: () => void; busy: boolean }) {
+function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onUnlink?: (pressed: HTMLElement) => void; busy: boolean }) {
   return (
-    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between [&>*]:min-w-0">
+    <li data-row={s.caseId} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between [&>*]:min-w-0">
       <div className="min-w-0">
         <p className="text-base font-bold">
           {current ? (
@@ -59,7 +60,7 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
         ) : null}
       </div>{" "}
       {onUnlink ? (
-        <Button variant="outline" size="sm" className="min-h-11 shrink-0 md:min-h-9" onClick={onUnlink} disabled={busy}>
+        <Button data-act="unlink" variant="outline" size="sm" className="min-h-11 shrink-0 md:min-h-9" onClick={(e) => onUnlink(e.currentTarget)} disabled={busy}>
           Unlink
         </Button>
       ) : null}
@@ -190,9 +191,9 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
   const everyone: Summary[] = [view.main, ...view.members];
 
   return (
-    <section className="detail-card" aria-labelledby={`${id}-h`}>
+    <section className="detail-card" aria-labelledby={`${id}-h`} data-rows="">
       <div className="detail-card-head">
-        <h2 id={`${id}-h`} className="flex items-center gap-1.5">
+        <h2 id={`${id}-h`} data-rows-heading="" tabIndex={-1} className="flex items-center gap-1.5">
           <UsersThreeIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Your family&apos;s cases
         </h2>
@@ -211,7 +212,14 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
                 s={{ ...s, name: rowName(s, own) }}
                 current={s.caseId === caseId}
                 busy={busy}
-                onUnlink={s.role && (view.isMain || s.caseId === caseId) ? () => void doUnlink(s.caseId) : undefined}
+                onUnlink={
+                  s.role && (view.isMain || s.caseId === caseId)
+                    ? (pressed) => {
+                        const back = keepRowFocus(pressed);
+                        void doUnlink(s.caseId).then(back);
+                      }
+                    : undefined
+                }
               />
             ))}
           </ul>

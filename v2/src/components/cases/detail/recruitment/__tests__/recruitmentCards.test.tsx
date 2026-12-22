@@ -56,6 +56,25 @@ describe("the applicant log card", () => {
     });
   });
 
+  it("keeps focus in the log after a removal: the next row's Remove, and the heading when none is left", async () => {
+    const two = [row({}), row({ _id: "a2", ref: "Applicant 2" })];
+    const { rerender } = render(<ApplicantLog caseId={caseId} applicants={two} steps={steps} />);
+    const remove = (name: string, rest: typeof two) => {
+      calls.remove!.mockImplementation(async () => {
+        await Promise.resolve();
+        rerender(<ApplicantLog caseId={caseId} applicants={rest} steps={steps} />);
+      });
+      fireEvent.click(screen.getByRole("button", { name }));
+      const confirm = screen.getByRole("button", { name: "Remove" });
+      confirm.focus();
+      fireEvent.click(confirm);
+    };
+    remove("Remove Applicant 1", [two[1]!]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Applicant 2" })));
+    remove("Remove Applicant 2", []);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Applicants" })));
+  });
+
   it("asks before removing an applicant, and keeps it when told to", async () => {
     render(<ApplicantLog caseId={caseId} applicants={[row({ outcome: "hired" })]} steps={steps} />);
     fireEvent.click(screen.getByRole("button", { name: "Remove Applicant 1" }));

@@ -1,8 +1,17 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as unknown[]);
-vi.mock("convex/react", () => ({ useMutation: () => vi.fn(async (args: unknown) => void calls.push(args)) }));
+// What the list does once a mutation lands (Convex delivers the new one before the promise resolves).
+const after = vi.hoisted(() => ({ run: null as null | (() => void) }));
+vi.mock("convex/react", () => ({
+  useMutation: () =>
+    vi.fn(async (args: unknown) => {
+      calls.push(args);
+      await Promise.resolve();
+      after.run?.();
+    }),
+}));
 
 import { ReviewsPanel, type ReviewsData } from "../ReviewsPanel";
 
@@ -39,6 +48,21 @@ const data: ReviewsData = {
 };
 
 describe("ReviewsPanel", () => {
+  it("keeps focus in the list after an approval: the next row's Approve, and the heading when none is left", async () => {
+    const two = [row({ _id: "w1" as Row["_id"] }), row({ _id: "w2" as Row["_id"], name: "Second" })];
+    const { rerender } = render(<ReviewsPanel data={{ waiting: two, decided: [] }} />);
+    const approve = () => screen.getAllByRole("button", { name: "Approve and show" });
+    const second = approve()[1]!;
+    after.run = () => rerender(<ReviewsPanel data={{ waiting: [two[1]!], decided: [] }} />);
+    approve()[0]!.focus();
+    fireEvent.click(approve()[0]!);
+    await waitFor(() => expect(document.activeElement).toBe(second));
+    after.run = () => rerender(<ReviewsPanel data={{ waiting: [], decided: [] }} />);
+    fireEvent.click(second);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Nothing waiting" })));
+    after.run = null;
+  });
+
   it("puts what waits first and says an alert rating came from the email", () => {
     render(<ReviewsPanel data={data} />);
     const waiting = screen.getByRole("heading", { name: "Waiting for you: 1" }).closest("section")!;
