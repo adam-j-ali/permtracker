@@ -37,6 +37,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### Your USCIS case
 
 - [How long do I have to tell USCIS I moved?](https://permtracker.app/guides/which-uscis-office-has-your-case#if-you-move)
+- [How much does an employment green card cost, and who pays?](https://permtracker.app/tools/green-card-fees#who-pays)
 - [USCIS told me two different places for my case. Which is right?](https://permtracker.app/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers)
 - [Where do I send a demand letter to USCIS?](https://permtracker.app/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer)
 - [How many people have waited over a year for their case?](https://permtracker.app/uscis-processing-times/i-485#over-a-year)
@@ -51,6 +52,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 ### The wage request and PERM
 
+- [How many days after PERM approval do I have to file the I-140?](https://permtracker.app/guides/eta-9089-expiration-and-i140-deadline)
 - [How long does PERM take now?](https://permtracker.app/perm-queue#wait)
 - [Which month is DOL working on for PERM?](https://permtracker.app/perm-queue#wait)
 - [My PERM got an RFI or an audit. What happens now?](https://permtracker.app/perm-rfi-audit)
@@ -70,6 +72,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How long does an NIW take?](https://permtracker.app/niw-processing-time)
 - [What happens if my employer withdraws my approved I-140?](https://permtracker.app/guides/i140-revoked-before-after-180-days)
 - [Can I file for a green card myself, with an NIW or an EB-1A?](https://permtracker.app/self-petition)
+- [How soon is an I-140 decided without premium?](https://permtracker.app/uscis-processing-times/i-140#how-soon)
 - [How many I-140s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-140#over-a-year)
 
 ### The visa bulletin
@@ -94,8 +97,13 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Did the work permit (I-765) processing time go up or down?](https://permtracker.app/uscis-processing-times/i-765#went-up-or-down)
 - [How long does the I-485's work permit (EAD) take?](https://permtracker.app/uscis-processing-times/i-765)
 - [My spouse's work permit was approved and mine wasn't. Is that normal?](https://permtracker.app/uscis-processing-times/i-765#waits)
+- [Does anyone get advance parole within 2 months?](https://permtracker.app/uscis-processing-times/i-131#how-soon)
+- [How soon do people get the I-485's work permit (EAD)?](https://permtracker.app/uscis-processing-times/i-765#how-soon)
+- [How soon do people get the I-485 approved?](https://permtracker.app/uscis-processing-times/i-485#how-soon)
 - [How long does advance parole (I-131) take?](https://permtracker.app/uscis-processing-times/i-131)
-- [How long after filing the I-485 do biometrics come?](https://permtracker.app/guides/i485-timeline-each-step)
+- [Do I have to have filed taxes to get my I-485 approved?](https://permtracker.app/guides/taxes-and-i485-approval)
+- [How long after filing the I-485 do biometrics come?](https://permtracker.app/guides/i485-timeline-each-step#biometrics-the-notice-the-visit-and-rescheduling)
+- [Can I reschedule my biometrics appointment?](https://permtracker.app/guides/i485-timeline-each-step#biometrics-the-notice-the-visit-and-rescheduling)
 - [How many I-485s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-485#over-a-year)
 - [Did the I-485 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-485#went-up-or-down)
 - [How long does the I-485 take?](https://permtracker.app/uscis-processing-times/i-485)
@@ -120,6 +128,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 ### Family
 
+- [How soon do people get the I-130 approved?](https://permtracker.app/uscis-processing-times/i-130#how-soon)
 - [Why was my I-130 transferred to a field office, and how long until the next step?](https://permtracker.app/uscis-processing-times/i-130#moved-to-field-office)
 - [Did family reunification parole end?](https://permtracker.app/uscis-processing-times/i-130#family-reunification-parole)
 - [How many I-130s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-130#over-a-year)
@@ -135,6 +144,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 - [My H-1B ends while my I-140 or green card case is pending. What happens?](https://permtracker.app/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending)
 - [Does the H-4 EAD wait for the H-1B extension?](https://permtracker.app/uscis-processing-times/i-765#waits)
+- [Can I keep working during the cap gap?](https://permtracker.app/tools/cap-gap-calculator#when)
 - [Can I extend my H-1B past six years?](https://permtracker.app/guides/h1b-six-year-limit-with-perm-pending)
 - [How long do I have to find a job after losing an H-1B job?](https://permtracker.app/guides/h1b-60-day-grace-period-proposal)
 - [How long does an H-4 extension take?](https://permtracker.app/uscis-processing-times/i-539)

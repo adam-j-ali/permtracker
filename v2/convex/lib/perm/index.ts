@@ -157,6 +157,7 @@ export {
 export {
   // Filing window constants
   FILING_WINDOW_WAIT_DAYS,
+  QUIET_PERIOD_NOTE,
   FILING_WINDOW_CLOSE_DAYS,
   RECRUITMENT_WINDOW_DAYS,
   PWD_RECRUITMENT_BUFFER_DAYS,
@@ -668,6 +669,10 @@ export {
   isRecruitmentComplete,
   isBasicRecruitmentComplete,
   isProfessionalRecruitmentComplete,
+  ADDITIONAL_STEPS_REQUIRED,
+  additionalStepOf,
+  additionalStepsNamed,
+  additionalStepsTaken,
   hasRecruitmentStep,
   type RecruitmentCheckInput,
 } from './recruitment/isRecruitmentComplete';

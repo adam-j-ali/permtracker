@@ -22,10 +22,10 @@
  *    OPT employment authorization and ends 24 months thereafter". A STEM case counted from its own card adds the days
  *    used on the first OPT (optUnemploymentDaysBefore); until they're added, what's left is said as "at most".
  *
- * The cap-gap, 8 CFR 214.2(f)(5)(vii)(A), read the same day: the status and OPT of a student named in a timely filed,
+ * The cap-gap, 8 CFR 214.2(f)(5)(vi)(A), read the same day: the status and OPT of a student named in a timely filed,
  * nonfrivolous H-1B cap petition asking for a change of status "will be automatically extended until April 1 of the
  * fiscal year for which such H-1B status is being requested or until the validity start date of the approved petition,
- * whichever is earlier"; it ends at once when the petition is "rejected, denied, revoked, or withdrawn", (vii)(B). When
+ * whichever is earlier"; it ends at once when the petition is "rejected, denied, revoked, or withdrawn", (vi)(B). When
  * the person keeps their own H-1B beside the OPT, the day is worked out from its filing and start (capGapOf, the
  * calculator's rule); whether the petition asked for a change of status is the person's to know, so the sentence says
  * "if". Without that H-1B the road says the rule and links the calculator.

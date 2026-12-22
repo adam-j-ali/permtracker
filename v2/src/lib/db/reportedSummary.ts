@@ -4,6 +4,9 @@ import { cache } from "react";
 import { parseReportView, reportView, type BusiestPost, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
 import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause } from "../reportedSummary";
+import { STEP_GROUP_NAMES } from "../stepSources";
+import { parseStepDays, stepTimes, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
+import { timeFrameDays, type TimeFrame } from "../timeFrame";
 import { rows } from "./client";
 
 /**
@@ -110,4 +113,20 @@ export async function getAccountCodeTimes(): Promise<{ asOf: string; floor: numb
       : [],
   );
   return { asOf: d.asOf, floor: d.floor, codes };
+}
+
+/** The steps a reader can pick, in the journey's order; null before the build makes the list. */
+export async function getStepChoices(): Promise<{ today: string; steps: StepChoice[] } | null> {
+  const body = await read("days:index");
+  if (!body) return null;
+  const d = JSON.parse(body) as { today?: unknown; steps?: unknown };
+  if (typeof d.today !== "string" || !Array.isArray(d.steps)) return null;
+  const names: Readonly<Record<string, string>> = STEP_GROUP_NAMES;
+  return { today: d.today, steps: (d.steps as StepChoice[]).map((s) => ({ ...s, group: names[s.group] ?? "Other steps" })) };
+}
+
+/** One step's figure over a picked time frame, counted from its stored cases; null for a step with none. */
+export async function getStepTimes(step: string, basis: StepBasis, frame: TimeFrame, by: CountedBy): Promise<StepTimes | null> {
+  const stored = parseStepDays(await read(`days:${basis}:${step}`));
+  return stored ? stepTimes(stored, timeFrameDays(frame, stored.today, stored.from), by) : null;
 }

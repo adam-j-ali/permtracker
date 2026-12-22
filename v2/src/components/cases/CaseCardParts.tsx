@@ -97,7 +97,7 @@ export function CaseDates({ dates, notes }: { dates: CaseCardData["dates"]; note
       <DateSection
         title="ETA 9089"
         dates={[
-          { label: "Window opens", value: dates.etaWindowOpens },
+          { label: "Ready to file", value: dates.etaWindowOpens },
           { label: "Filed", value: dates.etaFiled },
           { label: "Certified", value: dates.etaCertified },
           { label: "Expires", value: dates.etaExpires },

@@ -58,7 +58,8 @@ export const SOURCE_OFFLINE = "Source offline:";
 
 export function sourceState(r: Freshness): SourceState {
   if (fedWhenShared(r.dataset)) return "shared";
-  if (r.stale) return r.readRecently ? "quiet" : r.note?.startsWith(SOURCE_OFFLINE) ? "down" : "overdue";
+  // The offline note first: it's written over a row whose last good read can still be recent.
+  if (r.stale) return r.note?.startsWith(SOURCE_OFFLINE) ? "down" : r.readRecently ? "quiet" : "overdue";
   if (r.ageDays === null || r.maxAgeDays === null) return "undated";
   return "current";
 }

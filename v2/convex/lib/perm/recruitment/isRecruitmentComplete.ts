@@ -7,10 +7,12 @@
  * - Job order has BOTH start AND end dates (30-day minimum)
  * - Both Sunday newspaper ads have dates
  * - Notice of filing has BOTH start AND end dates (10 business days)
- * - For professional occupations: 3+ additional recruitment methods with dates
+ * - For professional occupations: 3+ different additional recruitment steps with dates
  *
  * @module
  */
+
+import { recruitmentStep } from "./steps";
 
 /**
  * Additional recruitment method structure (Feature 006: extended with per-method dates)
@@ -124,6 +126,29 @@ export function isBasicRecruitmentComplete(input: RecruitmentCheckInput): boolea
   return hasJobOrder && hasSundayAds && hasNotice;
 }
 
+/** The three additional steps a professional job needs (20 CFR 656.17(e)(1)(ii)). */
+export const ADDITIONAL_STEPS_REQUIRED = 3;
+
+/**
+ * The alternative a method is, by its paragraph of 20 CFR 656.17(e)(1)(ii): "Radio and television advertisements" are
+ * one, (J), so a radio ad and a television ad are one step between them. A name the rule doesn't list stands for itself.
+ */
+export function additionalStepOf(method: string): string {
+  return recruitmentStep(method)?.cite ?? method;
+}
+
+/** How many different alternatives these methods cover, dates or not. */
+export function additionalStepsNamed(methods: ReadonlyArray<{ method: string }> | null | undefined): number {
+  return new Set((methods ?? []).filter((m) => m.method).map((m) => additionalStepOf(m.method))).size;
+}
+
+/** How many additional steps have been taken: the different alternatives with a date. */
+export function additionalStepsTaken(
+  methods: ReadonlyArray<{ method: string; date?: string; startDate?: string; subEntries?: ReadonlyArray<{ date?: string }> }> | null | undefined,
+): number {
+  return additionalStepsNamed((methods ?? []).filter((m) => m.date || m.startDate || m.subEntries?.some((s) => s.date)));
+}
+
 /**
  * Check if professional recruitment methods are complete.
  *
@@ -153,11 +178,7 @@ export function isProfessionalRecruitmentComplete(input: RecruitmentCheckInput):
 
   // Check array-based additional methods (3+ required)
   // Feature 006: methods can have dates in date, startDate, or subEntries
-  const methods = input.additionalRecruitmentMethods ?? [];
-  const methodsWithDates = methods.filter((m) =>
-    m.method && (m.date || m.startDate || (m.subEntries && m.subEntries.length > 0))
-  );
-  const hasProfessionalMethods = methodsWithDates.length >= 3;
+  const hasProfessionalMethods = additionalStepsTaken(input.additionalRecruitmentMethods) >= ADDITIONAL_STEPS_REQUIRED;
 
   // Legacy support: also accept additionalRecruitmentEndDate
   const hasLegacyAdditional = !!input.additionalRecruitmentEndDate;

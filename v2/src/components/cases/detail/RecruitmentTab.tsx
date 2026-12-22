@@ -427,9 +427,9 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
             </div>
             <div className="field-cell">
               <div className="fc-label flex items-center gap-1">
-                Quiet Period Ends{!recruitmentComplete && recruitEndDate && " (Projected)"}
+                Ready to file{!recruitmentComplete && recruitEndDate && " (projected)"}
                 {recruitEndDate && (
-                  <RuleHint label="How the quiet period's end is worked out" className={recruitmentComplete ? "text-primary-text" : "text-data-warn-ink"}>
+                  <RuleHint label="How the first day to file is worked out" className={recruitmentComplete ? "text-primary-text" : "text-data-warn-ink"}>
                     <p>{QUIET_PERIOD_RULE}</p>{" "}
                     <p>{recruitmentComplete ? FINAL_DATES : PROJECTED_DATES}</p>
                   </RuleHint>

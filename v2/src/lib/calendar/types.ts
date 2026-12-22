@@ -250,7 +250,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   apBiometrics: "Travel document biometrics",
   i485Interview: "I-485 interview",
   consularInterview: "Consular interview",
-  filingWindowOpens: "ETA window opens",
+  filingWindowOpens: "Ready to file",
   filingWindowCloses: "ETA window closes",
   recruitmentWindowCloses: "Recruitment closes",
   jobOrderStartDeadline: "Job order due",

@@ -945,6 +945,19 @@ const step = z
     medianDays: z.number().nullable().describe("The median days the step took."),
     p25Days: z.number().nullable().describe("A quarter of cases took this many days or fewer."),
     p75Days: z.number().nullable().describe("Three quarters took this many days or fewer."),
+    averageDays: z.number().nullable().describe("The same cases' average days. A few very long waits pull it above the median."),
+    nineInTenDays: z.number().nullable().describe("Nine in ten of the cases took this many days or fewer."),
+    withinMonths: z
+      .array(
+        z
+          .looseObject({
+            months: z.number().int().describe("The number of months: 1, 2, 3, 6 or 12."),
+            cases: count("How many of the figure's cases took that long or less."),
+          })
+          .describe("One mark."),
+      )
+      .nullable()
+      .describe("How soon the step finished, over the same cases: people still waiting aren't in it. Null when even a year holds too few cases."),
     before: z
       .looseObject({ medianDays: z.number().describe("The median days."), cases: count("The cases behind it.") })
       .nullable()

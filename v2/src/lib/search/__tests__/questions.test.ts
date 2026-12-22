@@ -96,6 +96,16 @@ describe("questionFor", () => {
   const today = new Date("2026-12-22T17:00:00Z");
 
   it.each([
+    ["Anyone got AP approved within 2 months of received day?", "/uscis-processing-times/i-131#how-soon"],
+    ["did anybody get their ead within 3 months", "/uscis-processing-times/i-765#how-soon"],
+    ["fastest i485 approval", "/uscis-processing-times/i-485#how-soon"],
+    ["i-140 approved within 6 months regular", "/uscis-processing-times/i-140#how-soon"],
+    ["how long does ap take", "/uscis-processing-times/i-131"],
+  ])("%s opens %s", (line, page) => {
+    expect(questionFor(line, today)?.page).toBe(page);
+  });
+
+  it.each([
     ["i140 filed in july still waiting", "/uscis-processing-times/i-140/2026-07"],
     ["I-140 regular, filed July 2026, anyone else still pending?", "/uscis-processing-times/i-140/2026-07"],
     ["any july i485 filers still waiting", "/uscis-processing-times/i-485/2026-07"],

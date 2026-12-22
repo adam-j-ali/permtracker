@@ -32,6 +32,7 @@ describe("sourceState", () => {
   it("tells a quiet source from an overdue reading", () => {
     expect(sourceState(row("a", { stale: true, readRecently: true }))).toBe("quiet");
     expect(sourceState(row("a", { stale: true, readRecently: false }))).toBe("overdue");
+    expect(sourceState({ ...row("a", { stale: true, readRecently: true }), note: "Source offline: its page shows an outage notice" })).toBe("down");
   });
 });
 

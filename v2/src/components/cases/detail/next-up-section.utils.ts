@@ -19,6 +19,7 @@ import {
   type ProgressStatus,
 } from "@/lib/perm";
 import {
+  additionalStepsTaken,
   isProfessionalRecruitmentComplete,
   calculateFilingWindowFromCase,
   extractActiveDeadlines,
@@ -470,7 +471,7 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     });
 
     if (!professionalComplete) {
-      const completedCount = methods.filter((m) => m.method && m.date).length;
+      const completedCount = additionalStepsTaken(methods);
       return {
         action: "Complete additional recruitment",
         description: `${completedCount}/3 professional recruitment methods completed`,

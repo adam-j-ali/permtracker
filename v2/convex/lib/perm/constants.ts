@@ -21,6 +21,13 @@
 export const FILING_WINDOW_WAIT_DAYS = 30;
 
 /**
+ * What the first day to file means, in one plain line: beside the date in both calendars and in the reminder.
+ * 20 CFR 656.17(e)(1)(i) and (e)(2): the mandatory steps "at least 30 days, but no more than 180 days, before the
+ * filing of the application"; 656.10(d)(3)(iv) says the same of the notice of filing.
+ */
+export const QUIET_PERIOD_NOTE = `Don't file before this day: the ${FILING_WINDOW_WAIT_DAYS}-day quiet period after the last recruitment step has to pass first (20 CFR 656.17(e)).`;
+
+/**
  * Days after FIRST recruitment starts before ETA 9089 filing window CLOSES.
  * Per 20 CFR § 656.17(e)
  */
@@ -52,7 +59,7 @@ export const PWD_RECRUITMENT_BUFFER_DAYS = 30;
 
 /**
  * Minimum duration for Job Order posting.
- * Per 20 CFR § 656.17(d) - Job order must be posted for at least 30 calendar days.
+ * Per 20 CFR § 656.17(e)(1)(i)(A) and (e)(2)(i) - a job order with the state workforce agency "for a period of 30 days".
  */
 export const JOB_ORDER_MIN_DAYS = 30;
 

@@ -12,7 +12,7 @@ import {
 
 /** Each expectation is the regulation's own words worked on dates chosen so the answer can be checked by hand. */
 
-describe("cap-gap, 8 CFR 214.2(f)(5)(vii)(A)", () => {
+describe("cap-gap, 8 CFR 214.2(f)(5)(vi)(A)", () => {
   it("names the fiscal year by the September it ends in", () => {
     expect(fiscalYearOfDay("2026-10-01")).toBe(2027);
     expect(fiscalYearOfDay("2026-09-30")).toBe(2026);

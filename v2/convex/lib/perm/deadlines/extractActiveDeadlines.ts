@@ -363,9 +363,15 @@ export function isFilingOpening(type: DeadlineType): boolean {
   );
 }
 
+/** Whether the reminder emails name the day an ETA 9089 is ready to file: `READY_TO_FILE_REMINDER_OPEN` "on". */
+export function readyToFileReminderOpen(): boolean {
+  return process.env.READY_TO_FILE_REMINDER_OPEN === "on";
+}
+
 /** An opening the person files on themselves, which the reminders name before it comes: a work permit renewal's, an I-751's, an N-400's. */
 function isRemindedOpening(type: DeadlineType): boolean {
   return (
+    (type === "filing_window_opens" && readyToFileReminderOpen()) ||
     (isRenewalDeadlineType(type) && REMINDED_OPENINGS.has(type)) ||
     (isI751DeadlineType(type) && I751_OPENINGS.has(type)) ||
     (isN400DeadlineType(type) && N400_OPENINGS.has(type))
@@ -376,7 +382,7 @@ function isRemindedOpening(type: DeadlineType): boolean {
  * The deadlines a reminder or digest may name: the central list, without a
  * filing's opening (a date to act from, not one a user can miss), except the
  * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal; I751_OPENINGS: the I-751;
- * N400_OPENINGS: the N-400).
+ * N400_OPENINGS: the N-400) and, while its switch is on, the day the ETA 9089 is ready to file (readyToFileReminderOpen).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show. One exception:
  * USCIS's premium day (premium_action_due) is USCIS's to meet, never the
