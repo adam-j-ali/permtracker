@@ -145,6 +145,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **lcaWages**: What employers offered for a job in certified H-1B LCAs, by SOC code, state and year; with levels, DOL's four prevailing wage levels in a state
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
 - **consulates**: A consulate's interview line and visas issued
+- **immigrationCourts**: An immigration court's or judge's waiting cases and past decisions
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported)
 - **estimateAccuracy**: How close our own estimates land
 

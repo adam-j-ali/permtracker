@@ -337,6 +337,13 @@ export function I140Trends({ rows }: I140TrendsProps) {
   );
 }
 
+/** Every `step`th quarter counted back from the newest, so the newest is always named and no two names touch. */
+function everyNthFromLast(length: number, step: number): ReadonlySet<number> {
+  const out = new Set<number>();
+  for (let i = length - 1; i >= 0; i -= Math.max(1, step)) out.add(i);
+  return out;
+}
+
 /**
  * The denial rate as a trajectory.
  *
@@ -363,10 +370,12 @@ function DenialRateLine({
   if (rates.length < 2) return null;
 
   const H = 220;
-  const PAD = { l: 52, r: 16, t: 16, b: 34 };
   const max = Math.max(...rates) * 1.15;
   // Drawn twice, each to its own width, so every quarter fits a phone without a sideways scroll.
   const draw = (W: number, font: number, labelled: ReadonlySet<number>, box: string) => {
+    // The wide drawing centres every name under its point, so its right edge leaves half a name of room.
+    const phone = W < 600;
+    const PAD = { l: 52, r: phone ? 16 : 36, t: 16, b: 34 };
     const px = (i: number) =>
       PAD.l + (i / Math.max(1, points.length - 1)) * (W - PAD.l - PAD.r);
     const py = (v: number) => H - PAD.b - (v / max) * (H - PAD.t - PAD.b);
@@ -469,7 +478,7 @@ function DenialRateLine({
               key={p.label}
               x={px(i)}
               y={H - 10}
-              textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
+              textAnchor={!phone ? "middle" : i === 0 ? "start" : "end"}
               fontSize={font}
               className="fill-muted-foreground"
             >
@@ -502,7 +511,7 @@ function DenialRateLine({
       </p>
       <div className="mt-4">
         {draw(300, 14, new Set([0, points.length - 1]), "sm:hidden")}{" "}
-        <div className="hidden overflow-x-auto sm:block">{draw(720, 12, new Set(points.map((_, i) => i)), "min-w-[34rem]")}</div>
+        <div className="hidden overflow-x-auto sm:block">{draw(720, 12, everyNthFromLast(points.length, Math.ceil((Math.max(1, points.length - 1) * 72) / 632)), "min-w-[34rem]")}</div>
       </div>
     </section>
   );

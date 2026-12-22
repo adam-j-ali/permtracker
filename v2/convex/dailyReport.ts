@@ -127,6 +127,7 @@ export const facts = internalQuery({
       blockDayAt: newestDay?.createdAt ?? null,
       receiptResultsAt: receiptMeta?.lastResultsAt ?? null,
       receiptsWatched: receiptMeta?.receipts ?? 0,
+      passes: (await ctx.db.query("newsPasses").take(10)).map((r) => ({ pass: r.pass, askedAt: r.askedAt, ranAt: r.ranAt ?? null })),
     };
     // Browser notifications and Telegram messages since yesterday (convex/channelSends.ts): counts only.
     const channels = [];

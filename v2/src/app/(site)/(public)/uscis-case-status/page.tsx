@@ -9,6 +9,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
+import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { SameMonthStillOpen } from "@/components/uscis/SameMonthStillOpen";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
@@ -246,6 +247,7 @@ export default async function UscisCaseStatusPage({
       {stateNumber ? (
         <div className="mt-6 bg-tint p-5 border-2 border-border">
           <p className="text-base leading-relaxed">{keepWhole(STATE_NUMBER_MESSAGE)}</p>{" "}
+          <CaseNumberPost number={stateNumber} className="mt-2 text-base leading-relaxed" />{" "}
           <p className="mt-3">
             <a href={STATE_STATUS_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
               Check {stateNumber} at State

@@ -7,19 +7,72 @@
  * receipt number that can be looked up: the tab's own rows already ask for them.
  */
 
+import Link from "next/link";
 import { useQuery } from "convex/react";
 import { ReceiptIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
-import { ReceiptPanel, type AppReceipt } from "@/components/receipts/ReceiptParts";
+import type { Doc, Id } from "@convex/_generated/dataModel";
+import { ReceiptPanel, ReceiptStatusBadge, type AppReceipt } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { andList } from "@/lib/describe";
 import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
-import { blockOfReceipt } from "@/lib/myReceipts";
+import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
+import { blockOfReceipt, shownStatus } from "@/lib/myReceipts";
+import { longDate } from "@convex/lib/months";
 
-export function CaseReceiptsCard({ caseId }: { caseId: Id<"cases"> }) {
+/** What a green card case holds of the steps on each side of its I-140, from its own record. */
+export type I140Neighbours = Pick<Doc<"cases">, "caseNumber" | "eta9089FilingDate" | "eta9089CertificationDate" | "i485FilingDate" | "i485ReceiptNumber">;
+
+/** The same case's PERM and I-485, beside its I-140's result. Null when the case holds neither. */
+function I140Beside({ of, i485Group }: { of: I140Neighbours; i485Group: string | null }) {
+  const permDay = of.eta9089CertificationDate
+    ? `Certified ${longDate(of.eta9089CertificationDate)}`
+    : of.eta9089FilingDate
+      ? `Filed ${longDate(of.eta9089FilingDate)}`
+      : null;
+  const permHref = dolCasePageHref(of.caseNumber);
+  const i485Href = receiptPageHref(of.i485ReceiptNumber);
+  const perm = permDay !== null || permHref !== null;
+  const adjust = Boolean(of.i485FilingDate) || i485Href !== null;
+  if (!perm && !adjust) return null;
+  return (
+    <div>
+      <h4 className="text-sm font-bold text-muted-foreground">On the same case</h4>{" "}
+      <dl className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        {perm ? (
+          <div className="border-2 border-border bg-tint p-3">
+            <dt className="font-bold">PERM</dt>{" "}
+            <dd className="mt-1 text-base">
+              {permDay}{" "}
+              {permHref ? (
+                <Link href={permHref} className="link flex min-h-11 items-center font-mono text-sm" data-private>
+                  {of.caseNumber}
+                </Link>
+              ) : null}
+            </dd>
+          </div>
+        ) : null}{" "}
+        {adjust ? (
+          <div className="border-2 border-border bg-tint p-3">
+            <dt className="font-bold">{keepWhole("I-485")}</dt>{" "}
+            <dd className="mt-1 text-base">
+              {i485Group ? <ReceiptStatusBadge grp={i485Group} /> : of.i485FilingDate ? `Filed ${longDate(of.i485FilingDate)}` : null}{" "}
+              {i485Href ? (
+                <Link href={i485Href} className="link flex min-h-11 items-center font-mono text-sm" data-private>
+                  {of.i485ReceiptNumber}
+                </Link>
+              ) : null}
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+    </div>
+  );
+}
+
+export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; neighbours?: I140Neighbours }) {
   const list = useQuery(api.caseReceipts.forCase, { caseId });
   const receipts: AppReceipt[] = list?.receipts ?? [];
   const key = receipts.map((r) => r.receipt).join(",");
@@ -38,6 +91,9 @@ export function CaseReceiptsCard({ caseId }: { caseId: Id<"cases"> }) {
     at.forms.push(figures?.form ?? r.form);
     blocks.set(b, at);
   }
+
+  const i485 = receipts.find((r) => r.field === "i485ReceiptNumber");
+  const i485Seen = i485 ? shownStatus(i485.watch.state === "on" ? i485.watch : null, data?.figures[i485.receipt]?.seen ?? null) : null;
 
   return (
     <section aria-labelledby="case-receipts-title" className="detail-card">
@@ -59,6 +115,11 @@ export function CaseReceiptsCard({ caseId }: { caseId: Id<"cases"> }) {
             road={data?.roads?.[item.receipt]}
             steps={data?.steps ?? null}
             around={data?.around?.[item.receipt]}
+            beside={
+              neighbours && item.field === "i140ReceiptNumber" ? (
+                <I140Beside of={neighbours} i485Group={i485Seen?.grp ?? null} />
+              ) : null
+            }
           />
         ))}
         {[...blocks].map(([block, at]) => (

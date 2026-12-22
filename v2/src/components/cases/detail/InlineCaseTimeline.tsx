@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   extractMilestones,
   extractRangeBars,
+  extractStepSpans,
   STAGE_COLORS,
   type CaseWithDates,
   type Stage,
@@ -21,6 +22,7 @@ import { TimelineRangeBar } from "@/components/timeline/TimelineRangeBar";
 import { TimelineLegend } from "@/components/timeline/TimelineLegend";
 import { TodayIndicator } from "@/components/timeline/TimelineGrid";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { localDay } from "@/lib/readerToday";
 import { caseRoadOf } from "@/lib/perm";
 
 // ============================================================================
@@ -218,6 +220,7 @@ function getRangeBarsForRow(
  * - Auto-fit window that spans the full date range of the case
  * - Month headers with current month highlighted
  * - Case milestones as colored dots
+ * - Each step as a band from its filing to its decision, or to today, with its days beside its name
  * - Job order period as semi-transparent range bar
  * - Legend showing stage colors
  * - Returns null if case has no dates
@@ -242,6 +245,10 @@ export function InlineCaseTimeline({
   const rangeBars = useMemo(
     () => extractRangeBars(caseData),
     [caseData]
+  );
+  const stepSpans = useMemo(
+    () => extractStepSpans(caseData, localDay(today)),
+    [caseData, today]
   );
 
   // Auto-fit window to include ALL milestones and range bars
@@ -278,7 +285,9 @@ export function InlineCaseTimeline({
   const rowData = GANTT_ROWS.map((row) => {
     const rowMilestones = getMilestonesForRow(milestones, row.stage, row.relatedStages);
     const rowRangeBars = getRangeBarsForRow(rangeBars, row.stage, row.relatedStages);
-    return { ...row, milestones: rowMilestones, rangeBars: rowRangeBars };
+    // The step itself runs through the markers, from its filing to its decision or today; validity periods sit below.
+    const span = stepSpans.find((s) => s.stage === row.stage);
+    return { ...row, milestones: rowMilestones, rangeBars: span ? [span, ...rowRangeBars] : rowRangeBars, span };
   }).filter((row) => base.includes(row.stage) || row.milestones.length > 0 || row.rangeBars.length > 0);
   const legendStages = rowData.map((row) => row.stage);
 
@@ -338,8 +347,13 @@ export function InlineCaseTimeline({
                       className="sticky left-0 flex w-28 shrink-0 items-center border-r border-border bg-card px-2 sm:px-3"
                       style={{ zIndex: Z_INDEX.stickyLabel }}
                     >
-                      <span className={cn("truncate text-sm font-bold", row.textClass)}>
-                        {keepWhole(row.label)}
+                      <span className="min-w-0">
+                        <span className={cn("block truncate text-sm font-bold", row.textClass)}>
+                          {keepWhole(row.label)}
+                        </span>{" "}
+                        {row.span ? (
+                          <span className="block text-sm tabular-nums text-muted-foreground">{row.span.days}</span>
+                        ) : null}
                       </span>
                     </div>
 

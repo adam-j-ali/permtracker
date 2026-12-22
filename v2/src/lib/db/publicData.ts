@@ -1655,37 +1655,6 @@ export async function getLiveBacklog(): Promise<LiveCohortMonth[]> {
   });
 }
 
-/** One filing month's status split, normalised and largest first. */
-export async function getLiveCohort(month: string): Promise<LiveStatusCount[]> {
-  const census = await getLiveCensus();
-  if (census) {
-    const merged = new Map<string, { count: number; isFinal: boolean }>();
-    for (const r of census.matrix) {
-      if (r.month !== month) continue;
-      const key = r.status.trim().toUpperCase().replace(/\s+/g, " ");
-      const b = merged.get(key) ?? { count: 0, isFinal: false };
-      b.count += r.n;
-      if (r.is_final === 1) b.isFinal = true;
-      merged.set(key, b);
-    }
-    return [...merged.entries()]
-      .map(([status, b]) => ({ status, count: b.count, isFinal: b.isFinal }))
-      .sort((a, b) => b.count - a.count);
-  }
-  const r = await rows<Record<string, unknown>>(
-    `SELECT UPPER(current_status) AS status, MAX(is_final) AS is_final, COUNT(*) AS n
-       FROM perm_case_status
-      WHERE substr(filing_date, 1, 7) = ?
-      GROUP BY status ORDER BY n DESC`,
-    [month],
-  );
-  return r.map((x) => ({
-    status: String(x.status),
-    count: Number(x.n) || 0,
-    isFinal: Number(x.is_final) === 1,
-  }));
-}
-
 /** How many cases the mirror holds, for the provisional banner. */
 export async function getLiveMirrorSize(): Promise<number> {
   const census = await getLiveCensus();

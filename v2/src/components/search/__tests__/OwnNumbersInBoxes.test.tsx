@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { RECENT_SEARCHES_KEY } from "@/lib/search/recentSearches";
 import { OWN_NUMBERS_PATH, SIGNED_IN_MARK, forgetSignedIn } from "@/lib/search/ownNumbers";
@@ -87,6 +88,24 @@ describe("the case box, signed out", () => {
 
     expect(await screen.findByRole("list", { name: "Recent searches" })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("list", { name: "Your cases" })).toBeNull());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("the lookup pages' own numbers", () => {
+  it("opens with the person's numbers one tap away, and looks nothing up by itself", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    render(<OwnNumberLinks own="cases" hash="#watch" />);
+    const link = await screen.findByRole("link", { name: new RegExp(OWN) });
+    expect(link).toHaveAttribute("href", `/perm-case-status?case=${OWN}#watch`);
+    expect(link.querySelector("[data-private]")).not.toBeNull();
+    expect(screen.queryByText("LIN7490000001")).toBeNull();
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([OWN_NUMBERS_PATH]);
+  });
+
+  it("asks for nothing and draws nothing signed out", () => {
+    const { container } = render(<OwnNumberLinks own="all" />);
+    expect(container).toBeEmptyDOMElement();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

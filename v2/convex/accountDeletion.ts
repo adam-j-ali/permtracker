@@ -9,7 +9,9 @@
  *      destroys,
  *   2. purge all DB rows + storage blobs (the canonical permanentlyDeleteAccount,
  *      which re-checks the grace period),
- *   3. remove the Resend marketing contact — AFTER, needs only the email.
+ *   3. remove the Resend marketing contact — AFTER, needs only the email,
+ *   4. remove the PostHog person and their events — AFTER, needs only the
+ *      profile id read before the purge (nothing while its key isn't set).
  *
  * Lives in its own file (rather than in scheduledJobs.ts) so it can be the
  * scheduled deletion target from every entry point without expanding that large,
@@ -37,11 +39,15 @@ export const getDeletionInfo = internalQuery({
   handler: async (
     ctx,
     args
-  ): Promise<{ shouldPurge: boolean; email: string | undefined }> => {
+  ): Promise<{ shouldPurge: boolean; email: string | undefined; analyticsId: string | undefined }> => {
     const user = await ctx.db.get(args.userId);
-    if (!user) return { shouldPurge: false, email: undefined };
+    if (!user) return { shouldPurge: false, email: undefined, analyticsId: undefined };
     const shouldPurge = user.deletedAt !== undefined && user.deletedAt <= Date.now();
-    return { shouldPurge, email: user.email };
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", args.userId))
+      .first();
+    return { shouldPurge, email: user.email, analyticsId: profile?._id };
   },
 });
 
@@ -53,7 +59,7 @@ export const getDeletionInfo = internalQuery({
 export const cleanupAndPurge = internalAction({
   args: { userId: v.id("users") },
   handler: async (ctx, args): Promise<void> => {
-    const { shouldPurge, email } = await ctx.runQuery(
+    const { shouldPurge, email, analyticsId } = await ctx.runQuery(
       internal.accountDeletion.getDeletionInfo,
       { userId: args.userId }
     );
@@ -94,6 +100,11 @@ export const cleanupAndPurge = internalAction({
       await ctx.scheduler.runAfter(0, internal.marketingEmail.removeContactByEmail, {
         email,
       });
+    }
+
+    // 4. Remove the person, their events and their recordings from PostHog, by the id the browser gave it.
+    if (analyticsId) {
+      await ctx.scheduler.runAfter(0, internal.analytics.deletePerson, { distinctId: analyticsId });
     }
 
     log.info("Account fully purged (DB + storage + calendar + Resend)", {

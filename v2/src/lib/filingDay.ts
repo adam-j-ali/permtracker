@@ -73,6 +73,9 @@ export function sortsFor(cases: readonly DayCase[]): readonly (typeof DAY_SORTS)
 export interface DayTally {
   filed: number;
   waiting: number;
+  certified: number;
+  denied: number;
+  withdrawn: number;
 }
 
 /** The first day the day pages list: DOL's FY2020, where every program's files reach (scripts/build_filings_by_day.py). */

@@ -24,9 +24,14 @@ export function ChartHit({
   cx,
   cy,
   r = 5,
+  href,
+  opens,
   children,
 }: {
   tip: string;
+  /** Where the mark leads, and what the link under a tapped mark calls it (ChartTips opens it). */
+  href?: string;
+  opens?: string;
   /** The column's left edge, in the chart's own units. */
   x: number;
   width: number;
@@ -41,7 +46,7 @@ export function ChartHit({
   children?: ReactNode;
 }) {
   return (
-    <g data-tip={tip}>
+    <g data-tip={tip} data-href={href} data-open={opens}>
       {children}
       <rect x={x} y={y} width={Math.max(0, width)} height={Math.max(0, height)} fill="transparent" stroke="none" />
       {cx !== undefined && cy !== undefined ? <circle cx={cx} cy={cy} r={r} fill="transparent" /> : null}

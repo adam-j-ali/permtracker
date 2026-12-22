@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
@@ -21,7 +22,8 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
-import { courtOrderGroups, openWindows, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
+import { courtOrderGroups, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
+import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
 import { workPermitLine } from "@convex/lib/tps";
@@ -106,6 +108,7 @@ export default async function TpsPage() {
     },
     { q: "Which countries have TPS now?", a: `${answer} TPS has ended for ${ended.length} other countries designated at some time since January 2025.` },
     { q: "Is a TPS re-registration window open?", a: windowAnswer },
+    { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
     ...(newestOrder
       ? [
           {
@@ -241,7 +244,8 @@ export default async function TpsPage() {
               </Fragment>
             );
           })}
-        </ul>
+        </ul>{" "}
+        <CsvLink className="mt-4" csv={tpsCsv()} filename="tps-countries.csv" />
       </section>{" "}
       {orders.length > 0 ? (
         <section id="courts" className="mt-12 scroll-mt-24" aria-labelledby="courts-title">

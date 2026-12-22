@@ -180,7 +180,10 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
   },
   "N-400": {
     page: page("n-400"),
-    edition: edition("n-400", "01/20/25"),
+    edition: {
+      ...edition("n-400", "01/30/26", "Published December 17, 2026. From January 19, 2027 USCIS takes only this edition, sent or postmarked. It asks for your social media usernames from the last five years.")!,
+      read: "2026-12-22",
+    },
     fee: fee(97352, [
       { paper: S.n400Paper, online: S.n400Online },
       { what: "Household income at most 400% of the poverty guidelines, with proof", paper: S.n400Reduced },

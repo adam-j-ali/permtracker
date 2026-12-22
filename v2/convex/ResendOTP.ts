@@ -1,6 +1,6 @@
 import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
-import { Resend as ResendAPI } from "resend";
+import { mailClient } from "./lib/realMail";
 import { render } from "react-email";
 import { generateSecureOTP } from "./lib/crypto";
 import { isEmailBlocked } from "./lib/emailBlocklist";
@@ -44,7 +44,7 @@ export const ResendOTP = Email({
     // day site-wide (convex/authMail.ts). Throws a "too many" ConvexError.
     await chargeAuthMail(ctx, email);
 
-    const resend = new ResendAPI(process.env.AUTH_RESEND_KEY!);
+    const resend = mailClient(process.env.AUTH_RESEND_KEY!);
 
     const html = await render(VerificationCode({ code: token }));
 

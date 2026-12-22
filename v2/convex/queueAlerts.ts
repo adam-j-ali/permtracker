@@ -720,8 +720,43 @@ export const markNotified = internalMutation({
   },
 });
 
+/** The middle of DOL's case numbers by queue: G- a PERM case, then each program's wage requests. */
+const QUEUE_NUMBERS: Record<"perm" | "PERM" | "H-1B" | "H-2B" | "CW-1", RegExp> = {
+  perm: /^G-\d{3}-(\d{2})(\d{3})-/,
+  PERM: /^P-100-(\d{2})(\d{3})-/,
+  "H-1B": /^P-20[0-3]-(\d{2})(\d{3})-/,
+  "H-2B": /^P-400-(\d{2})(\d{3})-/,
+  "CW-1": /^P-500-(\d{2})(\d{3})-/,
+};
+
+/** The month a case waits from in one queue, by the day its number carries; null when it isn't in that queue. */
+export function queueMonthOf(caseNumber: string, queue: DolQueue): string | null {
+  const m = QUEUE_NUMBERS[wageQueue(queue)?.program ?? "perm"].exec(caseNumber);
+  return m ? new Date(Date.UTC(2000 + Number(m[1]), 0, Number(m[2]))).toISOString().slice(0, 7) : null;
+}
+
 /**
- * Claim a row's one alert before it is sent. False when the row is no longer due (told, opted out, unconfirmed)
+ * Whether this address was already told DOL decided its case from this very month and queue: "DOL has reached your month"
+ * is no longer news to it.
+ */
+async function alreadyDecidedForThem(ctx: Pick<MutationCtx, "db">, row: Doc<"dolQueueAlerts">): Promise<boolean> {
+  const followed = await ctx.db
+    .query("caseStatusAlerts")
+    .withIndex("by_email", (q) => q.eq("email", row.email))
+    .take(100);
+  return followed.some(
+    (c) =>
+      c.confirmedAt !== undefined &&
+      c.decidedAt !== undefined &&
+      c.lastAlertSentAt !== undefined &&
+      c.lastAlertSentAt >= c.decidedAt - 24 * 60 * 60 * 1000 &&
+      queueMonthOf(c.caseNumber, row.queue ?? "perm") === row.filingMonth,
+  );
+}
+
+/**
+ * Claim a row's one alert before it is sent. A row whose reader already heard DOL decided their case from that month is
+ * marked told, and nothing is sent. False when the row is no longer due (told, opted out, unconfirmed)
  * or another run's claim still holds (SEND_CLAIM_MS): that run may already have sent it. Written in its own
  * mutation BEFORE deliverAlert, so a run that dies between the send and `markNotified` leaves the claim behind
  * and a run inside SEND_CLAIM_MS (a resume, a retry) skips the row. An older claim is a run that died: if its
@@ -740,6 +775,10 @@ export const claimQueueSend = internalMutation({
     if (claimHolds(row.sendingAt, now)) return false;
     if (row.sendingAt !== undefined && (await deliveredSince(ctx, `queue:${row._id}`, row.sendingAt))) {
       // markNotified's own write: the one alert went.
+      await ctx.db.patch(args.id, { notifiedAt: now, sendingAt: undefined });
+      return false;
+    }
+    if (await alreadyDecidedForThem(ctx, row)) {
       await ctx.db.patch(args.id, { notifiedAt: now, sendingAt: undefined });
       return false;
     }

@@ -24,11 +24,13 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getUscisFormRows,
   getHistoricalMedians,
   getOfficesByPending,
+  getI130Offices: async () => null,
+  getI130Where: async () => [],
   isOfficeRankedForm: (form: string) => form === "N-400" || form === "I-485",
 }));
 const getUscisPosted = vi.fn();
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
-vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory, getPostedReadings: async () => ({ newest: null, readings: [] }) }));
+vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory, getPostedReadings: async () => ({ newest: null, readings: [] }), getPostedPair: async () => null }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);

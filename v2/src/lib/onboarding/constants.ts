@@ -211,14 +211,3 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
 export function tourPhasesFor(side: Side): TourPhaseConfig[] {
   return side === "waiting" ? WAITING_TOUR_PHASES : TOUR_PHASES;
 }
-
-/** Legacy flat TOUR_STEPS — kept for backwards compat, derived from phases */
-export const TOUR_STEPS = TOUR_PHASES.flatMap((phase) =>
-  phase.steps.map((step) => ({
-    element: step.element,
-    popover: {
-      title: step.title,
-      description: step.description,
-    },
-  }))
-);

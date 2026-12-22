@@ -125,34 +125,6 @@ export async function getPushSubscriptionStatus(): Promise<PushSubscriptionStatu
 }
 
 /**
- * Get the current push subscription if one exists.
- * Useful for checking subscription details or unsubscribing.
- *
- * @returns PushSubscription object or null if not subscribed
- *
- * @example
- * ```typescript
- * const subscription = await getCurrentSubscription();
- * if (subscription) {
- *   console.log('Endpoint:', subscription.endpoint);
- * }
- * ```
- */
-export async function getCurrentSubscription(): Promise<PushSubscription | null> {
-  if (!isPushSupported()) {
-    return null;
-  }
-
-  try {
-    const registration = await navigator.serviceWorker.ready;
-    return await registration.pushManager.getSubscription();
-  } catch (error) {
-    captureError(error);
-    return null;
-  }
-}
-
-/**
  * Subscribe to push notifications.
  * Registers service worker, requests permission, and creates subscription.
  *
@@ -228,58 +200,5 @@ export async function unsubscribeFromPush(): Promise<void> {
   } catch (error) {
     console.error("Failed to unsubscribe from push:", error);
     captureError(error);
-  }
-}
-
-/**
- * Check if notification permission can be requested.
- * Returns false if already denied (user must manually enable in browser settings).
- *
- * @returns true if permission can be requested
- *
- * @example
- * ```typescript
- * if (!canRequestPermission()) {
- *   showManualEnableInstructions();
- * }
- * ```
- */
-export function canRequestPermission(): boolean {
-  if (!isPushSupported()) return false;
-  return Notification.permission !== "denied";
-}
-
-/**
- * Unregister the push service worker.
- * Useful for complete cleanup or troubleshooting.
- *
- * @returns true if service worker was found and unregistered
- *
- * @example
- * ```typescript
- * const unregistered = await unregisterPushServiceWorker();
- * if (unregistered) {
- *   console.log('Service worker removed');
- * }
- * ```
- */
-export async function unregisterPushServiceWorker(): Promise<boolean> {
-  if (!("serviceWorker" in navigator)) return false;
-
-  try {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    let unregistered = false;
-    for (const registration of registrations) {
-      const scriptURL = registration.active?.scriptURL || "";
-      // Clean up legacy sw-push.js registrations (replaced by unified sw.js)
-      if (scriptURL.includes("sw-push.js")) {
-        await registration.unregister();
-        unregistered = true;
-      }
-    }
-    return unregistered;
-  } catch (error) {
-    captureError(error);
-    return false;
   }
 }

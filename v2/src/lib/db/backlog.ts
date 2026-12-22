@@ -2,12 +2,10 @@
  * The live backlog, per filing month AND per DOL queue stage.
  *
  * WHY THIS FILE EXISTS SEPARATELY FROM `publicData.ts`. That module already
- * reads the mirror twice - `getLiveBacklog` for month totals and
- * `getLiveCohort` for one month's status split - and neither can answer the
+ * reads the mirror for month totals (`getLiveBacklog`), which can't answer the
  * question these pages are actually for: of the cases still waiting in a
  * given month, how many are in the ordinary queue and how many have been
- * pulled out of filing order. That needs month AND status in one read, which
- * is a third shape rather than a variation on the first two.
+ * pulled out of filing order. That needs month AND status in one read.
  *
  * `perm_case_status` IS THE ONLY PLACE A PENDING CASE EXISTS. DOL's quarterly
  * disclosure files carry a decision date on every record and no pending rows
@@ -165,6 +163,26 @@ export async function getStatusByDay(status: string): Promise<{ date: string; va
     return got.map((r) => ({ date: String(r.day), value: Number(r.n) || 0 }));
   } catch (e) {
     if (/no such table/i.test(String(e))) return [];
+    throw e;
+  }
+}
+
+/**
+ * The pending cases in each of `statuses` at the end of each replayed day, oldest first, in one grouped read. A day the
+ * replay holds with none in a status counts 0 for it; a day it doesn't hold has no point at all. Empty before the table
+ * exists; any other failure throws.
+ */
+export async function getStatusesByDay(statuses: readonly string[]): Promise<Record<string, { date: string; value: number }[]>> {
+  try {
+    const got = await rows<{ day: string; status: string; n: number | string }>(
+      `SELECT day, status, SUM(n) AS n FROM perm_census_days WHERE is_final = 0 AND status IN (${statuses.map(() => "?").join(",")}) GROUP BY day, status ORDER BY day`,
+      [...statuses],
+    );
+    const counts = new Map(got.map((r) => [`${r.day}|${r.status}`, Number(r.n) || 0]));
+    const days = [...new Set(got.map((r) => String(r.day)))];
+    return Object.fromEntries(statuses.map((s) => [s, days.map((date) => ({ date, value: counts.get(`${date}|${s}`) ?? 0 }))]));
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return {};
     throw e;
   }
 }

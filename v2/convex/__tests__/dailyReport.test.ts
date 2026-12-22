@@ -63,7 +63,7 @@ describe("dailyReport.facts", () => {
   it("reads when the server last posted block counts and receipt results", async () => {
     const t = createTestContext();
     const now = Date.now();
-    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0 });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0, passes: [] });
     await t.run(async (ctx) => {
       await ctx.db.insert("blockDayMoves", { day: "2026-11-29", total: 5, blocks: 1, top: [], createdAt: now - 50 * 3_600_000 });
       await ctx.db.insert("blockDayMoves", { day: "2026-11-30", total: 9, blocks: 2, top: [], createdAt: now - 2 * 3_600_000 });
@@ -72,7 +72,7 @@ describe("dailyReport.facts", () => {
     expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({
       blockDayAt: now - 2 * 3_600_000,
       receiptResultsAt: now - 3_600_000,
-      receiptsWatched: 7,
+      receiptsWatched: 7, passes: [],
     });
   });
 

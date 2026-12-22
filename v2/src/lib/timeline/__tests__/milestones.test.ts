@@ -3,6 +3,7 @@ import { format, addDays, parseISO } from "date-fns";
 import {
   extractMilestones,
   extractRangeBars,
+  extractStepSpans,
   calculateReadyToFileDate,
   calculateRecruitmentExpiresDate,
   extractRfiDeadlines,
@@ -585,5 +586,27 @@ describe("extractRfeDeadlines", () => {
     expect(milestones).toHaveLength(2);
     expect(milestones[0].order).toBe(1);
     expect(milestones[1].order).toBe(2);
+  });
+});
+
+describe("extractStepSpans", () => {
+  const span = (c: Parameters<typeof extractStepSpans>[0], today = "2026-12-22") => extractStepSpans(c, today).map((s) => [s.stage, s.startDate, s.endDate, s.days]);
+
+  it("runs a decided step from filing to decision and a pending one to today", () => {
+    expect(span({ pwdFilingDate: "2025-01-10", pwdDeterminationDate: "2025-07-09", eta9089FilingDate: "2026-12-01" })).toEqual([
+      ["pwd", "2025-01-10", "2025-07-09", "180 days"],
+      ["eta9089", "2026-12-01", "2026-12-22", "Day 21"],
+    ]);
+  });
+
+  it("ends at a denial too, and counts a receipt day when no filing day was entered", () => {
+    expect(span({ i140ReceiptDate: "2026-03-01", i140DenialDate: "2026-03-02" })).toEqual([["i140", "2026-03-01", "2026-03-02", "1 day"]]);
+  });
+
+  it("never runs a step to today on a closed case, or once a later step shows it ended", () => {
+    expect(span({ eta9089FilingDate: "2025-01-10", caseStatus: "closed" })).toEqual([]);
+    expect(span({ eta9089FilingDate: "2025-01-10", i140FilingDate: "2026-06-01", i140ApprovalDate: "2026-07-01" })).toEqual([
+      ["i140", "2026-06-01", "2026-07-01", "30 days"],
+    ]);
   });
 });

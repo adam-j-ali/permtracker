@@ -53,6 +53,29 @@
       }
     ]
   },
+  "familyParole": {
+    "status": "ended",
+    "since": "2026-12-11",
+    "checked": "2026-12-22",
+    "recheckBy": "2027-01-05",
+    "countries": [
+      "Colombia",
+      "Cuba",
+      "Ecuador",
+      "El Salvador",
+      "Guatemala",
+      "Haiti",
+      "Honduras"
+    ],
+    "receivedBy": "2026-12-11",
+    "noticeDays": 60,
+    "court": "A federal court blocked an earlier notice in January 2026 as far as it ended parole already granted. We found no court order about this one as of the day we last checked.",
+    "source": {
+      "label": "The Federal Register notice, 91 FR 81505",
+      "url": "https://www.federalregister.gov/documents/2026/12/11/2026-25224/termination-of-family-reunification-parole-processes-for-colombians-cubans-ecuadorians-guatemalans",
+      "date": "2026-12-11"
+    }
+  },
   "seventyFive": {
     "label": "The 75-country pause",
     "summary": "From January 21, 2026, consular officers refused immigrant visas to nationals of 75 countries under INA 221(g). Interviews went on; nothing was issued. A federal court struck the policy down on August 21, 2026.",

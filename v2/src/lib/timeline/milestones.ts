@@ -9,6 +9,7 @@
 
 import { addDays, parseISO } from "date-fns";
 import { format } from "date-fns";
+import { daysBetween } from "@convex/lib/time";
 import {
   MILESTONE_CONFIG,
   STAGE_COLORS,
@@ -259,6 +260,66 @@ export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
   }
 
   return shownOnRoad(caseData, rangeBars);
+}
+
+// ============================================================================
+// Step spans
+// ============================================================================
+
+const STEPS: readonly {
+  stage: RangeBar["stage"];
+  name: string;
+  from: readonly (keyof CaseWithDates)[];
+  to: readonly (keyof CaseWithDates)[];
+  /** A date that can only follow this step: with one entered, the step is over even with no decision entered. */
+  after: readonly (keyof CaseWithDates)[];
+}[] = [
+  { stage: "pwd", name: "Wage request", from: ["pwdFilingDate"], to: ["pwdDeterminationDate"], after: ["eta9089FilingDate"] },
+  { stage: "eta9089", name: "PERM", from: ["eta9089FilingDate"], to: ["eta9089CertificationDate", "eta9089DenialDate"], after: ["i140FilingDate"] },
+  { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
+  { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
+  { stage: "i485", name: "I-485", from: ["i485FilingDate", "i485ReceiptDate"], to: ["i485ApprovalDate", "i485DenialDate"], after: ["cardProducedDate", "cardReceivedDate"] },
+];
+
+export interface StepSpan extends RangeBar {
+  /** "142 days" once decided, "Day 142" while pending. */
+  days: string;
+}
+
+/**
+ * How long each step at DOL or USCIS took, from its filing to its decision, or to today while it's still pending. A
+ * closed case has no pending step, and neither does one whose next step already happened: its decision's day just
+ * wasn't entered.
+ */
+export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string | null }, today: string): StepSpan[] {
+  const first = (fields: readonly (keyof CaseWithDates)[]) => {
+    for (const f of fields) {
+      const d = caseData[f];
+      if (typeof d === "string" && d) return d;
+    }
+    return null;
+  };
+  const spans: StepSpan[] = [];
+  for (const s of STEPS) {
+    const start = first(s.from);
+    if (!start) continue;
+    const decided = first(s.to);
+    if (!decided && (caseData.caseStatus === "closed" || first(s.after))) continue;
+    const end = decided ?? today;
+    const n = daysBetween(start, end);
+    if (n < 0) continue;
+    const days = `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
+    spans.push({
+      field: `${s.stage}Step`,
+      label: `${s.name}, ${days}${decided ? "" : " so far"}`,
+      startDate: start,
+      endDate: end,
+      stage: s.stage,
+      color: STAGE_COLORS[s.stage],
+      days: decided ? days : `Day ${n.toLocaleString("en-US")}`,
+    });
+  }
+  return shownOnRoad(caseData, spans);
 }
 
 // ============================================================================

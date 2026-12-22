@@ -7,6 +7,7 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { dueKeys } from "./blockAlerts";
 import { PUSH_SEND_CAP } from "./lib/alertBudgets";
 import { countRun } from "./channelSends";
+import { notePass } from "./newsPasses";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { pushKeysReady, sendPush, type PushOutcome } from "./lib/pushDelivery";
@@ -85,9 +86,11 @@ export const sendForBlock = internalAction({
     const out = { sent: 0, closed: 0, failed: 0 };
     if (!USCIS_PUSH_ON) return out;
     const { snap, rows } = await ctx.runQuery(internal.blockPushAlerts.followsForBlock, { block: a.block });
-    if (!snap || rows.length === 0) return out;
-    const owed = rows.map((r) => ({ ...r, keys: dueKeys(snap, r.form, r.told, a.monday ?? null) })).filter((r) => r.keys.length > 0);
-    if (owed.length === 0) return out;
+    const owed = (snap ? rows : []).map((r) => ({ ...r, keys: snap ? dueKeys(snap, r.form, r.told, a.monday ?? null) : [] })).filter((r) => r.keys.length > 0);
+    if (!snap || owed.length === 0) {
+      await notePass(ctx, "push");
+      return out;
+    }
     if (!(await pushKeysReady(ctx, "alertPushSend.sendForBlock"))) return out;
     let held = 0;
     for (const row of owed) {
@@ -113,6 +116,7 @@ export const sendForBlock = internalAction({
     }
     log.info("block push send", out);
     await countRun(ctx, "push", { ...out, held });
+    await notePass(ctx, "push");
     return out;
   },
 });

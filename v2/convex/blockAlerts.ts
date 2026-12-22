@@ -26,6 +26,8 @@
  * the webhooks already told isn't news to the other, so a new endpoint never hears old news; a confirming click starts
  * both over.
  */
+import { askPass, noteLoad, notePass } from "./newsPasses";
+import type { NewsPass } from "./lib/newsPasses";
 import { v } from "convex/values";
 
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
@@ -554,6 +556,8 @@ export const recordUpdate = internalMutation({
     let scheduled = 0;
     /** The API accounts whose endpoints hear of block news, by their proved address: read at the first followed block. */
     let hooks: Map<string, string[]> | null = null;
+    const asked = new Set<NewsPass>();
+    await noteLoad(ctx);
     for (const b of args.blocks) {
       if (!isBlock(b.block)) continue;
       const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", b.block)).first();
@@ -576,6 +580,7 @@ export const recordUpdate = internalMutation({
       const rows = await ctx.db.query("blockAlerts").withIndex("by_block", (q) => q.eq("block", b.block)).take(FOLLOWS_PER_BLOCK);
       if (rows.some(isLive)) {
         await ctx.scheduler.runAfter(0, internal.blockAlerts.sendForBlock, { block: b.block, monday: monday ?? undefined });
+        asked.add("email");
         scheduled++;
         // The same news to API webhooks, here, before the email's send can mark it told (convex/lib/alertWebhooks.ts).
         hooks ??= await hookAccountsByEmail(ctx, "receipt_block.updated");
@@ -587,13 +592,18 @@ export const recordUpdate = internalMutation({
           .query("blockPushAlerts")
           .withIndex("by_block_closed", (q) => q.eq("block", b.block).eq("closedAt", undefined))
           .first();
-        if (browser) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForBlock, { block: b.block, monday: monday ?? undefined });
+        if (browser) {
+          await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForBlock, { block: b.block, monday: monday ?? undefined });
+          asked.add("push");
+        }
       }
       // And Telegram chats following it (convex/telegramAlerts.ts).
       if (TELEGRAM_ON && (await blockHasTelegram(ctx, b.block))) {
         await ctx.scheduler.runAfter(0, internal.telegramSend.sendForBlock, { block: b.block, monday: monday ?? undefined });
+        asked.add("telegram");
       }
     }
+    for (const pass of asked) await askPass(ctx, pass);
     return { stored, scheduled };
   },
 });
@@ -777,7 +787,10 @@ export const sendForBlock = internalAction({
   returns: v.number(),
   handler: async (ctx, args) => {
     const { snap, follows } = await ctx.runQuery(internal.blockAlerts.followsForBlock, { block: args.block });
-    if (!snap) return 0;
+    if (!snap) {
+      await notePass(ctx, "email");
+      return 0;
+    }
     let sent = 0;
     for (const f of follows) {
       const due = dueKeys(snap, f.form, f.told, args.monday ?? null);
@@ -818,6 +831,7 @@ export const sendForBlock = internalAction({
       if (outcome === "spent") break;
       if (outcome === "sent") sent++;
     }
+    await notePass(ctx, "email");
     return sent;
   },
 });
@@ -838,6 +852,7 @@ export const recordDayMoves = internalMutation({
   args: { day: v.string(), total: v.number(), blocks: v.number(), top: v.array(dayTopValidator) },
   returns: v.object({ stored: v.boolean() }),
   handler: async (ctx, args) => {
+    await askPass(ctx, "daily");
     const had = await ctx.db.query("blockDayMoves").withIndex("by_day", (q) => q.eq("day", args.day)).first();
     if (had) {
       await ctx.scheduler.runAfter(0, internal.blockAlerts.sendDayMoves, { day: args.day });
@@ -890,7 +905,10 @@ export const sendDayMoves = internalAction({
   returns: v.number(),
   handler: async (ctx, args) => {
     const { moves, follows } = await ctx.runQuery(internal.blockAlerts.dayMovesFollows, { day: args.day });
-    if (!moves || moves.total === 0) return 0;
+    if (!moves || moves.total === 0) {
+      await notePass(ctx, "daily");
+      return 0;
+    }
     const on = formatWeekdayDay(args.day) ?? args.day;
     const subject = `What moved in USCIS receipt blocks on ${on}`;
     const key = `day:${args.day}`;
@@ -930,6 +948,7 @@ export const sendDayMoves = internalAction({
       if (outcome === "spent") break;
       if (outcome === "sent") sent++;
     }
+    await notePass(ctx, "daily");
     return sent;
   },
 });

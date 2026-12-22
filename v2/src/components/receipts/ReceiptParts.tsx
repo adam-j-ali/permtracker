@@ -7,7 +7,7 @@
  * part the public pages draw it with (BlockMixBar, BlockStatusCard, ReachedMonthCard), from /api/my-receipts.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import { BellRingingIcon, ClockIcon } from "@phosphor-icons/react";
@@ -245,6 +245,7 @@ export function ReceiptPanel({
   road,
   steps,
   around,
+  beside,
 }: {
   item: AppReceipt;
   figures: ReceiptFigures | undefined;
@@ -254,6 +255,8 @@ export function ReceiptPanel({
   road?: ReceiptVisits;
   steps?: StepTimesDoc | null;
   around?: { grp: string; n: number }[];
+  /** What the same case holds on each side of this step. */
+  beside?: ReactNode;
 }) {
   const lookup = receiptPageHref(item.receipt);
   return (
@@ -273,6 +276,7 @@ export function ReceiptPanel({
       <div className="space-y-5 p-4">
         <ReceiptStatusLine item={item} figures={figures} state={state} sampleUnreadable={sampleUnreadable} />{" "}
         <ReceiptAlertControl item={item} canWatch={canWatch} />{" "}
+        {beside}{" "}
         {road ? (
           <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? item.form} source={road.source} steps={steps ?? null} title="Its road so far, and how long the next step takes" headingAs="h4" />
         ) : null}{" "}

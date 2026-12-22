@@ -20,8 +20,12 @@ import {
   FAMILY_ROWS,
   categorySeries,
   changeLabel,
+  nvcCountryCsv,
+  nvcCsv,
   type CategorySeries,
 } from "@/lib/nvcWaitingList";
+import { CsvLink } from "@/components/ui/csv-link";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
@@ -55,6 +59,38 @@ function dateLabel(iso: string): string {
   return `${MONTH_ABBR[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
 }
 
+/** The row a category's bars open, in the table of every year. */
+const rowId = (key: string) => `nvc-row-${key}`;
+
+/** Every category's count for every November, the rows the bars open. */
+function YearTable({ rows }: { rows: CategorySeries[] }) {
+  return (
+    <ScrollBox label="Every category, every November" className="mt-4 border-y-2 border-border">
+      <table className="w-full text-left text-base">
+        <caption className="sr-only">Applicants waiting at the National Visa Center, every category, every November</caption>
+        <thead className="border-b-2 border-border bg-sage">
+          <tr>
+            <th scope="col" className="px-3 py-2 font-bold">Category{" "}</th>
+            {rows[0]?.points.toReversed().map((p) => (
+              <th key={p.asOf} scope="col" className="px-3 py-2 text-right font-bold">{yearOf(p.asOf)}{" "}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} id={rowId(r.key)} className="scroll-mt-32 border-b border-border last:border-b-0 target:bg-tint">
+              <th scope="row" className="min-w-40 px-3 py-2 font-bold">{keepWhole(r.label)}{" "}</th>
+              {r.points.toReversed().map((p) => (
+                <td key={p.asOf} className="px-3 py-2 text-right tabular-nums">{p.n.toLocaleString("en-US")}{" "}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollBox>
+  );
+}
+
 /** One category's years as small bars in the waiting yellow, the newest in its stronger shade. */
 function Spark({ row, max }: { row: CategorySeries; max: number }) {
   const W = 240;
@@ -66,7 +102,7 @@ function Spark({ row, max }: { row: CategorySeries; max: number }) {
         const h = max > 0 ? (H * p.n) / max : 0;
         const last = i === row.points.length - 1;
         return (
-          <ChartHit key={p.asOf} tip={`${row.label}\n${p.n.toLocaleString("en-US")} waiting\nAs of ${dateLabel(p.asOf)}`} x={i * bw} width={bw} y={0} height={H}>
+          <ChartHit key={p.asOf} tip={`${row.label}\n${p.n.toLocaleString("en-US")} waiting\nAs of ${dateLabel(p.asOf)}`} href={`#${rowId(row.key)}`} opens={`the ${row.label} row`} x={i * bw} width={bw} y={0} height={H}>
             <rect x={i * bw + 1} y={H - h} width={Math.max(bw - 2, 1)} height={h} className={last ? "fill-data-warn" : "fill-chart-yellow"} />
           </ChartHit>
         );
@@ -211,7 +247,8 @@ export default async function NvcWaitingListPage() {
                     </li>
                   </Fragment>
                 ))}
-              </ul>
+              </ul>{" "}
+              <CsvLink className="mt-4" csv={nvcCountryCsv(wl)} filename="nvc-waiting-list-by-country.csv" />
             </section>
           ) : null}
 
@@ -221,6 +258,14 @@ export default async function NvcWaitingListPage() {
             </h2>{" "}
             <CategoryTable rows={family} caption="Family-sponsored applicants at the National Visa Center, each November" />
           </section>
+
+          <section className="mt-12" aria-labelledby="every-year">
+            <h2 id="every-year" className="font-heading text-2xl font-bold">
+              Every year, newest first
+            </h2>{" "}
+            <YearTable rows={[...employment, ...family]} />{" "}
+            <CsvLink className="mt-4" csv={nvcCsv(wl)} filename="nvc-waiting-list.csv" />
+          </section>{" "}
 
           <CaveatFold title="How it's read, and what it can't tell you" className="mt-12">
             <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">

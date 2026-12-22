@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,17 +53,20 @@ export function UscisStatusIntro({ live }: { live: boolean }) {
 /** The two other ways on from this page, under the box: a DOL number's own page, and USCIS's decisions by day. */
 export function UscisStatusAlso() {
   return (
-    <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-      <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
-      <Link href="/perm-case-status" className={LINK}>
-        PERM case page
-      </Link>
-      . What USCIS approved and denied each day, by form:{" "}
-      <Link href="/uscis-decisions" className={LINK}>
-        USCIS decisions by day
-      </Link>
-      .
-    </p>
+    <>
+      <OwnNumberLinks own="receipts" className="mt-5" />{" "}
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+        <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
+        <Link href="/perm-case-status" className={LINK}>
+          PERM case page
+        </Link>
+        . What USCIS approved and denied each day, by form:{" "}
+        <Link href="/uscis-decisions" className={LINK}>
+          USCIS decisions by day
+        </Link>
+        .
+      </p>
+    </>
   );
 }
 

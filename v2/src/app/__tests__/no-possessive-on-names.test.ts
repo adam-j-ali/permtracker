@@ -16,6 +16,7 @@ const ROOT = process.cwd();
 const NOT_A_NAME: Record<string, Record<string, string>> = {
   "src/app/(site)/(public)/compare/page.tsx": { "${t.name}": "a rival tracker's name, as it writes it" },
   "src/app/(site)/(public)/perm-queue/[month]/page.tsx": { "${label}": "a month" },
+  "src/app/(site)/(public)/visa-bulletin/family/page.tsx": { "${formatMonth(shiftMonth(lastMonth, -12))}": "a month" },
   "src/app/(site)/(public)/visa-bulletin/page.tsx": { "{monthLabel(last.bulletinMonth)}": "a month" },
   "src/components/community/OfficeTimelines.tsx": { "${office.name}": "a USCIS office, as USCIS names it" },
   "src/components/figures/bulletin-cutoff/model.ts": { "${run.label}": "a visa bulletin line" },

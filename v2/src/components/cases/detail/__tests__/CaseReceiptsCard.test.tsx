@@ -141,4 +141,21 @@ describe("CaseReceiptsCard", () => {
     expect(screen.getAllByRole("heading", { name: "Follow IOE00000" })).toHaveLength(1);
     expect(whole("It holds your I-485 and I-765.")).toBeInTheDocument();
   });
+
+  it("shows the case's own PERM and I-485 beside its I-140, and nothing without them", async () => {
+    const neighbours = {
+      caseNumber: "G-100-25001-000001",
+      eta9089FilingDate: "2025-01-02",
+      eta9089CertificationDate: "2026-06-01",
+      i485ReceiptNumber: "IOE0000000001",
+    };
+    const { rerender } = render(<CaseReceiptsCard caseId={CASE_ID as never} neighbours={neighbours} />);
+    await screen.findByText("Case Was Approved");
+    const own = screen.getByText("On the same case").parentElement!;
+    expect(own.closest("article")).toHaveAccessibleName(/LIN5590000001/);
+    expect(own).toHaveTextContent("PERM Certified June 1, 2026 G-100-25001-000001");
+    expect(own).toHaveTextContent("I-485 Approved IOE0000000001");
+    rerender(<CaseReceiptsCard caseId={CASE_ID as never} neighbours={{}} />);
+    expect(screen.queryByText("On the same case")).toBeNull();
+  });
 });

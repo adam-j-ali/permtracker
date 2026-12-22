@@ -10,6 +10,7 @@
  * Plain module, no Convex functions: email.ts and ownerMail.ts both import it.
  */
 import { createLogger } from "./logging";
+import { sendsRealMail } from "./realMail";
 
 const log = createLogger("ownerMail");
 
@@ -76,7 +77,7 @@ export function ownerInboxes(): string[] {
 
 /** Whether the Worker can carry mail to this address: it's set up, and the address is the owner's. */
 export function workerCanSend(to: string): boolean {
-  return Boolean(process.env.OWNER_MAIL_URL && process.env.OWNER_MAIL_KEY && ownerInboxes().includes(norm(to)));
+  return Boolean(sendsRealMail() && process.env.OWNER_MAIL_URL && process.env.OWNER_MAIL_KEY && ownerInboxes().includes(norm(to)));
 }
 
 /** Post to the Worker. True when it says it sent the message. */

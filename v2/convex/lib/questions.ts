@@ -57,7 +57,7 @@ function officeIn(text: string): UscisOffice | null {
 }
 
 /** The questions a named field office answers with its own figures: how long its I-485s take, and after a move there. */
-const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred"]);
+const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred", "i130-moved"]);
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
 
 /** The forms whose every ended receipt month since MONTH_PAGES_FROM has a page of its own, and the step each is on. */
@@ -119,7 +119,12 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
   const office = forOffice && HOW_LONG.test(text) ? officeIn(text) : null;
   if (!office) return (!asked || WAIT_ANSWERS.test(asked.id) ? monthQuestion(text, now) : null) ?? asked;
   const base = asked ?? TYPED_QUESTIONS.find((q) => q.id === "i485-wait")!;
-  return { ...base, question: `How long does the I-485 take at the ${office.name} field office?`, page: `/i485-by-field-office/${office.slug}` };
+  const petition = base.id === "i130-moved";
+  return {
+    ...base,
+    question: petition ? `My I-130 moved to the ${office.name} field office. How fast does it decide them?` : `How long does the I-485 take at the ${office.name} field office?`,
+    page: `/i485-by-field-office/${office.slug}${petition ? "#i130" : ""}`,
+  };
 }
 
 function listedQuestion(text: string): TypedQuestion | null {

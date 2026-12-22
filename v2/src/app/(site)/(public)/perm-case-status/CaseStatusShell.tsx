@@ -1,3 +1,4 @@
+import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { normaliseFlagCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber";
 
@@ -78,7 +79,8 @@ export function CaseStatusHead({
       </header>{" "}
       {withBox ? (
         <div className="mt-8">
-          <CaseLookupForm defaultValue={typed} source="case-page" also="Wage request, LCA, H-2A, H-2B and CW-1 numbers work too." />
+          <CaseLookupForm defaultValue={typed} source="case-page" also="Wage request, LCA, H-2A, H-2B and CW-1 numbers work too." />{" "}
+          <OwnNumberLinks own="cases" className="mt-5" />
         </div>
       ) : null}
     </>
