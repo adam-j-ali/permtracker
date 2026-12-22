@@ -174,7 +174,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     whereToFile: filing("i-90", "/i-90", "Where to File, on USCIS's I-90 page"),
     change: {
       words:
-        "On December 9, 2026 USCIS updated how it handles replacing the documents it issues, effective at once. Replacing one generally takes a new form. A card printed with wrong information generally has to go back before a new one is issued. Tell USCIS within 10 days if your address changes.",
+        "On December 9, 2026 USCIS updated its guidance on replacing the documents it issues, green cards included, for requests pending or filed from that day on. A document with wrong information generally has to go back before USCIS issues a new one. Tell USCIS within 10 days of a change of address.",
       source: `${USCIS}/sites/default/files/document/policy-manual-updates/20261209-SecureDocs.pdf`,
       label: "USCIS policy alert PA-2026-20",
       read: "2026-12-22",
