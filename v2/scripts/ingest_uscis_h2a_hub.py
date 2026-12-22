@@ -265,6 +265,8 @@ def main(argv: list[str] | None = None) -> int:
         record_run(db, SCRIPT, status="partial" if dol.refresh_refused(refreshed) else "ok", rows_written=written,
                    note=f"loaded FY{', FY'.join(map(str, loaded))} (hub through FY{last_fy} Q{last_q}); {len(pages):,} employer pages moved, {refreshed}",
                    started_at=started)
+    if db and not loaded and not refused:
+        record_run(db, SCRIPT, status="ok", rows_written=0, note=f"every year held through FY{last_fy} Q{last_q}", started_at=started)
     log(f"done: {written:,} rows written for {loaded}" + (f"; {len(refused)} years refused" if refused else ""))
     return 1 if refused else 0
 

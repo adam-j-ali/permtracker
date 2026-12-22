@@ -137,7 +137,7 @@ describe("dataset coverage", () => {
     // Dec 14 2026); 74 with EOIR's hearing directory (eoir-hearing-links, Dec 21 2026); 75 with ICE's detention
     // statistics (ice-detention, Dec 21 2026); 76 with CBP's encounters (cbp-encounters, Dec 21 2026);
     // 78 with the I-130 by office and approved family petitions waiting for a visa (Dec 22 2026); 88 with USCIS's ten
-    // DACA, TPS, U, T, VAWA, SIJ, waiver and EB-5 reports (Dec 22 2026); 89 with its H-2A employer hub (uscis-h2a-hub).
+    // DACA, TPS, U, T, VAWA, SIJ, waiver and EB-5 reports, 89 with its H-2A employer hub (Dec 22 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());

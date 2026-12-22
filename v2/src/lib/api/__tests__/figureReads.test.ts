@@ -341,6 +341,20 @@ describe("USCIS's request for evidence rates", () => {
     expect(r.meta).toMatchObject({ asOf: "2025-12-31", url: expect.stringContaining("/uscis-rfe-rates") });
   });
 
+  it("sums whole months for the time asked, refuses months not held, and adds nothing without one", async () => {
+    getRfeMonths.mockResolvedValue([rfeRow("h1b", 2026, 11, 300, 60, 45), rfeRow("h1b", 2026, 10, 100, 20, 15), rfeRow("h1b", 2025, 9, 200, 10, 5)]);
+    const r = await readUscisRfeRates("h1b", "2");
+    if (!r.ok) throw new Error(r.message);
+    fits("getUscisRfeRates", r);
+    expect(r.data.period).toMatchObject({ time: "2", months: { from: "2025-10", to: "2025-11" }, wholeMonths: true, visas: [{ visa: "h1b", completions: 400, decidedAfterRfe: 80 }] });
+    expect((r.data.months as { month: string }[]).map((m) => m.month)).toEqual(["2025-10", "2025-11"]);
+    expect(await readUscisRfeRates("h1b", "2019-01")).toMatchObject({ ok: false, status: 400 });
+    expect(await readUscisRfeRates("h1b", "4")).toMatchObject({ ok: false, status: 400 });
+    const plain = await readUscisRfeRates("o");
+    if (!plain.ok) throw new Error(plain.message);
+    expect(plain.data).not.toHaveProperty("period");
+  });
+
   it.each(["h1b", "H-1B", " H1B "])("takes %j for the H-1B, with its months oldest first by the calendar", async (visa) => {
     const r = await readUscisRfeRates(visa);
     fits("getUscisRfeRates", r);

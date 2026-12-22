@@ -11,6 +11,8 @@
  *
  * Pure and synchronous: no database, no Convex, no network.
  */
+import { TIME_WORDS } from "./timeAsked";
+import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
 import { likeMatches } from "@/lib/db/like";
 import type { ReadResult } from "./reads";
 
@@ -756,6 +758,16 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   return null;
 }
 
+/** A sample answer with a sample `period` when `time` is sent, refused the way the live read refuses it. */
+function withPeriod(answer: ReadResult<unknown>, url: URL, figures: Record<string, unknown>): ReadResult<unknown> {
+  const time = url.searchParams.get("time");
+  if (!time || !answer.ok) return answer;
+  const pick = parseTimeFrame(time);
+  if (!pick) return { ok: false, status: 400, code: "bad_request", message: TIME_WORDS };
+  const period = { time: timeFrameKey(pick), months: { from: "2026-07", to: "2026-09" }, wholeMonths: true, ...figures };
+  return { ...answer, data: { ...(answer.data as Record<string, unknown>), period } };
+}
+
 /**
  * The sandbox's answer for a /v1 read, by its path (`/v1/...`). Paths the
  * samples don't cover answer 404 saying so, never a live read.
@@ -772,10 +784,14 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };
   const figures = sandboxFigures(head, second, params);
-  if (figures) return figures;
+  if (figures) return head === "uscis" && second === "rfe-rates" ? withPeriod(figures, url, { visas: [{ visa: "h1b", label: "H-1B", monthsHeld: 3, ...SAMPLE_RFE_COUNTS }] }) : figures;
   const kind = head ? KIND_BY_SEGMENT[head] : undefined;
   if (kind) {
-    return second ? sandboxEntity(kind, params.slug ?? second) : sandboxSearch(kind, url.searchParams.get("q") ?? "");
+    if (!second) return sandboxSearch(kind, url.searchParams.get("q") ?? "");
+    const one = sandboxEntity(kind, params.slug ?? second);
+    return kind === "employer"
+      ? withPeriod(one, url, { note: "Sample: counted by whole months.", filed: 40, certified: 30, denied: 2, medianDays: 480, decidedForMedian: 32 })
+      : one;
   }
   return notInSandbox("The sandbox has no sample answer for this address. The samples: https://permtracker.app/developers#sandbox");
 }

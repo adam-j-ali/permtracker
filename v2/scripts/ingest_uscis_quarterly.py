@@ -3285,7 +3285,7 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
         log(f"    changed against the previous quarter: {line}")
     witnesses = drift_witnesses(db, p, ahead)
     later = set().union(*witnesses.values()) if witnesses else None
-    lost_now = (previous or set()) - {row_key(p, r) for r in p.rows}
+    lost_now = previous - {row_key(p, r) for r in p.rows} if previous is not None else set()
     lost = lost_now if witnesses else set()
     retired = sorted(lost - later) if lost else []
     if lost:

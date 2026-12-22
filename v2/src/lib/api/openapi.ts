@@ -84,7 +84,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.12.0";
+export const API_VERSION = "1.16.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -181,6 +181,15 @@ function sample(pathAndQuery: string, params: Record<string, string> = {}): { ex
 const NAME_Q: ParamDoc = { name: "q", in: "query", required: true, description: "2 to 120 characters of the name.", example: "acme", minLength: 2, maxLength: 120 };
 const LIMIT: ParamDoc = { name: "limit", in: "query", required: false, description: "Results to return, 1 to 100.", example: 25, type: "integer", minimum: 1, maximum: 100, default: 25 };
 const SLUG = (example: string): ParamDoc => ({ name: "slug", in: "path", required: true, description: "The name in its page's address, as search returns it.", example, maxLength: 120 });
+
+const TIME: ParamDoc = {
+  name: "time",
+  in: "query",
+  required: false,
+  description: "Adds period: the figures for those months, counted by whole months. 1, 2, 3, 6 or 12 for the last so many months held, a month (2026-11), two days (2026-07-01..2026-09-30) or all.",
+  example: "3",
+  maxLength: 30,
+};
 
 const FORM: ParamDoc = { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765 or I-130. I-485 when left out.", example: "I-485", minLength: 4, maxLength: 12 };
 
@@ -550,9 +559,9 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/employers/{slug}",
     summary: "Get one employer's PERM record",
     description:
-      "One employer's PERM record: cases, certified and denied, median days to decision, filings in the last 12 months, and how many of its cases are pending at DOL now, by stage. Find the slug with the search first.",
+      "One employer's PERM record: cases, certified and denied, median days to decision, filings in the last 12 months, and how many of its cases are pending at DOL now, by stage. Send time for the cases filed, certified, denied and the median days in those months. Find the slug with the search first.",
     example: "/employers/google-llc",
-    params: [SLUG("google-llc")],
+    params: [SLUG("google-llc"), TIME],
     counted: true,
     response: { schema: EntitySchema, schemaName: "Entity", ...SAMPLE_ENTITY("employers", "example-robotics-llc") },
     tool: { title: "Get an employer's PERM record" },
@@ -816,10 +825,11 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/rfe-rates",
     summary: "Get how often USCIS sends a request for evidence",
     description:
-      "How often USCIS sent a request for evidence (an RFE) before deciding a work visa petition (Form I-129), by visa and fiscal year since FY2015: the counts, the share decided after an RFE, and the share of those approved. Send visa for its months too. USCIS prints these counts for the I-129 alone, so there's no such figure for an I-140 or an I-485 here.",
+      "How often USCIS sent a request for evidence (an RFE) before deciding a work visa petition (Form I-129), by visa and fiscal year since FY2015: the counts, the share decided after an RFE, and the share of those approved. Send visa for its months too, and time for the sums over the months you pick. USCIS prints these counts for the I-129 alone, so there's no such figure for an I-140 or an I-485 here.",
     example: "/uscis/rfe-rates?visa=h1b",
     params: [
       { name: "visa", in: "query", required: false, description: "One visa, by its key: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b. Every visa when left out.", example: "h1b", minLength: 1, maxLength: 20 },
+      TIME,
     ],
     counted: true,
     response: { schema: UscisRfeRatesSchema, schemaName: "UscisRfeRates", ...sample("/uscis/rfe-rates?visa=h1b") },

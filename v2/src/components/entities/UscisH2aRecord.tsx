@@ -5,17 +5,13 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { approvalRate, leadYear, sum, type UscisH1bRecord as Record_ } from "@/lib/uscisH1b";
 import { USCIS_H2A_HUB } from "@/lib/uscisH2a";
 import { cn } from "@/lib/utils";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 
 /**
  * The H-2A workers USCIS approved and denied for one employer, year by year, from its H-2A Employer Data Hub. Every
  * figure is a count of workers on USCIS's first decision, beside the H-2A filings DOL shows.
  */
-
-function pct(r: number): string {
-  return `${(r * 100).toFixed(r >= 0.995 || r < 0.005 ? 1 : 0)}%`;
-}
 
 export function UscisH2aRecord({
   record,
@@ -63,7 +59,7 @@ export function UscisH2aRecord({
         </div>{" "}
         <div className="bg-sage p-4 border-2 border-border">
           <p className="text-sm font-bold text-muted-foreground">Approved on first decision</p>{" "}
-          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{rate === null ? "Too few" : pct(rate)}</p>{" "}
+          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{rate === null ? "Too few" : formatShareOf(approved, approved + denied)}</p>{" "}
           {rate === null ? <p className="text-sm text-muted-foreground">Under 20 workers decided that year.</p> : null}
         </div>
       </div>{" "}

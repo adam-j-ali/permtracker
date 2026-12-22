@@ -2222,6 +2222,7 @@ export const SearchSponsorsInputSchema = z.object({
 export const SponsorProfileInputSchema = z.object({
   kind: z.enum(SPONSOR_KINDS).describe('employer, law firm or occupation'),
   slug: z.string().max(120).describe('The slug searchSponsors returned.'),
+  time: z.string().max(22).optional().describe('Employers only: PERM cases filed, certified, denied and median days over whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.'),
 });
 export const FindSocCodeInputSchema = z.object({
   query: z.string().min(2).max(80).describe('A job title or a SOC code.'),
@@ -2229,7 +2230,7 @@ export const FindSocCodeInputSchema = z.object({
 export const UscisFiguresInputSchema = z.object({
   form: z.enum(['I-130', 'I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, I-130 for where the waiting petitions are held and each field office\'s pace, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
   thisMonth: z.boolean().optional().describe('True for the I-140 or I-485 this month so far: approvals and denials by day, the pace, this week against last, and which filing months are being approved.'),
-  time: z.string().max(22).optional().describe('How many of the form were approved and denied over a time: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all. It answers with our daily count and USCIS\'s own monthly report: say which is which, and never add them.'),
+  time: z.string().max(22).optional().describe('How many of the form were approved and denied over a time: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all. It answers with our daily count and USCIS\'s own monthly report: say which is which, and never add them. With the I-129, its evidence requests over those whole months instead.'),
   premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
 });

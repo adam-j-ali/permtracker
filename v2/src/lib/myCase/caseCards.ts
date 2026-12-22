@@ -1,0 +1,140 @@
+/**
+ * A person's saved cases as one short line per form: "I-485, green card, waiting, 132 days". The picture of all their
+ * cases (src/lib/myCase/casesPicture.ts), its words to paste, and the "At a glance" list on their cases page all read
+ * this, so none of them can tell a case differently.
+ *
+ * The dates are the case's own. Where the receipt alert has read a newer status from USCIS, its words and day stand
+ * beside them, and a decision it read counts as one.
+ */
+import { denialStands } from "@convex/lib/road/caseRoadView";
+import { watchableReceipt } from "@convex/lib/uscisWatch";
+
+import { shownStatus, type ReceiptWatchReading } from "@/lib/myReceipts";
+import { daysBetween } from "@/lib/time";
+
+/** `ended`: withdrawn, closed or rejected, which is neither an approval nor a denial. */
+export type CaseCardTone = "good" | "bad" | "waiting" | "ended";
+export type CaseCardWhose = "own" | "spouse" | "child";
+
+export interface CaseCard {
+  key: string;
+  caseId: string;
+  /** "I-485", "PERM". */
+  form: string;
+  /** What people call it: "Green card". */
+  name: string;
+  whose: CaseCardWhose;
+  /** "Waiting", "Approved", "Certified", "Denied", or USCIS's own words for the status it last read. */
+  status: string;
+  tone: CaseCardTone;
+  /** The filing day, or null where only the receipt number is saved. */
+  filed: string | null;
+  /** The decision day, or null while it's waiting. */
+  decided: string | null;
+  /** The day USCIS's words changed, when `status` is USCIS's. */
+  statusOn: string | null;
+  /** Days from filing to the decision, or to today; null without a filing day. */
+  days: number | null;
+  /** The newest coded update in the person's own USCIS account ("FTA1"), while the case waits. */
+  update: { code: string; on: string } | null;
+}
+
+type Row = Record<string, unknown> & { _id: string };
+
+/** A receipt's newest coded update, from what the person saved of their own USCIS account. */
+export type UpdatesByReceipt = ReadonlyMap<string, { code: string; on: string }>;
+
+interface FormRow {
+  form: string;
+  name: string;
+  filed: string;
+  yes: string;
+  no?: string;
+  receipt?: string;
+  /** The word for its good end. */
+  word?: string;
+  /** The road step whose denial can be reopened or appealed, so a denial is said only while it stands. */
+  step?: Parameters<typeof denialStands>[1];
+}
+
+/** Each form a case can hold dates for, in the order of a road. */
+const FORMS: readonly FormRow[] = [
+  { form: "PWD", name: "Wage request", filed: "pwdFilingDate", yes: "pwdDeterminationDate", word: "Issued" },
+  { form: "PERM", name: "Labor certification", filed: "eta9089FilingDate", yes: "eta9089CertificationDate", no: "eta9089DenialDate", word: "Certified", step: "perm" },
+  { form: "I-130", name: "Family petition", filed: "i130FilingDate", yes: "i130ApprovalDate", no: "i130DenialDate", receipt: "i130ReceiptNumber", step: "i130" },
+  { form: "I-140", name: "Immigrant petition", filed: "i140FilingDate", yes: "i140ApprovalDate", no: "i140DenialDate", receipt: "i140ReceiptNumber", step: "i140" },
+  { form: "I-485", name: "Green card", filed: "i485FilingDate", yes: "i485ApprovalDate", no: "i485DenialDate", receipt: "i485ReceiptNumber", step: "i485" },
+  { form: "I-765", name: "Work permit", filed: "eadFilingDate", yes: "eadApprovalDate", receipt: "eadReceiptNumber" },
+  { form: "I-131", name: "Travel document", filed: "apFilingDate", yes: "apApprovalDate", receipt: "apReceiptNumber" },
+  { form: "I-821", name: "TPS", filed: "i821FilingDate", yes: "i821ApprovalDate", no: "i821DenialDate", receipt: "i821ReceiptNumber" },
+  { form: "I-821D", name: "DACA", filed: "i821dFilingDate", yes: "i821dApprovalDate", no: "i821dDenialDate", receipt: "i821dReceiptNumber" },
+  { form: "N-400", name: "Citizenship", filed: "n400FilingDate", yes: "n400ApprovalDate", no: "n400DenialDate", receipt: "n400ReceiptNumber" },
+  { form: "I-129", name: "O-1 petition", filed: "o1FilingDate", yes: "o1ApprovalDate", no: "o1DenialDate", receipt: "o1ReceiptNumber" },
+  { form: "I-765", name: "OPT work permit", filed: "optFilingDate", yes: "optApprovalDate", no: "optDenialDate", receipt: "optReceiptNumber" },
+  { form: "I-751", name: "Removing conditions", filed: "i751FilingDate", yes: "i751ApprovalDate", no: "i751DenialDate", receipt: "i751ReceiptNumber" },
+  { form: "I-765", name: "H-4 work permit", filed: "h4FilingDate", yes: "h4ApprovalDate", no: "h4DenialDate", receipt: "h4ReceiptNumber" },
+  { form: "I-539", name: "Change or extension of status", filed: "i539FilingDate", yes: "i539ApprovalDate", no: "i539DenialDate", receipt: "i539ReceiptNumber" },
+  { form: "LCA", name: "Labor condition application", filed: "lcaFilingDate", yes: "lcaCertificationDate", word: "Certified" },
+  { form: "I-129", name: "H-1B petition", filed: "h1bFilingDate", yes: "h1bApprovalDate", no: "h1bDenialDate", receipt: "h1bReceiptNumber" },
+];
+
+/** How a status group USCIS's words fall in ends a case; every other group is still waiting. */
+const ENDS: Readonly<Record<string, Exclude<CaseCardTone, "waiting">>> = {
+  approved: "good",
+  denied: "bad",
+  withdrawn: "ended",
+  closed: "ended",
+  rejected: "ended",
+  revoked: "ended",
+};
+const END_WORDS = { good: "Approved", bad: "Denied" } as const;
+
+const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+const WHOSE: Readonly<Record<string, CaseCardWhose>> = { spouse: "spouse", child: "child" };
+
+/** Words before a card that isn't the person's own: "Spouse's I-765". */
+export const WHOSE_WORDS: Readonly<Record<CaseCardWhose, string>> = { own: "", spouse: "Spouse's ", child: "Child's " };
+
+/**
+ * Every form filed on the person's own and their family's cases: what's waiting first, then what's decided, the newest
+ * filing first in each. The sample, a duplicate, and a filing dated ahead of today are left out. A form
+ * with only its receipt number saved is listed without its days.
+ */
+export function caseCards(cases: readonly Row[], today: string, watches: ReadonlyMap<string, ReceiptWatchReading> = new Map(), updates: UpdatesByReceipt = new Map()): CaseCard[] {
+  const out: CaseCard[] = [];
+  for (const c of cases) {
+    if (c.isSample === true || c.duplicateOf) continue;
+    for (const f of FORMS) {
+      const filed = day(c[f.filed]);
+      const receipt = f.receipt && typeof c[f.receipt] === "string" ? watchableReceipt(c[f.receipt] as string) : null;
+      if (filed ? filed > today : !receipt) continue;
+      const yes = day(c[f.yes]);
+      const no = f.no ? day(c[f.no]) : null;
+      const approved = yes && yes <= today ? yes : null;
+      const denied = !approved && no && no <= today && (!f.step || denialStands(c as never, f.step)) ? no : null;
+      const read = !approved && !denied && receipt ? shownStatus(watches.get(receipt) ?? null, null) : null;
+      const readEnd = read ? (ENDS[read.grp] ?? null) : null;
+      // A decision USCIS's status shows ends the count on the day the status changed, when that day is known.
+      const decided = approved ?? denied ?? (readEnd ? read!.sinceDay : null);
+      const tone: CaseCardTone = approved ? "good" : denied ? "bad" : (readEnd ?? "waiting");
+      out.push({
+        key: `${c._id}-${f.filed}`,
+        caseId: c._id,
+        form: f.form,
+        name: f.name,
+        whose: WHOSE[String(c.householdRole ?? "")] ?? "own",
+        status: approved ? (f.word ?? "Approved") : denied ? "Denied" : readEnd === "good" || readEnd === "bad" ? END_WORDS[readEnd] : (read?.status ?? "Waiting"),
+        tone,
+        filed,
+        decided,
+        statusOn: read && !readEnd ? read.sinceDay : null,
+        days: filed && (decided || tone === "waiting") ? Math.max(0, daysBetween(filed, decided ?? today)) : null,
+        update: tone === "waiting" && receipt ? (updates.get(receipt) ?? null) : null,
+      });
+    }
+  }
+  const open = (c: CaseCard) => (c.tone === "waiting" ? 0 : 1);
+  return out.sort((a, b) => open(a) - open(b) || (b.filed ?? "").localeCompare(a.filed ?? "") || a.key.localeCompare(b.key));
+}
+

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 const state: { cases: unknown[]; mine: unknown } = { cases: [], mine: { receipts: [], followed: [] } };
+vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   // The profile (RoadAsk reads it) is null here; every other query is the cases.

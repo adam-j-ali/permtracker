@@ -193,7 +193,7 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
 const DENIED: Partial<Record<CaseRoadStepId, string>> = { perm: "eta9089DenialDate", i130: "i130DenialDate", i140: "i140DenialDate", i485: "i485DenialDate" };
 
 /** What a step's denial is still waiting on: a reconsideration or a BALCA appeal keeps a PERM denial open. */
-function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
+export function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
   const denied = DENIED[id] ? dateOf(c, DENIED[id]!) : null;
   if (!denied) return false;
   if (id === "i140" && dateOf(c, "i140ApprovalDate")) return false;
