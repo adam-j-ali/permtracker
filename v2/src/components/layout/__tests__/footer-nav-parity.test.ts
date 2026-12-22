@@ -47,6 +47,7 @@ const REACHED_FROM_PARENT: Record<string, string> = {
   "/visa-bulletin/categories": "a tab on the visa bulletin page",
   "/debarments/settlements": "the band on the debarments page, and every settled employer's page",
   "/niw-processing-time": "the NIW and EB-1A table on the self-petition page, the I-140 page's way on and the chooser's NIW result",
+  "/premium-processing": "a link on the processing times page, the I-140 calculator and each form page that can have it",
 };
 
 describe("every page is reachable, under one name", () => {

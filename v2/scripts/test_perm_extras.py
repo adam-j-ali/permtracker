@@ -123,7 +123,7 @@ def facets_check() -> None:
     cache.write_text("".join(json.dumps(r) + "\n" for r in rows))
     maps = {"employer": {entity_key("ACME INC"): ("acme-inc", 6)},
             "attorney": {},
-            "occupation": {"15-1252.00": ("software-developers", 6)}}
+            "occupation": {"15-1252.00": ("software-developers", 6, "Software Developers")}}
     out = build_facets(None, maps, str(cache))
     got = {(r[0], r[2], r[4]): (r[5], r[6], r[7], r[8]) for r in out}
     check("McLean spellings pool, the mixed-case one labels it",
