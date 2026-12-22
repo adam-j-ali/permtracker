@@ -26,6 +26,9 @@
  *   - Compact flexible size
  *   - Graceful failure: exposes `onError` → parent can render retry state
  *
+ * ONE TOKEN, ONE SEND: Cloudflare refuses a token it has already checked. A form gives the widget a new `key` as it
+ * sends, so the widget runs again and the next try carries a token of its own.
+ *
  * Uses Cloudflare test keys in dev if live key isn’t configured, so local
  * development works without a real Cloudflare account.
  */
@@ -46,7 +49,6 @@ interface AuthTurnstileProps {
   onVerify: (token: string) => void;
   onError?: () => void;
   onExpire?: () => void;
-  disabled?: boolean;
   /** "signup" | "login" | "password-reset" — surface tag for analytics. */
   action?: string;
   /** Widget visibility. Default "always" (visible). */
@@ -67,7 +69,6 @@ export function AuthTurnstile({
   onVerify,
   onError,
   onExpire,
-  disabled,
   action = "signup",
   appearance = "always",
   label = "Anti-spam verification",
@@ -135,7 +136,7 @@ export function AuthTurnstile({
           action,
         }}
         onSuccess={(token) => {
-          if (!disabled) onVerify(token);
+          onVerify(token);
         }}
         onError={() => {
           console.warn("[Turnstile] verification error");

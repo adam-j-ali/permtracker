@@ -81,6 +81,8 @@ export function ResetPasswordPageClient() {
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // Each value is one run of the widget: Cloudflare takes a token once, so a send starts the next run.
+  const [turnstileRun, setTurnstileRun] = useState(0);
   const [turnstileError, setTurnstileError] = useState(false);
 
   // Reset step
@@ -133,11 +135,15 @@ export function ResetPasswordPageClient() {
       // Pre-flight Turnstile — same pattern as signup. A passing check returns a one-time pass, and the reset
       // request has to carry it: the server refuses to send a code without one (convex/lib/turnstilePass.ts).
       let turnstilePass: string | undefined;
+      // firstMissing guarded that there's a token. It's spent by this send, whatever comes back, so the widget runs
+      // again at once and the next try has one of its own.
+      const token = turnstileToken!;
+      setTurnstileToken(null);
+      setTurnstileRun((n) => n + 1);
       try {
-        const verifyResult = await verifyTurnstile({ token: turnstileToken! });
+        const verifyResult = await verifyTurnstile({ token });
         if (!verifyResult.success) {
           trackTurnstileFail("reset_password", "siteverify_rejected");
-          setTurnstileToken(null);
           toast.error(verifyResult.error || "Security check failed. Please try again.");
           setIsLoading(false);
           return;
@@ -146,8 +152,7 @@ export function ResetPasswordPageClient() {
       } catch (verifyError) {
         captureTurnstileServiceError(verifyError, "reset_password");
         trackTurnstileFail("reset_password", "service_error");
-        setTurnstileToken(null);
-        toast.error("Couldn’t verify the security check. Please refresh and try again.");
+        toast.error("Couldn’t verify the security check. Please try again.");
         setIsLoading(false);
         return;
       }
@@ -161,6 +166,7 @@ export function ResetPasswordPageClient() {
 
       await signIn("password", formData);
       trackPasswordResetRequested();
+      setTurnstileToken(null); // its widget goes with this step
       setStep("reset");
       toast.success("If an account exists with this email, we’ve sent a reset code.");
     } catch (error) {
@@ -173,10 +179,9 @@ export function ResetPasswordPageClient() {
       if (isBlockedResponseError(message)) {
         toast.error(blockedResponseMessage(message));
       } else if (isSecurityCheckExpired(message)) {
-        // The pass was missing, used or expired. The widget's token is spent too, so it runs again.
-        setTurnstileToken(null);
+        // The pass was missing, used or expired.
         trackTurnstileFail("reset_password", "expired");
-        toast.error("The security check expired. Refresh the page and try again.");
+        toast.error("The security check expired. Please try again.");
       } else if (isRateLimitError(message)) {
         captureError(error, { operation: "resetPasswordRequest" });
         toast.error(authRateLimitText(message));
@@ -188,6 +193,7 @@ export function ResetPasswordPageClient() {
         // "Server Error" mask. Don’t capture to Sentry. Always show the same
         // success message to avoid leaking email existence.
         trackPasswordResetRequested();
+        setTurnstileToken(null); // its widget goes with this step
         setStep("reset");
         toast.success("If an account exists with this email, we’ve sent a reset code.");
       }
@@ -400,7 +406,7 @@ export function ResetPasswordPageClient() {
 
           <div className="space-y-2">
             <AuthTurnstile
-              disabled={isLoading}
+              key={turnstileRun}
               action="password-reset"
               appearance="always"
               onVerify={(token) => {
