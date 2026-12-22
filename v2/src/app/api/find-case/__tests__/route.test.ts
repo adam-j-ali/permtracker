@@ -11,6 +11,7 @@ vi.mock("@convex/lib/time", async (importOriginal) => ({ ...(await importOrigina
 const seriesOf = vi.fn();
 vi.mock("@/lib/search/engine", () => ({ seriesOf: (...a: unknown[]) => seriesOf(...a) }));
 vi.mock("@/lib/db/client", () => ({ rows: vi.fn() }));
+vi.mock("@/lib/db/searchStatusSince", () => ({ withStatusSince: async <T,>(_p: string, list: T[]) => list, sweepDayOf: async () => null }));
 let searchIsOn = true;
 vi.mock("@/lib/search/switch", () => ({ searchOn: () => searchIsOn }));
 

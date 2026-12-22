@@ -6,6 +6,7 @@ import { CITY_MAX, INDEX_PROGRAMS } from "@/lib/finderQuery";
 import { shiftDay } from "@/lib/filingsByDay";
 import { rows } from "@/lib/db/client";
 import { HIDDEN } from "@/lib/db/records";
+import { sweepDayOf, withStatusSince } from "@/lib/db/searchStatusSince";
 import { withheldForBuiltIndexes } from "@/lib/search/withheldReady";
 import { seriesOf, type Reader } from "@/lib/search/engine";
 import { parseSearch } from "@/lib/search/query";
@@ -109,8 +110,10 @@ export async function GET(req: Request): Promise<NextResponse> {
   try {
     const got = await findCase(program, { employer, title, firm, from, to, ...filtersOf(p) }, easternDay());
     if (!got.ok) return NextResponse.json({ error: got.message, why: got.why }, { status: 400 });
+    // How long each has held its status, and the day the waiting ones were last asked about: the list's own lines.
+    const [cases, checked] = await Promise.all([withStatusSince(program, got.answer.cases), sweepDayOf(program)]);
     // An empty field is left out, not spelled "null": a quarter of LCAs is a long list.
-    const body = JSON.stringify(got.answer, (_k, v) => (v === null ? undefined : v));
+    const body = JSON.stringify({ ...got.answer, cases, checked }, (_k, v) => (v === null ? undefined : v));
     return new NextResponse(body, { headers: { "Content-Type": "application/json", ...CACHED } });
   } catch (e) {
     console.error("[find-case] read failed", e);
