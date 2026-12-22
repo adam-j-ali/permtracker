@@ -70,6 +70,10 @@
    "isActive": false,
    "supersededReason": "RFI response has been submitted"
   },
+  "pwd_rfi_due": {
+   "isActive": false,
+   "supersededReason": "No date set for this deadline"
+  },
   "rfe_due": {
    "isActive": false,
    "supersededReason": "RFE response has been submitted"
