@@ -42,6 +42,7 @@ import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
 import { getFamilySummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -277,7 +278,9 @@ export default async function GreenCardTimelinesPage() {
                   {familySteps.length ? "Family-based cases have their own figures below." : "Family-based cases aren't counted in them."}
                 </p>
                 <div className="mt-5">
-                  <StepsByStage steps={summary.steps} agency={agencyNotes} shareHref="#share" />
+                  <ShareFirstGate>
+                    <StepsByStage steps={summary.steps} agency={agencyNotes} shareHref="#share" />
+                  </ShareFirstGate>
                 </div>{" "}
                 <FinePrint summary="How to read the bars" className="mt-3">
                   <p>
@@ -340,7 +343,9 @@ export default async function GreenCardTimelinesPage() {
               </p>{" "}
               <div className="mt-5">
                 {/* Its stages named apart, so the page never holds two headings with the same words. */}
-                <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
+                <ShareFirstGate>
+                  <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
+                </ShareFirstGate>
               </div>
             </section>
           ) : null}

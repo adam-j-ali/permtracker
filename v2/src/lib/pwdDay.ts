@@ -14,6 +14,8 @@
  * test line describe a different date, so neither is used.
  */
 
+import { formatShareOf } from "@convex/lib/format";
+import { formatInt } from "@/lib/format";
 import { measureWorkdayPace, type MeasuredRangeRow, type PwdDayQueue } from "@/lib/perm";
 
 export interface PwdDayData {
@@ -28,6 +30,20 @@ const TESTED_MIN = 100;
 
 type Num = number | null | undefined;
 const isNum = (x: Num): x is number => typeof x === "number" && Number.isFinite(x);
+
+/** How the wage-request day estimate has done on requests DOL has since decided, or null before enough have been. */
+export function pwdTestedLine(tested: PwdDayData["tested"]): string | null {
+  if (!tested) return null;
+  const miss =
+    tested.typicalMissDays === 0
+      ? "typically the day DOL decided them"
+      : `typically ${tested.typicalMissDays} ${tested.typicalMissDays === 1 ? "day" : "days"} off`;
+  const week =
+    tested.within7Share !== null
+      ? `, and ${formatShareOf(tested.within7Share * tested.decided, tested.decided)} were within a week`
+      : "";
+  return `How these dates have done: tested on ${formatInt(tested.decided)} requests DOL has since decided, the date was ${miss}${week}.`;
+}
 
 export function parsePwdDayData(queueJson: string | null, backtestJson: string | null): PwdDayData | null {
   if (!queueJson) return null;

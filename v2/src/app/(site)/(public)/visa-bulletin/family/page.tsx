@@ -1,5 +1,6 @@
-import { shiftMonth } from "@convex/lib/months";
+import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
+import { EarlierMonthFolds } from "@/components/bulletin/EarlierMonthFolds";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { FamilyDateCheck } from "@/components/bulletin/FamilyDateCheck";
 import { FamilyAwaiting } from "@/components/bulletin/FamilyAwaiting";
@@ -12,7 +13,7 @@ import Link from "next/link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { COUNTRY_LABEL, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
+import { COUNTRY_LABEL, cutoffLabel, gapLabel, sameMonthMoves } from "@/lib/bulletinNext";
 import { formatMonth } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { BOARD_COUNTRIES, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
@@ -151,6 +152,19 @@ export default async function FamilyBulletinPage() {
   const board = summariseBulletins(series);
   // The date check reads the newest bulletin alone, so only that month travels to the browser.
   const newest = board ? series.find((b) => b.bulletinMonth === board.lastMonth) : undefined;
+  // What each earlier bulletin for the coming calendar month did, category by category.
+  const nextMonth = board ? Number(shiftMonth(board.lastMonth, 1).slice(5, 7)) : 0;
+  const earlier = board
+    ? ORDER.map((category) => ({
+        key: category,
+        label: `${CATEGORY[category]?.label ?? category}: ${CATEGORY[category]?.who ?? ""}`,
+        rows: BOARD_COUNTRIES.map((country) => ({
+          country,
+          cutoff: board.finalAction.find((c) => c.category === category && c.country === country)?.latest ?? null,
+          moves: sameMonthMoves(series, "finalAction", category, country, nextMonth),
+        })),
+      }))
+    : [];
   const dataset = {
     "@context": "https://schema.org",
     "@type": "Dataset" as const,
@@ -226,6 +240,17 @@ export default async function FamilyBulletinPage() {
           />
         </>
       ) : null}
+
+      {board ? (
+        <section className="mt-10">
+          <h2 className="font-heading text-2xl font-bold tracking-tight">What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+            Final action dates in every earlier {MONTH_NAMES[nextMonth - 1]} bulletin we hold, each measured against the month
+            before it. It&apos;s what happened, not a forecast.
+          </p>{" "}
+          <EarlierMonthFolds sections={earlier} month={MONTH_NAMES[nextMonth - 1]!} newest={formatMonth(board.lastMonth) ?? board.lastMonth} />
+        </section>
+      ) : null}{" "}
 
       {awaiting ? <FamilyAwaiting data={awaiting} names={CATEGORY} /> : null}
 

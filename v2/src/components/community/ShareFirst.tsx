@@ -49,7 +49,7 @@ export function useDaysOpen(): readonly [boolean, () => void] {
  * your own dates or on Skip, one tap, never a wall. Nothing a search engine reads is held back: it sits in a result
  * drawn after a pick, or over figures the server has already drawn (ShareFirstGate).
  */
-export function ShareFirst({ onSkip }: { onSkip: () => void }) {
+export function ShareFirst({ onSkip, shareHref = "#share" }: { onSkip: () => void; shareHref?: string }) {
   return (
     <div className="object mt-5 max-w-2xl p-5">
       <p className="font-heading text-lg font-bold">Share your dates to see how long each step took</p>{" "}
@@ -57,7 +57,7 @@ export function ShareFirst({ onSkip }: { onSkip: () => void }) {
         {keepWhole("It takes a minute, with no account and no case number, and it's how these figures grow.")}
       </p>{" "}
       <div className="mt-4 flex flex-wrap gap-3">
-        <a href="#share" className={buttonVariants()}>
+        <a href={shareHref} className={buttonVariants()}>
           Add my dates
         </a>{" "}
         <button type="button" onClick={onSkip} className={buttonVariants({ variant: "outline" })}>
@@ -72,11 +72,15 @@ export function ShareFirst({ onSkip }: { onSkip: () => void }) {
  * A page's reported days behind the same ask. The figures are in the page as served, for search engines and readers
  * without scripts; the browser then puts the ask in their place for someone who hasn't shared or skipped.
  */
-export function ShareFirstGate({ children }: { children: ReactNode }) {
-  const [open, skip] = useDaysOpen();
+export function ShareFirstGate({ children, shareHref }: { children: ReactNode; shareHref?: string }) {
+  const [asked, skip] = useDaysOpen();
+  const [embedded, setEmbedded] = useState(false);
+  // Another site's embed of a page shows the figures: its readers have no form to fill in there.
+  useEffect(() => setEmbedded(window.location.pathname.startsWith("/embed/")), []);
+  const open = asked || embedded;
   return (
     <>
-      {open ? null : <ShareFirst onSkip={skip} />}
+      {open ? null : <ShareFirst onSkip={skip} shareHref={shareHref} />}
       <div hidden={!open}>{children}</div>
     </>
   );
