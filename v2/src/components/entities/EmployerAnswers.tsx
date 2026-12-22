@@ -15,7 +15,8 @@ export interface EntityAnswer {
  * to the part of the page that holds it in full. The text is the same the page's FAQPage node carries
  * (src/lib/employerAnswers.ts), so what an engine reads is what a person sees.
  *
- * Tiles on the tint with no edge (DESIGN_SYSTEM: notes and tiles take no box), two to a row from a tablet up.
+ * Tiles on the tint with no edge (DESIGN_SYSTEM: notes and tiles take no box), two to a row from a tablet up, and an
+ * odd last one takes the whole row.
  */
 export function EntityAnswers({
   name,
@@ -38,7 +39,7 @@ export function EntityAnswers({
       <div className="sr-only">
         <h2 id={headingId}>{`Short answers about ${name}`}</h2>
       </div>{" "}
-      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
         {answers.map((a) => {
           const link = links[a.id];
           return (
