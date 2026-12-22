@@ -3,7 +3,7 @@
  * its analyst review average, and where the reading came from (our own, or the Internet Archive's copy of DOL's page
  * before Aug 20 2026, src/lib/dolArchive.ts). The /perm-queue table "Every DOL update" draws these.
  */
-import { analystReviewAverage, analystReviewQueue, analystReviewWindows } from "@convex/lib/dolProcessingTimes";
+import { analystReviewAverage, analystReviewQueue, analystReviewWindows, DOL_PROCESSING_TIMES_URL } from "@convex/lib/dolProcessingTimes";
 import type { ProcessingTimesSnapshot } from "@/lib/db/processingTimes";
 
 export interface DolUpdateRow {
@@ -37,4 +37,30 @@ export function dolUpdateRows(history: readonly ProcessingTimesSnapshot[]): DolU
         archivedFrom: typeof s.archivedFrom === "string" ? s.archivedFrom : null,
       };
     });
+}
+
+/** A row as it travels to the browser: its values in order, so the page doesn't carry seven names for each of 90 rows. */
+export type PackedDolRow = readonly [string, string | null, string | null, number | null, string | null, string | null, string | null];
+
+const ARCHIVE = "https://web.archive.org/web/";
+
+/** An Archive copy of DOL's page travels as its stamp alone; any other address travels whole. */
+export function packDolRows(rows: readonly DolUpdateRow[]): PackedDolRow[] {
+  return rows.map((r) => {
+    const stamp = r.archivedFrom?.match(/^https:\/\/web\.archive\.org\/web\/(\d{14})\//)?.[1];
+    const whole = stamp && r.archivedFrom === `${ARCHIVE}${stamp}/${DOL_PROCESSING_TIMES_URL}`;
+    return [r.asOf, r.analystMonth, r.auditMonth, r.averageDays, r.averageMonth, r.averageWindow, whole ? stamp : r.archivedFrom];
+  });
+}
+
+export function unpackDolRows(rows: readonly PackedDolRow[]): DolUpdateRow[] {
+  return rows.map(([asOf, analystMonth, auditMonth, averageDays, averageMonth, averageWindow, from]) => ({
+    asOf,
+    analystMonth,
+    auditMonth,
+    averageDays,
+    averageMonth,
+    averageWindow,
+    archivedFrom: from && /^\d{14}$/.test(from) ? `${ARCHIVE}${from}/${DOL_PROCESSING_TIMES_URL}` : from,
+  }));
 }

@@ -3,7 +3,7 @@
 import { PagedTable } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { formatMonth } from "@/lib/dolFormat";
-import type { DolUpdateRow } from "@/lib/dolUpdates";
+import { unpackDolRows, type PackedDolRow } from "@/lib/dolUpdates";
 import { longDate } from "@convex/lib/months";
 import { DOL_PROCESSING_TIMES_URL } from "@convex/lib/dolProcessingTimes";
 
@@ -13,9 +13,10 @@ import { DOL_PROCESSING_TIMES_URL } from "@convex/lib/dolProcessingTimes";
  * reading of DOL's page from Aug 20 2026, the Internet Archive's copy of it before.
  *
  * A client component so the page carries each row once as facts, not a second time as drawn cells: about 90 rows of
- * them were 120 KB of the page's data.
+ * them were 120 KB of the page's data. Only the page shown is drawn; the rest wait in those facts.
  */
-export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateRow[]; className?: string }) {
+export function DolUpdatesTable({ rows: packed, className }: { rows: readonly PackedDolRow[]; className?: string }) {
+  const rows = unpackDolRows(packed);
   const month = (m: string | null) => (m ? (formatMonth(m) ?? m) : "Not printed");
   return (
     <PagedTable
@@ -25,6 +26,7 @@ export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateR
       tableClassName="w-full border-collapse text-left tabular-nums sm:min-w-[40rem]"
       caption={<caption className="sr-only">Every update DOL made to its PERM processing times, newest first</caption>}
       sortParam="updates"
+      drawPageOnly
       bodyClassName="dol-rows"
       headClassName="border-b-2 border-border text-sm text-muted-foreground"
       columns={[
