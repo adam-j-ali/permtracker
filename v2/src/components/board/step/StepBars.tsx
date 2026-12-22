@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { formatInt } from "@/lib/format";
 import type { StepMeasure } from "@/lib/step/schemes";
 import type { BarState, StepBar } from "@/lib/step/summary";
@@ -190,8 +191,10 @@ export function StepTable({
   markHead: string | null;
 }) {
   const marked = bars.some((b) => b.mark !== null);
+  // A phone shows the period and its count in all; each measure and the compared column print under the period.
+  const several = measures.length > 1;
   return (
-    <table className="w-full min-w-[32rem] border-collapse text-left text-sm tabular-nums">
+    <table className="w-full border-collapse text-left text-sm tabular-nums sm:min-w-[32rem]">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr className="border-b-2 border-foreground">
@@ -199,17 +202,17 @@ export function StepTable({
             Period{" "}
           </th>
           {measures.map((m) => (
-            <th key={m.key} scope="col" className="py-2 pr-3 text-right font-semibold">
+            <th key={m.key} scope="col" className={cn("py-2 pr-3 text-right font-semibold", several && "hidden sm:table-cell")}>
               {m.label}{" "}
             </th>
           ))}
           {measures.length > 1 ? (
-            <th scope="col" className="py-2 pr-3 text-right font-semibold">
+            <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-semibold">
               In all{" "}
             </th>
           ) : null}
           {marked && markHead ? (
-            <th scope="col" className="py-2 text-right font-semibold">
+            <th scope="col" className="hidden py-2 text-right font-semibold sm:table-cell">
               {markHead}{" "}
             </th>
           ) : null}
@@ -217,27 +220,35 @@ export function StepTable({
       </thead>
       <tbody>
         {bars.map((b) => (
-          <tr key={b.key} className="border-b border-border">
-            <th scope="row" className="py-1.5 pr-3 font-normal">
+          <tr key={b.key} className="border-b border-border max-sm:align-top">
+            <th scope="row" className="py-1.5 pr-3 font-normal max-sm:w-full">
               {b.label}
               {b.state === "so-far" || b.state === "partial" ? ", so far" : ""}{" "}
+              <FoldedFigures
+                wrap
+                items={[
+                  ...(several && b.values ? measures.map((m, i) => ({ key: m.key, label: m.label, value: formatInt(b.values![i] ?? 0) })) : []),
+                  { key: "mark", label: markHead ?? "", value: marked && markHead && b.mark !== null ? formatInt(b.mark) : "" },
+                ]}
+              />
             </th>
-            {b.values
-              ? measures.map((m, i) => (
-                  <td key={m.key} className="py-1.5 pr-3 text-right">
-                    {formatInt(b.values![i] ?? 0)}{" "}
-                  </td>
-                ))
-              : (
-                <td colSpan={measures.length + (measures.length > 1 ? 1 : 0)} className="py-1.5 pr-3 text-right text-muted-foreground">
+            {b.values ? (
+              measures.map((m, i) => (
+                <td key={m.key} className={cn("py-1.5 pr-3 text-right", several && "hidden sm:table-cell")}>
+                  {formatInt(b.values![i] ?? 0)}{" "}
+                </td>
+              ))
+            ) : (
+              <>
+                <td className="py-1.5 text-right text-muted-foreground sm:hidden">{EMPTY[b.state] ?? "Not counted"}{" "}</td>
+                <td colSpan={measures.length + (several ? 1 : 0)} className="hidden py-1.5 pr-3 text-right text-muted-foreground sm:table-cell">
                   {EMPTY[b.state] ?? "Not counted"}{" "}
                 </td>
-              )}
-            {b.values && measures.length > 1 ? (
-              <td className="py-1.5 pr-3 text-right font-semibold">{formatInt(b.total)}{" "}</td>
-            ) : null}
+              </>
+            )}
+            {b.values && several ? <td className="py-1.5 pr-3 text-right font-semibold">{formatInt(b.total)}{" "}</td> : null}
             {marked && markHead ? (
-              <td className="py-1.5 text-right">{b.mark === null ? "" : formatInt(b.mark)}{" "}</td>
+              <td className="hidden py-1.5 text-right sm:table-cell">{b.mark === null ? "" : formatInt(b.mark)}{" "}</td>
             ) : null}
           </tr>
         ))}

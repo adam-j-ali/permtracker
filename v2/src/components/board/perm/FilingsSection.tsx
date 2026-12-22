@@ -16,6 +16,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 
 import { FinePrint } from "@/components/data/FinePrint";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { FilingsExplorer } from "@/components/filings/FilingsExplorer";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -36,7 +37,7 @@ import {
 import { formatInt } from "@/lib/format";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { longDate, weekdayName } from "@convex/lib/months";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { FILINGS_DATASETS } from "./datasets";
@@ -131,15 +132,15 @@ export async function FilingsSection() {
           Every program
         </h3>{" "}
         <div className="mt-4 relative overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-collapse text-left">
+          <table className="w-full border-collapse text-left sm:min-w-[34rem]">
             <caption className="sr-only">Filings by program, today so far, yesterday, the last 7 days and the last 30 days</caption>
             <thead>
               <tr className="border-b-2 border-foreground text-sm">
                 <th scope="col" className="py-2">Program{" "}</th>
-                <th scope="col" className="py-2 text-right">Today so far{" "}</th>
-                <th scope="col" className="py-2 text-right">Yesterday{" "}</th>
-                <th scope="col" className="py-2 text-right">Last 7 days{" "}</th>
-                <th scope="col" className="py-2 text-right">Last 30 days{" "}</th>
+                <th scope="col" className="py-2 text-right max-sm:pl-3">Today so far{" "}</th>
+                <th scope="col" className="py-2 text-right max-sm:pl-3">Yesterday{" "}</th>
+                <th scope="col" className="hidden py-2 text-right sm:table-cell">Last 7 days{" "}</th>
+                <th scope="col" className="hidden py-2 text-right sm:table-cell">Last 30 days{" "}</th>
               </tr>
             </thead>
             <tbody>
@@ -147,15 +148,23 @@ export async function FilingsSection() {
                 const s = summary(p);
                 return (
                   <tr key={p} className="border-b border-border">
-                    <th scope="row" className="py-2 font-semibold">{PROGRAM_NAMES[p].name}{" "}</th>
-                    <td className="py-2 text-right font-mono tabular-nums">
+                    <th scope="row" className="py-2 font-semibold max-sm:w-full max-sm:pr-2">
+                      {keepWhole(PROGRAM_NAMES[p].name)}{" "}
+                      <FoldedFigures
+                        items={[
+                          { key: "week", label: "Last 7 days", value: formatInt(s.week) },
+                          { key: "month", label: "Last 30 days", value: formatInt(s.month) },
+                        ]}
+                      />
+                    </th>
+                    <td className="py-2 text-right font-mono tabular-nums max-sm:pl-3">
                       <Link href={dayHref(today, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.today)}</Link>{" "}
                     </td>
-                    <td className="py-2 text-right font-mono tabular-nums">
+                    <td className="py-2 text-right font-mono tabular-nums max-sm:pl-3">
                       <Link href={dayHref(yesterday, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.yesterday)}</Link>{" "}
                     </td>
-                    <td className="py-2 text-right font-mono tabular-nums">{formatInt(s.week)}{" "}</td>
-                    <td className="py-2 text-right font-mono tabular-nums">{formatInt(s.month)}{" "}</td>
+                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(s.week)}{" "}</td>
+                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(s.month)}{" "}</td>
                   </tr>
                 );
               })}
