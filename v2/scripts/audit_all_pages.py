@@ -21,6 +21,7 @@ import json
 from datetime import date
 import re
 import os
+import pathlib
 import sys
 import time
 import unicodedata
@@ -196,6 +197,18 @@ def page_dates(html: str) -> list[str]:
     return found
 
 
+def states_its_date() -> set[str]:
+    """The pages whose own heading states their date (STATES_ITS_DATE in lib/pageDates.ts): they carry no other."""
+    text = (pathlib.Path(__file__).resolve().parent.parent / "src" / "lib" / "pageDates.ts").read_text(encoding="utf-8")
+    listed = re.search(r"STATES_ITS_DATE[^=]*= new Set\(\[([^\]]*)\]", text)
+    if not listed:
+        raise RuntimeError("STATES_ITS_DATE isn't in src/lib/pageDates.ts any more")
+    return set(re.findall(r'"([^"]+)"', listed.group(1)))
+
+
+STATES_ITS_DATE = states_its_date()
+
+
 def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     """The page's day: in its structured data, on the page, and in the sitemap.
 
@@ -205,6 +218,8 @@ def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     """
     out: list[str] = []
     modified = page_dates(html)
+    if path in STATES_ITS_DATE:
+        return [f"{path}: dateModified {max(modified)} beside the date its heading states"] if modified else []
     if not modified:
         return [f"{path}: no dateModified for the page in its structured data"]
     day = max(modified)

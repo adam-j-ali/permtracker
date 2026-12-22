@@ -229,7 +229,8 @@ export const OWN_DATE: ReadonlySet<string> = new Set([
   "/perm-updates/[day]",
 ]);
 
-/** Pages whose own heading states the date their text took effect: the breadcrumb prints no second one beside it. */
+/** Pages whose own heading states the date their text took effect: the breadcrumb prints no second one
+ * beside it, and their structured data claims none (scripts/audit_all_pages.py reads this list). */
 export const STATES_ITS_DATE: ReadonlySet<string> = new Set(["/privacy", "/terms", "/api-terms", "/accessibility"]);
 
 /**
