@@ -1,0 +1,40 @@
+import { marginWords, sampleShare } from "@/lib/floors";
+import { formatInt } from "@/lib/format";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+
+/** How far either side of a receipt number its neighbours are read: 500, so 1,000 numbers around it. */
+export const AROUND_SPAN = 500;
+
+/**
+ * How the numbers around a receipt stand: a bar in the status colours, one stripe a status as wide as its share, the
+ * same counts in a sentence, and the approved share with its margin once enough were checked. Drawn on the public
+ * lookup (ReceiptSampleNote) and on a saved receipt's card (ReceiptPanel).
+ */
+export function AroundNumbers({ counts, checked }: { counts: readonly { grp: string; n: number }[]; checked: number }) {
+  const approved = sampleShare(counts.find((c) => c.grp === "approved")?.n ?? 0, checked, "numbers");
+  const fill = (grp: string) => CASE_STATUS_FILL[SAMPLE_GROUP_TINT[grp] ?? "flat"];
+  return (
+    <>
+      <div aria-hidden="true" className="flex h-8 w-full overflow-hidden border-2 border-foreground bg-card">
+        {counts.map((c) => (
+          <span key={c.grp} className={`h-full border-r-2 border-card last:border-r-0 ${fill(c.grp)}`} style={{ width: `${(100 * c.n) / checked}%` }} />
+        ))}
+      </div>{" "}
+      <p className="mt-2 text-base leading-relaxed">
+        Of the 1,000 numbers around yours, 500 on each side, our sample checked {formatInt(checked)}:{" "}
+        {counts.map((c, i) => (
+          <span key={c.grp}>
+            <span className="whitespace-nowrap">
+              <span aria-hidden="true" className={`mr-1 inline-block size-3 border border-foreground align-middle ${fill(c.grp)}`} />
+              {formatInt(c.n)} {(SAMPLE_GROUP_WORD[c.grp] ?? c.grp).toLowerCase()}
+              {i < counts.length - 1 ? "," : ""}
+            </span>
+            {i < counts.length - 1 ? " " : ""}
+          </span>
+        ))}
+        .{approved.shown ? ` That's ${Math.round(approved.pct)}% approved, ${marginWords(approved.margin)}.` : ""}
+      </p>
+    </>
+  );
+}

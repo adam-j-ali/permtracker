@@ -16,9 +16,13 @@ import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { Button } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { AroundNumbers } from "@/components/uscis/AroundNumbers";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
+import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
+import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
+import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
@@ -238,12 +242,18 @@ export function ReceiptPanel({
   state,
   sampleUnreadable,
   canWatch,
+  road,
+  steps,
+  around,
 }: {
   item: AppReceipt;
   figures: ReceiptFigures | undefined;
   state: FiguresState;
   sampleUnreadable: boolean;
   canWatch: boolean;
+  road?: ReceiptVisits;
+  steps?: StepTimesDoc | null;
+  around?: { grp: string; n: number }[];
 }) {
   const lookup = receiptPageHref(item.receipt);
   return (
@@ -263,6 +273,17 @@ export function ReceiptPanel({
       <div className="space-y-5 p-4">
         <ReceiptStatusLine item={item} figures={figures} state={state} sampleUnreadable={sampleUnreadable} />{" "}
         <ReceiptAlertControl item={item} canWatch={canWatch} />{" "}
+        {road ? (
+          <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? item.form} source={road.source} steps={steps ?? null} title="Its road so far, and how long the next step takes" headingAs="h4" />
+        ) : null}{" "}
+        {around ? (
+          <div>
+            <h4 className="text-sm font-bold text-muted-foreground">The numbers around yours</h4>{" "}
+            <div className="mt-2">
+              <AroundNumbers counts={around} checked={around.reduce((n, g) => n + g.n, 0)} />
+            </div>
+          </div>
+        ) : null}{" "}
         {figures?.block ? <ReceiptBlockSummary block={figures.block} /> : null}{" "}
         {figures?.reached ? <ReceiptReached reached={figures.reached} /> : null}
       </div>

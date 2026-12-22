@@ -372,6 +372,18 @@ export async function getCasesAround(receipt: string, span = 500): Promise<Sampl
   return got.map(caseRow);
 }
 
+/** The same neighbours counted by status group, for a page that lists none of them: one grouped read of the index range. */
+export async function getGroupsAround(receipt: string, span: number): Promise<{ grp: string; n: number }[]> {
+  const m = /^([A-Z]{3})(\d{10})$/.exec(receipt);
+  if (!m) return [];
+  const at = (k: number) => `${m[1]}${String(Math.max(0, k)).padStart(10, "0")}`;
+  const got = await rows<{ grp: string; n: number | string }>(
+    "SELECT grp, COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt <= ? AND receipt <> ? GROUP BY grp",
+    [at(Number(m[2]) - span), at(Number(m[2]) + span), receipt],
+  );
+  return got.map((r) => ({ grp: String(r.grp), n: Number(r.n) || 0 }));
+}
+
 export type { MixRow } from "@/lib/receiptSliceFigures";
 
 export interface BlockMixRows {
