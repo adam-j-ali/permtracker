@@ -5,7 +5,7 @@
  *
  * Two traps are built into the type. A count USCIS withheld has no `value` at all, only its mark and the reason, so code
  * that would draw it as zero doesn't compile. And a count of petitions received that USCIS has printed only once comes
- * back `early`: draw a trend from `trendOf`, which leaves both out.
+ * back `early`: `trendOf` keeps it, marked, for the page to draw hatched with its caution, and leaves the withheld out.
  */
 
 export type FigureFamily =
@@ -37,7 +37,7 @@ interface FigureBase {
   /** `2026-09`, `2026Q3` (fiscal), `2025` (fiscal), or a day for a snapshot or a running total. */
   period: string;
   measure: string;
-  /** Petitions received that USCIS has printed only once, so the count may be far too low. A trend leaves it out. */
+  /** Petitions received that USCIS has printed only once, so the count may be far too low. A trend draws it hatched, with that caution. */
   early: boolean;
   /** The report this printing is from, the newest that carries the period. */
   report: { fy: number; quarter: number; quarterEnd: string; file: string };
@@ -73,9 +73,12 @@ export function isEarly(family: FigureFamily, f: { measure: string; span: string
   return Number(f.period) >= FIRST_QUARTERS_FY;
 }
 
-/** The points a trend may draw, oldest first: a withheld count and an early one are left out, never drawn as low. */
+/**
+ * The points a trend may draw, oldest first. A withheld count is left out, never drawn as low. An early one stays, marked
+ * `early`, so the newest period shows with its caution: "may rise: USCIS often prints this too low at first".
+ */
 export function trendOf(figures: readonly UscisFigure[]): CountedFigure[] {
-  return figures.filter((f): f is CountedFigure => f.kind === "counted" && !f.early).sort(byPeriod);
+  return figures.filter((f): f is CountedFigure => f.kind === "counted").sort(byPeriod);
 }
 
 /** What a run of figures adds up to. With one withheld the sum is only a floor, and `exact` is false. */
