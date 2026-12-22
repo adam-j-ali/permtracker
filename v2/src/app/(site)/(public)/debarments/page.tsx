@@ -105,7 +105,7 @@ export default async function DebarmentsPage() {
           </p>{" "}
           <Link
             href="/debarments/settlements"
-            className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:border-foreground focus-visible:ring-2 focus-visible:ring-primary"
+            className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:bg-sage focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ScalesIcon className="mt-0.5 size-6 shrink-0" aria-hidden="true" />
             <span>

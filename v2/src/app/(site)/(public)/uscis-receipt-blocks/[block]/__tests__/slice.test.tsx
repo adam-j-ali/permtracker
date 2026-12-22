@@ -32,6 +32,7 @@ const getSliceBlockFigures = vi.fn(async () => ({}) as Record<string, Record<str
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-12-16", cases: 52_000 }),
   getBlockMoves: async () => [],
+  getBlockApprovalDays: async () => [],
   getSliceBlockMixes,
   getSliceCases,
   getSliceBlockFigures,

@@ -30,6 +30,9 @@ export interface CaseListViewProps {
   selectedCaseIds: Set<string>;
   /** Selection callback */
   onSelect: (id: string) => void;
+  /** The row menu's delete and close, each asking first. */
+  onDeleteRequest?: (caseId: string, caseName: string) => void;
+  onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
 
 // ============================================================================
@@ -203,6 +206,8 @@ export function CaseListView({
   selectionMode,
   selectedCaseIds,
   onSelect,
+  onDeleteRequest,
+  onArchiveRequest,
 }: CaseListViewProps) {
   const groups = useMemo(() => groupCases(cases, sortBy), [cases, sortBy]);
 
@@ -227,6 +232,8 @@ export function CaseListView({
               isSelected={selectedCaseIds.has(caseData._id)}
               onSelect={onSelect}
               selectionMode={selectionMode}
+              onDeleteRequest={onDeleteRequest}
+              onArchiveRequest={onArchiveRequest}
             />
           ))}
         </div>

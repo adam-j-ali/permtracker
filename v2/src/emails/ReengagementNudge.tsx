@@ -33,9 +33,10 @@ export function ReengagementNudge({
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
   unsubscribeUrl,
 }: ReengagementNudgeProps) {
-  const casesAre = activeCaseCount === 1 ? "case is" : "cases are";
-  const previewText = `Your PERM ${casesAre} still tracked. Here’s a quick way back in.`;
-  const caseLine = `Your ${activeCaseCount} PERM ${casesAre} still being tracked, and we’re still watching every deadline for you.`;
+  // Any kind of case, and a person waiting on USCIS as well as a firm's caseload: "PERM" would name the wrong one.
+  const yourCases = activeCaseCount === 1 ? "Your case is" : `Your ${activeCaseCount} cases are`;
+  const previewText = `${yourCases} still tracked. Here’s a quick way back in.`;
+  const caseLine = `${yourCases} still being tracked, and reminders for the deadlines on file keep coming.`;
 
   return (
     <EmailLayout previewText={previewText} settingsUrl={settingsUrl}>
@@ -50,7 +51,7 @@ export function ReengagementNudge({
           Pick up where you left off.
         </Text>
         <Text className="em-text-muted" style={styles.note}>
-          If we don&#39;t hear from you, we&#39;ll pause your weekly case summary to keep your inbox clear. Your deadline reminders keep coming, and you can turn the summary back on anytime in settings.
+          If we don&#39;t hear from you, we&#39;ll pause your weekly case summary to keep your inbox clear. You can turn it back on anytime in Settings.
         </Text>
       </Section>
 
@@ -63,7 +64,7 @@ export function ReengagementNudge({
       {unsubscribeUrl && (
         <Section style={styles.unsubSection}>
           <Text className="em-text-muted" style={styles.unsubText}>
-            Not tracking PERM cases anymore?{" "}
+            Don&#39;t need it anymore?{" "}
             <Link href={unsubscribeUrl} className="em-link" style={styles.unsubLink}>
               Stop the weekly case summary
             </Link>

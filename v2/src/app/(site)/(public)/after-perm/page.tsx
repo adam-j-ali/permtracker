@@ -126,7 +126,7 @@ export default async function AfterPermPage() {
                 <li key={p.href}>
                   <Link
                     href={p.href}
-                    className="group flex h-full flex-col border-2 border-foreground bg-card p-5 shadow-hard-sm transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex h-full flex-col border-2 border-foreground bg-card p-5 shadow-hard-sm hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className={`flex size-11 items-center justify-center border-2 border-foreground ${mark.tile}`}>
                       <mark.Icon aria-hidden="true" weight="bold" className="size-6" />
@@ -198,7 +198,7 @@ function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; col
           <li key={p.href}>
             <Link
               href={p.href}
-              className="group flex h-full items-start gap-3 border-2 border-border bg-card p-4 hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex h-full items-start gap-3 border-2 border-border bg-card p-4 hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 font-heading text-base font-bold leading-snug group-hover:underline">

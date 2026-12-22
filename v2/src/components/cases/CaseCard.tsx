@@ -12,17 +12,17 @@
 
 import { memo } from "react";
 import Link from "next/link";
-import { ArchiveIcon, ArrowCounterClockwiseIcon, BookmarkSimpleIcon, CaretDownIcon, DotsThreeIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { BookmarkSimpleIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { caseStageVisual } from "@/components/status/stage-visuals";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { countShownDates, formatClosureReasonLabel, formatCompactDate } from "./case-card.utils";
 import { useCardMutations } from "./useCardMutations";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
+import { CaseMenu } from "./CaseMenu";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -102,37 +102,7 @@ export const CaseCard = memo(function CaseCard({
               >
                 <BookmarkSimpleIcon weight={c.isFavorite ? "fill" : "regular"} className={cn(c.isFavorite && "text-data-warn-ink")} />
               </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="More options">
-                    <DotsThreeIcon weight="bold" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {/* A closed case is edited like any other, as its own page offers. */}
-                  <DropdownMenuItem asChild>
-                    <Link href={`/cases/${c._id}/edit`} aria-label="Edit">
-                      <PencilSimpleIcon className="mr-2 size-4" />
-                      Edit
-                    </Link>
-                  </DropdownMenuItem>
-                  {isClosed ? (
-                    <DropdownMenuItem onSelect={actions.reopen} disabled={actions.busy === "reopening"} aria-label="Reopen">
-                      <ArrowCounterClockwiseIcon className="mr-2 size-4" />
-                      Reopen
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem onSelect={() => onArchiveRequest?.(c._id, caseName)} aria-label="Close">
-                      <ArchiveIcon className="mr-2 size-4" />
-                      Close
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onSelect={() => onDeleteRequest?.(c._id, caseName)} aria-label="Delete">
-                    <TrashIcon className="mr-2 size-4" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <CaseMenu caseData={c} caseName={caseName} actions={actions} onDeleteRequest={onDeleteRequest} onArchiveRequest={onArchiveRequest} />
             </span>
           )}
         </div>

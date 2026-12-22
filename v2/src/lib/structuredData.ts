@@ -417,6 +417,8 @@ export interface DatasetSchemaInput {
    * Dataset on the site stays under the Terms' compilation clause.
    */
   license?: string;
+  /** The page listing the open datasets, for a file that's one of several offered together. */
+  catalog?: { name: string; url: string };
   /** Files a reader can download, one per format. */
   distribution?: Array<{ encodingFormat: string; contentUrl: string }>;
 }
@@ -467,6 +469,7 @@ export function getDatasetSchema(baseUrl: string, input: DatasetSchemaInput) {
     ...(input.dateModified ? { dateModified: input.dateModified } : {}),
     ...(input.variableMeasured ? { variableMeasured: input.variableMeasured } : {}),
     ...(input.keywords ? { keywords: input.keywords } : {}),
+    ...(input.catalog ? { includedInDataCatalog: { '@type': 'DataCatalog' as const, ...input.catalog } } : {}),
     ...(input.distribution
       ? {
           isAccessibleForFree: true,

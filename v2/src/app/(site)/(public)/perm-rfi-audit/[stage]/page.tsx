@@ -188,8 +188,17 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
     .sort((a, b) => b.n - a.n || a.month.localeCompare(b.month));
   const oldestMonth = months.length ? months.reduce((a, b) => (a.month <= b.month ? a : b)).month : null;
 
+  // A final status (a dismissed appeal) holds cases that are over, so none is waiting and its months are of those.
+  const ended = cases === 0 ? months.reduce((sum, m) => sum + m.n, 0) : 0;
+  const held = ended || cases;
+
   const asOfText = asOf ? formatAsOf(asOf) : null;
-  const lede = (
+  const lede = ended ? (
+    <>
+      {formatInt(ended)} PERM {ended === 1 ? "case has" : "cases have"} ended at {stageInSentence(status)}. It&apos;s a final status, so
+      none of them is waiting.
+    </>
+  ) : (
     <>
       {formatInt(cases)} PERM {cases === 1 ? "case is" : "cases are"} at {stageInSentence(status)} today.
       {summary.median !== null ? ` The typical one we can date has waited ${formatInt(summary.median)} days so far.` : ""}
@@ -343,7 +352,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         ) : (
           <section className="mt-10">
             <p className="max-w-3xl text-base leading-relaxed">
-              No case is at this stage today. That can change any day, and this page is rebuilt daily.{" "}
+              {ended ? null : <>No case is at this stage today. That can change any day, and this page is rebuilt daily. </>}
               <Link href="/perm-rfi-audit" className="link">
                 The other stages
               </Link>{" "}
@@ -423,24 +432,28 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           <PageSection
             id="filing-months"
             title="Which filing months these come from"
-            lede="Where the cases waiting here today were filed. A live status shows where a case stands now, not how often DOL issues one."
+            lede={
+              ended
+                ? "When the cases that ended here were filed."
+                : "Where the cases waiting here today were filed. A live status shows where a case stands now, not how often DOL issues one."
+            }
           >
             <ChartTips label={`${meta.label} cases by filing month`}>
               <ol className="space-y-1">
                 {months.slice(0, 18).map((m) => {
-                  const share = cases > 0 ? (m.n / cases) * 100 : 0;
+                  const share = held > 0 ? (m.n / held) * 100 : 0;
                   return (
                     <Fragment key={m.month}>
                       {" "}
-                      <li className="grid min-h-11 grid-cols-[5.5rem_1fr_3.5rem] items-center gap-2 [&>*]:min-w-0 sm:gap-3">
+                      <li className="grid min-h-11 grid-cols-[8rem_1fr_3.5rem] items-center gap-2 [&>*]:min-w-0 sm:gap-3">
                         <Link href={`/perm-queue/${m.month}`} className="link inline-flex min-h-11 items-center truncate text-sm">
-                          {m.month}
+                          {formatMonth(m.month) ?? m.month}
                         </Link>{" "}
                         <span
                           className="h-3 border border-input"
                           style={{ width: `${Math.max(1, share)}%`, backgroundColor: GROUP_STYLE[meta.group].fill }}
                           aria-hidden="true"
-                          data-tip={`Filed in ${formatMonth(m.month) ?? m.month}\n${formatInt(m.n)} ${m.n === 1 ? "case" : "cases"} at ${meta.label}\n${share.toFixed(1)}% of the ${formatInt(cases)}`}
+                          data-tip={`Filed in ${formatMonth(m.month) ?? m.month}\n${formatInt(m.n)} ${m.n === 1 ? "case" : "cases"} at ${meta.label}\n${share.toFixed(1)}% of the ${formatInt(held)}`}
                         />{" "}
                         <span className="text-right text-sm tabular-nums text-soft">{formatInt(m.n)}</span>
                       </li>
@@ -452,7 +465,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             {months.length > 18 ? (
               <p className="mt-4 text-sm text-muted-foreground">
                 {formatInt(months.length - 18)} further months hold smaller numbers.
-                {oldestMonth ? ` The oldest is ${oldestMonth}.` : ""}
+                {oldestMonth ? ` The oldest is ${formatMonth(oldestMonth) ?? oldestMonth}.` : ""}
               </p>
             ) : null}
           </PageSection>

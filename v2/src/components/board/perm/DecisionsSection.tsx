@@ -161,6 +161,51 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
 
 
 
+      {series.length > 0 ? (
+        <FigurePlate
+          title="Decisions per week"
+          subject="Every week in the record, with its holes left open"
+          caption={
+            <>
+              A week at the floor and a break in the line mean opposite things.
+              At the floor DOL decided nothing: October 2025 is three straight
+              weeks there, two determinations in thirty days. The one break is
+              a gap in our own record. This page doesn{"\u2019"}t establish why
+              October stopped.
+            </>
+          }
+          source="DOL PERM disclosure files and flag.dol.gov"
+          className="mt-10"
+        >
+          <DecisionPaceChart
+            annotations={[{ date: "2025-10-13", label: "Oct 2025" }]}
+            series={[
+              ...(disclosure
+                ? [
+                    {
+                      label: `DOL's quarterly file${fileEnds ? `, through ${fileEnds}` : ""}`,
+                      // -ink, not the bare token: a chart line is a graphical
+                      // object under WCAG 1.4.11's 3:1 floor and --primary
+                      // measures 2.05:1 on this page.
+                      color: "var(--data-good-ink)",
+                      days: record,
+                    },
+                  ]
+                : []),
+              ...(live
+                ? [
+                    {
+                      label: "Our daily check of DOL",
+                      color: "var(--stage-pwd-ink)",
+                      days: live.days,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </FigurePlate>
+      ) : null}
+
       {activity ? (
         <section id="day" className="mt-10 scroll-mt-24">
           <h2 className="font-heading text-2xl font-bold">
@@ -270,51 +315,6 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
             </p>
           </FinePrint>
         </section>
-      ) : null}
-
-      {series.length > 0 ? (
-        <FigurePlate
-          title="Decisions per week"
-          subject="Every week in the record, with its holes left open"
-          caption={
-            <>
-              A week at the floor and a break in the line mean opposite things.
-              At the floor DOL decided nothing: October 2025 is three straight
-              weeks there, two determinations in thirty days. The one break is
-              a gap in our own record. This page doesn{"\u2019"}t establish why
-              October stopped.
-            </>
-          }
-          source="DOL PERM disclosure files and flag.dol.gov"
-          className="mt-10"
-        >
-          <DecisionPaceChart
-            annotations={[{ date: "2025-10-13", label: "Oct 2025" }]}
-            series={[
-              ...(disclosure
-                ? [
-                    {
-                      label: `DOL's quarterly file${fileEnds ? `, through ${fileEnds}` : ""}`,
-                      // -ink, not the bare token: a chart line is a graphical
-                      // object under WCAG 1.4.11's 3:1 floor and --primary
-                      // measures 2.05:1 on this page.
-                      color: "var(--data-good-ink)",
-                      days: record,
-                    },
-                  ]
-                : []),
-              ...(live
-                ? [
-                    {
-                      label: "Our daily check of DOL",
-                      color: "var(--stage-pwd-ink)",
-                      days: live.days,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </FigurePlate>
       ) : null}
 
       {series.length > 0 ? (

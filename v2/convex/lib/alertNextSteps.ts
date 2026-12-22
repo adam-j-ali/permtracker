@@ -526,6 +526,7 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "I-290B",
   "I-751",
   "I-90",
+  "I-589",
   "I-129F",
   "N-400",
   "I-821",
@@ -623,6 +624,14 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
 function waitStep(form: string | null): NextStep {
   if (form === "I-140") {
     return { title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
+  }
+  // USCIS posts no processing time for the asylum application: its page has what's waiting and completed instead.
+  if (form === "I-589") {
+    return {
+      title: "How many I-589s are waiting",
+      body: "USCIS posts no processing time for this form. It does publish how many are waiting and how many it completes.",
+      link: { href: at(`${NEXT_PATHS.uscisTimes}/i-589`), text: "The I-589, in USCIS's own figures" },
+    };
   }
   if (form && USCIS_FORMS_WITH_PAGES.includes(form)) {
     return {

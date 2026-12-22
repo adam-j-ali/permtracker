@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { CaseListRow } from "../CaseListRow";
@@ -21,6 +21,9 @@ function row(overrides?: Partial<CaseCardData>): CaseCardData {
     ...overrides,
   } as CaseCardData;
 }
+
+// The row's menu reads the app's mutations.
+vi.mock("convex/react", () => ({ useMutation: () => vi.fn() }));
 
 describe("CaseListRow - a case without an employer", () => {
   it("is named 'Your case' rather than left blank", () => {

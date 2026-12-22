@@ -13,8 +13,8 @@ const html = (activeCaseCount: number) =>
 
 describe("the re-engagement email", () => {
   it("says how many cases are tracked, in the singular for one", async () => {
-    expect(await html(3)).toContain("Your 3 PERM cases are still being tracked");
-    expect(await html(1)).toContain("Your 1 PERM case is still being tracked");
+    expect(await html(3)).toContain("Your 3 cases are still being tracked");
+    expect(await html(1)).toContain("Your case is still being tracked");
   });
 
   it("names what its link stops", async () => {

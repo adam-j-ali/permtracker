@@ -16,6 +16,7 @@ import Link from "next/link";
 import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
 import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
+import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { countdownWords } from "@/components/cases/case-card.utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -57,6 +58,18 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
             {keepWhole(event.stage === "workVisa" ? WORK_VISA_STAGE_NAME : formatCaseStatus(event.stage))}
           </dd>
         </div>
+        {event.progress ? (
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Status</dt>{" "}
+            <dd>
+              <ProgressStatusBadge
+                status={event.progress.progressStatus}
+                waitingDaysLeft={event.progress.waitingDaysLeft}
+                className="border-transparent"
+              />
+            </dd>
+          </div>
+        ) : null}
       </dl>{" "}
       {/* Why the day falls where it does, for a kind that says (a work permit renewal's first day). */}
       {note ? (

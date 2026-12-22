@@ -28,6 +28,16 @@ export interface AccountDeletionConfirmProps {
   immediate?: boolean;
 }
 
+/** What the Privacy Policy (section 14) says a deletion leaves: never "everything", since these stay. */
+function Kept({ immediate = false }: { immediate?: boolean }) {
+  return (
+    <Text className="em-text-body" style={{ ...styles.paragraph, marginTop: "16px" }}>
+      {immediate ? "What stays" : "What will stay"}: reviews you wrote, star ratings you tapped in an email, and messages
+      you sent us. To have those removed too, write to support@permtracker.app.
+    </Text>
+  );
+}
+
 /**
  * Email template for account deletion confirmation.
  * Informs user of scheduled deletion and provides cancel option.
@@ -75,8 +85,8 @@ export function AccountDeletionConfirm({
           {immediate ? (
             <>
               <Text className="em-text-body" style={styles.paragraph}>
-                Your PERM Tracker account and all associated data have been
-                permanently deleted as requested on:
+                Your PERM Tracker account, your cases and your settings were
+                permanently deleted, as requested, on:
               </Text>
 
               <Section className="em-banner em-date-callout" style={styles.dateCalloutImmediate}>
@@ -88,7 +98,7 @@ export function AccountDeletionConfirm({
               </Text>
 
               <Text className="em-text-body" style={styles.listItem}>
-                All PERM cases and related data
+                All your cases and their data
               </Text>
               <Text className="em-text-body" style={styles.listItem}>
                 Notification preferences and history
@@ -99,13 +109,14 @@ export function AccountDeletionConfirm({
               <Text className="em-text-body" style={styles.listItem}>
                 Your user profile
               </Text>
+              <Kept immediate />
             </>
           ) : (
             <>
               <Text className="em-text-body" style={styles.paragraph}>
                 We&apos;ve received your request to delete your PERM Tracker
-                account. Your account and all associated data will be permanently
-                deleted on:
+                account. Your account, your cases and your settings will be
+                permanently deleted on:
               </Text>
 
               <Section className="em-banner em-date-callout" style={styles.dateCallout}>
@@ -128,6 +139,7 @@ export function AccountDeletionConfirm({
               <Text className="em-text-body" style={styles.listItem}>
                 This can&apos;t be undone after the deletion date
               </Text>
+              <Kept />
             </>
           )}
         </Section>

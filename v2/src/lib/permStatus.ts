@@ -160,7 +160,7 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "DENIED - BALCA DISMISSED": {
     kind: "appeal",
     summary:
-      "A denied case whose appeal to BALCA ended without the Board ruling on its merits. DOL publishes no definition of this status. The words dismiss and dismissal don't appear anywhere in the section governing BALCA decisions. That section lists only three outcomes: affirming the denial, directing the officer to grant, or ordering a hearing. One case in the whole snapshot carries it.",
+      "A denied case whose appeal to BALCA ended without the Board ruling on its merits. DOL publishes no definition of this status. The words dismiss and dismissal don't appear anywhere in the section governing BALCA decisions. That section lists only three outcomes: affirming the denial, directing the officer to grant, or ordering a hearing.",
     action: null,
     deadline: null,
     cite: null,

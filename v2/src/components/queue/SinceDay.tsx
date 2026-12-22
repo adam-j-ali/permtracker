@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { prettyStatus } from "./stages";
 
-/** Statuses shown as tiles; any beyond are counted in words, never dropped silently. */
+/** Statuses shown as tiles; the rest open under them, never dropped. */
 export const SINCE_SHOWN = 6;
 
 /** "−312" and "+290": the sign is part of the text, so the arrow is never the only cue. */
@@ -26,6 +26,31 @@ export function sinceLead(shift: StatusShift): string | null {
   if (shift.total > 0) parts.push(`${formatInt(shift.total)} more filings on record`);
   if (shift.total < 0) parts.push(`${formatInt(-shift.total)} fewer on record`);
   return parts.length ? parts.join(", ") : null;
+}
+
+/** One status's change since the day, opening its cases where there's a list for them. */
+function StatusTile({ shift: s, href }: { shift: StatusShift["statuses"][number]; href: string | null }) {
+  const body = (
+    <>
+      <span>{prettyStatus(s.status)}</span>{" "}
+      <span className="inline-flex items-center gap-1 font-mono font-bold tabular-nums">
+        {s.change < 0 ? <ArrowDownIcon aria-hidden="true" className="size-3.5" /> : <ArrowUpIcon aria-hidden="true" className="size-3.5" />}
+        {signed(s.change)}
+      </span>
+    </>
+  );
+  const tile = "inline-flex min-h-11 items-center gap-2 border-2 border-border bg-card px-3 text-sm";
+  return (
+    <li>
+      {href ? (
+        <Link href={href} className={cn(tile, "hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary")}>
+          {body}
+        </Link>
+      ) : (
+        <span className={tile}>{body}</span>
+      )}
+    </li>
+  );
 }
 
 /**
@@ -49,7 +74,7 @@ export function SinceDay({
   const day = `${weekdayName(since) ?? ""}, ${monthDay(since) ?? since}`;
   const lead = sinceLead(shift);
   const shown = shift.statuses.slice(0, SINCE_SHOWN);
-  const rest = shift.statuses.length - shown.length;
+  const rest = shift.statuses.slice(SINCE_SHOWN);
   return (
     <div className={className}>
       <p className="text-base font-bold">
@@ -58,36 +83,29 @@ export function SinceDay({
       </p>{" "}
       {shown.length ? (
         <ul className="mt-2 flex flex-wrap gap-2">
-          {shown.map((s) => {
-            const href = hrefFor?.(s.status) ?? null;
-            const body = (
-              <>
-                <span>{prettyStatus(s.status)}</span>{" "}
-                <span className="inline-flex items-center gap-1 font-mono font-bold tabular-nums">
-                  {s.change < 0 ? <ArrowDownIcon aria-hidden="true" className="size-3.5" /> : <ArrowUpIcon aria-hidden="true" className="size-3.5" />}
-                  {signed(s.change)}
-                </span>
-              </>
-            );
-            const tile = "inline-flex min-h-11 items-center gap-2 border-2 border-border bg-card px-3 text-sm";
-            return (
-              <Fragment key={s.status}>
-                {" "}
-                <li>
-                  {href ? (
-                    <Link href={href} className={cn(tile, "hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary")}>
-                      {body}
-                    </Link>
-                  ) : (
-                    <span className={tile}>{body}</span>
-                  )}
-                </li>
-              </Fragment>
-            );
-          })}
+          {shown.map((s) => (
+            <Fragment key={s.status}>
+              {" "}
+              <StatusTile shift={s} href={hrefFor?.(s.status) ?? null} />
+            </Fragment>
+          ))}
         </ul>
       ) : null}{" "}
-      {rest > 0 ? <p className="mt-2 text-sm text-soft">{`${formatInt(rest)} more ${rest === 1 ? "status" : "statuses"} moved by fewer.`}</p> : null}
+      {rest.length > 0 ? (
+        <details className="mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-soft">
+            {`${formatInt(rest.length)} more ${rest.length === 1 ? "status" : "statuses"} moved by fewer`}
+          </summary>{" "}
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {rest.map((s) => (
+              <Fragment key={s.status}>
+                {" "}
+                <StatusTile shift={s} href={hrefFor?.(s.status) ?? null} />
+              </Fragment>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

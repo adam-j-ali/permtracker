@@ -44,6 +44,7 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
 import { useSettingsSectionDirtyState } from "./SettingsUnsavedChangesContext";
 import { ONBOARDING_ROLES } from "@/lib/onboarding/constants";
+import { MANAGING_ROLE } from "@convex/lib/audience";
 import type { UserRole } from "@/lib/onboarding/types";
 
 // ============================================================================
@@ -62,8 +63,11 @@ export interface ProfileSectionProps {
 }
 
 /** The setup step's roles, so a role can be changed after setup (Oct 26 2026: it couldn't be). */
-const ROLE_OPTIONS: SelectOption[] = ONBOARDING_ROLES.map(({ role }) => ({ value: role, label: role }));
-const isRole = (v: string): v is UserRole => ONBOARDING_ROLES.some((r) => r.role === v);
+// Setup's roles, and "Managing cases", the choice sign-up saves before setup asks which job: after the own-case role.
+const [OWN, ...JOBS] = ONBOARDING_ROLES.map(({ role }) => role);
+const ROLES: UserRole[] = [OWN!, MANAGING_ROLE, ...JOBS];
+const ROLE_OPTIONS: SelectOption[] = ROLES.map((role) => ({ value: role, label: role }));
+const isRole = (v: string): v is UserRole => (ROLES as string[]).includes(v);
 
 // ============================================================================
 // TIMEZONE OPTIONS

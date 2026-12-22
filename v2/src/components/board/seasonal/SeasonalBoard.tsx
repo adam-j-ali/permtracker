@@ -16,6 +16,7 @@ import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import type { FlagSummary } from "@/lib/db/flagCases";
@@ -304,6 +305,14 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
   ]
     .filter(Boolean)
     .join(" ");
+  // The same answer as a line for a group chat, its dates with the year and this page typed out.
+  const shareWords = [
+    all.reading?.last ? `DOL decided ${formatInt(all.reading.last.total)} ${all.nouns} on ${longDate(all.reading.last.date)}.` : null,
+    all.line ? `It's deciding wage requests filed ${longDate(all.line.day)}.` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const shareDay = all.reading?.last?.date ?? all.line?.day ?? null;
   const waitLine = all.line ? `The ones filed that day have waited ${waitPhrase(all.line.waitDays)}. ` : "";
 
   // Each program's two records for the pick (src/lib/step/seasonalRecords.ts), from the reads above: the decisions from
@@ -528,7 +537,10 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
           </SearchParamsBoundary>{" "}
           <p className="mt-3 text-base text-soft">
             <KeepWhole>{"Employers file H-2A, H-2B and CW-1 applications with DOL's National Processing Center."}</KeepWhole>
-          </p>
+          </p>{" "}
+          {shareDay ? (
+            <ShareLine quiet className="mt-4" event="board_line_shared" line={`${shareWords} ${SITE_URL}/seasonal-cases`} day={shareDay} />
+          ) : null}
         </>
       }
       pick={

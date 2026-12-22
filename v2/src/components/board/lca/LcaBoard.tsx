@@ -16,6 +16,7 @@ import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, BOARD_SPANS, decidedBars, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getLcaBoardReads, getLcaDecidedMonths } from "@/lib/db/lcaBoard";
@@ -205,7 +206,10 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             filed={lastMonth ?? null}
             file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
           />{" "}
-          <p className="mt-3 text-base text-soft">Employers file LCAs with DOL&apos;s National Processing Center.</p>
+          <p className="mt-3 text-base text-soft">Employers file LCAs with DOL&apos;s National Processing Center.</p>{" "}
+          {where && line ? (
+            <ShareLine quiet className="mt-4" event="board_line_shared" line={`${where} ${SITE_URL}/lca-cases`} day={line.asOf} />
+          ) : null}
         </section>
       }
       pick={

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -61,7 +62,10 @@ export function NewestDays({ days, className }: { days: Days; className?: string
       </h2>{" "}
       <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         {shown.map(({ line, d }) => (
-          <Tile key={line.key} line={line} d={d} />
+          <Fragment key={line.key}>
+            {" "}
+            <Tile line={line} d={d} />
+          </Fragment>
         ))}
       </ul>
     </section>

@@ -23,6 +23,7 @@ import {
   extractActiveDeadlines,
   pickGreenCardDates,
   namedRfeForm,
+  shownProgress,
   type ExtractedDeadline,
   type LooseDeadlineCaseData,
 } from "@/lib/perm";
@@ -188,7 +189,10 @@ export function caseToCalendarEvents(
     if (event) events.push(event);
   }
 
-  return events;
+  // A closed case has no progress to show, as on its card.
+  if (caseData.caseStatus === "closed") return events;
+  const progress = shownProgress(caseData as unknown as Parameters<typeof shownProgress>[0]);
+  return events.map((event) => ({ ...event, progress }));
 }
 
 /** A milestone that records a date that happened, not a deadline. */

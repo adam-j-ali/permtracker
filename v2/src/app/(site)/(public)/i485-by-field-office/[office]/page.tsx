@@ -111,14 +111,16 @@ function titleOf(o: UscisOffice): string {
   // People search "<office> field office processing time", and a bare "Omaha field office" completes to the FBI, so
   // USCIS sits beside the name (Search Console and search suggestions, Nov 20 2026). The first that fits 45 wins.
   if (isCenter(o)) return `${o.name} I-485 Numbers`;
+  // Two offices share a city name (Portland, Charleston): each title carries its state, so no two read alike.
+  const name = USCIS_OFFICES.some((x) => x !== o && x.name === o.name) ? `${o.name}, ${o.state}` : o.name;
   const fits = [
-    `${o.name} USCIS Field Office I-485 Processing Times`,
-    `${o.name} USCIS Field Office Processing Times`,
-    `${o.name} USCIS I-485 Processing Times`,
-    `${o.name} USCIS Field Office I-485 Times`,
-    `${o.name} USCIS I-485 Times`,
+    `${name} USCIS Field Office I-485 Processing Times`,
+    `${name} USCIS Field Office Processing Times`,
+    `${name} USCIS I-485 Processing Times`,
+    `${name} USCIS Field Office I-485 Times`,
+    `${name} USCIS I-485 Times`,
   ].find((t) => t.length <= 45);
-  return fits ?? `${o.name} I-485 Times`;
+  return fits ?? `${name} I-485 Times`;
 }
 
 const descriptionOf = (o: UscisOffice) =>
@@ -283,6 +285,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   // The office's newest row has to be the file's newest quarter: an office USCIS stopped listing gets no figures here.
   const current = now && newest && now.fy === newest.fy && now.quarter === newest.quarter ? now : null;
   const before = current && year.length > 1 ? year[year.length - 2]! : null;
+  // Humanitarian-based I-485s, USCIS's third group of the same file (its footnote: asylee, refugee, Indochinese and
+  // Cuban refugee applications), for an office that has any.
+  const humQuarters = year.map((p) => ({
+    fy: p.fy,
+    quarter: p.quarter,
+    quarterEnd: p.quarterEnd,
+    sourceFile: quarters.find((q) => q.quarterEnd === p.quarterEnd)!.sourceFile,
+    received: p.row.humReceived ?? null,
+    approved: p.row.humApproved ?? null,
+    denied: p.row.humDenied ?? null,
+    pending: p.row.humPending ?? null,
+  }));
+  const humNow = current ? humQuarters[humQuarters.length - 1]! : null;
+  const humHeld = humNow !== null && [humNow.received, humNow.approved, humNow.denied, humNow.pending].some((n) => (n ?? 0) > 0);
   const path = `${INDEX}/${office.slug}`;
   const place = officePlace(office);
   const center = isCenter(office);
@@ -543,6 +559,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.
             </p>
           )}{" "}
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+            <KeepWhole>{"Form I-485 is the application for a green card from inside the United States."}</KeepWhole>
+          </p>{" "}
           <div className="mt-4">
             <ShareButtons title={`I-485s at ${theOffice(office)}`} url={path} />
           </div>
@@ -889,6 +908,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </OfficeGroupPanel>
         ) : null}
 
+        {humHeld && humNow ? (
+          <OfficeGroupPanel groups={["employment", "family"]}>
+            <OfficeFormSection
+              id="humanitarian"
+              title="Humanitarian-based I-485s here"
+              what="I-485s in USCIS's humanitarian group"
+              office={theOffice(office)}
+              here={{ now: humNow, before: before ? humQuarters[humQuarters.length - 2]! : null }}
+              history={humQuarters}
+              counted="USCIS says its humanitarian-based applications include asylee, refugee, Indochinese, and Cuban refugee. It counts them together, so asylees aren't shown on their own."
+            />
+          </OfficeGroupPanel>
+        ) : null}{" "}
+
         {i130 || !i130Rows ? (
           <OfficeGroupPanel groups={["petition"]}>
             <OfficeFormSection
@@ -897,6 +930,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               what="Petitions for a relative (Form I-130)"
               office={theOffice(office)}
               here={i130 ?? undefined}
+              history={i130Rows?.rows}
               counted="Every I-130 together: for the spouse, parent or young child of a US citizen, and for the family preference categories."
             >
               <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
@@ -917,6 +951,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               what="Applications for naturalization (Form N-400)"
               office={theOffice(office)}
               here={n400 ?? undefined}
+              history={n400Rows?.rows}
               counted="Civilian and military applications together."
             />
           </OfficeGroupPanel>
