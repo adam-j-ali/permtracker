@@ -11,7 +11,7 @@ import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
 import { MS_PER_DAY } from "./time";
 import { namedRfeForm, type RfeEntryForm } from "./perm/rfeForms";
-import { isCaseBasis, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails } from "./perm/greenCard";
+import { hasNoGreenCard, isAsylum, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails, type GreenCardFields } from "./perm/greenCard";
 
 /**
  * On while the Privacy Policy's section 2 describes a case a law firm shares with you (since Dec 7 2026).
@@ -389,11 +389,58 @@ export const CLIENT_READ_WITHOUT_WORDS = ["rfiEntries", "rfeEntries", "additiona
 
 type SharedPart = ClientCaseField | (typeof CLIENT_READ_WITHOUT_WORDS)[number];
 
+/** One line of what the person invited sees, and the fields it stands for. */
+export interface SharedViewPart {
+  says: string;
+  fields: readonly SharedPart[];
+  /**
+   * The line for a case that never goes through DOL (a family, asylum or TPS case and the like), and what it leaves out:
+   * it's used only while the case holds none of `without`, so a shorter line never under-says.
+   */
+  noDol?: { says: string; family?: string; without: readonly SharedPart[] };
+}
+
+/** The fields only a case with a PERM or an I-140 holds, among the dates the shared view carries. */
+const EMPLOYMENT_DATES = [
+  "pwdFilingDate",
+  "pwdDeterminationDate",
+  "pwdExpirationDate",
+  "jobOrderStartDate",
+  "jobOrderEndDate",
+  "sundayAdFirstDate",
+  "sundayAdSecondDate",
+  "additionalRecruitmentStartDate",
+  "additionalRecruitmentEndDate",
+  "recruitmentStartDate",
+  "recruitmentEndDate",
+  "filingWindowOpens",
+  "filingWindowCloses",
+  "recruitmentWindowCloses",
+  "noticeOfFilingStartDate",
+  "noticeOfFilingEndDate",
+  "additionalRecruitmentMethods",
+  "eta9089FilingDate",
+  "eta9089AuditDate",
+  "eta9089CertificationDate",
+  "eta9089CertificationFrom",
+  "eta9089DenialDate",
+  "eta9089ReconsiderationDate",
+  "eta9089ReconsiderationDeniedDate",
+  "eta9089BalcaRequestDate",
+  "eta9089ExpirationDate",
+  "i140FilingDate",
+  "i140ReceiptDate",
+  "i140ApprovalDate",
+  "i140DenialDate",
+  "i140I907ReceivedDate",
+  "retainedPriorityDate",
+] as const satisfies readonly SharedPart[];
+
 /**
  * What the person invited sees, in plain words, for the card that shares a person's own case: every field the client's
  * account reads is in exactly one part (clientCaseLinks.test.ts), so the card says all of it and nothing it doesn't.
  */
-export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly SharedPart[] }[] = [
+export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
   { says: "The employer and the job title.", fields: ["employerName", "positionTitle"] },
   {
     says: "Where the case stands, DOL's own status for it, and whether it was closed.",
@@ -409,10 +456,20 @@ export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly Shared
       "closedAt",
       "updatedAt",
     ],
+    noDol: {
+      says: "Where the case stands, and whether it was closed.",
+      without: ["liveStatus", "liveStatusSeenAt", "liveStatusChangedAt", "liveStatusIsFinal"],
+    },
   },
   {
     says: "What kind of green card case it is: its category, whether the job counts as professional, premium processing, and whether you adjust status in the US or go through a consulate.",
     fields: ["caseBasis", "familyCategory", "ebCategory", "i140Category", "i140PremiumProcessing", "greenCardPath", "isProfessionalOccupation"],
+    noDol: {
+      // The view never names an asylum, TPS or like kind (clientCaseView), so the line doesn't say it does.
+      says: "Whether you adjust status in the US or go through a consulate.",
+      family: "That it's a family-based case, its category, and whether you adjust status in the US or go through a consulate.",
+      without: ["ebCategory", "i140Category", "i140PremiumProcessing", "isProfessionalOccupation"],
+    },
   },
   {
     says: "The DOL case numbers and the USCIS receipt numbers.",
@@ -427,6 +484,7 @@ export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly Shared
       "eadReceiptNumber",
       "apReceiptNumber",
     ],
+    noDol: { says: "The USCIS receipt numbers.", without: ["caseNumber", "pwdCaseNumber", "eta9089CaseNumber", "i140ReceiptNumber"] },
   },
   {
     says: "The date of each step, from the wage request and the recruitment to the card, with the kind of each recruitment step.",
@@ -493,22 +551,40 @@ export const SHARED_VIEW_PARTS: readonly { says: string; fields: readonly Shared
       "cardProducedDate",
       "cardReceivedDate",
     ],
+    noDol: {
+      says: "The date of each step at USCIS or a consulate.",
+      family: "The date of each step, from the I-130 to the card.",
+      without: EMPLOYMENT_DATES,
+    },
   },
   {
     says: "The dates of any request DOL or USCIS sent, and when it was answered, never what it said.",
     fields: ["rfiEntries", "rfeEntries"],
+    noDol: { says: "The dates of any request USCIS sent, and when it was answered, never what it said.", without: ["rfiEntries"] },
   },
 ];
 
+/** Whether a field says something: a blank, an empty list, a "no" and a missing value say nothing the lines name. */
+const holds = (v: unknown): boolean =>
+  v !== undefined && v !== null && v !== false && !(typeof v === "string" && v.trim() === "") && !(Array.isArray(v) && v.length === 0);
+
 /**
- * The parts "Share your case" lists for one case: every part, but the employer's only while the case holds an employer
- * or a job title (a family, asylum or TPS case has neither). A part is never left out while any field of it holds
- * something, so the card can't under-say what the person invited would see.
+ * The parts "Share your case" lists for one case. The employer's line shows only while the case holds an employer or a
+ * job title. A case of a kind that never goes through DOL (family, asylum, TPS and the like) takes each part's shorter
+ * line, which drops DOL's status, its case numbers, the wage request, the recruitment and an RFI. A part or a line is
+ * never shortened while the case holds anything it would leave out, so the card can't under-say what the person invited
+ * would see. The words alone change: what they see is CLIENT_CASE_FIELDS, whatever this lists.
  */
-export function sharedViewPartsFor(c: Record<string, unknown> | null | undefined): typeof SHARED_VIEW_PARTS {
+export function sharedViewPartsFor(c: Record<string, unknown> | null | undefined): readonly SharedViewPart[] {
   if (!c) return SHARED_VIEW_PARTS;
-  const held = (v: unknown) => v !== undefined && v !== null && !(typeof v === "string" && v.trim() === "");
-  return SHARED_VIEW_PARTS.filter((part) => part !== SHARED_VIEW_PARTS[0] || part.fields.some((f) => held(c[f])));
+  const kind = c as Pick<GreenCardFields, "caseBasis">;
+  const family = isFamilyBased(kind);
+  const neverAtDol = family || isAsylum(kind) || hasNoGreenCard(kind);
+  return SHARED_VIEW_PARTS.filter((part) => part !== SHARED_VIEW_PARTS[0] || part.fields.some((f) => holds(c[f]))).map((part) => {
+    const short = part.noDol;
+    if (!neverAtDol || !short || short.without.some((f) => holds(c[f]))) return part;
+    return { ...part, says: (family && short.family) || short.says, fields: part.fields.filter((f) => !(short.without as readonly SharedPart[]).includes(f)) };
+  });
 }
 
 /** What the person invited never sees, in plain words: everything else the case and the account hold. */
