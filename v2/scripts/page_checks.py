@@ -67,7 +67,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 LOCAL_WORKERS = 3
 # Rough seconds each check took on the deploy build (Nov 24 2026): the longest start first, so the slowest one isn't
 # left to begin last.
-EXPECTED_S = {"axe": 420, "phone": 289, "headings": 86, "hidden": 48, "trust": 43, "glued": 42, "pages": 36, "flows": 21}
+EXPECTED_S = {"controls": 60, "axe": 420, "phone": 289, "headings": 86, "hidden": 48, "trust": 43, "glued": 42, "pages": 36, "flows": 21}
 
 
 # A local build's axe and phone sweep also read this many of the site's other pages, a different slice for each commit,
@@ -140,6 +140,10 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         {"key": "phone", "title": "Phone widths (overflow, text size, tap size, split names)", "cmd": ["node", "scripts/phone_sweep.mjs", base, *swept, *workers], "limit": 900,
          # A page with nothing wrong prints a line too; the report keeps the lines with findings.
          "clean": r"overflow=0px\s+(past=0\s+)?small=0\s+taps=0(\s+covered=0)?(\s+split=0)?(\s+\([\d.]+ s\))?\s*$"},
+        # A figure reading 0, a link that leads nowhere, a long list with no pager, a page far longer on a phone. It
+        # warns and never fails a page for them (exit 1 only when a page didn't load).
+        {"key": "controls", "title": "Zeros, dead links, long lists, phone length", "cmd": ["node", "scripts/audit_controls.mjs", base, *pages, *workers], "limit": 300,
+         "warn": r"^warn: "},
         {
             "key": "flows",
             "title": "Browser flows (Playwright)",
@@ -186,6 +190,8 @@ def run(check: dict) -> dict:
         "exit": code,
         "seconds": round(time.monotonic() - started),
         "tail": [ln[:300] for ln in lines[-12:]],
+        # A check that warns without failing: its findings, printed whatever its exit.
+        **({"warns": [ln[:300] for ln in lines if re.search(check["warn"], ln)][:20]} if check.get("warn") else {}),
         # Everything it printed, for a run against a local copy (a release's check): a dozen lines of 27 findings sent
         # one release back to be refused again for the rest.
         "said": [ln[:300] for ln in lines[-400:]],
@@ -222,6 +228,9 @@ def main() -> int:
             print(f"{'pass' if r['ok'] else 'FAIL'}  {r['key']}  ({r['seconds']} s, exit {r['exit']})", flush=True)
             if not r["ok"]:
                 for ln in everything if is_local(args.base) else r.get("findings") or r["tail"]:
+                    print(f"    {ln}")
+            elif r.get("warns"):
+                for ln in r["warns"]:
                     print(f"    {ln}")
         return r
 
