@@ -179,9 +179,9 @@ export default async function ComparePage() {
                     {t.slug === PERM_TRACKER.slug ? (
                       <>{t.name}{" "}<span className="block text-sm font-normal text-soft">this site</span></>
                     ) : (
-                      <a href={`#site-${t.slug}`} className="link -my-3 inline-flex min-h-11 items-center">
+                      <Link href={`/compare/${t.slug}`} prefetch={false} className="link -my-3 inline-flex min-h-11 items-center">
                         {t.name}
-                      </a>
+                      </Link>
                     )}{" "}
                   </th>
                   <td className="px-4 py-3 align-top">{keepWhole(t.bestFor)}{" "}</td>

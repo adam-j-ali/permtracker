@@ -17,6 +17,7 @@ import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate, MONTH_NAMES } from "@convex/lib/months";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
+import { phoneKind, type PhoneKind } from "./phones";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { SABRINA } from "@/lib/constants/about";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
@@ -253,6 +254,7 @@ export function namesWhere(trackers: readonly Tracker[], row: RowKey, marks: rea
 export function compareFaq(trackers: readonly Tracker[]): { q: string; a: string }[] {
   const list = (row: RowKey, marks: readonly Mark[]) => nameList(namesWhere(trackers, row, marks)) || "none of them";
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const phones = (kind: PhoneKind) => trackers.filter((t) => phoneKind(t.slug) === kind).map((t) => t.name).sort((a, b) => a.localeCompare(b));
   const freeNoAds = trackers.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "yes").map((t) => t.name).sort((a, b) => a.localeCompare(b));
   const freeAds = trackers.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "no").map((t) => t.name).sort((a, b) => a.localeCompare(b));
   // "partial": no ad code in its pages when read, but ads named in its policy or planned.
@@ -271,6 +273,10 @@ export function compareFaq(trackers: readonly Tracker[]): { q: string; a: string
         freeAdsLater.length ? `Free, with no ads in their pages yet but ads named in their policy or planned: ${nameList(freeAdsLater)}.` : "",
         paid.length ? `With paid parts: ${nameList(paid)}.` : "",
       ].filter(Boolean).join(" "),
+    },
+    {
+      q: "Which have an Android app, and which are iPhone only?",
+      a: `Apps for both: ${nameList(phones("both"))}. iPhone only: ${nameList(phones("iphoneOnly"))}. The rest work in a browser, on any phone, and so does PERM Tracker.`,
     },
     {
       q: "Which let me look up a case without an account?",
