@@ -28,7 +28,7 @@ export async function AccountCodeTimes() {
         code, as of {longDate(view.asOf)}. A code
         shows once {view.floor} people saw it, and days from the form&apos;s filing once {view.floor} dated both.
       </p>{" "}
-      <ScrollBox label="When people saw each code" className="mt-5">
+      <ScrollBox cue label="When people saw each code" className="mt-5">
         <table className="w-full min-w-[36rem] border-collapse text-left text-base">
           <thead>
             <tr className="border-b-2 border-foreground">

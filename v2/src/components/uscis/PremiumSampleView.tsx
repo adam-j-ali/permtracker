@@ -168,7 +168,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
           </p>
         ) : null}
       </div>{" "}
-      <ScrollBox label="Premium clocks in our sample, by form" className="mt-6 border-t-2 border-[var(--object-border)]">
+      <ScrollBox cue label="Premium clocks in our sample, by form" className="mt-6 border-t-2 border-[var(--object-border)]">
         <table className={`w-full ${decidedColumn ? "min-w-[860px]" : "min-w-[720px]"} border-collapse text-left text-base`}>
           <caption className="sr-only">{`Premium clocks our sample watched begin from ${from} to ${asOf}, by form: ${decidedColumn ? "how long a premium case usually takes to be decided, " : ""}how many USCIS acted on within 5 and 10 business days and by the period's last day, how many of those it approved and asked for evidence on, and the refunds standing now`}</caption>
           <thead className="dark border-b border-black bg-[#141414] text-foreground">

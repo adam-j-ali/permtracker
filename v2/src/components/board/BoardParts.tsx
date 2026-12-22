@@ -531,7 +531,7 @@ export function BulletinGrid({ rows, monthLabel }: { rows: BulletinMoveRow[]; mo
     <div>
       {/* One country at a time on a phone, picked from the box above, as on the bulletin's own pages. */}
       <CountryColumns countries={countries.map((c) => ({ key: c as CountryKey, label: COUNTRY_WORDS[c] ?? c }))}>
-      <ScrollBox label={`Final action dates in the ${monthLabel} visa bulletin`} className="max-sm:mt-3">
+      <ScrollBox cue label={`Final action dates in the ${monthLabel} visa bulletin`} className="max-sm:mt-3">
         <table className="w-full sm:min-w-[44rem] border-separate border-spacing-1.5 text-base">
           <caption className="sr-only">Final action dates in the {monthLabel} visa bulletin, and how each moved</caption>
           <thead>

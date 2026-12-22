@@ -536,7 +536,7 @@ export default async function PermCaseStatusesPage() {
           </Link>{" "}
           carries the current counts.
         </p>{" "}
-        <ScrollBox className="mt-4" label="How old a pending PERM case is at each status, November 1, 2026">
+        <ScrollBox cue className="mt-4" label="How old a pending PERM case is at each status, November 1, 2026">
           <table className="w-full min-w-[520px] border-2 border-border text-left text-base">
             <thead className="bg-tint">
               <tr>

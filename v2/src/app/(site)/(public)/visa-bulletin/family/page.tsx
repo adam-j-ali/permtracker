@@ -113,7 +113,7 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{note}</p>{" "}
       <ChartTips label={`${title}: how far each line moved`}>
       <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
-      <ScrollBox label={title} className="mt-4 overscroll-x-none">
+      <ScrollBox cue label={title} className="mt-4 overscroll-x-none">
         <table className="w-full sm:min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
             <tr>

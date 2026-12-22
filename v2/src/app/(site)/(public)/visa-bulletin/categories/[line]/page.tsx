@@ -292,7 +292,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           The final action cutoff in each year&apos;s first bulletin (October) against its last (September), the year the
           State Department plans visa numbers for. Newest first.
         </p>{" "}
-        <ScrollBox label="Cutoffs a fiscal year at a time" className="mt-4 border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label="Cutoffs a fiscal year at a time" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[560px] text-left text-base">
             <thead className="border-b-2 border-border bg-sage">
               <tr>

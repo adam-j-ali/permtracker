@@ -1040,7 +1040,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </Link>
           </div>{" "}
           {page.form === "I-485" && monthly.newest ? (
-            <ScrollBox label={`Every I-485 basis in ${monthWords(monthly.newest)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
+            <ScrollBox cue label={`Every I-485 basis in ${monthWords(monthly.newest)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
               <table className="w-full min-w-[560px] border-collapse text-left text-base">
                 <caption className="sr-only"><KeepWhole>{`Every I-485 basis USCIS reports, ${monthWords(monthly.newest)}`}</KeepWhole></caption>
                 <thead className="dark border-b border-black bg-[#141414] text-foreground">

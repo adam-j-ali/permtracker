@@ -185,7 +185,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <ScrollBox label={`Each fiscal year's outcomes for Judge ${j.display}`} className="border-t-2 border-[var(--object-border)] bg-card">
+          <ScrollBox cue label={`Each fiscal year's outcomes for Judge ${j.display}`} className="border-t-2 border-[var(--object-border)] bg-card">
             <table className="w-full min-w-[640px] text-left text-base">
               <thead className="border-b-2 border-border bg-sage">
                 <tr>

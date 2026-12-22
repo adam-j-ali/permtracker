@@ -254,7 +254,7 @@ export default async function I140AwaitingVisaPage() {
               USCIS&apos;s nine columns and six rows, as printed. The TOTAL row is USCIS&apos;s,
               and this site refuses the file if the countries don&apos;t sum to it.
             </p>{" "}
-            <ScrollBox label="Approved petitions awaiting a visa, by country" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
+            <ScrollBox cue label="Approved petitions awaiting a visa, by country" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
               <table className="min-w-[880px] w-full text-sm">
                 <thead>
                   <tr className="border-b-2 border-border text-left">
@@ -325,7 +325,7 @@ export default async function I140AwaitingVisaPage() {
                 <p className="text-sm font-bold text-muted-foreground">
                   Approvals by class, FY{latestFullFy}, petitions received that year
                 </p>{" "}
-                <ScrollBox label="Approvals by class" className="mt-2">
+                <ScrollBox cue label="Approvals by class" className="mt-2">
                   <table className="min-w-[560px] w-full text-sm">
                     <thead>
                       <tr className="border-b border-border text-left">

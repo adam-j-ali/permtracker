@@ -189,7 +189,7 @@ export default function DevelopersPage() {
         <p className="mt-2 max-w-2xl bg-tint px-4 py-3 text-base border-2 border-border">
           Every account gets the Plus plan&rsquo;s limits, with exports, live DOL lookups and webhooks. It&rsquo;s free.
         </p>{" "}
-        <ScrollBox label="Plans and their limits" className="mt-4 border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label="Plans and their limits" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead className="bg-muted">
               <tr>
@@ -252,7 +252,7 @@ export default function DevelopersPage() {
             <div key={tag.name} className="mt-8">
               <h3 className="font-heading text-xl font-bold">{tag.name}</h3>{" "}
               <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(tag.description)}</p>{" "}
-              <ScrollBox label={`${tag.name} endpoints`} className="mt-3 border-t-2 border-[var(--object-border)]">
+              <ScrollBox cue label={`${tag.name} endpoints`} className="mt-3 border-t-2 border-[var(--object-border)]">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead className="bg-muted">
                     <tr>
@@ -327,7 +327,7 @@ export default function DevelopersPage() {
   "retryAfter": 42,
   "error": { "code": "rate_limited", "message": "...", "retryAfter": 42, "docs": "https://permtracker.app/developers" }
 }`}</Code>{" "}
-        <ScrollBox label="Error codes" className="mt-4 border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label="Error codes" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-muted">
               <tr>

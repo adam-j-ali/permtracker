@@ -424,7 +424,7 @@ function QueueHistoryTable({
   // months it is always 28 to 31 and says nothing.
   const showGap = kind === "readings";
   return (
-    <ScrollBox label={copy.caption}>
+    <ScrollBox cue label={copy.caption}>
       <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
         <caption className="sr-only">{keepWhole(copy.caption)}</caption>
         <thead className="dark border-b border-black bg-[#141414] text-foreground">
@@ -746,7 +746,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
           </ChartTips>
         }
         table={
-          <ScrollBox label="PERM determinations by month of decision">
+          <ScrollBox cue label="PERM determinations by month of decision">
             <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
               <caption className="sr-only">
                 PERM determinations recorded in DOL&apos;s disclosure files, by month

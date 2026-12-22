@@ -55,7 +55,7 @@ export function HearingLinks({
             {courts.length > 1 ? (
               <h3 className="font-heading text-lg font-bold">{court.name}</h3>
             ) : null}{" "}
-            <ScrollBox label={`Webex rooms and phone access codes, ${court.name}`} className="mt-3">
+            <ScrollBox cue label={`Webex rooms and phone access codes, ${court.name}`} className="mt-3">
               <table className="w-full min-w-[40rem] border-collapse text-left text-base">
                 <thead>
                   <tr className="border-b-2 border-foreground">

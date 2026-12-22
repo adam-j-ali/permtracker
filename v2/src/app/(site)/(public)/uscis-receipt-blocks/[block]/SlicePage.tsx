@@ -249,7 +249,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           <h2 id="forms-title" className="font-heading text-2xl font-bold">
             Each form in {prefix}
           </h2>{" "}
-          <ScrollBox className="mt-4" label={`Each form in ${prefix}`}>
+          <ScrollBox cue className="mt-4" label={`Each form in ${prefix}`}>
             <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
               <thead className="bg-tint">
                 <tr>
