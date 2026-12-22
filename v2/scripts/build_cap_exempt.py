@@ -62,6 +62,8 @@ WRITE_CHUNK = 300
 WRITE_PAUSE_S = 0.3
 KINDS = ("higher-ed", "affiliated", "research")
 TOP = 100
+#: The list's length for the other fiscal years: they all travel in the page's data.
+YEAR_TOP = 50
 STATES_SHOWN = 15
 NATION = "US"
 
@@ -140,38 +142,68 @@ def read_acwia(db: Database, page_of: dict[str, str]):
     return agg, (str(lo)[:10] if lo else None, str(hi)[:10] if hi else None)
 
 
-def newest_finished_fy(db: Database) -> tuple[int | None, str | None]:
-    """The newest LCA fiscal year whose decisions run to its last week, and its last decision day."""
-    years = [num(r[0]) for r in rows_of(db.execute(
-        "SELECT DISTINCT fiscal_year FROM lca_cases WHERE fiscal_year IS NOT NULL ORDER BY 1 DESC"))]
-    for fy in years:
-        got = rows_of(db.execute("SELECT MAX(decision_date) FROM lca_cases WHERE decision_date >= ? AND decision_date <= ?",
-                                 [f"{fy - 1}-10-01", f"{fy}-09-30"]))
-        through = str(got[0][0])[:10] if got and got[0][0] else None
-        if through and through >= f"{fy}-09-24":
-            return fy, through
-    return None, None
+LCA_SQL = (
+    "SELECT fiscal_year, employer_slug, substr(decision_date, 1, 7), COUNT(*), SUM(COALESCE(workers, 1)), "
+    "MAX(decision_date) FROM lca_cases WHERE case_status = 'CERTIFIED' AND visa_class = 'H-1B' "
+    "AND fiscal_year IS NOT NULL AND {w} GROUP BY fiscal_year, employer_slug, substr(decision_date, 1, 7)")
+# The LCAs that name no employer slug count toward everyone else's months.
+LOOSE_SQL = (
+    "SELECT fiscal_year, substr(decision_date, 1, 7), COUNT(*), MAX(decision_date) FROM lca_cases "
+    "WHERE case_status = 'CERTIFIED' AND visa_class = 'H-1B' AND fiscal_year IS NOT NULL AND employer_slug IS NULL "
+    "GROUP BY 1, 2")
 
 
-def read_lca(db: Database, fy: int, page_of: dict[str, str]):
-    """Each page's certified H-1B LCAs and positions that fiscal year, by the month DOL certified them."""
-    by_page: dict[str, dict] = defaultdict(lambda: {"lcas": 0, "positions": 0, "months": Counter()})
-    for slug, month, n, pos in windowed(db, (
-            "SELECT employer_slug, substr(decision_date, 1, 7), COUNT(*), SUM(COALESCE(workers, 1)) FROM lca_cases "
-            "WHERE fiscal_year = ? AND case_status = 'CERTIFIED' AND visa_class = 'H-1B' AND {w} "
-            "GROUP BY employer_slug, substr(decision_date, 1, 7)"), [fy]):
-        page = page_of.get(str(slug), str(slug))
-        p = by_page[page]
+def read_lca(db: Database, page_of: dict[str, str]) -> dict[int, dict]:
+    """Every fiscal year held: each page's certified H-1B LCAs and positions by the month DOL certified them, the
+    ones naming no employer, and the last decision day. One read for all the years."""
+    years: dict[int, dict] = defaultdict(lambda: {
+        "pages": defaultdict(lambda: {"lcas": 0, "positions": 0, "months": Counter()}), "loose": Counter(), "through": ""})
+    for fy, slug, month, n, pos, last in windowed(db, LCA_SQL, []):
+        y = years[num(fy)]
+        p = y["pages"][page_of.get(str(slug), str(slug))]
         p["lcas"] += num(n)
         p["positions"] += num(pos)
         p["months"][str(month)] += num(n)
-    # The LCAs that name no employer slug count toward everyone else's months.
-    loose = Counter()
-    for month, n in rows_of(db.execute(
-            "SELECT substr(decision_date, 1, 7), COUNT(*) FROM lca_cases WHERE fiscal_year = ? AND case_status = 'CERTIFIED' "
-            "AND visa_class = 'H-1B' AND employer_slug IS NULL GROUP BY 1", [fy])):
-        loose[str(month)] += num(n)
-    return by_page, loose
+        y["through"] = max(y["through"], str(last or "")[:10])
+    for fy, month, n, last in rows_of(db.execute(LOOSE_SQL)):
+        y = years[num(fy)]
+        y["loose"][str(month)] += num(n)
+        y["through"] = max(y["through"], str(last or "")[:10])
+    return dict(years)
+
+
+def finished(fy: int, through: str) -> bool:
+    """A fiscal year is finished when its decisions run to its last week."""
+    return through >= f"{fy}-09-24"
+
+
+def shown_years(years: dict[int, dict]) -> tuple[int | None, list[int]]:
+    """(the newest finished year, the others worth showing): any year with all twelve months, and a newer one still
+    running. An older year with months missing is part of a load, not a year."""
+    done = [fy for fy, y in years.items() if finished(fy, y["through"])]
+    newest = max(done, default=None)
+
+    def whole(fy: int) -> bool:
+        seen = {m for p in years[fy]["pages"].values() for m in p["months"]} | set(years[fy]["loose"])
+        return set(fy_months(fy)) <= seen
+
+    others = [fy for fy in years if fy != newest and (whole(fy) or (newest is not None and fy > newest))]
+    return newest, sorted(others, reverse=True)
+
+
+YEAR_KEYS = ("withLcas", "lcas", "allLcas", "months", "states", "statesTotal", "top")
+
+
+def year_docs(acwia: dict, years: dict[int, dict], names: dict[str, str], others: list[int]) -> list[dict]:
+    """The other years' LCA figures, newest first, by the same plan as the newest finished one. USCIS's approvals are
+    its newest year's alone, so these carry none."""
+    out = []
+    for fy in others:
+        y = years[fy]
+        p = plan(acwia, y["pages"], y["loose"], {}, names, fy)
+        out.append({"fy": fy, "finished": finished(fy, y["through"]), "through": y["through"],
+                    **{k: p[k] for k in YEAR_KEYS}, "top": p["top"][:YEAR_TOP]})
+    return out
 
 
 def read_uscis(db: Database, page_of: dict[str, str]) -> tuple[int | None, dict[str, tuple[int, int]]]:
@@ -299,12 +331,15 @@ def main() -> int:
     acwia, (pw_from, pw_through) = read_acwia(db, page_of)
     log(f"wage requests: {sum(a['answered'] for a in acwia.values()):,} answered the ACWIA question, "
         f"{len(acwia):,} employers, decided {pw_from} to {pw_through}")
-    fy, lca_through = newest_finished_fy(db)
-    lca, loose = read_lca(db, fy, page_of) if fy else ({}, Counter())
+    years = read_lca(db, page_of)
+    fy, others = shown_years(years)
+    newest = years.get(fy, {"pages": {}, "loose": Counter(), "through": None})
+    lca, loose, lca_through = newest["pages"], newest["loose"], newest["through"]
     uscis_fy, uscis = read_uscis(db, page_of)
     doc = plan(acwia, lca, loose, uscis, names, fy)
     doc.update({"asOf": {"pwFrom": pw_from, "pwThrough": pw_through, "lcaFy": fy, "lcaThrough": lca_through,
-                         "uscisFy": uscis_fy}, "builtOn": today_et().isoformat()})
+                         "uscisFy": uscis_fy}, "builtOn": today_et().isoformat(),
+                "years": year_docs(acwia, years, names, others)})
     if doc["employers"] == 0:
         log("FATAL: no employer's wage requests say ACWIA covers it; the column may not be loaded")
         record_run(db, "build_cap_exempt.py", status="failed", note="no ACWIA answers", started_at=started)

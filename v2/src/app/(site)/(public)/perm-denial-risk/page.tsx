@@ -30,7 +30,9 @@ import { RateViews, RankedRateViews, type RateRow } from "@/components/tools/Rat
 import { DenialReach } from "@/components/tools/DenialReach";
 import { CENSUS_REGION } from "@/components/tools/USStateMap";
 import { FreshnessDots, AnswerPanel } from "@/components/tools/Insight";
-import { getCasesMeta, getDisclosureStats } from "@/lib/db/publicData";
+import { getCasesMeta, getDenialYears, getDisclosureStats, type DenialYear } from "@/lib/db/publicData";
+import { FlagsByYear, RankedByYear } from "@/components/tools/DenialByYear";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import {
   getWageDenialBands,
   isMonotonic,
@@ -114,14 +116,22 @@ function denialRate(certified: number, denied: number): number | null {
 }
 
 export default async function PermDenialRiskPage() {
-  const [stats, wageBands, casesMeta, observed, outcomeDays] = await Promise.all([
+  const [stats, wageBands, casesMeta, observed, outcomeDays, denialYears] = await Promise.all([
     getDisclosureStats(),
     getWageDenialBands(),
     // The approval-rate sentence: DOL's files' totals, then our check's newest 30 days. Either failing drops it.
     getCasesMeta<CasesMeta>().catch(softFail("perm-denial-risk/page.getCasesMeta", null)),
     getObservedDays().catch(softFail("perm-denial-risk/page.getObservedDays", [])),
     getOutcomeDays().catch(softFail<Awaited<ReturnType<typeof getOutcomeDays>>>("perm-denial-risk/page.getOutcomeDays", [])),
+    getDenialYears().catch(softFail("perm-denial-risk/page.getDenialYears", null)),
   ]);
+  // The fiscal years a reader can pick, or none until a load has stored them.
+  const years = denialYears && Object.keys(denialYears.years).length > 0 ? denialYears.years : null;
+  const slice = <K extends keyof DenialYear>(key: K) =>
+    Object.fromEntries(Object.entries(years ?? {}).map(([fy, y]) => [fy, y[key]])) as Record<string, DenialYear[K]>;
+  const yearFacts = Object.fromEntries(
+    Object.entries(years ?? {}).map(([fy, y]) => [fy, { baseline: y.baseline, finished: y.finished, through: y.through }]),
+  );
   const approval = approvalRate(casesMeta, observed);
   const risk = stats?.risk ?? null;
   const baseline = risk?.baseline ?? null;
@@ -242,6 +252,8 @@ export default async function PermDenialRiskPage() {
     })
     .filter((r): r is RateRow => r !== null);
 
+  const occupationKeys = occupationRows.map((r) => r.note!);
+
   const stateRows: RateRow[] = (stats?.byState ?? [])
     .map((s): RateRow | null => {
       const decided = s.certified + s.denied;
@@ -257,6 +269,57 @@ export default async function PermDenialRiskPage() {
           };
     })
     .filter((r): r is RateRow => r !== null);
+  const stateKeys = (stats?.byState ?? []).filter((s) => denialRate(s.certified, s.denied) !== null).map((s) => s.state);
+
+  const flagViews = {
+    label: "Denial rate by declared factor",
+    unitLabel: "Declared factor",
+    caption: "Denial rate for each factor the ETA-9089 records, with its decided-case count and 95% range",
+    rows: (risk?.byFlag ?? []).map((r) => ({
+      label: FLAG_LABELS[r.bucket]?.label ?? r.bucket,
+      note: FLAG_LABELS[r.bucket]?.what,
+      rate: r.denialRate,
+      decided: r.decided,
+      denied: r.denied,
+    })),
+    baseline: baseline?.denialRate ?? 0,
+  };
+  const protectiveNote =
+    protectiveFlag && baseline ? (
+      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+        One runs the other way:{" "}
+        {FLAG_LABELS[protectiveFlag.bucket]?.label ?? protectiveFlag.bucket} is
+        denied {protectiveFlag.denialRate}% of the time, below the field,
+        on {protectiveFlag.decided.toLocaleString("en-US")} decided
+        cases. That&apos;s an association. It doesn&apos;t show a cause.
+      </p>
+    ) : null;
+
+  const occupationViews = {
+    label: "Denial rate by occupation",
+    rows: occupationRows,
+    baseline: baseline?.denialRate ?? 0,
+    noun: "occupations",
+    unitLabel: "Occupation",
+    facetLabel: "Job family",
+    searchPlaceholder: "Software developers, 15-1252…",
+    csvFilename: "perm-denial-rate-by-occupation.csv",
+    address: "occupations",
+  };
+
+  const stateViews = {
+    label: "Denial rate by worksite state",
+    rows: stateRows,
+    baseline: baseline?.denialRate ?? 0,
+    noun: "states",
+    unitLabel: "State",
+    facetLabel: "Region",
+    searchPlaceholder: "California, Texas…",
+    csvFilename: "perm-denial-rate-by-state.csv",
+    address: "states",
+    chartLimit: 10,
+    pageSize: 100,
+  };
 
   const faqSchema = getFAQPageSchema([
     {
@@ -374,8 +437,13 @@ export default async function PermDenialRiskPage() {
               </FinePrint>{" "}
               <FinePrint summary="Which window each cut covers">
                 <p>
-                  Only the year cut splits the window. The wage, occupation and
-                  state rates each span all of {sourceWindow}.
+                  {years
+                    ? "The wage rates span all of "
+                    : "Only the year cut splits the window. The wage, occupation and state rates each span all of "}
+                  {sourceWindow}.
+                  {years
+                    ? " The factor, occupation and state rates do too, unless you pick a fiscal year."
+                    : null}
                 </p>
               </FinePrint>
             </CaveatBox>
@@ -469,29 +537,19 @@ export default async function PermDenialRiskPage() {
                 By what the form declares
               </h2>{" "}
               <div className="mt-6">
-                <RateViews
-                  label="Denial rate by declared factor"
-                  unitLabel="Declared factor"
-                  caption="Denial rate for each factor the ETA-9089 records, with its decided-case count and 95% range"
-                  rows={risk.byFlag.map((r) => ({
-                    label: FLAG_LABELS[r.bucket]?.label ?? r.bucket,
-                    note: FLAG_LABELS[r.bucket]?.what,
-                    rate: r.denialRate,
-                    decided: r.decided,
-                    denied: r.denied,
-                  }))}
-                  baseline={baseline.denialRate}
-                />
+                {years ? (
+                  <SearchParamsBoundary>
+                    <FlagsByYear years={yearFacts} byFlag={slice("byFlag")} labels={FLAG_LABELS} pooled={flagViews}>
+                      {protectiveNote}
+                    </FlagsByYear>
+                  </SearchParamsBoundary>
+                ) : (
+                  <>
+                    <RateViews {...flagViews} />
+                    {protectiveNote}
+                  </>
+                )}
               </div>
-              {protectiveFlag ? (
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                  One runs the other way:{" "}
-                  {FLAG_LABELS[protectiveFlag.bucket]?.label ?? protectiveFlag.bucket} is
-                  denied {protectiveFlag.denialRate}% of the time, below the field,
-                  on {protectiveFlag.decided.toLocaleString("en-US")} decided
-                  cases. That&apos;s an association. It doesn&apos;t show a cause.
-                </p>
-              ) : null}
             </div>
 
             <div>
@@ -579,17 +637,18 @@ export default async function PermDenialRiskPage() {
                 absent in others.
               </p>
               <div className="mt-6">
-                <RankedRateViews
-                  label="Denial rate by occupation"
-                  rows={occupationRows}
-                  baseline={baseline.denialRate}
-                  noun="occupations"
-                  unitLabel="Occupation"
-                  facetLabel="Job family"
-                  searchPlaceholder="Software developers, 15-1252…"
-                  csvFilename="perm-denial-rate-by-occupation.csv"
-                  address="occupations"
-                />
+                {years ? (
+                  <SearchParamsBoundary>
+                    <RankedByYear
+                      {...occupationViews}
+                      years={yearFacts}
+                      counts={slice("jobs")}
+                      keys={occupationKeys}
+                    />
+                  </SearchParamsBoundary>
+                ) : (
+                  <RankedRateViews {...occupationViews} />
+                )}
               </div>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 This shows only the occupations with the most cases, so a rare job isn’t here.
@@ -612,19 +671,18 @@ export default async function PermDenialRiskPage() {
                 DOL works one national queue, so this ranks where denials land.
               </p>
               <div className="mt-6">
-                <RankedRateViews
-                  label="Denial rate by worksite state"
-                  rows={stateRows}
-                  baseline={baseline.denialRate}
-                  noun="states"
-                  unitLabel="State"
-                  facetLabel="Region"
-                  searchPlaceholder="California, Texas…"
-                  csvFilename="perm-denial-rate-by-state.csv"
-                  address="states"
-                  chartLimit={10}
-                  pageSize={100}
-                />
+                {years ? (
+                  <SearchParamsBoundary>
+                    <RankedByYear
+                      {...stateViews}
+                      years={yearFacts}
+                      counts={slice("states")}
+                      keys={stateKeys}
+                    />
+                  </SearchParamsBoundary>
+                ) : (
+                  <RankedRateViews {...stateViews} />
+                )}
               </div>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 Volume, approval rate, median days and median wage sit on the{" "}

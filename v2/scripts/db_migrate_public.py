@@ -368,7 +368,7 @@ def main() -> int:
     # perm_entities in full, and a truncated copy here would become a second,
     # wrong source of truth.
     stats = {k: v for k, v in payload.items()
-             if k not in ("topEmployers", "topAttorneys", "topOccupations", "keyAliases", "stateMonths")}
+             if k not in ("topEmployers", "topAttorneys", "topOccupations", "keyAliases", "stateMonths", "denialYears")}
     docs = [
         ("disclosure_stats", json.dumps(stats), stamp),
         ("cases_meta", json.dumps(meta), stamp),
@@ -380,6 +380,8 @@ def main() -> int:
     if payload.get("keyAliases"):
         docs.append(("key_aliases", json.dumps(payload["keyAliases"]), stamp))
     # The map's counts by decision month: this run's months over the held ones, never in place of them.
+    if payload.get("denialYears"):
+        docs.append(("denial_years", json.dumps(payload["denialYears"]), stamp))
     if payload.get("stateMonths"):
         held = query_rows(db, "SELECT json FROM perm_docs WHERE key = 'state_months'")
         merged = merge_state_months(json.loads(held[0][0]) if held else None, payload["stateMonths"])
