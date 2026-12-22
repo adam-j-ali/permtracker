@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -8,7 +9,7 @@ import { DateRuler } from "@/components/tools/DateRuler";
 import { Label } from "@/components/ui/label";
 import { formatInt } from "@/lib/format";
 import { estimatePwdDay } from "@/lib/perm";
-import type { PwdDayData } from "@/lib/pwdDay";
+import { pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
 import { easternDay } from "@/lib/time";
 import { longDate, weekdayName } from "@convex/lib/months";
 
@@ -100,6 +101,14 @@ export function PwdDateEstimate({
           <DateRuler from={null} to={null} fromLabel="Filed" toLabel="Estimate" emptyHint="Pick the day it was filed" />
         )}
       </div>{" "}
+      {data.tested ? (
+        <p className="mt-4 text-base leading-relaxed text-soft">
+          {pwdTestedLine(data.tested)}{" "}
+          <Link href="/estimate-scorecard" className="link">
+            How we check
+          </Link>
+        </p>
+      ) : null}{" "}
       <p className="mt-4 text-sm text-muted-foreground">
         It&apos;s an estimate from DOL&apos;s recent pace. It isn&apos;t a promise. Have the number? The lookup above checks the request itself.
       </p>
