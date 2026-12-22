@@ -102,7 +102,7 @@ function money(v: number | null): string {
   return v === null ? "Not published" : `$${formatInt(Math.round(v))}`;
 }
 
-function jobName(j: BrightJob, className = "link py-[10px] sm:py-0") {
+function jobName(j: BrightJob, className = "link py-3 sm:py-0") {
   return j.permSlug ? (
     <Link href={`/perm-wages/${j.permSlug}`} className={className}>
       {keepWhole(j.title)}

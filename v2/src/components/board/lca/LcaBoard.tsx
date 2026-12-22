@@ -204,7 +204,8 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             wait={newestWait ? { workdays: newestWait.workdays, on: newestWait.date } : null}
             filed={lastMonth ?? null}
             file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
-          />
+          />{" "}
+          <p className="mt-3 text-base text-soft">Employers file LCAs with DOL&apos;s National Processing Center.</p>
         </section>
       }
       pick={

@@ -199,7 +199,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
       <p className="text-base">
-        <Link href="/uscis-receipt-blocks" className="link">
+        <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
           USCIS receipt blocks
         </Link>
       </p>{" "}
@@ -285,9 +285,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                   {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
                 </p>{" "}
                 <p className="mt-3 text-base">
-                  <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link">
-                    See each number checked in {block}
-                  </Link>
+                  <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
                 </p>
               </div>
             </div>
@@ -352,9 +350,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 : "Each case counted at its newest status."}
             </p>{" "}
             <p className="mt-3 text-base">
-              <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link">
-                See each number checked in {block}
-              </Link>
+              <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
             </p>
           </div>
         </section>

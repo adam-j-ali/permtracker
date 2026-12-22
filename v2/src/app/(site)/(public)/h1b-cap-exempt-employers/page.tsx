@@ -104,7 +104,7 @@ export async function generateMetadata(): Promise<Metadata> {
   );
 }
 
-function employerName(r: CapExemptRow, className = "link py-[10px] sm:py-0") {
+function employerName(r: CapExemptRow, className = "link py-3 sm:py-0") {
   return r.linked ? (
     <Link href={`/perm-employers/${r.slug}`} className={className}>
       {r.name}

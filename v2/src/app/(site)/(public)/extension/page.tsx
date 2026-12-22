@@ -85,7 +85,7 @@ function ExamplePanel({ model }: { model: PanelModel }) {
           </dl>{" "}
           {model.link ? (
             <p className="mt-3">
-              <a href={model.link.href} className="font-bold link">
+              <a href={model.link.href} className="font-bold link inline-flex min-h-11 items-center">
                 {keepWhole(model.link.text)}
               </a>
             </p>

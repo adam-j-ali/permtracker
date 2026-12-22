@@ -147,7 +147,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
       <nav aria-label="Wider ranges">
         <ol className="flex flex-wrap items-baseline gap-x-2 text-base">
           <li>
-            <Link href="/uscis-receipt-blocks" className="link">
+            <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
               USCIS receipt blocks
             </Link>
           </li>{" "}
@@ -175,9 +175,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         <p className="font-semibold">{coverageWords(slice, coverage)}</p>{" "}
         {slice.block ? (
           <p className="mt-2">
-            <Link href={`/uscis-receipt-blocks/${slice.block}`} className="link">
-              See block {slice.block}
-            </Link>
+            <Link href={`/uscis-receipt-blocks/${slice.block}`} className="link inline-flex min-h-11 items-center"><span>See block {slice.block}</span></Link>
           </p>
         ) : null}
       </div>{" "}
@@ -239,9 +237,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
                   : "Each case counted at its newest status."}
               </p>{" "}
               <p className="mt-3 text-base">
-                <Link href={`/uscis-receipt-blocks/${prefix}/numbers`} className="link">
-                  See each number checked that starts {prefix}
-                </Link>
+                <Link href={`/uscis-receipt-blocks/${prefix}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked that starts {prefix}</span></Link>
               </p>
             </div>
           </div>

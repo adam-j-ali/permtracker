@@ -5,16 +5,43 @@ import dynamic from "next/dynamic";
 import { ArrowRightIcon, CheckIcon, ImageSquareIcon, XIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { milestoneFor, milestonePicture, spanWords, tookWords, type Milestone, type MilestoneRoadStep, type MilestoneSeen } from "@/lib/greenCard/milestone";
 import { readerToday } from "@/lib/readerToday";
+import { longDate } from "@convex/lib/months";
 
 // Drawn only when asked for, as the case page's own timeline picture is, so the home doesn't carry the picture code.
 const TimelinePictures = dynamic(() => import("@/components/tools/TimelinePictures").then((m) => m.TimelinePictures), {
   ssr: false,
   loading: () => <p className="mt-4 text-base">Drawing your picture&hellip;</p>,
 });
+
+/** Each step's news in the person's own words, for them to copy and send where they like. */
+const MILESTONE_SAYS: Readonly<Record<string, string>> = {
+  pwd: "My wage determination was issued",
+  perm: "My PERM was certified",
+  i130: "My I-130 was approved",
+  i140: "My I-140 was approved",
+  i485: "My green card was approved",
+  consular: "My immigrant visa was issued",
+  card: "My green card arrived",
+  asylum: "My asylum case was decided",
+  tpsDecision: "My TPS was approved",
+  dacaDecision: "My DACA was approved",
+  n400Decision: "My N-400 was approved",
+  n400Oath: "I took the oath of citizenship",
+  o1Decision: "My O-1 was approved",
+  optDecision: "My OPT was approved",
+};
+
+/** "My PERM was certified after 412 days.": only what the card says, with no name or number. */
+function newsWords(m: Milestone): string {
+  const said = MILESTONE_SAYS[m.id] ?? `${m.title} on my case`;
+  if (m.days === null) return `${said} on ${longDate(m.ended)}.`;
+  return `${said} after ${m.days.toLocaleString("en-US")} ${m.days === 1 ? "day" : "days"}.`;
+}
 
 const storeKey = (road: string) => `pt-milestones-${road}`;
 
@@ -123,10 +150,12 @@ export function MilestoneCard({
           ) : null}
         </div>
       </div>{" "}
-      {picture ? (
-        <TimelinePictures cards={[milestonePicture(m)]} event="milestone_picture_shared" className="mt-6" />
-      ) : (
-        <div className="mt-5 sm:pl-16">
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 sm:pl-16">
+        <p className="min-w-0 basis-full text-base">
+          <KeepWhole>{`“${newsWords(m)}”`}</KeepWhole>
+        </p>{" "}
+        <CopyButton text={newsWords(m)} label="Copy the words" className="min-h-11" />{" "}
+        {picture ? null : (
           <Button
             variant="outline"
             className="min-h-11"
@@ -137,8 +166,9 @@ export function MilestoneCard({
           >
             <ImageSquareIcon aria-hidden="true" weight="bold" className="size-[18px]" /> Make a picture to share
           </Button>
-        </div>
-      )}
+        )}
+      </div>
+      {picture ? <TimelinePictures cards={[milestonePicture(m)]} event="milestone_picture_shared" className="mt-6" /> : null}
     </section>
   );
 }

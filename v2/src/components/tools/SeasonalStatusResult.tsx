@@ -457,9 +457,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         />{" "}
         {entry ? (
           <p className="mt-4 text-sm">
-            <Link href={`/perm-case-statuses#h2-${statusAnchor(entry.status)}`} className="link">
-              What &ldquo;{prettyStatus(entry.status)}&rdquo; means, the rule behind it, and how many cases carry it
-            </Link>
+            <Link href={`/perm-case-statuses#h2-${statusAnchor(entry.status)}`} className="link inline-flex min-h-11 items-center"><span>What &ldquo;{prettyStatus(entry.status)}&rdquo; means, the rule behind it, and how many cases carry it</span></Link>
           </p>
         ) : null}
       </PageSection>

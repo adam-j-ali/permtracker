@@ -525,7 +525,10 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
           {intro}
           <SearchParamsBoundary>
             <ProgramSwitch panels={panelsOf((p) => nowPanel(views[p]))} />
-          </SearchParamsBoundary>
+          </SearchParamsBoundary>{" "}
+          <p className="mt-3 text-base text-soft">
+            <KeepWhole>{"Employers file H-2A, H-2B and CW-1 applications with DOL's National Processing Center."}</KeepWhole>
+          </p>
         </>
       }
       pick={

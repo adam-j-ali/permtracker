@@ -115,7 +115,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function employerLabel(r: LayoffEmployer) {
   return r.slug ? (
-    <Link href={entityHref("employer", r.slug)} className="link py-[10px] sm:py-0">
+    <Link href={entityHref("employer", r.slug)} className="link py-3 sm:py-0">
       {r.name}
     </Link>
   ) : (
@@ -262,7 +262,7 @@ export default async function Page() {
                 rows={doc.jobs.map((j, i) => ({
                   key: j.code,
                   label: j.slug ? (
-                    <Link href={entityHref("occupation", j.slug)} className="link py-[10px] sm:py-0">
+                    <Link href={entityHref("occupation", j.slug)} className="link py-3 sm:py-0">
                       {keepWhole(j.title)}
                     </Link>
                   ) : (

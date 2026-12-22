@@ -610,27 +610,27 @@ export default async function UscisProcessingTimesPage() {
         <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/tools/uscis-case-inquiry" className="link">
+            <Link href="/tools/uscis-case-inquiry" className="link inline-flex min-h-11 items-center">
               Your own case on the calendar, and the day you can ask USCIS
             </Link>
           </li>{" "}
           <li>
-            <Link href="/guides/uscis-processing-times-median-vs-80-percent" className="link">
+            <Link href="/guides/uscis-processing-times-median-vs-80-percent" className="link inline-flex min-h-11 items-center">
               Median or 80 percent: which USCIS processing time is which
             </Link>
           </li>{" "}
           <li>
-            <Link href="/tools/i140-calculator" className="link">
+            <Link href="/tools/i140-calculator" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
             </Link>
           </li>{" "}
           <li>
-            <Link href="/i485-by-field-office" className="link">
+            <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-485 by field office"}</KeepWhole>
             </Link>
           </li>{" "}
           <li>
-            <Link href="/green-card-timelines" className="link">
+            <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center">
               Timelines people shared, by step and by office
             </Link>
           </li>

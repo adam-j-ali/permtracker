@@ -325,7 +325,7 @@ export function StageGlossary({
                 <p>{keepWhole(e.what)}</p>{" "}
                 {e.status && counts?.[e.status] && stageListHref(e.status) ? (
                   <p>
-                    <Link href={stageListHref(e.status)!} className="link">
+                    <Link href={stageListHref(e.status)!} className="link inline-flex min-h-11 items-center">
                       List the cases at this stage
                     </Link>
                   </p>
@@ -351,7 +351,7 @@ export function StageGlossary({
                 {e.cite ? (
                   <p className="font-mono text-sm">
                     <a
-                      className="link"
+                      className="link inline-flex min-h-11 items-center"
                       href={`${ECFR}${e.cite.section}`}
                       rel="noopener noreferrer"
                       target="_blank"

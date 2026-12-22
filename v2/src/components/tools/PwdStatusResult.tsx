@@ -38,7 +38,9 @@ import { CalendarBlankIcon, QueueIcon } from "@phosphor-icons/react/ssr";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatInt } from "@/lib/format";
 import { formatDay } from "@/lib/dolFormat";
-import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
+import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDates";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { SITE_URL } from "@/lib/constants/site";
 import { prettyStatus } from "@/components/queue/stages";
 import { getPermsNamingPwd, type PermNamingPwd } from "@/lib/db/decidedTimeline";
 import { casesCitingPwd, type CaseCitingPwd } from "@/lib/db/caseLinks";
@@ -191,6 +193,12 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
   );
 }
 
+/** The result as one line to share: the status and its day, never the case number. */
+function shareWords(status: string, when: string, day: string) {
+  const line = `A DOL wage request: ${prettyStatus(status)}, ${when}. ${SITE_URL}/pwd-cases`;
+  return <ShareLine quiet className="mt-10" event="lookup_line_shared" line={line} day={day} />;
+}
+
 export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   const [{ row, dolMiss }, disclosed, est, dayData, perms, line, detail, citing] = await Promise.all([
     // A failure to read our own table is also "could not settle it", never "no record".
@@ -290,6 +298,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             ]}
           />
         </PageSection>
+        {disclosed.decisionDate
+          ? shareWords(disclosed.status, `decided ${formatDay(disclosed.decisionDate)}`, disclosed.decisionDate.slice(0, 10))
+          : null}{" "}
         {followBox()}
       </div>
     );
@@ -377,6 +388,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     today: easternDay(),
     permsNaming: perms.length,
   });
+
+  const held = statusDates(row);
+  const shared = held.since
+    ? { day: held.since, when: `since ${formatDay(held.since)}${held.sinceOrEarlier ? " or earlier" : ""}` }
+    : held.checked
+      ? { day: held.checked, when: `as DOL showed it on ${formatDay(held.checked)}` }
+      : null;
 
   return (
     <div>
@@ -588,6 +606,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         </PageSection>
       ) : null}
 
+      {shared ? shareWords(row.status, shared.when, shared.day) : null}{" "}
       {followBox(!notPerm)}
     </div>
   );

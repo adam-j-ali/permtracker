@@ -42,7 +42,7 @@ export function SeasonalFilings({
       <p className="mt-3 text-sm">
         <Link
           href={`/seasonal-cases?q=${encodeURIComponent(name)}`}
-          className="link"
+          className="link inline-flex min-h-11 items-center"
         >
           <KeepWhole>{"All H-2A, H-2B and CW-1 filings by this employer"}</KeepWhole>
         </Link>

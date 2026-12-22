@@ -127,7 +127,7 @@ export default async function DebarmentsPage() {
                   : "https://www.dol.gov/agencies/eta/foreign-labor/program-debarments"),
               emptyNote:
                 program === "h1b" && !summary?.h1bEffective
-                  ? "Not read yet from the Wage and Hour page."
+                  ? "Shows after our next read of the Wage and Hour page."
                   : "No entries on DOL's list.",
             }))}
           />

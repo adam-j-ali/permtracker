@@ -427,10 +427,8 @@ export default async function MethodologyPage() {
                 <p className="mt-2">
                   <Link
                     href={t.where.href}
-                    className="link text-sm"
-                  >
-                    Open {keepWhole(t.where.label)}
-                  </Link>
+                    className="link text-sm inline-flex min-h-11 items-center"
+                  ><span>Open {keepWhole(t.where.label)}</span></Link>
                 </p>
               </>
             ),
