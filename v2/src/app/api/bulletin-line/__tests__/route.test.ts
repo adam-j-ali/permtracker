@@ -23,7 +23,7 @@ describe("GET /api/bulletin-line", () => {
   beforeEach(() => {
     getVisaBulletinSeries.mockReset();
     getFamilyBulletinSeries.mockReset();
-    getUscisCharts.mockReset().mockResolvedValue({ month: "2026-12", employment: "finalAction", family: "datesForFiling" });
+    getUscisCharts.mockReset().mockResolvedValue({ month: "2026-12", employment: "Final Action Dates", family: "Dates for Filing" });
   });
 
   it("refuses a bad set, category or country with 400 and reads nothing", async () => {
@@ -42,7 +42,7 @@ describe("GET /api/bulletin-line", () => {
       { month: "2026-10", finalAction: "15DEC13", datesForFiling: null },
       { month: "2026-11", finalAction: "01JAN14", datesForFiling: "15JUL14" },
     ]);
-    expect(body.uscisChart).toEqual({ month: "2026-12", chart: "finalAction" });
+    expect(body.uscisChart).toEqual({ month: "2026-12", chart: "Final Action Dates" });
     expect(res.headers.get("cache-control")).toMatch(/s-maxage=3600/);
     // And back into the calculators' shape, cell for cell.
     expect(bulletinsOf(body.line)[1]).toEqual({
@@ -57,7 +57,7 @@ describe("GET /api/bulletin-line", () => {
     const res = await get("set=family&category=F2A&country=mexico");
     expect(res.status).toBe(200);
     expect(getVisaBulletinSeries).not.toHaveBeenCalled();
-    expect((await res.json()).uscisChart).toEqual({ month: "2026-12", chart: "datesForFiling" });
+    expect((await res.json()).uscisChart).toEqual({ month: "2026-12", chart: "Dates for Filing" });
   });
 
   it("still answers the line when USCIS's chart choice can't be read", async () => {
