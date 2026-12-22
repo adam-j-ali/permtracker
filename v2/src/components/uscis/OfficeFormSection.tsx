@@ -3,12 +3,14 @@ import { SealCheckIcon, TrayIcon, UsersIcon, XCircleIcon } from "@phosphor-icons
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
+import { LineChart } from "@/components/numbers/LineChart";
 import { NoteBanner } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { formatAsOf } from "@/lib/dolFormat";
-import { officeFormFigures, type OfficeFormFigure, type OfficeFormHere } from "@/lib/officeFormCounts";
+import { officeFormFigures, type OfficeFormFigure, type OfficeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
+import { monthYear } from "@convex/lib/months";
 
 /** Each figure's small mark: what came in, what was approved or denied, and who's still waiting. */
 const ICONS: Record<OfficeFormFigure["key"], ReactNode> = {
@@ -17,6 +19,46 @@ const ICONS: Record<OfficeFormFigure["key"], ReactNode> = {
   denied: <XCircleIcon weight="bold" className="text-primary-text" />,
   pending: <UsersIcon weight="bold" className="text-primary-text" />,
 };
+
+/** The counts a history draws: what's still waiting, and what the office approved. */
+const LINES = [
+  { key: "pending", heading: "Pending at each quarter's end" },
+  { key: "approved", heading: "Approved in each quarter" },
+] as const;
+
+/** The office's quarters over time, a line each; a withheld cell is left off its line, never drawn as zero. */
+function OfficeHistory({ title, office, history }: { title: string; office: string; history: readonly OfficeFormQuarter[] }) {
+  const drawn = LINES.map((l) => {
+    const points = history.flatMap((q) => {
+      const value = q[l.key];
+      return value === null ? [] : [{ date: q.quarterEnd, value }];
+    });
+    return { ...l, points, withheld: history.length - points.length };
+  }).filter((l) => l.points.length > 2);
+  if (drawn.length === 0) return null;
+  return (
+    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+      {drawn.map((l) => (
+        <div key={l.key}>
+          <h3 className="font-heading text-lg font-bold">{l.heading}</h3>{" "}
+          <p className="mt-1 text-sm text-muted-foreground">Each quarter is dated by its last month.</p>{" "}
+          <LineChart
+            className="mt-3"
+            points={l.points}
+            label={`${title}, ${office}: ${l.heading.toLowerCase()}`}
+            noun="cases"
+            dateLabel={(d) => monthYear(d.slice(0, 7)) ?? d}
+            minWidth="min-w-[18rem]"
+            xTicks={2}
+          />{" "}
+          {l.withheld > 0 ? (
+            <p className="mt-1 text-sm text-muted-foreground">Quarters USCIS withheld are left off the line.</p>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * One form at one office, from USCIS's quarterly office file: the four counts against the quarter before. `here` is
@@ -28,6 +70,7 @@ export function OfficeFormSection({
   what,
   office,
   here,
+  history = [],
   counted,
   children,
 }: {
@@ -38,6 +81,8 @@ export function OfficeFormSection({
   /** The office as a sentence names it: "the Houston field office". */
   office: string;
   here: OfficeFormHere | undefined;
+  /** Every quarter held for this office, oldest first; three or more are drawn as lines over time. */
+  history?: readonly OfficeFormQuarter[];
   /** What the counts add together, the fine print's first sentence. */
   counted: string;
   children?: ReactNode;
@@ -77,6 +122,7 @@ export function OfficeFormSection({
           </Fragment>
         ))}
       </FigureRow>{" "}
+      <OfficeHistory title={title} office={office} history={history} />{" "}
       {children}{" "}
       <FinePrint summary="What these counts mean, and their source" className="mt-3">
         <p>
