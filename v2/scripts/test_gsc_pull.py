@@ -100,6 +100,22 @@ def week() -> None:
     check(w["lowClickThrough"] == [], "too few pages at a position to say what's typical: no verdict")
 
 
+def intents() -> None:
+    asked = {"perm tracker": "our name", "priority date calculator": "a calculator", "visa bulletin january": "a date in the bulletin",
+             "how long does perm take": "how long it takes", "perm case status": "my case's status",
+             "how to file perm": "how to", "acme llc perm": "an employer's record", "green card": g.OTHER_INTENT}
+    got = {q: g.intent_of(q) for q in asked}
+    check(got == asked, f"groups a search by what the person wants: {got}")
+
+    def row(day: str, query: str, clicks: int, impressions: int, position: float) -> dict:
+        return {"day": day, "query": query, "clicks": clicks, "impressions": impressions, "position": position}
+    queries = [row("2026-12-08", "perm case status", 2, 100, 5.0), row("2026-12-18", "perm case status", 3, 100, 4.0),
+               row("2026-12-18", "check my perm status", 1, 300, 8.0)]
+    w = g.weekly([], "2026-12-18", queries)
+    check(w["intents"] == [{"intent": "my case's status", "impressions": [100, 400], "clicks": [2, 4], "position": [5.0, 7.0]}],
+          f"sums a group over both weeks, position averaged over impressions: {w['intents']}")
+
+
 def main() -> int:
     check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")
     rows = g.as_rows("2026-12-18", [{"keys": ["https://permtracker.app/"], "clicks": 7.0, "impressions": 90, "position": 2.345}])
@@ -107,6 +123,7 @@ def main() -> int:
     segments()
     pulls()
     week()
+    intents()
     print(f"{len(FAILS)} failed")
     return 1 if FAILS else 0
 
