@@ -201,6 +201,7 @@ import type * as lib_extensionLink from "../lib/extensionLink.js";
 import type * as lib_extensionSession from "../lib/extensionSession.js";
 import type * as lib_fillGuard from "../lib/fillGuard.js";
 import type * as lib_firmClaimPages from "../lib/firmClaimPages.js";
+import type * as lib_firmFollow from "../lib/firmFollow.js";
 import type * as lib_formCheck from "../lib/formCheck.js";
 import type * as lib_format from "../lib/format.js";
 import type * as lib_formatDate from "../lib/formatDate.js";
@@ -698,6 +699,7 @@ declare const fullApi: ApiFromModules<{
   "lib/extensionSession": typeof lib_extensionSession;
   "lib/fillGuard": typeof lib_fillGuard;
   "lib/firmClaimPages": typeof lib_firmClaimPages;
+  "lib/firmFollow": typeof lib_firmFollow;
   "lib/formCheck": typeof lib_formCheck;
   "lib/format": typeof lib_format;
   "lib/formatDate": typeof lib_formatDate;
