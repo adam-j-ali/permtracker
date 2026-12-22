@@ -283,6 +283,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   // The office's newest row has to be the file's newest quarter: an office USCIS stopped listing gets no figures here.
   const current = now && newest && now.fy === newest.fy && now.quarter === newest.quarter ? now : null;
   const before = current && year.length > 1 ? year[year.length - 2]! : null;
+  // Humanitarian-based I-485s, USCIS's third group of the same file (its footnote: asylee, refugee, Indochinese and
+  // Cuban refugee applications), for an office that has any.
+  const humQuarters = year.map((p) => ({
+    fy: p.fy,
+    quarter: p.quarter,
+    quarterEnd: p.quarterEnd,
+    sourceFile: quarters.find((q) => q.quarterEnd === p.quarterEnd)!.sourceFile,
+    received: p.row.humReceived ?? null,
+    approved: p.row.humApproved ?? null,
+    denied: p.row.humDenied ?? null,
+    pending: p.row.humPending ?? null,
+  }));
+  const humNow = current ? humQuarters[humQuarters.length - 1]! : null;
+  const humHeld = humNow !== null && [humNow.received, humNow.approved, humNow.denied, humNow.pending].some((n) => (n ?? 0) > 0);
   const path = `${INDEX}/${office.slug}`;
   const place = officePlace(office);
   const center = isCenter(office);
@@ -891,6 +905,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             ) : null}
           </OfficeGroupPanel>
         ) : null}
+
+        {humHeld && humNow ? (
+          <OfficeGroupPanel groups={["employment", "family"]}>
+            <OfficeFormSection
+              id="humanitarian"
+              title="Humanitarian-based I-485s here"
+              what="I-485s in USCIS's humanitarian group"
+              office={theOffice(office)}
+              here={{ now: humNow, before: before ? humQuarters[humQuarters.length - 2]! : null }}
+              history={humQuarters}
+              counted="USCIS says its humanitarian-based applications include asylee, refugee, Indochinese, and Cuban refugee. It counts them together, so asylees aren't shown on their own."
+            />
+          </OfficeGroupPanel>
+        ) : null}{" "}
 
         {i130 || !i130Rows ? (
           <OfficeGroupPanel groups={["petition"]}>
