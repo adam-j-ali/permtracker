@@ -68,6 +68,8 @@ import {
 } from "@/lib/constants/externalLinks";
 import { SITE_URL } from "@/lib/constants/site";
 import { buttonVariants } from "@/components/ui/button";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { GROUPS, LEARN_PAGES, PAGE_NAMES, SECTIONS, type SitePage } from "@/lib/siteMap";
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -145,6 +147,19 @@ const SOURCES = [
   { agency: "State Department", what: "Every visa bulletin since October 2014, most back to June 2005, and each consulate's interview scheduling" },
   { agency: "Justice Department (EOIR)", what: "The immigration courts' monthly case file" },
 ] as const;
+
+/**
+ * What the site covers, read from the site's own map so a new page is named here the day it's in a menu: each step's
+ * pages, then the reading and reference, then the data other people can take.
+ */
+const COVERAGE: ReadonlyArray<{ title: string; pages: readonly SitePage[] }> = [
+  ...GROUPS.map((group) => ({ title: group as string, pages: SECTIONS.filter((p) => p.group === group) })),
+  { title: "Reading and reference", pages: LEARN_PAGES.filter((p) => p.href !== "/about") },
+  {
+    title: "For developers",
+    pages: ["/developers", "/open-data", "/badges"].map((href) => ({ href, name: PAGE_NAMES.get(href)! })),
+  },
+];
 
 const PAGES = [
   { href: "/perm-case-status", label: "PERM case status" },
@@ -335,6 +350,32 @@ export default async function AboutPage() {
               </ul>{" "}
               <AppWindow url={h.url} shots={h.shots} alt={h.alt} caption={h.caption} className="mt-8" />
             </article>
+          ))}
+        </div>
+      </section>
+
+      {/* What it covers, named: folded by step on a phone, all open on a wider screen. */}
+      <section aria-labelledby="covers" className="mt-24">
+        <SectionHead
+          id="covers"
+          title="What it covers"
+          line="Each step of a green card, the employers and firms behind it, wages, visas and courts, plus a free API and an MCP server for AI assistants."
+        />{" "}
+        <div className="mt-8 grid grid-cols-1 sm:mt-10 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4">
+          {COVERAGE.map((group) => (
+            <div key={group.title} className="border-b border-border sm:border-b-0">
+              <PhoneFold title={<h3 className="font-heading text-lg font-bold">{keepWhole(group.title)}</h3>}>
+                <ul className="pb-2 sm:mt-2 sm:pb-0">
+                  {group.pages.map((p) => (
+                    <li key={p.href}>
+                      <Link href={p.href} className={`${LINK} flex min-h-11 items-center leading-snug`}>
+                        {keepWhole(p.name)}
+                      </Link>{" "}
+                    </li>
+                  ))}
+                </ul>
+              </PhoneFold>
+            </div>
           ))}
         </div>
       </section>

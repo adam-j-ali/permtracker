@@ -148,9 +148,10 @@ describe("the About surfaces", () => {
     const hero = read("src/components/home/HeroSection.tsx");
     expect(hero).toContain("ABOUT_ONE_LINER");
     expect(hero).toMatch(/case-management app for attorneys, paralegals and\s+HR teams/);
-    const blocks = read("src/components/home/AudienceBlocks.tsx");
-    expect(blocks).toContain("ABOUT_TWO_HALVES.waiting");
-    expect(blocks).toContain("ABOUT_TWO_HALVES.practice");
-    expect(read("src/app/(site)/(public)/page.tsx")).toMatch(/<AudienceBlocks\b/);
+    expect(read("src/components/home/YourRoadBand.tsx")).toContain("ABOUT_TWO_HALVES.waiting");
+    expect(read("src/components/home/AudienceBlocks.tsx")).toContain("ABOUT_TWO_HALVES.practice");
+    const page = read("src/app/(site)/(public)/page.tsx");
+    expect(page).toMatch(/<YourRoadBand\b/);
+    expect(page).toMatch(/<AudienceBlocks\b/);
   });
 });

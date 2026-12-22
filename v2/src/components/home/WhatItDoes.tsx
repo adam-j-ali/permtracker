@@ -1,0 +1,29 @@
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+
+/**
+ * One side's "What it does", folded under its film: the list and the full description (`ABOUT_TWO_HALVES`), in the
+ * HTML for search and for answer engines, shut until asked.
+ */
+export function WhatItDoes({ items, lede }: { items: readonly string[]; lede: string }) {
+  return (
+    <details className="group mt-4 border-y-2 border-border">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+        What it does{" "}
+        <CaretDownIcon className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>{" "}
+      <div className="pb-4">
+        <ul className="flex flex-col gap-2.5">
+          {items.map((item) => (
+            <li key={item} className="flex gap-3 text-base leading-relaxed text-soft">
+              <span aria-hidden="true" className="mt-[0.6em] block size-2 shrink-0 bg-primary" />
+              <span>{item}{" "}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
+      </div>
+    </details>
+  );
+}

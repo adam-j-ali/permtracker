@@ -4,7 +4,12 @@ import { BellRingingIcon, CalendarCheckIcon, PathIcon, UsersThreeIcon } from "@p
 import { buttonVariants } from "@/components/ui/button";
 import { GreenCardCollage } from "@/components/greenCard/GreenCardCollage";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { ExplainerFilm } from "@/components/home/ExplainerFilm";
+import { WhatItDoes } from "@/components/home/WhatItDoes";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SpotPicture } from "@/components/ui/spot-picture";
+import { ABOUT_TWO_HALVES } from "@/lib/constants/about";
+import { FILM_WAITING } from "@/lib/constants/films";
 import { cn } from "@/lib/utils";
 
 const GIVES = [
@@ -14,10 +19,23 @@ const GIVES = [
   { icon: UsersThreeIcon, text: "Your spouse and children too, each on their own road, together in one household.", tile: "bg-foreground text-background" },
 ] as const;
 
+/** What anyone waiting can do, account or not. */
+const WAITING_ITEMS: readonly string[] = [
+  "Look up any PERM, wage request, LCA, H-2A or H-2B number, pending ones included, and any USCIS receipt",
+  "See where DOL's queue stands and when yours could be decided",
+  "Free email alerts when your case or receipt moves, DOL reaches your month or the bulletin moves",
+  "Watch the USCIS cases filed beside yours move, and each consulate's wait",
+  "Read the green card timelines people share, step by step",
+  "A free account that follows your own green card, family-based and asylum cases included",
+  "Search every filing by employer, law firm, worksite state and occupation, and look up a job's SOC code",
+  "Processing times, wages, denial rates and the visa bulletin, from the government's own files",
+];
+
 /**
  * What a free account gives someone waiting on their own green card, right after the homepage's first screen: three
  * plain lines, the button (sign-up opens on the waiting side), and a picture of "Your green card" drawn from its
- * sample case (GreenCardCollage), labelled as an example.
+ * sample case (GreenCardCollage), labelled as an example. Under it, the waiting side's film, what a lookup gives
+ * without an account, and its two doors.
  */
 export function YourRoadBand() {
   return (
@@ -55,6 +73,25 @@ export function YourRoadBand() {
         <div>
           <GreenCardCollage />
           <p className="mt-4 text-sm text-soft">An example case. Yours shows your own steps and dates.</p>
+        </div>{" "}
+        {/* The rest of the waiting side: the film, what a lookup gives without an account, and its two doors. */}
+        <div className="border-t-2 border-border pt-10 lg:col-span-2 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10 [&>*]:min-w-0">
+          <ExplainerFilm film={FILM_WAITING} />{" "}
+          <div className="mt-8 lg:mt-0">
+            <div className="flex items-center gap-4">
+              <SpotPicture name="home-waiting" alt="" className="w-24 shrink-0 sm:w-28" />{" "}
+              <h3 className="font-heading text-xl font-bold">{keepWhole("For the person waiting on a green card")}</h3>
+            </div>{" "}
+            <WhatItDoes items={WAITING_ITEMS} lede={ABOUT_TWO_HALVES.waiting} />{" "}
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link href="/perm-case-status" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                Check my case
+              </Link>{" "}
+              <Link href="/perm-queue" className="link inline-flex min-h-11 items-center">
+                <KeepWhole>PERM backlog</KeepWhole>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </section>
