@@ -4,6 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { dolCaseNumberOnUpdate, dolNumberKey, holdsWageRequest } from "./lib/dolCaseNumber";
 import { restage } from "./lib/caseRestage";
 import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
 import { longDay, type ReceiptChecks } from "./lib/receiptReconcile";
@@ -448,7 +449,8 @@ export const add = mutation({
       }
     }
 
-    const held = road[placed.field];
+    // The wage request the watch follows sits in the case number box until the PERM is filed: a PERM number takes its place.
+    const held = placed.kind === "perm" && holdsWageRequest(road) ? undefined : road[placed.field];
     const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
     if (held === placed.value) return { ok: true, message: `Your ${label} is already on your road.`, caseId: road._id };
     if (typeof held === "string" && held.length > 0) {
@@ -460,7 +462,16 @@ export const add = mutation({
     }
     // An I-360 or I-526 names the road's category when it has none yet (EB-4, EB-5), so the petition reads its form.
     const category = placed.kind === "receipt" && !road.ebCategory ? (placed.form === "I-360" ? "EB-4" : placed.form === "I-526" ? "EB-5" : null) : null;
-    await ctx.db.patch(road._id, { [placed.field]: placed.value, ...(category ? { ebCategory: category } : {}), updatedAt: Date.now() });
+    const watched = placed.kind === "perm" ? placed.value : placed.kind === "pwd" ? dolCaseNumberOnUpdate(road, { ...road, pwdCaseNumber: placed.value }) : null;
+    await ctx.db.patch(road._id, {
+      [placed.field]: placed.value,
+      ...(category ? { ebCategory: category } : {}),
+      // The number DOL's status is read for, and that status starts over with it, as an edit's does (cases.update).
+      ...(watched !== null && dolNumberKey(watched) !== dolNumberKey(road.caseNumber)
+        ? { caseNumber: watched, liveStatus: undefined, liveStatusSeenAt: undefined, liveStatusChangedAt: undefined, liveStatusIsFinal: undefined }
+        : {}),
+      updatedAt: Date.now(),
+    });
     // A later step's number puts the person on that step, whatever is empty before it.
     await restage(ctx, road._id);
     // "a TPS case", "an O-1 case", "an H-4 work permit case": the article by the short name's first letter.

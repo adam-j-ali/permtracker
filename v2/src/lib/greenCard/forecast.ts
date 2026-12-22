@@ -1,3 +1,4 @@
+import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadEstimateLines, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
@@ -668,7 +669,7 @@ export interface CompareContext {
 export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): string | null {
   const usual = dolUsual(step, ctx.plan);
   if (!usual) return null;
-  const number = step === "perm" ? (c.caseNumber ?? null) : (c.pwdCaseNumber ?? null);
+  const number = step === "perm" ? (holdsWageRequest(c) ? null : (c.caseNumber ?? null)) : (c.pwdCaseNumber ?? null);
   const filed = dateIn(c, step === "perm" ? "eta9089FilingDate" : "pwdFilingDate") ?? (number ? (parseCaseNumber(number)?.filingDate ?? null) : null);
   const decided = step === "perm" ? firstDate(c, ["eta9089CertificationDate", "eta9089DenialDate"]) : dateIn(c, "pwdDeterminationDate");
   // DOL's final word with no decision day on the case: its days can't be counted.

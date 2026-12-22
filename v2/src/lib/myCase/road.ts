@@ -5,6 +5,7 @@
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
+import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { greenCardStepStatesOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
@@ -188,6 +189,8 @@ export function myCaseRoad(
   }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
+    // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
+    if (f === "caseNumber" && holdsWageRequest(c)) return null;
     const v = c[f];
     if (typeof v === "boolean") return v ? "yes" : "no";
     return typeof v === "string" && v.trim() !== "" ? v : null;

@@ -1,3 +1,4 @@
+import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
 import { caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
@@ -171,10 +172,13 @@ function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["ca
   const out: HomeNumber[] = [];
   const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
   const since = typeof c.liveStatusSeenAt === "number" ? easternDay(c.liveStatusSeenAt) : null;
-  if (c.pwdCaseNumber) {
-    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: c.pwdCaseNumber, status: null, grp: null, since: null, insight: null, alert: caseNumberAlert(c, c.pwdCaseNumber, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
+  // Until the PERM is filed the watch follows the wage request, so DOL's status is the wage request's.
+  const onWage = holdsWageRequest(c);
+  const wage = c.pwdCaseNumber || (onWage ? c.caseNumber : null);
+  if (wage) {
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, status: onWage ? (c.liveStatus ?? null) : null, grp: onWage ? grp : null, since: onWage ? since : null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
   }
-  if (c.caseNumber) {
+  if (c.caseNumber && !onWage) {
     out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, compare: caseCompare(c, "perm", ctx) });
   }
   return out;

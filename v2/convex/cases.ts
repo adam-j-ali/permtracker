@@ -66,6 +66,7 @@ import {
   deleteCaseEstimateRecords,
   deleteCaseClientLinks,
   deleteCaseReminderRecipients,
+  deleteCaseMatches,
   deleteCaseShares,
   unlinkCaseHouseholds,
 } from "./lib/deletion";
@@ -1711,6 +1712,7 @@ async function clearCaseReferences(
   // So do the links that shared their recruitment records (convex/recruitmentShares.ts).
   try {
     await deleteCaseShares(ctx, caseIds);
+    await deleteCaseMatches(ctx, caseIds);
   } catch (err) {
     await failed("share links", "cleanupShares", err);
   }

@@ -1106,6 +1106,20 @@ export default defineSchema({
     .index("by_userId", ["userId"]),
 
   /**
+   * The PERMs a saved case's wage request may have led to, each told once in the account's notifications
+   * (convex/savedCaseMatches.ts), so none is told twice. Deleted with its case and with the account.
+   */
+  savedCaseMatches: defineTable({
+    userId: v.id("users"),
+    caseId: v.id("cases"),
+    pwdCaseNumber: v.string(),
+    permCaseNumber: v.string(),
+    toldAt: v.number(),
+  })
+    .index("by_case", ["caseId"])
+    .index("by_user", ["userId"]),
+
+  /**
    * A second person who gets a case's deadline reminders too, a paralegal or the employer's HR contact
    * (convex/reminderRecipients.ts). One per case, added by the case's own account. The address gets one invitation
    * and nothing more until it confirms; a waiting invitation is deleted after 30 days. Once confirmed, the daily
