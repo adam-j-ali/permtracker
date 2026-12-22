@@ -3,7 +3,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation, useConvex } from "convex/react";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { NavLink } from "@/components/ui/nav-link";
 import { analyticsOffHere } from "@/lib/analytics";
 import { toast } from "@/lib/toast";
-import { captureError } from "@/lib/sentry";
+import { captureError, captureMessage } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { AuthField } from "@/components/auth/AuthField";
@@ -92,6 +92,8 @@ export function LoginPageClient() {
     }
   }, [searchParams]);
 
+  const refusalReported = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     authBreadcrumb("login_submit_attempt");
@@ -105,6 +107,7 @@ export function LoginPageClient() {
     }
 
     setIsLoading(true);
+    const startedAt = Date.now();
 
     try {
       // Suspension gate — if this account was auto-suspended by abuse
@@ -169,11 +172,18 @@ export function LoginPageClient() {
         return;
       }
 
-      // Only report unexpected errors to Sentry — invalid-credentials is
-      // wrapped by Convex Auth as "[Request ID: xxx] Server Error" which
-      // is normal login failure, not a real server bug.
+      // Production answers a wrong password and a broken sign-in with the same bare "Server Error", so nothing here can
+      // tell them apart. Every refusal goes to one shared Sentry warning, once a page visit and naming nobody: its
+      // count jumping is the sign that sign-in broke. How long the answer took goes along, since a sign-in cut off by
+      // a time limit answers at the limit.
       if (isRateLimitError(message) || isNetworkError(message)) {
         captureError(error, { operation: "signIn" });
+      } else if (!refusalReported.current) {
+        refusalReported.current = true;
+        captureMessage("A password sign-in was refused", "warning", {
+          operation: "signIn",
+          extra: { answeredInMs: Date.now() - startedAt },
+        });
       }
 
       if (isRateLimitError(message)) {

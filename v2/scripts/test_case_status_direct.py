@@ -622,6 +622,28 @@ def main() -> int:
     check("strip_private removes the spelling sets before the doc is written",
           all("_names" not in r for r in csd.strip_private(split)), "")
 
+    # Employers behind their filing month: cases still in line from months DOL has passed, against what those same
+    # months left waiting for everyone.
+    month_rows = [
+        # (month, name, slug, filed, waiting): January left 10 of 100 waiting, February 20 of 100.
+        ("2026-01", "Slow Co", "slow-co", 10, 6),
+        ("2026-01", "Everyone else", "else", 90, 4),
+        ("2026-02", "SLOW CO", None, 10, 4),                  # a spelling, folded into the slug
+        ("2026-02", "Fair Co", "fair-co", 40, 8),             # what February left: no slower than its month
+        ("2026-02", "Few LLC", "few-llc", 3, 3),              # three cases say nothing about an employer
+        ("2026-02", "Everyone else", "else", 47, 5),
+    ]
+    behind = csd.behind_month_rows(month_rows)
+    check("behind_month_rows lists only the employer slower than its own months",
+          [r["slug"] for r in behind["employers"]] == ["slow-co"], str(behind))
+    slow = behind["employers"][0]
+    check("behind_month_rows counts filed and waiting over every passed month and spelling",
+          slow["filed"] == 20 and slow["waiting"] == 10, str(slow))
+    check("behind_month_rows expects each month's own share",
+          abs(slow["expected"] - (10 * 0.10 + 10 * 0.20)) < 0.06, str(slow))
+    check("behind_month_rows totals every case of the months",
+          behind["filed"] == 200 and behind["waiting"] == 30, str(behind))
+
     # Dating a hold: the latest entry per case, the day most cases share, and
     # the cases held before the log counted apart.
     emps = csd.employer_stage_rows([

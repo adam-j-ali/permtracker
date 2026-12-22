@@ -1,31 +1,37 @@
 /**
- * The Telegram bot's lookups (/office, /nvc, /consulate): which place the chat's words name, and its figures worded
+ * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium): which place the chat's words name, and its figures worded
  * from the same readings its page prints (src/lib/telegramLookup.ts). Convex asks with the site's shared secret, as it
  * asks /api/telegram-daily, after charging the chat and the lookups' own day's pool (convex/telegramLookup.ts), and
  * sends the answer. It reads, never writes.
  *
- * The secret first, then the body's shape (a known kind, words of at most LOOKUP_WORDS_MAX characters), before any
+ * The secret first, then the body's shape (a known kind, words no longer than the kind allows), before any
  * read. A reading the answer needs that fails answers 503, so the bot says it couldn't be read, never "no such
  * place"; a reading it can do without (people's reports, an office's own family-based time) is left out instead.
  */
 
 import { NextResponse } from "next/server";
 
-import { LOOKUP_KINDS, LOOKUP_WORDS_MAX, type LookupKind } from "@convex/lib/telegramLookup";
+import { LOOKUP_KINDS, lookupWordsMax, type LookupKind } from "@convex/lib/telegramLookup";
 import { getConsularIndex } from "@/lib/db/consularPosts";
 import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { doc } from "@/lib/db/publicData";
+import { storedWageLevels, wageAreas } from "@/lib/db/reference";
 import { getOfficeSummary } from "@/lib/db/reportedSummary";
+import { findSoc } from "@/lib/db/socTitles";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getSamplePremium } from "@/lib/db/uscisSample";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
+import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { secretMatches } from "@/lib/secretMatch";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
+import { lookUpWages, premiumAnswer } from "@/lib/telegramFigures";
 import { formAsked, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, type ConsulateExtras, type ConsulateRow, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
+import { seriesYearFor } from "@/lib/wageLevels";
 import { topGrounds } from "@/lib/visaRefusals";
 
 /** A body is a kind and a few words: anything longer isn't one. */
@@ -44,7 +50,7 @@ async function readAsk(request: Request): Promise<{ kind: LookupKind; q: string 
   const { kind, q } = (typeof body === "object" && body !== null ? body : {}) as { kind?: unknown; q?: unknown };
   if (typeof kind !== "string" || !(LOOKUP_KINDS as readonly string[]).includes(kind)) return null;
   const words = typeof q === "string" ? q.trim() : "";
-  if (words.length > LOOKUP_WORDS_MAX || (kind !== "nvc" && !words)) return null;
+  if (words.length > lookupWordsMax(kind as LookupKind) || (kind !== "nvc" && !words)) return null;
   return { kind: kind as LookupKind, q: words };
 }
 
@@ -87,6 +93,24 @@ async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
   return formTimeAnswer(page, posted, easternDay());
 }
 
+/** What /wages reads: the areas of DOL's newest wage file, the job's code, and that code's levels there. */
+function wageReads(): Parameters<typeof lookUpWages>[1] {
+  const seriesYear = seriesYearFor(easternDay());
+  return {
+    seriesYear,
+    areas: () => wageAreas(seriesYear),
+    levels: (soc, area) => storedWageLevels(soc, area, seriesYear),
+    job: async (title) => {
+      const found = await findSoc(title);
+      // The title's most filed code, as the job code finder leads with it; a typed code is itself.
+      if (found.code) return { soc: found.code.soc, title: found.code.title };
+      const named = found.titles[0];
+      if (named?.codes[0]) return { soc: named.codes[0].soc, title: named.title };
+      return found.codes[0] ? { soc: found.codes[0].soc, title: found.codes[0].title } : null;
+    },
+  };
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(request.headers.get("x-revalidate-secret"), process.env.REVALIDATE_SECRET))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -101,7 +125,11 @@ export async function POST(request: Request): Promise<NextResponse> {
         ? await lookUpOffice(ask.q, officeReadings)
         : ask.kind === "consulate"
           ? await lookUpConsulate(ask.q, await getConsularIndex(), consulateExtras)
-          : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
+          : ask.kind === "wages"
+            ? await lookUpWages(ask.q, wageReads())
+            : ask.kind === "premium"
+              ? premiumAnswer(ask.q, await getSamplePremium().catch(softFail<PremiumClocksDoc | null>("telegram-lookup.premium", null)))
+              : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
     return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     softFail(`telegram-lookup.${ask.kind}`, null)(error);

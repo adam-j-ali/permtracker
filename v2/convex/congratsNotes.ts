@@ -34,6 +34,7 @@ import {
   recordedApprovals,
   stillRecorded,
 } from "./lib/congratsNote";
+import { watchedNumberOf } from "./lib/watchedNumber";
 
 /** Live case alerts one run reads. Far above how many exist (436 rows on Oct 22 2026). */
 const ALERTS_READ = 5000;
@@ -191,7 +192,7 @@ async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string
     const saved = await ctx.db.get(note.caseId);
     if (!saved || saved.deletedAt !== undefined || saved.isSample === true) return "the saved case is gone";
     if (saved.liveStatusSeenAt !== note.decidedAt) return "the case moved again";
-    if (noteProgram(saved.caseNumber ?? "", saved.liveStatus) !== note.program) return "the status changed";
+    if (noteProgram(watchedNumberOf(saved) ?? "", saved.liveStatus) !== note.program) return "the status changed";
     const out = await ctx.db
       .query("congratsNoteOptOuts")
       .withIndex("by_email", (q) => q.eq("email", note.email))

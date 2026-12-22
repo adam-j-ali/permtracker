@@ -15,6 +15,13 @@ vi.mock("@/lib/db/client", () => ({ one: (...a: unknown[]) => one(...a) }));
 vi.mock("@/lib/db/lcaCases", () => ({ lookupLcaCaseOutcome: vi.fn(), lookupLcaDisclosed: vi.fn() }));
 vi.mock("@/lib/db/pwdCases", () => ({ lookupPwdCaseOutcome: vi.fn() }));
 
+const seasonalLive = vi.fn();
+const seasonalFile = vi.fn();
+vi.mock("@/lib/db/seasonalCases", () => ({
+  lookupSeasonalCaseOutcome: (...a: unknown[]) => seasonalLive(...a),
+  lookupSeasonalRecord: (...a: unknown[]) => seasonalFile(...a),
+}));
+
 const { GET } = await import("../route");
 const ask = (n: string) => GET(new Request(`https://permtracker.app/api/my-road/record?case=${n}`));
 
@@ -41,5 +48,17 @@ describe("GET /api/my-road/record", () => {
     expect(body.record.decided).toBe("2026-12-18");
     expect(body.record.seenDecided).toBeUndefined();
     expect(one).not.toHaveBeenCalled();
+  });
+
+  it("fills an H-2 or CW-1 number: DOL's status, and the certified day only once its file holds it", async () => {
+    seasonalLive.mockResolvedValue({ row: { status: "FULL CERTIFICATION", filingDate: "2026-11-02", employerName: "Acme Farms", firstSeenAt: "2026-12-01" } });
+    seasonalFile.mockResolvedValue(null);
+    const first = (await (await ask("H-300-26306-123456")).json()) as { record: Record<string, unknown> };
+    expect(first.record).toMatchObject({ outcome: "FULL CERTIFICATION", filed: "2026-11-02", employer: "Acme Farms" });
+    expect(first.record.decided).toBeUndefined();
+    expect(first.record.seenDecided).toBeUndefined();
+    seasonalFile.mockResolvedValue({ status: "Determination Issued - Certification", receivedDate: "2026-11-02", decisionDate: "2026-11-25" });
+    const later = (await (await ask("C-500-26306-123456")).json()) as { record: Record<string, unknown> };
+    expect(later.record.decided).toBe("2026-11-25");
   });
 });

@@ -3,11 +3,11 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { carriesToMyCases, dolCarriedFields, type DolCarried } from "@/lib/dolCarried";
+import { dolCarriedFields, fillsFromDol, type DolCarried } from "@/lib/dolCarried";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 
 /**
- * Beside a PERM case or wage request number in the case form: fills the case's empty fields from DOL's public record
+ * Beside a PERM case, wage request, LCA, H-2 or CW-1 number in the case form: fills the case's empty fields from DOL's public record
  * (/api/my-road/record, the record a person's own road fills from: the employer, the job title, the filing day, the
  * decision and its day, a wage request's level and wage). Nothing typed is overwritten; the form's own rules run on
  * each field as if it were typed.
@@ -24,7 +24,7 @@ export function DolRecordFill({
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const tidy = number ? tidyCaseNumber(number).toUpperCase() : "";
-  if (!carriesToMyCases(tidy)) return null;
+  if (!fillsFromDol(tidy)) return null;
 
   async function fill() {
     setBusy(true);

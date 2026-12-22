@@ -1047,7 +1047,10 @@ export default defineSchema({
     // without a number are skipped by the range, not read (Nov 4 2026: the
     // sweep had walked `by_case_number` and filtered deleted cases in JS,
     // reading each one whole every 5 minutes; nothing else read that index).
-    .index("by_deletedAt_caseNumber", ["deletedAt", "caseNumber"]),
+    .index("by_deletedAt_caseNumber", ["deletedAt", "caseNumber"])
+    // The same read for an H-1B's LCA and an H-2 or CW-1 case's labor certification (convex/lib/watchedNumber.ts).
+    .index("by_deletedAt_lcaCaseNumber", ["deletedAt", "lcaCaseNumber"])
+    .index("by_deletedAt_h2CaseNumber", ["deletedAt", "h2CaseNumber"]),
 
   /**
    * A case's applicant log (20 CFR 656.17(g)): one row per U.S. applicant, with a reference the account chooses (the

@@ -78,6 +78,42 @@ export interface DecisionMove {
   n: number;
 }
 
+/** An employer with more cases still in line, from months DOL has passed, than those months left for everyone. */
+export interface BehindRow {
+  name: string;
+  slug: string | null;
+  /** Its filings in those months, and how many are still in analyst review. */
+  filed: number;
+  waiting: number;
+  /** How many would be, had its cases moved like everyone's from the same months. */
+  expected: number;
+}
+
+/** The filing months from `from` up to DOL's month `front` ("YYYY-MM"), everyone's counts, and the slower employers. */
+export interface BehindMonths {
+  front: string;
+  from: string;
+  filed: number;
+  waiting: number;
+  employers: BehindRow[];
+}
+
+const MONTH = /^\d{4}-\d{2}$/;
+
+/** The doc's `behind` part, or null when it's missing or malformed: the page then leaves its section out. */
+function readBehind(v: unknown): BehindMonths | null {
+  if (typeof v !== "object" || v === null) return null;
+  const b = v as Record<string, unknown>;
+  const row = (x: unknown): x is BehindRow => {
+    const r = x as Record<string, unknown> | null;
+    return typeof r === "object" && r !== null && typeof r.name === "string" && (r.slug === null || typeof r.slug === "string") &&
+      isInt(r.filed) && isInt(r.waiting) && r.waiting <= r.filed && typeof r.expected === "number" && r.expected >= 0;
+  };
+  if (typeof b.front !== "string" || !MONTH.test(b.front) || typeof b.from !== "string" || !MONTH.test(b.from)) return null;
+  if (!isInt(b.filed) || !isInt(b.waiting) || !Array.isArray(b.employers) || !b.employers.every(row)) return null;
+  return { front: b.front, from: b.from, filed: b.filed, waiting: b.waiting, employers: b.employers };
+}
+
 export interface EmployerStagesDoc {
   asOf: string;
   pendingTotal: number;
@@ -95,6 +131,8 @@ export interface EmployerStagesDoc {
    * `employers` may be called "not on hold": a small employer with its cases held isn't in the census.
    */
   alsoHeld: EmployerStageRow[] | null;
+  /** Employers slower than their filing months; null on a doc from before Dec 22 2026. */
+  behind: BehindMonths | null;
 }
 
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -219,6 +257,7 @@ export function parseEmployerStagesDoc(json: string, computedAt: number, now: nu
     holdMoves: moves,
     decisionMoves: decisions,
     alsoHeld: Array.isArray(d.alsoHeld) && d.alsoHeld.every(isRow) ? (d.alsoHeld as EmployerStageRow[]) : null,
+    behind: readBehind(d.behind),
   };
 }
 

@@ -50,3 +50,11 @@ export function uscisChartSentence(months: readonly UscisChartMonth[] | null, bu
   const which = `For ${monthYear(named.month)}, USCIS accepts the ${chart} chart for ${family ? "family" : "employment"} I-485 filings.`;
   return named.month === bulletinMonth ? which : `${which} Its notice for ${monthYear(bulletinMonth)} wasn't out when we last read it.`;
 }
+
+/** The same sentence for the newest month USCIS has named a chart for, for a line someone just followed. */
+export function newestChartSentence(months: readonly UscisChartMonth[] | null, category: string): string | null {
+  const family = isFamilyLine(category);
+  const named = (months ?? []).filter((m) => (family ? m.family : m.employment) !== null).map((m) => m.month).sort();
+  const newest = named[named.length - 1];
+  return newest ? uscisChartSentence(months, newest, category) : null;
+}

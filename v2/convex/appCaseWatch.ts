@@ -67,6 +67,7 @@ import { dayDolActed } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { queueSavedCaseNote } from "./congratsNotes";
+import { watchedNumberOf } from "./lib/watchedNumber";
 import { isLapse } from "./lib/caseWatchRules";
 import { createLogger } from "./lib/logging";
 import { fillCertificationDays } from "./certificationFromDol";
@@ -117,7 +118,8 @@ export interface AppWatchRow {
  * A case qualifies when it is not deleted, is not the onboarding sample, is not
  * switched off at the case (`watchEnabled === false`) or the account
  * (`userProfiles.watchSavedCases === false`), and carries a case number that
- * normalises to a real DOL serial. A number that does not normalise (an
+ * normalises to a real DOL serial: its own, its LCA's or its H-2 or CW-1
+ * certification's (convex/lib/watchedNumber.ts). A number that does not normalise (an
  * internal reference, a half-typed number) is simply not watchable.
  *
  * Read through `by_deletedAt_caseNumber`: `eq("deletedAt", undefined)` then a
@@ -138,25 +140,37 @@ export async function collectWatchableCases(
   const rows: AppWatchRow[] = [];
   const accountOn = new Map<string, boolean>();
 
-  const cases = ctx.db
-    .query("cases")
-    .withIndex("by_deletedAt_caseNumber", (q) => q.eq("deletedAt", undefined).gte("caseNumber", ""));
+  // Cases with a DOL case number first, then the H-1Bs by their LCA and the H-2 and CW-1 cases by their certification.
+  // A case found twice is watched once, by the number watchedNumberOf names.
+  const seen = new Set<string>();
+  async function* live() {
+    yield* ctx.db
+      .query("cases")
+      .withIndex("by_deletedAt_caseNumber", (q) => q.eq("deletedAt", undefined).gte("caseNumber", ""));
+    yield* ctx.db
+      .query("cases")
+      .withIndex("by_deletedAt_lcaCaseNumber", (q) => q.eq("deletedAt", undefined).gte("lcaCaseNumber", ""));
+    yield* ctx.db
+      .query("cases")
+      .withIndex("by_deletedAt_h2CaseNumber", (q) => q.eq("deletedAt", undefined).gte("h2CaseNumber", ""));
+  }
 
   let read = 0;
-  for await (const c of cases) {
+  for await (const c of live()) {
     read += 1;
     if (read > APP_WATCH_READ_CAP) return { rows, capped: true };
     if (read % READ_CHECK_EVERY === 0) {
       const metrics = await ctx.meta.getTransactionMetrics();
       if (metrics.bytesRead.remaining < READ_RESERVE_BYTES) return { rows, capped: true };
     }
-    if (!c.caseNumber) continue; // the range should exclude these; belt and braces
+    if (seen.has(c._id)) continue;
+    seen.add(c._id);
     if (c.deletedAt !== undefined) continue; // the index range excludes these too
     if (c.isSample === true) continue;
     if (c.watchEnabled === false) continue;
 
-    const parsed = normaliseFlagCaseNumber(c.caseNumber);
-    if (!parsed) continue;
+    const caseNumber = watchedNumberOf(c);
+    if (!caseNumber) continue;
 
     // The account's global switch, read once per account.
     const key = c.userId as unknown as string;
@@ -175,9 +189,9 @@ export async function collectWatchableCases(
     rows.push({
       caseId: c._id,
       userId: c.userId,
-      caseNumber: parsed.caseNumber,
+      caseNumber,
       liveStatus: c.liveStatus,
-      wantsCertificationDay: parsed.program === "perm" && !c.eta9089CertificationDate && c.caseStatus !== "closed",
+      wantsCertificationDay: programOf(caseNumber) === "perm" && !c.eta9089CertificationDate && c.caseStatus !== "closed",
     });
     if (rows.length >= APP_WATCH_CAP) return { rows, capped: true };
   }
@@ -484,6 +498,7 @@ export const recordLiveChange = internalMutation({
 
     if (args.quiet === true) return { changed: true, notified: false, emailed: false };
 
+    const watched = watchedNumberOf(caseDoc) ?? undefined;
     const ownerEmail = (await ctx.db.get(caseDoc.userId))?.email;
     const { emailed } = await raiseCaseNotice(ctx, caseDoc, {
       title: "DOL updated this case",
@@ -492,8 +507,9 @@ export const recordLiveChange = internalMutation({
       newStatus: args.status,
       isFinal: args.isFinal,
       changeType: "stage",
+      caseNumber: watched,
       // A public alert on the same number already mails this change.
-      email: !ownerEmail || !(await hasPublicSubscription(ctx, ownerEmail, caseDoc.caseNumber)),
+      email: !ownerEmail || !(await hasPublicSubscription(ctx, ownerEmail, watched)),
       ...(args.isFinal ? { dolDecision: { decidedOn: dayDolActed(now) } } : {}),
     });
     // A decision DOL made well while the account watched earns the founder's note (convex/congratsNotes.ts).
@@ -501,7 +517,7 @@ export const recordLiveChange = internalMutation({
       await queueSavedCaseNote(ctx, {
         caseId: caseDoc._id,
         userId: caseDoc.userId,
-        caseNumber: caseDoc.caseNumber,
+        caseNumber: watched,
         status: args.status,
         decidedAt: now,
       });

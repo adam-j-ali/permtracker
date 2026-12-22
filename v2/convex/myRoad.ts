@@ -34,6 +34,7 @@ import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
 import { CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
+import { SEASONAL_FINAL_STATUSES } from "../src/lib/seasonalStatuses";
 import { isFinalDolStatus } from "./lib/dolFinal";
 import { internal } from "./_generated/api";
 import { isApproval } from "../src/lib/caseStatusVocabulary";
@@ -615,17 +616,17 @@ export const noteDolStatus = mutation({
     const status = args.status.trim().toUpperCase();
     if (!/^[A-Z][A-Z ,'-]{1,59}$/.test(status)) return false;
     const number = args.caseNumber.trim().toUpperCase();
-    // The road's PERM case, or the LCA on the person's own H-1B.
+    // The road's PERM case, the LCA on the person's own H-1B, or their own H-2 or CW-1 case's labor certification.
     const rows = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
       .take(200);
     const road = await ownRoad(ctx, userId);
-    const held = road && road.caseNumber === number ? road : rows.find((c) => c.ownVisa === true && c.lcaCaseNumber === number) ?? null;
+    const held = road && road.caseNumber === number ? road : rows.find((c) => (c.ownVisa === true && c.lcaCaseNumber === number) || (c.ownCase === true && c.h2CaseNumber === number)) ?? null;
     if (!held || held.liveStatus) return false;
     // No day with it: the record says where the case is, not since when, and the day we read it is never that day.
     // A final status (certified, denied, withdrawn) ends the PERM, so its estimate stops counting down.
-    await ctx.db.patch(held._id, { liveStatus: status, ...(isFinalDolStatus(status) ? { liveStatusIsFinal: true } : {}) });
+    await ctx.db.patch(held._id, { liveStatus: status, ...(isFinalDolStatus(status) || (held.h2CaseNumber === number && SEASONAL_FINAL_STATUSES.has(status)) ? { liveStatusIsFinal: true } : {}) });
     // A certified PERM with no certification day takes DOL's from its quarterly file, when the file holds it
     // (convex/certificationFromDol.ts); the fill checks the case again and writes only an empty day.
     if (held === road && isApproval(status) && !held.eta9089CertificationDate) {

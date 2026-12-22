@@ -22,6 +22,8 @@ export interface CaseNotice {
   /** False when the caller knows the owner already hears about this another way. */
   email: boolean;
   dolDecision?: { decidedOn: string };
+  /** The number the change is on, when it isn't the case's own DOL number (an H-1B's LCA). */
+  caseNumber?: string;
 }
 
 export async function raiseCaseNotice(ctx: MutationCtx, caseDoc: Doc<"cases">, n: CaseNotice): Promise<{ emailed: boolean }> {
@@ -58,7 +60,7 @@ export async function raiseCaseNotice(ctx: MutationCtx, caseDoc: Doc<"cases">, n
     changeType: n.changeType,
     changedAt: emailStamp(),
     caseId: caseDoc._id.toString(),
-    caseNumber: caseDoc.caseNumber,
+    caseNumber: n.caseNumber ?? caseDoc.caseNumber,
     ...(n.dolDecision ? { dolDecision: n.dolDecision } : {}),
   });
   return { emailed: true };
