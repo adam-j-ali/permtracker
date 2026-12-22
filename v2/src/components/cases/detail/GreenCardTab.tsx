@@ -12,13 +12,15 @@
  */
 
 import Link from "next/link";
-import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, PencilSimpleIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, CaretRightIcon, PencilSimpleIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { lineName } from "@/lib/bulletinLines";
 import { countryName } from "@/lib/countries";
+import { officeByCode, officePlace } from "@/lib/uscisOffices";
+import { I485_FOLD_TITLES } from "@/lib/myCase/road";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import {
   CONSULAR_DATE_FIELDS,
@@ -65,28 +67,44 @@ const ADJUSTMENT_ROWS: readonly Row[] = [
   { field: "i485FilingDate" },
   { field: "i485ReceiptDate" },
   { receipt: "i485ReceiptNumber" },
-  { receipt: "i485jReceiptNumber" },
   { field: "i485BiometricsDate" },
   { field: "i485InterviewDate" },
   { field: "i485ApprovalDate" },
   { field: "i485DenialDate" },
 ];
 
-/** The I-485's rows; its Supplement J's receipt only on a case that holds one (convex/lib/i485jReceipts.ts). */
-function adjustmentRows(caseData: CaseDetailData): readonly Row[] {
-  return ADJUSTMENT_ROWS.filter((row) => !("receipt" in row) || row.receipt !== "i485jReceiptNumber" || !!caseData.i485jReceiptNumber);
-}
-
-const PERMIT_ROWS: readonly Row[] = [
+const WORK_PERMIT_ROWS: readonly Row[] = [
   { field: "eadFilingDate" },
   { receipt: "eadReceiptNumber" },
   { field: "eadApprovalDate" },
   { field: "eadExpirationDate" },
+];
+
+const TRAVEL_DOCUMENT_ROWS: readonly Row[] = [
   { field: "apFilingDate" },
   { receipt: "apReceiptNumber" },
   { field: "apApprovalDate" },
   { field: "apExpirationDate" },
 ];
+
+/** The rest of the I-485; its Supplement J's receipt only on a case that holds one (convex/lib/i485jReceipts.ts). */
+function moreRows(caseData: CaseDetailData): readonly Row[] {
+  return [...(caseData.i485jReceiptNumber ? [{ receipt: "i485jReceiptNumber" } as const] : []), { field: "i485TransferDate" }];
+}
+
+/** A part of the I-485 under its own heading, closed until it holds something: a saved fact is never hidden. */
+function RowsFold({ title, rows, caseData, office }: { title: string; rows: readonly Row[]; caseData: CaseDetailData; office?: string | null }) {
+  const holds = !!office || rows.some((row) => !!caseData["receipt" in row ? row.receipt : row.field]);
+  return (
+    <details open={holds || undefined} className="group" style={{ borderTop: "1px solid var(--border)" }}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+        <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <KeepWhole>{title}</KeepWhole>
+      </summary>
+      <Cells rows={rows} caseData={caseData} office={office} />
+    </details>
+  );
+}
 
 /** The consulate's steps in State's order; a 221(g) shows only when the case has one, the visa and the entry once the
  * Privacy Policy names them (CONSULAR_DETAILS_OPEN). */
@@ -116,9 +134,15 @@ const SHORT_LABELS: Partial<Record<GreenCardDateField, string>> = {
   apApprovalDate: "Travel document approved",
 };
 
-function Cells({ rows, caseData }: { rows: readonly Row[]; caseData: CaseDetailData }) {
+function Cells({ rows, caseData, office }: { rows: readonly Row[]; caseData: CaseDetailData; office?: string | null }) {
   return (
     <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+      {office ? (
+        <div className="field-cell">
+          <div className="fc-label">Field office</div>
+          <div className="fc-val">{office}</div>
+        </div>
+      ) : null}
       {rows.map((row) => {
         if ("receipt" in row) {
           const value = caseData[row.receipt];
@@ -308,6 +332,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const chargeability = chargeabilityOf(caseData);
   const family = isFamilyBased(caseData);
   const i485Rfes = rfeEntriesOn(caseData.rfeEntries, "I-485");
+  const officeCode = caseData.i485FieldOffice;
+  const found = officeCode ? officeByCode(officeCode) : undefined;
+  const fieldOffice = found ? officePlace(found) : (officeCode ?? null);
 
   return (
     <div className="space-y-6">
@@ -364,11 +391,10 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           {path === "adjustment" ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}><KeepWhole>{"I-485"}</KeepWhole></div>
-              <Cells rows={adjustmentRows(caseData)} caseData={caseData} />
-              <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>
-                Work permit and travel document
-              </div>
-              <Cells rows={PERMIT_ROWS} caseData={caseData} />
+              <Cells rows={ADJUSTMENT_ROWS} caseData={caseData} />
+              <RowsFold title={I485_FOLD_TITLES.ead} rows={WORK_PERMIT_ROWS} caseData={caseData} />
+              <RowsFold title={I485_FOLD_TITLES.ap} rows={TRAVEL_DOCUMENT_ROWS} caseData={caseData} />
+              <RowsFold title={I485_FOLD_TITLES.more} rows={moreRows(caseData)} caseData={caseData} office={fieldOffice} />
             </>
           ) : null}
           {path === "consular" ? (

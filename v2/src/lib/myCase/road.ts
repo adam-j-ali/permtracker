@@ -25,6 +25,13 @@ import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
 
+/** The I-485 step's folds, by name: the worker's own page and the case's green card tab group by the same three. */
+export const I485_FOLD_TITLES = {
+  ead: "Work permit (I-765)",
+  ap: "Travel document (I-131)",
+  more: "More about the I-485",
+} as const;
+
 /** "stopped": a denial that stands (caseRoadView's rule: a PERM reconsideration or appeal keeps it open). */
 export type RoadState = "done" | "now" | "ahead" | "stopped";
 
@@ -297,9 +304,9 @@ export function myCaseRoad(
       // The I-485's own filing, receipt, fingerprints and interview first; the rest each under its own heading (the Dec
       // 15 2026 review: "Only show filed date, receipt number, biometrics date, and interview date").
       folds: [
-        { key: "ead", title: "Work permit (I-765)", fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"] },
-        { key: "ap", title: "Travel document (I-131)", fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate"] },
-        { key: "more", title: "More about the I-485", fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
+        { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"] },
+        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate"] },
+        { key: "more", title: I485_FOLD_TITLES.more, fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
       ],
     });
   }
