@@ -30,7 +30,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  * because the queue is growing faster than it clears.
  */
 
-const TITLE = "I-140 Processing Time and Queue Calculator";
+const TITLE = "I-140 Tracker, Queue and Wait Calculator";
 const DESCRIPTION =
   "How many I-140 petitions are waiting in your category, how fast USCIS clears them, and how that compares to the processing time USCIS publishes.";
 
@@ -101,7 +101,11 @@ export default async function I140CalculatorPage() {
         {/* The answer to "I-140 processing time" first, from USCIS's own figures. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {i140Lead(i140Median ? { months: i140Median.medianMonths, quarter: quarterLabel(i140Median.fy, i140Median.quarter) } : null)}
-        </p>
+        </p>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-foreground">Have a receipt? Get an email when its status changes.</p>{" "}
+        <Link href="/uscis-case-status" className={`${buttonVariants()} mt-3`}>
+          Check my receipt
+        </Link>
       </header>
 
       <section data-embed="i140-queue" className="mt-10">

@@ -29,7 +29,7 @@ describe("titles built from a fixed phrase", () => {
   it("the consulates page's title renders within the limit", async () => {
     const { metadata } = await import("@/app/(site)/(public)/consular-posts/page");
     const t = metadata.title as string | { absolute: string };
-    expect(rendered(t)).toBe("US Consulates: Immigrant Visa Interviews by Post");
+    expect(rendered(t)).toBe("US Consulate Immigrant Visa Wait Times | PERM Tracker");
     expect(rendered(t).length).toBeLessThanOrEqual(TITLE_LIMIT);
   });
 });

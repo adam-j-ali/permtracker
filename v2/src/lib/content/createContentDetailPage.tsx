@@ -6,6 +6,7 @@
  * This factory produces all three exports from a single content type string.
  */
 
+import { articleAnswer } from "@/components/content/ArticleAnswer";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
@@ -101,7 +102,7 @@ export function createContentDetailPage(type: ContentType) {
           steps={steps}
           videos={videos.length > 0 ? videos : undefined}
         />
-        <ArticleLayout meta={post.meta} type={type} slug={slug} related={related}>
+        <ArticleLayout meta={post.meta} type={type} slug={slug} related={related} answer={await articleAnswer(type, slug)}>
           <MDXRemote
             source={post.content}
             components={mdxComponents}

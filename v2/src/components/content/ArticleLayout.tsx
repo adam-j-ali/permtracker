@@ -9,7 +9,7 @@
 
 import type { PostMeta, ContentType, PostSummary } from "@/lib/content/types";
 import { articleStage } from "@/lib/stageLinks";
-import { articleAnswer } from "./ArticleAnswer";
+import { answerHoldsBox } from "./ArticleAnswer";
 import { ArticleCaseBox } from "./ArticleCaseBox";
 import ArticleHeader from "./ArticleHeader";
 import ArticleBody from "./ArticleBody";
@@ -22,6 +22,8 @@ interface ArticleLayoutProps {
   type: ContentType;
   slug: string;
   related: PostSummary[];
+  /** The answer under the title (articleAnswer). */
+  answer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -30,6 +32,7 @@ export default function ArticleLayout({
   type,
   slug,
   related,
+  answer,
   children,
 }: ArticleLayoutProps) {
   const url = `/${type}/${slug}`;
@@ -40,9 +43,9 @@ export default function ArticleLayout({
     <article>
       {/* A lime bar along the top of the screen that fills as the article is read. */}
       <ReadingProgress />
-      <ArticleHeader meta={meta} type={type} answer={articleAnswer(type, slug)} />
+      <ArticleHeader meta={meta} type={type} answer={answer} />
       {/* Guides and posts open with the case box, like every other page. A release note is for a different reader. */}
-      {type === "changelog" ? null : <ArticleCaseBox stage={stage} />}
+      {type === "changelog" || answerHoldsBox(type, slug) ? null : <ArticleCaseBox stage={stage} />}
 
       <ArticleBody title={meta.title} url={url}>
         {children}

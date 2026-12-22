@@ -23,6 +23,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { withSocialCard } from "@/lib/socialCard";
 import { buttonVariants } from "@/components/ui/button";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { formatInt } from "@/lib/format";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 /**
  * Prevailing wage determination queue calculator.
@@ -36,7 +38,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 // The title holds the page's one name (src/lib/siteMap.ts), then the phrase people search for it.
 const TITLE = "Wage Request Wait: PWD Processing Time";
 const DESCRIPTION =
-  "When a wage request is likely to be decided, from our daily check of DOL's case status, and how many sit ahead of it in DOL's own published backlog.";
+  "How long a prevailing wage request takes now, the likely day yours is decided and how many sit ahead of it, from our daily check of DOL.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -98,11 +100,12 @@ export default async function PwdCalculatorPage() {
 
       <header>
         <h1 className={PAGE_TITLE}>
-          Wage request wait
+          <KeepWhole>{"Wage request wait: PWD processing time"}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          When a prevailing wage request is likely to be decided, and how many sit ahead of it in the Department of
-          Labor&apos;s own published backlog.
+          {line
+            ? keepWhole(`A prevailing wage request takes about ${formatInt(line.waitDays)} days now. Enter your filing day to see when yours is likely.`)
+            : "When a prevailing wage request is likely to be decided, and how many sit ahead of it in the Department of Labor's own published backlog."}
         </p>
       </header>
 
@@ -111,7 +114,7 @@ export default async function PwdCalculatorPage() {
           <h2 id="pwd-when-h" className="font-heading text-2xl font-bold leading-tight">
             When might mine be decided?
           </h2>{" "}
-          <p className="mt-2 text-base text-muted-foreground">Put in the day it was filed. No number needed.</p>{" "}
+          <p className="mt-2 text-base text-muted-foreground">Put in the day it was filed. No number needed. You'll see when it's likely to be decided, and how many sit ahead of it in the Department of Labor's own published backlog.</p>{" "}
           <div className="mt-5">
             <PwdDateEstimate data={dayData} lineDay={line?.day ?? null} filedByDay={nowDocs.queue?.filedByDay ?? []} />
           </div>
