@@ -448,6 +448,22 @@ def main() -> int:
     check(r == {"i485_decided": "2026-11-03", "i485_decision": "approved"},
           f"the green card received is its arriving, never the I-485's receipt: {r}")
 
+    # The Supplement J (I-485J) is the job offer's own filing, with its own receipt and approval: never the green card's.
+    oct20 = dt.date(2026, 10, 20)
+    for said in ("My 485J was approved 10/01/2026", "I-485J approved on 10/01/2026", "485 J approved 10/01/2026",
+                 "I485 Supplement J approved 10/01/2026", "Supp J approval: 10/01/2026", "I-485 Supp. J - approved - 10/01/2026",
+                 "Form I-485(J) approved 10/01/2026", "Sup J approved 10/01/2026, still waiting",
+                 "10/01/2026: 485J approved", "I-485J received 10/01/2026"):
+        for kind in ("i485", "mixed"):
+            r = read(said, kind, oct20) or {}
+            check("i485_decided" not in r and "i485_receipt" not in r, f"a Supplement J's step is never the I-485's ({kind}): {said!r} {r}")
+    r = read("I-485 filed 02/03/2026\n485J filed 08/12/2026\n485J approved 10/01/2026\nEAD approved 04/30/2026", "i485", oct20)
+    check(r == {"i485_receipt": "2026-02-03", "ead": "2026-04-30"}, f"the rest of a post naming a Supplement J is read: {r}")
+    r = read("I-485 filed 02/03/2026\n485J approved 09/01/2026\nI-485 approved 10/15/2026", "i485", oct20)
+    check(r == {"i485_receipt": "2026-02-03", "i485_decided": "2026-10-15", "i485_decision": "approved"},
+          f"and the I-485's own approval beside it: {r}")
+    check((read("485J approved today!", "i485", oct20) or {}).get("i485_decided") is None, "nor when it was approved today")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

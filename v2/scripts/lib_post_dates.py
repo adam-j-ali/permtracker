@@ -234,7 +234,11 @@ FAMILY_PETITION = re.compile(r"\b(?:i-?130|k-?1|ir-?[1-5]|cr-?[12]|f-?2[ab]|f-?[
 FAMILY_WORDS = re.compile(r"\b(?:marriage|fianc[eé]e?)\b", re.I)
 EMPLOYMENT_CASE = re.compile(r"\b(?:eb[- ]?[123]\w*|niw|perm|i-?140|employment[- ]based|labou?r cert\w*)\b", re.I)
 # Another form's step: a bare "approved" or "filed" beside one is that form's, never the I-140's or the I-485's.
-OTHER_PETITION_FORM = re.compile(r"\bi[- ]?(?:130|129f?|360|526e?|539|751|765|131|601a?)\b", re.I)
+OTHER_PETITION_FORM = re.compile(r"\bi[- ]?(?:130|129f?|360|526e?|539|751|765|131|601a?)\b|\bsupplement-j\b", re.I)
+# The I-485's Supplement J (I-485J, "485 J", "Supp J"): the job offer's own filing, with its own receipt and approval.
+# Each way people write it becomes one word before a post is read, so its steps are never the I-485's.
+SUPPLEMENT_J = re.compile(r"\b(?:form\s+)?(?:i[- ]?)?485\s*[-–]?\s*(?:j\b|\(\s*j\s*\)|supp?(?:l(?:ement)?)?\.?\s*[-–]?\s*\(?j\b\)?)"
+                          r"|\bsupp?(?:l(?:ement)?)?\.?\s*[-–]?\s*\(?j\b\)?", re.I)
 
 NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit",
               "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete"}
@@ -764,6 +768,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
     # owns the step after it, never the one on the line above).
     t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
+    t = SUPPLEMENT_J.sub("supplement-j", t)
     if not t or HEARSAY.search(t) or SUPPOSING.search(t):
         return None
     matches = list(DATE_RE.finditer(t))
