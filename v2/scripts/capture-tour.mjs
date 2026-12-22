@@ -66,6 +66,7 @@ const CAPTURES = [
     },
   },
   { name: "case-detail", story: "tour-app-pages--case-detail", pictures: { "case-detail": { wide: { through: [".detail-card", 1], pad: 6 }, phone: { maxHeight: 1200 } } } },
+  { name: "work-visa", story: "tour-app-pages--work-visa-case", pictures: { "work-visa": { wide: { to: "The employer in DOL's files" }, phone: { maxHeight: 1200 } } } },
   { name: "edit-case", story: "tour-app-pages--edit-case", pictures: { "edit-case": { wide: { from: "PWD (Prevailing", to: "Sunday newspaper ads" }, phone: { from: "PWD (Prevailing", to: "Sunday newspaper ads" } } } },
   { name: "calendar", story: "tour-app-pages--calendar", pictures: { calendar: { wide: { maxHeight: 1080 }, phone: { maxHeight: 1200 } } } },
   { name: "notifications", story: "tour-app-pages--notifications", pictures: { notifications: { wide: { maxHeight: 900 }, phone: { maxHeight: 960 } } } },
