@@ -77,6 +77,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **Request for evidence rates (1.7.0).** `/v1/uscis/rfe-rates` reads `uscis_i129_rfe` through the RFE page's own reads
 > and sums (`src/lib/db/uscisRfe.ts`, `src/lib/uscisRfe.ts`): each visa's fiscal years, and with `visa=` its months.
+>
+> **Two decision days (1.8.0).** `/v1/cases` answers `decisionDate` (DOL's own, from its files) apart from
+> `firstSeenDecided` (the day our daily check first saw the decision, for a case no file dates yet), and the cases
+> export ends with `decision_first_seen`. The case index keeps both in `decided_on`, told apart by `decided_seen`.
 
 ### Function Summary
 

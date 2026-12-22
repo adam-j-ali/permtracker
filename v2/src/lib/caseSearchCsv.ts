@@ -50,6 +50,9 @@ export const CSV_COLUMNS: readonly { key: string; label: string; get: (r: Unifie
   // request, how many decided PERM cases name it.
   { key: "wage_request", label: "wage_request", get: (r) => r.wageRequest },
   { key: "named_on_perm_cases", label: "named_on_decided_perm_cases", get: (r) => r.namedBy },
+  // DOL decided it by this day, on it or before: our daily check's first sight of a decision no file dates yet. A
+  // column of its own, at the end, so "decided" stays DOL's own day.
+  { key: "seen_decided", label: "decision_first_seen", get: (r) => (r.decidedOn ? null : r.seenDecidedOn) },
 ];
 
 export function csvCell(v: unknown): string {

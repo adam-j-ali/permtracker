@@ -396,6 +396,7 @@ describe("findCases", () => {
       jobTitle: "Software Engineer",
       filedOn: "2026-01-30",
       decisionDate: "2026-10-01",
+      firstSeenDecided: null,
       worksiteState: "WA",
       wageRequest: "P-100-25171-129387",
       lawFirm: "Smith Immigration PC",
