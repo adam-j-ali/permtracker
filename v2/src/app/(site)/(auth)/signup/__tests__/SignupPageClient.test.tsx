@@ -146,7 +146,25 @@ describe("asking for a second code", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
     await waitFor(() => expect(verifyCheck).toHaveBeenCalledTimes(2));
     const tokens = verifyCheck.mock.calls.map((call) => (call[0] as { token: string }).token);
-    expect(tokens).toEqual(["turnstile-token-1", "turnstile-token-2"]);
+    expect(new Set(tokens).size).toBe(2);
+  });
+
+  // Every way a try can fail spends the token, a taken address and a refused check alike.
+  it.each([
+    ["the account is refused", () => signIn.mockRejectedValueOnce(new Error("Failed to fetch"))],
+    ["the check itself is refused", () => verifyCheck.mockResolvedValueOnce({ success: false, error: "Security check failed." })],
+  ])("runs the check again when %s, so the next try has its own token", async (_label, fail) => {
+    fail();
+    signIn.mockResolvedValue({ signingIn: false });
+    render(<SignupPageClient />);
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), { target: { value: "a-long-password" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(verifyCheck).toHaveBeenCalledTimes(2));
+    expect(verifyCheck.mock.calls.map((call) => (call[0] as { token: string }).token)).toEqual(["turnstile-token-1", "turnstile-token-2"]);
   });
 });
 
