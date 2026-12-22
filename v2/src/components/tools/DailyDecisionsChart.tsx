@@ -32,7 +32,9 @@ import { daysBetween } from "@convex/lib/time";
 /** Past this many days of record, the line is drawn by month, not by week. */
 export const MONTHLY_AFTER_DAYS = 3 * 366;
 
-const W = 720;
+/** The computer's drawing and the phone's: each to its own width, so the whole range shows without a sideways scroll. */
+const WIDE = 720;
+const NARROW = 300;
 const H = 260;
 const PAD_L = 64;
 const PAD_R = 16;
@@ -80,37 +82,32 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
 
   const pace = businessDayPace(points, 28);
   const max = Math.max(...weeks.map(([, v]) => v));
-  const plotW = W - PAD_L - PAD_R;
-  const plotH = H - PAD_T - PAD_B;
-  const x = (i: number) => PAD_L + (i * plotW) / (weeks.length - 1);
-  const y = (v: number) => PAD_T + plotH - (v / max) * plotH;
-  const line = weeks.map(([, v], i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const area = `${PAD_L},${PAD_T + plotH} ${line} ${(PAD_L + plotW).toFixed(1)},${PAD_T + plotH}`;
-  const ticks = evenTickIndices(weeks.length, 7);
-  // The points the reader can interrogate. A week is the unit that is drawn, so
-  // it is the unit the readout names: reporting a day would be answering a
-  // question the line does not ask.
-  const hover: HoverPoint[] = weeks.map(([w, v], i) => ({
-    x: x(i),
-    y: y(v),
-    label: monthly ? monthLong(w) : `Week of ${(shortDate(w) ?? w)}`,
-    value: `${v.toLocaleString("en-US")} decisions`,
-  }));
   const yTicks = [0, max / 2, max];
   const first = weeks[0]![0];
   const last = weeks[weeks.length - 1]![0];
 
-  return (
-    <div className={className}>
-      {pace ? (
-        <p className="text-sm font-semibold text-muted-foreground">
-          {pace.perBusinessDay.toLocaleString("en-US")} decisions per working day
-        </p>
-      ) : null}{" "}
-      <div className="-mx-1 mt-3 overflow-x-auto px-1">
+  const draw = (W: number, named: number, font: number, box: string) => {
+    const plotW = W - PAD_L - PAD_R;
+    const plotH = H - PAD_T - PAD_B;
+    const x = (i: number) => PAD_L + (i * plotW) / (weeks.length - 1);
+    const y = (v: number) => PAD_T + plotH - (v / max) * plotH;
+    const line = weeks.map(([, v], i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const area = `${PAD_L},${PAD_T + plotH} ${line} ${(PAD_L + plotW).toFixed(1)},${PAD_T + plotH}`;
+    const ticks = evenTickIndices(weeks.length, named);
+    // The points the reader can interrogate. A week is the unit that is drawn, so
+    // it is the unit the readout names: reporting a day would be answering a
+    // question the line does not ask.
+    const hover: HoverPoint[] = weeks.map(([w, v], i) => ({
+      x: x(i),
+      y: y(v),
+      label: monthly ? monthLong(w) : `Week of ${(shortDate(w) ?? w)}`,
+      value: `${v.toLocaleString("en-US")} decisions`,
+    }));
+
+    return (
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full min-w-[44rem]"
+          className={`block h-auto w-full ${box}`}
           role="group"
           aria-label={`Decisions per ${unit} from ${(monthTick(first) ?? first)} to ${(monthTick(last) ?? last)}, peaking at ${max.toLocaleString("en-US")}`}
         >
@@ -129,7 +126,7 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
                 x={PAD_L - 8}
                 y={y(v) + 5}
                 textAnchor="end"
-                fontSize="15"
+                fontSize={font}
                 fill="var(--muted-foreground)"
                 className="font-mono"
               >
@@ -151,7 +148,7 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
               x={x(i)}
               y={H - 12}
               textAnchor={tickAnchor(n, ticks.length)}
-              fontSize="15"
+              fontSize={font}
               fill="var(--muted-foreground)"
               className="font-mono"
             >
@@ -165,6 +162,19 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
             label={`Decisions per ${unit}. Use the arrow keys to step through the ${unit}s.`}
           />
         </svg>
+    );
+  };
+
+  return (
+    <div className={className}>
+      {pace ? (
+        <p className="text-sm font-semibold text-muted-foreground">
+          {pace.perBusinessDay.toLocaleString("en-US")} decisions per working day
+        </p>
+      ) : null}{" "}
+      <div className="-mx-1 mt-3 overflow-x-auto px-1">
+        {draw(NARROW, 3, 14, "sm:hidden")}{" "}
+        {draw(WIDE, 7, 15, "hidden sm:block sm:min-w-[44rem]")}
       </div>{" "}
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {monthly ? "Monthly" : "Weekly"} totals from {points.length.toLocaleString("en-US")} days of DOL&apos;s published

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { type CSSProperties, Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -73,14 +73,16 @@ export function YearBars({
   const total = totals.reduce((a, b) => a + b, 0);
   // Up to 12 years, every bar carries its year and its total; past that, every other year is named.
   const labelled = series.length <= 12;
-  // About 44px a year: a few years fit a phone without scrolling, a long run scrolls from its newest end.
+  // About 44px a year on a computer, where a long run scrolls from its newest end. A phone fits every year, and past
+  // seven leaves the totals off the bars (the tips and the table have them) and names only the first and last.
+  const crowded = series.length > 7;
   const minWidth = Math.max(240, series.length * 44);
   return (
     <div className="border-2 border-border bg-sage p-5">
       <ChartTips label={label} scroll="" startAtEnd>
         <div
-          className="flex h-44 items-end gap-1.5 border-b-2 border-border"
-          style={{ minWidth: `${minWidth}px` }}
+          className="flex h-44 items-end gap-0.5 border-b-2 border-border sm:min-w-[var(--years)] sm:gap-1.5"
+          style={{ "--years": `${minWidth}px` } as CSSProperties}
           role="img"
           aria-label={`${noun} by fiscal year, FY${first} to FY${last}, ${formatInt(total)} in all. Every figure is in the table after this chart.`}
         >
@@ -94,7 +96,7 @@ export function YearBars({
               >
                 {/* Each year's total sits on its bar while the years are few enough to read them; the table has every figure. */}
                 {labelled && t > 0 ? (
-                  <span aria-hidden="true" className="mb-1 text-center font-mono text-sm font-bold tabular-nums">
+                  <span aria-hidden="true" className={cn("mb-1 text-center font-mono text-sm font-bold tabular-nums", crowded && "hidden sm:block")}>
                     {`${formatInt(t)} `}
                   </span>
                 ) : null}
@@ -115,11 +117,15 @@ export function YearBars({
             );
           })}
         </div>
-        <div className="mt-2 flex gap-1.5" style={{ minWidth: `${minWidth}px` }} aria-hidden="true">
+        <div className="mt-2 flex gap-0.5 sm:min-w-[var(--years)] sm:gap-1.5" style={{ "--years": `${minWidth}px` } as CSSProperties} aria-hidden="true">
           {series.map((y) => (
-            <span key={y.fy} className="flex-1 text-center font-mono text-sm tabular-nums text-muted-foreground">
+            <span key={y.fy} className="min-w-0 flex-1 whitespace-nowrap text-center font-mono text-sm tabular-nums text-muted-foreground">
               {/* The space sits inside the label, so the axis never reads as one run. */}
-              {labelled || (y.fy - first) % 2 === 0 || y.fy === last ? `FY${String(y.fy).slice(2)} ` : " "}
+              {labelled || (y.fy - first) % 2 === 0 || y.fy === last ? (
+                <span className={crowded && y.fy !== first && y.fy !== last ? "hidden sm:inline" : undefined}>{`FY${String(y.fy).slice(2)} `}</span>
+              ) : (
+                " "
+              )}
             </span>
           ))}
         </div>

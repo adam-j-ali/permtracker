@@ -23,7 +23,9 @@ import { formatInt } from "@/lib/format";
  * while a wide chart scrolls sideways; the date labels run under the plot.
  */
 
-const W = 720;
+const WIDE = 720;
+/** The phone's drawing: close to the width it's shown at, so the line isn't flattened. */
+const NARROW = 300;
 const H = 220;
 const PAD_L = 8;
 const PAD_R = 16;
@@ -53,7 +55,7 @@ export function LineChart({
   dateLabel,
   valueName,
   axisFormat,
-  minWidth = "min-w-[36rem]",
+  minWidth,
   xTicks = 6,
   surface = "page",
 }: {
@@ -73,7 +75,8 @@ export function LineChart({
   valueName?: string;
   /** A shorter form for the axis's three labels, when `format`'s is too long for the margin ("Jan '13"). */
   axisFormat?: (v: number) => string;
-  /** The narrowest the chart draws before it scrolls sideways; smaller for a chart in a narrow column. */
+  /** The narrowest the chart draws before it scrolls sideways, for a chart in a narrow column. Left out, the chart
+   * is drawn twice, each to its own width, so the whole range shows on a phone. */
   minWidth?: string;
   /** How many dates the bottom axis names at most; fewer for a narrow chart. */
   xTicks?: number;
@@ -87,14 +90,8 @@ export function LineChart({
   const pad = Math.max(1, (hi - lo) * HEADROOM);
   const yMin = Math.max(0, lo - pad);
   const yMax = hi + pad;
-  const plotW = W - PAD_L - PAD_R;
   const plotH = H - PAD_T - PAD_B;
-  const x = (i: number) => PAD_L + (i * plotW) / (points.length - 1);
   const y = (v: number) => PAD_T + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
-  const line = points
-    .map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
-    .join(" ");
-  const ticks = evenTickIndices(points.length, xTicks);
   const yTicks = [lo, (lo + hi) / 2, hi];
   const last = points.length - 1;
   const dayName = (p: LinePoint, i: number) =>
@@ -104,16 +101,23 @@ export function LineChart({
         ? dateLabel(p.date)
         : (shortDate(p.date) ?? p.date);
   const said = (v: number) => (noun ? `${format(v)} ${noun}` : format(v));
-  const hover: HoverPoint[] = points.map((p, i) => ({
-    x: x(i),
-    y: y(p.value),
-    label: dayName(p, i),
-    value: said(p.value),
-  }));
 
-  return (
-    <div className={className}>
-      <OpenAtEnd className="-mx-1 px-1">
+  // One drawing at width `W`, naming at most `named` dates.
+  const plot = (W: number, named: number, box: string) => {
+    const plotW = W - PAD_L - PAD_R;
+    const x = (i: number) => PAD_L + (i * plotW) / (points.length - 1);
+    const line = points
+      .map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
+      .join(" ");
+    const ticks = evenTickIndices(points.length, named);
+    const hover: HoverPoint[] = points.map((p, i) => ({
+      x: x(i),
+      y: y(p.value),
+      label: dayName(p, i),
+      value: said(p.value),
+    }));
+    return (
+      <OpenAtEnd className={cn("-mx-1 px-1", box)}>
         <div className={minWidth}>
           <div className="flex">
             <div
@@ -209,6 +213,19 @@ export function LineChart({
           </div>
         </div>
       </OpenAtEnd>
+    );
+  };
+
+  return (
+    <div className={className}>
+      {minWidth ? (
+        plot(WIDE, xTicks, "")
+      ) : (
+        <>
+          {plot(NARROW, Math.min(xTicks, 2), "sm:hidden")}{" "}
+          {plot(WIDE, xTicks, "hidden sm:block")}
+        </>
+      )}
       {/* sr-only on a <table> can't shrink it below its content; a div can. */}
       <div className="sr-only">
         <table>

@@ -172,21 +172,21 @@ const seriesStyle = (i: number) => SERIES_STYLES[i % SERIES_STYLES.length]!;
  * so the 14px labels never render smaller than 14px on a phone.
  */
 function MedianHistoryChart({ years, series }: { years: number[]; series: Array<{ label: string; months: number[] }> }) {
-  const W = 720, H = 300, L = 44, R = 16, T = 16, B = 36;
+  const H = 300, L = 44, R = 16, T = 16, B = 36;
   const maxMonths = Math.ceil(Math.max(1, ...series.flatMap((s) => s.months)) / 5) * 5;
-  const x = (i: number) => L + (i / Math.max(1, years.length - 1)) * (W - L - R);
   const y = (m: number) => T + (1 - m / maxMonths) * (H - T - B);
   const ticks = Array.from({ length: maxMonths / 5 + 1 }, (_, i) => i * 5);
-  return (
-    <ChartTips label="Median months by fiscal year, one line per form" scroll="">
-      <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[720px] w-full" role="img" aria-label="Median months by fiscal year, one line per form">
+  const draw = (W: number, endsOnly: boolean, box: string) => {
+    const x = (i: number) => L + (i / Math.max(1, years.length - 1)) * (W - L - R);
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className={`w-full ${box}`} role="img" aria-label="Median months by fiscal year, one line per form">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
             <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>{t}{" "}</text>
           </g>
         ))}
-        {years.map((yr, i) => (
+        {years.map((yr, i) => endsOnly && i !== 0 && i !== years.length - 1 ? null : (
           <text key={yr} x={x(i)} y={H - 10} textAnchor={i === 0 ? "start" : i === years.length - 1 ? "end" : "middle"} className="fill-muted-foreground font-mono" fontSize={14}>FY{yr}{" "}</text>
         ))}
         {series.map((s, si) => (
@@ -216,6 +216,12 @@ function MedianHistoryChart({ years, series }: { years: number[]; series: Array<
           />
         ))}
       </svg>
+    );
+  };
+  return (
+    <ChartTips label="Median months by fiscal year, one line per form" scroll="">
+      {draw(300, true, "sm:hidden")}{" "}
+      {draw(720, false, "hidden sm:block sm:min-w-[720px]")}
     </ChartTips>
   );
 }

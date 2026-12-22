@@ -83,7 +83,7 @@ describe("BulletinRelease", () => {
     const { container } = render(
       <BulletinRelease rows={rows} summary={summary} next="2026-10" measured="2026-09-26" today="2026-08-01" />,
     );
-    const days = container.querySelectorAll("svg g[data-tip]");
+    const days = container.querySelectorAll("svg[class*='sm:block'] g[data-tip]");
     expect(days).toHaveLength(31);
     // 6 of the 12 were out by the 12th (the half day the summary states).
     expect(days[11]!.getAttribute("data-tip")).toBe("By the 12th of the month before\n6 of 12 bulletins out");

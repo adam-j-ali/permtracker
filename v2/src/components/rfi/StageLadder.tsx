@@ -60,7 +60,7 @@ export function StageLadder({ stages, marker = null }: StageLadderProps) {
         comparison the chart exists to make.
       */}
       <ChartTips label="How old the cases at each review stage are, in days past filing" scroll="">
-        <div className="min-w-[34rem]">
+        <div className="sm:min-w-[34rem]">
           {ordered.map((s) => {
             const band = s.ageBand;
             if (!band) return null;
@@ -71,7 +71,7 @@ export function StageLadder({ stages, marker = null }: StageLadderProps) {
               // with NOTHING between them, so a separator has to be part of
               // each iteration or every stage name glues to the next.
               <Fragment key={s.status}>{" "}
-              <div className="grid grid-cols-[10.5rem_1fr] items-center gap-3 border-b border-border/25 py-2.5 last:border-b-0">
+              <div className="grid grid-cols-1 items-center gap-1.5 border-b border-border/25 py-2.5 last:border-b-0 sm:grid-cols-[10.5rem_1fr] sm:gap-3">
                 <div className="min-w-0">
                   <div className="truncate font-heading text-sm font-bold leading-tight">
                     {keepWhole(meta.label)}
@@ -119,8 +119,8 @@ export function StageLadder({ stages, marker = null }: StageLadderProps) {
             <Marker marker={marker} pct={pct} flip={marker.days > max / 2} />
           ) : null}
 
-          <div className="grid grid-cols-[10.5rem_1fr] gap-3 pt-2">
-            <div />{" "}
+          <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-[10.5rem_1fr]">
+            <div className="hidden sm:block" />{" "}
             <div className="relative h-5">
               {ticks.map((t, i) => (
                 <Fragment key={t}>{" "}
@@ -199,8 +199,8 @@ function Marker({
   flip: boolean;
 }) {
   return (
-    <div className="grid grid-cols-[10.5rem_1fr] gap-3">
-      <div />{" "}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10.5rem_1fr]">
+      <div className="hidden sm:block" />{" "}
       <div className="relative h-9">
         <div
           className="absolute inset-y-0 w-[2px] bg-[var(--primary-text)]"

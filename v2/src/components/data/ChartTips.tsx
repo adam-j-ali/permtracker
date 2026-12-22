@@ -58,8 +58,9 @@ interface Shown {
 /** How close to an edge, as a share of the chart's width, a tooltip anchors to that side instead. */
 const EDGE_SHARE = 0.18;
 
+/** The marks a reader can reach: a chart drawn twice (a phone's and a wider one) has one drawing out of the page. */
 function marks(root: HTMLElement): Element[] {
-  return Array.from(root.querySelectorAll("[data-tip]"));
+  return Array.from(root.querySelectorAll("[data-tip]")).filter((el) => el.checkVisibility?.() ?? true);
 }
 
 export function ChartTips({

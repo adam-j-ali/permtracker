@@ -566,21 +566,15 @@ function LineStrip({ histogram, front, you }: { histogram: Array<{ month: string
   }, [histogram]);
   if (bars.length === 0) return null;
   const max = Math.max(...bars.map((b) => b.people), 1);
-  const W = 720;
   const H = 180;
   const PAD = { l: 8, r: 8, t: 12, b: 32 };
-  const bw = (W - PAD.l - PAD.r) / bars.length;
   const first = bars[0]!.label;
   const last = bars[bars.length - 1]!.label;
-  return (
-    <div className="border-b-2 border-border p-6 sm:p-8">
-      <h3 className="font-heading text-lg font-bold">Where they sit in the line</h3>{" "}
-      <p className="mt-1 text-base text-muted-foreground">
-        People ahead of you by priority date, from the bulletin&apos;s cutoff ({formatAsOf(front)}) to yours.
-      </p>{" "}
-      <ChartTips label="People ahead by priority-date month" className="mt-4" scroll="">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px] text-foreground" role="img" aria-labelledby={titleId}>
-          <title id={titleId}>{`People ahead by priority-date month, ${formatMonth(first)} to ${formatMonth(last)}`}</title>
+  const draw = (W: number, font: number, id: string, box: string) => {
+    const bw = (W - PAD.l - PAD.r) / bars.length;
+    return (
+        <svg viewBox={`0 0 ${W} ${H}`} className={`w-full text-foreground ${box}`} role="img" aria-labelledby={id}>
+          <title id={id}>{`People ahead by priority-date month, ${formatMonth(first)} to ${formatMonth(last)}`}</title>
           {bars.map((b, i) => {
             const h = ((H - PAD.t - PAD.b) * b.people) / max;
             return (
@@ -604,9 +598,20 @@ function LineStrip({ histogram, front, you }: { histogram: Array<{ month: string
             );
           })}
           <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
-          <text x={PAD.l} y={H - 8} fontSize={16} className="fill-foreground">{`${formatMonth(first)} `}</text>
-          <text x={W - PAD.r} y={H - 8} fontSize={16} textAnchor="end" className="fill-foreground font-bold">{`You: ${formatMonth(you.slice(0, 7))} `}</text>
+          <text x={PAD.l} y={H - 8} fontSize={font} className="fill-foreground">{`${formatMonth(first)} `}</text>
+          <text x={W - PAD.r} y={H - 8} fontSize={font} textAnchor="end" className="fill-foreground font-bold">{`You: ${formatMonth(you.slice(0, 7))} `}</text>
         </svg>
+    );
+  };
+  return (
+    <div className="border-b-2 border-border p-6 sm:p-8">
+      <h3 className="font-heading text-lg font-bold">Where they sit in the line</h3>{" "}
+      <p className="mt-1 text-base text-muted-foreground">
+        People ahead of you by priority date, from the bulletin&apos;s cutoff ({formatAsOf(front)}) to yours.
+      </p>{" "}
+      <ChartTips label="People ahead by priority-date month" className="mt-4" scroll="">
+        {draw(300, 14, `${titleId}-phone`, "sm:hidden")}{" "}
+        {draw(720, 16, titleId, "hidden sm:block sm:min-w-[520px]")}
       </ChartTips>
     </div>
   );
