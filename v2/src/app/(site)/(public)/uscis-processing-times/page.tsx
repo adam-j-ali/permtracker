@@ -310,6 +310,11 @@ export default async function UscisProcessingTimesPage() {
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Beside each form is the different figure on USCIS&apos;s processing-times page.
+        </p>{" "}
+        <p className="mt-1">
+          <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
+            Waiting on one? Get an email when your case changes
+          </Link>
         </p>
       </header>
 
