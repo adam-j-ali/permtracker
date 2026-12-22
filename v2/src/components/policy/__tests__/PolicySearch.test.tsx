@@ -8,16 +8,16 @@ function item(over: Partial<PolicyItem>): PolicyItem {
   return {
     id: "2026-1", date: "2026-09-01", kind: "Final rule", title: "Prevailing wage levels",
     url: "https://www.federalregister.gov/d/2026-1", agencies: "Employment and Training Administration",
-    text: "prevailing wage levels employment and training administration", commentsOpen: false, ...over,
+    text: "prevailing wage levels employment and training administration", commentsOpen: false, who: [], ...over,
   };
 }
 
 const ITEMS = [
   item({}),
-  item({ id: "2026-2", kind: "Proposed rule", title: "H-1B weighted selection", text: "h-1b weighted selection uscis", commentsOpen: true }),
+  item({ id: "2026-2", kind: "Proposed rule", title: "H-1B weighted selection", text: "h-1b weighted selection uscis", commentsOpen: true, who: [] }),
   item({ id: "oflc-1", date: "2019-03-02", kind: "OFLC", title: "FLAG launch", text: "flag launch" }),
 ];
-const q = { text: "", kind: "", year: "", openOnly: false };
+const q = { text: "", kind: "", year: "", openOnly: false, who: "" };
 const facets = policyFacets(ITEMS);
 
 describe("policy search", () => {

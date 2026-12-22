@@ -19,6 +19,8 @@ export type { AccountUpdateLine };
 export interface SavedReceiptUpdates {
   receipt: string;
   lines: readonly AccountUpdateLine[];
+  /** When this receipt was last read from the account. Missing until the server that returns it is deployed. */
+  readAt?: number;
   /** USCIS's newest estimate for it, and a request for evidence open when it was read. */
   estimate?: EstimateNow;
   evidence?: { on: string; dueOn: string | null };

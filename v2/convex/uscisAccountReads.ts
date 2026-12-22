@@ -577,7 +577,7 @@ export const updatesMine = query({
   returns: v.object({
     doors: v.object({ extension: v.boolean(), paste: v.boolean() }),
     receipts: v.array(
-      v.object({ receipt: v.string(), lines: v.array(updateLine), estimate: v.optional(estimateLine), evidence: v.optional(evidenceLine) }),
+      v.object({ receipt: v.string(), lines: v.array(updateLine), readAt: v.number(), estimate: v.optional(estimateLine), evidence: v.optional(evidenceLine) }),
     ),
   }),
   handler: async (ctx) => {
@@ -589,7 +589,7 @@ export const updatesMine = query({
       const estimate = estimateNow((r.estimates ?? []).map(keptEstimate));
       const evidence = r.evidence?.open ? { on: r.evidence.on, dueOn: r.evidence.dueOn ?? null } : null;
       if (lines.length === 0 && !estimate && !evidence) return [];
-      return [{ receipt: r.receipt, lines, ...(estimate ? { estimate } : {}), ...(evidence ? { evidence } : {}) }];
+      return [{ receipt: r.receipt, lines, readAt: r.readAt, ...(estimate ? { estimate } : {}), ...(evidence ? { evidence } : {}) }];
     });
     return { doors, receipts };
   },

@@ -15,7 +15,7 @@ const y = (year: number, wageRequests: number, permFiled: number, scheduleA = 0,
 const starts = (years: StartYear[], newestWageRequest: string | null, newestPerm: string | null): EmployerStarts => ({
   years: fillStartYears(years, 2026),
   newestWageRequest,
-  newestPerm,
+  newestPerm, permMonths: {},
 });
 
 const google = starts([y(2023, 62, 55), y(2024, 1014, 0), y(2025, 209, 1), y(2026, 1894, 23)], "2026-11-12", "2026-10-30");
