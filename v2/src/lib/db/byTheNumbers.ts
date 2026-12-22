@@ -11,6 +11,7 @@ import {
   weeklyCounts,
   type DecidedMonthRow,
   type EmployerRow,
+  type FilingMonth,
   type FoldedValue,
   type SourceSpan,
   type SpellingRow,
@@ -21,6 +22,7 @@ import { dolDayOf } from "@/lib/dolDay";
 import { easternDay } from "@convex/lib/time";
 
 import { rows } from "./client";
+import { doc } from "./publicData";
 import { DIRECT_EVENT_SOURCE } from "./rfi";
 
 /**
@@ -243,4 +245,14 @@ export const getWaitBySize = cache(async (): Promise<{ month: string; bands: Siz
     .filter((g) => Number(g.n) >= SIZE_BAND_MIN)
     .map((g) => ({ label: SIZE_BANDS[Number(g.b)]!.label, n: Number(g.n), p50: Number(g.p50) }));
   return bands.length > 1 ? { month, bands } : null;
+});
+
+/**
+ * The month counts a reader can add up (scripts/build_filings_by_day.py), oldest first; none before the first build.
+ */
+export const getFilingMonths = cache(async (): Promise<FilingMonth[]> => {
+  const held = await doc<{ months: string[] }>("filing_months");
+  if (!held?.months?.length) return [];
+  const months = await Promise.all(held.months.map((m) => doc<FilingMonth>(`filings_month:${m}`)));
+  return months.filter((m): m is FilingMonth => m !== null);
 });

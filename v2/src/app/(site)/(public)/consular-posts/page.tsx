@@ -250,7 +250,7 @@ export default async function ConsularPostsPage() {
       ) : null}
 
       <NivByPost pages={new Map([...posts, ...workPosts].map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
-      {reports ? <ReportedPosts busiest={reports.busiest} posts={posts} className="mt-10" /> : null}{" "}
+      {reports ? <ReportedPosts busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}
       {consularSteps.some((st) => st.median !== null) ? (
         <section className="mt-10" aria-labelledby="reported-steps-h">
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">

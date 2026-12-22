@@ -6,6 +6,10 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { MIN_REPORTS, SELF_REPORTED } from "@/lib/consularReport";
 import type { BusiestPost } from "@/lib/consularReportView";
 import { formatInt, formatShareOf } from "@/lib/format";
+import type { PostReportMonths } from "@/lib/consularReportView";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+
+import { ReportedMonthsPick } from "./ReportedMonthsPick";
 
 /**
  * The index page's small panel: the consulates with the most reports from visitors in the last 30 days, and
@@ -19,11 +23,16 @@ const SHOWN = 8;
 export function ReportedPosts({
   busiest,
   posts,
+  postMonths = {},
+  today,
   className,
 }: {
   busiest: readonly BusiestPost[];
   /** Every consulate State's tables list, slug to name. */
   posts: readonly { slug: string; name: string }[];
+  /** Each consulate's months past the floor, for the month pick. */
+  postMonths?: PostReportMonths;
+  today?: string;
   className?: string;
 }) {
   const names = new Map(posts.map((p) => [p.slug, p.name]));
@@ -63,7 +72,12 @@ export function ReportedPosts({
           <ChatsCircleIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0" /> No consulate has{" "}
           {MIN_REPORTS} reports from the last 30 days yet. Each consulate&apos;s page has a form to share an interview.
         </p>
-      )}
+      )}{" "}
+      {today && Object.keys(postMonths).some((p) => names.has(p)) ? (
+        <SearchParamsBoundary>
+          <ReportedMonthsPick months={postMonths} names={Object.fromEntries(names)} today={today} />
+        </SearchParamsBoundary>
+      ) : null}
     </FigurePlate>
   );
 }

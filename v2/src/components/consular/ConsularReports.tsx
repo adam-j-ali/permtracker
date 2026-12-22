@@ -6,12 +6,14 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { NoteBanner } from "@/components/ui/note";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { MIN_REPORTS, REPORT_WEEKS, SELF_REPORTED } from "@/lib/consularReport";
 import type { ExpediteView, ReportCategoryCell, ReportCount, ReportView } from "@/lib/consularReportView";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthYear, shortDate } from "@convex/lib/months";
 
 import { ConsularReportForm } from "./ConsularReportForm";
+import { ReportMonthsPick } from "./ReportMonthsPick";
 
 /**
  * "What people report": interviews at one consulate, as the people who went report them (sent through
@@ -208,6 +210,12 @@ export function ConsularReports({
               }
             /> : null}
           </FigureRow>
+
+          {view.months.length ? (
+            <SearchParamsBoundary>
+              <ReportMonthsPick months={view.months} today={view.today} />
+            </SearchParamsBoundary>
+          ) : null}
 
           {view.slots || view.expedites ? (
             <FigureRow className="mt-4">

@@ -464,6 +464,15 @@ def main() -> int:
           "one summary for every consulate, one for each with a report, and one for a consulate with none")
     check(sums["reports:all"]["busiest"] == [{"post": "manila", "reports30": 5, "results": 5, "g221": 1, "share": 0.2}],
           f"the busiest consulates, each from three reports in 30 days: {sums['reports:all']['busiest']}")
+    # The month counts a reader can add up: a month under the floor is left out whole.
+    by_month = [rep(), rep(), rep(outcome="221g"), rep(interview="2026-10-02"), rep(interview="2026-10-03"),
+                rep(interview="2025-11-30"), rep(interview="2025-11-30"), rep(interview="2025-11-30")]
+    check(rs.report_view(by_month, R)["months"] == [{"month": "2026-11", "total": 3, "byOutcome": {"issued": 2, "221g": 1},
+                                                    "decided": 3, "g221": 1}],
+          "a month with two reports, and one over a year old, are left out")
+    check(sums["reports:all"]["postMonths"] == {"manila": [["2026-11", 5, 5, 1]]},
+          f"the index's months, consulates past the floor alone: {sums['reports:all']['postMonths']}")
+
     check(set(rs.all_summaries([], R, reports=busy)) >= set(sums) and "reports:all" not in rs.all_summaries([], R),
           "the reports' summaries join the rest only when the reports were read")
 
