@@ -2110,5 +2110,17 @@
     "credit": "Form 1040 (2026), page 1. Internal Revenue Service",
     "source": "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
     "alt": "The first page of IRS Form 1040, the US individual income tax return, for 2026"
-  }
+  },
+ "guides/how-to-get-your-uscis-file": {
+  "photo": {
+   "file": "how-to-get-your-uscis-file.png",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  },
+  "credit": "Photo: DHS, USCIS Multimedia, still from a 2021 video / Wikimedia Commons, public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:BRoll_NBC.mp4.webm",
+  "alt": "An aisle of shelved case files at the USCIS National Benefits Center, folders standing on both sides"
+ }
 }
