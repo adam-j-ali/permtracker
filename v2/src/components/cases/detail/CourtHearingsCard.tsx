@@ -1,5 +1,6 @@
 "use client";
 
+import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import Link from "next/link";
 import { format } from "date-fns";
 import { GavelIcon, PencilSimpleIcon } from "@phosphor-icons/react";
@@ -104,6 +105,7 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
       ) : (
         <p className="px-4 py-3 text-sm text-soft">None set. Add the next one when the court sends its notice.</p>
       )}{" "}
+      <EoirCaseLookup className="border-t border-border px-4 py-3 text-sm text-soft" />{" "}
       {past.length > 0 ? (
         <>
           <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>

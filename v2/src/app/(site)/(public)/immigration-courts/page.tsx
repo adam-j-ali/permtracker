@@ -4,6 +4,7 @@
  * long a decision took and how the decisions ended, nationally and at each of the courts, each linking its own page.
  * Court totals; each judge's own figures are on /immigration-judges. No person or case is named.
  */
+import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
@@ -110,7 +111,8 @@ export default async function ImmigrationCourtsPage() {
         <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(n.pending)} cases were waiting in the immigration courts on ${asOf}. The courts decided ${formatInt(decided)} in FY${fy}.`}
-        </p>
+        </p>{" "}
+        <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure

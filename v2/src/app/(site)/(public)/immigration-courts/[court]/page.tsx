@@ -5,6 +5,7 @@
  * the judge's page (perm_docs['eoir_judges']), and how to join a hearing by video or phone, from EOIR's hearing
  * directory (perm_docs['eoir_hearing_links']). No person or case is named.
  */
+import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -128,7 +129,8 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${c.rank === 1 ? `the most of any of the ${courts.length} courts` : `the ${ordinal(c.rank)} most of ${courts.length} courts`}. It decided ${formatInt(decided)} in FY${fy}.`}
-        </p>
+        </p>{" "}
+        <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure

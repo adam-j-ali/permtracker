@@ -88,6 +88,10 @@ export default async function DacaPage() {
       q: "Is USCIS processing first-time DACA requests?",
       a: `No. Its DACA page says: "${INITIAL_REQUESTS_WORDS}" (last updated ${PAGE_UPDATED}).`,
     },
+    {
+      q: "How long does DACA last?",
+      a: "Two years. The regulation gives a first grant or a renewal for a period of 2 years, at DHS's discretion, and the work permit runs for the same period (8 CFR 236.23(a)(4)).",
+    },
     { q: "Is my current DACA still valid?", a: `USCIS says: "${STILL_VALID_WORDS}"` },
   ];
 
