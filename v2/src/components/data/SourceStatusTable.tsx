@@ -81,16 +81,16 @@ export function SourceStatusTable({
         className="mt-6"
         label="Every source and its status"
         boxClassName="border-2 border-border"
-        tableClassName="w-full min-w-[40rem] border-collapse text-left text-sm"
+        tableClassName="w-full border-collapse text-left text-sm sm:min-w-[40rem]"
         noun="sources"
         caption={<caption className="sr-only">Every source, when it was last read, its newest data and its status</caption>}
         sortParam="sources"
         headClassName="border-b-2 border-border"
         columns={[
           { key: "name", label: "Source", className: "p-2.5 font-semibold", keys: rows.map((r) => r.label) },
+          { key: "status", label: "Status", className: "p-2.5 font-semibold", keys: rows.map((r) => STATE_RANK[r.state]) },
           { key: "read", label: "Last read", className: "p-2.5 font-semibold", keys: rows.map((r) => r.checkedAt || null), descending: true },
           { key: "data", label: "Newest data", className: "p-2.5 font-semibold", keys: rows.map((r) => r.asOf), descending: true },
-          { key: "status", label: "Status", className: "p-2.5 font-semibold", keys: rows.map((r) => STATE_RANK[r.state]) },
         ]}
         rows={rows.map((r) => (
           <tr key={r.dataset} className="border-b border-border/40 last:border-b-0">
@@ -106,14 +106,14 @@ export function SourceStatusTable({
                 </Link>
               ) : null}{" "}
             </th>
-            <td className={`${CELL} tabular-nums`}>{r.checkedAt > 0 ? asOfLabel(easternDay(r.checkedAt)) : "Not recorded"}{" "}</td>
-            <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfLabel(r.asOf) : "Undated"}{" "}</td>
             <td className={CELL}>
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className={`inline-block size-3 shrink-0 ${STATE_TONE[r.state]}`} />{" "}
                 {SOURCE_STATE_LABEL[r.state]}
               </span>{" "}
             </td>
+            <td className={`${CELL} tabular-nums`}>{r.checkedAt > 0 ? asOfLabel(easternDay(r.checkedAt)) : "Not recorded"}{" "}</td>
+            <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfLabel(r.asOf) : "Undated"}{" "}</td>
           </tr>
         ))}
       />

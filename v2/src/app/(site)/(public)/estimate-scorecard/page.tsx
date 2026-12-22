@@ -369,10 +369,10 @@ export default async function EstimateScorecardPage() {
                   <thead>
                     <tr className="border-b-2 border-border">
                       <th scope="col" className="py-2 pr-3 font-bold">{"Case "}</th>
+                      <th scope="col" className="py-2 pr-3 text-right font-bold">{"Miss "}</th>
                       <th scope="col" className="py-2 pr-3 font-bold">{"Recorded "}</th>
                       <th scope="col" className="py-2 pr-3 font-bold">{"Predicted "}</th>
                       <th scope="col" className="py-2 pr-3 font-bold">{"Decided "}</th>
-                      <th scope="col" className="py-2 text-right font-bold">{"Miss "}</th>
                     </tr>
                   </thead>
                   <tbody translate="no">
@@ -383,12 +383,12 @@ export default async function EstimateScorecardPage() {
                             {r.caseNumber}
                           </Link>{" "}
                         </td>
+                        <td className="py-2 pr-3 text-right tabular-nums">
+                          {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}
+                        </td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.recordedOn)} `}</td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s pace "}</span> : null}</td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
-                        <td className="py-2 text-right tabular-nums">
-                          {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}
-                        </td>
                       </tr>
                     ))}
                   </tbody>

@@ -93,6 +93,9 @@ export function ChangeTable({
                   {c.caseNumber}
                 </PendingLink>{" "}
               </td>
+              <td className="whitespace-nowrap px-3 py-3">
+                <CaseStatusChip status={c.toStatus} />{" "}
+              </td>
               <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-soft">
                 {PROGRAM_LABEL[c.program]}{" "}
               </td>
@@ -115,9 +118,6 @@ export function ChangeTable({
               </td>
               <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground">
                 {c.fromStatus}{" "}
-              </td>
-              <td className="whitespace-nowrap px-3 py-3">
-                <CaseStatusChip status={c.toStatus} />{" "}
               </td>
             </tr>
           ))}

@@ -116,8 +116,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
       <table className="w-full min-w-[44rem] table-fixed border-collapse text-left text-sm tabular-nums">
         <colgroup>
           <col className="w-[9.5rem]" />
-          <col className="w-[7rem]" />
           <col className="w-[6.5rem]" />
+          <col className="w-[7rem]" />
           <col />
           <col className="w-[7rem]" />
         </colgroup>
@@ -125,8 +125,8 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
           <thead>
             <tr className="border-b-2 border-border">
               <th className="py-1.5 pr-4 font-bold">Case </th>
-              <th className="py-1.5 pr-4 font-bold">Decided </th>
               <th className="py-1.5 pr-4 font-bold">Outcome </th>
+              <th className="py-1.5 pr-4 font-bold">Decided </th>
               <th className="py-1.5 pr-4 font-bold">Job </th>
               <th className="py-1.5 text-right font-bold">Offered wage </th>
             </tr>
@@ -143,10 +143,10 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
                   {c.caseNumber}
                 </a>{" "}
               </td>
-              <td className="py-1.5 pr-4">{shortDate(c.decisionDate) ?? "n/a"} </td>
               <td className="py-1.5 pr-4">
                 <span className={cn("px-1.5 py-0.5 font-semibold capitalize", CASE_STATUS_FILL[caseStatusTint(c.status)])}>{c.status}</span>{" "}
               </td>
+              <td className="py-1.5 pr-4">{shortDate(c.decisionDate) ?? "n/a"} </td>
               <td className="py-1.5 pr-4">
                 {c.jobTitle ?? "n/a"}
                 {c.state ? `, ${c.state}` : ""}{" "}

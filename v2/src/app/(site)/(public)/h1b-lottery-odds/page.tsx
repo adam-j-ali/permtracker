@@ -248,24 +248,24 @@ export default function H1bLotteryOddsPage() {
             <thead className="border-b-2 border-border bg-sage">
               <tr>
                 <th scope="col" className="px-3 py-3 font-bold">Cap year{" "}</th>
+                <th scope="col" className="px-3 py-3 font-bold">Selected share{" "}</th>
+                <th scope="col" className="px-3 py-3 font-bold">Selected{" "}</th>
                 <th scope="col" className="px-3 py-3 font-bold">Registrations{" "}</th>
                 <th scope="col" className="px-3 py-3 font-bold">Eligible{" "}</th>
                 <th scope="col" className="px-3 py-3 font-bold">One per person{" "}</th>
                 <th scope="col" className="px-3 py-3 font-bold">Several per person{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Selected{" "}</th>
-                <th scope="col" className="px-3 py-3 font-bold">Selected share{" "}</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
               {[...years].reverse().map((y) => (
                 <tr key={y.fy} className="border-b border-border last:border-b-0">
                   <th scope="row" className="px-3 py-3 font-bold">FY{y.fy}{" "}</th>
+                  <td className="px-3 py-3 font-bold">{formatPercent(perRegistrationRate(y), 1)}{" "}</td>
+                  <td className="px-3 py-3">{y.selected.toLocaleString("en-US")}{" "}</td>
                   <td className="px-3 py-3">{y.total.toLocaleString("en-US")}{" "}</td>
                   <td className="px-3 py-3">{y.eligible.toLocaleString("en-US")}{" "}</td>
                   <td className="px-3 py-3">{y.soleRegistrations.toLocaleString("en-US")}{" "}</td>
                   <td className="px-3 py-3">{y.multipleRegistrations.toLocaleString("en-US")}{" "}</td>
-                  <td className="px-3 py-3">{y.selected.toLocaleString("en-US")}{" "}</td>
-                  <td className="px-3 py-3 font-bold">{formatPercent(perRegistrationRate(y), 1)}{" "}</td>
                 </tr>
               ))}
             </tbody>
