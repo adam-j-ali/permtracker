@@ -19,7 +19,7 @@ function NoticeDate({ notice }: { notice: WarnNotice }) {
       href={notice.sourceUrl}
       target="_blank"
       rel="noopener"
-      className="link inline-flex min-h-11 items-center"
+      className="link inline-flex min-h-11 items-center whitespace-nowrap"
       // The name starts with the date the link shows (WCAG 2.5.3).
       aria-label={`${day}, the notice on ${notice.state === "DC" ? "the " : ""}${name}'s own site (opens in a new tab)`}
     >
