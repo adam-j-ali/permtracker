@@ -40,7 +40,7 @@ export type I140Category = "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3" | "";
  *
  * @deprecated for estimation. Record-keeping only.
  */
-export type ServiceCenter = "Texas" | "Nebraska" | "California" | "Vermont" | "";
+export type ServiceCenter = "Texas" | "Nebraska" | "California" | "Vermont" | "SCOPS" | "";
 
 /** One USCIS-published petition subtype and its reported figure. */
 export interface I140Subtype {

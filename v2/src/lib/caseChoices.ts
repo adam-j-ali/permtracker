@@ -8,6 +8,8 @@ export const SERVICE_CENTER_CHOICES = [
   { value: "Nebraska", label: "Nebraska" },
   { value: "California", label: "California" },
   { value: "Vermont", label: "Vermont" },
+  // Where USCIS has posted every I-140 time since September 2025, in place of the centers' own.
+  { value: "SCOPS", label: "Service Center Operations (SCOPS)" },
 ] as const;
 
 /** DOL's four wage levels, as the case stores them. */
