@@ -144,6 +144,7 @@ const STORE = {
 };
 /** The day the questions added on December 14 were read on every site (Cell.checkedOn). */
 const D14 = "2026-12-14";
+const D22 = "2026-12-22";
 
 export const RIVALS: readonly Tracker[] = [
   {
@@ -304,7 +305,7 @@ export const RIVALS: readonly Tracker[] = [
     name: "ImmiLane",
     url: IL,
     operator: null,
-    price: "Free with ads, and paid case emails are planned",
+    price: "Free",
     group: "perm",
     checkedOn: "2026-11-03",
     newestData: {
@@ -319,14 +320,14 @@ export const RIVALS: readonly Tracker[] = [
       wage: { mark: "no", note: "Its lookup takes G- numbers only", evidence: { url: `${IL}/estimate`, quote: "Invalid case number format. Expected: G-100-XXXXX-XXXXXX" } },
       lca: { mark: "partial", note: "H-1B counts and salaries on employer pages. No LCA lookup", evidence: { url: `${IL}/employers/microsoft-corporation`, quote: "certified H-1B Labor Condition Application (LCA) positions" } },
       seasonal: { mark: "no", note: "It describes itself as PERM only", evidence: { url: `${IL}/terms`, quote: "tracks PERM labor certification processing data from the U.S. Department of Labor" } },
-      alerts: { mark: "partial", note: "Case emails in a free beta, paid at launch", evidence: { url: `${IL}/subscribe`, quote: "Free beta — payments aren't live yet, so registration is free while we test." } },
+      alerts: { mark: "no", note: "It ended its case emails on December 3, 2026", evidence: { url: `${IL}/subscribe`, quote: "was discontinued on December 3, 2026" }, checkedOn: D22 },
       employers: { mark: "partial", note: "300 sponsor pages and a search across every employer", evidence: { url: `${IL}/employers`, quote: "Search all 98,088 employers" } },
       bulletin: { mark: "yes", note: "The November 2026 bulletin, matching State's", evidence: { url: `${IL}/visa-bulletin`, quote: "Employment-Based Priority Dates — November 2026" } },
       attorney: { mark: "no", note: "No case or deadline management", evidence: { url: `${IL}/terms` } },
       firmLink: { mark: "no", note: "No way to link a case to an attorney or firm on the 16 pages read", evidence: { url: `${IL}/terms` } },
       noAccount: { mark: "yes", evidence: { url: `${IL}/terms`, quote: "is free to use and requires no account" } },
-      free: { mark: "partial", note: "The site is free. Case emails will cost $2.99 to $8.99 a month", evidence: { url: `${IL}/refund`, quote: "Daily digest ($8.99/month), Weekly digest ($4.99/month), and Alerts only ($2.99/month)" } },
-      noAds: { mark: "no", note: "Display ads, with a wall for ad blockers", evidence: { url: `${IL}/privacy`, quote: "This Site is affiliated with Monumetric" } },
+      free: { mark: "yes", evidence: { url: `${IL}/refund`, quote: "ImmiLane does not currently sell any paid product or subscription" }, checkedOn: D22 },
+      noAds: { mark: "yes", note: "None since December 4, 2026", evidence: { url: `${IL}/privacy`, quote: "ImmiLane shows no advertising" }, checkedOn: D22 },
       openData: { mark: "no", note: "Its terms forbid extracting the data", evidence: { url: `${IL}/terms`, quote: "Systematically scrape, harvest, or extract data from the site using automated tools without prior written" } },
       uscis: { mark: "no", note: "Its lookup takes PERM case numbers only", evidence: { url: `${IL}/estimate`, quote: "Invalid case number format. Expected: G-100-XXXXX-XXXXXX" } },
       blocks: { mark: "no", note: "PERM only: no USCIS receipts among the 323 pages in its sitemap", evidence: { url: `${IL}/sitemap.xml` }, checkedOn: D14 },
@@ -335,7 +336,7 @@ export const RIVALS: readonly Tracker[] = [
       forms: { mark: "no", note: "No USCIS form pages among the 323 in its sitemap", evidence: { url: `${IL}/sitemap.xml` }, checkedOn: D14 },
       nvc: { mark: "no", note: "No NVC or DS-260 step on the 16 pages read", evidence: { url: IL } },
       court: { mark: "no", note: "No immigration court page among the 16 pages read", evidence: { url: IL } },
-      push: { mark: "no", note: "Case emails only", evidence: { url: `${IL}/subscribe` } },
+      push: { mark: "no", note: "It ended its case emails, and no page offers push", evidence: { url: `${IL}/subscribe`, quote: "Case Watch is no longer available" }, checkedOn: D22 },
       bulletinAlerts: { mark: "no", note: "No bulletin alert on its bulletin page", evidence: { url: `${IL}/visa-bulletin` } },
       community: { mark: "no", note: "No timelines, reports or forum on the pages read", evidence: { url: IL } },
       app: { mark: "no", note: "No app link on the pages read", evidence: { url: IL } },
@@ -346,7 +347,7 @@ export const RIVALS: readonly Tracker[] = [
     beatsUs: [],
     strengths: [
       "Employer pages back to FY2008, with filing-to-decision days by year",
-      "A clear refund and cancellation policy for its paid emails",
+      "Free, with no ads and no account",
     ],
   },
   {
@@ -376,7 +377,7 @@ export const RIVALS: readonly Tracker[] = [
       firmLink: { mark: "no", note: "No way to link a case to an attorney or firm on the 17 pages fetched", evidence: { url: `${PQ}/sitemap.xml` } },
       noAccount: { mark: "yes", evidence: { url: `${PQ}/privacy`, quote: "An account is optional — every tool on the site works without one." } },
       free: { mark: "yes", evidence: { url: `${PQ}/terms`, quote: "PermQueue is free to use. There is no paid plan, no subscription and no charge of any kind" } },
-      noAds: { mark: "partial", note: "No ad code in its pages on November 3. Its privacy policy says Google AdSense serves ads", evidence: { url: `${PQ}/privacy`, quote: "Advertising on the site is served by Google AdSense" } },
+      noAds: { mark: "partial", note: "Its privacy policy says Mediavine will serve ads once approved", evidence: { url: `${PQ}/privacy`, quote: "once approved, serves the site's ads" }, checkedOn: D22 },
       openData: { mark: "partial", note: "An embeddable calculator. No download", evidence: { url: `${PQ}/embed/calculator` } },
       uscis: { mark: "no", note: "Not in its 2,151-URL sitemap or 17 pages fetched", evidence: { url: `${PQ}/sitemap.xml` } },
       blocks: { mark: "no", note: "No USCIS receipts on its homepage or among the 1,159 addresses in its sitemap", evidence: { url: `${PQ}/sitemap.xml` }, checkedOn: D14 },
