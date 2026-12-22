@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 
 import type { Side } from "@/lib/audience";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { MiniBoard, MiniRoad } from "./SidePictures";
 
@@ -78,7 +79,7 @@ export function SignupSidePicker({
               <span className="block p-3 sm:p-4">
                 <span className="block font-heading text-base font-bold leading-tight sm:text-lg">{title}</span>{" "}
                 <span className={cn("mt-1 block text-sm leading-snug", picked ? "text-primary-foreground" : "text-muted-foreground")}>
-                  {line}
+                  {keepWhole(line)}
                 </span>
               </span>
             </label>

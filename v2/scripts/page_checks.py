@@ -58,6 +58,8 @@ PAGES = [
     "/h1b-employers",
     "/guides/getting-started",
     "/case-search",
+    # The sign-up page's first question: its tiles split a program name at 320px until Dec 21 2026.
+    "/signup",
 ]
 
 
