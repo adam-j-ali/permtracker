@@ -256,6 +256,8 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
       "DOL's 2021-22 and 2022-23 files), which no new file can move",
     "YEARLY_FLOOR",
   ),
+  ...not("src/lib/caseStepEstimates.ts", FLOOR, "OWN_H1B_FLOOR"),
+  ...not("src/lib/caseStepEstimates.ts", CUT_OFF, "PREMIUM_WITH_FILING_DAYS"),
   ...not("src/lib/db/rfi.ts", FLOOR, "MIN_BAND_N"),
   ...not("src/lib/db/rfi.ts", OUR_WORK, "LISTABLE_STAGE_MAX"),
   ...not("src/lib/employerPrograms.ts", FLOOR, "WAGE_FLOOR"),

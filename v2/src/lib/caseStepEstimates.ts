@@ -14,6 +14,7 @@
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
+import { daysBetween } from "@convex/lib/time";
 import { casePremium, i140PremiumClock, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -719,6 +720,37 @@ export function i140LaneOf(figures: StepFiguresPayload, c: EstimateCaseDates): {
   const step = !lanes ? null : niw ? (premium ? lanes.premiumNiw : lanes.regularNiw) : premium ? lanes.premium : lanes.regular;
   const kind = niw ? "national interest waiver petitions" : "PERM-based I-140 cases";
   return step ? { step, who: `${kind}, ${premium ? "with" : "without"} premium processing` } : null;
+}
+
+const isoDayOf = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+/** The fewest finished H-1B cases with the same premium choice that date a person's own petition. */
+export const OWN_H1B_FLOOR = 30;
+/** An I-907 USCIS received this soon after the petition went in with it; a later one is an upgrade, with its own clock. */
+const PREMIUM_WITH_FILING_DAYS = 7;
+
+/**
+ * The day by which half the reported H-1B petitions with this case's premium choice were approved, counted from this
+ * case's filing, with how many that rests on; null when it can't be said. The choice is the saved I-907 day: none
+ * saved means "without" only where the case can keep one (`premiumKept`), since before that nobody could say. Nothing
+ * for an upgrade after filing (the reports count from the filing), once USCIS asked for evidence (its answer restarts
+ * the wait), once decided, or under OWN_H1B_FLOOR finished cases.
+ */
+export function ownH1bPace(
+  c: { h1bFilingDate?: unknown; premiumStartDate?: unknown; h1bApprovalDate?: unknown; h1bDenialDate?: unknown; rfeEntries?: unknown },
+  h1b: StepFiguresPayload["h1b"],
+  premiumKept: boolean,
+): { by: string; days: number; n: number; premium: boolean } | null {
+  const filed = isoDayOf(c.h1bFilingDate);
+  if (!filed || !h1b || c.h1bApprovalDate || c.h1bDenialDate) return null;
+  if (Array.isArray(c.rfeEntries) && c.rfeEntries.length > 0) return null;
+  const asked = isoDayOf(c.premiumStartDate);
+  if (!asked && !premiumKept) return null;
+  if (asked && Math.abs(daysBetween(filed, asked)) > PREMIUM_WITH_FILING_DAYS) return null;
+  const lane = asked ? h1b.premium : h1b.regular;
+  if (!lane || lane.median === null || lane.n < OWN_H1B_FLOOR) return null;
+  const days = Math.round(lane.median);
+  return { by: plusDays(filed, days), days, n: lane.n, premium: asked !== null };
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */

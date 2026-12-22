@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { KIND_LABELS, bestWindow, officialWindow, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
+import { ownH1bPace, KIND_LABELS, bestWindow, officialWindow, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
 
 /**
  * The green card tab's per-step estimates, worked out in the browser from the case's own dates and the three kinds of
@@ -313,5 +313,31 @@ describe("bestWindow: a field office with too few people to stand alone is weigh
   it("takes the office alone from 8 people, and ignores it under 3", () => {
     expect(bestWindow("i485", { ...FIGURES, office: office(8) }, c, "2026-06-01")?.note).toMatch(/^8 people's reported cases at Tampa/);
     expect(bestWindow("i485", { ...FIGURES, office: office(2) }, c, "2026-06-01")?.basis).toBe("reported");
+  });
+});
+
+describe("an H-1B petition's own pace from people's reports", () => {
+  const lane = (median: number, n: number) => ({ median, p25: null, p75: null, n, windowDays: null });
+  const H1B = { premium: lane(17, 33), regular: lane(177, 30) };
+  const waiting = { h1bFilingDate: "2026-12-01" };
+
+  it("counts the half-way day from the case's filing, by its own premium choice", () => {
+    // 17 days after Tue Dec 1 2026.
+    expect(ownH1bPace({ ...waiting, premiumStartDate: "2026-12-03" }, H1B, true)).toEqual({ by: "2026-12-18", days: 17, n: 33, premium: true });
+    expect(ownH1bPace(waiting, H1B, true)).toMatchObject({ days: 177, premium: false });
+  });
+
+  it("says nothing under 30 finished cases, or where the choice can't be known", () => {
+    expect(ownH1bPace(waiting, { ...H1B, regular: lane(177, 29) }, true)).toBeNull();
+    // The case couldn't keep an I-907's day, so an empty one says nothing.
+    expect(ownH1bPace(waiting, H1B, false)).toBeNull();
+    expect(ownH1bPace(waiting, null, true)).toBeNull();
+  });
+
+  it("says nothing for an upgrade, after a request for evidence, or once decided", () => {
+    expect(ownH1bPace({ ...waiting, premiumStartDate: "2027-02-01" }, H1B, true)).toBeNull();
+    expect(ownH1bPace({ ...waiting, rfeEntries: [{ form: "I-129" }] }, H1B, true)).toBeNull();
+    expect(ownH1bPace({ ...waiting, h1bApprovalDate: "2026-12-10" }, H1B, true)).toBeNull();
+    expect(ownH1bPace({ ...waiting, h1bDenialDate: "2026-12-10" }, H1B, true)).toBeNull();
   });
 });

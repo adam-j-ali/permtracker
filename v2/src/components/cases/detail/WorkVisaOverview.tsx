@@ -173,7 +173,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
         </p>{" "}
         {kind === "h1b" ? (
           <div className="mt-3">
-            <H1bWaitNote caseData={caseData as Record<string, unknown>} />
+            <H1bWaitNote caseData={caseData as Record<string, unknown>} premiumKept={premiumOpen} />
           </div>
         ) : null}{" "}
         {ahead.length === 0 ? (
