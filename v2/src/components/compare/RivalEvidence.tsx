@@ -18,25 +18,27 @@ export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rival
           <h3 id={`ev-${t.slug}`} className="font-heading text-lg font-bold">
             {t.name}{" "}
           </h3>{" "}
-          <ul className="mt-3 space-y-3">
+          {/* Its rows are styled by `.tm-ev` (globals.css): several hundred of them, and a class string on each
+              part of each was a tenth of the page. */}
+          <ul className="tm-ev mt-3 space-y-3">
             {t.cells.map(([code, note, quote, url, checked], i) => {
               const mark = MARK_CODES[code] ?? "unknown";
               return (
-                <li key={rows[i] ?? i} className="flex items-start gap-3 text-base">
-                  <MarkIcon mark={mark} className="mt-0.5 size-6 shrink-0" />{" "}
-                  <div className="min-w-0">
+                <li key={rows[i] ?? i}>
+                  <MarkIcon mark={mark} />{" "}
+                  <div>
                     <p>
-                      <span className="font-semibold">{keepWhole(rows[i] ?? "")}:</span> {MARK_WORD[mark]}
+                      <b>{keepWhole(rows[i] ?? "")}:</b> {MARK_WORD[mark]}
                       {note ? <>. {keepWhole(note)}</> : null}
                       {/* A question added after the site was read carries the day it was answered. */}
                       {checked ? <>. Checked {checked}</> : null}{" "}
                     </p>
                     {url ? (
-                      <p className="mt-0.5 break-words text-sm text-soft">
+                      <p>
                         {/* A <q>: the browser draws the curly quotes, and checkers can tell the rival's own words
                             (dashes and all) from ours. */}
                         {quote ? <><q>{keepWhole(quote)}</q>{" "}</> : null}
-                        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="link py-[14px] sm:py-0">
+                        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="link">
                           {url.replace(/^https?:\/\//, "")}
                         </a>
                       </p>

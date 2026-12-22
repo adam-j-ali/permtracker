@@ -2260,6 +2260,13 @@ html.privacy-mask [data-private] ::placeholder {
   .tm-partial { @apply border-foreground bg-hatch text-input; }
   .tm-no { @apply border-input bg-card text-soft; }
   .tm-unknown { @apply border-dashed border-input bg-card text-muted-foreground; }
+  /* The evidence list under the grid: one rule per part, never a class string on each of its rows. */
+  .tm-ev > li { @apply flex items-start gap-3 text-base; }
+  .tm-ev > li > .tm-mark { @apply mt-0.5 size-6 shrink-0; }
+  .tm-ev > li > div { @apply min-w-0; }
+  .tm-ev b { @apply font-semibold; }
+  .tm-ev p + p { @apply mt-0.5 break-words text-sm text-soft; }
+  .tm-ev a { @apply py-[14px] sm:py-0; }
   /* The receipt blocks page's lists (Nov 30 2026): about a thousand rows, each carrying one short class instead of the
      same long run of utilities in the HTML and again in the page's data, so the page stays under the size guard. */
   .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint; }
