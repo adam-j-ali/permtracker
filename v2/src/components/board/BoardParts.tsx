@@ -16,7 +16,9 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Fragment, type ReactNode } from "react";
 
+import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import type { CountryKey } from "@/lib/perm";
 import type { BulletinMoveRow, LineFlow, Shift, StatusMove, StepStatus } from "@/lib/board";
 import { CATEGORY_LABEL } from "@/lib/bulletinNext";
 import { cn } from "@/lib/utils";
@@ -527,8 +529,10 @@ export function BulletinGrid({ rows, monthLabel }: { rows: BulletinMoveRow[]; mo
   const countries = rows[0]?.cells.map((c) => c.country) ?? [];
   return (
     <div>
-      <ScrollBox label={`Final action dates in the ${monthLabel} visa bulletin`}>
-        <table className="w-full min-w-[44rem] border-separate border-spacing-1.5 text-base">
+      {/* One country at a time on a phone, picked from the box above, as on the bulletin's own pages. */}
+      <CountryColumns countries={countries.map((c) => ({ key: c as CountryKey, label: COUNTRY_WORDS[c] ?? c }))}>
+      <ScrollBox label={`Final action dates in the ${monthLabel} visa bulletin`} className="max-sm:mt-3">
+        <table className="w-full sm:min-w-[44rem] border-separate border-spacing-1.5 text-base">
           <caption className="sr-only">Final action dates in the {monthLabel} visa bulletin, and how each moved</caption>
           <thead>
             <tr className="text-left text-sm text-soft">
@@ -536,7 +540,7 @@ export function BulletinGrid({ rows, monthLabel }: { rows: BulletinMoveRow[]; mo
                 <span className="sr-only">Category</span>{" "}
               </th>
               {countries.map((c) => (
-                <th key={c} scope="col" className="px-3 pb-1 font-semibold">
+                <th key={c} scope="col" data-col={c} className="px-3 pb-1 font-semibold">
                   {COUNTRY_WORDS[c] ?? c}{" "}
                 </th>
               ))}
@@ -549,7 +553,7 @@ export function BulletinGrid({ rows, monthLabel }: { rows: BulletinMoveRow[]; mo
                 {r.cells.map((c) => {
                   const tone = toneOf(c.kind);
                   return (
-                    <td key={c.country} className={cn("px-3 py-2.5", TONE_CELL[tone])}>
+                    <td key={c.country} data-col={c.country} className={cn("px-3 py-2.5", TONE_CELL[tone])}>
                       <span className="block font-mono font-semibold tabular-nums">{c.latest}</span>{" "}
                       {c.move ? <span className={cn("block text-sm", TONE_TEXT[tone])}>{c.move}</span> : null}{" "}
                     </td>
@@ -560,6 +564,7 @@ export function BulletinGrid({ rows, monthLabel }: { rows: BulletinMoveRow[]; mo
           </tbody>
         </table>
       </ScrollBox>
+      </CountryColumns>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {(
           [
