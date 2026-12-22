@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-const down = async () => {
+const down = vi.hoisted(() => async () => {
   throw new Error("database down");
-};
+});
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/lcaBoard", () => ({ getLcaBoardReads: down }));
 vi.mock("@/lib/db/seasonalBoard", () => ({ getSeasonalBoardReads: down }));
