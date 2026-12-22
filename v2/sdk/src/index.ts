@@ -670,9 +670,11 @@ export class PermTracker {
   /**
    * The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
    * An office's figures are employment-based; `basis: "family"` gives its family-based cases instead. Self-reported.
+   * `step` with `time` ("3" months, "2026-10", "2026-07-01..2026-09-30" or "all") adds `timeFrame`, that step over that
+   * time, by the day it `finished` (the default) or `started`.
    */
-  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family" } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis });
+  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family"; step?: string; time?: string; countedBy?: "finished" | "started" } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis, step: by.step, time: by.time, countedBy: by.countedBy });
   }
 
   /** How close PERM Tracker's own estimates land, graded against what DOL and the State Department did. */

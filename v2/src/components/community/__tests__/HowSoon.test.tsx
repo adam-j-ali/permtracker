@@ -1,0 +1,49 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+
+const ask = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery: ask }));
+
+import { HowSoon } from "../HowSoon";
+
+const figure = { n: 96, median: 193, p25: 100, p75: 250, windowDays: 183, within: [[1, 1], [2, 4], [3, 11], [6, 48], [12, 93]] as const };
+const choices = [
+  { id: "i485-ap", label: "I-485 filed to travel document", group: "I-485", verified: false, bases: ["employment", "family"] as const },
+  { id: "perm", label: "PERM filed to decided", group: "PERM", verified: false, bases: ["employment"] as const },
+];
+const idle = { data: undefined, failed: false, failure: null, retry: () => {}, previous: undefined };
+const draw = () => render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" keepInAddress={false} />);
+
+describe("how soon a step comes, over any time", () => {
+  beforeEach(() => {
+    ask.mockReset();
+    ask.mockReturnValue(idle);
+  });
+
+  it("opens on the page's own figure and asks for nothing", () => {
+    draw();
+    expect(screen.getByText(/4 of 96 people \(4\.2%\) had it within 2 months, and 48 \(50%\) within 6 months/)).toBeInTheDocument();
+    expect(ask).toHaveBeenLastCalledWith("skip");
+  });
+
+  it("asks for the step and the time a reader picks, and names both over the answer", () => {
+    ask.mockImplementation((url: string) => (url === "skip" ? idle : { ...idle, data: { ...figure, n: 3, median: null, within: null } }));
+    draw();
+    fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "month" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "2026-10" } });
+    expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=i485-ap&basis=employment&time=2026-10&by=finished");
+    expect(document.body.textContent).toContain("I-485 filed to travel document, finished in October 2026");
+    expect(screen.getByText(/3 people have reported it\. A share needs at least 5/)).toBeInTheDocument();
+  });
+
+  it("keeps a reader's two days in order, and drops the kind of case a step doesn't hold", () => {
+    draw();
+    fireEvent.change(screen.getByLabelText("Cases"), { target: { value: "family" } });
+    fireEvent.change(screen.getByLabelText("Step"), { target: { value: "perm" } });
+    fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "range" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-03-31" } });
+    expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=perm&basis=employment&time=2026-03-31..2026-03-31&by=finished");
+    expect(screen.queryByLabelText("Cases")).toBeNull();
+  });
+});

@@ -6,7 +6,7 @@ import { LAST_MONTHS, parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFram
 import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 
 const BOX = "min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal";
-const LABEL = "flex min-w-0 flex-[1_1_11rem] flex-col gap-1 text-sm font-semibold sm:max-w-64";
+const LABEL = "flex min-w-0 flex-[1_1_9.5rem] flex-col gap-1 text-sm font-semibold sm:max-w-64 sm:flex-[1_1_11rem]";
 
 /** One labelled choice in a row of them, the same size and look as the time frame's own. */
 export function ChoiceBox({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
@@ -84,7 +84,7 @@ export function TimeFrameBoxes({
                 max={today}
                 value={span[edge]}
                 onChange={(e) => setDay(edge, e.target.value)}
-                className={BOX}
+                className="min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal"
               />
             </label>
           ))

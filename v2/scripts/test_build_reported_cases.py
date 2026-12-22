@@ -256,6 +256,11 @@ def main() -> int:
     cases, counts = b.build_cases({"sheets": [sheet_row(country="India")], "timelines": [{**tl, "public": False}]})
     check(len(cases) == 1 and counts["merged"] == 1 and cases[0]["shows"] and cases[0].get("card") is None,
           "a private timeline matching the sheet's row merges, and its card day stays private")
+    import datetime as dt
+    own = b.summary_rows(cases, dt.date(2027, 6, 1))
+    check(cases[0]["figures"].get("card") and b.public_cases(cases)[0]["card"] is None and "days:employment:gc-card" not in own
+          and not b.public_cases(app_cases),
+          "a reader's own time frame never counts a private timeline's day, nor a saved case nobody listed")
 
     # A table made by an older build gains the new columns before the first write that names them (Nov 19 2026:
     # the server's first run with every step failed on "no column named h1b_filed").

@@ -36,7 +36,7 @@ describe("a step's figure over that frame", () => {
     const stored: StepDays = { today: TODAY, from: "2026-01-01", rows: [[10, 10], [30, 40]] };
     const january = { from: "2026-01-01", to: "2026-01-31" };
     expect(stepTimes(stored, january).n).toBe(2);
-    expect(stepTimes(stored, january, "started")).toMatchObject({ n: 1, median: null, within: null, earliest: "2025-12-22" });
+    expect(stepTimes(stored, january, "started")).toMatchObject({ n: 1, median: null, within: null });
     expect(stepTimes(stored, { from: "2026-01-12", to: "2026-01-30" }).n).toBe(0);
   });
 });

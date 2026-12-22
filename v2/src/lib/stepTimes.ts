@@ -5,7 +5,7 @@ import { dayFromNumber, dayNumber } from "@convex/lib/time";
 /**
  * One reported step's figure over any time frame a reader picks. The hourly build works out the standing figures
  * (scripts/lib_reported_summary.py); a picked frame can't be worked out ahead, so this does the same arithmetic over
- * the step's own stored cases ("days:<basis>:<step>"). Both sides are held to one fixture,
+ * the step's own stored cases ("days:<basis>:<step>"), which leave private timelines out: only the cases listed in public. Both sides are held to one fixture,
  * scripts/data/step_times_parity.json, so the last 6 months reads the same whichever worked it out.
  */
 export const STEP_BASES = ["employment", "family"] as const;
@@ -24,6 +24,8 @@ export interface StepChoice {
   label: string;
   /** The part of the journey it belongs to, in words. */
   group: string;
+  /** Whether it counts only timelines this site checked. */
+  verified: boolean;
   bases: readonly StepBasis[];
 }
 
@@ -49,8 +51,8 @@ export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p7
   /** The first and last day the frame covers. */
   from: string;
   to: string;
-  /** The first day any case of this step finished (or started). */
-  earliest: string | null;
+  /** The step's cases over all time. */
+  allTime: number;
 }
 
 export function parseStepDays(body: string | null): StepDays | null {
@@ -97,12 +99,11 @@ export function stepTimes(stored: StepDays, frame: { from: string; to: string },
   const zero = dayNumber(stored.from);
   const [lo, hi] = [dayNumber(frame.from) - zero, dayNumber(frame.to) - zero];
   const at = ([end, took]: readonly [number, number]) => (by === "finished" ? end : end - took);
-  const first = stored.rows.reduce<number | null>((m, r) => (m === null || at(r) < m ? at(r) : m), null);
   return {
     ...figureOver(stored.rows.filter((r) => at(r) >= lo && at(r) <= hi).map(([, took]) => took)),
     asOf: stored.today,
     from: frame.from,
     to: frame.to,
-    earliest: first === null ? null : dayFromNumber(first + zero),
+    allTime: stored.rows.length,
   };
 }

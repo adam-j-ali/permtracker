@@ -32,6 +32,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { FinePrint } from "@/components/data/FinePrint";
 import { NoteBanner } from "@/components/ui/note";
+import { HowSoon } from "@/components/community/HowSoon";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -40,9 +42,9 @@ import { waitPapers } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
-import { getFamilySummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
-import { stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
+import { howSoonFigure, stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -172,7 +174,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
 const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
 export default async function GreenCardTimelinesPage() {
-  const [board, posted, reported, summary, stepTimes, family, marks] = await Promise.all([
+  const [board, posted, reported, summary, stepTimes, family, marks, stepChoices] = await Promise.all([
     fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
     // USCIS's own posted times for the work permit and advance parole, beside people's reports. A failed read loses only that line.
     getUscisPosted().catch(softFail("green-card-timelines/page.getUscisPosted", null)),
@@ -186,7 +188,9 @@ export default async function GreenCardTimelinesPage() {
     getFamilySummary().catch(softFail<ReportedSummary | null>("green-card-timelines/page.getFamilySummary", null)),
     // The agencies' own figures and ours for the same spans, drawn on the employment-based steps' bars.
     getStepMarks(["pwd", "perm", "i140", "i485", "h1b"]),
+    getStepChoices().catch(softFail("green-card-timelines/page.getStepChoices", null)),
   ]);
+  const soonStep = summary?.steps.find((s) => s.id === "i485-gc" && s.within);
   const familySteps = family ? family.steps.filter((s) => s.median !== null) : [];
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
   const agencyNotes = agencyStepNotes(posted ? { published: posted.published, newest: posted.newest } : null);
@@ -296,6 +300,17 @@ export default async function GreenCardTimelinesPage() {
                   </p>
                 </FinePrint>{" "}
                 <BesideTheCase side={summary.side} />{" "}
+                {soonStep && stepChoices ? (
+                  <div id="how-soon" className="mt-10 scroll-mt-24">
+                    <h3 className="font-heading text-xl font-bold sm:text-2xl">Pick any step and any time</h3>{" "}
+                    <p className="mt-2 mb-4 max-w-2xl text-base text-muted-foreground">
+                      How soon people got it: the last month, one month, or your own dates.
+                    </p>{" "}
+                    <SearchParamsBoundary>
+                      <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} />
+                    </SearchParamsBoundary>
+                  </div>
+                ) : null}{" "}
                 <p className="mt-6 max-w-3xl text-base leading-relaxed">
                   What each step means, and what to do while you wait:{" "}
                   <Link href="/guides/i485-timeline-each-step" className="link font-bold">

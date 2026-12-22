@@ -879,7 +879,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/timelines",
     summary: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Self-reported: say so when quoting it.",
     example: "/timelines?office=SFV",
     params: [
       { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's figures alone.", example: "SFV", minLength: 3, maxLength: 3 },
@@ -892,6 +892,24 @@ export const ENDPOINTS: EndpointDoc[] = [
         example: "family",
         enum: ["employment", "family"],
         default: "employment",
+      },
+      { name: "step", in: "query", required: false, description: "One step's id, from steps in this endpoint's answer, for its figure over any time frame. Not with office or consulate.", example: "i485-ap", maxLength: 30 },
+      {
+        name: "time",
+        in: "query",
+        required: false,
+        description: "With step, the time frame: 1, 2, 3, 6 or 12 for the last so many months, a month (2026-11), a first and last day (2026-07-01..2026-09-30), or all. The last 6 months when left out.",
+        example: "2026-07-01..2026-09-30",
+        maxLength: 22,
+      },
+      {
+        name: "countedBy",
+        in: "query",
+        required: false,
+        description: "With step, which day puts a case in the time frame: the day the step finished, or the day it started. Finished when left out.",
+        example: "started",
+        enum: ["finished", "started"],
+        default: "finished",
       },
     ],
     counted: true,

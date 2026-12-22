@@ -340,10 +340,13 @@ class PermTracker:
         """One immigration judge by their slug."""
         return self.get("/judges/" + urllib.parse.quote(slug, safe=""))
 
-    def timelines(self, office: Optional[str] = None, consulate: Optional[str] = None, basis: Optional[str] = None) -> Answer:
+    def timelines(self, office: Optional[str] = None, consulate: Optional[str] = None, basis: Optional[str] = None,
+                  step: Optional[str] = None, time: Optional[str] = None, countedBy: Optional[str] = None) -> Answer:
         """The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
-        An office's figures are employment-based; basis="family" gives its family-based cases instead. Self-reported."""
-        return self.get("/timelines", {"office": office, "consulate": consulate, "basis": basis})
+        An office's figures are employment-based; basis="family" gives its family-based cases instead. Self-reported.
+        step with time ("3" months, "2026-10", "2026-07-01..2026-09-30" or "all") adds timeFrame, that step over that time,
+        by the day it finished (the default) or started."""
+        return self.get("/timelines", {"office": office, "consulate": consulate, "basis": basis, "step": step, "time": time, "countedBy": countedBy})
 
     def accuracy(self) -> Answer:
         """How close PERM Tracker's own estimates land, graded against what DOL and the State Department did."""
