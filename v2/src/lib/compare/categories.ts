@@ -56,8 +56,8 @@ export const keptBy = (rows: readonly AppRow[], on: readonly FilterKey[]): AppRo
 
 function alertsWords(t: Tracker): string {
   const part = (m: Mark, word: string) => (m === "yes" ? word : m === "partial" ? `${word} (in part)` : null);
-  const found = [part(t.cells.alerts.mark, "Email"), part(t.cells.push.mark, "Notification")].filter((x) => x !== null);
-  if (found.length) return found.join(" and ");
+  const found = [part(t.cells.alerts.mark, "Email"), part(t.cells.push.mark, "notifications")].filter((x) => x !== null);
+  if (found.length) return found.join(" and ").replace(/^n/, "N");
   return t.cells.alerts.mark === "unknown" || t.cells.push.mark === "unknown" ? "Not said" : "None found";
 }
 

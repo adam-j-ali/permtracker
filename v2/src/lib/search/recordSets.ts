@@ -2479,7 +2479,7 @@ const HUMANITARIAN_PETITIONS: RecordSet = {
       kind: "choice",
       sql: "early",
       numeric: true,
-      choices: { "0": "Settled", "1": "Early, may be far too low" },
+      choices: { "0": "Settled", "1": "Early, may rise" },
       note: "USCIS's first count of U, T and VAWA petitions received in a quarter can be a small part of the real one.",
     },
   ],
