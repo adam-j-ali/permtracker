@@ -37,7 +37,8 @@ export interface StageBrowserProps {
 // How a day prints and how long a case has waited: one rule with the route that pages the list.
 export { daysHere, hereSince, tableDay } from "@/lib/lists/stageList";
 
-const COLUMNS: StatColumn<StageCase>[] = [
+/** Days are counted to the day DOL's record was read, as the page's own figures above the table are. */
+const columnsAsOf = (asOf: string | null): StatColumn<StageCase>[] => [
   {
     key: "case",
     label: "Case number",
@@ -94,7 +95,7 @@ const COLUMNS: StatColumn<StageCase>[] = [
     numeric: true,
     sortValue: STAGE_CASES_SPEC.sorts.days!,
     render: (r) => {
-      const d = daysHere(r);
+      const d = daysHere(r, asOf ?? undefined);
       return <span className="tabular-nums">{d === null ? "" : formatInt(d)}</span>;
     },
   },
@@ -113,6 +114,7 @@ export function StageCaseBrowser({ slug, status, seed, totalCount, asOf }: Stage
     () => ({ endpoint: `/api/stage-cases?stage=${encodeURIComponent(slug)}`, listTotal: totalCount }),
     [slug, totalCount],
   );
+  const columns = useMemo(() => columnsAsOf(asOf), [asOf]);
   const csv = useMemo(() => stageCasesCsv(slug, status, asOf), [slug, status, asOf]);
 
   return (
@@ -120,7 +122,7 @@ export function StageCaseBrowser({ slug, status, seed, totalCount, asOf }: Stage
       rows={seed}
       totalCount={totalCount}
       serverList={serverList}
-      columns={COLUMNS}
+      columns={columns}
       searchText={STAGE_CASES_SPEC.searchText!}
       suggestText={(r) => r.employer ?? r.caseNumber}
       searchPlaceholder="Search by case number, employer or job title"
