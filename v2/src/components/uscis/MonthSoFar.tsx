@@ -5,13 +5,12 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
-import { FILED_BARS, turnSentence, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { FILED_BARS, turnSentence, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthPath } from "@/lib/uscisMonthShare";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 
 export const PACE_ID = "pace";
-export const WHOSE_TURN_ID = "whose-turn";
 
 const H2 = "font-heading text-2xl font-bold sm:text-3xl";
 

@@ -138,6 +138,9 @@ export interface WhoseTurn {
   counted: number;
 }
 
+/** The id of the page's section on it, so a link can land there. */
+export const WHOSE_TURN_ID = "whose-turn";
+
 /** Which filing months the month's approvals came from. */
 export function whoseTurn(doc: MonthSoFarDoc | null, form: string): WhoseTurn | null {
   const filed = Object.entries(doc?.forms[form]?.filed ?? {})

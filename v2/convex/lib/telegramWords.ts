@@ -119,6 +119,7 @@ export function helpReply(account: boolean): string {
     "/consulate and a city, such as /consulate Mumbai, sends where NVC is scheduling interviews there.",
     "/wages, a job and a place, such as /wages software developer in Austin, sends DOL's four wage levels there.",
     "/premium and a form, such as /premium I-140, sends its premium processing clock.",
+    "/approvals and a form, such as /approvals I-485, sends how many USCIS approved this month and the months they were filed. Add a month or a range for another time. You can also just ask: which I-485s are being approved this month?",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
     ...(account

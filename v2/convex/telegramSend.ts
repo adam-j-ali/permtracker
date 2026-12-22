@@ -80,7 +80,7 @@ import { LOOKUP_UNREAD_REPLY, lookupMessage, readLookupAnswer, type LookupAnswer
  *   (convex/telegramDaily.ts), worded by the site (/api/telegram-daily).
  * - `sendDailyNow`: the same figures at once to one chat that sent /today (or /daily now), charged by `dailyChat`
  *   against the chat's hourly share and its own day's pool, changing nothing the evening message keeps.
- * - `sendLookup`: a place's figures at once to one chat that sent /office, /nvc or /consulate, worded by the site
+ * - `sendLookup`: a place's figures at once to one chat that sent a lookup (LOOKUP_KINDS), worded by the site
  *   (/api/telegram-lookup), charged by `lookupChat` (convex/telegramLookup.ts) against the chat's hourly share and
  *   the lookups' own day's pool.
  *
