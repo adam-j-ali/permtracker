@@ -66,6 +66,8 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
 const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
+import { getHumanitarianPetitions, getSijTiming } from "@/lib/db/uscisFigures";
+import { PetitionsByYear, SijWaits } from "@/components/uscis/HumanitarianFigures";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { CsvLink } from "@/components/ui/csv-link";
@@ -363,7 +365,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices, backlogRows, pendingRows] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -407,6 +409,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     // USCIS's own count of cases past its target time, and the I-765's pending files by days waited. A failed read loses only its line or section.
     page.postedOnly ? Promise.resolve([]) : getNetBacklog().catch(softFail("uscis-processing-times/[form]/page.getNetBacklog", [])),
     page.form === "I-765" ? getPendingWorkPermitDays().catch(softFail("uscis-processing-times/[form]/page.getPendingWorkPermitDays", [])) : Promise.resolve([]),
+    // USCIS's own reports on U, T, VAWA and juvenile petitions. A failed read loses only its part.
+    page.form === "I-918" ? getHumanitarianPetitions("u_visa").catch(softFail("uscis-processing-times/[form]/page.uVisa", null)) : null,
+    page.form === "I-914" ? getHumanitarianPetitions("t_visa").catch(softFail("uscis-processing-times/[form]/page.tVisa", null)) : null,
+    page.form === "I-360" ? getHumanitarianPetitions("vawa").catch(softFail("uscis-processing-times/[form]/page.vawa", null)) : null,
+    page.form === "I-360" ? getHumanitarianPetitions("sij").catch(softFail("uscis-processing-times/[form]/page.sij", null)) : null,
+    page.form === "I-360" ? getSijTiming().catch(softFail("uscis-processing-times/[form]/page.sijTiming", null)) : null,
   ]);
   const newestBacklog = backlogRows.at(-1)?.asOf;
   const owed = backlogRows.filter((r) => r.asOf === newestBacklog && r.measure === "net_backlog" && r.form === page.form && r.value !== null);
@@ -1259,6 +1267,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FinePrint>
         </PageSection>
       ) : null}{" "}
+      <PetitionsByYear family="u_visa" data={uFigures} />{" "}
+      <PetitionsByYear family="t_visa" data={tFigures} />{" "}
+      <PetitionsByYear family="vawa" data={vawaFigures} />{" "}
+      <PetitionsByYear family="sij" data={sijFigures} />{" "}
+      <SijWaits timing={sijTiming} />{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
       {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}

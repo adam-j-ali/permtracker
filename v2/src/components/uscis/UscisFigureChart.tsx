@@ -33,8 +33,8 @@ export interface FigurePoint {
   /** The month the point's period ends in (`YYYY-MM`); left out for a list that isn't over time. */
   month?: string;
   cells: Record<string, FigureCell | undefined>;
-  /** Still in its first printing, so USCIS may raise it. */
-  unfinished?: boolean;
+  /** The series still in their first printing here, so USCIS may raise them. */
+  unfinished?: readonly string[];
 }
 
 export interface UscisFigureChartProps {
@@ -63,8 +63,11 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   const shown = series.find((s) => s.key === choice) ?? series[0]!;
   const picked = timed && span ? points.filter((p) => p.month! >= span.from && p.month! <= span.to) : points;
   const text = (p: FigurePoint, key: string) => (p.cells[key] ? figureText(p.cells[key]!) : "Not available");
-  const unfinished = picked.filter((p) => p.unfinished);
-  const named = (p: FigurePoint) => `${p.label}${p.unfinished ? " (not finished)" : ""}`;
+  const early = (p: FigurePoint, key: string) => p.unfinished?.includes(key) ?? false;
+  const unfinished = (stacked ? series : [shown]).flatMap((s) =>
+    picked.filter((p) => early(p, s.key)).map((p) => `${p.label} (${s.label.toLowerCase()})`),
+  );
+  const named = (p: FigurePoint) => `${p.label}${(stacked ? series : [shown]).some((s) => early(p, s.key)) ? " (not finished)" : ""}`;
   const lined = picked.filter((p) => (p.cells[shown.key]?.value ?? null) !== null);
   const dropped = picked.length - lined.length;
 
@@ -115,7 +118,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
                   label: named(p),
                   value: total,
                   gap,
-                  partial: p.unfinished,
+                  partial: (stacked ? series : [shown]).some((s) => early(p, s.key)),
                   parts: stacked && !gap ? series.map((s, i) => ({ value: p.cells[s.key]?.value ?? 0, fill: FILLS[i % FILLS.length]!, label: s.label })) : undefined,
                   tip: [named(p), ...(stacked ? series : [shown]).map((s) => `${s.label}: ${text(p, s.key)}`)].join("\n"),
                 };
@@ -136,14 +139,14 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: USCIS withheld the count.`}</p>
           ) : null}{" "}
           {unfinished.length > 0 ? (
-            <p className="mt-2 text-sm text-soft">{`${unfinished.map((p) => p.label).join(" and ")} isn't finished: USCIS may raise it in a later report.`}</p>
+            <p className="mt-2 text-sm text-soft">{`Not finished: ${unfinished.join(" and ")}. USCIS may raise it in a later report.`}</p>
           ) : null}{" "}
           <QuarterTable label={label} head={[periodName, ...series.map((s) => s.label)]}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 font-semibold">{keepWhole(named(p))}{" "}</th>
+                <th scope="row" className="px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
                 {series.map((s) => (
-                  <td key={s.key} className="px-3 py-2 text-right tabular-nums">{text(p, s.key)}{" "}</td>
+                  <td key={s.key} className="px-3 py-2 text-right tabular-nums">{`${text(p, s.key)}${early(p, s.key) ? " (not finished)" : ""} `}</td>
                 ))}
               </tr>
             ))}
