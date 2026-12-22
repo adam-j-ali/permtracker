@@ -28,6 +28,7 @@ import argparse
 import re
 import sys
 
+from audit_all_pages import STATES_ITS_DATE
 from audit_headings import fetch, page_paths
 
 FOOTER_LINKS = ("/about", "/methodology", "/editorial-standards", "/changelog/corrections", "/contact", "/privacy")
@@ -38,6 +39,7 @@ LEGAL_NAME = "Asolys LLC"
 # The binding documents, the only pages that name the company (owner, Oct 31 2026: everywhere
 # else says PERM Tracker). Each must name it, or a reader can't tell who the agreement is with.
 LEGAL_PAGES = ("/terms", "/privacy", "/api-terms")
+WRITTEN_DATE = re.compile(r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d{2}\b")
 ARTICLE = re.compile(r"^/(guides|blog|changelog)/[^/]+$")
 # Pages that legitimately lack one of the signals, with the reason.
 EXEMPT: dict[str, set[str]] = {
@@ -82,7 +84,11 @@ def findings_for(path: str, html: str) -> list[str]:
             out.append(f"no link to {', '.join(missing)}")
     if path in LEGAL_PAGES and LEGAL_NAME not in html:
         out.append(f"the legal name ({LEGAL_NAME}) isn't on this binding document")
-    if not exempt(path, "date") and not re.search(r'"dateModified":"\d{4}-\d{2}-\d{2}', html):
+    if path in STATES_ITS_DATE:
+        # Its own heading dates it, and it carries no second date in its hidden data (lib/pageDates.ts).
+        if not WRITTEN_DATE.search(html):
+            out.append("no written date: the page doesn't say when it last changed")
+    elif not exempt(path, "date") and not re.search(r'"dateModified":"\d{4}-\d{2}-\d{2}', html):
         out.append("no dateModified: the page doesn't say when it last changed")
     if ARTICLE.match(path):
         if '"author"' not in html:
@@ -107,8 +113,9 @@ def control() -> None:
     assert any("dateModified" in b for b in bad), f"the date check is blind: {bad}"
     assert len(bad) >= 4, f"the audit stopped seeing missing signals: {bad}"
     good_footer = "".join(f'<a href="{h}">x</a>' for h in FOOTER_LINKS)
-    assert findings_for("/terms", f'{good_footer}"dateModified":"2026-10-28"'), "the legal-page check is blind"
-    assert not findings_for("/terms", f'{good_footer}{LEGAL_NAME}"dateModified":"2026-10-28"'), "the legal-page check misfires"
+    assert findings_for("/terms", f"{good_footer}October 28, 2026"), "the legal-page check is blind"
+    assert not findings_for("/terms", f"{good_footer}{LEGAL_NAME} October 28, 2026"), "the legal-page check misfires"
+    assert findings_for("/terms", f"{good_footer}{LEGAL_NAME}"), "a page that should state its own date isn't checked for one"
     assert not findings_for("/signup", good_footer), "a sign-up form needs no date"
     assert findings_for("/signup-guide", good_footer), "the sign-up exception reaches other pages"
     data = f'<div data-provenance><a href="/methodology">m</a></div>{good_footer}"dateModified":"2026-10-28"'

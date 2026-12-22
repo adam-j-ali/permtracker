@@ -766,6 +766,8 @@ def write_day_moves(db, today: str) -> int:
 # two days after it (the sample checks a case about every two days), so a week waits until SETTLE_DAYS past its Sunday.
 # A federal holiday isn't an ordinary weekday: it's left out and counted apart.
 WEEKDAY_FROM = "2026-11-30"
+# The first calendar month the sample watched from its first day.
+WHOLE_MONTHS_FROM = "2026-12-01"
 WEEKDAY_WEEKS = 12
 SETTLE_DAYS = 3
 WEEKDAY_FORM_FLOOR = 1000
@@ -849,6 +851,73 @@ def write_two_weeks(db, today: dt.date) -> int:
     write_doc(db, "uscis_sample_two_weeks", {"from": days[0].isoformat(), "to": end.isoformat(), "holidays": sorted(shut),
                                              "forms": kept})
     return sum(map(sum, kept[""]["now"]))
+
+
+# ---- The month so far, and whose turn it is ----
+# Each day of the month's approvals and denials by USCIS's own dates, and the month each approved case was filed, for
+# every form together and each busy one. The filing months come from the cases file the load already holds: a lookup of
+# every approved receipt in the table is 150,000 scattered reads of the live database.
+MONTH_FORM_FLOOR = 50
+MONTH_SQL = ("SELECT receipt, form, to_grp FROM uscis_sample_events WHERE decided_on = ? "
+             "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp AND on_day <= ?")
+CASE_MONTH_AT = CASE_FIELDS.index("month")
+
+
+def month_so_far(days: list[str], by_day: dict[str, list[tuple[str, str, str]]], filed: dict[str, str]) -> dict[str, dict]:
+    """{form: {"days": [[approved, denied] a day], "filed": {filing month: approved}, "undated": approved with no filing
+    month}}, "" for every form. A case decided twice in the month counts once, on its first day."""
+    forms: dict[str, dict] = {}
+    seen: set[tuple[str, str]] = set()
+    for i, day in enumerate(days):
+        for receipt, form, grp in by_day.get(day, ()):
+            if (receipt, grp) in seen:
+                continue
+            seen.add((receipt, grp))
+            for key in {"", form}:
+                f = forms.setdefault(key, {"days": [[0, 0] for _ in days], "filed": {}, "undated": 0})
+                f["days"][i][grp == "denied"] += 1
+                if grp == "approved":
+                    month = filed.get(receipt)
+                    if month:
+                        f["filed"][month] = f["filed"].get(month, 0) + 1
+                    else:
+                        f["undated"] += 1
+    return {k: {**v, "filed": dict(sorted(v["filed"].items()))} for k, v in sorted(forms.items())
+            if k == "" or sum(d[0] for d in v["days"]) >= MONTH_FORM_FLOOR}
+
+
+def write_month_so_far(db, cases_path: str | None, today: dt.date) -> int:
+    """Write 'uscis_sample_month_so_far' for the newest day's month, keeping the finished month before it under
+    'before' (from the last write, so nothing is counted twice). Returns the month's approvals, every form."""
+    from lib_db import query_rows, read_doc, write_doc
+    from lib_holidays import is_federal_holiday
+
+    newest = db.scalar("SELECT MAX(on_day) FROM uscis_sample_events WHERE on_day < ?", [today.isoformat()])
+    if not cases_path or not newest or (today - dt.date.fromisoformat(str(newest))).days > SETTLE_DAYS:
+        return 0
+    end = dt.date.fromisoformat(str(newest))
+
+    def counted(first: dt.date, last: dt.date) -> dict:
+        days = [(first + dt.timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
+        by_day = {d: [(str(r), str(f or ""), str(g)) for r, f, g in query_rows(db, MONTH_SQL, [d, end.isoformat()])] for d in days}
+        wanted = {r for rows in by_day.values() for r, _f, g in rows if g == "approved"}
+        filed = {row[0]: row[CASE_MONTH_AT] for row in rows_of_receipts(cases_path, wanted) if row[CASE_MONTH_AT]}
+        return {"month": first.isoformat()[:7], "to": last.isoformat(),
+                "holidays": [d for d in days if is_federal_holiday(dt.date.fromisoformat(d))],
+                "forms": month_so_far(days, by_day, filed)}
+
+    first = end.replace(day=1)
+    now = counted(first, end)
+    if "" not in now["forms"]:
+        return 0
+    last_month = first - dt.timedelta(days=1)
+    # The month before is read again while its last days can still grow, then kept as it was written.
+    held = (read_doc(db, "uscis_sample_month_so_far") or {}).get("before") or {}
+    before = held if held.get("month") == last_month.isoformat()[:7] and end.day > 7 else None
+    if before is None and last_month.replace(day=1).isoformat() >= WHOLE_MONTHS_FROM:
+        before = counted(last_month.replace(day=1), last_month)
+    write_doc(db, "uscis_sample_month_so_far", {**now, "before": before})
+    return sum(d[0] for d in now["forms"][""]["days"])
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
@@ -1578,6 +1647,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     note += dated
     note += f", {write_weekdays(db, today_et())} days by weekday"
     note += f", {write_two_weeks(db, today_et()):,} decisions this week"
+    note += f", {write_month_so_far(db, kept_copy(folder, 'sample-cases.csv'), today_et()):,} approvals this month"
     print(note)
     recorded = record_run(db, f"{SCRIPT}:history", status="ok" if all_dated else "failed",
                           rows_written=sum(counts.values()), note=note, started_at=started)
@@ -1638,6 +1708,7 @@ def main() -> int:
         path = kept_copy(args.folder, "sample-history.csv") or os.path.join(args.folder, LOADED, "sample-history.csv.gz")
         note, done = redate(db, path, args.since, budget_s=40 * 60)
         note += f"; {write_weekdays(db, today_et())} days by weekday, {write_two_weeks(db, today_et()):,} decisions this week"
+        note += f", {write_month_so_far(db, kept_copy(args.folder, 'sample-cases.csv'), today_et()):,} approvals this month"
         print(f"since {args.since}{note}")
         return 0 if done else 1
     if args.cmd == "typed":
