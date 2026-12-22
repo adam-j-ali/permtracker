@@ -508,7 +508,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         // "356 days" reads as a number and printed larger, people's figure louder than USCIS's.
         value={<>{daysWord(s.median!)}</>}
         trend={stepTrend(s) ?? undefined}
-        note={`The median of ${formatInt(s.n)} ${who}, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.`}
+        note={`The median of ${formatInt(s.n)} ${who}, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.${s.p25 !== null && s.p75 !== null ? ` The middle half took ${formatInt(s.p25)} to ${daysWord(s.p75)}.` : ""}`}
       />{" "}
     </Fragment>
   );
