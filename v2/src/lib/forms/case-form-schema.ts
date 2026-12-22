@@ -909,7 +909,7 @@ const REQUEST_ISSUE_FIELDS: Record<string, 'receivedDate' | 'responseDueDate' | 
  * request lands on that form's entry (rfeForms.ts), never on another's.
  */
 function requestIssuePath(field: string, data: CaseFormData): string | null {
-  const match = field.match(/^(rfi|(?:i\d+_)?rfe)_(received_date|due_date|submitted_date)$/);
+  const match = field.match(/^(rfi|rfe|i\d{3}_rfe)_(received_date|due_date|submitted_date)$/);
   if (!match) return null;
   const [, which, part] = match;
   const list = which === 'rfi' ? 'rfiEntries' : 'rfeEntries';

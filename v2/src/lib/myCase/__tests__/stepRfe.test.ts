@@ -89,7 +89,7 @@ describe("a request on the work permit or the travel document", () => {
   it("can be added only while its form is filed and undecided", () => {
     expect(stepRfePending("I-765", {})).toBe(false);
     expect(stepRfePending("I-765", { i485FilingDate: "2026-01-10" })).toBe(false);
-    expect(stepRfePending("I-765", { eadReceiptNumber: "IOE0912345678" })).toBe(true);
+    expect(stepRfePending("I-765", { eadReceiptNumber: "IOE0000000012" })).toBe(true);
     expect(stepRfePending("I-765", { eadFilingDate: "2026-01-10", eadApprovalDate: "2026-05-01" })).toBe(false);
     expect(stepRfePending("I-765", { optFilingDate: "2026-01-10" })).toBe(true);
     expect(stepRfePending("I-765", { optFilingDate: "2026-01-10", optDenialDate: "2026-05-01" })).toBe(false);
