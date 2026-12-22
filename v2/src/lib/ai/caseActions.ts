@@ -37,7 +37,7 @@ import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, firstStageOf } from '@/lib/perm';
-import { RFE_ENTRY_FORMS, RFE_FORM_WORDS, rfeEntriesOn, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { RFE_FORM_WORDS, rfeEntriesOn, rfeFormsFor, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
@@ -538,9 +538,14 @@ export function buildCaseUpdate(
   if (params.addRfe || params.rfeResponseSubmittedDate) {
     const list = (current.rfeEntries ?? []).map((e) => ({ ...e }));
     // Each request belongs to its form: one naming none is the I-140's (convex/lib/perm/rfeForms.ts).
+    // A green card case's forms, or an H-1B's or H-2's petition: a request on any other form isn't this case's.
+    const own = rfeFormsFor(current);
+    if (params.rfeForm && !own.includes(params.rfeForm)) {
+      return ask(`This case can't have an RFE on the ${RFE_FORM_WORDS[params.rfeForm]}. It can have one on ${own.map((f) => `the ${RFE_FORM_WORDS[f]}`).join(' or ')}.`);
+    }
     const openOn = (form: RfeEntryForm) => rfeEntriesOn(list, form).filter((e) => !e.responseSubmittedDate);
     if (params.rfeResponseSubmittedDate) {
-      const forms = params.rfeForm ? [params.rfeForm] : RFE_ENTRY_FORMS.filter((f) => openOn(f).length > 0);
+      const forms = params.rfeForm ? [params.rfeForm] : own.filter((f) => openOn(f).length > 0);
       if (forms.length > 1) return ask(`This case has an open RFE on each of these: ${forms.map((f) => `the ${RFE_FORM_WORDS[f]}`).join(', ')}. Ask which was answered (rfeForm).`);
       const open = forms.length === 0 ? undefined : openOn(forms[0]!).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFE to mark answered.');
@@ -549,7 +554,7 @@ export function buildCaseUpdate(
       changes.push(`RFE received ${day(open.receivedDate)}: answered ${day(params.rfeResponseSubmittedDate)}`);
     }
     if (params.addRfe) {
-      const form: RfeEntryForm = params.rfeForm ?? 'I-140';
+      const form: RfeEntryForm = params.rfeForm ?? own[0]!;
       const stillOpen = openOn(form)[0];
       if (stillOpen) {
         return ask(`This case already has an open ${form} RFE, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfeResponseSubmittedDate) before adding another.`);

@@ -22,6 +22,7 @@ import { ALL_DEADLINE_TYPES, SUPERSESSION_REASONS } from "./types";
 import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
+import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { i140PremiumClock } from "../calculators/premiumClock";
 import { needsLaborCertification } from "../greenCard";
 import { caseTypeOf } from "../workVisa";
@@ -99,6 +100,10 @@ export function isDeadlineActive(
   const workVisaCase = caseTypeOf(caseData) !== "green-card";
   if (isWorkVisaDeadlineType(deadlineType)) {
     return workVisaCase ? { isActive: true } : { isActive: false, supersededReason: SUPERSESSION_REASONS.NOT_WORK_VISA_CASE };
+  }
+  // A request for evidence on its petition is the one date it shares with a green card case (rfeForms.ts).
+  if (workVisaCase && deadlineType === "rfe_due") {
+    return checkRfeActive(caseData);
   }
   if (workVisaCase) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.WORK_VISA_CASE };
@@ -334,17 +339,19 @@ function checkRfiActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
 /**
  * RFE deadline is superseded when response is submitted.
  *
- * Per perm_flow.md (RFE section): "only one active one at a time"
- * We check if there's ANY active RFE entry.
+ * Per perm_flow.md (RFE section): "only one active one at a time", one on each form the case can have a request on
+ * (rfeForms.ts rfeFormsFor). It's active while any of them is open with a due day, so one request whose due day isn't in
+ * yet never hides another form's.
  */
 function checkRfeActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
-  const activeRfe = getActiveRfeEntry(caseData.rfeEntries ?? []);
+  const forms = rfeFormsFor(caseData);
+  const open = forms.flatMap((form) => getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries, form)) ?? []);
 
-  if (!activeRfe) {
+  if (open.length === 0) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.RFE_RESPONDED };
   }
 
-  if (!activeRfe.responseDueDate) {
+  if (!open.some((e) => e.responseDueDate)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
   }
 

@@ -131,6 +131,16 @@ describe('buildCaseUpdate', () => {
     expect(list.find((e) => !e.form)?.responseSubmittedDate).toBeUndefined();
   });
 
+  it('puts an H-1B case\'s RFE on its petition, and refuses a form the case can\'t have one on', () => {
+    const addRfe = { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' };
+    const h1b = caseDoc({ caseType: 'h1b' });
+    const added = buildCaseUpdate(params({ addRfe }), h1b);
+    if ('kind' in added) throw new Error('expected a change');
+    expect(added.args.rfeEntries).toEqual([expect.objectContaining({ form: 'I-129' })]);
+    expect(buildCaseUpdate(params({ addRfe, rfeForm: 'I-485' }), h1b)).toMatchObject({ kind: 'answer' });
+    expect(buildCaseUpdate(params({ addRfe, rfeForm: 'I-129' }), caseDoc())).toMatchObject({ kind: 'answer' });
+  });
+
   it('adds a note and changes one without touching the rest', () => {
     const c = caseDoc({ notes: [{ id: 'note_a', content: 'Call client', createdAt: 1, status: 'pending' }] });
     const out = buildCaseUpdate(params({ addNote: { content: 'Send docs' }, noteChanges: [{ id: 'note_a', status: 'done' }] }), c);

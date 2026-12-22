@@ -75,11 +75,12 @@ const RFE_TITLE_PLACEHOLDER: Record<Exclude<RfeEntryForm, "I-140">, string> = {
   "I-485": "e.g., Updated medical exam",
   "I-765": "e.g., Proof of eligibility category",
   "I-131": "e.g., Passport-style photos",
+  "I-129": "e.g., More about the job and its duties",
 };
 
 /**
- * A request's words, for its kind and, for an RFE, its form (rfeForms.ts). An RFE on the I-485, the work permit (I-765)
- * or the travel document (I-131) is named for its form, so it reads apart from the I-140's on the same page, follows its
+ * A request's words, for its kind and, for an RFE, its form (rfeForms.ts). An RFE on the I-485, the work permit (I-765),
+ * the travel document (I-131) or an H-1B's or H-2's petition (I-129) is named for its form, so it reads apart from the I-140's on the same page, follows its
  * own form's filing, and is due on the day its notice prints. An RFE naming no form, or the I-140, keeps the words above.
  */
 export function requestCopy(kind: RequestKind, form?: RfeEntryForm): RequestKindCopy {

@@ -392,7 +392,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
   /**
    * A new case's kind: picking one clears what only the other kinds hold (fieldsOutsideKind), so an H-1B case never
-   * carries a PERM date, nor a green card case an LCA. A green card case stores no kind, as every case did before.
+   * carries a PERM date, nor a green card case an LCA. A request (RFI or RFE) is on a form the other kinds don't have
+   * (rfeForms.ts), so none is carried over. A green card case stores no kind, as every case did before.
    */
   const handleKindPick = useCallback(
     (next: CaseType) => {
@@ -400,6 +401,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       for (const field of fieldsOutsideKind(next)) {
         setValue(field as keyof CaseFormData, undefined as never, { shouldDirty: true });
       }
+      setValue("rfiEntries", [], { shouldDirty: true });
+      setValue("rfeEntries", [], { shouldDirty: true });
       rhfClearErrors();
       clearAllErrors();
     },
@@ -612,10 +615,12 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     if (fieldName.startsWith("pwd")) return "pwd";
     if (fieldName.startsWith("sundayAd") || fieldName.startsWith("jobOrder") || fieldName.startsWith("noticeOfFiling") || fieldName.startsWith("additional") || fieldName.startsWith("recruitment")) return "recruitment";
     if (fieldName.startsWith("eta9089") || fieldName.startsWith("rfi")) return "eta9089";
-    // An RFE sits with its own form: the I-140's in the I-140 section, every other form's in the green card section
-    // (rfeForms.ts).
+    // An RFE sits with its own form: the I-140's in the I-140 section, an H-1B's or H-2's petition's in the work visa
+    // section (always open, so nothing to open first), every other form's in the green card section (rfeForms.ts).
     const rfeAt = fieldName.match(/^rfeEntries\.(\d+)\./);
-    if (rfeAt && rfeFormOf(getValues().rfeEntries?.[Number(rfeAt[1])]) !== "I-140") return "greenCard";
+    const rfeForm = rfeAt ? rfeFormOf(getValues().rfeEntries?.[Number(rfeAt[1])]) : null;
+    if (rfeForm === "I-129") return null;
+    if (rfeForm && rfeForm !== "I-140") return "greenCard";
     if (fieldName.startsWith("i140") || fieldName.startsWith("rfe") || fieldName === "ebCategory") return "i140";
     if (GREEN_CARD_FORM_FIELDS.has(fieldName)) return "greenCard";
     // An immigration court case's court and hearings sit in the green card section (CourtHearingsField).

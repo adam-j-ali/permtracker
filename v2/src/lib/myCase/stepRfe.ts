@@ -53,8 +53,11 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
   return out;
 }
 
-/** The forms whose requests the road's steps record: the petition's is entered in the case editor's I-140 section. */
-export type StepRfeForm = Exclude<RfeEntryForm, "I-140">;
+/**
+ * The forms whose requests the road's steps record: a petition's is entered in the case form, the I-140's in its own
+ * section and an H-1B's or H-2's I-129 beside its petition.
+ */
+export type StepRfeForm = Exclude<RfeEntryForm, "I-140" | "I-129">;
 
 /** The fields that say each form is filed and not decided yet: a request can be added only then. */
 const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonly string[] }> = {

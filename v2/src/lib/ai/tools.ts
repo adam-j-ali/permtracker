@@ -1258,7 +1258,7 @@ export const UpdateCaseInputSchema = z.object({
   rfeForm: z
     .enum(RFE_ENTRY_FORMS)
     .optional()
-    .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765) or the travel document (I-131). Ask when the case has more than one pending; without it, the I-140'),
+    .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765), the travel document (I-131), or an H-1B or H-2 case\'s petition (I-129). Ask when the case has more than one pending; without it, the I-140 (the I-129 on an H-1B or H-2 case)'),
 
   // Notes and tags
   addNote: z

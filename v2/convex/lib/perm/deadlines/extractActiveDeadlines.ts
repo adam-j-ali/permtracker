@@ -42,7 +42,7 @@ import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personal
 import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
 import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
 import { caseTypeOf } from "../workVisa";
-import { RFE_ENTRY_FORMS, rfeEntriesOn } from "../rfeForms";
+import { GREEN_CARD_RFE_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
@@ -165,7 +165,7 @@ export function extractActiveDeadlines(
   if (rfiDeadline) deadlines.push(rfiDeadline);
 
   // One open evidence request per form, each its own deadline: a filing's run at once (rfeForms.ts).
-  for (const form of RFE_ENTRY_FORMS) {
+  for (const form of GREEN_CARD_RFE_FORMS) {
     const open = getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries ?? [], form));
     const rfeDeadline = extractSingleDeadline("rfe_due", open?.responseDueDate, caseData, resolveToday("rfe_due"), open?.id);
     if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}`, requestForm: form });
@@ -197,12 +197,14 @@ function extractWorkVisaDeadlines(
   for (const d of workVisaDeadlines(caseData, localToday)) {
     if (!isDeadlineActive(d.type, caseData).isActive) continue;
     const daysUntil = daysBetween(resolveToday(d.type), d.date);
-    if (WORK_VISA_OPENINGS.has(d.type) && daysUntil < 0) continue;
+    if ((WORK_VISA_OPENINGS as ReadonlySet<string>).has(d.type) && daysUntil < 0) continue;
     deadlines.push({
       type: d.type,
-      label: DEADLINE_LABELS[d.type],
+      label: d.label,
       date: d.date,
       daysUntil,
+      ...(d.entryId ? { entryId: d.entryId } : {}),
+      ...(d.requestForm ? { requestForm: d.requestForm } : {}),
       timezoneRule: DEADLINE_TIMEZONE_RULES[d.type],
     });
   }

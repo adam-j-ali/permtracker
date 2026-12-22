@@ -9,12 +9,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { H1bWaitNote } from "./H1bWaitNote";
+import { ResponseEntryGrid } from "./ResponseEntryGrid";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
   WORK_VISA_FIELD_LABELS,
+  rfeEntriesOn,
   workVisaDeadlines,
   type CaseType,
   type WorkVisaDeadline,
@@ -95,6 +97,8 @@ export interface WorkVisaOverviewProps {
 export function WorkVisaOverview({ caseId, kind, caseData, today, children }: WorkVisaOverviewProps) {
   const ahead = workVisaDeadlines({ ...caseData, caseType: kind }, today);
   const name = CASE_TYPE_LABELS[kind];
+  // What USCIS asked for on the petition (rfeForms.ts), once one is recorded; the case form's petition part adds them.
+  const requests = rfeEntriesOn(caseData.rfeEntries, "I-129");
 
   return (
     <div className="space-y-6">
@@ -143,6 +147,11 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, children }: Wo
           </ol>
         )}
       </section>{" "}
+      {requests.length > 0 ? (
+        <Link href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} className="detail-card-link" title="Edit in case form">
+          <ResponseEntryGrid type="RFE" form="I-129" subtitle="USCIS" entries={[...requests]} emptyDescription="" />
+        </Link>
+      ) : null}{requests.length > 0 ? " " : null}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
         <h2 id="work-visa-holds" className="font-heading text-xl font-bold">

@@ -35,6 +35,41 @@ describe("an H-1B case's dates", () => {
   });
 });
 
+/** A request for evidence on the I-129 (8 CFR 103.2(b)(8)(iv)): due the day its notice prints, never a day worked out. */
+const RFE = { id: "rfe_1", form: "I-129", receivedDate: "2027-05-03", responseDueDate: "2027-07-24", createdAt: 1 } as const;
+
+describe("a request for evidence on the I-129", () => {
+  const h1b = { caseType: "h1b", lcaFilingDate: "2027-04-02", h1bFilingDate: "2027-04-10" } as const;
+
+  it("is due the day its notice prints, a Saturday kept as it is", () => {
+    expect(workVisaDeadlines({ ...h1b, rfeEntries: [RFE] }, "2027-07-01")).toEqual([
+      { type: "rfe_due", label: "I-129 RFE response due", date: "2027-07-24", daysUntil: 23, entryId: "rfe_1", requestForm: "I-129" },
+    ]);
+  });
+
+  it("stays listed once its day has passed: an answer not sent is a real miss", () => {
+    expect(workVisaDeadlines({ ...h1b, rfeEntries: [RFE] }, "2027-07-30").map((d) => [d.type, d.daysUntil])).toEqual([["rfe_due", -6]]);
+  });
+
+  it("ends with the answer, moves with a changed notice, and is nothing without a due day", () => {
+    expect(workVisaDeadlines({ ...h1b, rfeEntries: [{ ...RFE, responseSubmittedDate: "2027-06-20" }] }, "2027-07-01")).toEqual([]);
+    expect(workVisaDeadlines({ ...h1b, rfeEntries: [{ ...RFE, responseDueDate: "2028-01-02" }] }, "2027-12-30").map((d) => [d.date, d.daysUntil])).toEqual([["2028-01-02", 3]]);
+    expect(workVisaDeadlines({ ...h1b, rfeEntries: [{ ...RFE, responseDueDate: "" }] }, "2027-07-01")).toEqual([]);
+    expect(workVisaDeadlines({ ...h1b, rfeEntries: [{ ...RFE, responseDueDate: "2027-02-30" }] }, "2027-07-01")).toEqual([]);
+  });
+
+  it("belongs to the I-129 alone: an entry on a form the case can't have is never its deadline", () => {
+    for (const form of ["I-140", "I-485", "I-765", undefined] as const) {
+      expect(workVisaDeadlines({ ...h1b, rfeEntries: [{ ...RFE, form }] }, "2027-07-01")).toEqual([]);
+    }
+    expect(workVisaDeadlines({ rfeEntries: [RFE] }, "2027-07-01")).toEqual([]);
+  });
+
+  it("is an H-2 petition's too: the same form", () => {
+    expect(workVisaDeadlines({ caseType: "h2b", h2ApplicationDate: "2027-01-05", h2PetitionFilingDate: "2027-04-10", rfeEntries: [RFE] }, "2027-07-01").map((d) => d.type)).toEqual(["rfe_due"]);
+  });
+});
+
 describe("an H-2 case's dates", () => {
   it("gives an H-2B case its application window until the application is filed", () => {
     const list = workVisaDeadlines({ caseType: "h2b", h2DateOfNeed: "2027-04-01", h2RecruitmentReportDue: "2027-02-20" }, "2026-12-15");

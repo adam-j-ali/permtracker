@@ -32,6 +32,7 @@ import {
   type CaseType,
 } from "@/lib/perm";
 import { caseFieldRenderers } from "./caseFieldRenderers";
+import { FormRfes } from "./FormRfes";
 
 export interface WorkVisaSectionProps {
   kind: Exclude<CaseType, "green-card">;
@@ -110,6 +111,7 @@ export function WorkVisaSection({ kind, ...props }: WorkVisaSectionProps) {
           {dateField("h1bFilingDate", "When USCIS received the petition")}
           {dateField("h1bApprovalDate", "The date on the approval notice")}
         </Group>{" "}
+        <FormRfes form="I-129" filed={v.h1bFilingDate} />{" "}
         <Group title="The six years">
           {dateField("h1bFirstStatusDate", hintOf([sixYears && `The six years end ${sixYears}.`], "The first day in H-1B or L status, with any employer"))}
           <FormField
@@ -162,7 +164,8 @@ export function WorkVisaSection({ kind, ...props }: WorkVisaSectionProps) {
         {dateField("h2PetitionFilingDate", "When USCIS received the petition")}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
         {dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
-      </Group>
+      </Group>{" "}
+      <FormRfes form="I-129" filed={v.h2PetitionFilingDate} />
     </div>
   );
 }

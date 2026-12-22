@@ -202,6 +202,11 @@ export interface CaseData {
   i131_rfe_due_date?: string | null;
   i131_rfe_submitted_date?: string | null;
 
+  // An H-1B's or an H-2's petition's (I-129)
+  i129_rfe_received_date?: string | null;
+  i129_rfe_due_date?: string | null;
+  i129_rfe_submitted_date?: string | null;
+
   // The basis and a family case's I-130 (greenCard.ts); optional so older builders keep compiling. A case with no
   // basis is employment-based.
   case_basis?: CaseBasis | null;

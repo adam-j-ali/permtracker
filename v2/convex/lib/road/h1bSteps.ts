@@ -1,8 +1,10 @@
 /**
  * The person's own H-1B as three steps: the LCA, the I-129 petition and the time in status. Each is done once it closed,
- * the one in hand is where the person is, and with none in hand the first not done is (as on the green card road).
+ * the one in hand is where the person is, and with none in hand the first not done is (as on the green card road). A
+ * request for evidence is part of the petition: its line says when the answer is due, then that it was answered.
  */
 import { longDate } from "../months";
+import { rfeEntriesOn } from "../perm/rfeForms";
 
 export type H1bStepState = "done" | "now" | "ahead";
 export interface H1bStep {
@@ -18,6 +20,26 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
 /** DOL prints its statuses in capitals: read as a sentence. */
 const sentence = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 
+/** An H-1B's requests for evidence on its petition (I-129), oldest first. */
+export function h1bRequests(c: Record<string, unknown>): { received: string; due: string | null; answered: string | null }[] {
+  const entries = Array.isArray(c.rfeEntries) ? (c.rfeEntries as { form?: string; receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }[]) : [];
+  return rfeEntriesOn(entries, "I-129")
+    .flatMap((e) => {
+      const received = text(e.receivedDate);
+      return received ? [{ received, due: text(e.responseDueDate), answered: text(e.responseSubmittedDate) }] : [];
+    })
+    .sort((a, b) => a.received.localeCompare(b.received));
+}
+
+/** What the petition's line says about its newest request, the open one first; null with none. */
+function requestNote(c: Record<string, unknown>): string | null {
+  const all = h1bRequests(c);
+  const one = all.find((r) => !r.answered) ?? all[all.length - 1];
+  if (!one) return null;
+  if (one.answered) return `Request for evidence answered ${longDate(one.answered)}`;
+  return one.due ? `Answer to USCIS due ${longDate(one.due)}` : "USCIS asked for evidence";
+}
+
 export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
@@ -32,7 +54,7 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
     { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: text(c.lcaFilingDate),
       note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lca ? "Filed" : "Its number starts it" },
     { key: "petition" as const, name: "I-129 petition", done: !!approved, open: !approved && (!!receipt || !!filed), started: filed,
-      note: approved ? `Approved ${longDate(approved)}` : filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead" },
+      note: approved ? `Approved ${longDate(approved)}` : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
     { key: "status" as const, name: "In H-1B status", done: !!end && end < today, open: !!start && start <= today && (!end || end >= today), started: start,
       note: end ? `Through ${longDate(end)}` : start ? `From ${longDate(start)}` : "Ahead" },
   ];

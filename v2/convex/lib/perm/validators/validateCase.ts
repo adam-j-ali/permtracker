@@ -34,6 +34,8 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
         // An OPT case's own I-765 is its work permit (greenCard.ts OPT_TEXT_FIELDS).
         i765_filing_date: caseData.ead_filing_date || caseData.opt_filing_date || null,
         i131_filing_date: caseData.ap_filing_date || null,
+        // An H-1B's or an H-2's petition (workVisa.ts), by the form's own field names.
+        i129_filing_date: caseData.work_visa?.h1bFilingDate || caseData.work_visa?.h2PetitionFilingDate || null,
         rfe_received_date: caseData[`${prefix}rfe_received_date`] || null,
         rfe_due_date: caseData[`${prefix}rfe_due_date`] || null,
         rfe_submitted_date: caseData[`${prefix}rfe_submitted_date`] || null,
@@ -53,7 +55,7 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
  * - I-140 (V-I140-01 to V-I140-03)
  * - RFI (V-RFI-01 to V-RFI-05)
  * - RFE (V-RFE-01 to V-RFE-05): each form's request against its own form's filing (the I-140, the I-485, the I-765, the
- *   I-131)
+ *   I-131, the I-129)
  * - Past the I-140: the I-485 or consulate, the card, the countries (V-GC-01 to V-GC-08)
  * - A family-based case's I-130, and the line between the two kinds of case (V-FAM-01 to V-FAM-05)
  *
