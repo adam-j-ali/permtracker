@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { keepWhole } from "@/components/ui/keep-whole";
 import type { BlockMove } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -34,11 +36,13 @@ export function SampleMoves({ moves }: { moves: readonly BlockMove[] }) {
       {moves.length ? (
         <ul className="mt-4 max-w-2xl space-y-2 text-base">
           {moves.map((m) => (
-            <li key={`${m.on_day}-${m.form}-${m.to_grp}`} className="border-l-4 border-border pl-3">
-              <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
-              {int(m.n)} {keepWhole(m.form ?? "case")}
-              {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
-            </li>
+            <Fragment key={`${m.on_day}-${m.form}-${m.to_grp}`}>
+              <li className="border-l-4 border-border pl-3">
+                <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
+                {int(m.n)} {keepWhole(m.form ?? "case")}
+                {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
+              </li>{" "}
+            </Fragment>
           ))}
         </ul>
       ) : (

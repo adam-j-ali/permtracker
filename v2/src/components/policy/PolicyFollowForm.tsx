@@ -6,7 +6,7 @@
  * plain POST to the backend's route, double opt-in, the server's own reply shown as it came.
  */
 
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { DEFAULT_GROUPS, POLICY_GROUPS, type PolicyGroup } from "@convex/lib/policyAlerts";
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
@@ -86,16 +86,17 @@ export function PolicyFollowForm({ className }: { className?: string }) {
           {POLICY_GROUPS.map((g) => {
             const on = groups.includes(g.key);
             return (
-              <label
-                key={g.key}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-3 border-2 px-3 py-2 text-base font-semibold focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-                  on ? "border-foreground bg-primary text-black" : "border-input bg-card hover:bg-tint",
-                )}
-              >
-                <input type="checkbox" name="groups" value={g.key} checked={on} onChange={() => toggle(g.key)} className="size-5 shrink-0 accent-black" />
-                {g.label}
-              </label>
+              <Fragment key={g.key}>
+                <label
+                  className={cn(
+                    "flex min-h-11 cursor-pointer items-center gap-3 border-2 px-3 py-2 text-base font-semibold focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+                    on ? "border-foreground bg-primary text-black" : "border-input bg-card hover:bg-tint",
+                  )}
+                >
+                  <input type="checkbox" name="groups" value={g.key} checked={on} onChange={() => toggle(g.key)} className="size-5 shrink-0 accent-black" />
+                  {g.label}
+                </label>{" "}
+              </Fragment>
             );
           })}
         </div>
