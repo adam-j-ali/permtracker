@@ -41,6 +41,7 @@ import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
 import { RuleCompare } from "@/components/policy/RuleCompare";
 import { RuleStatus } from "@/components/policy/RuleStatus";
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
@@ -203,6 +204,7 @@ export const mdxComponents: MDXComponents = {
   StepByStep,
   Step,
   ComparisonTable,
+  I485ReleasesNow,
   VideoPlayer,
   ScreenshotFigure,
   VideoFigure,
