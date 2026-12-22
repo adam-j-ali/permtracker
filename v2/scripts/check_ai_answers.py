@@ -7,7 +7,8 @@ permtracker.app among them, and which sites are. It stands in for AI answers in 
 the nearest thing to an AI Overview that an API answers. perm_docs['ai_answer_checks'] holds the newest week and the
 morning report prints it. No question names the site, which would lead the answer.
 
-Each row also keeps the other sites the answer cites, and, where the answer leans on this site, whether the figures in
+Each row keeps the answer's first 500 characters and the paths of this site's pages it cites, for a read by eye.
+It also keeps the other sites the answer cites, and, where the answer leans on this site, whether the figures in
 those sentences are on the live page it cites ("yes", or the ones that aren't). A figure the answer rounded or worked
 out reads as not on the page, so a "no" is a sentence to read, never a proven error. Other sites' names stay in the
 stored row and this job's log, never on the site.
@@ -113,6 +114,40 @@ def site_claims(response: dict) -> list[tuple[str, str]]:
     return out
 
 
+def answer_start(response: dict, limit: int = 500) -> str:
+    """The first `limit` characters of the answer's words."""
+    parts = ((response.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+    return " ".join("".join(str(p.get("text") or "") for p in parts).split())[:limit]
+
+
+def site_sources(response: dict) -> list[str]:
+    """The addresses of the sources that are this site, as the answer gives them (Google's redirect addresses)."""
+    out: list[str] = []
+    for cand in response.get("candidates") or []:
+        for chunk in (cand.get("groundingMetadata") or {}).get("groundingChunks") or []:
+            web = chunk.get("web") or {}
+            uri, title = str(web.get("uri") or ""), str(web.get("title") or "")
+            if uri and uri not in out and (cited([_domain(uri)]) or cited([_domain(title)])):
+                out.append(uri)
+    return out
+
+
+def path_of(url: str) -> str | None:
+    """The path `url` lands on when it lands on this site, else None."""
+    req = urllib.request.Request(url, headers={"User-Agent": "permtracker-ai-answers/1"}, method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            final = r.geturl()
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return None
+    return (urllib.parse.urlparse(final).path or "/") if cited([_domain(final)]) else None
+
+
+def cited_paths(response: dict, find=path_of) -> list[str]:
+    """This site's pages the answer cites, once each."""
+    return list(dict.fromkeys(p for p in map(find, site_sources(response)) if p))
+
+
 def page_text(url: str) -> str | None:
     """The words of the page at `url` (redirects followed), or None when it isn't this site's or can't be read."""
     req = urllib.request.Request(url, headers={"User-Agent": "permtracker-ai-answers/1"})
@@ -207,7 +242,8 @@ def main() -> int:
         status, resp = first if i == 0 else ask(q, key, model)
         domains = sources_of(resp) if status == "ok" else []
         rows.append({"q": q, "status": status, "cited": cited(domains), "sources": domains[:8],
-                     "others": others(domains)[:8], "figure": figure_check(site_claims(resp))})
+                     "others": others(domains)[:8], "figure": figure_check(site_claims(resp)),
+                     "pages": cited_paths(resp)[:8], "answer": answer_start(resp)})
         time.sleep(2)
     doc = make_doc(rows, day=today_et().isoformat(), model=model)
     for r in rows:

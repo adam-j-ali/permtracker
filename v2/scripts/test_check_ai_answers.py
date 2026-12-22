@@ -102,8 +102,18 @@ def test_others_and_figures() -> None:
     check(ca.figure_check([], read=lambda u: "") is None, "nothing resting on us, nothing to check")
 
 
+def test_pages_and_answer() -> None:
+    resp = {"candidates": [{"content": {"parts": [{"text": "PERM takes\n\n" + "x" * 600}]}, "groundingMetadata": {
+        "groundingChunks": [{"web": {"uri": "https://x/redirect/1", "title": "permtracker.app"}},
+                            {"web": {"uri": "https://x/redirect/2", "title": "dol.gov"}}]}}]}
+    check(ca.cited_paths(resp, find=lambda u: "/perm-queue") == ["/perm-queue"], "only this site's cited pages, as paths")
+    got = ca.answer_start(resp)
+    check(len(got) == 500 and got.startswith("PERM takes x"), f"the first 500 characters on one line: {got[:20]}")
+    check(ca.answer_start({}) == "" and ca.cited_paths({}) == [], "an empty answer keeps nothing")
+
+
 if __name__ == "__main__":
-    for t in (test_sources, test_doc, test_questions, test_first_model_with_search, test_others_and_figures):
+    for t in (test_sources, test_doc, test_questions, test_first_model_with_search, test_others_and_figures, test_pages_and_answer):
         t()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)
