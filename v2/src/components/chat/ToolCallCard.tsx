@@ -36,6 +36,7 @@ import {
   summarizeToolResult,
   summarizeToolArgs,
   isToolDenied,
+  webResultLinks,
   type ToolCall,
 } from './tool-result-summary';
 import {
@@ -82,6 +83,8 @@ export function ToolCallCard({
   // Get summarized data
   const argSummary = summarizeToolArgs(tool, args);
   const resultSummary = status === 'success' ? summarizeToolResult(tool, result) : '';
+  // What a web search found, as links under its fold.
+  const webLinks = status === 'success' && tool === 'searchWeb' ? webResultLinks(result) : [];
 
   // Check if this is a permission request (returns true even when status is 'pending')
   const permissionRequest = result ? extractPermissionRequest(result) : null;
@@ -136,6 +139,18 @@ export function ToolCallCard({
             ))}
             {duration ? <span className="font-mono text-sm text-muted-foreground">{duration}</span> : null}
           </div>
+        ) : null}
+        {webLinks.length > 0 ? (
+          <ul className="px-2 pb-2 pl-8">
+            {webLinks.map((r) => (
+              <li key={r.url}>
+                <a href={r.url} target="_blank" rel="noopener noreferrer" className="block min-h-11 py-1.5 text-sm [overflow-wrap:anywhere]">
+                  <span className="link">{r.title}</span>{" "}
+                  <span className="block text-muted-foreground">{r.host}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </details>
     );

@@ -386,3 +386,29 @@ export function isToolDenied(result?: string): boolean {
     return false;
   }
 }
+
+export interface WebResultLink {
+  title: string;
+  url: string;
+  /** The site's name, from its address. */
+  host: string;
+}
+
+/** A web search's results as links: only web addresses, each with its title and site. */
+export function webResultLinks(result: string | undefined): WebResultLink[] {
+  if (!result) return [];
+  try {
+    const parsed: unknown = JSON.parse(result);
+    const rows = (parsed as { results?: unknown } | null)?.results;
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row) => {
+      const { title, url } = (row ?? {}) as { title?: unknown; url?: unknown };
+      if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return [];
+      const host = new URL(url).hostname.replace(/^www\./, '');
+      return [{ title: typeof title === 'string' && title.trim() ? title.trim() : host, url, host }];
+    });
+  } catch {
+    // An address or an answer that can't be read draws no links.
+    return [];
+  }
+}
