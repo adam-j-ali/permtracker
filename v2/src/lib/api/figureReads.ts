@@ -41,8 +41,13 @@ import {
   getPaperBlockFigures,
   getSampleMeta,
   getSampleMonths,
+  getSamplePremium,
   getSampleSteps,
 } from "@/lib/db/uscisSample";
+import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
+import { PREMIUM_FORMS, isPremiumForm, premiumBusinessDays } from "@convex/lib/perm/calculators/premiumClock";
+import { PREMIUM_ROWS } from "@/lib/premiumPage";
+import { premiumFigures, premiumLead, type PremiumClocksDoc } from "@/lib/premiumSample";
 import { shortSourceName } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
@@ -702,6 +707,66 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
       },
       meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: null, url: `${SITE_URL}/lca-wages` },
     };
+  });
+}
+
+/**
+ * The premium processing clock for every filing that can have it: the period and the fee from the premium page's own
+ * rows (src/lib/premiumPage.ts: 8 CFR 106.4(e) and USCIS's fee schedule), and how often our sample saw USCIS act by
+ * the last day, by the same floor as the form pages (premiumLead). USCIS's page never says an I-140's class, so its
+ * 45-day filings carry no sample. The rule stands without the sample: a failed read of it is named, never the answer.
+ */
+export async function readUscisPremium(rawForm: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const asked = (rawForm ?? "").trim().toUpperCase();
+  const form = asked && !asked.startsWith("I-") ? `I-${asked.replace(/^I/, "")}` : asked;
+  if (form && !isPremiumForm(form)) {
+    return bad(`USCIS sells premium processing for these forms alone: ${PREMIUM_FORMS.join(", ")}.`);
+  }
+  return keep(`uscis-premium:${form}`, async () => {
+    let unreadable: string[] = [];
+    const doc = await getSamplePremium().catch((err: unknown) => {
+      unreadable = ["sample"];
+      return softFail<PremiumClocksDoc | null>("api/figureReads.readUscisPremium.sample", null)(err);
+    });
+    const share = (n: number, of: number) => Math.round((n / of) * 1000) / 1000;
+    const answer: Answer = {
+      ok: true,
+      data: {
+        form: form || null,
+        filings: PREMIUM_ROWS.filter((r) => !form || r.form === form).map((r) => {
+          const lead = doc && r.days === premiumBusinessDays(r.form) ? premiumLead(premiumFigures(doc, r.form), doc.floor) : null;
+          return {
+            form: r.form,
+            name: r.name,
+            who: r.who,
+            businessDays: r.days,
+            fee: r.fee,
+            startsWhen: r.fromPrerequisites ? "everything_received" : "i907_received",
+            sample:
+              lead && (lead.decidedIn || lead.met)
+                ? {
+                    watched: lead.met?.watched ?? null,
+                    actedInTime: lead.met?.acted ?? null,
+                    actedInTimeShare: lead.met ? share(lead.met.acted, lead.met.watched) : null,
+                    decidedInBusinessDays: lead.decidedIn?.days ?? null,
+                    decidedInCases: lead.decidedIn?.cases ?? null,
+                  }
+                : null,
+            url: `${SITE_URL}${r.href}`,
+          };
+        }),
+        feeSchedule: FEE_SCHEDULE.edition,
+        sampleFrom: doc?.window_from ?? null,
+        sampleTo: doc?.as_of ?? null,
+        unreadable,
+      },
+      meta: {
+        source: `8 CFR 106.4 for the periods, ${USCIS}'s fee schedule for the fees, and PERM Tracker's sample of USCIS's Case Status page for how often the clock was met.`,
+        asOf: doc?.as_of ?? null,
+        url: `${SITE_URL}/premium-processing`,
+      },
+    };
+    return answer;
   });
 }
 

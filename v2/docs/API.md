@@ -78,6 +78,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Request for evidence rates (1.7.0).** `/v1/uscis/rfe-rates` reads `uscis_i129_rfe` through the RFE page's own reads
 > and sums (`src/lib/db/uscisRfe.ts`, `src/lib/uscisRfe.ts`): each visa's fiscal years, and with `visa=` its months.
 >
+> **Premium processing (1.10.0).** `/v1/uscis/premium` answers from the premium page's own rows
+> (`src/lib/premiumPage.ts`: the one clock and the one fee schedule) and the nightly sample figures (perm_docs
+> `uscis_sample_premium`). The master search lists the same rows as `programs=premium-processing`.
+>
 > **H-1B wages (1.9.0).** `/v1/wages/lca` reads `lca_cases` through the wage explorer's own spread
 > (`src/lib/db/lcaWageSpread.ts`), so its floors are the page's: nothing from fewer than 30 certified LCAs.
 >

@@ -46,6 +46,7 @@ import {
   UscisFilingChartsSchema,
   UscisI140Schema,
   UscisI485Schema,
+  UscisPremiumSchema,
   UscisProcessingTimesSchema,
   LcaWagesSchema,
   UscisRfeRatesSchema,
@@ -711,6 +712,21 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: UscisI485Schema, schemaName: "UscisI485", ...sample("/uscis/i485") },
     tool: { title: "Get USCIS's I-485 figures" },
+  },
+  {
+    id: "getUscisPremium",
+    tag: "USCIS",
+    path: "/uscis/premium",
+    summary: "Get premium processing's clock, fee and record",
+    description:
+      "Every filing USCIS sells premium processing for (Form I-907): the business days USCIS has to act, the fee, and what starts the clock, with how often PERM Tracker's sample saw USCIS act by the last day and how long a decision took. A request for evidence stops the clock, and a new period starts with the answer. Past the last day with no action, USCIS refunds the premium fee. Send form for one form.",
+    example: "/uscis/premium?form=I-140",
+    params: [
+      { name: "form", in: "query", required: false, description: "I-129, I-140, I-539 or I-765. Every one when left out.", example: "I-140", minLength: 3, maxLength: 8 },
+    ],
+    counted: true,
+    response: { schema: UscisPremiumSchema, schemaName: "UscisPremium", ...sample("/uscis/premium?form=I-140") },
+    tool: { title: "Get premium processing's clock, fee and record" },
   },
   {
     id: "getUscisRfeRates",
