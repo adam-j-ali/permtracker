@@ -49,6 +49,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How many I-140s has USCIS approved this month?](https://permtracker.app/uscis-decisions/i-140)
 - [Is USCIS approving more cases this week?](https://permtracker.app/uscis-decisions#this-week)
 - [Which USCIS cases were approved today?](https://permtracker.app/uscis-decisions)
+- [How many waivers get approved?](https://permtracker.app/uscis-processing-times/i-601#waivers)
 
 ### The wage request and PERM
 
@@ -74,6 +75,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Can I file for a green card myself, with an NIW or an EB-1A?](https://permtracker.app/self-petition)
 - [How soon is an I-140 decided without premium?](https://permtracker.app/uscis-processing-times/i-140#how-soon)
 - [How many I-140s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-140#over-a-year)
+- [How many EB-5 investors are filing?](https://permtracker.app/uscis-processing-times/i-526e#eb5)
 
 ### The visa bulletin
 
@@ -139,6 +141,8 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [By what day do we have to marry on a K-1?](https://permtracker.app/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1)
 - [How many I-751s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-751#over-a-year)
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)
+- [How many VAWA petitions are approved?](https://permtracker.app/uscis-processing-times/i-360#vawa-decisions)
+- [How long are juvenile (SIJ) petitions waiting?](https://permtracker.app/uscis-processing-times/i-360#sij-waits)
 
 ### H-1B and H-4
 
@@ -156,6 +160,11 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How long is the wait at my immigration court?](https://permtracker.app/immigration-courts)
 - [Does my country have TPS, and until when?](https://permtracker.app/tps)
 - [When should I file my DACA renewal?](https://permtracker.app/daca)
+- [How many people have DACA?](https://permtracker.app/daca#holders)
+- [Are DACA renewals being approved?](https://permtracker.app/daca#requests)
+- [How many TPS applications are approved?](https://permtracker.app/tps#decisions)
+- [How many U visa petitions are approved?](https://permtracker.app/uscis-processing-times/i-918#u-decisions)
+- [How many T visa applications are approved?](https://permtracker.app/uscis-processing-times/i-914#t-decisions)
 
 ### Citizenship
 
