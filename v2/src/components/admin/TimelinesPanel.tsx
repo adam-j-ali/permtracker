@@ -88,7 +88,7 @@ function TimelineCard({ r }: { r: Row }) {
   const deleteRef = useRef<HTMLButtonElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const firstReasonRef = useRef<HTMLButtonElement>(null);
-  const about = [r.office ?? "No office given", r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.premium ? "premium I-140" : null]
+  const about = [r.office ?? "No office given", r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.biometrics ? `biometrics: ${r.biometrics}` : null, r.premium ? "premium I-140" : null]
     .filter(Boolean)
     .join(", ");
   return (

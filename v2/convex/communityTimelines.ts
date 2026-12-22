@@ -35,6 +35,9 @@ import {
   H4_EAD_ROUTES,
   h4EadRoute,
   contactOutcomes,
+  biometricsShare,
+  BIOMETRICS_OUTCOME_OPEN,
+  BIOMETRICS_OUTCOMES,
   interviewShare,
   rfesOf,
   isListedCode,
@@ -160,6 +163,7 @@ const timelineInput = v.object({
   ds260SubmittedOn: v.optional(v.union(v.string(), v.null())),
   nvcDocumentarilyCompleteOn: v.optional(v.union(v.string(), v.null())),
   interview: v.optional(v.union(v.string(), v.null())),
+  biometrics: v.optional(v.union(v.string(), v.null())),
   contacts: v.optional(
     v.union(v.array(v.object({ on: v.optional(v.union(v.string(), v.null())), kind: v.optional(v.union(v.string(), v.null())) })), v.null()),
   ),
@@ -594,6 +598,8 @@ export const board = query({
     ),
     /** Of the green cards that say how the interview went, how many were waived (lib `interviewShare`). */
     interviews: v.union(v.null(), v.object({ answered: v.number(), waived: v.number() })),
+    /** Of the I-485s that say how biometrics went, how many were reused or waived (lib `biometricsShare`). */
+    biometrics: v.optional(v.object({ answered: v.number(), reused: v.number(), waived: v.number() })),
     /** After a third FTA0 on the I-485: who got a card, who is still waiting (lib `thirdFta0`). */
     thirdFta0: v.object({
       reported: v.number(),
@@ -658,6 +664,7 @@ export const board = query({
       contacts: contactOutcomes(records),
       // Like every figure on the page, the interview share leaves the query only past the median's floor.
       interviews: ((x) => (x.answered >= METRIC_MIN_N ? x : null))(interviewShare(records)),
+      ...((x) => (BIOMETRICS_OUTCOME_OPEN && x.answered >= METRIC_MIN_N ? { biometrics: x } : {}))(biometricsShare(records)),
       waiting: whoIsWaiting(records),
       // The week ends on the page's day only when that is today or yesterday in Eastern time; any other day gets
       // today's week. A window the caller could slide over history would date each approval by its edges.
@@ -985,6 +992,8 @@ const adminRowV = v.object({
   applicant: v.union(v.string(), v.null()),
   /** "interview waived" when it was; null otherwise. */
   interview: v.union(v.string(), v.null()),
+  /** How biometrics went, by its label; only while its switch is on. */
+  biometrics: v.optional(v.string()),
   premium: v.boolean(),
   /** The account updates as given; `typed` marks a code from "Other", which the owner reads before approving. */
   updates: v.array(v.object({ on: v.string(), form: v.union(v.string(), v.null()), code: v.union(v.string(), v.null()), typed: v.boolean() })),
@@ -1043,6 +1052,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     route: r.route ?? null,
     applicant: labelOf(APPLICANTS, r.applicant),
     interview: r.interview === "waived" ? "interview waived" : null,
+    ...((x) => (BIOMETRICS_OUTCOME_OPEN && x ? { biometrics: x } : {}))(labelOf(BIOMETRICS_OUTCOMES, r.biometrics)),
     premium: r.premium === true,
     updates: (r.accountEvents ?? []).map((e) => ({
       on: e.on,
