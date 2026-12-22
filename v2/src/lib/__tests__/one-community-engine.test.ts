@@ -109,11 +109,17 @@ export function secondEngines(files: readonly Source[], allowed = ALLOWED): stri
   });
 }
 
+/** Scripts that read people's reports and take a median of something else, with how many. */
+const SCRIPT_MEDIANS: Record<string, { count: number; of: string }> = {
+  "scripts/backtest_uscis_posted.py": { count: 5, of: "USCIS's posted times and how far they missed; the reports give a share only" },
+};
+
 export function secondScripts(files: readonly Source[]): string[] {
   return files.flatMap((f) => {
     if (f.path === "scripts/lib_reported_summary.py" || !READS_REPORTS.test(f.text)) return [];
     const text = f.text.replace(/^\s*#.*$/gm, "");
-    return MEDIAN_PY.test(text) ? [`${f.path}: works out a median over the reported cases`] : [];
+    const n = (text.match(new RegExp(MEDIAN_PY.source, "g")) ?? []).length;
+    return n > (SCRIPT_MEDIANS[f.path]?.count ?? 0) ? [`${f.path}: works out a median over the reported cases`] : [];
   });
 }
 
