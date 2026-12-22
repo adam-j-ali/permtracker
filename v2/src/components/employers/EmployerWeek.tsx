@@ -39,7 +39,7 @@ export function EmployerWeek({ week, name, className }: { week: Week | null; nam
                     <Fragment key={c.caseNumber}>
                       {" "}
                       <li className="flex flex-wrap items-center gap-x-3 text-sm">
-                        <IntentLink href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`} className={cn(CASE_ROW_LINK, "whitespace-nowrap")}>
+                        <IntentLink href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`} className={cn(CASE_ROW_LINK, "whitespace-nowrap sm:min-h-6")}>
                           {c.caseNumber}
                         </IntentLink>{" "}
                         <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
