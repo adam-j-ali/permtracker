@@ -96,11 +96,14 @@ export default async function I140CalculatorPage() {
 
       <header>
         <h1 className={PAGE_TITLE}>
-          <KeepWhole>{"I-140 wait calculator"}</KeepWhole>
+          <KeepWhole>{"I-140 wait calculator and tracker"}</KeepWhole>
         </h1>{" "}
         {/* The answer to "I-140 processing time" first, from USCIS's own figures. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {i140Lead(i140Median ? { months: i140Median.medianMonths, quarter: quarterLabel(i140Median.fy, i140Median.quarter) } : null)}
+          {i140Lead(i140Median ? { months: i140Median.medianMonths, quarter: quarterLabel(i140Median.fy, i140Median.quarter) } : null)}{" "}
+          <Link href="/uscis-processing-times/i-140" className="link">
+            <KeepWhole>{"I-140 processing time, with reported cases"}</KeepWhole>
+          </Link>
         </p>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-foreground">Have a receipt? Get an email when its status changes.</p>{" "}
         <Link href="/uscis-case-status" className={`${buttonVariants()} mt-3`}>
