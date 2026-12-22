@@ -78,6 +78,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Request for evidence rates (1.7.0).** `/v1/uscis/rfe-rates` reads `uscis_i129_rfe` through the RFE page's own reads
 > and sums (`src/lib/db/uscisRfe.ts`, `src/lib/uscisRfe.ts`): each visa's fiscal years, and with `visa=` its months.
 >
+> **Prevailing wage levels (1.10.0).** `/v1/wages/levels` reads `oflc_wage_levels` through the wage-levels tool's state
+> read (`wageLevelsInState`, `src/lib/db/reference.ts`): all industries, the newest wage year.
+>
 > **Premium processing (1.10.0).** `/v1/uscis/premium` answers from the premium page's own rows
 > (`src/lib/premiumPage.ts`: the one clock and the one fee schedule) and the nightly sample figures (perm_docs
 > `uscis_sample_premium`). The master search lists the same rows as `programs=premium-processing`.

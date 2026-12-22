@@ -1,8 +1,9 @@
 import { parseISO, isAfter, isBefore, differenceInDays } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
-import { createValidationResult } from '../types';
+import { createValidationResult, isISODateString } from '../types';
 import { getTodayISO, error, warning } from '../utils/validation';
 import { RFE_WARNING_DAYS } from '../constants';
+import { RFE_MAX_RESPONSE_DAYS, rfeResponseDeadline } from '../calculators/rfeDeadline';
 import { RFE_FIELD_PREFIX, rfeFormOf, type RfeEntryForm } from '../rfeForms';
 
 /**
@@ -48,6 +49,8 @@ const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i76
  * - V-RFE-03: Submitted date must be after received date
  * - V-RFE-04: Warning if submitted after due date
  * - V-RFE-05: Warning if due date approaching and not submitted
+ * - V-RFE-06: Warning if the due date is later than USCIS can give: twelve weeks (8 CFR 103.2(b)(8)(iv)), three days for
+ *   mail (103.8(b)), and the next business day (calculators/rfeDeadline.ts), counted from the day it came
  *
  * A request on any form but the I-140 names its own fields (`i485_rfe_received_date`, `i765_rfe_due_date` and the rest),
  * so its issues never land on another form's entry.
@@ -85,6 +88,18 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
         'V-RFE-02',
         field('rfe_due_date'),
         'RFE due date must be after received date'
+      ));
+    }
+  }
+
+  // V-RFE-06: Later than the longest time USCIS may give, so a mistyped day never hides the real one
+  if (isISODateString(rfe_received_date) && rfe_due_date) {
+    const latest = rfeResponseDeadline({ noticeDate: rfe_received_date, responseDays: RFE_MAX_RESPONSE_DAYS, mailed: true }).due;
+    if (rfe_due_date > latest) {
+      warnings.push(warning(
+        'V-RFE-06',
+        field('rfe_due_date'),
+        `USCIS gives at most twelve weeks to answer an RFE, so one received ${rfe_received_date} is due by ${latest} at the latest. Check the date on the notice.`
       ));
     }
   }

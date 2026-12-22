@@ -24,6 +24,7 @@ import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions"
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
+import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
@@ -706,6 +707,42 @@ export async function readLcaWages(q: { soc?: string | null; state?: string | nu
         note,
       },
       meta: { source: "U.S. Department of Labor, OFLC H-1B (LCA) disclosure files. Wages are yearly, worked out from the unit on the form.", asOf: null, url: `${SITE_URL}/lca-wages` },
+    };
+  });
+}
+
+/**
+ * DOL's four prevailing wage levels for one occupation in every wage area of one state, or one of them, for the newest
+ * wage year held: the read the wage-levels tool's state map draws (wageLevelsInState), from DOL's published files.
+ */
+export async function readWageLevels(q: { soc?: string | null; state?: string | null; area?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
+  const raw = (q.soc ?? "").trim();
+  const soc = isSocCode(raw) ? socGroup(raw) : null;
+  if (!soc) return bad("Send the occupation's SOC code as ?soc=, like 15-1252. Find it with the job code lookup.");
+  const state = (q.state ?? "").trim().toUpperCase();
+  if (!US_STATE_NAMES[state]) return bad("Send the state as ?state=, two letters like TX.");
+  const area = (q.area ?? "").trim();
+  if (area && !/^\d{2,7}$/.test(area)) return bad("area must be DOL's code for a wage area, like 12420.");
+  return keep(`wage-levels:${soc}:${state}:${area}`, async () => {
+    const got = await wageLevelsInState(soc, state);
+    if (!got) return notLoaded("DOL's wage levels");
+    const areas = got.areas.filter((a) => !area || a.area === area);
+    if (!areas.length) {
+      return { ok: false, status: 404, code: "not_found", message: `DOL's ${got.wageYear}-${String((got.wageYear + 1) % 100).padStart(2, "0")} files hold no levels for ${soc} there.` };
+    }
+    return {
+      ok: true,
+      data: {
+        soc,
+        state,
+        wageYear: got.wageYear,
+        areas: areas.map((a) => ({ area: a.area, name: a.name, level1: a.yearly[0] ?? null, level2: a.yearly[1] ?? null, level3: a.yearly[2] ?? null, level4: a.yearly[3] ?? null, note: a.label })),
+      },
+      meta: {
+        source: "U.S. Department of Labor, OFLC prevailing wage files, all industries. Yearly amounts; where DOL publishes an hourly wage, times 2,080.",
+        asOf: null,
+        url: `${SITE_URL}/tools/wage-levels?soc=${soc}`,
+      },
     };
   });
 }

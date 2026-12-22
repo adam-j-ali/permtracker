@@ -36,6 +36,7 @@ import {
   readUscisPremium,
   readUscisProcessingTimes,
   readLcaWages,
+  readWageLevels,
   readUscisRfeRates,
 } from "./figureReads";
 import { logShapeMiss } from "./mcpLog";
@@ -166,6 +167,7 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getConsulate: (a) => readConsulate(String(a.slug ?? "")),
   getUscisStepTimes: (a) => readStepTimes({ form: str(a.form), office: str(a.office) }),
   getLcaWages: (a) => readLcaWages({ soc: str(a.soc), state: str(a.state), fiscalYear: str(a.fiscalYear) }),
+  getWageLevels: (a) => readWageLevels({ soc: str(a.soc), state: str(a.state), area: str(a.area) }),
   getUscisPremium: (a) => readUscisPremium(str(a.form)),
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa)),
   getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),

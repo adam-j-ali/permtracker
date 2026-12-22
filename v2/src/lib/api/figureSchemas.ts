@@ -330,6 +330,31 @@ export const LcaWagesSchema = z
   })
   .describe("What employers offered in certified H-1B LCAs for one occupation.");
 
+const wageLevel = (n: string) => z.number().int().nullable().describe(`Level ${n}, in dollars a year. Null where DOL publishes none.`);
+
+export const WageLevelsSchema = z
+  .looseObject({
+    soc: z.string().describe("The occupation's SOC code."),
+    state: z.string().describe("The state asked for, as two letters."),
+    wageYear: z.number().int().describe("The July that opens the wage year: 2026 is July 2026 to June 2027."),
+    areas: z
+      .array(
+        z
+          .looseObject({
+            area: z.string().describe("DOL's code for the wage area."),
+            name: z.string().describe("DOL's name for it. An area spanning states is listed in each."),
+            level1: wageLevel("I"),
+            level2: wageLevel("II"),
+            level3: wageLevel("III"),
+            level4: wageLevel("IV"),
+            note: z.string().nullable().describe("DOL's own label on the row, such as High Wage or Annual Wage."),
+          })
+          .describe("One wage area's four levels."),
+      )
+      .describe("Every wage area in the state, or the one asked for."),
+  })
+  .describe("DOL's four prevailing wage levels for one occupation.");
+
 export const UscisRfeRatesSchema = z
   .looseObject({
     visa: z.string().nullable().describe("The visa asked for, by its key, or null for every visa."),

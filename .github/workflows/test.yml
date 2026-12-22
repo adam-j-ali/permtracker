@@ -58,11 +58,12 @@ jobs:
       # Any finding fails: the tree is clean, so a new one is a regression.
       - name: Lint the data scripts
         run: |
-          pipx run pyflakes scripts/*.py scripts/oracle/*.py
+          scripts/python_files.sh > /tmp/python-files
+          xargs pipx run pyflakes < /tmp/python-files
           # A linter that found nothing and one that never ran look the same.
-          n=$(ls scripts/*.py scripts/oracle/*.py | wc -l)
+          n=$(wc -l < /tmp/python-files)
           echo "pyflakes clean across $n scripts"
-          [ "$n" -ge 50 ] || { echo "::error::only $n scripts seen; the glob is wrong"; exit 1; }
+          grep -q "^scripts/oracle/bin/" /tmp/python-files && [ "$n" -ge 50 ] || { echo "::error::only $n scripts seen; the glob is wrong"; exit 1; }
 
       # Every script test, found by name, so a new test runs the day it lands,
       # and all of them run even after one fails. None touches the network: each

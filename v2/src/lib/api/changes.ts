@@ -16,6 +16,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     changes: [
       "/estimate takes an H-2A, H-2B or CW-1 application's number (H-300-, H-400-, C-500-...) and gives the date and range its own page shows, with how often that range held on applications DOL has finished. Where the test doesn't support a date, or DOL is past its first decision, note says why.",
       "A new endpoint, /uscis/premium: premium processing's clock, fee and what starts it for every filing that can have it, with how often USCIS met the clock in our sample. Assistants get it as get_uscis_premium.",
+      "A new endpoint, /wages/levels: DOL's four prevailing wage levels for an occupation in each wage area of a state. Assistants get it as get_wage_levels.",
       "/queue has seasonal: the H-2A, H-2B and CW-1 applications waiting, by filing month, and why DOL gives no month for each.",
     ],
   },

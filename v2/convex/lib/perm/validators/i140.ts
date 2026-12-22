@@ -13,6 +13,7 @@ export interface I140ValidationInput {
   eta9089_expiration_date?: string | null;
   i140_filing_date: string | null;
   i140_approval_date: string | null;
+  i140_denial_date?: string | null;
   /** The PERM application's filing day, for a petition that rests on one (blank for a self-petition). */
   eta9089_filing_date?: string | null;
 }
@@ -26,11 +27,18 @@ export interface I140ValidationInput {
  * - V-I140-03: Approval must be after filing
  * - V-I140-04: Filing must be after the PERM application's filing, checked while the certification is blank (with it
  *   known, V-I140-01 says the same thing more precisely)
+ * - V-I140-05: One decision, never an approval and a denial both. The case form clears one when the other is entered;
+ *   a denial reversed later is the approval alone.
  */
 export function validateI140(input: I140ValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
   const { eta9089_certification_date, eta9089_expiration_date, i140_filing_date, i140_approval_date, eta9089_filing_date } = input;
+
+  // V-I140-05: one decision
+  if (i140_approval_date && input.i140_denial_date) {
+    errors.push(error('V-I140-05', 'i140_denial_date', 'An I-140 has one decision: keep the approval date or the denial date, and clear the other'));
+  }
 
   // V-I140-04: an I-140 resting on a PERM application is never filed before that application.
   if (!eta9089_certification_date && eta9089_filing_date && i140_filing_date) {

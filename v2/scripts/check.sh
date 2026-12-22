@@ -23,8 +23,8 @@ echo "== 1/6 typecheck (app, stories, Convex, extension, SDK)"
 pnpm -s typecheck
 took
 
-echo "== 2/6 pyflakes over the data scripts"
-"$PY" -m pyflakes scripts/*.py scripts/oracle/*.py
+echo "== 2/6 pyflakes over every Python file, the server's included"
+scripts/python_files.sh | xargs "$PY" -m pyflakes
 took
 
 echo "== 3/6 data script tests"
