@@ -44,7 +44,7 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
 
 /** The forms whose reported steps are family-based people's own (the build's "family" summary). */
 const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
-import { getPostedHistory, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -53,7 +53,7 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES } from "@convex/lib/months";
-import { getHistoricalMedians, getI130Offices, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getI130Offices, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -95,7 +95,9 @@ import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { longWaits, monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
-import { LongWaits } from "@/components/uscis/LongWaits";
+import { LongWaits, LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/uscis/LongWaits";
+import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
+import { postedMoves } from "@/lib/postedMoves";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -109,7 +111,9 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
+import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@/lib/i130Moved";
 import { FormFacts } from "@/components/uscis/FormFacts";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { isPremiumForm } from "@convex/lib/perm";
@@ -458,6 +462,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           .then((r) => officeMove(officeTimes(r.readings, r.newest)))
           .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
       : null;
+  // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
+  const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
+  // Where the waiting I-130s are held, and the quarter they left the service centers.
+  const i130Moved = page.form === "I-130" ? i130Move(await getI130Where().catch(softFail("uscis-processing-times/[form]/page.i130Where", []))) : null;
   const slots = quarterSlots(rows);
   const lines = page.lines
     .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
@@ -548,11 +556,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const heldQuarters = totals.filter((t) => !t.slot.gap).reverse();
   const monthHeld = monthRows.map((r) => r.point);
   const waits = waitFaqs(page.form);
+  // Every question this page answers in its own words, as one FAQ block.
+  const faqs = [
+    ...waits,
+    ...(moves ? [{ q: postedMovesQuestion(page.form), a: postedMovesAnswer(page.form, moves) }] : []),
+    ...(i130Moved ? [{ q: I130_MOVED_QUESTION, a: i130MovedAnswer(i130Moved) }] : []),
+    ...(waitedLong ? [{ q: longWaitsQuestion(page.form), a: longWaitsAnswer(page.form, waitedLong) }] : []),
+  ];
   const chapters = [
+    ...(waitedLong ? [{ id: LONG_WAITS_ID, label: "Waiting over a year" }] : []),
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: "What waits for what" }] : []),
     ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
+    ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(i130Offices ? [{ id: "offices", label: "Each office" }] : []),
     { id: "next", label: "Where to go next" },
   ];
@@ -569,6 +586,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             : `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. Posted ${formatAsOf(posted.published)}.`
         }
       >
+        {moves ? <PostedMoves form={page.form} moves={moves} /> : null}{" "}
         {startLine ? (
           <div className="mb-5 max-w-3xl">
             {/* Nothing to pick (one category at one office): the line alone, with no client code. */}
@@ -602,7 +620,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FinePrint>
         ))}{" "}
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
-        <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />{" "}
+        <div id="posted-follow" className="scroll-mt-24">
+          <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+        </div>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></Link>
         </p>{" "}
@@ -669,7 +689,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       head={
         <>
           <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
-          {waits.length > 0 ? <JsonLdScript schema={getFAQPageSchema(waits)} /> : null}
+          {faqs.length > 0 ? <JsonLdScript schema={getFAQPageSchema(faqs)} /> : null}
           {premiumDataset ? <JsonLdScript schema={premiumDataset} /> : null}
         </>
       }
@@ -1085,6 +1105,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FinePrint>
         </PageSection>
       ) : null}{" "}
+      {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
       {factsheet.length > 0 && history ? (
         <PageSection

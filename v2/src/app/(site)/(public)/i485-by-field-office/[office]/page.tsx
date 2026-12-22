@@ -53,6 +53,8 @@ import type { RecordFigure } from "@/lib/recordCounts";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { OfficeFormSection } from "@/components/uscis/OfficeFormSection";
+import { quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { I130_MOVED_ID, officePace } from "@/lib/i130Moved";
 import { OfficeGroupPanel, OfficeGroupProvider, OfficeGroupSwitch } from "@/components/uscis/OfficeGroups";
 import { defaultOfficeGroup, OFFICE_GROUPS, type OfficeGroupId } from "@/lib/officeGroups";
 import { basisOf } from "@/lib/communityTimeline";
@@ -266,6 +268,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const sampleShown = sample !== null && monthProgress(sample, "I-485").length > 0;
   const n400 = n400Rows ? officeFormHere(n400Rows) : null;
   const i130 = i130Rows ? officeFormHere(i130Rows) : null;
+  const i130Pace = i130 && !isCenter(office) ? officePace(i130.now) : null;
   const stepsMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const waiting = summary?.waiting?.open ? summary.waiting : null;
   const waitingBody = (w: NonNullable<typeof waiting>) => (
@@ -938,6 +941,14 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               history={i130Rows?.rows}
               counted="Every I-130 together: for the spouse, parent or young child of a US citizen, and for the family preference categories."
             >
+              {i130Pace && i130 ? (
+                <p className="mt-3 max-w-3xl text-lg leading-relaxed">
+                  <KeepWhole>
+                    {`Was your I-130 transferred here? In ${quarterLabel(i130.now.fy, i130.now.quarter)}, ${theOffice(office)} decided ${formatInt(i130Pace.decided)} I-130s and had ${formatInt(i130Pace.pending)} waiting at the end. That's ${i130Pace.share < 0.01 ? "fewer than 1" : `about ${formatInt(Math.round(i130Pace.share * 100))}`} decided for every 100 waiting.`}
+                  </KeepWhole>{" "}
+                  <Link href={`/uscis-processing-times/i-130#${I130_MOVED_ID}`} className="link">Why it moved, and what comes next</Link>
+                </p>
+              ) : null}{" "}
               <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
                 <Link href="/uscis-processing-times/i-130#offices" className="link">
                   <KeepWhole>{"The I-130 at every office"}</KeepWhole>
