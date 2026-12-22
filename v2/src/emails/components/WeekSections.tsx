@@ -7,7 +7,16 @@
 import { Link, Section, Text } from "react-email";
 
 import type { DigestData, WatchedCase } from "../../../convex/lib/newsletterCompose";
-import { dateLabel, monthLabel, monthsLabel, uscisIsNews, watchedCaseNext } from "../../../convex/lib/newsletterCompose";
+import {
+  dateLabel,
+  monthLabel,
+  monthsLabel,
+  USCIS_MONTH_PATH,
+  uscisIsNews,
+  uscisMonthIsNews,
+  uscisMonthSentences,
+  watchedCaseNext,
+} from "../../../convex/lib/newsletterCompose";
 import { formatInt } from "../../../convex/lib/format";
 import { SITE_URL } from "../../../convex/lib/links";
 import { EmailButton } from "./EmailButton";
@@ -126,6 +135,26 @@ export function BulletinSection({ d }: { d: DigestData; newOnly?: boolean }) {
         Final action dates in {d.bulletinMoves.total} category and country cells, compared with the bulletin before it.{" "}
         <Link href={`${site}/visa-bulletin/${d.bulletinMonth}`} style={weekStyles.link}>
           Every cutoff and what moved
+        </Link>
+      </Text>
+    </Section>
+  );
+}
+
+/** USCIS's monthly report to Congress, the week a month first lands. */
+export function UscisMonthSection({ d }: { d: DigestData }) {
+  if (!d.uscisMonth || !uscisMonthIsNews(d)) return null;
+  return (
+    <Section>
+      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
+        USCIS&apos;s report for {monthLabel(d.uscisMonth.month)}
+      </Text>
+      <Text className="em-text" style={weekStyles.p}>
+        {uscisMonthSentences(d.uscisMonth).join(" ")}
+      </Text>
+      <Text className="em-text-secondary" style={weekStyles.small}>
+        <Link href={`${site}${USCIS_MONTH_PATH}`} style={weekStyles.link}>
+          Every month since the report began
         </Link>
       </Text>
     </Section>

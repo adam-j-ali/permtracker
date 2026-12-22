@@ -903,6 +903,20 @@ def bulletin_wait_line(waiting: tuple | list | None, read_at_ms, now_ms: int) ->
             f"({predicted.strftime('%a %b %-d')}); {seen}")
 
 
+def blog_slugs() -> set[str]:
+    """Every post on the blog, by its file's name."""
+    return {p.stem for p in (HERE.parent / "content" / "blog").glob("*.mdx")}
+
+
+def month_post_line(newest_month: str | None, slugs: set[str]) -> str | None:
+    """USCIS's newest monthly report with no write-up on the blog, as a line to act on, or None once it has one."""
+    if not newest_month or f"uscis-monthly-report-{newest_month}" in slugs:
+        return None
+    month = dt.date(int(newest_month[:4]), int(newest_month[5:7]), 1).strftime("%B %Y")
+    return (f"USCIS's report for {month} is loaded and has no write-up yet: "
+            f"python3 scripts/new_uscis_month_post.py --month {newest_month}, then write what stands out")
+
+
 # How near the whole a coverage figure's months together come to read as nearly all, and how many of its newest
 # months count (NEARLY_ALL and TOGETHER_MONTHS in figureScores.ts). Only the newest: the sample barely holds the
 # I-751 before it reached the online numbers (Nov 2022 to May 2023, 30% of USCIS's), and those months took its share
@@ -1114,6 +1128,15 @@ def data_section(now_ms: int) -> dict:
                 status = "warn"
     except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
         lines.append(f"The visa bulletin's wait couldn't be read ({type(e).__name__})")
+    # A new month of USCIS's report to Congress is written up on the blog the day it's found.
+    try:
+        newest = one("SELECT MAX(month) FROM uscis_monthly_forms")
+        line = month_post_line(newest[0] if newest else None, blog_slugs())
+        if line:
+            lines.append(line)
+            status = "warn"
+    except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
+        lines.append(f"USCIS's newest monthly report couldn't be read ({type(e).__name__})")
     if not moved or int(moved[0]) == 0:
         status = "warn"
         lines.append("No PERM status change recorded in 24 h: the sweep may not have written")

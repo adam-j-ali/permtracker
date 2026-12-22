@@ -52,6 +52,7 @@ import {
   issueHasNews,
   type PreviousDolFigures,
   pickUscisMedians,
+  pickUscisMonth,
   pickEmployerMoves,
   type DigestEmployerMove,
   type DigestRuleMove,
@@ -173,6 +174,26 @@ async function readUscisQuarter(): Promise<Pick<DigestData, "uscisQuarter" | "us
     })),
   );
   return { uscisQuarter: `FY${fy} Q${quarter}`, uscisMedians: medians };
+}
+
+/** The employment-based I-485s in USCIS's newest monthly report to Congress, beside the month before. */
+async function readUscisMonth(): Promise<Pick<DigestData, "uscisMonth">> {
+  const found = await rows(
+    `SELECT month, received, approved, pending FROM uscis_monthly_forms
+      WHERE form = 'I-485' AND basis = 'Employment' ORDER BY month DESC LIMIT 2`,
+    [],
+  );
+  const count = (x: unknown) => (x === null || x === undefined ? null : Number(x));
+  return {
+    uscisMonth: pickUscisMonth(
+      found.map((r) => ({
+        month: String(r.month),
+        received: count(r.received),
+        approved: count(r.approved),
+        pending: count(r.pending),
+      })),
+    ),
+  };
 }
 
 /** Newest bulletin held and how its final-action cells moved against the one before. */
@@ -456,6 +477,16 @@ export const previousUscisQuarter = internalQuery({
   handler: async (ctx, { weekOf }) => textOrNull((await previousIssueData(ctx, weekOf))?.uscisQuarter),
 });
 
+/** The month of USCIS's report the newest EARLIER issue carried, or null: a month is news once. */
+export const previousUscisMonth = internalQuery({
+  args: { weekOf: v.string() },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { weekOf }) => {
+    const m = (await previousIssueData(ctx, weekOf))?.uscisMonth;
+    return m && typeof m === "object" ? textOrNull((m as Record<string, unknown>).month) : null;
+  },
+});
+
 /** DOL's month and average as the newest EARLIER issue printed them, or null when there's no earlier issue. */
 export const previousDolFigures = internalQuery({
   args: { weekOf: v.string() },
@@ -666,12 +697,13 @@ export const buildIssue = internalAction({
     const weekOf = args.weekOf ?? new Date().toISOString().slice(0, 10);
     const since = new Date(Date.now() - 7 * MS_PER_DAY).toISOString().slice(0, 10);
     try {
-      const [queue, pending, bulletin, notices, uscis, employerMoves, ruleMoves] = await Promise.all([
+      const [queue, pending, bulletin, notices, uscis, uscisMonth, employerMoves, ruleMoves] = await Promise.all([
         readQueue(),
         readPending(),
         readBulletin(),
         readNotices(since),
         readUscisQuarter(),
+        readUscisMonth(),
         readEmployerMoves(weekOf),
         readRuleMoves(since, weekOf),
       ]);
@@ -682,6 +714,7 @@ export const buildIssue = internalAction({
       // Same rule for USCIS's quarter, except a repeat is silent rather than
       // restated: a workbook lands four times a year.
       const previousQuarter = await ctx.runQuery(internal.newsletter.previousUscisQuarter, { weekOf });
+      const previousReport = await ctx.runQuery(internal.newsletter.previousUscisMonth, { weekOf });
       const previousDol: PreviousDolFigures | null = await ctx.runQuery(internal.newsletter.previousDolFigures, { weekOf });
       const data: DigestData = {
         weekOf,
@@ -691,6 +724,8 @@ export const buildIssue = internalAction({
         bulletinRepeat: bulletin.bulletinMonth !== null && previousMonth === bulletin.bulletinMonth,
         ...uscis,
         uscisRepeat: uscis.uscisQuarter !== null && previousQuarter === uscis.uscisQuarter,
+        ...uscisMonth,
+        uscisMonthRepeat: !!uscisMonth.uscisMonth && previousReport === uscisMonth.uscisMonth.month,
         notices,
         employerMoves,
         ruleMoves,

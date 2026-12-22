@@ -13,7 +13,7 @@
  */
 import { SITE_URL } from "./links";
 import { formatInt } from "./format";
-import { MONTH_NAMES, shortDate } from "./months";
+import { MONTH_NAMES, shiftMonth, shortDate } from "./months";
 import type { RuleStepKind } from "./ruleSteps";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { programOf } from "../../src/lib/flagCaseNumber";
@@ -92,6 +92,55 @@ export function uscisIsNews(d: DigestData): boolean {
   return typeof d.uscisQuarter === "string" && d.uscisQuarter.length > 0 && !d.uscisRepeat && (d.uscisMedians?.length ?? 0) > 0;
 }
 
+/** The employment-based I-485s in USCIS's newest monthly report to Congress, beside the month before. */
+export interface UscisMonthFigures {
+  /** The month the report covers, YYYY-MM. */
+  month: string;
+  received: number;
+  approved: number;
+  pending: number | null;
+  /** The month before's, null when USCIS lists no report for it. */
+  receivedBefore: number | null;
+  approvedBefore: number | null;
+}
+
+/** USCIS's month as the digest carries it, from the newest rows (newest first); null when the newest holds no counts. */
+export function pickUscisMonth(
+  rows: readonly { month: string; received: number | null; approved: number | null; pending: number | null }[],
+): UscisMonthFigures | null {
+  const now = rows[0];
+  if (!now || now.received === null || now.approved === null) return null;
+  const before = rows.find((r) => r.month === shiftMonth(now.month, -1));
+  return {
+    month: now.month,
+    received: now.received,
+    approved: now.approved,
+    pending: now.pending,
+    receivedBefore: before?.received ?? null,
+    approvedBefore: before?.approved ?? null,
+  };
+}
+
+/** USCIS's month is told once, in the first issue after its report is posted. */
+export function uscisMonthIsNews(d: DigestData): boolean {
+  return !!d.uscisMonth && !d.uscisMonthRepeat;
+}
+
+/** The report's month in two sentences, the same in the text and the HTML. */
+export function uscisMonthSentences(m: UscisMonthFigures): string[] {
+  const before = MONTH_NAMES[Number(shiftMonth(m.month, -1).slice(5)) - 1]!;
+  const against = (n: number | null) => (n === null ? "" : `, against ${formatInt(n)} in ${before}`);
+  return [
+    `USCIS approved ${formatInt(m.approved)} employment-based green card applications (Form I-485) in ${monthLabel(m.month)}${against(m.approvedBefore)}.`,
+    `It received ${formatInt(m.received)} new ones${against(m.receivedBefore)}.${
+      m.pending === null ? "" : ` At the month's end ${formatInt(m.pending)} were waiting.`
+    }`,
+  ];
+}
+
+/** Where the digest sends a reader for every month of the report. */
+export const USCIS_MONTH_PATH = "/uscis-processing-times/i-485#monthly";
+
 /** DOL's two figures as the previous issue printed them. */
 export interface PreviousDolFigures {
   frontierMonth: string | null;
@@ -112,7 +161,7 @@ export function issueHasNews(d: DigestData, previous: PreviousDolFigures | null)
   if (d.frontierMonth !== null && d.frontierMonth !== previous.frontierMonth) return true;
   if (d.averageDays !== null && d.averageDays !== previous.averageDays) return true;
   if (d.bulletinMonth !== null && d.bulletinMoves !== null && !d.bulletinRepeat) return true;
-  if (uscisIsNews(d)) return true;
+  if (uscisIsNews(d) || uscisMonthIsNews(d)) return true;
   if (d.notices.length > 0) return true;
   if ((d.employerMoves?.length ?? 0) > 0) return true;
   if ((d.ruleMoves?.length ?? 0) > 0) return true;
@@ -151,6 +200,10 @@ export interface DigestData {
   uscisMedians?: UscisMedian[];
   /** True when the previous issue already carried this quarter. */
   uscisRepeat?: boolean;
+  /** USCIS's newest monthly report to Congress, news once like the quarter. */
+  uscisMonth?: UscisMonthFigures | null;
+  /** True when the previous issue already carried this month. */
+  uscisMonthRepeat?: boolean;
   /** Federal Register documents published in the last 7 days. */
   notices: DigestNotice[];
   /**
@@ -288,6 +341,7 @@ export function composeSubject(d: DigestData): string {
           : `${mon} bulletin out`,
     );
   }
+  if (d.uscisMonth && uscisMonthIsNews(d)) parts.push(`USCIS's ${MONTH_NAMES[Number(d.uscisMonth.month.slice(5)) - 1]} report`);
   if (uscisIsNews(d)) parts.push(`USCIS ${d.uscisQuarter} medians`);
   const ruleCount = new Set((d.ruleMoves ?? []).map((m) => m.rin).filter((rin) => !publishedRins.has(rin))).size;
   if (ruleCount > 0) parts.push(`${ruleCount} ${ruleCount === 1 ? "rule" : "rules"} moved`);
@@ -335,6 +389,12 @@ export function composeText(d: DigestData): string {
     lines.push(`THE ${monthLabel(d.bulletinMonth).toUpperCase()} VISA BULLETIN`);
     lines.push(`Final action dates: ${m.advanced} advanced, ${m.held} unchanged, ${m.retrogressed} went backwards, of ${m.total} cells.`);
     lines.push(`${SITE_URL}/visa-bulletin/${d.bulletinMonth}`);
+    lines.push("");
+  }
+  if (d.uscisMonth && uscisMonthIsNews(d)) {
+    lines.push(`USCIS'S REPORT FOR ${monthLabel(d.uscisMonth.month).toUpperCase()}`);
+    lines.push(...uscisMonthSentences(d.uscisMonth));
+    lines.push(`Every month since the report began: ${SITE_URL}${USCIS_MONTH_PATH}`);
     lines.push("");
   }
   if (uscisIsNews(d)) {

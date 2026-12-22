@@ -38,6 +38,7 @@ import {
   NoticesSection,
   QueueSection,
   RuleMovesSection,
+  UscisMonthSection,
   UscisSection,
   WatchedCaseSection,
   weekStyles,
@@ -61,6 +62,7 @@ export function BulletinWeekly(d: DigestData) {
 
       <QueueSection d={d} />
       <BulletinSection d={d} />
+      <UscisMonthSection d={d} />
       <UscisSection d={d} />
       <EmployerMovesSection d={d} />
       <RuleMovesSection d={d} />

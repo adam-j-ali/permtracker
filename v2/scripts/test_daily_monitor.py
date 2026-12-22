@@ -1127,6 +1127,11 @@ def data_section_reads_the_scorecard_alarms() -> None:
           str(line))
     check(dm.bulletin_wait_line(("bulletin:2026-12", "2026-11-25"), read_at, now_ms) is None,
           "a bulletin not yet past our estimate says nothing")
+    held = {"uscis-monthly-report-2026-10"}
+    check("November 2026" in (dm.month_post_line("2026-11", held) or ""), "a month of USCIS's report with no write-up is a line")
+    check(dm.month_post_line("2026-10", held) is None, "a month already written up says nothing")
+    check(dm.month_post_line(None, held) is None, "no month held says nothing")
+    check("uscis-monthly-report-2026-10" in dm.blog_slugs(), "the blog's own posts are read from the repository")
     check(dm.bulletin_wait_line(None, read_at, now_ms) is None, "no bulletin waiting says nothing")
     check("never checked" in (dm.bulletin_wait_line(("bulletin:2026-12", "2026-11-13"), None, now_ms) or ""),
           "a bulletin read that never checked in says so")

@@ -2032,5 +2032,17 @@
     },
     "credit": "Screenshot of permtracker.app, December 21, 2026",
     "alt": "The ICE detention page: people held on an average day each month, as columns, with the newest month marked"
+  },
+  "blog/uscis-monthly-report-2026-11": {
+    "photo": {
+      "file": "naturalization-old-sturbridge-2025.jpg",
+      "focus": [
+        0.55,
+        0.5
+      ]
+    },
+    "credit": "Photo: Ethan Long / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Independence_Day_Citizen_Naturalization_Ceremony_(54918121293).jpg",
+    "alt": "Seen from behind, a woman at a wooden podium raises her right hand to lead an oath, and a crowd of new citizens facing her raise theirs, outdoors at Old Sturbridge Village in Massachusetts"
   }
 }

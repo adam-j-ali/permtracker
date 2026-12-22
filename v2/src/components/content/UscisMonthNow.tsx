@@ -2,9 +2,11 @@ import { Fragment } from "react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { formatInt, formatShare } from "@/lib/format";
-import { uscisMonthRows, type UscisMonthRow } from "@/lib/uscisMonthRows";
+import { uscisMonthRows, uscisMonthTrend, type UscisMonthRow, type UscisMonthTrend } from "@/lib/uscisMonthRows";
+import type { MonthlyPoint } from "@/lib/uscisMonthly";
 import { MONTH_NAMES } from "@convex/lib/months";
 
 /**
@@ -14,6 +16,7 @@ import { MONTH_NAMES } from "@convex/lib/months";
  *
  *   <UscisMonthNow month="2026-10" part="headline" />
  *   <UscisMonthNow month="2026-10" part="table" />
+ *   <UscisMonthNow month="2026-10" part="trend" />   the I-485s filed and approved, the 13 months ending at this one
  */
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
@@ -58,13 +61,14 @@ function Headline({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
 function Table({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
   return (
     <ScrollBox label={`Every form USCIS reported for ${monthWords(month)}`} className="not-prose my-6 border-t-2 border-[var(--object-border)]">
-      <table className="w-full min-w-[720px] border-collapse text-left text-base">
+      <table className="w-full min-w-[800px] border-collapse text-left text-base">
         <caption className="sr-only">{`Each form's receipts, decisions, denials and cases waiting in ${monthWords(month)}, from USCIS's monthly report to Congress`}</caption>
         <thead className="dark border-b border-black bg-[#141414] text-foreground">
           <tr>
             <th scope="col" className="px-3 py-3 text-sm font-bold">Form{" "}</th>
             <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Received{" "}</th>
             <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Decided{" "}</th>
+            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Approved{" "}</th>
             <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied of decided{" "}</th>
             <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Waiting at month&apos;s end{" "}</th>
             <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Waiting a year before{" "}</th>
@@ -78,6 +82,7 @@ function Table({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
               </th>
               <td className="px-3 py-3 text-right tabular-nums">{count(r.received)}{" "}</td>
               <td className="px-3 py-3 text-right tabular-nums">{count(r.decided)}{" "}</td>
+              <td className="px-3 py-3 text-right tabular-nums">{count(r.approved)}{" "}</td>
               <td className="px-3 py-3 text-right tabular-nums">{r.deniedShare === null ? "Not given" : formatShare(r.deniedShare)}{" "}</td>
               <td className="px-3 py-3 text-right font-bold tabular-nums">{count(r.pending)}{" "}</td>
               <td className="px-3 py-3 text-right tabular-nums">{count(r.pendingYearAgo)}{" "}</td>
@@ -89,9 +94,91 @@ function Table({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
   );
 }
 
-export async function UscisMonthNow({ month, part }: { month: string; part: "headline" | "table" }) {
+const monthShort = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]!.slice(0, 3)} ${m.slice(0, 4)}`;
+
+/** "nearly the same as the month before", "92% more than the month before". */
+function monthWordsAgainst(now: number | null, before: number | null): string | null {
+  if (now === null || before === null || before === 0) return null;
+  const pct = Math.round((Math.abs(now - before) / before) * 100);
+  if (pct <= 1) return "about the same as the month before";
+  return `${pct}% ${now > before ? "more" : "fewer"} than the month before`;
+}
+
+function TrendChart({ trend, field, title }: { trend: UscisMonthTrend; field: "received" | "approved"; title: string }) {
+  const last = trend.months.length - 1;
+  const what = `${trend.nouns} ${field === "received" ? "filed" : "approved"}`;
+  const valueOf = (p: MonthlyPoint | null) => p?.[field] ?? null;
+  const columns: Column[] = trend.months.map(({ month, point }, i) => {
+    const value = valueOf(point);
+    return {
+      key: month,
+      label: monthWords(month),
+      value: value ?? 0,
+      gap: value === null,
+      now: i === last,
+      tip: `${monthWords(month)}\n${value === null ? "USCIS lists no report for this month" : `${formatInt(value)} ${what}`}`,
+    };
+  });
+  const words = monthWordsAgainst(valueOf(trend.now), valueOf(trend.before));
+  return (
+    <div className="min-w-0">
+      <p className="text-base font-bold">{title}{" "}</p>
+      <p className="mt-1 text-base">
+        <span className="font-mono text-2xl font-bold tabular-nums">{count(valueOf(trend.now))}</span>{" "}
+        {words ? <span className="text-muted-foreground">{words}</span> : null}{" "}
+      </p>
+      <ColumnChart
+        columns={columns}
+        tone={field === "received" ? "blue" : "green"}
+        label={`${what} each month, ${monthWords(trend.months[0]!.month)} to ${monthWords(trend.months[last]!.month)}`}
+        first={monthShort(trend.months[0]!.month)}
+        last={monthShort(trend.months[last]!.month)}
+        unit={what}
+        gapKey="USCIS lists no report for this month"
+        className="mt-3"
+      />{" "}
+    </div>
+  );
+}
+
+const TREND_BASES = [
+  { basis: "Employment", heading: "Employment-based green card applications" },
+  { basis: "Family", heading: "Family-based green card applications" },
+];
+
+function Trend({ trends, month }: { trends: { heading: string; trend: UscisMonthTrend }[]; month: string }) {
+  return (
+    <div className="not-prose my-6 grid gap-8">
+      {trends.map(({ heading, trend }) => (
+        <Fragment key={heading}>
+          <section aria-label={heading} className="border-t-2 border-[var(--object-border)] pt-4">
+            <p className="font-heading text-lg font-bold">{heading}{" "}</p>
+            {trend.mostReceivedSince ? (
+              <p className="mt-1 text-base">
+                <KeepWhole>{`${monthWords(month)} brought the most new ones of any month USCIS has listed since ${monthWords(trend.mostReceivedSince)}.`}</KeepWhole>{" "}
+              </p>
+            ) : null}
+            <div className="mt-4 grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <TrendChart trend={trend} field="received" title="Filed" />
+              <TrendChart trend={trend} field="approved" title="Approved" />
+            </div>
+          </section>{" "}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export async function UscisMonthNow({ month, part }: { month: string; part: "headline" | "table" | "trend" }) {
   const doc = await getUscisMonthly();
   const rows = uscisMonthRows(doc, month);
   if (rows.length === 0) return <p>{`USCIS's report for ${monthWords(month)} isn't loaded yet.`}</p>;
+  if (part === "trend") {
+    const trends = TREND_BASES.flatMap(({ basis, heading }) => {
+      const trend = uscisMonthTrend(doc, month, basis);
+      return trend ? [{ heading, trend }] : [];
+    });
+    return trends.length > 0 ? <Trend trends={trends} month={month} /> : null;
+  }
   return part === "headline" ? <Headline rows={rows} month={month} /> : <Table rows={rows} month={month} />;
 }

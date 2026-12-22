@@ -8,9 +8,11 @@ import {
   issueHasNews,
   pickEmployerMoves,
   pickUscisMedians,
+  pickUscisMonth,
   SIGNUP_URL,
   SUBJECT_MAX,
   uscisIsNews,
+  uscisMonthIsNews,
   type DigestData,
 } from "../newsletterCompose";
 
@@ -146,6 +148,38 @@ describe("a bulletin already reported last week", () => {
     expect(text).not.toContain("Final action dates: 5 advanced");
     // The first issue for a bulletin still reports the moves.
     expect(composeText(full)).toContain("Final action dates: 5 advanced");
+  });
+});
+
+describe("USCIS's monthly report", () => {
+  const oct = { month: "2026-10", received: 26172, approved: 12721, pending: 290705 };
+  const nov = { month: "2026-11", received: 50376, approved: 12833, pending: 327236 };
+  const month = pickUscisMonth([nov, oct]);
+  const quietWeek: DigestData = { ...full, bulletinMonth: null, bulletinMoves: null, notices: [] };
+
+  it("sets the newest month beside the one before, and beside nothing when that month isn't listed", () => {
+    expect(month).toMatchObject({ month: "2026-11", approved: 12833, approvedBefore: 12721, receivedBefore: 26172 });
+    expect(pickUscisMonth([nov, { ...oct, month: "2026-09" }])).toMatchObject({ approvedBefore: null, receivedBefore: null });
+    expect(pickUscisMonth([{ ...nov, approved: null }, oct])).toBeNull();
+    expect(pickUscisMonth([])).toBeNull();
+  });
+
+  it("is told in the first issue after it's posted, in the subject and the text", () => {
+    const d: DigestData = { ...quietWeek, uscisMonth: month };
+    expect(composeSubject(d)).toBe("DOL at Nov 2025, USCIS's November report · week of Sep 8");
+    const text = composeText(d);
+    expect(text).toContain("USCIS'S REPORT FOR NOVEMBER 2026");
+    expect(text).toContain("USCIS approved 12,833 employment-based green card applications (Form I-485) in November 2026, against 12,721 in October.");
+    expect(text).toContain("It received 50,376 new ones, against 26,172 in October. At the month's end 327,236 were waiting.");
+    expect(text).toContain("https://permtracker.app/uscis-processing-times/i-485#monthly");
+  });
+
+  it("is silent once an issue has carried it, and when it couldn't be read", () => {
+    for (const d of [{ ...quietWeek, uscisMonth: month, uscisMonthRepeat: true }, { ...quietWeek, uscisMonth: null }]) {
+      expect(uscisMonthIsNews(d)).toBe(false);
+      expect(composeSubject(d)).not.toContain("USCIS");
+      expect(composeText(d)).not.toContain("USCIS'S REPORT");
+    }
   });
 });
 
@@ -295,6 +329,9 @@ describe("a week with nothing new isn't sent (2026-10-12)", () => {
     expect(
       issueHasNews({ ...quiet, uscisQuarter: "FY2026 Q3", uscisRepeat: false, uscisMedians: [{ form: "I-140", label: "I-140", medianMonths: 6 }] }, same),
     ).toBe(true);
+    const uscisMonth = { month: "2026-11", received: 5, approved: 4, pending: 9, receivedBefore: 3, approvedBefore: 2 };
+    expect(issueHasNews({ ...quiet, uscisMonth }, same)).toBe(true);
+    expect(issueHasNews({ ...quiet, uscisMonth, uscisMonthRepeat: true }, same)).toBe(false);
     expect(issueHasNews({ ...quiet, notices: full.notices }, same)).toBe(true);
     expect(
       issueHasNews({ ...quiet, employerMoves: [{ name: "Adobe", url: null, date: "2026-09-24", sentence: "DOL put 215 of its cases on hold" }] }, same),

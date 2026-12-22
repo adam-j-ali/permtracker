@@ -6,7 +6,7 @@
 import { deniedShareOfDecisions } from "@convex/lib/approval";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
-import type { UscisMonthly } from "./uscisMonthly";
+import type { MonthlyPoint, UscisMonthly } from "./uscisMonthly";
 
 export interface UscisMonthRow {
   form: string;
@@ -52,4 +52,34 @@ export function uscisMonthRows(doc: UscisMonthly | null, month: string): UscisMo
       ];
     })
     .sort((a, b) => a.form.localeCompare(b.form) || a.name.localeCompare(b.name));
+}
+
+export interface UscisMonthTrend {
+  /** "employment-based I-485s", as the report's basis names them. */
+  nouns: string;
+  /** Oldest first, ending at the write-up's month; null where USCIS lists no report for that month. */
+  months: { month: string; point: MonthlyPoint | null }[];
+  now: MonthlyPoint;
+  /** The month before, null when USCIS lists no report for it. */
+  before: MonthlyPoint | null;
+  /** The first month the report holds, when this month's receipts are the most of any month since; null otherwise. */
+  mostReceivedSince: string | null;
+}
+
+/** The I-485s filed on one basis over the `span` months ending at `month`, for "did it hold?". */
+export function uscisMonthTrend(doc: UscisMonthly | null, month: string, basis: string, span = 13): UscisMonthTrend | null {
+  const line = doc?.lines.find((l) => l.form === "I-485" && l.basis === basis);
+  const at = (m: string) => line?.points.find((p) => p.month === m) ?? null;
+  const now = at(month);
+  if (!line || !now) return null;
+  const end = monthIndex(month);
+  const upTo = line.points.filter((p) => p.month < month && p.received !== null);
+  const isMost = now.received !== null && upTo.length >= 12 && upTo.every((p) => p.received! < now.received!);
+  return {
+    nouns: `${basis.toLowerCase()}-based I-485s`,
+    months: Array.from({ length: span }, (_, i) => monthFromIndex(end - span + 1 + i)).map((m) => ({ month: m, point: at(m) })),
+    now,
+    before: at(monthFromIndex(end - 1)),
+    mostReceivedSince: isMost ? upTo.map((p) => p.month).sort()[0]! : null,
+  };
 }

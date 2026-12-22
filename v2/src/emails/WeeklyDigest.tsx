@@ -41,6 +41,7 @@ import {
   NoticesSection,
   QueueSection,
   RuleMovesSection,
+  UscisMonthSection,
   UscisSection,
   WatchedCaseSection,
   weekStyles,
@@ -316,6 +317,7 @@ function FoldedWeek({ d, settingsUrl }: { d: DigestData; settingsUrl: string }) 
       <EmployerMovesSection d={d} />
       <QueueSection d={d} />
       <BulletinSection d={d} newOnly />
+      <UscisMonthSection d={d} />
       <UscisSection d={d} />
       <Text className="em-text-secondary" style={weekStyles.small}>
         Every figure here comes from DOL, USCIS, the State Department or the Federal Register, dated as they published

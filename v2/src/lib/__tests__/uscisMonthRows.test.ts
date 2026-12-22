@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { uscisMonthRows } from "../uscisMonthRows";
+import { uscisMonthRows, uscisMonthTrend } from "../uscisMonthRows";
 import type { UscisMonthly } from "../uscisMonthly";
 
 const point = (month: string, received: number, approved: number, denied: number, pending: number) => ({
@@ -40,5 +40,36 @@ describe("uscisMonthRows", () => {
   it("returns nothing for a month the report doesn't hold", () => {
     expect(uscisMonthRows(doc, "2024-10")).toEqual([]);
     expect(uscisMonthRows(null, "2026-10")).toEqual([]);
+  });
+});
+
+describe("uscisMonthTrend", () => {
+  const run = (received: number[]) => received.map((r, i) => point(`${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`, r, r - 1, 1, 50));
+  const of = (points: UscisMonthly["lines"][number]["points"]): UscisMonthly => ({
+    ...doc,
+    lines: [{ form: "I-485", line: "Application to Register", basis: "Employment", points }],
+  });
+
+  it("gives the 13 months ending at the month, a month USCIS doesn't list left empty", () => {
+    const points = run([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 90]).filter((p) => p.month !== "2025-06");
+    const t = uscisMonthTrend(of(points), "2026-02", "Employment")!;
+    expect(t.months).toHaveLength(13);
+    expect(t.months[0]!.month).toBe("2025-02");
+    expect(t.months.at(-1)!.point!.received).toBe(90);
+    expect(t.months.find((m) => m.month === "2025-06")!.point).toBeNull();
+    expect(t.before!.month).toBe("2026-01");
+  });
+
+  it("names the first month held only when this month's filings are the most of any since, over a year of them", () => {
+    const rising = run([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 90]);
+    expect(uscisMonthTrend(of(rising), "2026-02", "Employment")!.mostReceivedSince).toBe("2025-01");
+    const tied = run([90, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 90]);
+    expect(uscisMonthTrend(of(tied), "2026-02", "Employment")!.mostReceivedSince).toBeNull();
+    expect(uscisMonthTrend(of(run([5, 6, 90])), "2025-03", "Employment")!.mostReceivedSince).toBeNull();
+  });
+
+  it("has nothing for a month or a basis the report doesn't hold", () => {
+    expect(uscisMonthTrend(doc, "2026-11", "Employment")).toBeNull();
+    expect(uscisMonthTrend(doc, "2026-10", "Refugee")).toBeNull();
   });
 });
