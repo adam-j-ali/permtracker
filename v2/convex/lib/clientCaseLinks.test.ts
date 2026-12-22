@@ -119,6 +119,8 @@ const KEPT_FROM_CLIENT = [
   "chargeabilityCountry",
   // The person's country of citizenship (convex/lib/citizenship.ts): its Privacy Policy line names their own case alone.
   "citizenshipCountry",
+  // The day premium processing started on a form other than the I-140 (convex/lib/premiumForms.ts): the same.
+  "premiumStartDate",
   "i140ServiceCenter",
   "consularPost",
   "immigrationCourt",

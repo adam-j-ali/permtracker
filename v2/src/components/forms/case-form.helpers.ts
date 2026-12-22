@@ -128,6 +128,8 @@ export function initializeFormData(
     ...pickGreenCardFields(base),
     // The person's country of citizenship (convex/lib/citizenship.ts), so a save never clears one it didn't show
     citizenshipCountry: base.citizenshipCountry,
+    // The day premium processing started on an H-1B or H-2B petition (convex/lib/premiumForms.ts), the same way
+    premiumStartDate: base.premiumStartDate,
     // An H-1B or H-2 case's kind, dates and numbers (convex/lib/perm/workVisa.ts)
     ...pickWorkVisaFields(base),
     // Job description

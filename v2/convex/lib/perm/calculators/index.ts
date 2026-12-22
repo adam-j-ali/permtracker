@@ -281,6 +281,27 @@ export {
   type PremiumForm,
   type PremiumI140Dates,
 } from './premiumClock';
+
+export {
+  PREMIUM_CHECK_FIELDS,
+  casePremium,
+  hasOtherPremiumClock,
+  premiumCheckOf,
+  premiumDeadlineLabel,
+  premiumDecidedOn,
+  premiumFieldsOf,
+  premiumFiledOn,
+  premiumFormOf,
+  premiumKindOf,
+  premiumNoun,
+  premiumReceiptField,
+  type CasePremium,
+  type CasePremiumFacts,
+  type CasePremiumKind,
+  type OtherPremiumKind,
+  type PremiumCountedFrom,
+  type PremiumFormDates,
+} from './casePremium';
 export {
   n400EarliestFiling,
   N400_EARLY_FILING_DAYS,

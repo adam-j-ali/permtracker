@@ -17,6 +17,7 @@ import { NATURALIZATION_RESIDENCE_YEARS, type NaturalizationPath } from "./calcu
 import type { CountryKey } from "./calculators/priorityDate";
 import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
+import { PREMIUM_START_FIELDS } from "../premiumForms";
 
 // ============================================================================
 // THE BASIS: EMPLOYMENT OR FAMILY
@@ -340,7 +341,8 @@ export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
  * Every field a Privacy Policy line keeps for the person's own case page and reminders alone: an asylum case's, a TPS
  * case's, a DACA case's, a naturalization case's, an O-1 case's, an OPT case's, an I-751 case's, the field office, the
  * NVC case number, the case's own name, the days the person's passport, I-94 and visa stamp end
- * (../personalDocDates.ts), and the person's country of citizenship (../citizenship.ts). And two details of the later
+ * (../personalDocDates.ts), the person's country of citizenship (../citizenship.ts), and the day premium processing
+ * started on a form other than the I-140 (../premiumForms.ts). And two details of the later
  * steps the person keeps for themself: the work permit's and the travel document's biometrics day and arrival.
  */
 export const PERSONAL_ONLY_FIELDS = [
@@ -355,6 +357,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...CASE_DETAIL_TEXT_FIELDS,
   ...PERSONAL_DOC_DATE_FIELDS,
   ...CITIZENSHIP_FIELDS,
+  ...PREMIUM_START_FIELDS,
 ] as const;
 
 /**

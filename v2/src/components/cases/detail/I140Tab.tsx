@@ -12,7 +12,7 @@ import { ReportedI140ForCase } from "./ReportedI140ForCase";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { officialTimeFor, type EstimateCaseDates } from "@/lib/caseStepEstimates";
 import { formatAsOf } from "@/lib/dolFormat";
-import { I140PremiumNote } from "./I140PremiumNote";
+import { PremiumNote } from "./PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { PRIORITY_DATE_SOURCE_WORDS, casePriorityDate, needsLaborCertification, petitionFormOf, rfeEntriesOn } from "@/lib/perm";
@@ -65,9 +65,9 @@ export function I140Tab({ caseData }: I140TabProps) {
       <I140PetitionCard caseData={caseData} />
 
       {/* A premium I-140's clock: USCIS's last day, stopped and restarted by an evidence request, or the fee owed
-          back once the day passes with nothing on the case (I140PremiumNote, the one rule in convex/lib/perm). */}
+          back once the day passes with nothing on the case (PremiumNote, the one rule in convex/lib/perm). */}
       {caseData.i140PremiumProcessing ? (
-        <I140PremiumNote caseData={caseData as unknown as Record<string, unknown>} className="detail-card p-4 sm:p-5" />
+        <PremiumNote caseData={caseData as unknown as Record<string, unknown>} className="detail-card p-4 sm:p-5" />
       ) : null}
 
       {/* How I-140s like this one are going, from every case people reported: only for an I-140, never an EB-4's
@@ -167,7 +167,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
                 {caseData.i140ServiceCenter || "-"}
               </div>
             </div>
-            {/* Premium asked for after filing: the premium clock counts from this day (I140PremiumNote). */}
+            {/* Premium asked for after filing: the premium clock counts from this day (PremiumNote). */}
             {caseData.i140PremiumProcessing || caseData.i140I907ReceivedDate ? (
               <div className="field-cell">
                 <div className="fc-label">

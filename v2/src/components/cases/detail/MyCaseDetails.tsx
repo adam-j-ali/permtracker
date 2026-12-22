@@ -6,6 +6,7 @@ import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
+import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
@@ -16,7 +17,7 @@ import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { I751WindowNote } from "./I751Note";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
-import { I140PremiumNote } from "./I140PremiumNote";
+import { PremiumNote, premiumWords } from "./PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import { RoadStepEstimate } from "./RoadStepEstimate";
@@ -459,7 +460,8 @@ export function MyCaseDetails({
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
   // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
   const citizenship = useCitizenshipOpen();
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship });
+  // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts).
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -1379,6 +1381,7 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
  * same rule as /tools/asylum-clock) while it's undecided, and the field office's page once one is picked.
  */
 function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
+  const premium = usePremiumFormsOpen();
   const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
   if (step.key === "asylum") {
     // The immigration court the case is before, with its figures and hearing dates (the card the case manager sees too).
@@ -1416,9 +1419,9 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
-  // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm premiumClock).
+  // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm casePremium).
   if (step.key === "petition" && caseData && caseData.i140PremiumProcessing === true) {
-    return <I140PremiumNote caseData={caseData} className="mt-3" />;
+    return <PremiumNote caseData={caseData} className="mt-3" />;
   }
   // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.
   if (step.key === "tpsReregistration" && caseData) return <TpsDesignationNote caseData={caseData} className="mt-3" />;
@@ -1432,6 +1435,10 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "i751Filed" && step.state === "now" && caseData) return <I751WindowNote caseData={caseData} className="mt-3" />;
   // An O-1 road's decision while a request for evidence waits for its answer: every clock waits with it.
   if (step.key === "o1Decision" && step.state === "now" && caseData && o1RfeWaiting(caseData)) return <O1RfeNote caseData={caseData} className="mt-3" />;
+  // The premium clock of an O-1's petition or an OPT work permit, by the same rule, in place of the posted time.
+  if ((step.key === "o1Decision" || step.key === "optDecision") && step.state !== "ahead" && caseData && premiumWords(caseData, easternDay(), premium)) {
+    return <PremiumNote caseData={caseData} startOpen={premium} className="mt-3" />;
+  }
   // An O-1 road's period: where it stands, when an extension is due, and the road on to a green card (EB-1A).
   if (step.key === "o1Period" && step.state !== "ahead" && caseData) return <O1PeriodNote caseData={caseData} className="mt-3" />;
   // An OPT road's period: the unemployment days used and left, the day it ends, and the cap-gap.

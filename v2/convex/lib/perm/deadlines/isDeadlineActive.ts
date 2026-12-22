@@ -23,7 +23,7 @@ import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
-import { i140PremiumClock } from "../calculators/premiumClock";
+import { casePremium } from "../calculators/casePremium";
 import { needsLaborCertification } from "../greenCard";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
@@ -105,6 +105,10 @@ export function isDeadlineActive(
   if (workVisaCase && deadlineType === "rfe_due") {
     return checkRfeActive(caseData);
   }
+  // And USCIS's premium day on that petition (an H-1B's or an H-2B's).
+  if (workVisaCase && deadlineType === "premium_action_due") {
+    return checkPremiumActive(caseData);
+  }
   if (workVisaCase) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.WORK_VISA_CASE };
   }
@@ -178,11 +182,7 @@ export function isDeadlineActive(
       return checkDenialStepActive(caseData, "request-balca");
 
     case "premium_action_due":
-      // While the I-140's premium clock counts: not before the petition's day, not while an evidence request waits
-      // for its answer, not after the decision (calculators/premiumClock.ts).
-      return i140PremiumClock(caseData, null)?.phase === "running"
-        ? { isActive: true }
-        : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+      return checkPremiumActive(caseData);
 
     default: {
       // Exhaustiveness check — compile error if a new DeadlineType is added without a case
@@ -195,6 +195,16 @@ export function isDeadlineActive(
 // ============================================================================
 // TYPE-SPECIFIC CHECKS
 // ============================================================================
+
+/**
+ * While the case's premium clock counts, whichever form it's on: not before its period begins, not while an evidence
+ * request waits for its answer, not after the decision (calculators/casePremium.ts).
+ */
+function checkPremiumActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  return casePremium(caseData, null)?.clock.phase === "running"
+    ? { isActive: true }
+    : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+}
 
 /**
  * PWD expiration is superseded when ETA 9089 is filed.

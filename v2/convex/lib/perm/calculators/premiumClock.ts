@@ -128,6 +128,8 @@ export interface PremiumClockState {
   /** The day USCIS last stopped the clock for evidence. */
   stoppedOn: string | null;
   late: boolean;
+  /** The last day of the newest period that ran out before USCIS acted: never a later period's, which it may have met. */
+  missed: string | null;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -158,21 +160,43 @@ export interface PremiumI140Dates {
  */
 export function premiumEventsFromCase(c: PremiumI140Dates): PremiumEvent[] {
   if (!c.i140PremiumProcessing) return [];
+  return premiumEvents(
+    day(c.i140I907ReceivedDate) ?? day(c.i140ReceiptDate) ?? day(c.i140FilingDate),
+    premiumRequestsOn((c.rfeEntries ?? []).filter((r) => (r.form ?? 'I-140') === 'I-140')),
+    day(c.i140ApprovalDate) ?? day(c.i140DenialDate),
+  );
+}
+
+/** One request for evidence as a clock reads it: the day USCIS asked and the day the answer went back. */
+export interface PremiumRequest {
+  asked: string | null | undefined;
+  answered?: string | null;
+}
+
+/** A case's request entries, already kept to the one form, as a clock reads them. */
+export function premiumRequestsOn(
+  entries: readonly { receivedDate?: string | null; responseSubmittedDate?: string | null }[],
+): PremiumRequest[] {
+  return entries.map((e) => ({ asked: e.receivedDate, answered: e.responseSubmittedDate }));
+}
+
+/**
+ * Any form's premium events from the day its period began, its requests for evidence and its decision: the one place a
+ * case's dates become a clock's events (premiumEventsFromCase for the I-140, casePremium.ts for the other forms).
+ */
+export function premiumEvents(start: string | null, requests: readonly PremiumRequest[], decided: string | null): PremiumEvent[] {
   const out: PremiumEvent[] = [];
-  const start = day(c.i140I907ReceivedDate) ?? day(c.i140ReceiptDate) ?? day(c.i140FilingDate);
   if (start) out.push({ kind: 'start', on: start });
-  for (const r of c.rfeEntries ?? []) {
-    if ((r.form ?? 'I-140') !== 'I-140') continue;
-    let asked = day(r.receivedDate);
-    const answered = day(r.responseSubmittedDate);
-    if (asked && start && asked < start) {
+  for (const r of requests) {
+    let asked = day(r.asked);
+    const answered = day(r.answered);
+    if (start && (!asked || asked < start)) {
       if (answered && answered <= start) continue;
-      asked = start;
+      if (asked) asked = start;
     }
     if (asked) out.push({ kind: 'stop', on: asked });
     if (answered) out.push({ kind: 'restart', on: answered });
   }
-  const decided = day(c.i140ApprovalDate) ?? day(c.i140DenialDate);
   if (decided) out.push({ kind: 'decided', on: decided });
   return out;
 }
@@ -258,6 +282,11 @@ export function premiumClock(events: readonly PremiumEvent[], days: number, toda
     restarts: 0,
     stoppedOn: null,
     late: false,
+    missed: null,
+  };
+  const ranOut = () => {
+    state.late = true;
+    state.missed = state.deadline;
   };
   const dated = events
     .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.on))
@@ -279,26 +308,26 @@ export function premiumClock(events: readonly PremiumEvent[], days: number, toda
         if (state.phase === 'none') begin(e.on);
         break;
       case 'restart':
-        if (state.phase === 'running' && state.deadline && e.on > state.deadline) state.late = true;
+        if (state.phase === 'running' && state.deadline && e.on > state.deadline) ranOut();
         state.restarts += 1;
         begin(e.on);
         break;
       case 'stop':
       case 'decided':
-        if (state.phase === 'running' && state.deadline && e.on > state.deadline) state.late = true;
+        if (state.phase === 'running' && state.deadline && e.on > state.deadline) ranOut();
         if (e.kind === 'stop') state.stoppedOn = e.on;
         state.phase = e.kind === 'stop' ? 'stopped' : 'decided';
         break;
       case 'refund':
         state.phase = 'refunded';
-        state.late = true;
+        ranOut();
         break;
     }
   }
   if (state.phase === 'running' && state.deadline && today !== null) {
     if (today > state.deadline) {
       state.phase = 'owed';
-      state.late = true;
+      ranOut();
     } else {
       state.daysLeft = businessDaysLeft(today, state.deadline);
     }

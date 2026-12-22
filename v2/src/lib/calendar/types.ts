@@ -12,6 +12,7 @@ import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
 import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
+import type { PremiumFormDates } from "@convex/lib/perm/calculators/casePremium";
 
 // Re-export Stage and STAGE_COLORS for consistency
 export { STAGE_COLORS, STAGE_ON_FILL, type Stage } from "../timeline/types";
@@ -469,7 +470,9 @@ export interface CalendarCaseData
     // An I-751 case's receipt, filing day and conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string | null>>,
     // What a naturalization case's first day to file is counted from (convex/lib/perm/deadlines/n400Deadlines.ts)
-    N400LooseDates {
+    N400LooseDates,
+    // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (convex/lib/perm casePremium.ts)
+    Omit<PremiumFormDates, "premiumStartDate"> {
   _id: Id<"cases">;
 
   // Case identification

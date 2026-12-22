@@ -40,6 +40,9 @@ import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelper
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
+import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
+import { hasOtherPremiumClock, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
+import { validatePremiumStart } from "./lib/perm/validators/premium";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
@@ -568,6 +571,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // And the country of citizenship (CITIZENSHIP_OPEN: lib/citizenship.ts).
   const citizenshipRefusal = citizenshipRefused(args, citizenshipOpen());
   if (citizenshipRefusal) validationErrors.push(`[V-CIT-01] citizenship_country: ${citizenshipRefusal}`);
+  // And the day premium processing started on a form other than the I-140 (PREMIUM_FORMS_OPEN: lib/premiumForms.ts).
+  const premiumRefusal = premiumStartRefused(args, premiumFormsOpen(), hasOtherPremiumClock(args));
+  if (premiumRefusal) validationErrors.push(`[V-PRM-01] premium_start_date: ${premiumRefusal}`);
   // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN: lib/i485jReceipts.ts).
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
@@ -776,6 +782,8 @@ export async function insertCaseByCreateRules(
     ...personalDocDatesOf(args),
     // The country of citizenship (planCaseCreate refused it while its switch is off).
     ...citizenshipOf(args),
+    // The day premium processing started on an H-1B or H-2B petition (planCaseCreate refused it while its switch is off).
+    ...premiumStartOf(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -1066,6 +1074,15 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // And the country of citizenship (lib/citizenship.ts); a clear, or the value the case already holds, is taken.
   const citizenshipRefusal = citizenshipRefused(args, citizenshipOpen(), caseDoc);
   if (citizenshipRefusal) validationErrors.push(`[V-CIT-01] citizenship_country: ${citizenshipRefusal}`);
+  // And the day premium processing started (lib/premiumForms.ts), judged with the case's own days as this save leaves them.
+  const premiumFacts = Object.fromEntries(
+    PREMIUM_CHECK_FIELDS.map((f) => [f, f === "caseBasis" ? caseDoc.caseBasis : resolve(args[f], caseDoc[f])]),
+  ) as CasePremiumFacts;
+  const premiumRefusal = premiumStartRefused(args, premiumFormsOpen(), hasOtherPremiumClock(premiumFacts), caseDoc);
+  if (premiumRefusal) validationErrors.push(`[V-PRM-01] premium_start_date: ${premiumRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    for (const e of validatePremiumStart(premiumFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  }
   // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear, or the value the case already holds, is taken.
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen(), caseDoc);
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);

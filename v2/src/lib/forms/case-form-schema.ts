@@ -29,6 +29,8 @@ import {
   type WorkVisaNumberField,
 } from '@convex/lib/perm/workVisa';
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
+import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
+import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
 import { namedRfeForm, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
@@ -356,6 +358,9 @@ export const caseFormSchema = z
     caseType: z.enum(CASE_TYPES).optional(),
     ...workVisaDates,
     ...workVisaNumbers,
+    // The day USCIS received the I-907 on an H-1B or H-2B petition, offered only while PREMIUM_FORMS_OPEN is on
+    // (convex/lib/premiumForms.ts).
+    premiumStartDate: optionalIsoDateSchema,
     h1bRecapturedDays: z
       .number()
       .int('Days abroad are whole days')
@@ -715,6 +720,7 @@ export const FIELD_LABELS: Record<string, string> = {
 
   // An H-1B or H-2 case
   ...WORK_VISA_FIELD_LABELS,
+  premiumStartDate: PREMIUM_START_LABELS["I-129"],
 };
 
 /**
@@ -947,6 +953,8 @@ function formDataToValidationData(data: CaseFormData) {
   return {
     // An H-1B or H-2 case's dates, checked by the form's own field names (validators/workVisa.ts).
     work_visa: workVisaDatesOf(data),
+    // The day premium processing started on an H-1B or H-2B petition, against that petition's own days.
+    premium: premiumCheckOf(data),
     pwd_filing_date: data.pwdFilingDate || null,
     pwd_determination_date: data.pwdDeterminationDate || null,
     pwd_expiration_date: data.pwdExpirationDate || null,

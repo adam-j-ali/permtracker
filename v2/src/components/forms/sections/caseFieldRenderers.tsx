@@ -15,6 +15,7 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { keepWhole } from "@/components/ui/keep-whole";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
+import { PREMIUM_START_LABELS, type PremiumStartField } from "@convex/lib/premiumForms";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { cn } from "@/lib/utils";
@@ -26,12 +27,16 @@ import {
   type WorkVisaDateField,
 } from "@/lib/perm";
 
-type DateField = GreenCardDateField | WorkVisaDateField;
+type DateField = GreenCardDateField | WorkVisaDateField | PremiumStartField;
 type ReceiptField = GreenCardReceiptField | "h1bReceiptNumber" | "h2ReceiptNumber";
 /** A Department of Labor case number: the LCA's or the H-2 labor certification's. */
 type DolNumberField = "lcaCaseNumber" | "h2CaseNumber";
 
-const LABELS: Record<DateField | ReceiptField | DolNumberField, string> = { ...GREEN_CARD_FIELD_LABELS, ...WORK_VISA_FIELD_LABELS };
+const LABELS: Record<DateField | ReceiptField | DolNumberField, string> = {
+  ...GREEN_CARD_FIELD_LABELS,
+  ...WORK_VISA_FIELD_LABELS,
+  premiumStartDate: PREMIUM_START_LABELS["I-129"],
+};
 
 /** A native select drawn like the form's other boxes: 16px on a phone (iOS zooms below it) and 44px tall. */
 export const SELECT_CLASS = cn(

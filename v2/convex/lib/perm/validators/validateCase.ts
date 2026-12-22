@@ -10,6 +10,8 @@ import { validateDenialReview } from './denialReview';
 import { validateGreenCard } from './greenCard';
 import { validateFamily } from './family';
 import { validateWorkVisa, type WorkVisaDates } from './workVisa';
+import { validatePremiumStart } from './premium';
+import type { CasePremiumFacts } from '../calculators/casePremium';
 import { validateDates } from './dates';
 import { needsLaborCertification } from '../greenCard';
 import { RFE_ENTRY_FORMS, RFE_FIELD_PREFIX } from '../rfeForms';
@@ -20,6 +22,8 @@ import { RFE_ENTRY_FORMS, RFE_FIELD_PREFIX } from '../rfeForms';
 export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status'> & {
   /** An H-1B or H-2 case's dates, by the form's own field names (validators/workVisa.ts). */
   work_visa?: WorkVisaDates | null;
+  /** What judges the day premium processing started on a form other than the I-140 (validators/premium.ts). */
+  premium?: CasePremiumFacts | null;
 };
 
 /** Each form's request for evidence, judged against its own form's filing and never another's (rfeForms.ts). */
@@ -58,6 +62,7 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
  *   I-131, the I-129)
  * - Past the I-140: the I-485 or consulate, the card, the countries (V-GC-01 to V-GC-08)
  * - A family-based case's I-130, and the line between the two kinds of case (V-FAM-01 to V-FAM-05)
+ * - The day premium processing started on an O-1, H-1B, H-2B or OPT case (V-PRM-02)
  *
  * A case whose category needs no labor certification (greenCard.ts) runs none of the PERM rules: the PERM dates it
  * may have kept from before its category changed are hidden, and a rule judging what a person can't see or fix would
@@ -78,6 +83,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
       validateGreenCard(caseData),
       validateFamily(caseData),
       validateWorkVisa(caseData.work_visa, options.today),
+      validatePremiumStart(caseData.premium, options.today),
       dates,
     ]);
   }
@@ -129,6 +135,8 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
     validateRFEs(caseData),
     validateGreenCard(caseData),
     validateFamily(caseData),
+    // An H-1B or H-2B case reads as this branch's kind: it has no basis and no category.
+    validatePremiumStart(caseData.premium, options.today),
     dates,
   ]);
 }

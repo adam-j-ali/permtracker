@@ -47,7 +47,7 @@ import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } f
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
 import { calculateBalcaRequestDeadline, calculateDenialReviewDeadline } from "../calculators/denialReview";
-import { i140PremiumClock } from "../calculators/premiumClock";
+import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 
 const log = loggers.deadline;
 
@@ -96,6 +96,7 @@ export function extractActiveDeadlines(
     return extractWorkVisaDeadlines(caseData, resolveToday, todayISO ?? getTodayInTimezone(userTimezone));
   }
 
+  const premium = casePremium(caseData, null);
   // Field-based deadlines (type → date field)
   const fieldDeadlines: Array<{ type: DeadlineType; date: string | undefined }> = [
     { type: "pwd_expiration", date: caseData.pwdExpirationDate },
@@ -114,8 +115,8 @@ export function extractActiveDeadlines(
         ? calculateBalcaRequestDeadline(caseData.eta9089ReconsiderationDeniedDate)
         : undefined,
     },
-    // The last day of the I-140's premium clock (calculators/premiumClock.ts), while it counts.
-    { type: "premium_action_due", date: i140PremiumClock(caseData, null)?.deadline ?? undefined },
+    // The last day of the case's premium clock (calculators/casePremium.ts), while it counts.
+    { type: "premium_action_due", date: premium?.clock.deadline ?? undefined },
   ];
 
   for (const { type, date } of fieldDeadlines) {
@@ -125,8 +126,12 @@ export function extractActiveDeadlines(
     // or passes"). Kept, it read as an overdue deadline on every surface.
     if (deadline && type === "filing_window_opens" && deadline.daysUntil < 0) continue;
     // USCIS's premium day is USCIS's to meet, never the person's: once passed it isn't an overdue task. The case page
-    // says the fee is owed back instead (I140PremiumNote).
+    // says the fee is owed back instead (PremiumNote).
     if (deadline && type === "premium_action_due" && deadline.daysUntil < 0) continue;
+    if (deadline && type === "premium_action_due" && premium && premium.form !== "I-140") {
+      deadlines.push({ ...deadline, label: premiumDeadlineLabel(premium.form), premiumForm: premium.form });
+      continue;
+    }
     if (deadline) deadlines.push(deadline);
   }
 
@@ -205,6 +210,7 @@ function extractWorkVisaDeadlines(
       daysUntil,
       ...(d.entryId ? { entryId: d.entryId } : {}),
       ...(d.requestForm ? { requestForm: d.requestForm } : {}),
+      ...(d.premiumForm ? { premiumForm: d.premiumForm } : {}),
       timezoneRule: DEADLINE_TIMEZONE_RULES[d.type],
     });
   }

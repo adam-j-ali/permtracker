@@ -632,6 +632,10 @@ export default defineSchema({
     // The person's country of citizenship, a two-letter code (convex/lib/citizenship.ts), read only for the travel
     // caution on a case through a consulate, never for the bulletin line. Kept only while CITIZENSHIP_OPEN is on.
     citizenshipCountry: v.optional(v.string()),
+    // The day premium processing started on an O-1, an H-1B or an H-2B petition (USCIS received the I-907) or an OPT
+    // work permit (USCIS's premium clock started): perm/calculators/casePremium.ts. The I-140's is i140I907ReceivedDate.
+    // Kept only while PREMIUM_FORMS_OPEN is on (lib/premiumForms.ts).
+    premiumStartDate: v.optional(v.string()),
     // Adjustment of status: the I-485, and the work permit (I-765) and travel document (I-131) filed with it
     i485FilingDate: v.optional(v.string()),
     i485ReceiptDate: v.optional(v.string()),

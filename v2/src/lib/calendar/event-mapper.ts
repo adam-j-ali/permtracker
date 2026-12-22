@@ -264,7 +264,9 @@ function deadlineToCalendarEvent(
 ): CalendarEvent | null {
   const eventDate = parseISO(deadline.date);
   if (isNaN(eventDate.getTime())) return null;
-  const { type, stage } = CENTRAL_TO_CALENDAR[deadline.type];
+  const { type, stage: mapped } = CENTRAL_TO_CALENDAR[deadline.type];
+  // USCIS's premium day on another form takes that case's own colour, never the I-140's.
+  const stage = !deadline.premiumForm ? mapped : caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : "i485";
 
   // A named RFI/RFE keeps its own title, as the milestone did, and an RFE names its form when the entry names one
   // (the I-485's, the work permit's, the travel document's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the hover card reads the title up to its first one.

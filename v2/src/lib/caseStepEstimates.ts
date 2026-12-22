@@ -14,9 +14,8 @@
 import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
-import { i140PremiumClock, petitionFormOf, premiumClock, rfeFormOf, type PremiumEvent, type RfeEntryForm } from "@convex/lib/perm";
+import { casePremium, i140PremiumClock, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, type I485PostedRow } from "@/lib/caseInquiry";
-import { O_PREMIUM } from "@/lib/o1Posted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
@@ -250,6 +249,8 @@ export interface EstimateCaseDates {
   o1DenialDate?: string | null;
   o1ValidUntilDate?: string | null;
   o1VisaIssuedDate?: string | null;
+  // The day an O-1's or an OPT work permit's premium processing started (convex/lib/premiumForms.ts).
+  premiumStartDate?: string | null;
   // An OPT road's I-765 (convex/lib/optRoad.ts): its filing and decision, and the card that can't come without one.
   optFilingDate?: string | null;
   optApprovalDate?: string | null;
@@ -532,7 +533,10 @@ export function bestWindow(
   // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
   // people whose case met one, or not at all until it's answered (the home says when the answer is due).
   // The people counted are the I-140's and the I-485's: a work permit or travel document that met one isn't dated.
-  // A premium I-140 keeps premium's own clock through a request: stopped while it waits, a new period from the answer.
+  // A premium I-140 keeps premium's own clock through a request: stopped while it waits, a new period from the answer,
+  // and so does an OPT work permit with premium processing.
+  const premium = step === "opt" ? premiumOn("opt", c, today) : null;
+  if (premium) return premiumWindow(premium);
   const rfeForm = step === "i140" && c.i140PremiumProcessing ? undefined : RFE_STEP_FORM[step];
   const rfe = rfeForm ? rfeSince(c, rfeForm, filed, today) : null;
   if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(figures, rfe.answered) : null;
@@ -641,24 +645,41 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
 }
 
 /**
+ * An O-1's or an OPT road's premium clock (convex/lib/perm casePremium, the one rule), whichever road its dates are read
+ * under here. The step names the road, so a case read without its kind still reads as that road's.
+ */
+function premiumOn(road: "o1" | "opt", c: EstimateCaseDates, today: string): CasePremium | null {
+  return casePremium({ ...c, caseType: null, caseBasis: road }, today);
+}
+
+/** What the clock counted from, in the window's note. */
+const PREMIUM_FROM_WORDS: Record<PremiumCountedFrom, string> = {
+  answer: "your answer",
+  i907: "USCIS receiving the I-907",
+  clock: "its premium clock starting",
+  receipt: "filing",
+  filing: "filing",
+};
+
+/** A premium clock's window while it runs: a stopped clock, or a day already past, says nothing, as on the I-140. */
+function premiumWindow({ clock, from }: CasePremium): BestWindow | null {
+  if (clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
+  return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Under premium processing, USCIS decides within ${clock.days} business days of ${PREMIUM_FROM_WORDS[from]}, unless USCIS requests further evidence` };
+}
+
+/**
  * A pending O-1 petition. A request for evidence with no answer sent stops every clock, so nothing dates it. With
- * premium processing, its own clock: USCIS acts within O_PREMIUM.businessDays business days (8 CFR 106.4(e)(6)), counted
- * from the filing, or from the answer to a request for evidence, where a new period starts (106.4(f)(3)); a day already
- * past says nothing, as on the I-140 (the case doesn't keep the day USCIS received a premium request sent later).
- * Without it, USCIS's posted time for O petitions, from the filing.
+ * premium processing, its own clock: USCIS acts within 15 business days (8 CFR 106.4(e)(6)) of receiving the I-907, or
+ * of the filing while the case holds no such day, and of the answer to a request for evidence, where a new period starts
+ * (106.4(f)(3)). Without it, USCIS's posted time for O petitions, from the filing.
  */
 function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
   const asked = day(c.o1RfeIssuedDate);
   const answered = day(c.o1RfeResponseDate);
   if (asked && asked >= filed && !(answered && answered >= asked)) return null;
   if (c.o1Premium === "yes") {
-    // The one premium clock (convex/lib/perm premiumClock), its period O_PREMIUM's.
-    const events: PremiumEvent[] = [{ kind: "start", on: filed }];
-    if (asked && asked >= filed) events.push({ kind: "stop", on: asked });
-    if (asked && answered && answered >= asked) events.push({ kind: "restart", on: answered });
-    const clock = premiumClock(events, O_PREMIUM.businessDays, today);
-    if (clock.phase !== "running" || !clock.periodStart || !clock.deadline) return null;
-    return { from: clock.periodStart, to: clock.deadline, basis: "premium", note: `Under premium processing, USCIS decides within ${O_PREMIUM.businessDays} business days of ${clock.restarts > 0 ? "your answer" : "filing"}, unless USCIS requests further evidence` };
+    const premium = premiumOn("o1", c, today);
+    return premium ? premiumWindow(premium) : null;
   }
   const posted = officialWindow("o1", figures, c);
   return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;

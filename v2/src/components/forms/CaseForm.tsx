@@ -81,6 +81,7 @@ import { I140Section } from "./sections/I140Section";
 import { GreenCardSection } from "./sections/GreenCardSection";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
+import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
@@ -403,6 +404,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       }
       setValue("rfiEntries", [], { shouldDirty: true });
       setValue("rfeEntries", [], { shouldDirty: true });
+      // The premium day belongs to the kind it was typed on: an H-2A or a green card case can't keep it.
+      setValue("premiumStartDate", undefined, { shouldDirty: true });
       rhfClearErrors();
       clearAllErrors();
     },
@@ -589,6 +592,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const i485jOpen = useI485jReceiptsOpen();
   // The person's country of citizenship, offered only while a case may keep it (convex/lib/citizenship.ts).
   const citizenshipOpen = useCitizenshipOpen();
+  // The day premium processing started on an H-1B or H-2B petition, the same way (convex/lib/premiumForms.ts).
+  const premiumOpen = usePremiumFormsOpen();
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!caseId) return;
@@ -752,7 +757,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
               {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
             </h2>{" "}
-            <WorkVisaSection kind={kind} />
+            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} />
           </section>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */

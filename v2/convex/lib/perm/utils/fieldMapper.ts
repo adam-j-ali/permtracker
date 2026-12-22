@@ -14,6 +14,7 @@ import type { GreenCardFields } from '../greenCard';
 import type { CaseStatus, ProgressStatus } from '../statusTypes';
 import { getFirstRecruitmentStepForPwd } from '../dates/pwdValidity';
 import { WORK_VISA_DATE_FIELDS } from '../workVisa';
+import { premiumCheckOf, type CasePremiumFacts } from '../calculators/casePremium';
 import { rfeValidatorDates } from '../rfeForms';
 
 /**
@@ -210,7 +211,9 @@ export function workVisaDatesOf(fields: object): Record<string, string | null | 
   return out;
 }
 
-export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work_visa: Record<string, string | null | undefined> } {
+export function mapToValidatorFormat(
+  fields: CamelCaseFields,
+): CaseData & { work_visa: Record<string, string | null | undefined>; premium: CasePremiumFacts | null } {
   const activeRfi = getActiveEntry(fields.rfiEntries);
 
   return {
@@ -245,6 +248,8 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     eta9089_balca_request_date: fields.eta9089BalcaRequestDate || null,
     eta9089_audit_date: fields.eta9089AuditDate || null,
     work_visa: workVisaDatesOf(fields),
+    // The day premium processing started on a form other than the I-140 (validators/premium.ts)
+    premium: premiumCheckOf(fields),
 
     // I-140 dates
     i140_filing_date: fields.i140FilingDate || null,

@@ -28,6 +28,7 @@ import {
   h2ThreeYearEnd,
   lcaFilingOpens,
   lcaValidityEnd,
+  premiumBusinessDays,
   sixYearEnd,
   type CaseType,
 } from "@/lib/perm";
@@ -36,6 +37,8 @@ import { FormRfes } from "./FormRfes";
 
 export interface WorkVisaSectionProps {
   kind: Exclude<CaseType, "green-card">;
+  /** Whether an H-1B or H-2B case may keep the day USCIS received its I-907 yet (convex/lib/premiumForms.ts). */
+  premiumOpen?: boolean;
   values?: Partial<CaseFormData>;
   errors?: Record<string, string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -74,10 +77,15 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function WorkVisaSection({ kind, ...props }: WorkVisaSectionProps) {
+export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVisaSectionProps) {
   const section = useI140Section(props);
   const { values: v, errors, onChange } = section;
   const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section);
+  // An H-2A petition can't have premium processing (8 CFR 106.4(c)). A day the case already holds stays on the form.
+  const premiumDay =
+    kind !== "h2a" && (premiumOpen || v.premiumStartDate)
+      ? dateField("premiumStartDate", `Only with premium processing: USCIS's ${premiumBusinessDays("I-129")} business days count from this day`)
+      : null;
 
   if (kind === "h1b") {
     const lcaOpens = v.lcaStartDate ? dayFrom(() => lcaFilingOpens(v.lcaStartDate!)) : null;
@@ -109,6 +117,7 @@ export function WorkVisaSection({ kind, ...props }: WorkVisaSectionProps) {
             ),
           )}
           {dateField("h1bFilingDate", "When USCIS received the petition")}
+          {premiumDay}
           {dateField("h1bApprovalDate", "The date on the approval notice")}
         </Group>{" "}
         <FormRfes form="I-129" filed={v.h1bFilingDate} />{" "}
@@ -162,6 +171,7 @@ export function WorkVisaSection({ kind, ...props }: WorkVisaSectionProps) {
       <Group title={kind === "h2a" ? "The H-2A petition (I-129)" : "The H-2B petition (I-129)"}>
         {receiptField("h2ReceiptNumber")}
         {dateField("h2PetitionFilingDate", "When USCIS received the petition")}
+        {premiumDay}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
         {dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
       </Group>{" "}
