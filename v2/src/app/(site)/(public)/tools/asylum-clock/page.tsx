@@ -69,6 +69,9 @@ const FAQS = [
   },
 ];
 
+/** The newest per-office asylum file on USCIS's data page (its fiscal 2025 file, never updated past December 2024). */
+const OFFICE_FILE = "https://www.uscis.gov/sites/default/files/document/data/asylumfiscalyear2025todatestats_241231.xlsx";
+
 export default function AsylumClockPage() {
   const faqSchema = getFAQPageSchema(FAQS);
   return (
@@ -88,7 +91,17 @@ export default function AsylumClockPage() {
       </section>{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
-        <FaqList items={FAQS} />
+        <FaqList items={FAQS} />{" "}
+        <p className="mt-6 max-w-3xl text-base leading-relaxed">
+          Looking for one asylum office&apos;s figures?{" "}
+          <KeepWhole>
+            {"As of December 22, 2026, the newest file USCIS posts by asylum office stops at December 31, 2024: "}
+          </KeepWhole>
+          <a href={OFFICE_FILE} target="_blank" rel="noopener noreferrer" className="link">
+            filings, decisions and pending cases by office
+          </a>
+          .
+        </p>
       </section>{" "}
       {/* The rules' sources are for whoever checks them: a fold at the foot, every link inside. */}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">
