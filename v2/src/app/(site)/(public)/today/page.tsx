@@ -13,6 +13,9 @@ import {
   Track,
   WaitBar,
 } from "@/components/board/BoardParts";
+import { BulletinPair } from "@/components/board/BulletinPair";
+import { packBulletins } from "@/lib/bulletinPair";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { NewestDays } from "@/components/board/NewestDays";
 import { BulletinStation, type BulletinLine } from "@/components/board/BulletinStation";
 import { StagePicker, type StageCard } from "@/components/board/StagePicker";
@@ -518,7 +521,11 @@ export default async function TodayPage() {
             The {bulletinLabel} visa bulletin
           </h2>{" "}
           <div className="mt-6">
-            <BulletinGrid rows={moves} monthLabel={bulletinLabel} />
+            <SearchParamsBoundary>
+              <BulletinPair packed={packBulletins(months, BULLETIN_CATEGORIES, BULLETIN_COUNTRIES)}>
+                <BulletinGrid rows={moves} monthLabel={bulletinLabel} />
+              </BulletinPair>
+            </SearchParamsBoundary>
           </div>
         </section>
       ) : null}{" "}

@@ -109,15 +109,17 @@ export interface BulletinMoveRow {
 /**
  * Each category and country's final-action cutoff in the newest bulletin and
  * how it moved from the bulletin before. A previous bulletin that isn't the
- * month right before says nothing about this month's move, so it's left blank.
+ * month right before says nothing about this month's move, so it's left blank,
+ * unless the reader picked that pair themselves (`anyGap`).
  */
 export function bulletinMoves(
   latest: BulletinMonth,
   previous: BulletinMonth | null,
   categories: readonly string[],
   countries: readonly CountryKey[],
+  anyGap = false,
 ): BulletinMoveRow[] {
-  const prevOk = previous !== null && shiftMonth(latest.bulletinMonth, -1) === previous.bulletinMonth;
+  const prevOk = previous !== null && (anyGap || shiftMonth(latest.bulletinMonth, -1) === previous.bulletinMonth);
   return categories.map((category) => ({
     category,
     cells: countries.map((country) => {
