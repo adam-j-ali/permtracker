@@ -419,6 +419,10 @@ export interface PastedRead {
   updates: { on: string; code: string | null }[];
   /** The USCIS office holding it, a code the office list holds, from a pasted receipt detail (src/lib/uscis/pastedOffice.ts). */
   office?: string | null;
+  /** USCIS's own estimate, the notices it lists and an open request for evidence (src/lib/uscis/pastedDetails.ts). */
+  estimate?: { on: string; days: number | null; stepDays: number | null; step: string | null };
+  notices?: { on: string; title: string }[];
+  evidence?: { open: boolean; dueOn: string | null };
 }
 
 /** The most updates one receipt carries into a save: what a USCIS account sends (convex's own limit is 400). */

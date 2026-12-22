@@ -6,8 +6,10 @@ import {
   USCIS_READING_CONSENT_TEXT,
   cleanRead,
   easternStamp,
+  estimateNow,
   isNoticeTitle,
   knownOffice,
+  mergeEstimates,
   mergeNotices,
   mergeUpdates,
   newestStamp,
@@ -30,6 +32,8 @@ describe("cleanRead", () => {
       stamp: null,
       notices: [],
       office: null,
+      estimate: null,
+      evidence: null,
     });
     expect(cleanRead({ receipt: "IOE00", updates: [] })).toBeNull();
   });
@@ -186,5 +190,29 @@ describe("easternStamp", () => {
   it("prints USCIS's UTC timestamp in Eastern time", () => {
     expect(easternStamp("2026-12-08T20:12:00.000Z")).toBe("Dec 8, 2026 at 3:12 PM ET");
     expect(easternStamp("2026-12-09T03:30:00.000Z")).toBe("Dec 8, 2026 at 10:30 PM ET");
+  });
+});
+
+describe("USCIS's own estimate", () => {
+  const e = (on: string, days: number | null, step: string | null = null) => ({ on, days, stepDays: null, step });
+
+  it("keeps one a day, the later save in its place, and says how far the decision day moved since the one before", () => {
+    const kept = mergeEstimates(mergeEstimates([e("2026-11-20", 90)], e("2026-12-20", 70)), e("2026-12-20", 50));
+    expect(kept.map((x) => [x.on, x.days])).toEqual([["2026-11-20", 90], ["2026-12-20", 50]]);
+    expect(estimateNow(kept)).toMatchObject({ decisionOn: "2027-02-08", moved: { days: -10, since: "2026-11-20" } });
+  });
+
+  it("gives no day and no move when the newest gives no count to a decision, and nothing with none kept", () => {
+    expect(estimateNow([e("2026-11-20", 90), { ...e("2026-12-20", null), stepDays: 6 }])).toMatchObject({ decisionOn: null, moved: null });
+    expect(estimateNow([])).toBeNull();
+  });
+
+  it("takes only a count that can be one and a step that reads as a step", () => {
+    const got = (estimate: { on: string; days?: number; stepDays?: number; step?: string }) =>
+      cleanRead({ receipt: "IOE0000000001", updates: [], estimate })?.estimate;
+    expect(got({ on: "2026-12-20", days: 75, stepDays: 6, step: "Attend biometrics appointment (if necessary)" })).toEqual({ on: "2026-12-20", days: 75, stepDays: 6, step: "Attend biometrics appointment (if necessary)" });
+    expect(got({ on: "2026-12-20", days: 75, step: "Call 555 0100" })).toMatchObject({ days: 75, step: null });
+    expect(got({ on: "2026-12-20", days: -3 })).toBeNull();
+    expect(got({ on: "2026-02-30", days: 10 })).toBeNull();
   });
 });

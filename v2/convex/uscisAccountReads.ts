@@ -22,7 +22,9 @@ import {
   USCIS_READING_CONSENT_VERSION,
   cleanRead,
   easternStamp,
+  estimateNow,
   maskedReceipt,
+  mergeEstimates,
   mergeNotices,
   mergeUpdates,
   newestStamp,
@@ -31,6 +33,7 @@ import {
   readingEnabled,
   silentUpdate,
   staleRead,
+  type AccountEstimate,
 } from "./lib/uscisAccountReads";
 import { receiptsOfCase } from "./lib/caseReceipts";
 import { placeOnChosen, placeRead, type CaseLike } from "./lib/uscisAccountPlace";
@@ -67,6 +70,18 @@ const readArg = v.object({
   stamp: v.optional(v.union(v.string(), v.null())),
   notices: v.optional(v.array(v.object({ on: v.string(), title: v.string(), form: v.optional(v.union(v.string(), v.null())) }))),
   office: v.optional(v.union(v.string(), v.null())),
+  estimate: v.optional(
+    v.union(
+      v.object({
+        on: v.string(),
+        days: v.optional(v.union(v.number(), v.null())),
+        stepDays: v.optional(v.union(v.number(), v.null())),
+        step: v.optional(v.union(v.string(), v.null())),
+      }),
+      v.null(),
+    ),
+  ),
+  evidence: v.optional(v.union(v.object({ open: v.boolean(), dueOn: v.optional(v.union(v.string(), v.null())) }), v.null())),
 });
 type ReadArg = typeof readArg.type;
 
@@ -77,10 +92,17 @@ const noticesOn = () => open() && noticesEnabled(process.env.USCIS_ACCOUNT_NOTIC
 const pasteSaveOpen = () => process.env.PASTE_SAVE_OPEN === "on";
 /**
  * The office a pasted receipt detail names, kept and filled into the case's field office like the extension's, only
- * once the Privacy Policy's line on saving a paste names it: PASTE_OFFICE_OPEN=on. A paste never keeps notices: that
- * line doesn't name them.
+ * once the Privacy Policy's line on saving a paste names it: PASTE_OFFICE_OPEN=on.
  */
 const pasteOfficeOpen = () => pasteSaveOpen() && process.env.PASTE_OFFICE_OPEN === "on";
+
+/**
+ * What else a paste keeps, once the Privacy Policy's line on it is live (PASTE_ESTIMATE_OPEN=on): USCIS's own estimate,
+ * each notice's title and date, and whether a request for evidence is open.
+ */
+const pasteDetailsOpen = () => pasteSaveOpen() && process.env.PASTE_ESTIMATE_OPEN === "on";
+/** The estimate the extension reads, once the Privacy Policy's line on that is live: USCIS_ACCOUNT_ESTIMATE=on. Nothing else of `pasteDetailsOpen`. */
+const extensionEstimateOn = () => open() && process.env.USCIS_ACCOUNT_ESTIMATE === "on";
 
 /**
  * Putting a pasted receipt on a client's, a spouse's or a child's case the account holder picks, once the Privacy
@@ -111,6 +133,14 @@ async function readsOf(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisAc
 // The one save path
 // ============================================================================
 
+/** An estimate as it's kept, with what it doesn't say as null. */
+const keptEstimate = (e: { on: string; days?: number; stepDays?: number; step?: string }): AccountEstimate => ({
+  on: e.on,
+  days: e.days ?? null,
+  stepDays: e.stepDays ?? null,
+  step: e.step ?? null,
+});
+
 async function receiptAlertOn(ctx: QueryCtx, email: string, receipt: string): Promise<boolean> {
   const row = await ctx.db
     .query("uscisWatches")
@@ -122,8 +152,8 @@ async function receiptAlertOn(ctx: QueryCtx, email: string, receipt: string): Pr
 /**
  * Save what was read; a status that changed on a saved case raises that case's alert. `paste`: what the person pasted
  * into the account reader and chose to save to their own case (savePaste): pressing Save is their consent, so the
- * extension's reading switch and consent aren't asked. A paste keeps no notices, and its office only while
- * `pasteOfficeOpen`.
+ * extension's reading switch and consent aren't asked. A paste keeps its office only while `pasteOfficeOpen`, and its
+ * notices, USCIS's estimate and an open request for evidence only while `pasteDetailsOpen`.
  */
 export async function saveReads(
   ctx: MutationCtx,
@@ -136,11 +166,13 @@ export async function saveReads(
     if (!(await activeConsent(ctx, userId))) return { ok: false, message: "Turn on reading your USCIS account first." };
   }
   if (raw.length > MAX_READS) return { ok: false, message: `One save carries ${MAX_READS} receipts at most.` };
-  if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400 || (r.notices?.length ?? 0) > 200 || (r.notices ?? []).some((n) => n.title.length > 200) || (r.office?.length ?? 0) > 20)) {
+  if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400 || (r.notices?.length ?? 0) > 200 || (r.notices ?? []).some((n) => n.title.length > 200) || (r.office?.length ?? 0) > 20 || (r.estimate?.step?.length ?? 0) > 200)) {
     return { ok: false, message: "That's more than a USCIS account sends." };
   }
-  const keepNotices = how.paste ? false : noticesOn();
-  const keepOffice = how.paste ? pasteOfficeOpen() : keepNotices;
+  const keepNotices = how.paste ? pasteDetailsOpen() : noticesOn();
+  const keepOffice = how.paste ? pasteOfficeOpen() : noticesOn();
+  const keepEstimate = how.paste ? pasteDetailsOpen() : extensionEstimateOn();
+  const keepEvidence = how.paste === true && pasteDetailsOpen();
   const reads = raw.flatMap((r) => {
     const c = cleanRead(r);
     return c ? [c] : [];
@@ -200,7 +232,8 @@ export async function saveReads(
     const notices = keepNotices
       ? mergeNotices(
           (existing?.notices ?? []).map((n) => ({ on: n.on, title: n.title, form: n.form ?? null })),
-          read.notices,
+          // A paste's line names a notice's title and date, nothing more of it.
+          how.paste ? read.notices.map((n) => ({ ...n, form: null })) : read.notices,
         ).map((n) => ({ on: n.on, title: n.title, ...(n.form ? { form: n.form } : {}) }))
       : null;
     // A stale read's own values fill only what nothing newer has said.
@@ -217,6 +250,8 @@ export async function saveReads(
     const status = newer(read.status, existing?.status);
     const receivedOn = newer(read.receivedOn, existing?.receivedOn);
     const stamp = newestStamp(existing?.stamp, read.stamp);
+    const estimates = keepEstimate && read.estimate ? mergeEstimates((existing?.estimates ?? []).map(keptEstimate), read.estimate) : null;
+    const evidence = keepEvidence && read.evidence && !stale ? { open: read.evidence.open, ...(read.evidence.dueOn ? { dueOn: read.evidence.dueOn } : {}), on: easternDay(now) } : null;
     const row = {
       ...(form ? { form } : {}),
       ...(status ? { status } : {}),
@@ -230,6 +265,17 @@ export async function saveReads(
       ...(silent ? { silentAt: [...(existing?.silentAt ?? []), silent].slice(-20) } : {}),
       ...(notices && notices.length > 0 ? { notices } : {}),
       ...(office ? { office } : {}),
+      ...(estimates
+        ? {
+            estimates: estimates.map((e) => ({
+              on: e.on,
+              ...(e.days !== null ? { days: e.days } : {}),
+              ...(e.stepDays !== null ? { stepDays: e.stepDays } : {}),
+              ...(e.step ? { step: e.step } : {}),
+            })),
+          }
+        : {}),
+      ...(evidence ? { evidence } : {}),
     };
     if (existing) await ctx.db.patch(existing._id, row);
     else await ctx.db.insert("uscisAccountReads", { userId, receipt: read.receipt, firstReadAt: now, ...row });
@@ -480,7 +526,7 @@ export const mine = query({
 /**
  * The notices the person's USCIS account lists, by the saved case each receipt sits on, for that case's road and
  * timeline (src/lib/uscis/accountNotices.ts places them). A notice that names no form of its own takes its receipt's.
- * Nothing while either switch is off, and nothing of a receipt on no case.
+ * Nothing while both doors' switches are off, and nothing of a receipt on no case.
  */
 export const noticesMine = query({
   args: {},
@@ -492,7 +538,7 @@ export const noticesMine = query({
   ),
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId || !noticesOn()) return [];
+    if (!userId || !(noticesOn() || pasteDetailsOpen())) return [];
     const byCase = new Map<Id<"cases">, { on: string; title: string; form: string | null }[]>();
     for (const r of await readsOf(ctx, userId)) {
       if (!r.caseId || !r.notices?.length) continue;
@@ -508,6 +554,17 @@ export const noticesMine = query({
 });
 
 const updateLine = v.object({ on: v.string(), code: v.union(v.string(), v.null()), meaning: v.string(), silent: v.boolean() });
+/** USCIS's newest estimate for a receipt and how it moved since the one before (convex/lib/uscisAccountReads.ts `estimateNow`). */
+const estimateLine = v.object({
+  on: v.string(),
+  days: v.union(v.number(), v.null()),
+  stepDays: v.union(v.number(), v.null()),
+  step: v.union(v.string(), v.null()),
+  decisionOn: v.union(v.string(), v.null()),
+  moved: v.union(v.object({ days: v.number(), since: v.string() }), v.null()),
+});
+/** A request for evidence open on the day it was read. */
+const evidenceLine = v.object({ on: v.string(), dueOn: v.union(v.string(), v.null()) });
 
 /**
  * Every receipt the person saved updates for, each as lines newest first (convex/lib/uscisAccountUpdates.ts), and
@@ -519,7 +576,9 @@ export const updatesMine = query({
   args: {},
   returns: v.object({
     doors: v.object({ extension: v.boolean(), paste: v.boolean() }),
-    receipts: v.array(v.object({ receipt: v.string(), lines: v.array(updateLine) })),
+    receipts: v.array(
+      v.object({ receipt: v.string(), lines: v.array(updateLine), estimate: v.optional(estimateLine), evidence: v.optional(evidenceLine) }),
+    ),
   }),
   handler: async (ctx) => {
     const doors = { extension: open(), paste: pasteSaveOpen() };
@@ -527,7 +586,10 @@ export const updatesMine = query({
     if (!userId) return { doors, receipts: [] };
     const receipts = (await readsOf(ctx, userId)).flatMap((r) => {
       const lines = updateLines(r);
-      return lines.length > 0 ? [{ receipt: r.receipt, lines }] : [];
+      const estimate = estimateNow((r.estimates ?? []).map(keptEstimate));
+      const evidence = r.evidence?.open ? { on: r.evidence.on, dueOn: r.evidence.dueOn ?? null } : null;
+      if (lines.length === 0 && !estimate && !evidence) return [];
+      return [{ receipt: r.receipt, lines, ...(estimate ? { estimate } : {}), ...(evidence ? { evidence } : {}) }];
     });
     return { doors, receipts };
   },

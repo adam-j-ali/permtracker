@@ -10,6 +10,7 @@
  * once, under the first (the list's order). Light on purpose: every page that draws a road may load it.
  */
 import { receiptsOfCase, type CaseReceiptField } from "@convex/lib/caseReceipts";
+import type { EstimateNow } from "@convex/lib/uscisAccountReads";
 import type { AccountUpdateLine } from "@convex/lib/uscisAccountUpdates";
 
 export type { AccountUpdateLine };
@@ -18,6 +19,9 @@ export type { AccountUpdateLine };
 export interface SavedReceiptUpdates {
   receipt: string;
   lines: readonly AccountUpdateLine[];
+  /** USCIS's newest estimate for it, and a request for evidence open when it was read. */
+  estimate?: EstimateNow;
+  evidence?: { on: string; dueOn: string | null };
 }
 
 /** Which ways in are open to add updates: the extension's reading, and a pasted history saved to the case. */
@@ -26,17 +30,27 @@ export interface UpdateDoors {
   paste: boolean;
 }
 
+/** What was saved for each receipt, by the case field that holds it. */
+export type SavedByField = Partial<Record<CaseReceiptField, SavedReceiptUpdates>>;
+
 export type UpdatesByField = Partial<Record<CaseReceiptField, readonly AccountUpdateLine[]>>;
 
-/** A case's saved account updates by the receipt field that holds each, by the rule at the top of this file. */
-export function updatesForCase(c: Record<string, unknown>, saved: readonly SavedReceiptUpdates[]): UpdatesByField {
+/** What was saved for each receipt a case holds, by the field that holds it, by the rule at the top of this file. */
+export function savedForCase(c: Record<string, unknown>, saved: readonly SavedReceiptUpdates[]): SavedByField {
   if (c.isSample === true || saved.length === 0) return {};
-  const byReceipt = new Map(saved.map((s) => [s.receipt.trim().toUpperCase(), s.lines] as const));
-  const out: UpdatesByField = {};
+  const byReceipt = new Map(saved.map((s) => [s.receipt.trim().toUpperCase(), s] as const));
+  const out: SavedByField = {};
   for (const r of receiptsOfCase(c as Record<string, string | undefined>)) {
-    const lines = byReceipt.get(r.receipt);
-    if (lines && lines.length > 0) out[r.field] = lines;
+    const its = byReceipt.get(r.receipt);
+    if (its) out[r.field] = its;
   }
+  return out;
+}
+
+/** A case's saved account updates by the receipt field that holds each. */
+export function updatesForCase(c: Record<string, unknown>, saved: readonly SavedReceiptUpdates[]): UpdatesByField {
+  const out: UpdatesByField = {};
+  for (const [field, its] of Object.entries(savedForCase(c, saved))) if (its.lines.length > 0) out[field as CaseReceiptField] = its.lines;
   return out;
 }
 

@@ -603,4 +603,60 @@ describe("saving a pasted account history to your own case", () => {
     expect((await t.run((ctx) => ctx.db.get(theirs)))?.i485FieldOffice).toBeUndefined();
     expect(await rowOf(b)).toBeNull();
   });
+
+  it("keeps USCIS's estimate, each notice's title and day and an open request only while their own switch is on", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "paste@example.com");
+    await ownRoadAt(t, a, "i485");
+    const paste = (more: Record<string, unknown>) =>
+      as(t, a).mutation(api.uscisAccountReads.savePaste, { reads: [{ receipt: R1, form: "I-485", status: null, receivedOn: null, updates: [], ...more }] });
+    const row = () => t.run((ctx) => ctx.db.query("uscisAccountReads").first());
+    const first = {
+      estimate: { on: "2026-11-20", days: 90, stepDays: 6, step: "Interview scheduled" },
+      notices: [{ on: "2026-06-19", title: "Appointment Scheduled", form: "I-485" }],
+      evidence: { open: true, dueOn: "2027-01-05" },
+    };
+
+    await paste(first);
+    expect(await row()).toMatchObject({ receipt: R1 });
+    for (const k of ["estimates", "notices", "evidence"] as const) expect((await row())?.[k]).toBeUndefined();
+
+    vi.stubEnv("PASTE_ESTIMATE_OPEN", "on");
+    await paste(first);
+    expect(await row()).toMatchObject({ estimates: [first.estimate], notices: [{ on: "2026-06-19", title: "Appointment Scheduled" }], evidence: { open: true, dueOn: "2027-01-05" } });
+    expect((await row())?.notices?.[0]).not.toHaveProperty("form");
+
+    // A month later USCIS gives a later day, and the request is answered.
+    await paste({ estimate: { on: "2026-12-20", days: 80, stepDays: null, step: "Case decision" }, evidence: { open: false, dueOn: null } });
+    expect((await row())?.estimates).toHaveLength(2);
+    const { receipts } = await as(t, a).query(api.uscisAccountReads.updatesMine, {});
+    expect(receipts[0]).toMatchObject({ receipt: R1, estimate: { on: "2026-12-20", days: 80, step: "Case decision", decisionOn: "2027-03-10", moved: { days: 20, since: "2026-11-20" } } });
+    expect(receipts[0]).not.toHaveProperty("evidence");
+    // A paste that says nothing of either changes neither.
+    await paste({});
+    expect((await row())?.estimates).toHaveLength(2);
+    expect((await row())?.evidence).toMatchObject({ open: false });
+  });
+
+  it("keeps from the extension only the estimate, and only while that reading's own switch is on", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    vi.stubEnv("PASTE_ESTIMATE_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    await ownRoadAt(t, a, "i485");
+    const hash = await signIn(t, a);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    const more = { estimate: { on: "2026-12-20", days: 80, stepDays: null, step: null }, evidence: { open: true, dueOn: null } };
+    const save = () => t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [read(R1, "Case Was Received", more)] });
+    const row = () => t.run((ctx) => ctx.db.query("uscisAccountReads").first());
+
+    await save();
+    expect((await row())?.estimates).toBeUndefined();
+    vi.stubEnv("USCIS_ACCOUNT_ESTIMATE", "on");
+    await save();
+    expect((await row())?.estimates).toEqual([{ on: "2026-12-20", days: 80 }]);
+    expect((await row())?.evidence).toBeUndefined();
+  });
 });

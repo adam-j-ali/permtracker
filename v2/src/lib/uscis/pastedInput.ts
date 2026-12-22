@@ -7,15 +7,17 @@
  * name, an address or an A-Number beside them never reaches the page. An estimate holds none of those: it's read by its
  * own labels, and only numbers, days and USCIS's step names are taken.
  *
- * What a save may carry stays where it was: `reads` holds each update's day, form and code, and the office
- * (pastedOffice.ts). Letters, requests and estimates are shown and never carried.
+ * What a save carries is `reads`: each update's day, form and code, the office (pastedOffice.ts), and USCIS's estimate,
+ * the notices' titles and dates and an open request (pastedDetails.ts).
  */
 import { addDaysToISO } from "@convex/lib/dateValidation";
+import { estimateDays as days, estimateStep as stepName } from "@convex/lib/uscisAccountReads";
 
 import { appointmentsIn, caseStamp, evidenceIn, noticesIn, noticesInDocuments } from "@/lib/extension/uscisRequest";
 
 import { easternDay, readSplit, type PastedRead, type ReadCase } from "./accountReader";
 import { MAX_SOURCE, problemOf, splitAnswers, type FoundAnswer, type PasteProblem, type PasteSource, type SplitSource } from "./pastedAnswers";
+import { withDetails, type EstimateFound } from "./pastedDetails";
 import { PASTE_OFFICE_SAVE, officesFound, savesFound } from "./pastedOffice";
 import { caseBody, scrubAccount } from "./scrub";
 
@@ -95,14 +97,6 @@ function withItsReceipt(a: FoundAnswer): unknown {
   const files = documentsOf(a.value);
   return files ? { ...(a.receipt ? { receiptNumber: a.receipt } : {}), documents: files } : a.value;
 }
-
-/** A whole number of days USCIS could mean, or null. */
-const days = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 20_000 ? Math.round(v) : null);
-/** A step's name as USCIS writes one: a short phrase, no number, nothing that reads as a person's detail. */
-const stepName = (v: unknown): string | null => {
-  const t = typeof v === "string" ? v.trim() : "";
-  return t.length >= 4 && t.length <= 80 && /^[A-Za-z][A-Za-z ()',/-]+$/.test(t) ? t : null;
-};
 
 function estimateIn(value: unknown, depth = 0): Record<string, unknown> | null {
   if (!isObject(value) || depth > 4) return null;
@@ -184,7 +178,16 @@ export function readPaste(sources: readonly PasteSource[], copiedOn: string): Pa
     if (on) touched.set(mask(c.receiptNumber), { on, silent: newest !== null && on > newest });
   }
 
-  const estimates = answers.flatMap((a) => estimateOf(a, a.on) ?? []);
+  // An estimate names no receipt. Its address or file name does, or the one case pasted with it, when both started the
+  // same day; any other stands alone, never guessed onto a case.
+  const only = full.filter((c) => c.receiptNumber);
+  const estimated = answers.flatMap((a) => {
+    const first = estimateOf(a, a.on);
+    if (!first) return [];
+    const receipt = a.receipt ?? (only.length === 1 && first.startedOn !== null && first.startedOn === only[0]!.receivedOn ? only[0]!.receiptNumber! : null);
+    return [{ receipt, estimate: { ...first, receipt: receipt ? mask(receipt) : null } }];
+  });
+  const estimates = estimated.map((e) => e.estimate);
   const problems: PasteReading["problems"] = [];
   sources.forEach((source, i) => {
     const split = splits[i]!;
@@ -224,5 +227,11 @@ export function readPaste(sources: readonly PasteSource[], copiedOn: string): Pa
   }
   for (const l of lettersIn(values)) caseFor(l.receipt, null).letters = l.letters;
 
-  return { cases: shown, found, reads: savesFound(full, values, PASTE_OFFICE_SAVE), problems };
+  const reads = withDetails(savesFound(full, values, PASTE_OFFICE_SAVE), {
+    bodies,
+    raw: values,
+    today: copiedOn,
+    estimates: estimated.flatMap(({ receipt, estimate: e }): EstimateFound[] => (receipt ? [{ receipt, on: e.copiedOn, days: e.decisionDays, stepDays: e.stepDays, step: e.nextStep }] : [])),
+  });
+  return { cases: shown, found, reads, problems };
 }

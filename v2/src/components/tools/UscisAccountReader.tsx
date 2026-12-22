@@ -15,9 +15,11 @@ import type { TimelineInput } from "@/lib/communityTimeline";
 import { easternDay } from "@/lib/time";
 import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePicture";
 import { layoutPicture } from "@/lib/timelinePictureLayout";
+import { andList } from "@/lib/describe";
 import { timelineFrom } from "@/lib/uscis/accountReader";
 import type { PasteSource } from "@/lib/uscis/pastedAnswers";
 import { PASTED_SAVE_PATH, PASTED_SIGN_IN_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
+import { detailWords } from "@/lib/uscis/pastedDetails";
 import { readPaste } from "@/lib/uscis/pastedInput";
 
 /**
@@ -51,8 +53,6 @@ function foundLine(cases: number, updates: number): string {
   const c = `${cases} ${cases === 1 ? "case" : "cases"}`;
   return updates === 0 ? c : `${updates} ${updates === 1 ? "update" : "updates"} on ${c}`;
 }
-const savedWords = (updates: boolean, office: boolean): string =>
-  [updates ? "the updates" : null, office ? "the field office" : null].filter(Boolean).join(" and ");
 
 const EXAMPLE = exampleCard();
 const EXAMPLE_LAYOUT = layoutPicture(EXAMPLE);
@@ -69,7 +69,12 @@ export function UscisAccountReader() {
   // A picture per form, made in this tab from the reading: never the receipt number, never anything sent.
   const pictures = useMemo(() => picturesFromAccount(reading.cases, today), [reading, today]);
   const hasOffice = reading.reads.some((r) => r.office && r.form === "I-485");
-  const canSave = reading.reads.some((r) => r.updates.length > 0) || hasOffice;
+  const saves = [
+    ...(reading.reads.some((r) => r.updates.length > 0) ? ["the updates"] : []),
+    ...(hasOffice ? ["the field office"] : []),
+    ...detailWords(reading.reads),
+  ];
+  const canSave = saves.length > 0;
   const saveToCase = (path: string) => {
     if (carryPasted(reading.reads)) window.location.assign(path);
     else setNoRoom(true);
@@ -136,7 +141,7 @@ export function UscisAccountReader() {
                 {canSave ? (
                   <p className="mt-1 text-sm text-muted-foreground">
                     {keepWhole(
-                      `Save to my case puts ${savedWords(updates > 0, hasOffice)} on your own case in a free account. If you have no case there yet, it starts one. You press Save there before anything is kept.`,
+                      `Save to my case puts ${andList(saves)} on your own case in a free account. If you have no case there yet, it starts one. You press Save there before anything is kept.`,
                     )}
                   </p>
                 ) : null}{" "}

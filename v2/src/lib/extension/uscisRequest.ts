@@ -221,7 +221,7 @@ export function appointmentsIn(body: unknown): { receipt: string; title: string;
 
 /**
  * Each request for evidence a scrubbed case answer lists (`evidenceRequests`): the day the account gives for the
- * answer, and whether one was received. Shown to the person, never saved: the date on the letter is the one that counts.
+ * answer, and whether one was received. A paste saved to a case keeps only whether one is open and its date (src/lib/uscis/pastedDetails.ts); the date on the letter is the one that counts.
  */
 export function evidenceIn(body: unknown): { receipt: string | null; dueOn: string | null; answered: boolean }[] {
   const out: { receipt: string | null; dueOn: string | null; answered: boolean }[] = [];

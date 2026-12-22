@@ -58,8 +58,9 @@ import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
-import { receiptThing, updatesForCase, type UpdateDoors, type UpdatesByField } from "@/lib/uscis/accountUpdates";
+import { receiptThing, savedForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { SavedEstimate } from "@/components/uscis/SavedEstimate";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
@@ -464,7 +465,7 @@ export function MyCaseDetails({
   const inquiries = useCaseInquiries(caseData);
   // The updates saved from the person's own USCIS account, each under the receipt on this case that holds it.
   const accountUpdates = useAccountUpdates();
-  const updates = updatesForCase(caseData, accountUpdates.receipts);
+  const saved = savedForCase(caseData, accountUpdates.receipts);
   // Every deadline still ahead on the road (an RFE's answer, the I-140's filing, a denied PERM's review), the home's
   // own "To do now" rule, first on the page.
   const today = easternDay();
@@ -522,7 +523,7 @@ export function MyCaseDetails({
                 onClose={() => setOpen(null)}
                 checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
                 inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
-                updates={updates}
+                saved={saved}
                 // The sample's numbers are never the person's: nothing is offered to add to them.
                 doors={caseData.isSample === true ? null : accountUpdates.doors}
                 window={s.state === "now" && window && WINDOW_STEP[window.step] === s.key ? window : null}
@@ -875,7 +876,7 @@ function RoadStep({
   checks,
   inquiries = [],
   lineCard = false,
-  updates = {},
+  saved = {},
   doors = null,
   window = null,
   today,
@@ -883,8 +884,8 @@ function RoadStep({
   /** The step's likely window while the person is at it, drawn against today (src/components/data/WindowBar.tsx). */
   window?: RoadWindow | null;
   today: string;
-  /** The updates saved from the person's own USCIS account, by the receipt field on this case that holds each. */
-  updates?: UpdatesByField;
+  /** What was saved from the person's own USCIS account, by the receipt field on this case that holds each. */
+  saved?: SavedByField;
   /** The ways in open to add them; null where nothing is offered. */
   doors?: UpdateDoors | null;
   caseId: Id<"cases">;
@@ -919,7 +920,7 @@ function RoadStep({
   const shown = step.state === "now" || stopped;
   // Each receipt saved on the step, with the updates saved from the person's own USCIS account for it.
   const receipts = step.numbers.flatMap((n) =>
-    RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, thing: receiptThing(n.label), lines: updates[n.field as CaseReceiptField] ?? [] }] : [],
+    RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, thing: receiptThing(n.label), lines: saved[n.field as CaseReceiptField]?.lines ?? [], its: saved[n.field as CaseReceiptField] }] : [],
   );
   // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
   const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
@@ -1039,6 +1040,7 @@ function RoadStep({
             <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />
           ) : null,
         )}{" "}
+        {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         <StepExtra step={step} caseData={caseData} />{" "}

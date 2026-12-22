@@ -3857,6 +3857,15 @@ export default defineSchema({
     notices: v.optional(v.array(v.object({ on: v.string(), title: v.string(), form: v.optional(v.string()) }))),
     /** The USCIS office holding the case, a code from src/lib/uscisOffices.json; same switch as `notices`. */
     office: v.optional(v.string()),
+    /**
+     * USCIS's own estimate, once for each day it was read, oldest first: the days it gave to a decision and to the next
+     * step, and that step's name. Kept only while its door's switch is on (convex/uscisAccountReads.ts).
+     */
+    estimates: v.optional(
+      v.array(v.object({ on: v.string(), days: v.optional(v.number()), stepDays: v.optional(v.number()), step: v.optional(v.string()) })),
+    ),
+    /** Whether the account showed a request for evidence open on the day it was read, and the date it gave. */
+    evidence: v.optional(v.object({ open: v.boolean(), dueOn: v.optional(v.string()), on: v.string() })),
     firstReadAt: v.number(),
     readAt: v.number(),
   })

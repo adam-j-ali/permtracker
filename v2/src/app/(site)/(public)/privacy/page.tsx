@@ -806,7 +806,10 @@ export default function PrivacyPage() {
                     "for a form your case has no place for are kept in your account's settings, where you can delete " +
                     "them. Until you press Save in your account, they wait only in that browser tab. If you " +
                     "paste the receipt details from your USCIS account and press Save to my case, we also keep the USCIS " +
-                    "office holding that case and fill in your I-485's field office when you haven't entered one"}
+                    "office holding that case and fill in your I-485's field office when you haven't entered one. When you press " +
+                    "Save to my case, we also keep USCIS's own estimate for the case (the days it gives and the step it " +
+                    "says comes next), the title and date of each notice your account lists, and whether a request for " +
+                    "evidence is open and the date it gives. We never keep the notices themselves"}
                 </KeepWhole>
               </li>{" "}
               <li>

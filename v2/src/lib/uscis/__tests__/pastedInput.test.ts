@@ -60,10 +60,13 @@ describe("everything one case answer says", () => {
     expect(JSON.stringify([found, cases])).not.toMatch(/JANE|Jane|EXAMPLE|1990|A123456789|400000000|398000000|aB3|\.pdf|IOE0000000000/);
   });
 
-  it("a save carries only each update's day, form and code, the status and received day, and the office", () => {
+  it("a save carries only each update's day, form and code, the status, received day and office, each notice's title and day, and whether a request is open", () => {
     const { reads } = readPaste([{ name: null, text: `${j(CASE)}${j(OFFICE)}${j(DOCS)}${j(TIMES)}` }], TODAY);
+    // A documents answer names no receipt, so its letters are shown and never saved to a guessed case; the estimate started another day.
     expect(reads).toEqual([
-      { receipt: R, form: "I-485", status: null, receivedOn: "2025-01-15", office: "NBC", updates: [{ on: "2025-01-15", code: "IAF" }, { on: "2026-06-19", code: "FTA0" }] },
+      { receipt: R, form: "I-485", status: null, receivedOn: "2025-01-15", office: "NBC", updates: [{ on: "2025-01-15", code: "IAF" }, { on: "2026-06-19", code: "FTA0" }],
+        notices: [{ on: "2025-08-26", title: "Appointment Scheduled" }],
+        evidence: { open: false, dueOn: null } },
     ]);
   });
 });

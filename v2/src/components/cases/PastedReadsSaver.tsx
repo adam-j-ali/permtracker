@@ -14,8 +14,10 @@ import { noStep, usePasteSave } from "@/components/cases/usePasteSave";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { andList } from "@/lib/describe";
 import type { PastedRead } from "@/lib/uscis/accountReader";
 import { carriedPasted, carryPasted, dropPasted } from "@/lib/uscis/pastedCarry";
+import { detailWords } from "@/lib/uscis/pastedDetails";
 import { officeByCode, theOffice } from "@/lib/uscisOffices";
 
 /** What a save does with the office a pasted I-485 receipt detail names, in words; null when it carries none. */
@@ -59,13 +61,14 @@ export function PastedReadsSaver() {
   const updates = reads.reduce((n, r) => n + r.updates.length, 0);
   const receipts = `${reads.length} ${reads.length === 1 ? "receipt" : "receipts"}`;
   const office = officeLine(reads);
+  const details = detailWords(reads);
 
   return (
     <section aria-labelledby="pasted-save" className="mb-6 border-2 border-border bg-card p-5 shadow-hard">
       <h2 id="pasted-save" className="font-heading text-lg font-bold">
         Save what you pasted to your case?
       </h2>{" "}
-      {updates > 0 || !office ? (
+      {updates > 0 || (!office && details.length === 0) ? (
         <p className="mt-2 text-base text-soft">
           {`${updates} ${updates === 1 ? "update" : "updates"} from ${receipts}: each one's day, form and code, with its receipt number, saved to the case that holds it, as if you had typed them in.${waiting ? " If none does yet, it's added to your road." : ""}`}
         </p>
@@ -75,6 +78,7 @@ export function PastedReadsSaver() {
           {keepWhole(office)}
         </p>
       ) : null}{" "}
+      {details.length > 0 ? <p className="mt-2 text-base text-soft">{`${updates > 0 || office ? "Also saved" : "Saved"}: ${andList(details)}.`}</p> : null}{" "}
       {said ? <p role="alert" className="mt-3 border-l-4 border-data-warn pl-3 text-base">{said}</p> : null}{" "}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button loading={busy} loadingText="Saving..." onClick={() => void save.saveAllOf(reads)}>

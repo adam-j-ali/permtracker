@@ -20,19 +20,22 @@ export function AccountUpdateList({
   thing,
   lines,
   headingAs: H = "h5",
+  whose = "your",
   className,
 }: {
   /** What the receipt is for, as its step names it: "I-485", "Work permit". */
   thing: string;
   lines: readonly AccountUpdateLine[];
   headingAs?: "h3" | "h4" | "h5";
+  /** Whose account it is, to the reader: their own, or a client's. */
+  whose?: "your" | "the";
   className?: string;
 }) {
   const [all, setAll] = useState(false);
   const id = useId();
   if (lines.length === 0) return null;
   const shown = all ? lines : lines.slice(0, SHOWN);
-  const title = `${thing} updates from your USCIS account`;
+  const title = `${thing} updates from ${whose} USCIS account`;
   return (
     <section aria-labelledby={`${id}-h`} className={cn("mt-3", className)}>
       <H id={`${id}-h`} className="text-base font-semibold">

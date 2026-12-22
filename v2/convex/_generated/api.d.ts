@@ -324,6 +324,7 @@ import type * as lib_productUpdates from "../lib/productUpdates.js";
 import type * as lib_publicMirror from "../lib/publicMirror.js";
 import type * as lib_pushDelivery from "../lib/pushDelivery.js";
 import type * as lib_pushHosts from "../lib/pushHosts.js";
+import type * as lib_questions from "../lib/questions.js";
 import type * as lib_queueAlertPages from "../lib/queueAlertPages.js";
 import type * as lib_queueReachedWords from "../lib/queueReachedWords.js";
 import type * as lib_quizResults from "../lib/quizResults.js";
@@ -796,6 +797,7 @@ declare const fullApi: ApiFromModules<{
   "lib/publicMirror": typeof lib_publicMirror;
   "lib/pushDelivery": typeof lib_pushDelivery;
   "lib/pushHosts": typeof lib_pushHosts;
+  "lib/questions": typeof lib_questions;
   "lib/queueAlertPages": typeof lib_queueAlertPages;
   "lib/queueReachedWords": typeof lib_queueReachedWords;
   "lib/quizResults": typeof lib_quizResults;

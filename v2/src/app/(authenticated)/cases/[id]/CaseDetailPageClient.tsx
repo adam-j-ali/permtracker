@@ -38,6 +38,7 @@ import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
+import { SavedAccountSection } from "@/components/cases/detail/SavedAccountSection";
 import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
 import { HouseholdCard } from "@/components/cases/detail/HouseholdCard";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -778,6 +779,11 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             onSaveRecruitmentText={handleSaveRecruitmentText}
             jobDescProps={{ onSave: handleJobDescSave, onClear: handleJobDescClear }}
           />
+          )}
+          {mine ? null : (
+            <div className="mt-6 empty:hidden">
+              <SavedAccountSection caseData={caseData as unknown as Record<string, unknown>} today={readerToday()} />
+            </div>
           )}
         </TabPanel>
         {road !== "perm" ? null : (

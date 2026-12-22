@@ -24,10 +24,18 @@
  * like the rest. The office of an I-485 fills the case's `i485FieldOffice` when that's empty and this reading never
  * filled it before (so a value the person typed, or cleared, stays theirs), and follows a move while the field still
  * holds what this reading put there (`officeFill`).
+ *
+ * USCIS'S OWN ESTIMATE AND AN OPEN REQUEST FOR EVIDENCE. The estimate is the days it gives and the step it says comes
+ * next, kept once for each day it was read so a case shows which way it moved (`estimateNow`); it counts down one a day,
+ * so two are compared by the day each came to, never by their counts. A request for evidence is whether one is open and
+ * the date the account gives for the answer, as of the day it was read. Each door keeps them only while its own switch
+ * is on (convex/uscisAccountReads.ts), once the Privacy Policy's line on it is live.
  */
 import { uscisStatusTitle } from "../../src/lib/uscis/statusGroups";
 import { officeByCode } from "../../src/lib/uscisOffices";
+import { addDaysToISO } from "./dateValidation";
 import { isCalendarDay } from "./perm/validators/dates";
+import { daysBetween } from "./time";
 
 export function noticesEnabled(env: string | undefined): boolean {
   return env === "on";
@@ -77,6 +85,68 @@ export interface Notice {
   form: string | null;
 }
 
+/** USCIS's own estimate for a case as one day's answer gave it: the days left to a decision and to the next step. */
+export interface AccountEstimate {
+  /** The day it was read: its counts are from there. */
+  on: string;
+  days: number | null;
+  stepDays: number | null;
+  /** The step it says comes next, in USCIS's words. */
+  step: string | null;
+}
+
+/** Whether the account shows a request for evidence still open, and the date it gives for the answer. */
+export interface AccountEvidence {
+  open: boolean;
+  dueOn: string | null;
+}
+
+/** The most days of estimates one receipt keeps, the newest. */
+export const MAX_ESTIMATES = 40;
+/** More days than USCIS could mean. */
+const MAX_DAYS = 20_000;
+
+/** A whole number of days USCIS could mean, or null. */
+export const estimateDays = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 && v < MAX_DAYS ? Math.round(v) : null;
+
+/** A step's name as USCIS writes one: a short phrase, no number, nothing that reads as a person's detail; else null. */
+export function estimateStep(v: unknown): string | null {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t.length >= 4 && t.length <= 80 && /^[A-Za-z][A-Za-z ()',/-]+$/.test(t) ? t : null;
+}
+
+/** One estimate as sent, checked: a real day and at least one count, or null. */
+function cleanEstimate(raw: { on: string; days?: number | null; stepDays?: number | null; step?: string | null } | null | undefined): AccountEstimate | null {
+  if (!raw || !isCalendarDay(raw.on)) return null;
+  const e = { on: raw.on, days: estimateDays(raw.days), stepDays: estimateDays(raw.stepDays), step: estimateStep(raw.step) };
+  return e.days === null && e.stepDays === null ? null : e;
+}
+
+/** The estimates kept with one more: one for each day it was read, a later save of the same day in its place, oldest first. */
+export function mergeEstimates(kept: readonly AccountEstimate[], one: AccountEstimate | null): AccountEstimate[] {
+  const by = new Map([...kept, ...(one ? [one] : [])].map((e) => [e.on, e] as const));
+  return [...by.values()].sort((a, b) => a.on.localeCompare(b.on)).slice(-MAX_ESTIMATES);
+}
+
+export interface EstimateNow extends AccountEstimate {
+  /** The day the count to a decision comes to. */
+  decisionOn: string | null;
+  /** Against the estimate before it: how many days later (or, below zero, earlier) that day is, and when that one was read. */
+  moved: { days: number; since: string } | null;
+}
+
+/** The newest estimate, and how the day it comes to moved since the one before it. Null with none kept. */
+export function estimateNow(kept: readonly AccountEstimate[]): EstimateNow | null {
+  const sorted = [...kept].sort((a, b) => a.on.localeCompare(b.on));
+  const last = sorted[sorted.length - 1];
+  if (!last) return null;
+  const comesTo = (e: AccountEstimate) => (e.days === null ? null : addDaysToISO(e.on, e.days));
+  const decisionOn = comesTo(last);
+  const before = decisionOn ? sorted.slice(0, -1).reverse().find((e) => e.days !== null) : undefined;
+  return { ...last, decisionOn, moved: before && decisionOn ? { days: daysBetween(comesTo(before)!, decisionOn), since: before.on } : null };
+}
+
 export interface AccountRead {
   receipt: string;
   form: string | null;
@@ -87,6 +157,9 @@ export interface AccountRead {
   stamp: string | null;
   notices: Notice[];
   office: string | null;
+  estimate: AccountEstimate | null;
+  /** Null when the answer says nothing about requests for evidence. */
+  evidence: AccountEvidence | null;
 }
 
 /** A USCIS timestamp: the day, the time to the second, an optional fraction, Z. Checked apart, so no pattern nests. */
@@ -107,6 +180,8 @@ export function cleanRead(raw: {
   stamp?: string | null;
   notices?: { on: string; title: string; form?: string | null }[];
   office?: string | null;
+  estimate?: { on: string; days?: number | null; stepDays?: number | null; step?: string | null } | null;
+  evidence?: { open: boolean; dueOn?: string | null } | null;
 }): AccountRead | null {
   const receipt = raw.receipt.trim().toUpperCase();
   if (!RECEIPT.test(receipt)) return null;
@@ -132,6 +207,8 @@ export function cleanRead(raw: {
     stamp: cleanStamp(raw.stamp),
     notices: mergeNotices([], notices),
     office: knownOffice(raw.office),
+    estimate: cleanEstimate(raw.estimate),
+    evidence: raw.evidence ? { open: raw.evidence.open, dueOn: raw.evidence.open && raw.evidence.dueOn && isCalendarDay(raw.evidence.dueOn) ? raw.evidence.dueOn : null } : null,
   };
 }
 
