@@ -4,7 +4,8 @@
  * How long the I-485 and the work permit take, on the case page's green card tab: three kinds of figure for each
  * step, each named and marked with its kind (`data-source-kind`, the way every figure card on the site is): USCIS's
  * posted time, our count of the receipts we check, and the cases people reported. Each is read against the case's
- * own dates while the step is pending (src/lib/caseStepEstimates.ts).
+ * own dates while the step is pending (src/lib/caseStepEstimates.ts). The biometrics appointment has people's reports
+ * alone: USCIS posts no time for it and publishes no queue.
  *
  * The figures come from /api/step-estimates, which takes no case data, so the case's dates stay in the page.
  */
@@ -14,7 +15,8 @@ import { HourglassMediumIcon } from "@phosphor-icons/react";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { stepEstimates, type EstimateCaseDates, type EstimateStep } from "@/lib/caseStepEstimates";
+import { biometricsEstimate, stepEstimates, type EstimateCaseDates, type EstimateStep } from "@/lib/caseStepEstimates";
+import { readerToday } from "@/lib/readerToday";
 import { caseMonthSentence } from "@/lib/uscisMonthPace";
 import { useStepFigures } from "@/hooks/useStepFigures";
 
@@ -30,6 +32,7 @@ const filedOn = (step: EstimateStep, c: EstimateCaseDates): string | null | unde
 
 export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & { i485FieldOffice?: string | null } }) {
   const { figures, failed } = useStepFigures(true, caseData.i485FieldOffice ?? null, (caseData as Record<string, unknown>).caseBasis);
+  const biometrics = figures ? biometricsEstimate(figures, caseData, readerToday()) : null;
 
   return (
     <section aria-label="How long these steps take" className="detail-card">
@@ -65,6 +68,14 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & 
                   <KeepWhole>{caseMonthSentence(figures.thisMonth[step], filedOn(step, caseData))}</KeepWhole>{" "}
                   <Link href={`/uscis-decisions/${figures.thisMonth[step].form.toLowerCase()}`} className="link">See this month by day</Link>
                 </p>
+              ) : null}{" "}
+              {step === "i485" && biometrics ? (
+                <div className="space-y-2 pt-3">
+                  <h3 className="text-sm font-semibold">The biometrics appointment</h3>{" "}
+                  <FigureRow>
+                    <Figure kind={biometrics.kind} label={biometrics.label} value={biometrics.value} note={biometrics.note} />
+                  </FigureRow>
+                </div>
               ) : null}{" "}
               {step === "ap" ? (
                 <p className="text-sm">

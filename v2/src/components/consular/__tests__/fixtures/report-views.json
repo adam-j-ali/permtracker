@@ -25,6 +25,17 @@
    "share": null
   },
   "floor": 3,
+  "k1": {
+   "days": 365,
+   "interview": {
+    "median": null,
+    "n": null
+   },
+   "petition": {
+    "median": null,
+    "n": null
+   }
+  },
   "moved": {
    "byWho": {},
    "days": 90,
@@ -158,6 +169,17 @@
    "share": null
   },
   "floor": 3,
+  "k1": {
+   "days": 365,
+   "interview": {
+    "median": null,
+    "n": null
+   },
+   "petition": {
+    "median": null,
+    "n": null
+   }
+  },
   "moved": {
    "byWho": {},
    "days": 90,
@@ -288,6 +310,17 @@
    "share": null
   },
   "floor": 3,
+  "k1": {
+   "days": 365,
+   "interview": {
+    "median": null,
+    "n": null
+   },
+   "petition": {
+    "median": null,
+    "n": null
+   }
+  },
   "moved": {
    "byWho": {},
    "days": 90,

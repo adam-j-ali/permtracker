@@ -12,6 +12,8 @@ import {
   CANCELLED_BY,
   EXPEDITE_ANSWERS,
   EXTRA_FIELD_KEYS,
+  PETITION_FIELD_KEYS,
+  takesPetition,
   HOLD_REASONS,
   MOVED_OUTCOMES,
   POST_SLUG,
@@ -82,16 +84,18 @@ type Form = Omit<ReportInput, "post">;
 const EMPTY: Form = {};
 
 const EXTRA_KEYS: ReadonlySet<string> = new Set(EXTRA_FIELD_KEYS);
+const PETITION_KEYS: ReadonlySet<string> = new Set(PETITION_FIELD_KEYS);
 
-/** The answers a save sends: the ones given, and an open slot or an expedite request only while they're open. */
-function answers(form: Form, extrasOpen: boolean): Form {
+/** The answers a save sends: the ones given, and those behind a switch (the extras, a K-1's petition) only while it's on. */
+function answers(form: Form, extrasOpen: boolean, petitionOpen: boolean): Form {
   return Object.fromEntries(
     Object.entries(form).filter(
       ([k, x]) =>
         x !== null &&
         x !== undefined &&
         x !== "" &&
-        (extrasOpen || !EXTRA_KEYS.has(k)),
+        (extrasOpen || !EXTRA_KEYS.has(k)) &&
+        (petitionOpen || !PETITION_KEYS.has(k)),
     ),
   ) as Form;
 }
@@ -109,6 +113,7 @@ export function ConsularReportForm({
   post,
   name,
   extrasOpen = false,
+  petitionOpen = false,
   immigrant = true,
   className,
 }: {
@@ -119,6 +124,8 @@ export function ConsularReportForm({
    * page). While closed they're never shown or sent, and the save refuses them.
    */
   extrasOpen?: boolean;
+  /** Whether a K-1 is asked for its I-129F's days (K1_PETITION_DATES_OPEN), under the same rules. */
+  petitionOpen?: boolean;
   /** Off at a consulate that issues no immigrant visas: the kinds it never handles aren't offered. */
   immigrant?: boolean;
   className?: string;
@@ -172,8 +179,8 @@ export function ConsularReportForm({
   }, [post, valid]);
 
   const check = useMemo(
-    () => validateReport({ ...answers(form, extrasOpen), post }),
-    [form, post, extrasOpen],
+    () => validateReport({ ...answers(form, extrasOpen, petitionOpen), post }),
+    [form, post, extrasOpen, petitionOpen],
   );
   const yearList = useMemo(() => years(), []);
 
@@ -193,6 +200,10 @@ export function ConsularReportForm({
         if (!linesFor(next.category).some((l) => l.id === next.line))
           next.line = null;
         if (!takesNvc(next.category)) next.nvcCompleteMonth = null;
+        if (!takesPetition(next.category)) {
+          next.petitionFiledOn = null;
+          next.petitionApprovedOn = null;
+        }
         if (!takesNonimmigrant(next.category)) {
           next.mode = null;
           next.slipColor = null;
@@ -248,7 +259,7 @@ export function ConsularReportForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Only the answers given: a blank field isn't sent, and the server clears what isn't sent.
-        body: JSON.stringify({ post, key: k, ...answers(form, extrasOpen), turnstile: personCheck.current?.take() }),
+        body: JSON.stringify({ post, key: k, ...answers(form, extrasOpen, petitionOpen), turnstile: personCheck.current?.take() }),
       });
       const body = (await res.json().catch(() => null)) as {
         ok?: boolean;
@@ -482,6 +493,23 @@ export function ConsularReportForm({
                     <legend className="mb-2 text-base font-semibold">
                       Dates, only the ones that have happened
                     </legend>{" "}
+                    {petitionOpen && takesPetition(form.category) ? (
+                      <Fragment>
+                        <DateField
+                          id={`${uid}-petition-filed`}
+                          label="I-129F filed"
+                          value={form.petitionFiledOn}
+                          hint="The fiancé(e) petition. Its receipt notice has the day."
+                          onChange={(v) => set("petitionFiledOn", v)}
+                        />{" "}
+                        <DateField
+                          id={`${uid}-petition-approved`}
+                          label="I-129F approved"
+                          value={form.petitionApprovedOn}
+                          onChange={(v) => set("petitionApprovedOn", v)}
+                        />{" "}
+                      </Fragment>
+                    ) : null}
                     <DateField
                       id={`${uid}-letter`}
                       label="Appointment letter came"

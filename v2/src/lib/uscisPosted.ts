@@ -8,6 +8,7 @@
  */
 
 import { formatAsOf } from "./dolFormat";
+import { monthYear, shiftMonth } from "../../convex/lib/months";
 import { daysBetween } from "../../convex/lib/time";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category, type I140Subtype } from "./processing-times/i140ProcessingTimes";
 
@@ -344,4 +345,46 @@ export function leadRowsWords(doc: UscisPosted | null, today: string, form: stri
   if (parts.length === 0) return null;
   const words = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
   return { words, published: doc.published };
+}
+
+/** One case's own reading of its form's posted time: USCIS's figure, and when that lands from the month it was received. */
+export interface OwnPostedTime {
+  /** "14 months", or "12 to 20.5 months, depending on the office". */
+  value: string;
+  published: string;
+  /** Counted from the month USCIS received the case; null when that month isn't known. */
+  yours: string | null;
+}
+
+/** The sample's groups that are still open: a decided case has no wait left to estimate. */
+const OPEN_GROUPS: ReadonlySet<string> = new Set(["waiting", "rfe"]);
+
+/**
+ * The posted time a person can read for one open case, for a form USCIS posts under a single category (the I-129F, the
+ * I-751, the N-400): a form with several would need the case's own category, so it gets none. Null once USCIS's posting
+ * is out of date, for a row with a note and no figure, and for a decided case. A month already behind is said as
+ * passed, never named as ahead.
+ */
+export function ownPostedTime(
+  doc: UscisPosted | null,
+  today: string,
+  c: { form: string; grp: string; month?: string | null },
+): OwnPostedTime | null {
+  if (!doc || !isCurrent(doc, today) || !OPEN_GROUPS.has(c.grp)) return null;
+  const categories = postedByCategory(doc, c.form);
+  const only = categories.length === 1 ? categories[0]! : null;
+  if (!only || only.min === null || only.max === null) return null;
+  const one = only.min === only.max;
+  const value = one ? `${only.min} months` : `${only.min} to ${only.max} months, depending on the office`;
+  if (!c.month) return { value, published: doc.published, yours: null };
+  const from = shiftMonth(c.month, Math.round(only.min));
+  const to = shiftMonth(c.month, Math.round(only.max));
+  const received = monthYear(c.month);
+  const yours =
+    to < today.slice(0, 7)
+      ? `USCIS received this one in ${received}, longer ago than that.`
+      : from === to || from < today.slice(0, 7)
+        ? `USCIS received this one in ${received}, so that's ${from === to ? "around" : "by about"} ${monthYear(to)}.`
+        : `USCIS received this one in ${received}, so that's around ${monthYear(from)} to ${monthYear(to)}.`;
+  return { value, published: doc.published, yours };
 }

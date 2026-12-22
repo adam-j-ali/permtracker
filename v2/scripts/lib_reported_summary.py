@@ -636,7 +636,8 @@ def prepared(cases: list[dict]) -> list[dict]:
 # A report row (scripts/build_reported_cases.py report_row): post, category, mode, line, outcome, nvc_month,
 # scheduled, interview, approved, resolved, hold_reason, cancelled_by, saved (the Eastern day it was last saved), and,
 # only while Convex's CONSULAR_REPORT_EXTRAS_OPEN is on, slot_seen (the day an open appointment slot was seen there),
-# expedite_asked and expedite_answer (an expedited appointment asked for, and approved, refused or pending).
+# expedite_asked and expedite_answer (an expedited appointment asked for, and approved, refused or pending). A K-1's
+# petition_filed and petition_approved (its I-129F) come only while K1_PETITION_DATES_OPEN is on.
 REPORT_FLOOR = 3          # a figure, a breakdown, a week or a median shows from this many reports (MIN_REPORTS in TS)
 REPORT_WINDOWS = (30, 90)  # the windows the reports are counted in, by the day of each one's newest step
 REPORT_WEEKS = 12          # weeks of interviews held, the newest holding today
@@ -649,6 +650,7 @@ MOVED_OUTCOMES = ("cancelled", "rescheduled")
 SLOT_WINDOW = 30           # open slots seen are counted over this many days
 SLOT_NEWEST_DAYS = 365     # the newest open slot reported reads this far back: an older one says nothing about now
 EXPEDITE_WINDOW = 365      # expedite requests count by the day they were asked, over this many days
+K1_WINDOW = 365            # a K-1's petition steps count by the day each ended, over this many days
 BUSIEST = 20               # the most consulates the index page's panel lists
 NO_REPORTS = "_none"       # the key of the figures for a consulate nobody has reported yet (never a slug)
 
@@ -778,7 +780,28 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
                  "median": _median(waits) if shown(len(waits)) else None},
         "slots": slot_view(reports, today),
         "expedites": expedite_view(reports, today),
+        "k1": k1_view(reports, today),
     }
+
+
+def k1_view(reports: list[dict], today: dt.date) -> dict:
+    """A K-1's two waits before the consulate's own steps, each over the reports whose step ended in the last K1_WINDOW
+    days: the I-129F from filed to approved, and its approval to an interview held. A step under REPORT_FLOOR reports
+    has no count and no median."""
+    start = _plus(today, -(K1_WINDOW - 1))
+
+    def step(first: str, last: str, rows: list[dict]) -> dict:
+        days = []
+        for r in rows:
+            a, b = _day(r.get(first)), _day(r.get(last))
+            if a and b and b >= a and r[last] >= start:
+                days.append((b - a).days)
+        open_ = len(days) >= REPORT_FLOOR
+        return {"n": len(days) if open_ else None, "median": _median(days) if open_ else None}
+
+    mine = [r for r in reports if r["category"] == "k1"]
+    return {"days": K1_WINDOW, "petition": step("petition_filed", "petition_approved", mine),
+            "interview": step("petition_approved", "interview", [r for r in mine if _held(r)])}
 
 
 def slot_view(reports: list[dict], today: dt.date) -> dict:

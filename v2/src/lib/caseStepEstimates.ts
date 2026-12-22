@@ -141,6 +141,12 @@ export interface StepFiguresPayload {
   rfeDecision?: ReportedStep | null;
   /** People's reported days from the I-485's approval to the card in the mail (the "gc-card" step). */
   cardMail?: ReportedStep | null;
+  /**
+   * People's reported days from the I-485's filing to the biometrics appointment (the "i485-bio" step), with the day
+   * the figures were counted. USCIS posts no time for the step and publishes no queue, so this is its only estimate.
+   * Null when too few people reported it.
+   */
+  biometrics?: (ReportedStep & { asOf: string }) | null;
   /** People's reported days from an H-1B petition's filing to its approval, with premium processing and without. */
   h1b?: { premium: ReportedStep | null; regular: ReportedStep | null } | null;
   /** A TPS road's posted times, by country; null when USCIS's posting couldn't be read or isn't current. */
@@ -205,6 +211,7 @@ export interface EstimateCaseDates {
   apApprovalDate?: string | null;
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
+  i485BiometricsDate?: string | null;
   i485InterviewDate?: string | null;
   i485TransferDate?: string | null;
   i140FilingDate?: string | null;
@@ -866,9 +873,32 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "community",
       label: KIND_LABELS.community,
       value: `${formatInt(r.median)} days`,
-      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}, ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${withinWords(r) ? ` ${withinWords(r)}` : ""}${yours}`,
+      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${withinWords(r) ? ` ${withinWords(r)}` : ""}${yours}`,
     });
   }
 
   return out;
+}
+
+/**
+ * When the biometrics appointment tends to come, while the I-485 is filed and nothing later is saved: people's median
+ * from filing, counted from the case's own receipt day. Null once the appointment, the interview or a decision is in,
+ * and when too few people reported the step. A median day already past is never named as ahead.
+ */
+export function biometricsEstimate(figures: StepFiguresPayload, c: EstimateCaseDates, today: string): StepEstimate | null {
+  const r = figures.biometrics;
+  const filed = day(c.i485ReceiptDate) ?? day(c.i485FilingDate);
+  if (!r || r.median === null || r.p25 === null || r.p75 === null || !filed) return null;
+  if (c.i485BiometricsDate || c.i485InterviewDate || c.i485ApprovalDate || c.i485DenialDate) return null;
+  const expected = plusDays(filed, r.median);
+  const ago = daysBetween(filed, today);
+  const yours = expected >= today
+    ? ` At the median, yours would be around ${shown(expected)}.`
+    : ` Yours was filed ${formatInt(ago)} days ago, with no appointment saved here.`;
+  return {
+    kind: "community",
+    label: KIND_LABELS.community,
+    value: `${formatInt(r.median)} days`,
+    note: `How long the cases people reported took from the I-485's filing to the biometrics appointment: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}, as of ${shown(r.asOf)}.${yours}`,
+  };
 }
