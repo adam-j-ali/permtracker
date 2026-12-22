@@ -59,6 +59,9 @@ interface GroupedEvents {
 // Helpers
 // ============================================================================
 
+/** How many later dates the list names when the window holds none. */
+const NEXT_SHOWN = 5;
+
 /**
  * Group events by week
  */
@@ -123,6 +126,21 @@ function groupEventsByWeek(
   });
 
   const weeks = Array.from(weekMap.values());
+  if (weeks.length === 0) {
+    // Nothing in the window: the next ones by name, so an empty month never reads as nothing ahead.
+    const next = events
+      .filter((event) => event.start > endDate)
+      .sort((a, b) => a.start.getTime() - b.start.getTime())
+      .slice(0, NEXT_SHOWN);
+    if (next.length > 0) {
+      weeks.push({
+        weekStart: next[0]!.start,
+        weekEnd: next.at(-1)!.start,
+        weekLabel: `Nothing in the next ${daysToShow} days. Next up`,
+        events: next,
+      });
+    }
+  }
   return late.length > 0 ? [{ weekStart: late[0]!.start, weekEnd: today, weekLabel: "Late", events: late }, ...weeks] : weeks;
 }
 
@@ -132,7 +150,7 @@ function groupEventsByWeek(
 function formatEventDate(date: Date): string {
   if (isToday(date)) return "Today";
   if (isTomorrow(date)) return "Tomorrow";
-  return format(date, "EEE, MMM d");
+  return format(date, date.getFullYear() === new Date().getFullYear() ? "EEE, MMM d" : "EEE, MMM d, yyyy");
 }
 
 // ============================================================================
@@ -168,8 +186,7 @@ export function CalendarMobileList({
           No upcoming deadlines
         </h3>{" "}
         <p className="text-sm text-muted-foreground max-w-[280px]">
-          No deadlines in the next {daysToShow} days. Check back later or view
-          the full calendar.
+          Dates appear here as you add them to a case.
         </p>
       </div>
     );

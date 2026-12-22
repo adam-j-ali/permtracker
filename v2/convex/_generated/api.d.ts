@@ -122,6 +122,8 @@ import type * as lib_authOutcomes from "../lib/authOutcomes.js";
 import type * as lib_billNumber from "../lib/billNumber.js";
 import type * as lib_blockQueue from "../lib/blockQueue.js";
 import type * as lib_blockUpdate from "../lib/blockUpdate.js";
+import type * as lib_bulletinDate from "../lib/bulletinDate.js";
+import type * as lib_bulletinDateOpen from "../lib/bulletinDateOpen.js";
 import type * as lib_bulletinLineNames from "../lib/bulletinLineNames.js";
 import type * as lib_bulletinPushWords from "../lib/bulletinPushWords.js";
 import type * as lib_calendarEventExtractor from "../lib/calendarEventExtractor.js";
@@ -586,6 +588,8 @@ declare const fullApi: ApiFromModules<{
   "lib/billNumber": typeof lib_billNumber;
   "lib/blockQueue": typeof lib_blockQueue;
   "lib/blockUpdate": typeof lib_blockUpdate;
+  "lib/bulletinDate": typeof lib_bulletinDate;
+  "lib/bulletinDateOpen": typeof lib_bulletinDateOpen;
   "lib/bulletinLineNames": typeof lib_bulletinLineNames;
   "lib/bulletinPushWords": typeof lib_bulletinPushWords;
   "lib/calendarEventExtractor": typeof lib_calendarEventExtractor;

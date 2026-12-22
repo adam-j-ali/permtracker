@@ -56,6 +56,17 @@ describe("CalendarMobileList", () => {
     expect(screen.getByRole("button", { name: /^Job order end/ })).toBeInTheDocument();
   });
 
+  it("names the next dates when the coming month holds none", () => {
+    render(
+      <CalendarMobileList
+        events={[event({ id: "far", title: "ETA 9089 filing window closes: Atlas", date: "2027-03-31", type: "filing_window_closes", days: 99 })]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Nothing in the next 30 days. Next up" })).toBeInTheDocument();
+    expect(screen.getByText(/Mar 31, 2027/)).toBeInTheDocument();
+    expect(screen.queryByText("No upcoming deadlines")).toBeNull();
+  });
+
   it("names the job and the person under a title that already ends with the employer", () => {
     render(
       <CalendarMobileList
