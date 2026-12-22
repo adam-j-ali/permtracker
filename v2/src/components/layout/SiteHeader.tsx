@@ -580,7 +580,7 @@ export default function SiteHeader() {
       ) : null}
       {open ? (
         <div id="site-menu" className="animate-fade-in">
-          <div className="absolute inset-x-0 top-full hidden max-h-[calc(100dvh-var(--site-header-h))] overflow-y-auto overscroll-contain border-b-2 border-black bg-popover shadow-hard lg:block">
+          <div className="absolute inset-x-0 top-full hidden max-h-[calc(70dvh-var(--site-header-h))] overflow-y-auto overscroll-contain border-b-2 border-black bg-popover shadow-hard lg:block">
             <nav aria-label="Every page">
               <WideMenu pathname={pathname} onPick={close} />
             </nav>
