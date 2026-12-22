@@ -52,6 +52,57 @@ export interface WarnIndustryRow {
   workers: number;
 }
 
+/** A month's industry notices for the picker: [month, unclassified, states, [sector index, notices, workers, …]]. */
+export type WarnSectorMonth = [month: string, unclassified: number, states: string[], sectors: number[]];
+
+export interface WarnSectorMonths {
+  names: string[];
+  months: WarnSectorMonth[];
+}
+
+/** Each month read into sectors by the same rule as the whole, oldest first. */
+export function sectorMonths(rows: readonly (WarnIndustryRow & { month: string })[]): WarnSectorMonths {
+  const names: string[] = [];
+  const by = new Map<string, (WarnIndustryRow & { month: string })[]>();
+  for (const r of rows) {
+    const list = by.get(r.month) ?? [];
+    list.push(r);
+    by.set(r.month, list);
+  }
+  const months = [...by.keys()].sort().map((month): WarnSectorMonth => {
+    const list = by.get(month)!;
+    const t = sectorTotals(list);
+    const flat = t.sectors.flatMap((s) => {
+      let i = names.indexOf(s.name);
+      if (i < 0) i = names.push(s.name) - 1;
+      return [i, s.notices, s.workers];
+    });
+    return [month, t.unclassified, [...new Set(list.map((r) => r.state))], flat];
+  });
+  return { names, months };
+}
+
+/** The months added up, in the shape the whole record's totals have. */
+export function addSectorMonths(packed: WarnSectorMonths, months: readonly WarnSectorMonth[]): WarnSectorTotals {
+  const rows = months.flatMap(([, , , flat]) =>
+    Array.from({ length: flat.length / 3 }, (_, i) => ({ name: packed.names[flat[i * 3]!]!, notices: flat[i * 3 + 1]!, workers: flat[i * 3 + 2]! })),
+  );
+  const by = new Map<string, { name: string; notices: number; workers: number }>();
+  for (const r of rows) {
+    const at = by.get(r.name) ?? { name: r.name, notices: 0, workers: 0 };
+    at.notices += r.notices;
+    at.workers += r.workers;
+    by.set(r.name, at);
+  }
+  const unclassified = months.reduce((a, m) => a + m[1], 0);
+  return {
+    sectors: [...by.values()].sort((a, b) => b.notices - a.notices),
+    unclassified,
+    named: unclassified + rows.reduce((a, r) => a + r.notices, 0),
+    states: new Set(months.flatMap((m) => m[2])).size,
+  };
+}
+
 export interface WarnSectorTotals {
   sectors: { name: string; notices: number; workers: number }[];
   /** Notices naming an industry in words or codes that aren't a NAICS sector. */

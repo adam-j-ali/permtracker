@@ -1,4 +1,6 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
+import { FiscalYearsPick } from "@/components/groups/FiscalYearsPick";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -368,7 +370,10 @@ export function GroupView({
                 ? "Fiscal years run October to September. DOL printed the worker's citizenship on its old form, so the series runs FY2008 to FY2023. The form in use since mid-2023 doesn't carry it."
                 : "Fiscal years run October to September. FY2016 to FY2023 come from DOL's closed-year files, and FY2024 on from its current ones. The newest year is partial until DOL publishes its fourth quarter."
             }
-          />
+          />{" "}
+          <SearchParamsBoundary>
+            <FiscalYearsPick years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+          </SearchParamsBoundary>
         </Chapter>
       ) : null}
 

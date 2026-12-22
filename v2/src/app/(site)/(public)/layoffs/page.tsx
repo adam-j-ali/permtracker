@@ -111,7 +111,11 @@ export default async function LayoffsPage() {
         </p>
       </section>
 
-      {industries.sectors.length > 0 ? <WarnByIndustry totals={industries} notices={totals.notices} asOf={asOf} /> : null}{" "}
+      {industries.sectors.length > 0 ? (
+        <SearchParamsBoundary>
+          <WarnByIndustry totals={{ sectors: industries.sectors, unclassified: industries.unclassified, named: industries.named, states: industries.states }} byMonth={industries.byMonth} notices={totals.notices} asOf={asOf} />
+        </SearchParamsBoundary>
+      ) : null}{" "}
 
       <section className="mt-10 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">Laid off on a work visa: up to 60 days</h2>{" "}
