@@ -22,6 +22,12 @@ export interface JourneyLane {
   steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
 }
 
+/** A lane's title as it reads after "your": no second "Your", lower case unless it opens with a form or program name. */
+function datesName(title: string): string {
+  const bare = title.replace(/^Your /, "");
+  return /^[A-Z]-?\d|^[A-Z]{2}/.test(bare) ? bare : bare.charAt(0).toLowerCase() + bare.slice(1);
+}
+
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
 
 /**
@@ -199,7 +205,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
                   </span>
                 </span>
               ) : (
-                <KeepWhole>{`Every date of your ${lane.datesOf ?? (/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1))}`}</KeepWhole>
+                <KeepWhole>{`Every date of your ${lane.datesOf ?? datesName(lane.title)}`}</KeepWhole>
               )}{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
             </Link>
