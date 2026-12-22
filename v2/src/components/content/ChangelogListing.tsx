@@ -3,10 +3,11 @@
 import * as React from "react";
 
 import { SelectInput } from "@/components/forms/SelectInput";
+import { DidYouMean } from "@/components/search/DidYouMean";
 import { ListPages } from "@/components/ui/list-pages";
 import { useQueryParam } from "@/components/ui/pagination";
 import { SORTS, sortOf, sortPosts } from "@/lib/content/listing";
-import { hasEveryWord } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import type { PostSummary } from "@/lib/content/types";
 import ChangelogTimeline from "./ChangelogTimeline";
 import ContentSearch from "./ContentSearch";
@@ -28,10 +29,19 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
   const kind = (KINDS as readonly string[]).includes(kindParam) ? kindParam : "";
   const sort = sortOf(sortParam, "newest");
 
+  const inKind = posts.filter((p) => !kind || p.meta.category === kind);
   const shown = sortPosts(
-    posts.filter((p) => (!kind || p.meta.category === kind) && hasEveryWord(search, [p.meta.title, p.meta.description])),
+    inKind.filter((p) => hasEveryWord(search, [p.meta.title, p.meta.description])),
     sort,
   );
+  // Nothing holds the words: the closest entries by title and description, so a misspelt search still lands.
+  const near =
+    shown.length === 0 && search.trim().length >= 3
+      ? rankFuzzy(search, inKind, (p) => [p.meta.title, p.meta.description], { limit: 3 }).map((r) => ({
+          label: r.item.meta.title,
+          href: `/changelog/${r.item.slug}`,
+        }))
+      : [];
 
   return (
     <div className="space-y-8">
@@ -69,9 +79,12 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
           <ListPages listId="changelog-entries" total={shown.length} perPage={10} noun="changes" />
         </div>
       ) : (
-        <p className="py-10 text-base text-soft">
-          {search.trim() ? <>Nothing in the changelog matches &ldquo;{search}&rdquo;.</> : <>No {kind.toLowerCase()}s yet.</>}
-        </p>
+        <div className="space-y-5 py-10">
+          <p className="text-base text-soft">
+            {search.trim() ? <>Nothing in the changelog matches &ldquo;{search}&rdquo;.</> : <>No {kind.toLowerCase()}s yet.</>}
+          </p>{" "}
+          <DidYouMean label="The closest entries" suggestions={near} />
+        </div>
       )}
     </div>
   );
