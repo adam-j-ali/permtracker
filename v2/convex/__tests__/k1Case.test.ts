@@ -1,11 +1,17 @@
 /**
  * A K-1 case saved through the app: refused while K1_ROAD is off, kept on its own fields while it's on, never in a
- * firm's client view, and a K-2 child linked to it as a member of the household.
+ * firm's client view, the public figures, the API or the assistant, and a K-2 child linked to it as a member of the
+ * household.
  */
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import { clientCaseView } from "../lib/clientCaseLinks";
+import { K1_TEXT_FIELDS, withoutPersonalOnlyDetails } from "../lib/perm/greenCard";
+import { buildDefaultProfile } from "../lib/userDefaults";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
@@ -73,5 +79,59 @@ describe("a K-1 case", () => {
     vi.stubEnv("K1_ROAD", "");
     await expect(me.mutation(api.myRoad.start, { whose: "child", mainCaseId: main })).rejects.toThrow();
     await finishScheduledFunctions(t);
+  });
+
+  it("gives the assistant a request's dates and nothing that says it's a K-1, however the case is read", async () => {
+    vi.stubEnv("K1_ROAD", "on");
+    vi.stubEnv("FIRM_ROADS_OPEN", "on");
+    const t = createTestContext();
+    const me = await createAuthenticatedContext(t, "Owner");
+    const id = await me.mutation(api.cases.create, { employerName: "Road", positionTitle: "", caseBasis: "k1" });
+    const rfe = { id: "r1", form: "I-129F" as const, title: "Proof you met", description: "fiance", notes: "wedding", receivedDate: "2025-09-01", responseDueDate: "2025-11-24", createdAt: 1 };
+    await t.run((ctx) => ctx.db.patch(id, { ...FACTS, rfeEntries: [rfe], receiptChecks: { k1ReceiptNumber: { receipt: FACTS.k1ReceiptNumber, checkedAt: 1, form: "I-129F", status: "Case Was Approved" } } } as never));
+    const rows = (r: unknown) => (Array.isArray(r) ? r : (r as { cases: unknown[] }).cases) as Record<string, unknown>[];
+    // The search tool's two reads (everything, and fields by name), and the case on screen (src/app/api/chat/create-tools.ts).
+    const reads = [
+      rows(await me.query(api.chatCaseData.queryCases, { returnAllFields: true }))[0]!,
+      rows(await me.query(api.chatCaseData.queryCases, { fields: [...K1_TEXT_FIELDS, "receiptChecks", "rfeEntries", "caseBasis", "employerName"] }))[0]!,
+      withoutPersonalOnlyDetails((await me.query(api.cases.get, { id }))!) as unknown as Record<string, unknown>,
+    ];
+    for (const read of reads) {
+      expect(read.employerName).toBe("Road");
+      expect(read.rfeEntries).toEqual([{ id: "r1", receivedDate: "2025-09-01", responseDueDate: "2025-11-24", createdAt: 1 }]);
+      expect(JSON.stringify(read)).not.toMatch(/k1|K-1|I-129F|IOE0000000004|met|fianc|wedding/);
+    }
+    await finishScheduledFunctions(t);
+  });
+
+  it("is in no public figure, even for an account that counts its dates", async () => {
+    vi.stubEnv("K1_ROAD", "on");
+    vi.stubEnv("FIRM_ROADS_OPEN", "on");
+    vi.stubEnv("WATCHED_CASES_SECRET", "test-watched-secret-0123456789");
+    const t = createTestContext();
+    const me = await createAuthenticatedContext(t, "Owner");
+    const id = await me.mutation(api.cases.create, { employerName: "Road", positionTitle: "", caseBasis: "k1" });
+    await t.run(async (ctx) => {
+      await ctx.db.patch(id, { ...FACTS, i485FilingDate: "2026-07-10", i485ApprovalDate: "2026-12-01" });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(me.userId), countCaseDates: true, countCaseDatesAt: 1 });
+    });
+    const read = async () => ((await (await t.fetch("/reported-export", { headers: { "x-watched-secret": "test-watched-secret-0123456789" } })).json()) as { cases: unknown[] }).cases;
+    expect(await read()).toEqual([]);
+    // The same account's employment case is counted, so an empty answer above is the rule at work.
+    await t.run((ctx) => ctx.db.patch(id, { caseBasis: "employment" }));
+    const counted = await read();
+    expect(counted).toHaveLength(1);
+    expect(JSON.stringify(counted)).not.toContain("k1");
+    await finishScheduledFunctions(t);
+  });
+
+  it("has no field named in any API route, the MCP server or the HTTP routes", () => {
+    const filesIn = (dir: string): string[] =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/test/.test(f)).map((f) => join(dir, f));
+    const root = join(__dirname, "../..");
+    const files = [...["src/app/api", "src/app/mcp", "src/lib/api"].flatMap((d) => filesIn(join(root, d))), join(root, "convex/http.ts")];
+    expect(files.length).toBeGreaterThan(20);
+    const named = files.filter((f) => K1_TEXT_FIELDS.some((field) => readFileSync(f, "utf8").includes(field)));
+    expect(named).toEqual([]);
   });
 });
