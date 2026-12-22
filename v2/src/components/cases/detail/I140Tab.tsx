@@ -216,6 +216,18 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
           )}
         </div>
       </Link>
+      {/* 8 CFR 204.5(e), as USCIS's Policy Manual words it (Volume 6, Part E, Chapter 8; read Dec 22 2026). Outside the
+          card's own link, so the two never nest. */}
+      {isApproved && form === "I-140" ? (
+        <p className="mt-3 text-base leading-relaxed">
+          {keepWhole(
+            "The priority date from an approved I-140 is normally kept for later petitions, even with a new employer, unless USCIS revokes the approval for fraud or willful misrepresentation, DOL revokes the labor certification, or USCIS finds the approval rested on a material error.",
+          )}{" "}
+          <a href="https://www.uscis.gov/policy-manual/volume-6-part-e-chapter-8" className="link inline-flex min-h-11 items-center" target="_blank" rel="noopener">
+            {keepWhole("USCIS's Policy Manual on priority dates")}
+          </a>
+        </p>
+      ) : null}
     </div>
   );
 }
