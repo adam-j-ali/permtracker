@@ -14,6 +14,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { useOpenRoads } from "@/hooks/useOpenRoads";
 import { plainError } from "@/lib/caseWriteErrors";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { toast } from "@/lib/toast";
@@ -26,6 +27,9 @@ type Summary = {
   caseId: Id<"cases">;
   name: string;
   caseStatus: string;
+  /** Where the case stands in its own road's words, and whether that's the only way to say it (absent from an older server). */
+  step?: string;
+  stepOnly?: boolean;
   role: "spouse" | "child" | null;
   receipts: { form: string; receipt: string }[];
   /** The person's own road (absent from a server older than this page). */
@@ -38,7 +42,7 @@ function stage(status: string): string {
   return (CASE_STATUS_LABELS as Record<string, string>)[status] ?? status;
 }
 
-function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onUnlink?: (pressed: HTMLElement) => void; busy: boolean }) {
+function Row({ s, own, current, onUnlink, busy }: { s: Summary; own: boolean; current: boolean; onUnlink?: (pressed: HTMLElement) => void; busy: boolean }) {
   return (
     <li data-row={s.caseId} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between [&>*]:min-w-0">
       <div className="min-w-0">
@@ -52,11 +56,11 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
           )}
           {s.role ? <span className="font-normal text-muted-foreground">{` (${ROLE_LABEL[s.role]})`}</span> : null}
         </p>{" "}
-        <p className="text-sm text-muted-foreground">{keepWhole(stage(s.caseStatus))}</p>{" "}
+        <p className="text-sm text-muted-foreground">{keepWhole(s.step && (own || s.stepOnly) ? s.step : stage(s.caseStatus))}</p>{" "}
         {s.receipts.length > 0 ? (
           <ul className="mt-1 space-y-0.5 text-sm">
             {s.receipts.map((r) => (
-              <li key={r.form}>
+              <li key={r.receipt}>
                 {keepWhole(r.form)}: <span className="font-mono tabular-nums" data-private>{r.receipt}</span>
               </li>
             ))}
@@ -146,13 +150,36 @@ function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"case
   );
 }
 
+/** Starts the worker's spouse's H-4 work permit case, linked to their H-1B, and opens it to fill in. */
+function AddH4Case({ mainCaseId }: { mainCaseId: Id<"cases"> }) {
+  const start = useMutation(api.myRoad.start);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    try {
+      const { caseId } = await start({ whose: "spouse", mainCaseId });
+      pushWithProgress(router, `/cases/${caseId}`);
+    } catch (e) {
+      toast.error(plainError(e, "That case couldn’t be started just now. Try again in a minute."));
+      setBusy(false);
+    }
+  };
+  return (
+    <Button variant="outline" className="min-h-11" onClick={() => void add()} disabled={busy} loading={busy}>
+      <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {keepWhole("Add your spouse’s H-4 work permit")}
+    </Button>
+  );
+}
+
 /**
  * The household view on a case's page (convex/households.ts): the main applicant's case and the spouse's and children's
  * cases linked to it, each with its stage and receipt numbers, a way to link another of your cases or unlink one, and,
  * from the main applicant's case, a way to start a spouse's or child's case. `own`: the person's own side, where that
- * case is made and linked in one tap.
+ * case is made and linked in one tap. `h1b`: the case is an H-1B, whose family is in H-4 status through it; there a
+ * person can start only their spouse's work permit case, and only while that kind is open.
  */
-export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; own?: boolean }) {
+export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean }) {
   const id = useId();
   const view = useQuery(api.households.forCase, { caseId });
   const link = useMutation(api.households.link);
@@ -160,8 +187,11 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
   const [pick, setPick] = useState("");
   const [role, setRole] = useState<HouseholdRole>("spouse");
   const [busy, setBusy] = useState(false);
+  const h4Open = useOpenRoads().h4;
 
   if (!view) return null;
+  // Nothing linked, nothing to link and nothing to start: no card.
+  if (h1b && own && !h4Open && view.members.length === 0 && view.candidates.length === 0) return null;
 
   const doLink = async () => {
     if (!pick) return;
@@ -200,12 +230,18 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
       <div className="detail-card-head">
         <h2 id={`${id}-h`} data-rows-heading="" tabIndex={-1} className="flex items-center gap-1.5">
           <UsersThreeIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          Your family&apos;s cases
+          {h1b && !own ? "This worker's family" : "Your family's cases"}
         </h2>
       </div>
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground">
-          {own
+          {h1b
+            ? keepWhole(
+                own
+                  ? "Your spouse and unmarried children under 21 can have H-4 status through your H-1B. Link their cases to follow each one here; every case keeps its own dates and alerts."
+                  : "Link the cases of this worker's spouse and children, who can have H-4 status through the H-1B. Linking changes nothing in any case.",
+              )
+            : own
             ? "Your spouse and unmarried children under 21 can usually get their green cards through your case. Add theirs to follow each one here; every case keeps its own dates and alerts."
             : "Link derivative applications to the main applicant's case. Linking changes nothing in any case."}
         </p>{" "}
@@ -215,6 +251,7 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
               <Row
                 key={s.caseId}
                 s={{ ...s, name: rowName(s, own) }}
+                own={own}
                 current={s.caseId === caseId}
                 busy={busy}
                 onUnlink={
@@ -284,7 +321,7 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
           </p>
         ) : (
           // From the main applicant's case, with or without a case to link: a spouse's or child's case is one tap away.
-          <AddFamilyCase own={own} mainCaseId={view.main.caseId} />
+          h1b && own ? (h4Open ? <AddH4Case mainCaseId={view.main.caseId} /> : null) : <AddFamilyCase own={own} mainCaseId={view.main.caseId} />
         )}
       </div>
     </section>

@@ -98,4 +98,29 @@ describe("HouseholdCard", () => {
     const { container } = render(<HouseholdCard caseId={"c9" as never} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("on an H-1B, says what H-4 status is, names each case by its own step, and offers no green card question", () => {
+    const h1b = { ...main, name: "Your H-1B", caseStatus: "pwd", step: "H-1B, I-129 petition: Filed February 2, 2026", stepOnly: true };
+    view.value = { isMain: true, main: h1b, members: [{ ...spouse, caseStatus: "pwd", step: "Now: Work permit", stepOnly: true }], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} own h1b />);
+    const text = document.body.textContent!.replace(/\u2011/g, "-").replace(/\u2060/g, "");
+    expect(text).toContain("can have H-4 status through your H-1B");
+    expect(text).toContain("H-1B, I-129 petition: Filed February 2, 2026");
+    expect(text).toContain("Now: Work permit");
+    expect(text).not.toMatch(/PWD|green card/i);
+    expect(screen.queryByRole("button", { name: /Add your/ })).not.toBeInTheDocument();
+  });
+
+  it("on a client's H-1B, names the worker's family and sends the manager to the case form", () => {
+    view.value = { isMain: true, main, members: [], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} h1b />);
+    expect(screen.getByRole("heading", { name: "This worker's family" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add a spouse's or child's case" })).toHaveAttribute("href", "/cases/new");
+  });
+
+  it("on a person's own H-1B with nothing to link or start, shows no card", () => {
+    view.value = { isMain: true, main, members: [], candidates: [] };
+    const { container } = render(<HouseholdCard caseId={"c1" as never} own h1b />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

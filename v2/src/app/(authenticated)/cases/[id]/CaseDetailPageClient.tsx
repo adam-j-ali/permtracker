@@ -774,6 +774,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}
               <CaseReceiptsCard caseId={caseId} />{" "}
+              {kind === "h1b" && !isSample ? <HouseholdCard caseId={caseId} own={mine} h1b /> : null}{" "}
               <EmployerRecordCard caseId={caseId} kind={kind} />
             </div>
           ) : mine ? (
@@ -792,7 +793,9 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             <div className="space-y-6">
               <ClientRoad caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
               {/* Each saved receipt: its status, its email alert and its block. */}
-              <CaseReceiptsCard caseId={caseId} />
+              <CaseReceiptsCard caseId={caseId} />{" "}
+              {/* A spouse's H-4 case, or any linked to a main applicant's: the way back to it. */}
+              {caseData.householdOf || caseBasisOf(caseData) === "h4" ? <HouseholdCard caseId={caseId} /> : null}
             </div>
           ) : (
           <OverviewTab

@@ -12,9 +12,14 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
 import { caseOneLine, givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
-import { CASE_TYPE_LABELS, isCaseType } from "./lib/perm/workVisa";
+import { CASE_RECEIPT_FIELDS } from "./lib/caseReceipts";
+import { readWithMainFacts } from "./lib/derivativeRead";
+import { caseBasisOf, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
+import { caseTypeOf, CASE_TYPE_LABELS, isCaseType } from "./lib/perm/workVisa";
 import { canMatch, possibleMatch } from "./lib/possibleMatches";
-import { greenCardKindName } from "./lib/road/caseRoadView";
+import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
+import { h1bSteps } from "./lib/road/h1bSteps";
+import { easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
 
 /** On while the Privacy Policy's Case Data list names the household view (since Dec 7 2026). */
@@ -37,6 +42,10 @@ const summaryValidator = v.object({
   name: v.string(),
   employerName: v.string(),
   caseStatus: v.string(),
+  /** Where the case stands in its own road's words; absent when it has none. */
+  step: v.optional(v.string()),
+  /** Its kind has no PERM stage, so `step` names it on every side; otherwise a case manager reads `caseStatus`. */
+  stepOnly: v.optional(v.boolean()),
   role: v.union(roleValidator, v.null()),
   receipts: v.array(receiptValidator),
   /** The person's own road: named "Your case" on their side, never by its employer. */
@@ -45,26 +54,36 @@ const summaryValidator = v.object({
   roadName: v.optional(v.string()),
 });
 
-/** What a household row shows: who, the case's stage, and its receipt numbers. */
+/** A form a family reads by what it gives them. */
+const FORM_NAMES: Record<string, string> = { "I-765": "Work permit", "I-131": "Travel document" };
+
+/** Where a case stands: an H-1B by its LCA, petition or status, an H-2 or CW-1 case by its kind, any other by its road. */
+function stepOf(c: Doc<"cases">): string | null {
+  const kind = caseTypeOf(c);
+  if (kind === "green-card") return nowStepLabel(c as never);
+  if (kind !== "h1b") return `${CASE_TYPE_LABELS[kind]} case`;
+  const steps = h1bSteps(c as unknown as Record<string, unknown>, easternDay());
+  const at = steps.find((s) => s.state === "now") ?? steps[steps.length - 1]!;
+  return `H-1B, ${at.name}: ${at.note}`;
+}
+
+/** What a household row shows: who, where the case stands, and its numbers. */
 export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
-  const receipts: { form: string; receipt: string }[] = [];
-  for (const [form, receipt] of [
-    ["I-130", c.i130ReceiptNumber],
-    ["I-140", c.i140ReceiptNumber],
-    ["I-485", c.i485ReceiptNumber],
-    ["I-485J", c.i485jReceiptNumber],
-    ["Work permit", c.eadReceiptNumber],
-    ["Travel document", c.apReceiptNumber],
-  ] as const) {
-    if (receipt) receipts.push({ form, receipt });
+  const receipts: { form: string; receipt: string }[] = c.lcaCaseNumber ? [{ form: "LCA", receipt: c.lcaCaseNumber }] : [];
+  for (const { field, form } of CASE_RECEIPT_FIELDS) {
+    const receipt = c[field];
+    if (receipt && !receipts.some((r) => r.receipt === receipt)) receipts.push({ form: FORM_NAMES[form] ?? form, receipt });
   }
+  const step = stepOf(c);
   return {
     caseId: c._id,
     // The name its owner gave it comes first, as everywhere the app names a case (lib/caseLabel.ts).
-    name: givenNameOf(c).roadName || c.beneficiaryIdentifier || c.employerName || "A case",
+    name: givenNameOf(c).roadName || (c.ownVisa === true ? "Your H-1B" : "") || c.beneficiaryIdentifier || c.employerName || "A case",
     ...givenNameOf(c),
     employerName: c.employerName ?? "",
     caseStatus: String(c.caseStatus),
+    ...(step ? { step } : {}),
+    ...(caseTypeOf(c) !== "green-card" || PERSONAL_ONLY_BASES.has(caseBasisOf(c)) ? { stepOnly: true } : {}),
     role,
     receipts,
     ...(c.ownRoad === true ? { ownRoad: true } : {}),
@@ -105,6 +124,8 @@ export const forCase = query({
     const candidates: { caseId: Id<"cases">; name: string }[] = [];
     for await (const o of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
       if (o.deletedAt || taken.has(o._id) || o.householdOf) continue;
+      // Beside a worker's own H-1B, their own green card case is never a spouse's or a child's.
+      if (caseTypeOf(main) === "h1b" && (o.ownRoad || o.ownVisa || o.ownCase)) continue;
       // A person's own road takes the app's one name for it ("Your green card through family"); a managed case keeps the
       // person and employer it's filed for.
       candidates.push({ caseId: o._id, name: whoseCaseTitle(o) ?? (o.beneficiaryIdentifier || o.employerName || "A case") });
@@ -113,7 +134,7 @@ export const forCase = query({
     return {
       isMain: main._id === c._id,
       main: householdSummary(main, null),
-      members: members.map((m) => householdSummary(m, (m.householdRole as HouseholdRole | undefined) ?? null)),
+      members: (await readWithMainFacts(ctx, members)).map((m) => householdSummary(m, (m.householdRole as HouseholdRole | undefined) ?? null)),
       candidates,
     };
   },

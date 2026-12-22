@@ -31,7 +31,7 @@ import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
-import { CASE_TYPE_LABELS } from "./lib/perm/workVisa";
+import { caseTypeOf, CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { caseDraftsOpen as caseDraftsSwitch } from "./lib/caseDrafts";
 import { offeredWageOpen as offeredWageSwitch } from "./lib/offeredWage";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
@@ -231,10 +231,21 @@ async function startHouseholdCase(
   if ((await membersOf(ctx, userId, main._id)).length >= HOUSEHOLD_MAX) {
     throw new ConvexError(`A household holds up to ${HOUSEHOLD_MAX} linked cases.`);
   }
+  // An H-1B has no green card petition to ride on. A spouse's case beside it is their H-4 work permit's, while that road
+  // is open; a child has no case of that kind.
+  const besideH1b = caseTypeOf(main) === "h1b";
+  if (besideH1b) {
+    if (role !== "spouse") throw new ConvexError("Add your child's case from Your cases, then link it to your H-1B.");
+    const closed = closedFor("h4");
+    if (closed) throw new ConvexError(closed);
+  }
   await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
   // On the main applicant's petition, the case takes its kind and category (read afresh from the main case too, so a
   // later change there carries over); with a case of their own, a job-based main hands on nothing.
-  const fields = derivative
+  const rides = derivative && !besideH1b;
+  const fields = besideH1b
+    ? { caseBasis: "h4" as const }
+    : rides
     ? {
         ...(main.caseBasis ? { caseBasis: main.caseBasis } : {}),
         ...(main.ebCategory ? { ebCategory: main.ebCategory } : {}),
@@ -243,7 +254,7 @@ async function startHouseholdCase(
     : main.caseBasis === "family"
       ? { caseBasis: "family" as const, ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}) }
       : {};
-  const link = { householdOf: main._id, householdRole: role, ...(derivative ? { derivative: true } : {}) };
+  const link = { householdOf: main._id, householdRole: role, ...(rides ? { derivative: true } : {}) };
   return await insertCaseByCreateRules(
     ctx,
     userId,
