@@ -300,6 +300,24 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Petitions for a relative (I-130) received, approved, denied and pending at each USCIS field office and service center in the quarter, immediate relatives and the family preference categories apart. Cells USCIS withholds as too small are left blank."),
   "uscis-family-awaiting-visa":
     official("Approved I-130 petitions whose relative is still waiting for a visa number, by family preference category and country of birth, at each quarter's end. Only the relative each petition is for is counted, without a spouse or children who would come along."),
+  "uscis-daca-active":
+    official("People with DACA on the quarter's last day, rounded by USCIS to the nearest ten, by the month it expires, birth country, state, metro area, sex, age and marital status. Groups too small to show are marked withheld. Two quarters of 2024 have no metro areas, because USCIS's table adds up to more people than its own total."),
+  "uscis-daca-requests":
+    official("DACA requests (I-821D) USCIS accepted, rejected, approved, denied and had pending, first requests and renewals apart, by fiscal year since 2012 and by quarter, with totals since 2012 by birth country and state. The counts can differ from the active recipients report, which USCIS builds another way."),
+  "uscis-tps":
+    official("Temporary Protected Status applications (I-821) received, approved, denied and pending by designated country, each quarter from October 2023. USCIS withholds many small counts, so a country's row can have gaps."),
+  "uscis-u-visa":
+    official("U visa petitions (I-918) received, approved, denied and pending by fiscal year since 2009 and by quarter, victims and their family members apart, with bona fide determinations since 2021. The newest quarter's petitions received are often far too low until USCIS's next report raises them."),
+  "uscis-t-visa":
+    official("T visa applications (I-914) received, approved, denied and pending by fiscal year since 2008 and by quarter, victims of trafficking and their family members apart. The newest quarter's applications received are often far too low until USCIS's next report raises them."),
+  "uscis-vawa":
+    official("VAWA self-petitions (I-360) received, approved, denied and pending by fiscal year since 2010 and by quarter, for spouses, children and parents. The newest quarter's petitions received are often far too low until USCIS's next report raises them."),
+  "uscis-sij":
+    official("Special immigrant juvenile petitions (I-360) received, approved, denied and pending by fiscal year since 2010 and by quarter."),
+  "uscis-waivers":
+    official("Waiver applications received, approved, denied and pending in the quarter for seven forms, among them the I-601, I-212 and I-192, from October 2024. The provisional waiver, Form I-601A, isn't in this report."),
+  "uscis-eb5-receipts":
+    official("EB-5 investor petitions USCIS received each month since October 2021, standalone (I-526) and regional center (I-526E), by investment category and birth country. They're receipts only, with no decisions, and USCIS renamed its categories in the report for the quarter that ended September 30, 2026."),
   "uscis-rfe":
     official("I-129 petitions USCIS decided each month from FY2015, by visa, and how many of them had a request for evidence. It covers initial decisions only, and a petition with several RFEs is counted once. There are no figures for the I-140, the I-485 or any employer."),
   // --- ICE SEVIS by the Numbers -------------------------------------------------
@@ -515,6 +533,15 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-n400-offices": "N-400 by field office",
   "uscis-i130-offices": "I-130 by field office",
   "uscis-family-awaiting-visa": "Family petitions awaiting a visa",
+  "uscis-daca-active": "Active DACA recipients",
+  "uscis-daca-requests": "DACA requests",
+  "uscis-tps": "TPS applications by country",
+  "uscis-u-visa": "U visa petitions",
+  "uscis-t-visa": "T visa applications",
+  "uscis-vawa": "VAWA self-petitions",
+  "uscis-sij": "Special immigrant juvenile petitions",
+  "uscis-waivers": "Waiver applications by form",
+  "uscis-eb5-receipts": "EB-5 petitions received",
   "uscis-rfe": "USCIS I-129 requests for evidence",
   "sevp-top-employers": "ICE top OPT and CPT employers",
   "eoir-courts": "Immigration court figures",
