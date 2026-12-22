@@ -279,6 +279,12 @@ export function dacaQuarterOf(q: FormQuarterRows | null): StepFiguresPayload["da
   return q && row && row.medianMonths !== null ? { fy: q.fy, quarter: q.quarter, medianMonths: row.medianMonths } : null;
 }
 
+/** The same for DACA's own work permit, which USCIS counts on a line of its own among the I-765s. */
+export function dacaEadQuarterOf(q: FormQuarterRows | null): StepFiguresPayload["dacaEadQuarter"] {
+  const row = q ? pickFormRow(q.forms, { form: "I-765", equals: "Application for Employment Authorization (DACA)" }) : null;
+  return q && row && row.medianMonths !== null ? { fy: q.fy, quarter: q.quarter, medianMonths: row.medianMonths } : null;
+}
+
 function official(step: GreenCardStep, posted: UscisPosted | null, today: string, basis: "family" | "employment" | null): StepFigureSet["official"] {
   // The I-130's time differs by category, so it comes by the case's own one (`petitions`), never one for all.
   if (step === "i130" || !posted || !isCurrent(posted, today)) return null;
@@ -414,7 +420,7 @@ export function buildStepFigures(input: {
     petitions: petitionPostedTimes(input.posted, input.today),
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
-    ...(input.formQuarter ? { dacaQuarter: dacaQuarterOf(input.formQuarter) } : {}),
+    ...(input.formQuarter ? { dacaQuarter: dacaQuarterOf(input.formQuarter), dacaEadQuarter: dacaEadQuarterOf(input.formQuarter) } : {}),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),
   };

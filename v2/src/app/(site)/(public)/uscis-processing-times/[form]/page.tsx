@@ -191,6 +191,14 @@ const REPORT_DESCRIPTIONS: Partial<Record<string, string>> = {
   "I-914": "How long the I-914 takes, and how many T visa applications USCIS approves, denies and has waiting each year.",
   "I-918": "How long the I-918 takes, and how many U visa petitions USCIS approves, denies and has waiting each year.",
 };
+/** Forms USCIS's quarterly counts fold into another form's line (its all-forms file's footnotes), by the line's form. */
+const COUNTED_IN: Partial<Record<string, string>> = { "I-600A": "I-600", "I-800A": "I-800", "N-600K": "N-600" };
+const countedNote = (form: string) => {
+  const host = COUNTED_IN[form];
+  if (host) return { text: `USCIS's quarterly counts have no line of their own for the ${form}: it's counted together with the ${host}.`, href: `/uscis-processing-times/${host.toLowerCase()}`, link: `See the ${host} counts` };
+  const inside = Object.keys(COUNTED_IN).find((f) => COUNTED_IN[f] === form);
+  return inside ? { text: `USCIS's quarterly counts for the ${form} include the ${inside} too.`, href: `/uscis-processing-times/${inside.toLowerCase()}`, link: `The ${inside}` } : null;
+};
 const descriptionOf = (p: FormPage) =>
   REPORT_DESCRIPTIONS[p.form] ??
   (p.noTime
@@ -552,6 +560,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}
     </>
   ) : null;
+  const counted = countedNote(page.form);
   const sampleSection =
     sample && sampleShown ? (
       <PageSection
@@ -993,7 +1002,24 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           {/* Under the answer: the fee, the edition and where to file, each from USCIS's own pages. */}
           <FormFacts form={page.form} />{" "}
+          {counted ? (
+            <p className="mt-6 max-w-3xl text-base leading-relaxed">
+              <KeepWhole>{counted.text}</KeepWhole>{" "}
+              <Link href={counted.href} className="link inline-flex min-h-11 items-center font-bold">
+                <KeepWhole>{counted.link}</KeepWhole>
+              </Link>
+            </p>
+          ) : null}{" "}
           {sampleSection}{" "}
+          {/* Read and empty for this form: say why, so a missing part never looks like none were filed. */}
+          {sample && !sampleShown ? (
+            <p className="mt-6 max-w-3xl text-base leading-relaxed">
+              <KeepWhole>{`Our daily sample has no figures by filing month for the ${page.form}. It counts months for online (IOE) filings only, and paper filings by receipt block.`}</KeepWhole>{" "}
+              <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center font-bold">
+                See the receipt blocks
+              </Link>
+            </p>
+          ) : null}{" "}
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}

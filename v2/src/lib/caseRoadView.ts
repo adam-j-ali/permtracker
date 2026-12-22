@@ -78,7 +78,7 @@ export function roadStepWindow(
 /**
  * USCIS's quarterly counts beside a road's pending step, under the step its estimate goes under: a naturalization road's
  * field office's N-400s in USCIS's newest quarter (what it received, approved and denied, and how many waited at the
- * quarter's end against the quarter before), and a DACA road's median for the I-821D while it waits on its decision.
+ * quarter's end against the quarter before), and a DACA road's medians for the I-821D and its work permit while each waits.
  * Nothing without the figures, for another office's counts, or once the step is decided. A cell USCIS withheld is left
  * out, never read as zero.
  */
@@ -97,7 +97,9 @@ export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCas
         : // A first request waits on USCIS's own sentence instead (convex/lib/daca.ts): it isn't deciding them.
           estimate === "i821d" && figures.dacaQuarter && !initialRequestWaiting(c)
           ? `USCIS's median for the DACA requests (I-821D) it completed in ${quarterMonths(figures.dacaQuarter.fy, figures.dacaQuarter.quarter)} was ${monthsPhrase(figures.dacaQuarter.medianMonths)}, first requests and renewals together.`
-          : null;
+          : estimate === "dacaEad" && figures.dacaEadQuarter && !initialRequestWaiting(c)
+            ? `USCIS's median for the DACA work permits (I-765) it completed in ${quarterMonths(figures.dacaEadQuarter.fy, figures.dacaEadQuarter.quarter)} was ${monthsPhrase(figures.dacaEadQuarter.medianMonths)}.`
+            : null;
     if (line) out[step] = line;
   }
   return out;

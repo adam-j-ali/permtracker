@@ -17,7 +17,7 @@ export function LinePictureDrawn({ spec, line, file, event, day }: LinePicturePr
       alt={line}
       fileName={`permtracker-${file}.png`}
       title="PERM Tracker"
-      what={spec.kicker}
+      what={spec.kind === "bars" ? spec.title : spec.kicker}
       quiet
       onShared={(how) => analytics.capture(event, { day, via: "picture", how })}
     />

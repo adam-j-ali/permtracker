@@ -54,6 +54,12 @@ export interface UscisFigureChartProps {
   stacked?: boolean;
 }
 
+/** A period under the axis: short month names, a quarter's months over its year so two fit a 320px screen. */
+function axisLabel(label: string): string {
+  const short = label.replace(/(January|February|March|April|May|June|July|August|September|October|November|December)/g, (m) => m.slice(0, 3));
+  return short.replace(/^(\w{3}) to (\w{3}) (\d{4})$/, "$1-$2\n$3");
+}
+
 const FILLS = ["bg-chart-blue", "bg-chart-yellow", "bg-chart-green"] as const;
 
 export function UscisFigureChart({ kind, label, periodName, noun, series, points, stacked }: UscisFigureChartProps) {
@@ -93,6 +99,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               valueName={shown.label}
               points={lined.map((p) => ({ date: p.key, value: p.cells[shown.key]!.value! }))}
               dateLabel={(key) => points.find((x) => x.key === key)?.label ?? key}
+              axisDateLabel={(key) => axisLabel(points.find((x) => x.key === key)?.label ?? key)}
               xTicks={4}
             />
           ) : (
@@ -130,22 +137,22 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               ))}
             </ul>
           ) : null}{" "}
-          {picked.some((p) => (stacked ? series : [shown]).some((s) => p.cells[s.key]?.early)) ? (
-            <p className="mt-2 text-sm text-soft">{`Counts marked "may rise" have been printed once: USCIS often prints them too low at first and raises them in a later report.`}</p>
-          ) : null}{" "}
           {kind === "line" && dropped > 0 ? (
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>
           ) : null}{" "}
           <QuarterTable label={label} head={[periodName, ...series.map((s) => s.label)]}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
+                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
                 {series.map((s) => (
-                  <td key={s.key} className="px-3 py-2 text-right tabular-nums">{`${text(p, s.key)} `}</td>
+                  <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">{`${text(p, s.key)} `}</td>
                 ))}
               </tr>
             ))}
-          </QuarterTable>
+          </QuarterTable>{" "}
+          {picked.some((p) => series.some((s) => p.cells[s.key]?.early)) ? (
+            <p className="mt-2 text-sm text-soft">{`Counts marked "may rise" have been printed once: USCIS often prints them too low at first and raises them in a later report.`}</p>
+          ) : null}
         </>
       )}
     </div>

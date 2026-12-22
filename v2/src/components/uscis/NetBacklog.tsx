@@ -58,7 +58,7 @@ export function NetBacklog({ series, pages }: { series: BacklogSeries; pages: Re
             <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">
               {`By form on ${longDate(last.end)}`}
             </summary>{" "}
-            <QuarterTable label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
+            <QuarterTable textColumns={2} label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
               {byForm.map((r) => (
                 <tr key={`${r.form}|${r.title}`} className="border-t border-border">
                   <th scope="row" className="px-3 py-2 font-semibold whitespace-nowrap">

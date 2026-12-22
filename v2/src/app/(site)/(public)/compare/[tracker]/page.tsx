@@ -20,10 +20,13 @@ import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
 import { alternativeAnswer, alternativeFaq, alternativeTitle, oursAlone, pairRows } from "@/lib/compare/alternative";
+import { APPS_NAME, APPS_PATH, COMPARE_NAME, coversDol, nearest } from "@/lib/compare/categories";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
-import { phoneKind, STORES_READ, storesOf } from "@/lib/compare/phones";
+import { STORES_READ, storesOf } from "@/lib/compare/phones";
 import { RIVALS } from "@/lib/compare/rivals";
 import { PERM_TRACKER } from "@/lib/compare/trackers";
+import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
@@ -31,6 +34,19 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate } from "@convex/lib/months";
 
 export const dynamicParams = false;
+
+function trailSchema(slug: string, name: string, app: boolean) {
+  const base = breadcrumbSchema("/compare");
+  const extra = [...(app ? [{ name: APPS_NAME, path: APPS_PATH }] : []), { name, path: `/compare/${slug}` }];
+  const start = base.itemListElement.length;
+  return {
+    ...base,
+    itemListElement: [
+      ...base.itemListElement,
+      ...extra.map((e, i) => ({ "@type": "ListItem" as const, position: start + i + 1, name: e.name, item: `${SITE_URL}${e.path}` })),
+    ],
+  };
+}
 
 export function generateStaticParams() {
   return RIVALS.map((t) => ({ tracker: t.slug }));
@@ -75,10 +91,12 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
   const stores = storesOf(t.slug);
   const shot = HOME_SHOTS[t.slug];
   const readOn = longDate(t.checkedOn) ?? t.checkedOn;
-  // The apps people weigh beside this one: the same list, those on the same phones first.
-  const near = RIVALS.filter((r) => r.slug !== t.slug && r.group === t.group)
-    .sort((a, b) => Number(phoneKind(b.slug) === phoneKind(t.slug)) - Number(phoneKind(a.slug) === phoneKind(t.slug)))
-    .slice(0, 6);
+  // The comparisons this one belongs to, and the three used most like it.
+  const near = nearest(t);
+  const homes = [
+    ...(t.apps ? [{ href: APPS_PATH, name: APPS_NAME }] : []),
+    ...(!t.apps || coversDol(t) ? [{ href: "/compare", name: COMPARE_NAME }] : []),
+  ];
   const facts: { label: string; theirs: React.ReactNode; ours: string }[] = [
     {
       label: "Works on",
@@ -92,10 +110,18 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <JsonLdScript schema={getFAQPageSchema(faq.map((f) => ({ question: f.q, answer: f.a })))} />
+      {/* The trail through its comparison: the bar's own list stops at /compare, so the page emits the whole one. */}
+      <JsonLdScript schema={trailSchema(t.slug, t.name, t.apps !== undefined)} />
       <MarkSprite />
       <FinderDock>
         <header className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end lg:gap-8 [&>*]:min-w-0">
           <div>
+            <p className="text-base text-soft">
+              Compared in{" "}
+              <Link href={homes[0]!.href} className="link inline-flex min-h-11 items-center">
+                {keepWhole(homes[0]!.name)}
+              </Link>
+            </p>{" "}
             <h1 className={PAGE_TITLE}>{t.name} alternative</h1>{" "}
             <p className="mt-4 text-lg leading-relaxed">{keepWhole(alternativeAnswer(t))}</p>
           </div>{" "}
@@ -216,7 +242,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
       </section>{" "}
       <nav aria-labelledby="more" className="mt-14">
         <h2 id="more" className="font-heading text-2xl font-bold">
-          Other trackers compared
+          The nearest others
         </h2>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {near.map((r) => (
@@ -228,10 +254,12 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
             </li>
           ))}
         </ul>{" "}
-        <p className="mt-5 text-base">
-          <Link href="/compare" className="link inline-flex min-h-11 items-center">
-            All {RIVALS.length} trackers on one page
-          </Link>
+        <p className="mt-5 flex flex-wrap gap-x-6 text-base">
+          {homes.map((h) => (
+            <Link key={h.href} href={h.href} className="link inline-flex min-h-11 items-center">
+              {keepWhole(h.name)}
+            </Link>
+          ))}
         </p>
       </nav>{" "}
       <p className="mt-10 max-w-3xl text-sm text-soft">
