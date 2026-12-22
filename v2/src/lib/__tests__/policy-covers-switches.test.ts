@@ -20,6 +20,7 @@ import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
+import { GA4_COUNTS_OPEN } from "@/lib/ga4";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
@@ -284,6 +285,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: TELEGRAM_ON,
     heading: "Third-Party Services",
     says: /<strong>Telegram:<\/strong>\s+delivers\s+the\s+alerts\s+you\s+ask\s+for\s+in\s+Telegram/,
+  },
+  {
+    name: "GA4_COUNTS_OPEN (a new account and an alert, counted in Google Analytics)",
+    on: GA4_COUNTS_OPEN,
+    heading: "Product Analytics",
+    says: phrase("We also tell Google Analytics when a visit ends in a new account or an alert, never whose or for which case."),
   },
   {
     name: "LATER_DATES_COUNTED (a saved case's steps after the I-140 in the public figures)",

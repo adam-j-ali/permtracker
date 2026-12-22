@@ -33,6 +33,7 @@ import { useEffect, useRef } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { analytics, analyticsOffHere, isAnalyticsOff } from "@/lib/analytics";
+import { countNewAccount } from "@/lib/ga4Counts";
 import { captureError } from "@/lib/sentry";
 import { LAST_LOGIN_KEY } from "@/components/error/auth-error";
 import { markSignedIn } from "@/lib/search/ownNumbers";
@@ -106,7 +107,7 @@ export function LoginTracker() {
 
     if (!browserOff) analytics.capture("user_logged_in", { auth_method: "oauth_or_password" });
 
-    recordMyLogin({ analyticsOff: analyticsOffHere() }).catch((error) => {
+    recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((error) => {
       console.error("[LoginTracker] Failed to record login:", error);
       captureError(error, { operation: "LoginTracker.recordMyLogin" });
       localStorage.removeItem(LAST_LOGIN_KEY);

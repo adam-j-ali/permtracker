@@ -1405,7 +1405,9 @@ export default function PrivacyPage() {
               cookies to tell visits apart. In the European Union, the United
               Kingdom and Switzerland it asks first and sets none until you
               agree. The analytics switch at the foot of every page turns it
-              off. Google acts as our processor.
+              off. Google acts as our processor. We also tell Google Analytics
+              when a visit ends in a new account or an alert, never whose or for
+              which case.
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
