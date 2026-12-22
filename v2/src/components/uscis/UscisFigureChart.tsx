@@ -14,14 +14,16 @@ import { formatInt } from "@/lib/format";
  * The one chart over USCIS's quarterly figure reports (DACA, TPS, U, T, VAWA, SIJ, EB-5): a line or bars, one measure
  * at a time or stacked, the shared time control where the points are months, and the same figures in a table under it.
  *
- * A cell with no value to draw (USCIS withheld it, or it's a first printing that may be far too low) is never a zero:
- * it's an empty dashed bar, left off a line, and written out in the table.
+ * A withheld cell is never a zero: it's an empty dashed bar, left off a line, and written out in the table. A count
+ * printed only once (`early`) is a hatched bar, and said to be possibly far too low.
  */
 
 /** `value` is null when there's nothing to draw; `text` is what the table says. */
 export interface FigureCell {
   value: number | null;
   text: string;
+  /** A first printing that may be far too low: drawn hatched. */
+  early?: boolean;
 }
 
 export interface FigureSeries {
@@ -100,7 +102,8 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               unit={stacked ? "Total" : shown.label}
               first={picked[0]!.label}
               last={picked.at(-1)!.label}
-              gapKey="Not drawn: see the table"
+              gapKey="Withheld or not available"
+              partialKey="Printed once: may be far too low"
               columns={picked.map((p) => {
                 const values = (stacked ? series : [shown]).map((s) => p.cells[s.key]?.value ?? null);
                 const gap = values.every((v) => v === null);
@@ -110,6 +113,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
                   label: p.label,
                   value: total,
                   gap,
+                  partial: values.some((_, i) => p.cells[(stacked ? series[i]! : shown).key]?.early),
                   parts: stacked && !gap ? series.map((s, i) => ({ value: p.cells[s.key]?.value ?? 0, fill: FILLS[i % FILLS.length]!, label: s.label })) : undefined,
                   tip: [p.label, ...(stacked ? series : [shown]).map((s) => `${s.label}: ${text(p, s.key)}`)].join("\n"),
                 };
@@ -125,6 +129,9 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
                 </li>
               ))}
             </ul>
+          ) : null}{" "}
+          {picked.some((p) => (stacked ? series : [shown]).some((s) => p.cells[s.key]?.early)) ? (
+            <p className="mt-2 text-sm text-soft">{`Counts marked "may be far too low" have been printed once: USCIS often raises them in a later report.`}</p>
           ) : null}{" "}
           {kind === "line" && dropped > 0 ? (
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>

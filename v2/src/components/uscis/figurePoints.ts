@@ -17,12 +17,12 @@ export function quarterPoint(period: string): { month: string; label: string } |
 }
 
 /**
- * A figure as the chart takes it. A withheld count, and petitions received printed only once (`early`), have no value
- * to draw: they're written out in the table, and never drawn as zero or as a fall.
+ * A figure as the chart takes it. A withheld count has no value to draw and is never a zero. Petitions received that
+ * USCIS has printed only once (`early`) are drawn hatched, with their caution in words.
  */
 export function cell(f: UscisFigure): FigureCell {
   if (f.kind !== "counted") return { value: null, text: figureText(f) };
-  return f.early ? { value: null, text: `${figureText(f)} (may be far too low)` } : { value: f.value, text: figureText(f) };
+  return f.early ? { value: f.value, text: `${figureText(f)} (may be far too low)`, early: true } : { value: f.value, text: figureText(f) };
 }
 
 /** A count inside an answer sentence: never a zero for one USCIS withheld. */
