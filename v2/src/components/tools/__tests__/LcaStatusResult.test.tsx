@@ -7,7 +7,7 @@ import { textContent } from "../../../../test-utils/text-content";
  * An LCA's page prints DOL's decided record, and on the few LCAs whose file cites a wage request, a link to that
  * request's own page. The record never waits on that link: a read that fails leaves the row out and nothing else.
  */
-const reads = vi.hoisted(() => ({ wageRequest: null as string | null, failWageRequest: false, soft: [] as string[], detail: {} as Record<string, unknown> }));
+const reads = vi.hoisted(() => ({ wageRequest: null as string | null, failWageRequest: false, soft: [] as string[], detail: {} as Record<string, unknown>, disclosed: {} as Record<string, unknown> }));
 
 const DISCLOSED = {
   caseNumber: "I-200-25340-123456",
@@ -33,7 +33,7 @@ const DISCLOSED = {
 vi.mock("@/lib/db/lcaCasesTypes", () => ({
   // DOL's live service didn't return the number, so the page stands on the quarterly file alone.
   lookupLcaCaseOutcome: vi.fn(async () => ({ row: null, dolMiss: null })),
-  lookupLcaDisclosed: vi.fn(async () => DISCLOSED),
+  lookupLcaDisclosed: vi.fn(async () => ({ ...DISCLOSED, ...reads.disclosed })),
   lookupLcaRecord: vi.fn(async () => {
     if (reads.failWageRequest) throw new Error("query deadline");
     return {
@@ -57,6 +57,7 @@ beforeEach(() => {
   reads.failWageRequest = false;
   reads.soft = [];
   reads.detail = {};
+  reads.disclosed = {};
 });
 
 describe("an LCA's page and the wage request it cites", () => {
@@ -98,5 +99,32 @@ describe("an LCA's page and the wage request it cites", () => {
     expect(screen.getByRole("link", { name: "Firm LLP" })).toHaveAttribute("href", "/perm-attorneys/firm-llp");
     expect(screen.getByText("New employment")).toBeInTheDocument();
     expect(screen.getByText(textContent("H-1B dependent employer"))).toBeInTheDocument();
+  });
+});
+
+describe("what a certified LCA leads to", () => {
+  const show = async (over: Record<string, unknown>, detail: Record<string, unknown> = {}) => {
+    reads.disclosed = over;
+    reads.detail = detail;
+    return render((await LcaLookup({ caseNumber: String(over.caseNumber ?? DISCLOSED.caseNumber) })) as ReactElement);
+  };
+
+  it("offers the H-1B petition, with the first day USCIS takes it", async () => {
+    const { container } = await show({}, { begins: "2026-06-15" });
+    expect(screen.getByText(textContent("The H-1B petition"))).toBeInTheDocument();
+    // 8 CFR 214.2(h)(2)(i)(J): six months before June 15 2026.
+    expect(container.textContent).toContain("USCIS takes the petition from December 15, 2025");
+    expect(screen.getByRole("link", { name: "Look up its USCIS receipt" })).toHaveAttribute("href", "/uscis-case-status");
+  });
+
+  it("offers nothing once the employer withdrew it, certified or not", async () => {
+    const { container } = await show({ status: "Certified - Withdrawn" });
+    expect(container.textContent).not.toContain("What comes next");
+  });
+
+  it("never calls an E-3's LCA an H-1B petition's", async () => {
+    const { container } = await show({ caseNumber: "I-203-25340-123456", visaClass: "E-3 Australian" }, { begins: "2026-06-15" });
+    expect(container.textContent).toContain("The E-3 visa");
+    expect(container.textContent).not.toContain("USCIS takes the petition from");
   });
 });

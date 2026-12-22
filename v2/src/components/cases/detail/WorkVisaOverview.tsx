@@ -26,6 +26,10 @@ import {
 } from "@/lib/perm";
 import { PREMIUM_START_LABELS, type PremiumStartField } from "@convex/lib/premiumForms";
 import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "@convex/lib/workVisaDetails";
+import { NewTabLink } from "@/components/ui/new-tab-link";
+import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
+import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
+import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +57,43 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
     { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "premiumStartDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
 };
+
+/**
+ * An H-1B's LCA and its petition are two numbers on one case: under the LCA, where the petition stands and its
+ * receipt's page, or the box to add the receipt to. Nothing before there's an LCA number.
+ */
+function LcaPetition({ caseId, c }: { caseId: string; c: WorkVisaDeadlineCase }) {
+  if (!c.lcaCaseNumber) return null;
+  const lcaPage = dolCasePageHref(c.lcaCaseNumber);
+  const stands = h1bDeniedOn(c)
+    ? `denied ${fmtISODate(h1bDeniedOn(c)!)}`
+    : c.h1bApprovalDate
+      ? `approved ${fmtISODate(c.h1bApprovalDate)}`
+      : c.h1bFilingDate
+        ? `filed ${fmtISODate(c.h1bFilingDate)}`
+        : null;
+  return (
+    <div className="mt-2 text-sm">
+      {lcaPage ? (
+        <p>
+          <NewTabLink href={lcaPage} className="link inline-flex min-h-11 items-center">
+            {"DOL's record of this LCA"}
+          </NewTabLink>
+        </p>
+      ) : null}{" "}
+      <p className="flex min-h-11 flex-wrap items-center gap-x-1.5">
+        <span>{keepWhole(`Its H-1B petition${stands ? `, ${stands}` : ""}:`)}</span>{" "}
+        {c.h1bReceiptNumber ? (
+          <PublicNumber value={c.h1bReceiptNumber} href={receiptPageHref(c.h1bReceiptNumber)} className="link font-mono" isPrivate />
+        ) : (
+          <Link className="link inline-flex min-h-11 items-center" href={buildEditUrl(caseId, "h1bReceiptNumber")}>
+            Add its receipt number
+          </Link>
+        )}
+      </p>
+    </div>
+  );
+}
 
 /** A date's kind, for its dot: an opening (blue, information), a window's close or a due day (yellow), an end (ink). */
 function kindOf(d: Pick<WorkVisaDeadline, "type">): "opens" | "due" | "ends" {
@@ -200,7 +241,8 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
                     </div>
                   );
                 })}
-              </dl>
+              </dl>{" "}
+              {kind === "h1b" && group.fields[0] === "lcaCaseNumber" ? <LcaPetition caseId={caseId} c={caseData} /> : null}
             </div>
           ))}
         </div>
