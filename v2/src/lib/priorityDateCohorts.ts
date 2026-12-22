@@ -145,7 +145,7 @@ export const PD_PAGE = "/green-card-timelines";
 export const PD_ANCHOR = "your-date";
 
 /** The engine's names for a visa bulletin line's category and country (lib_reported_summary.py's labels). */
-const PD_CATEGORY: Readonly<Record<string, string>> = { EB1: "EB-1", EB2: "EB-2", EB3: "EB-3", EW3: "EB-3 other workers" };
+const PD_CATEGORY: Readonly<Record<string, string>> = { EB1: "EB-1", EB2: "EB-2", EB3: "EB-3", EW3: "EB-3 other workers", F1: "F1", F2A: "F2A", F2B: "F2B", F3: "F3", F4: "F4" };
 const PD_COUNTRY: Readonly<Record<string, string>> = {
   india: "India",
   china: "China (mainland born)",

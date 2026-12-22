@@ -8,6 +8,8 @@
  * Expired with the index by /api/revalidate-consular.
  */
 
+import { consulateKey, followableConsulateMonths } from "@convex/lib/monthAlerts";
+import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,6 +50,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { consularDescription } from "@/lib/consular/describe";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
+import { easternDay } from "@convex/lib/time";
 import { longDate, monthTick, shiftMonth, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
@@ -152,7 +155,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   if (!post) notFound();
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, monthFollowsOpen] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -165,6 +168,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     // Whether the report form offers an open slot seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN): closed
     // when it can't be read, since the save refuses them while the switch is off.
     queryStatic(api.consularReports.extrasOpen, {}, revalidate).catch(softFail("consular-posts/post.extrasOpen", false)),
+    // Whether a month can be followed here by email (CONSULATE_MONTH_ALERTS_OPEN): closed when it can't be read.
+    queryStatic(api.monthAlerts.consulateOpen, {}, revalidate).catch(softFail("consular-posts/post.monthFollowsOpen", false)),
   ]);
   const postMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const everyConsulate = postMeasured
@@ -176,6 +181,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const now = post.now;
   const issued = issuedColumns(post, index.issuedTo);
   const charted = post.history.length > 1;
+  // The months a case here can be followed for, by kind: those after the month State's table shows.
+  const thisMonth = easternDay().slice(0, 7);
+  const monthFollows = monthFollowsOpen && now
+    ? IV_CATEGORIES.map((c) => ({ form: consulateKey(c, post.slug), name: IV_CATEGORY_LABEL[c], months: followableConsulateMonths(now[c].month, thisMonth) })).filter((f) => f.months.length > 0)
+    : [];
   // The page's figure as one line for a group chat, its dates and the page's address typed out: the visas the post
   // issued, else the month NVC is scheduling.
   const shareFact =
@@ -256,6 +266,21 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           post={post.name}
           readings={schedulingReadings(post.history)}
           pausedSince={pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null}
+        />
+      ) : null}
+
+      {monthFollows.length > 0 ? (
+        <MonthFollowForm
+          forms={monthFollows}
+          source="consular-post-page"
+          className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
+          words={{
+            intro: `Waiting for NVC to reach your month? Pick the month it called your case documentarily complete. We'll email you once, when State's table shows it for ${post.name}.`,
+            pick: "Kind of case",
+            month: "Month your case was complete",
+            missing: "Pick the month your case was complete.",
+            button: "Email me when NVC gets there",
+          }}
         />
       ) : null}
 

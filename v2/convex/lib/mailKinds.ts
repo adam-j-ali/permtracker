@@ -88,7 +88,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   month: {
     name: "Filing month alerts",
     one: "Filing month you follow",
-    what: "One email when our sample shows USCIS has reached the month you filed a form online: at least half that month's cases decided. For anyone without a receipt number yet.",
+    what: "One email when the month you follow is reached. For a form, that's when our sample shows at least half that month's online cases decided.",
     when: "Once",
     start: { label: "Which receipt month USCIS has reached", href: "/uscis-receipt-blocks#reached-title" },
   },

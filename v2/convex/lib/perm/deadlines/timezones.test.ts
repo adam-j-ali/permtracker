@@ -207,6 +207,7 @@ describe("timezone rule integration", () => {
       .map(([type]) => type)
       .sort();
     expect(dol).toEqual([
+      "h2_appeal_due",
       "h2_application_closes",
       "h2_application_opens",
       "h2_deficiency_response_due",

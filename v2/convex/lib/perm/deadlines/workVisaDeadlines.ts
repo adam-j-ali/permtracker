@@ -17,7 +17,7 @@ import { daysBetween } from "../../time";
 import { calendarDay, extensionFilingOpens, gracePeriodEnd, h1bPetitionFilingOpens, lcaFilingOpens, sixYearEnd, timelyExtensionWorkThrough } from "../calculators/h1b";
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
-import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2ThreeYearEnd } from "../calculators/h2";
+import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2AppealDue, h2ThreeYearEnd } from "../calculators/h2";
 import { rfeEntriesOn, WORK_VISA_RFE_FORMS, type RfeEntryForm } from "../rfeForms";
 import { caseTypeOf, h1bDeniedOn, type CaseType, type WorkVisaTextField } from "../workVisa";
 
@@ -35,6 +35,7 @@ export const WORK_VISA_DEADLINE_TYPES = [
   "h2a_application_due",
   "h2_recruitment_report_due",
   "h2_deficiency_response_due",
+  "h2_appeal_due",
   "h2_three_years_end",
   "work_visa_grace_ends",
 ] as const;
@@ -55,6 +56,7 @@ export const WORK_VISA_DEADLINE_LABELS: Record<WorkVisaDeadlineType, string> = {
   h2a_application_due: "H-2A application due",
   h2_recruitment_report_due: "Recruitment report due",
   h2_deficiency_response_due: "Answer to the notice of deficiency due",
+  h2_appeal_due: "Appeal of DOL's decision due",
   h2_three_years_end: "Three years in H-2 end",
   work_visa_grace_ends: "Grace period after the job ends",
 };
@@ -182,8 +184,14 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     put(
       "h2_deficiency_response_due",
       notice ? ruled(() => h2DeficiencyResponseDue(kind, notice)) : null,
-      !c.h2DeficiencyResponseDate && !c.h2CertificationDate && !c.h2PetitionFilingDate,
+      !c.h2DeficiencyResponseDate && !c.h2CertificationDate && !c.h2PetitionFilingDate && !c.h2DenialDate,
     );
+    // Late, it stays too: the decision is final with no appeal. A certification after it means it was reversed, one on
+    // its own day is the part DOL granted, and a petition filed on that part leaves the appeal open until its last day.
+    const denial = c.h2DenialDate;
+    const appealDue = denial ? ruled(() => h2AppealDue(denial)) : null;
+    const reversed = !!denial && !!c.h2CertificationDate && c.h2CertificationDate > denial;
+    put("h2_appeal_due", appealDue, !c.h2ReviewRequestDate && !reversed && (!c.h2PetitionFilingDate || notPast(appealDue)));
     const report = held(c.h2RecruitmentReportDue, "h2RecruitmentReportDue");
     put("h2_recruitment_report_due", report, notPast(report));
     grace(c.h2JobEndedDate, "h2JobEndedDate", held(c.h2EndDate, "h2EndDate"));

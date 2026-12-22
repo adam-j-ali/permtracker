@@ -61,6 +61,10 @@ DECISION_FIELDS = ("h1b_decision", "i130_decision", "perm_decision", "i140_decis
 # family petition and an employment one as its own, so the figures count it in neither group until a source gives its
 # category; lib_post_dates.post_basis).
 OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", "priority_note", "h4_ead_route", "basis",
+                # A family case's own category (FAMILY_LINES), kept since Dec 22 2026 beside "Family", which the
+                # group figures read. Never compared: a petition moves from F2B to F1, or F2A to an immediate
+                # relative, when the relative becomes a citizen.
+                "family_line",
                 # The H-1B petition's premium processing, in the I-140's words (PREMIUMS): its own field, since a
                 # post's premium is often the other petition's.
                 "h1b_premium")
@@ -83,6 +87,23 @@ I140_RFE_DETAIL = {"noid": 3, "rfe": 2, "none": 1}
 # How the H-4 work permit went in: with the I-539 extension, or on its own (USCIS posts the two as separate times).
 H4_EAD_ROUTES = ("with-i539", "alone")
 BASES = ("unclear",)
+# The family categories: an immediate relative of a US citizen, and the four preferences as the bulletin prints them.
+FAMILY_LINES = ("IR", "F1", "F2A", "F2B", "F3", "F4")
+_LINE_START = re.compile(r"\s*(?:(ir|cr)[- ]?\d|f[- ]?(1|2[ab]|3|4))\b", re.I)
+_LINE_IN_WORDS = re.compile(r"\b(?:(ir|cr)[- ]?[1-7]|f[- ]?(2[ab]|[34]))\b", re.I)
+
+
+def family_line(category_cell: str | None) -> str | None:
+    """The family category a sheet's category cell opens with ("IR-1: Spouse of a U.S. Citizen", "F2A"), or None."""
+    m = _LINE_START.match(category_cell or "")
+    return ("IR" if m[1] else f"F{m[2].upper()}") if m else None
+
+
+def family_line_in_words(text: str | None) -> str | None:
+    """The family category a post names in its own words, only when it names exactly one. F1 isn't read
+    from words: it's far more often the student visa."""
+    found = {"IR" if m[1] else f"F{m[2].upper()}" for m in _LINE_IN_WORDS.finditer(text or "")}
+    return found.pop() if len(found) == 1 else None
 
 
 def outcomes_for(field: str) -> tuple[str, ...]:
@@ -139,6 +160,8 @@ def check_record(r: dict) -> None:
         raise ValueError(f"i140_rfe must be one of {I140_RFE}, got {r['i140_rfe']!r}")
     if r.get("h4_ead_route") is not None and r["h4_ead_route"] not in H4_EAD_ROUTES:
         raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
+    if r.get("family_line") is not None and r["family_line"] not in FAMILY_LINES:
+        raise ValueError(f"family_line must be one of {FAMILY_LINES}, got {r['family_line']!r}")
     if r.get("basis") is not None and r["basis"] not in BASES:
         raise ValueError(f"basis must be one of {BASES}, got {r['basis']!r}")
     # The build stores it as 1 or 0, so anything else would stop the whole build, every source with it.

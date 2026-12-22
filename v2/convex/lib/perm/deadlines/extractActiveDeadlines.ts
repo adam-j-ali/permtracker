@@ -43,7 +43,7 @@ import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineTyp
 import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
 import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
 import { caseTypeOf } from "../workVisa";
-import { GREEN_CARD_RFE_FORMS, rfeEntriesOn } from "../rfeForms";
+import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
@@ -180,7 +180,7 @@ export function extractActiveDeadlines(
   if (rfiDeadline) deadlines.push(rfiDeadline);
 
   // One open evidence request per form, each its own deadline: a filing's run at once (rfeForms.ts).
-  for (const form of GREEN_CARD_RFE_FORMS) {
+  for (const form of rfeFormsFor(caseData)) {
     const open = getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries ?? [], form));
     const rfeDeadline = extractSingleDeadline("rfe_due", open?.responseDueDate, caseData, resolveToday("rfe_due"), open?.id);
     if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}`, requestForm: form });

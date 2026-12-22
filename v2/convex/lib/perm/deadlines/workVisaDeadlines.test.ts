@@ -162,3 +162,33 @@ describe("DOL's notice of deficiency", () => {
     expect(due({ caseType: "h1b", h2DeficiencyDate: "2026-12-18" }, "2026-12-18")).toEqual([]);
   });
 });
+
+describe("the appeal of DOL's decision on an H-2 application", () => {
+  const due = (c: Parameters<typeof workVisaDeadlines>[0], today: string) =>
+    workVisaDeadlines(c, today).filter((d) => d.type === "h2_appeal_due").map((d) => [d.date, d.daysUntil]);
+  const c = { caseType: "h2a" as const, h2DenialDate: "2026-12-18" };
+
+  it("is due 10 business days from the decision's date, for both kinds", () => {
+    // From Friday Dec 18 2026: Dec 21, 22, 23, 24, 28, 29, 30, 31, Jan 4, 5 (Christmas and New Year's Day left out).
+    expect(due(c, "2026-12-18")).toEqual([["2027-01-05", 18]]);
+    expect(due({ ...c, caseType: "h2b" }, "2026-12-18")).toEqual([["2027-01-05", 18]]);
+    expect(due({ ...c, caseType: "h1b" }, "2026-12-18")).toEqual([]);
+  });
+
+  it("stays listed once late, and goes with the appeal or a certification after the decision", () => {
+    expect(due(c, "2027-01-07")).toEqual([["2027-01-05", -2]]);
+    expect(due({ ...c, h2ReviewRequestDate: "2026-12-29" }, "2026-12-30")).toEqual([]);
+    expect(due({ ...c, h2CertificationDate: "2027-01-04" }, "2027-01-04")).toEqual([]);
+  });
+
+  it("stays through a partial grant's petition until its last day", () => {
+    const part = { ...c, h2CertificationDate: "2026-12-18", h2PetitionFilingDate: "2026-12-22" };
+    expect(due(part, "2026-12-23")).toEqual([["2027-01-05", 13]]);
+    expect(due(part, "2027-01-06")).toEqual([]);
+  });
+
+  it("ends the wait for an answer to a notice of deficiency", () => {
+    const d = workVisaDeadlines({ ...c, h2DeficiencyDate: "2026-12-10" }, "2026-12-18");
+    expect(d.map((x) => x.type)).not.toContain("h2_deficiency_response_due");
+  });
+});

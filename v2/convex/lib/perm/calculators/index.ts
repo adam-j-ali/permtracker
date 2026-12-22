@@ -322,6 +322,7 @@ export {
   type TripsCheck,
 } from './naturalizationTrips';
 export { i751FilingWindow, i751WindowDays, I751_FILING_WINDOW_DAYS, type I751WindowInput, type I751WindowResult } from './conditionalResidence';
+export { k1MarriageDeadline, K1_MARRIAGE_DAYS, type K1MarriageResult } from './k1Marriage';
 export {
   rfeResponseDeadline,
   RFE_MAX_RESPONSE_DAYS,
@@ -362,6 +363,7 @@ export {
   H2B_APPLICATION_OPENS_DAYS,
   h2aApplicationDue,
   h2aJobOrderWindow,
+  h2AppealDue,
   h2DeficiencyResponseDue,
   h2bApplicationWindow,
   h2ThreeYearEnd,

@@ -23,15 +23,19 @@ export interface RFEValidationInput {
   i131_filing_date?: string | null;
   /** An H-1B or H-2 petition's filing day (Form I-129), which a request on it is judged against. */
   i129_filing_date?: string | null;
+  /** A family-based case's petition's filing day (Form I-130), which a request on it is judged against. */
+  i130_filing_date?: string | null;
 }
 
-/** The filing day each form's request must come after. */
-const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i765_filing_date' | 'i131_filing_date' | 'i129_filing_date'> = {
+/** The filing day each form's request must come after; null for the I-129F, whose own days no case keeps. */
+const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i765_filing_date' | 'i131_filing_date' | 'i129_filing_date' | 'i130_filing_date' | null> = {
   'I-140': 'i140_filing_date',
   'I-485': 'i485_filing_date',
   'I-765': 'i765_filing_date',
   'I-131': 'i131_filing_date',
   'I-129': 'i129_filing_date',
+  'I-130': 'i130_filing_date',
+  'I-129F': null,
 };
 
 /**
@@ -39,7 +43,7 @@ const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i76
  *
  * Rules:
  * - V-RFE-01: Received date must be after its own form's filing date (the I-140's, the I-485's, the I-765's, the
- *   I-131's or the I-129's)
+ *   I-131's, the I-129's or the I-130's)
  * - V-RFE-02: Due date must be after received date
  * - V-RFE-03: Submitted date must be after received date
  * - V-RFE-04: Warning if submitted after due date
@@ -53,7 +57,8 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
   const warnings: ValidationIssue[] = [];
   const { rfe_received_date, rfe_due_date, rfe_submitted_date } = input;
   const form = rfeFormOf(input);
-  const filed = input[FILED[form]] || null;
+  const filedField = FILED[form];
+  const filed = (filedField && input[filedField]) || null;
   const field = (name: 'rfe_received_date' | 'rfe_due_date' | 'rfe_submitted_date') => `${RFE_FIELD_PREFIX[form]}${name}`;
 
   // V-RFE-01: Received after its own form's filing

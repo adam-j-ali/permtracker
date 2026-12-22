@@ -427,11 +427,12 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       </div>
 
       {/* The requests for evidence on the I-485, the work permit and the travel document (rfeForms.ts), each once one is
-          recorded (the green card section of the case form adds them); the petition's are on the I-140 tab. */}
-      {(["I-485", ...PERMIT_RFE_FORMS] as const).map((form) => {
+          recorded (the green card section of the case form adds them); the I-140's are on the I-140 tab, and a family
+          case's petition's come first here, added in the I-130 section. */}
+      {(["I-130", "I-129F", "I-485", ...PERMIT_RFE_FORMS] as const).map((form) => {
         const entries = rfeEntriesOn(caseData.rfeEntries, form);
         return entries.length > 0 ? (
-          <Link key={form} href={buildEditSectionUrl(caseData._id, "greenCard")} className="detail-card-link" title="Edit in case form">
+          <Link key={form} href={buildEditSectionUrl(caseData._id, form === "I-130" || form === "I-129F" ? "i130" : "greenCard")} className="detail-card-link" title="Edit in case form">
             <ResponseEntryGrid
               type="RFE"
               form={form}

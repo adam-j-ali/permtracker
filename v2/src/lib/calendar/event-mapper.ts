@@ -238,6 +238,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   h2a_application_due: { type: "h2aApplicationDue", stage: "workVisa" },
   h2_recruitment_report_due: { type: "h2RecruitmentReportDue", stage: "workVisa" },
   h2_deficiency_response_due: { type: "h2DeficiencyResponseDue", stage: "workVisa" },
+  h2_appeal_due: { type: "h2AppealDue", stage: "workVisa" },
   h2_three_years_end: { type: "h2ThreeYearsEnd", stage: "workVisa" },
   work_visa_grace_ends: { type: "workVisaGraceEnds", stage: "workVisa" },
   ead_renewal_opens: { type: "eadRenewalOpens", stage: "i485" },

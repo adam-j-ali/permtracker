@@ -5,6 +5,7 @@
  * an I-765 picked as OPT on their OPT road and one picked as an H-4 spouse's on that road; an H-2 filing is an employer's, looked up, not added.
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
+import { stateCaseNumber } from "../../src/lib/uscis/receipt";
 import { SITE_URL } from "./links";
 import { petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
 
@@ -234,6 +235,7 @@ export type RoadNumber =
   | { kind: "receipt"; field: ReceiptField; value: string; form: RoadForm }
   | { kind: "lca"; field: "lcaCaseNumber"; value: string }
   | { kind: "visaReceipt"; field: "h1bReceiptNumber"; value: string; form: VisaForm }
+  | { kind: "nvc"; field: "nvcCaseNumber"; value: string }
   | { kind: "needsForm"; value: string }
   | { kind: "other"; message: string };
 
@@ -243,6 +245,10 @@ const RECEIPT = /^[A-Z]{3}\d{10}$/;
 export function classifyRoadNumber(raw: string, form?: string | null): RoadNumber {
   if (typeof raw !== "string" || raw.length > 64) return { kind: "other", message: "That's longer than any case or receipt number." };
   const tight = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // The National Visa Center's case number has a receipt's shape (three letters, ten digits) and a consulate's letters:
+  // the step after an approved petition when the green card comes from a consulate. A form the person picked wins.
+  const nvc = form ? null : stateCaseNumber(raw);
+  if (nvc) return { kind: "nvc", field: "nvcCaseNumber", value: nvc };
   if (RECEIPT.test(tight)) {
     if (form === "I-129") return { kind: "visaReceipt", field: "h1bReceiptNumber", value: tight, form: "I-129" };
     const f = ROAD_FORMS.find((x) => x === form);

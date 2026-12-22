@@ -132,6 +132,9 @@ def main() -> int:
     emp_cases, _ = b.build_cases({"timelines": [{**tl, "id": "f1", "category": "eb2"}]})
     check(len(fam_cases) == 1 and fam_cases[0].get("category") == "Family" and len(emp_cases) == 1,
           "a family-based timeline joins the list as Family, as the readers' family cases do")
+    # Which family category it is stays beside the group's word, in the merge and its lines.
+    check(fam_cases[0].get("family_line") == "IR" and emp_cases[0].get("family_line") is None
+          and b.timeline_record({**tl, "category": "f2b"})["family_line"] == "F2B", "a family timeline keeps its own category")
     private = b.timeline_record({**tl, "public": False})
     check(private["shows"] is False, "a private timeline doesn't show")
     consular = b.timeline_record({**tl, "route": "consular", "i485FiledOn": None, "interviewOn": "2026-08-01",

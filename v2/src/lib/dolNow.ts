@@ -181,13 +181,18 @@ function waitPhrase(month: string | null | undefined, asOf: string | null | unde
 
 /**
  * One program's line of DOL's wage-request table ("H-2B", "CW-1"), matched by its letters and digits alone, as DOL
- * prints them with and without the hyphen: the receipt date of the requests DOL is deciding, and DOL's date. Null
- * when the table has no line for it.
+ * prints them with and without the hyphen: the receipt month of the requests DOL is deciding, how long those waited by
+ * DOL's date ("1 to 2 months"), and that date. No wait where DOL prints no month; null when the table has no line for it.
  */
-export function dolPwdQueue(t: ProcessingTimesSnapshot | null, program: string): { month: string | null; asOf: string | null } | null {
+export function dolPwdQueue(
+  t: ProcessingTimesSnapshot | null,
+  program: string,
+): { month: string | null; wait: string | null; asOf: string | null } | null {
   const key = (s: string) => s.replace(/[^A-Z0-9]/gi, "").toUpperCase();
   const row = (t?.pwdQueues ?? []).find((q) => key(q.program) === key(program));
-  return row ? { month: row.oewsReceiptDate ?? null, asOf: t?.pwdAsOf ?? null } : null;
+  return row
+    ? { month: row.oewsReceiptDate ?? null, wait: waitPhrase(row.oewsReceiptDate, t?.pwdAsOf), asOf: t?.pwdAsOf ?? null }
+    : null;
 }
 
 export function dolPwdNow(t: ProcessingTimesSnapshot | null): DolPwdNow {

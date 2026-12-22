@@ -217,6 +217,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   h2a_application_due: "emailDeadlineReminderWorkVisa",
   h2_recruitment_report_due: "emailDeadlineReminderWorkVisa",
   h2_deficiency_response_due: "emailDeadlineReminderWorkVisa",
+  h2_appeal_due: "emailDeadlineReminderWorkVisa",
   h2_three_years_end: "emailDeadlineReminderWorkVisa",
   work_visa_grace_ends: "emailDeadlineReminderWorkVisa",
   // A pending I-485's work permit and travel document, one switch for all three. The renewal's first day is never
@@ -662,6 +663,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   h2a_application_due: { noun: "H-2A application", verb: "due" },
   h2_recruitment_report_due: { noun: "Recruitment report", verb: "due" },
   h2_deficiency_response_due: { noun: "Answer to the notice of deficiency", verb: "due" },
+  h2_appeal_due: { noun: "Appeal of DOL's decision", verb: "due" },
   h2_three_years_end: { noun: "Three years in H-2", verb: "end" },
   work_visa_grace_ends: { noun: "Grace period after the job", verb: "ends" },
   // A pending I-485's work permit and travel document (RENEWAL_DEADLINE_LABELS)

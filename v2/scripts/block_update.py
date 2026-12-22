@@ -38,7 +38,7 @@ PER_SEND = 100
 DAY_TOP = 10
 # The forms a filing month can be followed for: MONTH_FORMS in convex/lib/monthAlerts.ts (test_block_update.py holds
 # the two the same).
-MONTH_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-129")
+MONTH_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-129", "I-539")
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 MONTH_GROUPS = ("approved", "denied", "withdrawn", "closed", "revoked", "rfe", "waiting")
 

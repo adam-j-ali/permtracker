@@ -51,6 +51,8 @@ HAND_ONLY = {
     "person to read, with no pass or fail; the estimators' own backtests run with each sweep",
     "scripts/backtest_pace.py": "research: measures the pace formula against matured cohorts for a person to read, "
     "with no pass or fail; run again when the queue estimate's model changes",
+    "scripts/backtest_uscis_posted.py": "research: scores USCIS's posted I-140 and I-485 times against what followed for "
+    "a person to read, with no pass or fail; run again when a few more months of postings have run out",
     "scripts/backtest_wage_links.ts": "asks about every decided case, so it reads a local copy of the database only; "
     "run again when src/lib/wageLink.ts's rules change, since it sets MOST_LIKELY",
 }

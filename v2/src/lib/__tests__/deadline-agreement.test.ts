@@ -227,6 +227,7 @@ const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
   h2aApplicationDue: "h2a_application_due",
   h2RecruitmentReportDue: "h2_recruitment_report_due",
   h2DeficiencyResponseDue: "h2_deficiency_response_due",
+  h2AppealDue: "h2_appeal_due",
   h2ThreeYearsEnd: "h2_three_years_end",
   workVisaGraceEnds: "work_visa_grace_ends",
 };

@@ -36,8 +36,8 @@ export interface SeasonalWaitProps {
   /** Each day's wage requests and applications, by how long they waited (seasonalWaits). */
   wage: readonly SeasonalWait[];
   certified: readonly SeasonalWait[];
-  /** The wage queues' months in DOL's own table, and its date. */
-  dol: { queues: readonly { visa: string; month: string | null }[]; asOf: string | null };
+  /** The wage queues' months in DOL's own table, how long those requests waited by its date, and that date. */
+  dol: { queues: readonly { visa: string; month: string | null; wait: string | null }[]; asOf: string | null };
   timing: readonly TimingRow[];
   /** When our check last read DOL, epoch ms. */
   asOf: number | null;
@@ -100,14 +100,17 @@ export function SeasonalWaitSection({ wage, certified, dol, timing, asOf, withhe
             id="seasonal-dol-queues"
             className="lg:col-span-5"
             claim="The month DOL's own table names for each wage queue"
-            sub="DOL's processing-times page, by the visa the wage is for."
+            sub="The filing month it's deciding, by the visa the wage is for, and how long those requests waited."
             foot={dol.asOf ? `DOL's processing-times page, as of ${dol.asOf}.` : "DOL's processing-times page."}
           >
             <dl className="space-y-2">
               {queues.map((q) => (
                 <div key={q.visa} className="flex items-baseline justify-between gap-3 text-base">
                   <dt>{keepWhole(`${q.visa} wage requests`)}</dt>{" "}
-                  <dd className="font-semibold">{monthYear(q.month)}</dd>
+                  <dd className="text-right">
+                    <b className="font-semibold">{monthYear(q.month)}</b>
+                    {q.wait ? <span className="block text-sm">{` ${q.wait} after filing`}</span> : null}
+                  </dd>
                 </div>
               ))}
             </dl>

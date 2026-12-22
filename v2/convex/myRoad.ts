@@ -27,7 +27,7 @@ import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwi
 import { optRemindersOpen as optRemindersSwitch } from "./lib/optRoad";
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
-import { workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
+import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
@@ -79,6 +79,13 @@ export const workVisaDetailsOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => workVisaDetailsSwitch(),
+});
+
+/** The same for DOL's decision against an H-2 application and its appeal (H2_APPEAL_OPEN). */
+export const h2AppealOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => h2AppealSwitch(),
 });
 
 /**
@@ -382,7 +389,7 @@ export const add = mutation({
       .take(500)).filter((c) => c.ownRoad === true || c.ownCase === true);
     const holder = own.find((c) => c[placed.field] === placed.value);
     if (holder) {
-      const what = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
+      const what = nounOf(placed);
       return { ok: true, message: `Your ${what} is already on ${holder.ownRoad === true ? "your road" : "its own case in Your cases"}.`, caseId: holder._id };
     }
     // A step every road has, while the person has more than one green card case of their own: they say which.
@@ -395,7 +402,7 @@ export const add = mutation({
           return {
             ok: false,
             needs: "case",
-            message: "You have more than one green card case. Which one is this receipt for?",
+            message: `You have more than one green card case. Which one is this ${placed.kind === "nvc" ? "number" : "receipt"} for?`,
             choices: roads.map((c) => ({ caseId: c._id, label: caseChoiceLabel(c) })),
           };
         }
@@ -451,7 +458,7 @@ export const add = mutation({
 
     // The wage request the watch follows sits in the case number box until the PERM is filed: a PERM number takes its place.
     const held = placed.kind === "perm" && holdsWageRequest(road) ? undefined : road[placed.field];
-    const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
+    const label = nounOf(placed);
     if (held === placed.value) return { ok: true, message: `Your ${label} is already on your road.`, caseId: road._id };
     if (typeof held === "string" && held.length > 0) {
       return {
@@ -466,6 +473,8 @@ export const add = mutation({
     await ctx.db.patch(road._id, {
       [placed.field]: placed.value,
       ...(category ? { ebCategory: category } : {}),
+      // An NVC number means the green card comes from a consulate, unless the person said otherwise or filed an I-485.
+      ...(placed.kind === "nvc" && !road.greenCardPath && !road.i485ReceiptNumber && !road.i485FilingDate ? { greenCardPath: "consular" as const } : {}),
       // The number DOL's status is read for, and that status starts over with it, as an edit's does (cases.update).
       ...(watched !== null && dolNumberKey(watched) !== dolNumberKey(road.caseNumber)
         ? { caseNumber: watched, liveStatus: undefined, liveStatusSeenAt: undefined, liveStatusChangedAt: undefined, liveStatusIsFinal: undefined }
@@ -523,7 +532,13 @@ export const add = mutation({
   },
 });
 
-/** The green card road a number belongs to; null for a step every road has (the I-485 and its companions). */
+/** What a number is, in a reader's words. */
+function nounOf(placed: Extract<ReturnType<typeof classifyRoadNumber>, { kind: "receipt" | "perm" | "pwd" | "nvc" }>): string {
+  if (placed.kind === "receipt") return `${FORM_WORDS[placed.form].split(",")[0]} receipt`;
+  return placed.kind === "perm" ? "PERM case" : placed.kind === "nvc" ? "NVC case number" : "wage request";
+}
+
+/** The green card road a number belongs to; null for a step every road has (the I-485 and its companions, the NVC). */
 function numberKindOf(placed: ReturnType<typeof classifyRoadNumber>): CaseBasis | null {
   if (placed.kind === "perm" || placed.kind === "pwd") return "employment";
   if (placed.kind !== "receipt") return null;
