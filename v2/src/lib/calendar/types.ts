@@ -8,7 +8,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
-import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
+import type { GreenCardDates, WorkVisaDeadlineCase, shownProgress } from "@/lib/perm";
 import type { I539DateField } from "@convex/lib/i539";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
@@ -412,6 +412,8 @@ export interface CalendarEvent {
   positionTitle?: string;
   /** Current case status */
   caseStatus?: string;
+  /** Where the case stands within its stage, as the case card shows it (shownProgress) */
+  progress?: ReturnType<typeof shownProgress>;
   /** @internal Brand to prevent direct construction */
   readonly [CalendarEventBrand]: true;
 }
