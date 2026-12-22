@@ -16,11 +16,15 @@ the pages.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
+import fcntl
 import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 import time
 from typing import NamedTuple
 
@@ -473,7 +477,8 @@ class Changes(NamedTuple):
 
 def write(db, rows: list[dict], force: bool = False) -> Changes:
     """Bring the stored list to this build: the cases that are new or changed are written, the ones gone are deleted
-    by id, and one statement gives every case this build's stamp (the pages' "last built"). Returns what changed: the
+    by id, and one case carries this build's stamp: the pages' "last built" is the newest stamp of all, so the other 26,000
+    rows aren't rewritten for it every ten minutes. Returns what changed: the
     offices whose shown cases changed, and whether any shown case did.
 
     Only the changes go over the wire: rewriting all of them each hour (20,000 cases by Nov 20 2026) took the build
@@ -490,7 +495,8 @@ def write(db, rows: list[dict], force: bool = False) -> Changes:
     sql = f"INSERT OR REPLACE INTO {TABLE} ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})"  # nosemgrep
     reqs = [stmt(sql, [r[c] for c in COLUMNS]) for r in rows if held.get(r["case_id"]) != _fingerprint(r)]
     reqs += [stmt(f"DELETE FROM {TABLE} WHERE case_id = ?", [cid]) for cid in held if cid not in ids]  # nosemgrep
-    reqs.append(stmt(f"UPDATE {TABLE} SET built_at = ?", [stamp]))  # nosemgrep
+    if rows:
+        reqs.append(stmt(f"UPDATE {TABLE} SET built_at = ? WHERE case_id = ?", [stamp, rows[0]["case_id"]]))  # nosemgrep
     for i in range(0, len(reqs), 200):
         db.pipeline(reqs[i:i + 200])
     after = office_digests(rows)
@@ -519,14 +525,14 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:
-    """Store the summaries and drop the ones no longer made, except those whose key starts with one of `keep` (a part
+    """Store the summaries that changed (and "all", whose stamp says when the figures were last built) and drop the ones no longer made, except those whose key starts with one of `keep` (a part
     this build didn't make, which stays as it was). Returns the keys whose figures changed."""
     from lib_db import query_rows, stmt
     db.execute(f"CREATE TABLE IF NOT EXISTS {SUMMARY_TABLE} (key TEXT PRIMARY KEY, body TEXT NOT NULL, built_at INTEGER NOT NULL)")
     stored = {k: b for k, b in query_rows(db, f"SELECT key, body FROM {SUMMARY_TABLE}")}  # nosemgrep
     built = int(time.time() * 1000)
     reqs = [stmt(f"INSERT OR REPLACE INTO {SUMMARY_TABLE} (key, body, built_at) VALUES (?, ?, ?)", [k, b, built])  # nosemgrep
-            for k, b in bodies.items()]
+            for k, b in bodies.items() if k == "all" or stored.get(k) != b]
     reqs += [stmt(f"DELETE FROM {SUMMARY_TABLE} WHERE key = ?", [k])  # nosemgrep
              for k in stored if k not in bodies and not k.startswith(keep or ("\x00",))]
     for i in range(0, len(reqs), 200):
@@ -555,6 +561,15 @@ def chunks(items: list, size: int) -> list[list]:
     return [items[i:i + size] for i in range(0, len(items), size)] or [[]]
 
 
+@contextlib.contextmanager
+def one_build_at_a_time():
+    """Wait for a build already running on this machine: two at once, each from its own caller, only slowed each other,
+    and the one that read first could write last."""
+    with open(os.path.join(tempfile.gettempdir(), f"reported-cases-build-{os.getuid()}.lock"), "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="read and merge; write nothing")
@@ -564,6 +579,13 @@ def main() -> int:
     ap.add_argument("--if-shared-changed", action="store_true",
                     help="build only when something shared on this site was added, edited, hidden or deleted since the last build")
     a = ap.parse_args()
+    if a.dry_run:
+        return build(a)
+    with one_build_at_a_time():
+        return build(a)
+
+
+def build(a: argparse.Namespace) -> int:
     started = time.time()
     from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc
     db = Database()

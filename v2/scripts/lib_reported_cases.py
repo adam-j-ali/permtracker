@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 # The dates a case can hold. Every one is "YYYY-MM-DD", or "YYYY-MM" when only the month was given.
 DATE_FIELDS = (
@@ -349,15 +349,23 @@ def _evidence(members: list[dict]) -> dict:
     return out
 
 
-def _date_keys(r: dict) -> set[str]:
-    """The days a record holds, each with its neighbours, so a lookup finds every record within a day of it."""
-    keys: set[str] = set()
-    for f in DATE_FIELDS:
-        v = r.get(f)
-        if v and DAY_RE.match(v):
-            d = _day(v)
-            keys.update(str(d + dt.timedelta(days=k)) for k in (-1, 0, 1))
-    return keys
+def _days_held(r: dict) -> list[tuple[str, str]]:
+    """Each date field a record holds as a day, with that day."""
+    return [(f, r[f]) for f in DATE_FIELDS if r.get(f) and DAY_RE.match(r[f])]
+
+
+def _near(days: list[tuple[str, str]], index: dict[tuple[str, str], set[int]]) -> list[int]:
+    """The cases that could agree with a record on LIKELY_DATES days: those holding that many of its fields within a
+    day of its own. Agreeing dates are counted field by field, so any other case falls short, and comparing each of
+    them in full (21 million pairs for 44,000 records) was nine tenths of the build."""
+    fields: Counter[int] = Counter()
+    for f, v in days:
+        d = _day(v)
+        held: set[int] = set()
+        for k in (-1, 0, 1):
+            held |= index.get((f, str(d + dt.timedelta(days=k))), set())
+        fields.update(held)
+    return sorted(i for i, n in fields.items() if n >= LIKELY_DATES)
 
 
 def merge(records: list[dict]) -> list[dict]:
@@ -372,14 +380,11 @@ def merge(records: list[dict]) -> list[dict]:
     folded = sorted(fold_people(records), key=lambda r: (rank(r["source"]), r["source"], r["key"]))
 
     clusters: list[dict] = []  # {"id", "members", "evidence"}
-    by_day: dict[str, set[int]] = defaultdict(set)
+    by_day: dict[tuple[str, str], set[int]] = defaultdict(set)
 
     def candidates(r: dict) -> list[tuple[int, int]]:
-        seen: set[int] = set()
-        for k in _date_keys(r):
-            seen |= by_day.get(k, set())
         out = []
-        for i in sorted(seen):
+        for i in _near(_days_held(r), by_day):
             c = clusters[i]
             if any(m["source"] == r["source"] for m in c["members"]) or contradicts(r, c["evidence"]):
                 continue
@@ -395,7 +400,7 @@ def merge(records: list[dict]) -> list[dict]:
         c = clusters[i]
         c["members"].append({**r, "likely": likely})
         c["evidence"] = _evidence(c["members"])
-        for k in _date_keys(c["evidence"]):
+        for k in _days_held(c["evidence"]):
             by_day[k].add(i)
 
     for r in folded:
@@ -440,15 +445,14 @@ def merge(records: list[dict]) -> list[dict]:
     # Possible repeats: two cases that agree on two dates, contradict on nothing and share no source. Two rows of one
     # source are linked only on three dates (batch-mates and spouses share two, often three), and count once only
     # when every value matches: the same entry made twice.
-    index: dict[str, set[int]] = defaultdict(set)
+    index: dict[tuple[str, str], set[int]] = defaultdict(set)
     for c in cases:
-        for k in _date_keys(c["_evidence"]):
+        for k in _days_held(c["_evidence"]):
             index[k].add(c["_i"])
     for c in cases:
-        near: set[int] = set()
-        for k in _date_keys(c["_evidence"]):
-            near |= index[k]
-        for j in sorted(near - {c["_i"]}):
+        for j in _near(_days_held(c["_evidence"]), index):
+            if j == c["_i"]:
+                continue
             o = cases[j]
             if contradicts(c["_evidence"], o["_evidence"]):
                 continue
