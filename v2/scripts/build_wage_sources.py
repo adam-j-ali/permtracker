@@ -30,6 +30,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib_kept_reads import kept_build, remember_build  # noqa: E402
 from lib_db import Database, record_run, rows_of, write_doc  # noqa: E402
 
 DOC_KEY = "lca_wage_sources"
@@ -188,6 +189,9 @@ def main() -> int:
     args = ap.parse_args()
     started = time.time()
     db = Database()
+    if not args.dry_run and kept_build(db, "wage-sources"):
+        log("no H-1B file has loaded since the last build, so it stands")
+        return 0
     as_of = str(rows_of(db.execute("SELECT MAX(decision_date) FROM lca_cases WHERE pw_wage IS NOT NULL"))[0][0] or "")[:10]
     doc = plan(read(db), as_of)
     log(f"LCAs with a prevailing wage on file {doc['rows']:,}; years {[y['fy'] for y in doc['years']]}; "
@@ -198,6 +202,7 @@ def main() -> int:
     write_doc(db, DOC_KEY, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     record_run(db, "build_wage_sources.py", status="ok", rows_written=1,
                note=f"{doc['rows']:,} LCAs with a prevailing wage source", started_at=started)
+    remember_build("wage-sources", started)
     log("  ok  written")
     return 0
 
