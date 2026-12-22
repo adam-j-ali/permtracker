@@ -426,7 +426,7 @@ export function SignupPageClient() {
             <input type="hidden" name="flow" value="email-verification" />
 
             <div className="space-y-2">
-              <Label htmlFor="code" className="text-sm mono font-bold">
+              <Label htmlFor="code" className="text-sm font-bold">
                 Verification Code
               </Label>
               <Input
@@ -520,7 +520,7 @@ export function SignupPageClient() {
             <div className="w-full border-t-2 border-border" />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="bg-card px-3 mono font-bold">
+            <span className="bg-card px-3 font-bold">
               Or sign up with email
             </span>
           </div>
@@ -603,7 +603,7 @@ export function SignupPageClient() {
             {turnstileError && (
               <p
                 role="alert"
-                className="mono text-center text-sm font-bold text-destructive"
+                className="text-center text-sm font-bold text-destructive"
               >
                 Verification check failed. Refresh the page and try again.
               </p>
