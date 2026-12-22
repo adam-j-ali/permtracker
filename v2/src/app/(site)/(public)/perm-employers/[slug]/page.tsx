@@ -74,6 +74,7 @@ import { sizeNote } from "@/lib/employerSize";
 import { PwdToPerm } from "@/components/entities/PwdToPerm";
 import { StartYears } from "@/components/entities/StartYears";
 import { getEmployerStarts } from "@/lib/db/employerStarts";
+import { FilingPace } from "@/components/employers/FilingPace";
 import { similarSponsors } from "@/lib/db/similarSponsors";
 import { NameSpellings } from "@/components/entities/NameSpellings";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
@@ -1194,6 +1195,11 @@ export default async function EmployerPage({
               ]}
             />
             </section>{" "}
+            {starts?.newestPerm ? (
+              <SearchParamsBoundary>
+                <FilingPace months={starts.permMonths} thisMonth={today.slice(0, 7)} className="mt-8" />
+              </SearchParamsBoundary>
+            ) : null}{" "}
             {/* The questions people search, answered from the figures above and below: after the case box and the
                 overview, before the chapters. */}
             <EmployerAnswers name={row.name} answers={answers} links={answerLinks} className="mt-8" />

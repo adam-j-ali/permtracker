@@ -56,9 +56,9 @@ describe("an employer's wage requests and PERM applications by year", () => {
         { y: "2026", g: "15-1252", n: "296", newest: "2026-04-02" },
       ],
       [
-        { y: "2023", n: "55", newest: "2023-01-20" },
-        { y: "2025", n: "1", newest: "2025-03-03" },
-        { y: "2026", n: "23", newest: "2026-10-30" },
+        { m: "2023-01", n: "55", newest: "2023-01-20" },
+        { m: "2025-03", n: "1", newest: "2025-03-03" },
+        { m: "2026-10", n: "23", newest: "2026-10-30" },
       ],
     );
     const out = await getEmployerStarts("google-llc");
@@ -71,6 +71,7 @@ describe("an employer's wage requests and PERM applications by year", () => {
       ],
       newestWageRequest: "2026-11-12",
       newestPerm: "2026-10-30",
+      permMonths: { "2023-01": 55, "2025-03": 1, "2026-10": 23 },
     });
   });
 
@@ -156,7 +157,7 @@ describe("an employer's wage requests and PERM applications by year", () => {
         { y: "2062", g: "15-1252", n: "1", newest: "2062-03-01" },
         { y: "2026", g: "15-1252", n: "12", newest: "2026-05-04" },
       ],
-      [{ y: "2027", n: "2", newest: "2027-01-02" }],
+      [{ m: "2027-01", n: "2", newest: "2027-01-02" }],
     );
     const out = await getEmployerStarts("acme-inc");
     expect(out?.years.map((r) => r.year)).toEqual([2023, 2024, 2025, 2026]);

@@ -1,4 +1,4 @@
-import { longDate } from "@convex/lib/months";
+import { longDate, shiftMonth } from "@convex/lib/months";
 
 /**
  * One employer's wage requests beside its PERM applications, by the calendar year it filed each.
@@ -28,6 +28,24 @@ export interface EmployerStarts {
   newestWageRequest: string | null;
   /** The day its newest PERM application went in, or null with none in the window. */
   newestPerm: string | null;
+  /** PERM applications by the month each was filed (`YYYY-MM`). A month with none has no key. */
+  permMonths: Record<string, number>;
+}
+
+/** The longest stretch set against the year before: past this, the two stretches would share months. */
+export const PACE_MAX_MONTHS = 12;
+
+/**
+ * PERM applications filed in the months from `from` to `to`, beside the same months a year earlier. A stretch longer
+ * than a year is cut to its newest 12 months, and `cut` says so.
+ */
+export function filingPace(byMonth: Record<string, number>, span: { from: string; to: string }) {
+  const floor = shiftMonth(span.to, 1 - PACE_MAX_MONTHS);
+  const now = { from: span.from < floor ? floor : span.from, to: span.to };
+  const before = { from: shiftMonth(now.from, -12), to: shiftMonth(now.to, -12) };
+  const count = ({ from, to }: { from: string; to: string }) =>
+    Object.entries(byMonth).reduce((a, [month, n]) => (month >= from && month <= to ? a + n : a), 0);
+  return { now: { ...now, n: count(now) }, before: { ...before, n: count(before) }, cut: now.from !== span.from };
 }
 
 /**

@@ -6,12 +6,13 @@ import { parseTimeFrame, timeFrameDays, timeFrameKey, timeFrameMonths, type Time
 
 /**
  * The time frame over figures held by the month (`YYYY-MM`), for a section that has one: the pick from the address
- * (null shows the section's standing figures), the months it covers, and the boxes that change it.
+ * (null shows the section's standing figures), the months it covers, and the boxes that change it. A second section
+ * with months on the same page names its own `param`, so one pick doesn't move both.
  */
-export function useMonthFrame(first: string, newest: string) {
-  const pick = parseTimeFrame(useUrlSearchParams().get("time"));
+export function useMonthFrame(first: string, newest: string, param = "time") {
+  const pick = parseTimeFrame(useUrlSearchParams().get(param));
   const span = pick ? timeFrameMonths(pick, newest, first) : null;
-  return { pick, span, set: (next: TimeFrame | null) => patchAddress({ time: next ? timeFrameKey(next) : null }) };
+  return { pick, span, set: (next: TimeFrame | null) => patchAddress({ [param]: next ? timeFrameKey(next) : null }) };
 }
 
 export function MonthFrameBoxes({
