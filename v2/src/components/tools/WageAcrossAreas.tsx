@@ -6,6 +6,7 @@ import { BarRows } from "@/components/data/BarRows";
 import { ChartTips } from "@/components/data/ChartTips";
 import { Label } from "@/components/ui/label";
 import { levelName, levelReached, type LevelReached } from "@/lib/wageLevels";
+import { PagedList } from "@/components/ui/paged-list";
 import { cn } from "@/lib/utils";
 import { dataFetch } from "@/lib/net/dataFetch";
 
@@ -29,8 +30,6 @@ const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", curren
 const ROMAN = ["I", "II", "III", "IV"] as const;
 /** The four bands, lightest first: Level I's band runs from its wage to Level II's. */
 const BAND_OPACITY = ["opacity-15", "opacity-30", "opacity-50", "opacity-70"] as const;
-/** Areas drawn before the rest fold. */
-const SHOWN = 10;
 /** A yearly wage the picture can place: under it is an hourly figure, over it a typo. */
 const WAGE_MIN = 10_000;
 const WAGE_MAX = 2_000_000;
@@ -126,29 +125,25 @@ export function WageAcrossAreas({
   const counts = ([4, 3, 2, 1, 0] as const).map((n) => ({ n, areas: rows.filter((r) => r.reached === n).length }));
   const mine = rows.find((r) => r.area === currentArea)?.reached;
 
-  const list = (part: typeof rows) => (
-    <ol className="divide-y divide-border/70">
-      {part.map((r) => (
-        <li
-          key={r.area}
-          className={cn(
-            "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_7.5rem] [&>*]:min-w-0",
-            r.area === currentArea && "bg-sage px-2",
-          )}
-        >
-          <span className="text-base leading-snug">
-            {r.name}
-            {r.area === currentArea ? <span className="font-bold"> (the area you looked up)</span> : null}{" "}
-          </span>{" "}
-          <span className="text-right font-heading text-base font-bold sm:order-last">{levelName(r.reached)}</span>{" "}
-          {scale && wage != null ? (
-            <div className="col-span-2 sm:col-span-1">
-              <Strip row={r} wage={wage} pct={scale} />
-            </div>
-          ) : null}
-        </li>
-      ))}
-    </ol>
+  const item = (r: (typeof rows)[number]) => (
+    <li
+      key={r.area}
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_7.5rem] [&>*]:min-w-0",
+        r.area === currentArea && "bg-sage px-2",
+      )}
+    >
+      <span className="text-base leading-snug">
+        {r.name}
+        {r.area === currentArea ? <span className="font-bold"> (the area you looked up)</span> : null}{" "}
+      </span>{" "}
+      <span className="text-right font-heading text-base font-bold sm:order-last">{levelName(r.reached)}</span>{" "}
+      {scale && wage != null ? (
+        <div className="col-span-2 sm:col-span-1">
+          <Strip row={r} wage={wage} pct={scale} />
+        </div>
+      ) : null}
+    </li>
   );
 
   return (
@@ -212,13 +207,7 @@ export function WageAcrossAreas({
             </span>
           </div>{" "}
           <ChartTips label={`Each area of ${stateName}: its four levels and where ${usd(wage)} sits`} className="mt-3">
-            {list(rows.slice(0, SHOWN))}
-            {rows.length > SHOWN ? (
-              <details className="mt-1">
-                <summary className="min-h-11 cursor-pointer py-2.5 font-bold">All {rows.length} areas</summary>{" "}
-                {list(rows.slice(SHOWN))}
-              </details>
-            ) : null}
+            <PagedList items={rows} render={item} as="ol" noun="areas" label={`Pages of areas in ${stateName}`} listClassName="divide-y divide-border/70" />
           </ChartTips>{" "}
           <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
             DOL&apos;s tables for July {load.kind === "ready" && load.wageYear ? `${load.wageYear} to June ${load.wageYear + 1}` : "this year"}, all

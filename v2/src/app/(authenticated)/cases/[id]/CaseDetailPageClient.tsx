@@ -641,8 +641,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 <CalendarBlankIcon className="size-5 text-muted-foreground" />
               )}
             </Button>
-            {/* The two actions that are also in the menu have their own buttons on the page: the timeline switch here,
-                deleting after the tabs. */}
+            {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
             <Button variant="outline" className="ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
               <ChartBarHorizontalIcon aria-hidden="true" />
               {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
@@ -660,10 +659,6 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 border-2 shadow-hard-sm p-1 border-border" onCloseAutoFocus={(e) => e.preventDefault()}>
-                <DropdownMenuItem onSelect={handleToggleTimeline} disabled={isUpdating}>
-                  <ChartBarHorizontalIcon className="size-4" />
-                  {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
-                </DropdownMenuItem>
                 {isClosed ? (
                   <DropdownMenuItem onSelect={handleReopen} disabled={isUpdating}>
                     <ArrowCounterClockwiseIcon className="size-4" />

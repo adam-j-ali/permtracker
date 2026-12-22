@@ -366,7 +366,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             {/* Case Status */}
             <FormField
-              label="Case status"
+              label="Stage"
               name="caseStatus"
               required
               error={errors?.caseStatus}

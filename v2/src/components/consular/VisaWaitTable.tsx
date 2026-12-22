@@ -1,7 +1,7 @@
 "use client";
 
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
-import { WAIT_COLUMNS, waitBarDays, waitWords, type WaitCell } from "@/lib/visaWaits";
+import { WAIT_COLUMNS, waitBarDays, waitPostCountry, waitWords, type WaitCell } from "@/lib/visaWaits";
 
 /** One consulate's row: its wait for each kind of visa, keyed as `WAIT_COLUMNS` keys them. */
 export interface PostWaits {
@@ -74,6 +74,7 @@ export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
       caption="The wait for a visa interview at each U.S. embassy and consulate, by visa"
       noun="consulates"
       csv={csv}
+      facets={[{ key: "country", label: "Country", value: (p) => waitPostCountry(p.post) }]}
       pageSize={25}
     />
   );

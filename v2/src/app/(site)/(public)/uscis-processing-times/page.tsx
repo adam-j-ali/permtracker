@@ -46,8 +46,10 @@ import {
 import { monthsLabel, pickFormRow, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
-import { i140Figures, i140Series } from "@/lib/uscisPosted";
+import { i140Figures, i140Series, isCurrent } from "@/lib/uscisPosted";
 import { easternDay } from "@/lib/time";
+import { CenterPostedTimes } from "@/components/uscis/CenterPostedTimes";
+import { postedAtCenters } from "@/lib/postedOffices";
 import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { formatAsOf } from "@/lib/dolFormat";
 import { SITE_URL } from "@/lib/constants/site";
@@ -600,6 +602,8 @@ export default async function UscisProcessingTimesPage() {
           </section>
         </>
       )}
+
+      {posted && isCurrent(posted, easternDay()) ? <CenterPostedTimes rows={postedAtCenters(posted)} published={posted.published} /> : null}{" "}
 
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>

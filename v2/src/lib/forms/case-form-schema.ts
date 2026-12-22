@@ -679,7 +679,7 @@ export const FIELD_LABELS: Record<string, string> = {
   socTitle: 'SOC title',
   jobDescriptionPositionTitle: 'Job description position title',
   jobDescription: 'Job description',
-  caseStatus: 'Case Status',
+  caseStatus: 'Stage',
   progressStatus: 'Progress Status',
 
   // PWD

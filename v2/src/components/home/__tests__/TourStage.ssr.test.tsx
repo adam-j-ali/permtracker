@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  *
- * The attorney page's pinned tour renders whole on the server: all six sections with their headings, ids and
+ * The attorney page's pinned tour renders whole on the server: all seven sections with their headings, ids and
  * app windows, the first one on and the others waiting to wipe in, the ribbon with its first name on, and the
  * no-script rules that put the static layout back.
  */
@@ -10,8 +10,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AttorneyTour } from "../AttorneyTour";
 
-const IDS = ["timeline", "cases", "case-page", "dates", "reminders", "calendar"];
-const NAMES = ["Timeline", "Cases", "Case page", "Dates", "Reminders", "Calendar"];
+const IDS = ["timeline", "cases", "case-page", "work-visa", "dates", "reminders", "calendar"];
+const NAMES = ["Timeline", "Cases", "Case page", "H-1B and H-2", "Dates", "Reminders", "Calendar"];
 
 describe("AttorneyTour on the server", () => {
   const html = renderToStaticMarkup(<AttorneyTour />);
@@ -20,10 +20,10 @@ describe("AttorneyTour on the server", () => {
     const at = IDS.map((id) => html.indexOf(`id="${id}"`));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    // Six product headings, then the job code's and the assistant's.
-    expect((html.match(/<h2 /g) ?? []).length).toBe(8);
+    // Seven product headings, then the job code's and the assistant's.
+    expect((html.match(/<h2 /g) ?? []).length).toBe(9);
     expect(html.indexOf('id="job-code"')).toBeGreaterThan(html.indexOf('id="calendar"'));
-    for (const url of ["permtracker.app/timeline", "permtracker.app/cases", "permtracker.app/cases/juniper", "permtracker.app/cases/tidewater/edit", "permtracker.app/notifications", "permtracker.app/calendar"]) {
+    for (const url of ["permtracker.app/timeline", "permtracker.app/cases", "permtracker.app/cases/juniper", "permtracker.app/cases/larkspur", "permtracker.app/cases/tidewater/edit", "permtracker.app/notifications", "permtracker.app/calendar"]) {
       expect(html).toContain(`>${url}<`);
     }
   });
@@ -39,7 +39,7 @@ describe("AttorneyTour on the server", () => {
   it("names every page on the ribbon, the first one on", () => {
     const buttons = [...html.matchAll(/<button[^>]*data-step-item="(\d)"[^>]*data-on="(true|false)"[^>]*>([^<]*)<\/button>/g)];
     expect(buttons.map((b) => b[3])).toEqual(NAMES);
-    expect(buttons.map((b) => b[2])).toEqual(["true", "false", "false", "false", "false", "false"]);
+    expect(buttons.map((b) => b[2])).toEqual(["true", "false", "false", "false", "false", "false", "false"]);
   });
 
   it("keeps the worked-out example and the reminder email in the page", () => {

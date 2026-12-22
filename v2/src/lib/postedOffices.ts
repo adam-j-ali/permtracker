@@ -232,3 +232,16 @@ export function postedLead(form: string, rows: readonly PostedAtOffice[], publis
   const by = !span.range ? "" : categories > 1 && offices > 1 ? ", by category and office" : categories > 1 ? ", by category" : ", by office";
   return `USCIS decided 8 in 10 ${form}s within ${span.text}${by}, its ${formatAsOf(published) ?? published} posting says.`;
 }
+
+/** SCOPS and the five service centers, as USCIS's postings code them. */
+export const CENTER_CODES: readonly string[] = ["SCD", "CSC", "ESC", "NSC", "SSC", "YSC"];
+
+/** Every row of USCIS's newest posting at SCOPS or a service center, form by form (numbers in a name read as numbers). */
+export function postedAtCenters(doc: UscisPosted | null): PostedAtOffice[] {
+  if (!doc) return [];
+  const forms = [...new Set(doc.newest.filter((r) => CENTER_CODES.includes(r.office)).map((r) => r.form))].sort((a, b) =>
+    a.localeCompare(b, "en", { numeric: true }),
+  );
+  const centerRows = { ...doc, newest: doc.newest.filter((r) => CENTER_CODES.includes(r.office)) };
+  return postedAtOffices(centerRows, forms);
+}

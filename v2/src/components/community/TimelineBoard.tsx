@@ -20,6 +20,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { StepFigures } from "@/components/community/StepFigures";
 import type { SideFigure } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
+import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { officeByCode } from "@/lib/uscisOffices";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -203,22 +204,33 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
   const far = Math.max(365, ...rows.flatMap((r) => r.stops.map((s) => s.day ?? 0)));
   const span = Math.ceil(far / 90) * 90;
   const at = (d: number) => `${Math.max(0, Math.min(100, (d / span) * 100))}%`;
+  const routeName = (r: BoardRow) => (r.route ? (label(ROUTES, r.route) ?? "").replace(/ \(.*\)$/, "") : "");
+  const columns: PagedColumn[] = [
+    { label: "PERM filed", className: "px-3 py-2 font-bold", keys: rows.map((r) => r.filedMonth), descending: true, date: true },
+    { label: "Category", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(CATEGORIES, r.category)) },
+    { label: "Country", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(COUNTRIES, r.country)) },
+    { label: "Route", className: "px-3 py-2 font-bold", keys: rows.map((r) => routeName(r) || null) },
+    {
+      label: `Days from PERM filing, 0 to ${span.toLocaleString("en-US")}`,
+      className: "w-[45%] px-3 py-2 font-bold",
+      // Ordered by the furthest step each case has reached.
+      keys: rows.map((r) => {
+        const reached = r.stops.flatMap((s) => (s.day !== null && s.day >= 0 ? [s.day] : []));
+        return reached.length ? Math.max(...reached) : null;
+      }),
+      descending: true,
+    },
+  ];
   return (
-    <ChartTips label="Shared timelines, each step by days from PERM filing" scroll="border-t-2 border-[var(--object-border)]">
-      <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
-        <thead className="bg-sage">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-bold">PERM filed{" "}</th>
-            <th scope="col" className="px-3 py-2 font-bold">Category{" "}</th>
-            <th scope="col" className="px-3 py-2 font-bold">Country{" "}</th>
-            <th scope="col" className="px-3 py-2 font-bold">Route{" "}</th>
-            <th scope="col" className="w-[45%] px-3 py-2 font-bold">
-              Days from PERM filing, 0 to {span.toLocaleString("en-US")}{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => {
+    <ChartTips label="Shared timelines, each step by days from PERM filing">
+      <PagedTable
+        label="Shared timelines"
+        noun="timelines"
+        columns={columns}
+        headClassName="bg-sage text-left"
+        tableClassName="w-full min-w-[52rem] border-collapse text-left text-sm"
+        boxClassName="border-t-2 border-[var(--object-border)]"
+        rows={rows.map((r, i) => {
             const shown = r.stops.filter((s) => s.day !== null && s.day >= 0);
             const words = shown.map((s) => `${STOPS.find((x) => x.id === s.id)?.short ?? s.id} day ${s.day}`).join(", ");
             return (
@@ -232,7 +244,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                 <td className="px-3 py-3">{label(CATEGORIES, r.category) ?? ""}{" "}</td>
                 <td className="px-3 py-3">{label(COUNTRIES, r.country) ?? ""}{" "}</td>
                 <td className="px-3 py-3">
-                  {r.route ? (label(ROUTES, r.route) ?? "").replace(/ \(.*\)$/, "") : ""}{" "}
+                  {routeName(r)}{" "}
                   {r.premium ? <span className="block text-muted-foreground"><KeepWhole>{"premium I-140"}</KeepWhole></span> : null}{" "}
                   {r.applicant === "dependent" ? <span className="block text-muted-foreground">a dependent&apos;s case</span> : null}{" "}
                   {r.interview === "waived" ? <span className="block text-muted-foreground">interview waived</span> : null}{" "}
@@ -272,8 +284,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
               </tr>
             );
           })}
-        </tbody>
-      </table>
+      />
     </ChartTips>
   );
 }

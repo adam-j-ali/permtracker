@@ -964,22 +964,22 @@ describe("CaseDetailPage - Timeline Toggle", () => {
     mockRemoveFromTimeline.mockResolvedValue(undefined);
   });
 
-  it("offers the timeline toggle in the actions menu", async () => {
+  it("offers the timeline toggle beside the menu, which keeps only closing and deleting", async () => {
     mockCaseData.mockReturnValue(createMockCaseData());
 
     const { user } = await renderPageAndWait("test-id");
 
+    expect(screen.getByRole("button", { name: "Remove from timeline" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /actions/i }));
-    expect(await screen.findByRole("menuitem", { name: /timeline/i })).toBeInTheDocument();
+    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Close case", "Delete case"]);
   });
 
-  it("reads the case's own switch: switched off in the form, the menu offers to show it and does", async () => {
+  it("reads the case's own switch: switched off in the form, the page offers to show it and does", async () => {
     mockCaseData.mockReturnValue({ ...createMockCaseData(), showOnTimeline: false });
 
     const { user } = await renderPageAndWait("test-id");
 
-    await user.click(screen.getByRole("button", { name: /actions/i }));
-    await user.click(await screen.findByRole("menuitem", { name: "Show on timeline" }));
+    await user.click(screen.getByRole("button", { name: "Show on timeline" }));
     await waitFor(() => expect(mockAddToTimeline).toHaveBeenCalledWith({ caseId: "test-id" }));
     expect(mockRemoveFromTimeline).not.toHaveBeenCalled();
   });
