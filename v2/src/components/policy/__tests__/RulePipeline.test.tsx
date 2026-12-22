@@ -153,6 +153,23 @@ describe("the read layer", () => {
     expect(rows.mock.calls[0]?.[0]).toContain("a_published > final_published");
   });
 
+  it("shows a rule two agencies issued together once, with both numbers", async () => {
+    const joint = { final_document: "2026-25257", final_published: "2026-12-11", title: "Increase the H-2B cap" };
+    rows.mockImplementation(async (sql: string) =>
+      sql.includes("rule_pipeline_events")
+        ? []
+        : [
+            row({ rin: "1205-AC35", agency: "DOL's Employment and Training Administration", ...joint }),
+            row({ rin: "1615-AD27", f_received: "2026-12-02", ...joint }),
+            row({ rin: "1615-AD30", final_document: "2026-25300", final_published: "2026-12-11" }),
+          ],
+    );
+    const { rules } = await getRulePipeline("2026-12-22");
+    expect(rules.map((r) => [r.rin, r.alsoRins])).toEqual([["1615-AD27", ["1205-AC35"]], ["1615-AD30", undefined]]);
+    expect(rules[0]?.agency).toBe("USCIS and DOL's Employment and Training Administration");
+    expect(html(rules)).toContain("RIN 1615-AD27 and 1205-AC35");
+  });
+
   it("reads a table from before the agenda as it did", async () => {
     rows.mockImplementation(async (sql: string) => {
       if (sql.includes("rule_pipeline_events")) return [];

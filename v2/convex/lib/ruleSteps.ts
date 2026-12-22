@@ -44,6 +44,8 @@ export const AGENDA_KIND = "agenda" satisfies RuleStepKind;
 /** One rule as `rule_pipeline` holds it. Every fact may be missing. */
 export interface RuleRecord {
   rin: string;
+  /** The other agencies' numbers for the same document, when a joint rule was recorded under each (joinJointRules). */
+  alsoRins?: readonly string[];
   agency: string | null;
   title: string | null;
   /** OIRA's review of the proposal (or of a notice or prerule). */

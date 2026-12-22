@@ -130,6 +130,40 @@ export function toRecords(list: DbRule[]): RuleRecord[] {
   return list.map((r) => toRecord(r, newestPub));
 }
 
+/**
+ * One card per rule: two agencies that issue a rule together (the H-2B cap increase, DHS and DOL) each give it their
+ * own number, so the watch holds it twice. Rows naming the same Federal Register document are one rule: the record
+ * with the most of its own steps stands, the other fills what it lacks, and both agencies and numbers are named.
+ */
+export function joinJointRules(rules: readonly RuleRecord[]): RuleRecord[] {
+  const known = (r: RuleRecord) => Object.values(r).filter((v) => v !== null && v !== undefined).length;
+  const out: RuleRecord[] = [];
+  const at = new Map<string, number>();
+  for (const rule of rules) {
+    const docs = [rule.finalDocument, rule.proposedDocument, rule.piDocument].filter((d): d is string => !!d);
+    const seen = docs.map((d) => at.get(d)).find((i) => i !== undefined);
+    if (seen === undefined) {
+      docs.forEach((d) => at.set(d, out.length));
+      out.push(rule);
+      continue;
+    }
+    const other = out[seen]!;
+    const [main, extra] = known(rule) > known(other) ? [rule, other] : [other, rule];
+    const filled = Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== null && v !== undefined));
+    const own = Object.fromEntries(Object.entries(main).filter(([, v]) => v !== null && v !== undefined));
+    const agencies = [...new Set([main.agency, extra.agency].filter((a): a is string => !!a))];
+    out[seen] = {
+      ...main,
+      ...filled,
+      ...own,
+      agency: agencies.length ? agencies.join(" and ") : null,
+      alsoRins: [...(main.alsoRins ?? []), ...(extra.alsoRins ?? []), extra.rin],
+    };
+    docs.forEach((d) => at.set(d, seen));
+  }
+  return out;
+}
+
 export interface RulePipeline {
   rules: RuleRecord[];
   /** Every recorded step, newest first. */
@@ -174,7 +208,7 @@ export async function getRulePipeline(today: string): Promise<RulePipeline> {
     ]);
     const kinds = new Set<string>(RULE_STEP_KINDS);
     return {
-      rules: toRecords(ruleRows).filter((r) => shownInPipeline(r, today, FINAL_SHOWN_DAYS)),
+      rules: joinJointRules(toRecords(ruleRows).filter((r) => shownInPipeline(r, today, FINAL_SHOWN_DAYS))),
       events: eventRows
         .filter((e) => kinds.has(e.kind) && typeof e.on_date === "string")
         .map((e) => ({ rin: e.rin, kind: e.kind as RuleStepKind, onDate: e.on_date, detail: s(e.detail) })),

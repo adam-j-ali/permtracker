@@ -25,6 +25,9 @@ import type { CommentCount } from "@/lib/db/policyComments";
 import { dayLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
 
+/** "RIN 1615-AD27", or both numbers of a rule two agencies issued together. */
+const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRins ?? [])].join(" and ")}`;
+
 /**
  * Rules on their way. A rule with something under way (at OIRA, on public
  * inspection, open for comment, taking effect, or a step in the last
@@ -115,7 +118,7 @@ export function RuleCard({
     <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="font-mono text-sm text-muted-foreground">{rule.agency ?? "Agency not named"}</span>{" "}
-        <span className="font-mono text-sm text-muted-foreground">RIN {rule.rin}</span>{" "}
+        <span className="font-mono text-sm text-muted-foreground">{rinWords(rule)}</span>{" "}
         {rule.major === "Yes" ? (
           <Badge variant="outline" className="border-foreground bg-chart-yellow text-black">
             Major rule
@@ -165,7 +168,7 @@ function QuietRow({ rule, today }: { rule: RuleRecord; today: string }) {
     <li className="border-b-2 border-border px-5 py-4 last:border-b-0 sm:px-6">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-mono text-sm text-muted-foreground">{rule.agency ?? agendaOwner(rule.rin)}</span>{" "}
-        <span className="font-mono text-sm text-muted-foreground">RIN {rule.rin}</span>
+        <span className="font-mono text-sm text-muted-foreground">{rinWords(rule)}</span>
       </p>{" "}
       <p className="mt-1.5 font-heading text-lg font-bold leading-snug">{ruleTitle(rule)}</p>{" "}
       <p className="mt-1 text-base leading-relaxed">{standing(rule, today)}</p>{" "}
@@ -212,7 +215,7 @@ function AgendaRow({ rule }: { rule: RuleRecord }) {
     <li className="border-b-2 border-border px-5 py-4 last:border-b-0 sm:px-6">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="font-mono text-sm text-muted-foreground">{rule.agency ?? agendaOwner(rule.rin)}</span>{" "}
-        <span className="font-mono text-sm text-muted-foreground">RIN {rule.rin}</span>{" "}
+        <span className="font-mono text-sm text-muted-foreground">{rinWords(rule)}</span>{" "}
         {rule.aPriority === "Economically Significant" ? (
           <Badge variant="outline" className="border-foreground bg-chart-yellow text-black">
             Economically significant
