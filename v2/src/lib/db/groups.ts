@@ -2,7 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 
+import type { GroupByYear, GroupYearIndex } from "@/lib/groupYears";
 import { one, rows } from "./client";
+import { doc } from "./publicData";
 
 /**
  * PERM by worksite city, by industry and by country of citizenship.
@@ -46,6 +48,8 @@ export interface GroupDetail {
   industries: { code: string; title: string; n: number }[];
   education: { key: string; n: number }[];
   visa: { key: string; n: number }[];
+  /** Each fiscal year's own lists, once the groups have been rebuilt with them. */
+  byYear?: GroupByYear;
 }
 
 type Row = {
@@ -124,4 +128,10 @@ export async function countryYears(
     denied: Number(r.denied),
     withdrawn: Number(r.withdrawn),
   }));
+}
+
+/** Each fiscal year's busiest groups of one kind, or null until the groups have been rebuilt with them. */
+export async function groupYears(kind: GroupKind): Promise<GroupYearIndex | null> {
+  const held = await doc<Partial<Record<GroupKind, GroupYearIndex>>>("group_years");
+  return held?.[kind] ?? null;
 }
