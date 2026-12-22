@@ -47,6 +47,7 @@ export const revalidate = 3600;
 export default async function PermQueuePage() {
   return (
     <PermBoard
+      folded
       caseBox={<UniversalCaseBox className="max-w-2xl" source="perm-queue" flatFinder />}
       end={
         <>

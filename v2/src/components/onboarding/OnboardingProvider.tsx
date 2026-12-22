@@ -17,10 +17,11 @@ import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
 import type { ChecklistItemId, OnboardingCaseInfo, OnboardingContextValue, OnboardingStep, TourPhase } from "@/lib/onboarding/types";
 import { tourPhasesFor } from "@/lib/onboarding/constants";
-import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, sideWithPick, type Side } from "@/lib/audience";
+import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, sideOf, sideWithPick, type Side } from "@/lib/audience";
 import { clearSignupSide, readSignupSide } from "@/lib/onboarding/signupSide";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
+import { SideSwitched } from "./SideSwitched";
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
@@ -376,6 +377,12 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   return (
     <OnboardingContext.Provider value={value}>
       {children}
+      {/* The saved role alone, once setup is done: the sign-up answer and setup's own pick aren't switches. */}
+      <SideSwitched
+        account={profile && onboardingState?.onboardingCompletedAt ? String(profile._id) : null}
+        side={profile ? sideOf(profile) : null}
+        onTour={() => void restartTour()}
+      />
     </OnboardingContext.Provider>
   );
 }

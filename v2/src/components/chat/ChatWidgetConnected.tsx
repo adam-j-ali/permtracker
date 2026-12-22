@@ -24,6 +24,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery, useMutation } from 'convex/react';
+import { useAuthToken } from '@convex-dev/auth/react';
 import { api } from '@convex/_generated/api';
 import { ChatWidget } from './ChatWidget';
 import { ChatHistory } from './ChatHistory';
@@ -34,6 +35,7 @@ import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { usePageContext } from '@/lib/ai/page-context';
 import { useOnboardingOptional } from '@/components/onboarding/OnboardingProvider';
 import { captureError } from '@/lib/sentry';
+import { readOpenChat, signInOf, writeOpenChat } from '@/lib/chat/openChat';
 import { handleOperationError } from '@/lib/errors';
 
 export function ChatWidgetConnected() {
@@ -45,12 +47,8 @@ export function ChatWidgetConnected() {
   // Get current page context for AI awareness
   const pageContext = usePageContext();
 
-  // Get most recent conversation to resume
-  // Skip query during sign-out to prevent "not authenticated" errors
-  const recentConversation = useQuery(
-    api.conversationMessages.getMostRecent,
-    isSigningOut ? 'skip' : {}
-  );
+  // The chat open in this sign-in, which a reload resumes; a new sign-in starts fresh (lib/chat/openChat.ts).
+  const signIn = signInOf(useAuthToken());
 
   // Get current action mode from user profile
   const actionMode = useQuery(
@@ -102,7 +100,6 @@ export function ChatWidgetConnected() {
     retry,
     continueReply,
   } = useChatWithPersistence({
-    conversationId: recentConversation?._id,
     actionMode: actionMode,
     pageContext: pageContext,
   });
@@ -180,13 +177,17 @@ export function ChatWidgetConnected() {
     clearConfirmations();
   }, [conversationId, clearConfirmations]);
 
-  // Initialize with most recent conversation when it loads
+  // Resume this sign-in's open chat once, then remember whichever is open.
   useEffect(() => {
-    if (recentConversation && !isInitialized && !conversationId) {
-      selectConversation(recentConversation._id);
-      setIsInitialized(true);
-    }
-  }, [recentConversation, isInitialized, conversationId, selectConversation]);
+    if (isInitialized || !signIn) return;
+    const open = readOpenChat(signIn) as typeof conversationId;
+    if (open && !conversationId) selectConversation(open);
+    setIsInitialized(true);
+  }, [isInitialized, signIn, conversationId, selectConversation]);
+
+  useEffect(() => {
+    if (isInitialized && signIn) writeOpenChat(signIn, conversationId);
+  }, [isInitialized, signIn, conversationId]);
 
   // Auto-complete "try_assistant" checklist item when user sends first message
   const onboarding = useOnboardingOptional();
@@ -229,8 +230,7 @@ export function ChatWidgetConnected() {
         getConfirmation={getConfirmation}
         onApproveConfirmation={approveConfirmation}
         onDenyConfirmation={denyConfirmation}
-        // The newest conversation is still being found, or its messages are still loading.
-        historyLoading={recentConversation === undefined || historyLoading}
+        historyLoading={historyLoading}
         summaryMetadata={
           conversation?.summary && conversation.summary.messageCountAtSummary > 0
             ? {
