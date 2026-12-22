@@ -24,8 +24,11 @@
  * - A link inside a truncated (overflow: hidden) row, or a table in its scroller, reaches past the edge
  *   and is held, not overflowing: anything inside a box whose overflow-x is auto, scroll, hidden or clip
  *   is skipped, and so is anything hidden from readers.
- * - When the page does overflow, `culprit` hides each section of <main> in turn and names the ones
- *   whose removal ends it.
+ * - When the page does overflow, `culprit` hides elements of <main> in turn, descends into each one whose
+ *   removal ends (or else shrinks) the spill, and names the innermost element that does.
+ * - A lookup's answer is a layout of its own, and a list of addresses can't name one without naming a person's
+ *   case: a sweep of /perm-case-status also sweeps the answer to the first case /perm-decision-activity links to,
+ *   as "?case=first". Where Cloudflare's check stands in front of the answer, it measures the embedded lookup.
  * - An inline link inside a sentence is exempt from the tap size (WCAG 2.5.8), a checkbox counts by
  *   its label, and a button out of the tab order inside a full-size field is a shortcut, not a target.
  * - A split name is reported, and fails the run only with PT_SPLIT_BLOCKS=1. It's fixed where it's printed:
@@ -71,7 +74,7 @@ const WIDE = [768, 1024, 1440];
 
 function measure() {
   const doc = document.documentElement;
-  const label = (el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)}`;
+  const label = (el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} "${(el.textContent || "").trim().slice(0, 30)}"`;
   // body's overflow-x: clip keeps a spill out of the page's scroll width, so it's lifted while the width is
   // read, then put back. A clip makes no box of its own, so lifting it moves nothing on the page.
   const clip = document.body.style.overflowX;
@@ -81,14 +84,29 @@ function measure() {
   try {
     overflow = doc.scrollWidth - doc.clientWidth;
     if (overflow > 0) {
-      const sections = [...document.querySelectorAll("main > *, main > * > *, main > * > * > *")];
-      for (const s of sections) {
-        const prev = s.style.display;
-        s.style.display = "none";
-        const gone = doc.scrollWidth - doc.clientWidth <= 0;
-        s.style.display = prev;
-        if (gone) culprit.push(label(s));
-      }
+      const spill = () => doc.scrollWidth - doc.clientWidth;
+      const spillWithout = (el) => {
+        const prev = el.style.display;
+        el.style.display = "none";
+        const left = spill();
+        el.style.display = prev;
+        return left;
+      };
+      // The elements holding the spill: those whose removal ends it, or else each one whose removal shrinks it (two
+      // wide things at once). Something merely pushed past the edge by a wide neighbour shrinks it without ending it.
+      const holders = (els) => {
+        const before = spill();
+        const tried = els.map((el) => [el, spillWithout(el)]);
+        const ending = tried.filter(([, left]) => left <= 0);
+        return (ending.length ? ending : tried.filter(([, left]) => left < before)).map(([el]) => el);
+      };
+      // Go on into a holder's children until none of them holds the spill.
+      const innermost = (el) => {
+        const inner = holders([...el.children]);
+        return inner.length ? inner.flatMap(innermost) : [el];
+      };
+      const main = document.querySelector("main");
+      if (main) culprit.push(...holders([...main.children]).flatMap(innermost).map(label));
     }
   } finally {
     document.body.style.overflowX = clip;
@@ -150,6 +168,20 @@ function measure() {
   return { overflow, culprit, small: [...new Set(small)].slice(0, 5), smallN: small.length, taps: [...new Set(taps)].slice(0, 5), tapsN: taps.length };
 }
 
+const LOOKUP = "/perm-case-status";
+const ANSWER = `${LOOKUP}?case=first`;
+const swept = paths.includes(LOOKUP) ? [...paths, ANSWER] : paths;
+let firstCase = null;
+
+/** The address of the answer to the first case the decision activity page links to; asked for once. */
+function firstCaseAddress(page) {
+  firstCase ??= page
+    .goto(`${base}/perm-decision-activity`, { waitUntil: "load", timeout: LOAD_MS })
+    .then(() => page.locator(`a[href^="${LOOKUP}?case="]`).first().getAttribute("href", { timeout: LOAD_MS }))
+    .catch(() => null);
+  return firstCase;
+}
+
 let bad = 0;
 // How long one page may take to load. PT_LOAD_TIMEOUT_MS shortens it for a probe of this script.
 const LOAD_MS = Number(process.env.PT_LOAD_TIMEOUT_MS) || 90000;
@@ -176,12 +208,27 @@ const browser = await chromium.launch(
       ? { headless: true }
       : { channel: "chrome", headless: true },
 );
-async function sweepOne(page, open, width, p) {
+async function sweepOne(page, open, width, entry) {
+  let p = entry;
+  let address = entry;
+  if (entry === ANSWER) {
+    address = await firstCaseAddress(page);
+    if (!address) {
+      console.log(`${width} ${p} load failed: /perm-decision-activity linked to no case`);
+      bad++;
+      return;
+    }
+  }
   open.clear();
   // Load, then up to 8 s for the network to go quiet. Waiting for quiet alone cost 2 minutes a width on a
   // page that keeps a request open, and the deploy's sweep ran out of its 10 minutes (Nov 1 2026).
   const t0 = Date.now();
-  const ok = await page.goto(base + p, { waitUntil: "load", timeout: LOAD_MS }).then(() => true, (e) => (console.log(`${width} ${p} load failed: ${String(e).slice(0, 80)}`), false));
+  let ok = await page.goto(base + address, { waitUntil: "load", timeout: LOAD_MS }).then(() => true, (e) => (console.log(`${width} ${p} load failed: ${String(e).slice(0, 80)}`), false));
+  if (ok && entry === ANSWER && (await page.getByRole("heading", { name: "Performing security verification" }).isVisible())) {
+    p = `/embed/case-status?case=first`;
+    address = address.replace(LOOKUP, "/embed/case-status");
+    ok = await page.goto(base + address, { waitUntil: "load", timeout: LOAD_MS }).then(() => true, (e) => (console.log(`${width} ${p} load failed: ${String(e).slice(0, 80)}`), false));
+  }
   if (!ok) {
     console.log(`${width} ${p} was still waiting on: ${stillOpen(open) || "nothing it had asked for"}`);
     bad++;
@@ -217,7 +264,7 @@ async function sweepOne(page, open, width, p) {
 try {
   for (const width of WIDTHS) {
     let next = 0;
-    await Promise.all(Array.from({ length: Math.min(WORKERS, paths.length) }, async () => {
+    await Promise.all(Array.from({ length: Math.min(WORKERS, swept.length) }, async () => {
       const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       // The data routes behind Cloudflare's browser check get the audit key, so a page's tables load as a person sees them.
       await sendAuditKeyOnCheckedRoutes(ctx, base);
@@ -229,7 +276,7 @@ try {
       page.on("request", (r) => open.set(r, r.url()));
       for (const ended of ["requestfinished", "requestfailed"]) page.on(ended, (r) => open.delete(r));
       try {
-        while (next < paths.length) await sweepOne(page, open, width, paths[next++]);
+        while (next < swept.length) await sweepOne(page, open, width, swept[next++]);
       } finally {
         await ctx.close();
       }

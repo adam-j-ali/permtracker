@@ -7,7 +7,7 @@ import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt } from "@/lib/format";
 import { stepTrend, stepsIn, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
 import { MiddleHalfBar } from "./MiddleHalfBar";
 
@@ -178,7 +178,7 @@ function StepRow({
           {trend ? <p>{`${trend.text} than the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
-              <p>{`The dashed line is ${m.name}: ${m.value}.`}</p>{" "}
+              <p>{keepWhole(`The dashed line is ${m.name}: ${m.value}.`)}</p>{" "}
             </Fragment>
           ))}{" "}
           {s.months.length ? (
@@ -256,7 +256,7 @@ function Key({ span, marks, months, legend }: { span: number; marks: readonly Ag
           {marks.map((m) => (
             <Fragment key={m.name}>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-4 w-0 border-l-2 border-dashed border-foreground" /> {`${m.name}, ${m.value}`}
+                <span className="inline-block h-4 w-0 border-l-2 border-dashed border-foreground" /> {keepWhole(`${m.name}, ${m.value}`)}
               </span>{" "}
             </Fragment>
           ))}
