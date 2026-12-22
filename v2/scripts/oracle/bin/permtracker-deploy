@@ -329,7 +329,8 @@ case "$action" in
     cat > "$tmp"
     log "received $(stat -c %s "$tmp") bytes for $rel"
     rm -rf "$A/releases/$rel"; install -d -o permtracker -g permtracker "$A/releases/$rel"
-    tar --zstd -xf "$tmp" -C "$A/releases/$rel"; rm -f "$tmp"
+    # Unpacked as the site's own user, never root: a bad archive can then write nowhere but where the site can.
+    runuser -u permtracker -- tar --zstd --no-same-owner -xf - -C "$A/releases/$rel" < "$tmp"; rm -f "$tmp"
     [ -f "$A/releases/$rel/server.js" ] || { log "release has no server.js"; exit 3; }
     chown -R permtracker:permtracker "$A/releases/$rel"
     cp -a --no-clobber "$A/releases/$rel/.next/static/." "$A/shared/_next/static/"

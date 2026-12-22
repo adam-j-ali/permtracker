@@ -212,6 +212,9 @@ zstd -dc /srv/permtracker/backups/db-<stamp>.sql.zst | sqlite3 /tmp/restore.db
 # The LCA database likewise: lca-<stamp>.sql.zst, permtracker-db-lca,
 # /srv/permtracker/db-lca/data.sqld/dbs/default/data. sqld rebuilds a missing
 # log from the file on start (66 s for 2.47 GB, Oct 19 2026).
+# Then restart the site's running copies, one at a time, so none keeps answers read from the database that was
+# replaced: `systemctl list-units 'permtracker-web@*'` names them, `systemctl restart permtracker-web@<copy>` each,
+# waiting for `curl -s localhost:<its port>/api/health` between two. The same after permtracker-db-compact rolls back.
 ```
 
 The sealed copies open only with the backup key's private half (on the owner's
