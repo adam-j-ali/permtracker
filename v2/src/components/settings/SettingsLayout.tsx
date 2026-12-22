@@ -58,7 +58,6 @@ export const WAITING_NAV_ITEMS: NavItem[] = [
   { id: "uscis-account", label: "USCIS account" },
   { id: "calendar-sync", label: "Calendar sync" },
   { id: "quiet-hours", label: "Quiet hours" },
-  { id: "auto-close", label: "Auto-close" },
   { id: "api-keys", label: "For developers" },
   { id: "support", label: "Support" },
 ];
