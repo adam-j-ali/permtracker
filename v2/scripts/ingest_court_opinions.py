@@ -43,6 +43,13 @@ so the server's 30-minute job asks about 8 times a day. COURTLISTENER_TOKEN,
 when set, is sent as CourtListener asks ("Authorization: Token ..."); a token
 refused is dropped for the rest of the run and named in the note.
 
+THE SUPREME COURT. A third search asks CourtListener's docket search (type=r) for Supreme Court cases whose filings
+use the same words, or "Immigration and Nationality Act", docketed in the window. CourtListener said v4 answers hold
+Supreme Court dockets from Dec 23 2026; until they do, the answer is empty and nothing is said. The fields are read
+from its own published serializer (freelawproject/courtlistener, cl/search/api_serializers.py, Dec 22 2026), and an
+answer shaped otherwise is a warning that writes nothing. Each kept case is a "Court filing" row, dated the day the
+Court docketed it and linked to its docket.
+
 robots.txt. CourtListener's asks every crawler off its pages and points to
 this API instead ("We also have an extensive REST API"). This reader asks the
 API only, never a page.
@@ -141,6 +148,13 @@ REFUGEE_QUERY = ("(" + " OR ".join(f'"{t}"' for t in REFUGEE_TERMS) + ") AND ("
                  + " OR ".join(f'"{t}"' for t in REFUGEE_WITH) + ")")
 REFUGEE_STRICT = re.compile(
     r"^(refugees?|asylum|class certification|certify a class|certified class|administrative procedure act)$", re.I)
+# The Supreme Court's own cases, asked through the docket search. The statute's name stands for the cases that turn on
+# immigration law and name no visa; "the Attorney General" as the other side is a removal case, dropped as elsewhere.
+SCOTUS = "Supreme Court of the United States"
+SCOTUS_QUERY = "(" + " OR ".join(f'"{t}"' for t in (*TERMS, "Immigration and Nationality Act")) + ")"
+SCOTUS_STRICT = re.compile(STRICT.pattern[:-2] + r"|immigration and nationality act)$", re.I)
+SCOTUS_TYPE = "Court filing"
+
 ATTORNEY_GENERAL = re.compile(r"\bAttorney General\b", re.I)
 
 FEDERAL_JURISDICTIONS = {"F", "FD"}  # appellate and district (CourtListener's codes); FS is a board
@@ -194,6 +208,43 @@ def parse_answer(text: str) -> tuple[list[dict], str | None, int]:
     return items, data.get("next"), int(data.get("count") or 0)
 
 
+def parse_dockets(text: str) -> tuple[list[dict], str | None, int]:
+    """The same from a docket search: one item a Supreme Court case, its filings' matched words as its passage. An
+    empty list is an answer here: before CourtListener added the Court's dockets, and in a quiet month."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise LostStructure(f"CourtListener's docket answer isn't JSON ({e})") from e
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise LostStructure("CourtListener's docket answer has no results list")
+    raw = [r for r in data["results"] if isinstance(r, dict)]
+    items = []
+    for r in raw:
+        name, day, did = r.get("caseName"), r.get("dateFiled"), r.get("docket_id")
+        if not (name and did and isinstance(day, str) and plausible_day(day[:10])):
+            continue
+        docs = [d for d in r.get("recap_documents") or [] if isinstance(d, dict)]
+        passages = [str(d.get(k) or "") for d in docs for k in ("snippet", "description", "short_description")]
+        matched = [p for p in passages if "<mark>" in p.lower()]
+        items.append({
+            "id": f"d-{int(did)}",
+            "docket_id": int(did),
+            "name": " ".join(re.sub(r"(?i)</?mark>", "", str(name)).split()),
+            "day": day[:10],
+            "court": str(r.get("court") or SCOTUS),
+            "court_id": r.get("court_id"),
+            "jurisdiction": None,
+            "docket": " ".join(re.sub(r"(?i)</?mark>", "", str(r.get("docketNumber") or "")).split()),
+            "citations": [],
+            "snippet": matched[0] if matched else "",
+            "words": marks(" ".join(matched)),
+            "scotus": True,
+        })
+    if raw:
+        check_rows(len(raw), items, "CourtListener dockets", "a caption, a docket number and a filing date")
+    return items, data.get("next"), int(data.get("count") or 0)
+
+
 def marks(snippet: str) -> list[str]:
     return [" ".join(m.split()) for m in re.findall(r"(?is)<mark>(.*?)</mark>", snippet or "")]
 
@@ -224,6 +275,14 @@ def keep_result(item: dict) -> tuple[bool, str]:
         last = cc._bare(cc._words(rest)[-1]) if cc._words(rest) else ""
         if last in ATTORNEYS_GENERAL:
             return False, "a petition for review of a removal order"
+    if item.get("scotus"):
+        if item["court"] != SCOTUS:
+            return False, "not the Supreme Court"
+        if rest and (ATTORNEY_GENERAL.search(rest) or (cc._words(rest) and cc._bare(cc._words(rest)[-1]) in ATTORNEYS_GENERAL)):
+            return False, "a petition for review of a removal order"
+        if not any(SCOTUS_STRICT.match(m) for m in item["words"]):
+            return False, "the visa words aren't in the matched passage"
+        return True, ""
     if item.get("refugee"):
         if ATTORNEY_GENERAL.search(rest):
             return False, "a petition for review of a removal order"
@@ -253,6 +312,13 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:80] or "opinion"
 
 
+def page_url(document_number: str, caption: str) -> str:
+    """A row's page on CourtListener: an opinion's (cl-123) or a Supreme Court docket's (cl-d-123)."""
+    number = document_number.removeprefix("cl-")
+    kind = "docket" if number.startswith("d-") else "opinion"
+    return f"{SITE}/{kind}/{number.removeprefix('d-')}/{slug(caption)}/"
+
+
 def build(item: dict, ruling: str | None = None) -> tuple[dict, cc.Caption, list[str]]:
     """The row, its caption after the name rule, and any words that cost it
     its abstract."""
@@ -266,10 +332,10 @@ def build(item: dict, ruling: str | None = None) -> tuple[dict, cc.Caption, list
     row = {
         "document_number": f"cl-{item['id']}",
         "publication_date": item["day"],
-        "type": TYPE,
+        "type": SCOTUS_TYPE if item.get("scotus") else TYPE,
         "title": cap.text,
         "abstract": abstract,
-        "html_url": f"{SITE}/opinion/{item['id']}/{slug(cap.text)}/",
+        "html_url": page_url(f"cl-{item['id']}", cap.text),
         "agencies": [item["court"]],
         "topics": topics,
         "citation": citation,
@@ -283,8 +349,9 @@ def build(item: dict, ruling: str | None = None) -> tuple[dict, cc.Caption, list
 
 def search_url(today: str, days: int = WINDOW_DAYS, query: str = QUERY) -> str:
     after = (dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat()
+    where = {"type": "r", "court": "scotus"} if query == SCOTUS_QUERY else {"type": "o"}
     return API + "?" + urllib.parse.urlencode(
-        {"q": query, "type": "o", "order_by": "dateFiled desc", "highlight": "on", "filed_after": after})
+        {"q": query, **where, "order_by": "dateFiled desc", "highlight": "on", "filed_after": after})
 
 
 class TokenRefused(Exception):
@@ -362,10 +429,10 @@ def read_pages(fetch=fetch_url, sleep=time.sleep, *, stored: set[str] | None = N
                 text = fetch(url, sleep, None)
             if save_to:
                 os.makedirs(save_to, exist_ok=True)
-                prefix = "refugee-" if query == REFUGEE_QUERY else ""
+                prefix = {REFUGEE_QUERY: "refugee-", SCOTUS_QUERY: "scotus-"}.get(query, "")
                 with open(os.path.join(save_to, f"{prefix}page{out.pages + 1}.json"), "w", encoding="utf-8") as f:
                     f.write(text)
-            items, nxt, _ = parse_answer(text)
+            items, nxt, _ = (parse_dockets if query == SCOTUS_QUERY else parse_answer)(text)
         except LostStructure as e:
             if out.pages == 0:
                 out.status, out.note = "broken", str(e)
@@ -450,7 +517,7 @@ def sort_items(items: list[dict], rulings: dict[str, str], skip: set | None = No
     return rows, held, counts
 
 
-def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None) -> int:
+def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None, high: Read | None = None) -> int:
     rulings = {k: v["decision"] for k, v in cc.held_rows(db, SOURCE).items() if v.get("decision")} if db else {}
     rows, held, counts = sort_items(got.items, rulings) if got.status == "ok" else ([], [], {})
     ref_note, ref_trouble = "", False
@@ -469,6 +536,15 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
                 ref_trouble, ref_note = True, f"{ref_note}; refugee and asylum search: {ref.note}"
         else:
             ref_trouble, ref_note = True, f"refugee and asylum search unread: {ref.note}"
+    court_rows: list[dict] = []
+    if got.status == "ok" and high is not None:
+        if high.status == "ok":
+            court_rows, court_held, hcounts = sort_items(high.items, rulings)
+            held = held + court_held
+            said = f"Supreme Court: {hcounts['kept']} kept, {hcounts['held']} held of {hcounts['read']}" if hcounts["read"] else ""
+        else:
+            ref_trouble, said = True, f"Supreme Court search unread: {high.note}"
+        ref_note = "; ".join(x for x in (ref_note, said) if x)
     if got.status == "refused":
         log(f"::warning::{got.note}")
     elif got.status == "broken":
@@ -479,7 +555,7 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
             f"{counts['abstracts_dropped']} abstracts dropped as possibly naming someone"
             + (f"; {got.note}" if got.note else "") + (f"; {ref_note}" if ref_note else ""))
     if dry_run:
-        for r in rows[:30]:
+        for r in (rows + court_rows)[:30]:
             log(f"  {r['publication_date']}  {r['agencies'][0][:40]:40}  {r['title'][:70]}")
         for row, _cap, why in held:
             log(f"  HELD {row['publication_date']}  {why}")
@@ -487,10 +563,11 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
 
     written = held_written = 0
     if got.status == "ok":
-        res = write_notices(db, rows, source=SOURCE)
+        res = write_notices(db, rows + court_rows, source=SOURCE)
         written = res.written
         held_written = sum(cc.hold(db, SOURCE, row, cap, why) for row, cap, why in held)
-        days = [r["publication_date"] for r in rows] + [row["publication_date"] for row, _c, _w in held]
+        days = [r["publication_date"] for r in rows] + [
+            row["publication_date"] for row, _c, _w in held if row["type"] == TYPE]
         if days:
             stamp_freshness(
                 db, DATASET, as_of=min(max(days), et_today()), source=LABEL, cadence=CADENCE,
@@ -537,11 +614,13 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False, fr
     else:
         stored = stored_ids(None if dry_run else db)
         got = read_pages(fetch, sleep, stored=stored, pages=pages, token=token, save_to=save_to)
-    ref = None
+    ref = high = None
     if not from_file and got.status != "broken":
         sleep(PAGE_GAP_S)
         ref = read_pages(fetch, sleep, stored=stored, pages=pages, token=token, save_to=save_to, query=REFUGEE_QUERY)
-    return finish(None if dry_run else db, got, started, dry_run, ref)
+        sleep(PAGE_GAP_S)
+        high = read_pages(fetch, sleep, stored=stored, pages=pages, token=token, save_to=save_to, query=SCOTUS_QUERY)
+    return finish(None if dry_run else db, got, started, dry_run, ref, high)
 
 
 def show_held(db) -> int:
@@ -558,7 +637,7 @@ def release(db, document_number: str, ruling: str) -> int:
     stored = json.loads(row["row_json"])
     cap = cc.caption_rule(row["caption"], context="court", year=int(stored["publication_date"][:4]), ruling=ruling)
     stored["title"] = cap.text
-    stored["html_url"] = f"{SITE}/opinion/{document_number.removeprefix('cl-')}/{slug(cap.text)}/"
+    stored["html_url"] = page_url(document_number, cap.text)
     if stored.get("abstract"):
         stored["abstract"], _ = cc.safe_abstract(stored["abstract"], cap)
     res = write_notices(db, [stored], source=SOURCE)
