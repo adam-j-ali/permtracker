@@ -1,9 +1,8 @@
 import { BarRows } from "@/components/data/BarRows";
-import { countWords } from "@/components/uscis/figurePoints";
+import { barRow, cell, countWords } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { HumanitarianFamily, HumanitarianPetitions, SijTiming } from "@/lib/db/uscisFigures";
-import { figureText, receiptsMayRise } from "@/lib/uscisFigures";
 import { longDate, monthYear } from "@convex/lib/months";
 
 /**
@@ -40,14 +39,14 @@ export function PetitionsByYear({ family, data }: { family: HumanitarianFamily; 
       month: soFar ? data.report.quarterEnd.slice(0, 7) : `${f.period}-09`,
       cells: {},
     };
-    point.cells[f.measure] = f;
-    if (receiptsMayRise(family, f)) point.unfinished = [...(point.unfinished ?? []), f.measure];
+    point.cells[f.measure] = cell(f);
     years.set(f.period, point);
   }
   const points = [...years.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
   const lead = [...points].reverse().find((p) => !p.label.endsWith("so far")) ?? points.at(-1);
-  const approved = lead?.cells.approved;
-  const denied = lead?.cells.denied;
+  const at = (measure: string) => data.petitions.find((f) => f.item === "all" && f.measure === measure && f.period === lead?.key && f.span !== "quarter");
+  const approved = at("approved");
+  const denied = at("denied");
   if (!lead || !approved || !denied) return null;
   const words = WORDS[family];
   return (
@@ -72,7 +71,7 @@ export function SijWaits({ timing }: { timing: SijTiming | null }) {
   for (const f of timing.decisions) {
     if (f.span !== "month" || f.measure !== "average_days") continue;
     const point = months.get(f.period) ?? { key: f.period, label: monthYear(f.period) ?? f.period, month: f.period, cells: {} };
-    point.cells[f.item] = f;
+    point.cells[f.item] = cell(f);
     months.set(f.period, point);
   }
   const points = [...months.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
@@ -101,7 +100,7 @@ export function SijWaits({ timing }: { timing: SijTiming | null }) {
           <BarRows
             className="mt-3"
             label="Juvenile petitions waiting, by how long"
-            rows={buckets.map((f) => ({ key: f.item, label: f.item, value: f.value, text: figureText(f), nullText: figureText(f) }))}
+            rows={buckets.map((f) => barRow(f.item, f.item, f))}
           />
         </div>
       ) : null}

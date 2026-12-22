@@ -9,17 +9,20 @@ import { QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { formatInt } from "@/lib/format";
-import { figureText, type UscisFigure } from "@/lib/uscisFigures";
 
 /**
  * The one chart over USCIS's quarterly figure reports (DACA, TPS, U, T, VAWA, SIJ, EB-5): a line or bars, one measure
  * at a time or stacked, the shared time control where the points are months, and the same figures in a table under it.
  *
- * A withheld cell is never a zero: it's an empty dashed bar, left off a line, and written out in the table. A point
- * USCIS will raise is hatched and said in words.
+ * A cell with no value to draw (USCIS withheld it, or it's a first printing that may be far too low) is never a zero:
+ * it's an empty dashed bar, left off a line, and written out in the table.
  */
 
-export type FigureCell = Pick<UscisFigure, "value" | "withheld">;
+/** `value` is null when there's nothing to draw; `text` is what the table says. */
+export interface FigureCell {
+  value: number | null;
+  text: string;
+}
 
 export interface FigureSeries {
   key: string;
@@ -33,8 +36,6 @@ export interface FigurePoint {
   /** The month the point's period ends in (`YYYY-MM`); left out for a list that isn't over time. */
   month?: string;
   cells: Record<string, FigureCell | undefined>;
-  /** The series still in their first printing here, so USCIS may raise them. */
-  unfinished?: readonly string[];
 }
 
 export interface UscisFigureChartProps {
@@ -62,12 +63,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   const [choice, setChoice] = useState(series[0]!.key);
   const shown = series.find((s) => s.key === choice) ?? series[0]!;
   const picked = timed && span ? points.filter((p) => p.month! >= span.from && p.month! <= span.to) : points;
-  const text = (p: FigurePoint, key: string) => (p.cells[key] ? figureText(p.cells[key]!) : "Not available");
-  const early = (p: FigurePoint, key: string) => p.unfinished?.includes(key) ?? false;
-  const unfinished = (stacked ? series : [shown]).flatMap((s) =>
-    picked.filter((p) => early(p, s.key)).map((p) => `${p.label} (${s.label.toLowerCase()})`),
-  );
-  const named = (p: FigurePoint) => `${p.label}${(stacked ? series : [shown]).some((s) => early(p, s.key)) ? " (not finished)" : ""}`;
+  const text = (p: FigurePoint, key: string) => p.cells[key]?.text ?? "Not available";
   const lined = picked.filter((p) => (p.cells[shown.key]?.value ?? null) !== null);
   const dropped = picked.length - lined.length;
 
@@ -94,10 +90,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               noun={noun}
               valueName={shown.label}
               points={lined.map((p) => ({ date: p.key, value: p.cells[shown.key]!.value! }))}
-              dateLabel={(key) => {
-                const p = points.find((x) => x.key === key);
-                return p ? named(p) : key;
-              }}
+              dateLabel={(key) => points.find((x) => x.key === key)?.label ?? key}
               xTicks={4}
             />
           ) : (
@@ -107,20 +100,18 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               unit={stacked ? "Total" : shown.label}
               first={picked[0]!.label}
               last={picked.at(-1)!.label}
-              gapKey="Withheld or not available"
-              partialKey="Not finished: USCIS may raise it"
+              gapKey="Not drawn: see the table"
               columns={picked.map((p) => {
                 const values = (stacked ? series : [shown]).map((s) => p.cells[s.key]?.value ?? null);
                 const gap = values.every((v) => v === null);
                 const total = values.reduce<number>((n, v) => n + (v ?? 0), 0);
                 return {
                   key: p.key,
-                  label: named(p),
+                  label: p.label,
                   value: total,
                   gap,
-                  partial: (stacked ? series : [shown]).some((s) => early(p, s.key)),
                   parts: stacked && !gap ? series.map((s, i) => ({ value: p.cells[s.key]?.value ?? 0, fill: FILLS[i % FILLS.length]!, label: s.label })) : undefined,
-                  tip: [named(p), ...(stacked ? series : [shown]).map((s) => `${s.label}: ${text(p, s.key)}`)].join("\n"),
+                  tip: [p.label, ...(stacked ? series : [shown]).map((s) => `${s.label}: ${text(p, s.key)}`)].join("\n"),
                 };
               })}
             />
@@ -136,17 +127,14 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
             </ul>
           ) : null}{" "}
           {kind === "line" && dropped > 0 ? (
-            <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: USCIS withheld the count.`}</p>
-          ) : null}{" "}
-          {unfinished.length > 0 ? (
-            <p className="mt-2 text-sm text-soft">{`Not finished: ${unfinished.join(" and ")}. USCIS may raise it in a later report.`}</p>
+            <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>
           ) : null}{" "}
           <QuarterTable label={label} head={[periodName, ...series.map((s) => s.label)]}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
                 <th scope="row" className="px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
                 {series.map((s) => (
-                  <td key={s.key} className="px-3 py-2 text-right tabular-nums">{`${text(p, s.key)}${early(p, s.key) ? " (not finished)" : ""} `}</td>
+                  <td key={s.key} className="px-3 py-2 text-right tabular-nums">{`${text(p, s.key)} `}</td>
                 ))}
               </tr>
             ))}

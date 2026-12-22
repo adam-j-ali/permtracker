@@ -1,5 +1,6 @@
 /** A fiscal quarter's end month and its words: FY2026 Q1 is October to December 2025, ending "2025-12". */
-import type { UscisFigure } from "@/lib/uscisFigures";
+import type { FigureCell } from "@/components/uscis/UscisFigureChart";
+import { figureText, type UscisFigure } from "@/lib/uscisFigures";
 import { monthYear } from "@convex/lib/months";
 
 const QUARTER = /^(\d{4})Q([1-4])$/;
@@ -15,7 +16,24 @@ export function quarterPoint(period: string): { month: string; label: string } |
   return end ? { month, label: `${STARTS[q - 1]!} to ${end}` } : null;
 }
 
-/** A count inside an answer sentence: never a zero for one USCIS withheld. */
-export function countWords(f: Pick<UscisFigure, "value" | "withheld">): string {
-  return f.value === null ? "a count it withheld" : f.value.toLocaleString("en-US");
+/**
+ * A figure as the chart takes it. A withheld count, and petitions received printed only once (`early`), have no value
+ * to draw: they're written out in the table, and never drawn as zero or as a fall.
+ */
+export function cell(f: UscisFigure): FigureCell {
+  if (f.kind !== "counted") return { value: null, text: figureText(f) };
+  return f.early ? { value: null, text: `${figureText(f)} (may be far too low)` } : { value: f.value, text: figureText(f) };
 }
+
+/** A count inside an answer sentence: never a zero for one USCIS withheld. */
+export function countWords(f: UscisFigure): string {
+  return f.kind === "counted" ? figureText(f) : "a count it withheld";
+}
+
+/** A bar row for one figure: a withheld one draws no bar and says so. */
+export function barRow(key: string, label: string, f: UscisFigure) {
+  return { key, label, value: f.kind === "counted" ? f.value : null, text: figureText(f), nullText: figureText(f) };
+}
+
+/** Largest first, withheld last. */
+export const byCount = (a: UscisFigure, b: UscisFigure) => (b.kind === "counted" ? b.value : -1) - (a.kind === "counted" ? a.value : -1);

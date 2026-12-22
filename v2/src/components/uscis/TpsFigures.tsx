@@ -1,9 +1,8 @@
 import { BarRows } from "@/components/data/BarRows";
-import { countWords, quarterPoint } from "@/components/uscis/figurePoints";
+import { barRow, byCount, cell, countWords, quarterPoint } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { TpsApplications } from "@/lib/db/uscisFigures";
-import { figureText } from "@/lib/uscisFigures";
 
 /** TPS applications (Form I-821) from USCIS's quarterly report: each quarter's decisions, and approvals by country. */
 
@@ -22,18 +21,19 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
     const at = f.span === "quarter" ? quarterPoint(f.period) : null;
     if (!at) continue;
     const point = quarters.get(f.period) ?? { key: f.period, label: at.label, month: at.month, cells: {} };
-    point.cells[f.measure] = f;
+    point.cells[f.measure] = cell(f);
     quarters.set(f.period, point);
   }
   const points = [...quarters.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
   const newest = points.at(-1);
-  const approved = newest?.cells.approved;
-  const denied = newest?.cells.denied;
+  const at = (measure: string) => tps.history.find((f) => f.measure === measure && f.period === newest?.key);
+  const approved = at("approved");
+  const denied = at("denied");
   if (!newest || !approved || !denied) return null;
   const soFar = tps.report.quarter < 4;
   const countries = tps.countries
     .filter((f) => f.measure === "approved" && f.span !== "quarter")
-    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+    .sort(byCount)
     .slice(0, TOP);
   const title = `Approved by country, FY${tps.report.fy}${soFar ? " so far" : ""}`;
   return (
@@ -50,7 +50,7 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
           <BarRows
             className="mt-3"
             label={title}
-            rows={countries.map((f) => ({ key: f.item, label: f.item, value: f.value, text: figureText(f), nullText: figureText(f) }))}
+            rows={countries.map((f) => barRow(f.item, f.item, f))}
           />
         </div>
       ) : null}

@@ -1,5 +1,5 @@
 import { BarRows } from "@/components/data/BarRows";
-import { countWords } from "@/components/uscis/figurePoints";
+import { barRow, byCount, cell, countWords } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { DacaActive, DacaRequests } from "@/lib/db/uscisFigures";
@@ -18,7 +18,7 @@ const TOP = 10;
 function Places({ title, figures, asOf }: { title: string; figures: readonly UscisFigure[]; asOf: string }) {
   const top = figures
     .filter((f) => f.item !== "Total")
-    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+    .sort(byCount)
     .slice(0, TOP);
   if (top.length === 0) return null;
   return (
@@ -27,7 +27,7 @@ function Places({ title, figures, asOf }: { title: string; figures: readonly Usc
       <BarRows
         className="mt-3"
         label={`${title}, people with DACA on ${longDate(asOf)}`}
-        rows={top.map((f) => ({ key: f.item, label: f.item, value: f.value, text: figureText(f), nullText: figureText(f) }))}
+        rows={top.map((f) => barRow(f.item, f.item, f))}
       />
     </div>
   );
@@ -40,7 +40,7 @@ export function DacaHolders({ byCountry, byState }: { byCountry: DacaActive | nu
     key: f.period,
     label: monthYear(f.period.slice(0, 7)) ?? f.period,
     month: f.period.slice(0, 7),
-    cells: { people: f },
+    cells: { people: cell(f) },
   }));
   const newest = active.history.at(-1);
   if (!newest) return null;
@@ -88,13 +88,14 @@ export function DacaRequestsByYear({ requests }: { requests: DacaRequests | null
       month: soFar ? requests.report.quarterEnd.slice(0, 7) : `${f.period}-09`,
       cells: {},
     };
-    point.cells[`${f.item}.${f.measure}`] = f;
+    point.cells[`${f.item}.${f.measure}`] = cell(f);
     years.set(f.period, point);
   }
   const points = [...years.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
   const lead = [...points].reverse().find((p) => !p.label.endsWith("so far")) ?? points.at(-1);
-  const approved = lead?.cells["renewal.approved"];
-  const denied = lead?.cells["renewal.denied"];
+  const renewal = (measure: string) => requests.periods.find((f) => f.item === "renewal" && f.measure === measure && f.period === lead?.key);
+  const approved = renewal("approved");
+  const denied = renewal("denied");
   if (!lead || !approved || !denied) return null;
   return (
     <UscisFigurePart
