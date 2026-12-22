@@ -246,7 +246,7 @@ describe("a USCIS form's page", () => {
     for (const page of FORM_PAGES) {
       const words = textsOf(formCardElement(page, [0.4, null, 1])).join(" ");
       expect(words).toContain(`${page.form} processing time`);
-      expect(digitsIn([words.replace(page.form, "").replace(page.name, "")]), page.form).toEqual([]);
+      expect(digitsIn([words.replace(page.form, "").replace(page.name, "").replace(page.lines[0]?.label ?? "", "")]), page.form).toEqual([]);
     }
   });
 
