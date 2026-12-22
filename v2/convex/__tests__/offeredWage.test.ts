@@ -31,6 +31,24 @@ describe("the offered wage", () => {
     await finishScheduledFunctions(t);
   });
 
+  it("comes in from a file while it's on, and is left out and named while it's off or isn't an amount", async () => {
+    const file = { cases: [{ ...CASE, beneficiaryIdentifier: "Worker A", offeredWageAmount: 130000 }] };
+    const wage = async (t: Awaited<ReturnType<typeof setup>>["t"]) => (await t.run(async (c) => c.db.query("cases").collect())).map((c) => c.offeredWageAmount);
+    const off = await setup(false);
+    const said = await off.me.mutation(api.cases.importCases, file);
+    expect(said.importedCount).toBe(1);
+    expect(said.validationWarnings.flatMap((w) => w.errors.map((e) => e.message))).toContain("The offered wage can't be kept yet. It was left out.");
+    expect(await wage(off.t)).toEqual([undefined]);
+    await finishScheduledFunctions(off.t);
+    const on = await setup(true);
+    const kept = await on.me.mutation(api.cases.importCases, file);
+    expect(kept.validationWarnings.flatMap((w) => w.errors.map((e) => e.ruleId))).not.toContain("V-OFW-01");
+    expect(await wage(on.t)).toEqual([130000]);
+    await on.me.mutation(api.cases.importCases, { cases: [{ ...file.cases[0]!, beneficiaryIdentifier: "Worker B", offeredWageAmount: -1 }] });
+    expect(await wage(on.t)).toEqual([130000, undefined]);
+    await finishScheduledFunctions(on.t);
+  });
+
   it("is kept while it's on, refused when it isn't an amount, and never read by the assistant", async () => {
     const { t, me } = await setup(true);
     const id = await me.mutation(api.cases.create, { ...CASE, offeredWageAmount: 119000.5 });

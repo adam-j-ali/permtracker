@@ -2683,6 +2683,8 @@ export const importCases = mutation({
             "pwdRfiSubmittedDate",
             "pwdCaseNumber",
             "pwdWageAmount",
+            // The wage the employer offers: left out, and said, while OFFERED_WAGE_OPEN is off
+            "offeredWageAmount",
             "pwdWageLevel",
             "jobOrderStartDate",
             "jobOrderEndDate",
@@ -3013,13 +3015,19 @@ export const importCases = mutation({
         recruitmentEndDate: derivedDates.recruitmentEndDate,
       });
       const validationResult = validateCase(validationInput, { today: easternDay() });
-      if (!validationResult.valid) {
+      // An offered wage that can't be kept is left out of the case and named, never a reason to refuse the file.
+      const offerRefused = offeredWageRefused(caseData, offeredWageOpen());
+      const issues = [
+        ...(validationResult.valid ? [] : validationResult.errors),
+        ...(offerRefused ? [{ ruleId: "V-OFW-01", message: `${offerRefused} It was left out.` }] : []),
+      ];
+      if (issues.length > 0) {
         // Collect validation warnings to return to user
         validationWarnings.push({
           caseIndex: i,
           employerName: caseData.employerName,
           beneficiaryIdentifier: caseData.beneficiaryIdentifier,
-          errors: validationResult.errors.map((e) => ({
+          errors: issues.map((e) => ({
             ruleId: e.ruleId,
             message: e.message,
           })),
@@ -3029,7 +3037,7 @@ export const importCases = mutation({
           caseIndex: i,
           employerName: caseData.employerName,
           beneficiaryIdentifier: caseData.beneficiaryIdentifier,
-          warnings: validationResult.errors.map((e) => `[${e.ruleId}] ${e.message}`).join('; '),
+          warnings: issues.map((e) => `[${e.ruleId}] ${e.message}`).join('; '),
         });
       }
 
@@ -3102,6 +3110,7 @@ export const importCases = mutation({
         pwdRfiSubmittedDate: caseData.pwdRfiSubmittedDate,
         pwdCaseNumber: caseData.pwdCaseNumber,
         pwdWageAmount: caseData.pwdWageAmount,
+        ...(offerRefused ? {} : offeredWageOf(caseData)),
         pwdWageLevel: caseData.pwdWageLevel,
         jobOrderStartDate: caseData.jobOrderStartDate,
         jobOrderEndDate: caseData.jobOrderEndDate,
