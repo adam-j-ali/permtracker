@@ -21,12 +21,14 @@ import { longDate } from "@convex/lib/months";
  * already shows, never typed, and a line with no figure to read isn't drawn.
  */
 
-function Answer({ line, more, href, label, box }: { line: ReactNode; more?: ReactNode; href?: string; label?: string; box?: boolean }) {
+function Answer({ line, more, href, label, box }: { line?: ReactNode; more?: ReactNode; href?: string; label?: string; box?: boolean }) {
   return (
     <div className="mt-4 max-w-2xl">
-      <p className="text-lg leading-relaxed text-foreground" data-answer="">
-        {line}
-      </p>{" "}
+      {line ? (
+        <p className="text-lg leading-relaxed text-foreground" data-answer="">
+          {line}
+        </p>
+      ) : null}{" "}
       {more ? <p className="mt-2 text-base leading-relaxed text-soft">{more}</p> : null}{" "}
       {href ? (
         <Link href={href} className={`${buttonVariants()} mt-3`}>
@@ -180,6 +182,14 @@ const ANSWERS: Record<string, () => ReactNode | Promise<ReactNode>> = {
       line={keepWhole("Ask once your case is past USCIS's normal processing time. Try USCIS's online inquiry first, then your representative or senator.")}
       href="/tools/uscis-case-inquiry"
       label="See when I can ask"
+    />
+  ),
+  "blog/final-h1b-perm-wage-rule": () => <Answer href="/tools/wage-levels" label="Check my job's wage level" />,
+  "guides/perm-appeal-reconsideration-balca": () => (
+    <Answer
+      line={keepWhole("The employer has 30 days from a PERM denial to ask for reconsideration or BALCA review, one or the other.")}
+      href="/perm-case-status"
+      label="Email me when DOL moves my case"
     />
   ),
   "guides/find-your-dol-case-number": () => (
