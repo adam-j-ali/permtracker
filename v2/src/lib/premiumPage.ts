@@ -1,8 +1,10 @@
 /**
  * The premium processing page's rows: each filing 8 CFR 106.4(e) gives a period, with its fee from USCIS's schedule.
- * The days come from the one clock and the fees from the one fee schedule, so neither is typed here.
+ * The days come from the one clock and the fees from the one fee schedule, so neither is typed here. The master search's
+ * premium list and /v1/uscis/premium answer from these rows too, so both are read from their own files alone.
  */
-import { FEE_SCHEDULE, PREMIUM_FROM_PREREQUISITES, premiumBusinessDays, type I140PremiumClass, type PremiumForm } from "@convex/lib/perm";
+import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
+import { PREMIUM_FROM_PREREQUISITES, premiumBusinessDays, type I140PremiumClass, type PremiumForm } from "@convex/lib/perm/calculators/premiumClock";
 
 import { formatDollars } from "@/lib/format";
 

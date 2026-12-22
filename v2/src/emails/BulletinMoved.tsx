@@ -1,5 +1,5 @@
 /**
- * The alert itself: a series' final-action cutoff moved in a new bulletin.
+ * The alert itself: a series' cutoff moved, on the chart it follows, in a new bulletin.
  *
  * Before/now, from the State Department's own table, and nothing else. "C"
  * and "U" are expanded because they are opposites that read alike, and a
@@ -14,12 +14,15 @@ import { Link, Section, Text } from "react-email";
 import { EmailLayout, NextStepsBlock } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 import { bulletinNextSteps } from "../../convex/lib/alertNextSteps";
+import { chartName, cutoffName, type AlertChart } from "../../convex/lib/bulletinChartWords";
 
 export interface BulletinMovedProps {
   /** "EB2 India". */
   seriesLabel: string;
   /** The line's row as the archive names it ("EB2", "F2A"): a family line gets the family road's next steps. */
   category?: string;
+  /** The chart followed; left out is final action. */
+  chart?: AlertChart;
   /** Bulletin month that changed it, "YYYY-MM". */
   bulletinMonth: string;
   /** Previous cutoff, already expanded to words where C/U. */
@@ -28,6 +31,8 @@ export interface BulletinMovedProps {
   toCutoff: string;
   /** One sentence on the reader's own priority date, when they gave one (convex/lib/bulletinDate.ts). */
   ownDate?: string;
+  /** Which chart USCIS accepts for an I-485, when its notice was read (`uscisChartSentence`). */
+  acceptedChart?: string;
   /** Absolute, purpose-scoped opt-out URL. Pairs with List-Unsubscribe. */
   unsubscribeUrl: string;
   /** The address's preference page, every alert it holds, as a magic link scoped by token. Optional for callers that predate it. */
@@ -37,10 +42,12 @@ export interface BulletinMovedProps {
 export function BulletinMoved({
   seriesLabel,
   category,
+  chart,
   bulletinMonth,
   fromCutoff,
   toCutoff,
   ownDate,
+  acceptedChart,
   unsubscribeUrl,
   prefsUrl,
 }: BulletinMovedProps) {
@@ -50,7 +57,7 @@ export function BulletinMoved({
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText={`You asked to be told when the final-action cutoff for ${seriesLabel} moves. These alerts repeat whenever it does.`}
+      footerText={`You asked to be told when the ${cutoffName(chart)} for ${seriesLabel} moves. These alerts repeat whenever it does.`}
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
@@ -63,7 +70,7 @@ export function BulletinMoved({
         <Text className="em-text-secondary" style={styles.stampEyebrow}>{seriesLabel} moved</Text>
         <Text className="em-text" style={styles.stampValue}>{toCutoff}</Text>
         <Text className="em-text-secondary" style={styles.provenance}>
-          {bulletinMonth} visa bulletin, final action
+          {bulletinMonth} visa bulletin, {chartName(chart)}
         </Text>
       </Section>
 
@@ -81,6 +88,12 @@ export function BulletinMoved({
       {ownDate ? (
         <Text className="em-text" style={{ ...styles.body, fontWeight: 600 }}>
           {ownDate}
+        </Text>
+      ) : null}
+
+      {acceptedChart ? (
+        <Text className="em-text-body" style={styles.body}>
+          {acceptedChart}
         </Text>
       ) : null}
 

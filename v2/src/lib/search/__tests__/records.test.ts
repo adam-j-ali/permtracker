@@ -19,6 +19,7 @@ import {
   type RecordField,
   type RecordReader,
 } from "@/lib/search/records";
+import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { RECORD_SETS } from "@/lib/search/recordSets";
 import { parseSearch, searchToParams } from "@/lib/search/query";
 import { makeRecords } from "./recordsFixture";
@@ -755,6 +756,22 @@ describe("every list", () => {
     const plan = planRecords(ask(key, { filters }), evil, 1, 25, opening(key));
     expect(plan.sql).not.toContain("OR 1=1");
     expect(plan.countSql).not.toContain("OR 1=1");
+  });
+});
+
+describe("premium processing by form", () => {
+  it("lists the premium page's own filings, a share only over the floor and on the period read", async () => {
+    const got = await page(ask("premium-processing"));
+    expect(got.rows.map((r) => [r.values.name, r.values.business_days, r.values.fee])).toEqual(
+      [...PREMIUM_ROWS].sort((a, b) => a.days - b.days).map((r) => [r.name, r.days, r.fee]),
+    );
+    const i140 = await page(ask("premium-processing", { filters: { form: ["I-140"] } }));
+    expect(i140.rows.map((r) => [r.values.business_days, r.values.decided_in, r.values.watched, r.values.met_share])).toEqual([
+      [15, 7, 200, 95],
+      [45, null, null, null],
+    ]);
+    expect((await page(ask("premium-processing", { filters: { form: ["I-765"] } }))).rows[0]!.values).toMatchObject({ watched: null, met_share: null });
+    expect(names(await page(ask("premium-processing"), "niw"))).toEqual(["EB-1C or NIW petition (I-140)"]);
   });
 });
 

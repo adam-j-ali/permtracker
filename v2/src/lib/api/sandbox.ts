@@ -247,6 +247,15 @@ const SAMPLE_QUEUE = {
     { month: "2026-01", filed: 10_100, decided: 900, pending: 9_200, inAnalystReview: 9_050 },
     { month: "2026-02", filed: 9_800, decided: 410, pending: 9_390, inAnalystReview: 9_300 },
   ],
+  seasonal: [
+    {
+      program: "CW-1",
+      pending: 240,
+      pendingByFilingMonth: [{ month: "2026-09", pending: 150 }, { month: "2026-08", pending: 90 }],
+      workingOnMonth: null,
+      order: "DOL prints no filing month for these.",
+    },
+  ],
 };
 
 const SAMPLE_BULLETIN = {
@@ -408,6 +417,26 @@ const SAMPLE_PROCESSING_TIMES = {
 
 const SAMPLE_RFE_COUNTS = { received: 1_200, completions: 1_000, approved: 960, denied: 40, decidedAfterRfe: 100, approvedAfterRfe: 80, rfeShare: 0.1, approvedShareAfterRfe: 0.8 };
 const SAMPLE_LCA_WAGES = { soc: "15-1252", state: "CA", fiscalYear: null, filings: 1000, average: 152000, p5: 98000, p25: 125000, median: 150000, p75: 178000, p95: 215000, note: null };
+
+const SAMPLE_PREMIUM = {
+  form: "I-140",
+  filings: [
+    {
+      form: "I-140",
+      name: "Green card petition (I-140)",
+      who: "Sample categories.",
+      businessDays: 15,
+      fee: 1_000,
+      startsWhen: "i907_received",
+      sample: { watched: 1_000, actedInTime: 950, actedInTimeShare: 0.95, decidedInBusinessDays: 8, decidedInCases: 900 },
+      url: `${SITE}/uscis-processing-times/i-140#premium-sample`,
+    },
+  ],
+  feeSchedule: "Sample edition",
+  sampleFrom: "2026-08-01",
+  sampleTo: AS_OF,
+  unreadable: [],
+};
 
 const SAMPLE_RFE_RATES = {
   visa: "h1b",
@@ -573,6 +602,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
     return { ok: true, data: SAMPLE_PROCESSING_TIMES, meta: meta("/uscis-processing-times/i-485", SAMPLE_PROCESSING_TIMES.postedOn) };
   }
   if (head === "wages" && second === "lca") return { ok: true, data: SAMPLE_LCA_WAGES, meta: meta("/lca-wages", null) };
+  if (head === "uscis" && second === "premium") return { ok: true, data: SAMPLE_PREMIUM, meta: meta("/premium-processing") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };

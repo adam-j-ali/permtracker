@@ -508,6 +508,11 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('2026-06', 'India', 'TOTAL', 540000, 'e.xlsx'),
       ('2026-03', 'India', 'EB2', 390000, 'd.xlsx');
 
+    CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER);
+    INSERT INTO perm_docs VALUES ('uscis_sample_premium', '{"floor":100,"forms":[
+      {"form":"I-140","periods":[{"days":15,"watched":200,"acted":190}],"decided_in":{"days":7}},
+      {"form":"I-765","periods":[{"days":30,"watched":99,"acted":99}],"decided_in":{"days":null}}]}', 0);
+
     CREATE TABLE uscis_i129_rfe (fy INTEGER NOT NULL, month INTEGER NOT NULL, visa TEXT NOT NULL, received INTEGER, approved INTEGER,
       denied INTEGER, completions INTEGER, pending INTEGER, rfe_completions INTEGER, rfe_approved INTEGER, source_file TEXT NOT NULL,
       PRIMARY KEY (fy, month, visa));

@@ -2192,7 +2192,7 @@ export const FindDolCaseInputSchema = z.object({
   sort: z.enum(FINDER_SORTS).optional().describe('The order, by a column and asc or desc: newest filing first by default.'),
 });
 export const EstimateDecisionInputSchema = z.object({
-  caseNumber: z.string().max(40).optional().describe('A PERM case number.'),
+  caseNumber: z.string().max(40).optional().describe('A PERM case number, a PERM wage request number, or an H-2A, H-2B or CW-1 application number.'),
   filed: z.string().max(10).optional().describe('A filing date, YYYY-MM-DD, when there is no case number.'),
 });
 export const DolQueueInputSchema = z.object({});
@@ -2211,7 +2211,8 @@ export const FindSocCodeInputSchema = z.object({
   query: z.string().min(2).max(80).describe('A job title or a SOC code.'),
 });
 export const UscisFiguresInputSchema = z.object({
-  form: z.enum(['I-140', 'I-485', 'I-129']).describe('I-140, I-485, or I-129 for how often a work visa petition gets a request for evidence'),
+  form: z.enum(['I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
+  premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
 });
 export const ReceiptSampleInputSchema = z.object({
@@ -2265,8 +2266,8 @@ Use for: "I don't have my case number". Ask for whatever they know and pass it. 
   inputSchema: FindDolCaseInputSchema,
 });
 export const estimateDecisionTool = tool({
-  description: `When a pending PERM case is likely to be decided, with a range, the model used and its caveats. An estimate, not a promise.
-Use for: "when will my PERM be decided". Pass a PERM case number, or a filing date.`,
+  description: `When a pending PERM case, PERM wage request, or H-2A, H-2B or CW-1 application is likely to be decided, with a range and its caveats. An estimate, not a promise; where there's no date, note says why.
+Use for: "when will my PERM be decided". Pass a case number, or a PERM filing date.`,
   inputSchema: EstimateDecisionInputSchema,
 });
 export const dolQueueTool = tool({

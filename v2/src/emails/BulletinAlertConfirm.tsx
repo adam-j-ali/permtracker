@@ -6,12 +6,15 @@
  * India instead of worldwide) is visible before they confirm it.
  */
 import { Section, Text } from "react-email";
+import { chartName, cutoffName, type AlertChart } from "../../convex/lib/bulletinChartWords";
 import { EmailButton, EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 
 export interface BulletinAlertConfirmProps {
   /** "EB2 India", "EB3 all countries". */
   seriesLabel: string;
+  /** The chart asked for; left out is final action. */
+  chart?: AlertChart;
   /** Absolute, purpose-scoped confirmation URL. */
   confirmUrl: string;
   /**
@@ -33,6 +36,7 @@ export interface BulletinAlertConfirmProps {
 
 export function BulletinAlertConfirm({
   seriesLabel,
+  chart,
   confirmUrl,
   includesNews = false,
   includesNewsletter = false,
@@ -42,16 +46,16 @@ export function BulletinAlertConfirm({
     <EmailLayout
       previewText={`Confirm and we’ll email you when the cutoff for ${seriesLabel} moves.`}
       hideSettingsLink
-      footerText={`This address was entered to be told when the State Department’s final-action cutoff for ${seriesLabel} moves. It isn’t confirmed yet.`}
+      footerText={`This address was entered to be told when the State Department’s ${cutoffName(chart)} for ${seriesLabel} moves. It isn’t confirmed yet.`}
     >
       <Section style={styles.stamp}>
         <Text className="em-text-secondary" style={styles.stampEyebrow}>Your series</Text>
         <Text className="em-text" style={styles.stampValue}>{seriesLabel}</Text>
+        <Text className="em-text-secondary" style={styles.stampEyebrow}>Chart: {chartName(chart)}</Text>
       </Section>
 
       <Text className="em-text-body" style={styles.body}>
-        You asked to be told when the State Department&rsquo;s final-action
-        cutoff for this series moves in a new visa bulletin. Confirm the alert
+        You asked to be told when the State Department&rsquo;s {cutoffName(chart)} for this series moves in a new visa bulletin. Confirm the alert
         and we&rsquo;ll email you when it does.
       </Text>
 

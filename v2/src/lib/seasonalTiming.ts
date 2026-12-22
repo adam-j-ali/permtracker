@@ -373,3 +373,20 @@ export function parseSeasonalCheck(json: string): SeasonalCheck | null {
   return Object.keys(out).length ? out : null;
 }
 
+
+/** The least share of later decisions a method's middle half must have held, on finished seasons, for its date to be given away from the page. */
+export const SUPPORTED_SHARE = 0.4;
+
+/**
+ * Whether the weekly backtest supports the date a view gives (the H-2B group method by its own test), and in one
+ * sentence what it measured or why there's no date. An unread or missing test supports nothing.
+ */
+export function backtestSupport(view: TimingView, check: SeasonalCheck | null): { ok: boolean; sentence: string } {
+  const c = view.group ? check?.groups : check?.[view.visa];
+  if (!c) return { ok: false, sentence: `No date: this method has no finished test on ${view.visa} applications yet.` };
+  const pct = Math.round(c.share * 100);
+  const tested = `tested on ${c.cases.toLocaleString("en-US")} ${view.visa} applications DOL has finished, the middle half of past decisions held ${pct}% of the later ones`;
+  return c.share >= SUPPORTED_SHARE
+    ? { ok: true, sentence: `The range is the middle half of past decisions. ${tested[0]!.toUpperCase()}${tested.slice(1)}.` }
+    : { ok: false, sentence: `No date: ${tested}, too few to rest one on.` };
+}

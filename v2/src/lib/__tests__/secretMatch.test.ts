@@ -71,7 +71,8 @@ describe("the route handlers", () => {
     const checking = files.filter(([, src]) => /process\.env\.(?:REVALIDATE_SECRET|SENTRY_CHECK_SECRET|CRON_SECRET)/.test(src));
     // 21 since Dec 21 2026: the Telegram bot's lookups (/api/telegram-lookup) joined the evening message's figures.
     // 22 the same day: the pages a moved case appears on (/api/revalidate-changes).
-    expect(checking.length).toBe(22);
+    // 23 since Dec 22 2026: USCIS's chart choice for the bulletin alert (/api/uscis-charts).
+    expect(checking.length).toBe(23);
     for (const [path, src] of checking) {
       expect(src, path).toMatch(/\b(?:secretMatches|bearerMatches)\(/);
     }

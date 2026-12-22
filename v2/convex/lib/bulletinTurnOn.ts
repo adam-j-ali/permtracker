@@ -18,7 +18,7 @@ export async function turnOnLine(
 ): Promise<void> {
   const existing = await ctx.db
     .query("bulletinAlerts")
-    .withIndex("by_email_series", (q) => q.eq("email", email).eq("category", line.category).eq("country", line.country))
+    .withIndex("by_email_series", (q) => q.eq("email", email).eq("category", line.category).eq("country", line.country).eq("chart", undefined))
     .first();
   const own = priorityDate !== undefined ? { priorityDate } : {};
   if (existing) {

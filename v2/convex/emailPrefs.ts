@@ -86,6 +86,7 @@ import {
 import { recordError } from "./lib/errorRecording";
 import { dropQueued, dropRetries } from "./lib/alertOutboxStore";
 import { turnOffAlerts, turnOffNewsAndDigest } from "./lib/listMailOff";
+import { alertChartValidator } from "./lib/bulletinChartWords";
 import { bulletinStopped } from "./lib/bulletinDate";
 import { deleteWatch, watchStateFor } from "./lib/uscisWatchStore";
 
@@ -420,6 +421,7 @@ export const stateValidator = v.object({
       id: v.id("bulletinAlerts"),
       category: v.string(),
       country: v.string(),
+      chart: alertChartValidator,
       confirmed: v.boolean(),
       active: v.boolean(),
     }),
@@ -574,6 +576,7 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
       id: r._id,
       category: r.category,
       country: r.country,
+      chart: r.chart,
       confirmed: r.confirmedAt !== undefined,
       active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
     })),

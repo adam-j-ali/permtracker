@@ -10,6 +10,9 @@ import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import { AnswerPanel } from "@/components/tools/Insight";
 import { PageSection } from "@/components/data/PageSection";
 import { RecordList } from "@/components/data/RecordList";
+import { lcaOutcome } from "@/lib/lcaBoard";
+import { h1bPetitionFilingOpens } from "@convex/lib/perm/calculators/h1b";
+import { nextStepsFor } from "@convex/lib/alertNextSteps";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatDay } from "@/lib/dolFormat";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
@@ -36,11 +39,52 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 function statusMeaning(status: string): string {
   const u = status.toUpperCase();
   if (u === "IN PROCESS") return "DOL is reviewing it. Its target is seven business days from filing, and most LCAs are certified within that.";
-  if (u.startsWith("CERTIFIED"))
-    return "DOL has certified the wage and working-condition attestations. The employer can now file the H-1B petition, which gets its own USCIS receipt number.";
+  if (lcaOutcome(u) === "certified") return "DOL has certified the wage and working-condition attestations.";
+  if (u.startsWith("CERTIFIED") && lcaOutcome(u) === "withdrawn") return "DOL certified it and the employer withdrew it afterwards, so no new petition can rest on it.";
   if (u === "WITHDRAWN") return "The employer withdrew it before a decision. A withdrawal isn't a denial, and employers often refile with corrected details.";
   if (u === "DENIED") return "DOL found a problem with the attestations. Employers usually correct and refile. The employer or attorney knows what happens next.";
   return "DOL's status for this case, as shown on its own case status page.";
+}
+
+/**
+ * What a certified LCA is for, in the words its alert email uses (convex/lib/alertNextSteps.ts): the H-1B petition,
+ * with the first day USCIS takes it when DOL's file gives the job's start. An H-1B1 or E-3 LCA (I-201, I-202, I-203)
+ * names its own visa, and a certification later withdrawn offers nothing. No date for the petition's decision.
+ */
+function AfterLca({ caseNumber, status, begins }: { caseNumber: string; status: string; begins: string | null }) {
+  const step = nextStepsFor({ program: "lca", caseNumber, status, isFinal: true, approved: lcaOutcome(status) === "certified" })?.steps[0];
+  if (!step) return null;
+  const petition = !/^I-20[123]-/i.test(caseNumber.trim());
+  const start = begins && /^\d{4}-\d{2}-\d{2}/.test(begins) ? begins.slice(0, 10) : null;
+  const opens = petition && start ? formatDay(h1bPetitionFilingOpens(start)) : null;
+  return (
+    <PageSection title="What comes next">
+      <h3 className="font-heading text-lg font-semibold">
+        <KeepWhole>{step.title}</KeepWhole>
+      </h3>{" "}
+      <p className="mt-2 max-w-[65ch] text-base leading-relaxed">
+        <KeepWhole>{step.body}</KeepWhole>{" "}
+        {opens ? <KeepWhole>{`This job starts ${formatDay(start)}, so USCIS takes the petition from ${opens}, six months before.`}</KeepWhole> : null}
+      </p>{" "}
+      <ul className="mt-3">
+        {[
+          { href: "/uscis-case-status", label: "Look up its USCIS receipt" },
+          ...(petition
+            ? [
+                { href: "/uscis-processing-times/i-129", label: "How long USCIS takes with an I-129" },
+                { href: "/premium-processing", label: "Premium processing: the days and the fee" },
+              ]
+            : []),
+        ].map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{l.label}</KeepWhole>
+            </Link>{" "}
+          </li>
+        ))}
+      </ul>
+    </PageSection>
+  );
 }
 
 function employerLink(name: string | null) {
@@ -157,7 +201,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
   ]);
   const label = (n: string) => (
     <>
-      <KeepWhole>{"H-1B LCA "}</KeepWhole><span translate="no">{n}</span>
+      <KeepWhole>{/^I-20[123]-/i.test(n) ? "LCA " : "H-1B LCA "}</KeepWhole><span translate="no">{n}</span>
     </>
   );
 
@@ -166,7 +210,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
       <div>
         <AnswerPanel
           verdict="Decided"
-          direction={disclosed.status.toUpperCase().startsWith("CERTIFIED") ? "good" : disclosed.status.toUpperCase() === "DENIED" ? "bad" : "flat"}
+          direction={lcaOutcome(disclosed.status) === "certified" ? "good" : disclosed.status.toUpperCase() === "DENIED" ? "bad" : "flat"}
           label={label(disclosed.caseNumber)}
           source="From DOL's quarterly disclosure file, which lists decided LCAs only"
         >
@@ -176,6 +220,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
           </b>
           . Its live case system didn&apos;t return the number, so the record below is from the quarterly file.
         </AnswerPanel>
+        <AfterLca caseNumber={disclosed.caseNumber} status={disclosed.status} begins={detail?.begins ?? null} />{" "}
         <Disclosed d={disclosed} detail={detail} />
         <PageSection title="The record">
           <RecordList
@@ -227,7 +272,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
     <div>
       <AnswerPanel
         verdict={row.isFinal ? "Decided" : "Waiting"}
-        direction={u.startsWith("CERTIFIED") ? "good" : u === "DENIED" ? "bad" : "flat"}
+        direction={lcaOutcome(u) === "certified" ? "good" : u === "DENIED" ? "bad" : "flat"}
         label={label(row.caseNumber)}
         source={statusSourceLine(row, formatDay)}
         actions={
@@ -249,6 +294,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
         {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} /> : null}
       </AnswerPanel>
 
+      {row.isFinal ? <AfterLca caseNumber={row.caseNumber} status={row.status} begins={detail?.begins ?? null} /> : null}{" "}
       {disclosed ? <Disclosed d={disclosed} detail={detail} /> : null}
 
       <PageSection title="The record" lede="As DOL holds it.">

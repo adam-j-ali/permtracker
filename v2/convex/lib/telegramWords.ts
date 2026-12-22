@@ -139,7 +139,7 @@ export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits. Add its form if you like: /uscis EAC3512345678 I-485.",
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
   bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico.",
-  queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11, or /queue H-1B OEWS 2025-11 for an H-1B job's request.",
+  queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11, /queue H-1B OEWS 2025-11 for an H-1B job's request, or /queue H-2B 2026-10 or /queue CW-1 2026-10 for those jobs' requests.",
   employer: `To follow an employer's PERM cases, find it at ${SITE_URL}/perm-employers and use Get it on Telegram on its page.`,
 };
 
@@ -389,9 +389,9 @@ export function blockMessage(a: {
   return { text: compose([news.subject, "", ...lines], STOP_LINE), url: blockUrl(a.block, a.form), button: "Open the block", figures: true };
 }
 
-export function bulletinMessage(a: { month: string; category: string; country: string; from: string; to: string }): TelegramMessage {
+export function bulletinMessage(a: { accepted?: string | null; month: string; category: string; country: string; from: string; to: string }): TelegramMessage {
   return {
-    text: compose(bulletinChangeLines(a), STOP_LINE),
+    text: compose([...bulletinChangeLines(a), ...(a.accepted ? ["", a.accepted] : [])], STOP_LINE),
     url: `${SITE_URL}${linePath(a.category, a.country as CountryKey)}`,
     button: "Open the line",
   };
