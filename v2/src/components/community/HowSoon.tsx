@@ -96,8 +96,8 @@ export function HowSoon({
           </label>{" "}
           <TimeFrameBoxes value={pick.time} onChange={(time) => set({ time })} today={today} earliest={EARLIEST} />{" "}
           <ChoiceBox label="Count people by" value={pick.by} onChange={(by) => set({ by: by as CountedBy })}>
-            <option value="finished">{"The day it was done "}</option>
-            <option value="started">{"The day it began "}</option>
+            <option value="finished">{"Day finished "}</option>
+            <option value="started">{"Day started "}</option>
           </ChoiceBox>{" "}
           {choice && choice.bases.length > 1 ? (
             <ChoiceBox label="Cases" value={pick.basis} onChange={(b) => set({ basis: b as StepBasis })}>
@@ -128,16 +128,22 @@ export function HowSoon({
 /** The figure in a sentence, then a bar for each number of months. A handful of cases says how many, with no share. */
 function Answer({ figure, label, time, by }: { figure: Figure; label: string; time: TimeFrame; by: CountedBy }) {
   const rows = withinRows(figure);
-  const when = `${by === "started" ? "who began it" : "who had it done"} ${timeFrameWords(time)}`;
+  const when = `${by === "started" ? "started" : "finished"} ${timeFrameWords(time)}`;
+  const heading = (
+    <p className="font-heading text-lg font-bold leading-snug">
+      <KeepWhole>{`${label}, ${when}`}</KeepWhole>
+    </p>
+  );
   if (rows.length === 0) {
     return (
-      <p className="text-lg leading-relaxed">
-        <KeepWhole>
+      <>
+        {heading}{" "}
+        <p className="mt-2 text-lg leading-relaxed">
           {figure.n === 0
-            ? `Nobody ${when} has reported it. Try a longer time frame.`
-            : `${formatInt(figure.n)} ${figure.n === 1 ? "person" : "people"} ${when} reported it. A share needs at least ${STEP_FLOOR}, so try a longer time frame.`}
-        </KeepWhole>
-      </p>
+            ? "Nobody has reported one. Try a longer time frame."
+            : `${formatInt(figure.n)} ${figure.n === 1 ? "person has" : "people have"} reported it. A share needs at least ${STEP_FLOOR}, so try a longer time frame.`}
+        </p>
+      </>
     );
   }
   // Two months is what people ask first; a slower step says six as well, and one slower than that says the year.
@@ -148,16 +154,14 @@ function Answer({ figure, label, time, by }: { figure: Figure; label: string; ti
     next.months <= two.months ? "" : next.count === 0 ? `, and none within ${next.label}` : next.count === figure.n ? `, and all of them within ${next.label}` : `, and ${formatInt(next.count)} (${next.share}) within ${next.label}`;
   return (
     <>
-      <p className="text-lg leading-relaxed">
+      {heading}{" "}
+      <p className="mt-2 text-lg leading-relaxed">
         <KeepWhole>{`${first} had it within ${two.label}${later}.`}</KeepWhole>{" "}
         {figure.median !== null ? `Half had it in ${formatInt(figure.median)} days or less.` : null}
       </p>{" "}
-      <p className="mt-1 text-base text-muted-foreground">
-        <KeepWhole>{`${label}, for people ${when}.`}</KeepWhole>
-      </p>{" "}
-      <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 text-base">
+      <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] [&>*]:min-w-0 items-center gap-x-4 gap-y-3 text-base">
         {rows.map((r) => (
-          <div key={r.months} className="col-span-3 grid grid-cols-subgrid items-center">
+          <div key={r.months} className="col-span-3 grid grid-cols-subgrid [&>*]:min-w-0 items-center">
             <dt className="whitespace-nowrap">{`Within ${r.label}`}</dt>{" "}
             <dd className="contents">
               <span aria-hidden="true" className="block h-5 border border-input bg-card">

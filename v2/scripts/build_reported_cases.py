@@ -511,6 +511,15 @@ SINCE_PAUSE = "since-pause"
 ACCOUNT_CODES = "account-codes"
 
 
+def public_cases(cases: list[dict]) -> list[dict]:
+    """The cases this site lists, by the dates it lists and nothing a private timeline added to them: what a reader's
+    own time frame counts (lib_reported_summary.step_days)."""
+    from lib_reported_cases import FIELDS
+    return [{**{f: c.get(f) for f in FIELDS}, "as_of": c.get("as_of"),
+             "sources": sorted({s["source"] for s in c["sources"] if s["shows"]})}
+            for c in cases if c["shows"] and not c["adds_nothing"]]
+
+
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
                  events: list[dict] | None = None, silent: list[dict] | None = None) -> dict[str, str]:
     """Every summary the pages read (scripts/lib_reported_summary.py), by key, as stored JSON. Counted from every
@@ -521,7 +530,8 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     import lib_reported_summary as rs
     once = [c["figures"] for c in cases if not c["adds_nothing"]]
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in rs.all_summaries(once, today, reports=reports, events=events, silent=silent).items()}
+            for k, v in {**rs.all_summaries(once, today, reports=reports, events=events, silent=silent),
+                         **rs.step_days(rs.prepared(public_cases(cases)), today)}.items()}
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:

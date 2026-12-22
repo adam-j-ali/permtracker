@@ -38,7 +38,7 @@ vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getFamilySummary: getReportedSummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSamplePremium: async () => null, getSampleSteps: async () => null }));
 

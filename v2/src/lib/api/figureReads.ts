@@ -35,7 +35,9 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import type { NvcReading } from "@/lib/db/planFigures";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepTimes } from "@/lib/db/reportedSummary";
+import { parseStepAsk } from "@/lib/stepTimes";
+import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
 import { getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -49,6 +51,7 @@ import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
+import { daysBetween } from "@convex/lib/time";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
@@ -1157,14 +1160,70 @@ const waitingOut = (w: WaitingSummary | undefined) =>
 /** An office's reported cases come in two sets the build keeps apart: employment-based, and family-based (Nov 26 2026). */
 export const TIMELINE_BASES = ["employment", "family"] as const;
 
+/** One step over the time frame asked for, in the shape every answer of the endpoint has: its figure is the one step. */
+async function readStepOverTime(args: { office?: string | null; consulate?: string | null; basis?: string | null; step?: string | null; time?: string | null; countedBy?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
+  if (args.office || args.consulate) return bad("step and time cover every office and consulate together: leave out office and consulate.");
+  if (!args.step) return bad("time and countedBy go with step: a step's id, from steps in this endpoint's answer.");
+  if (args.time && !parseTimeFrame(args.time)) {
+    return bad("time must be 1, 2, 3, 6 or 12 (the last so many months), a month like 2026-11, two days like 2026-07-01..2026-09-30, or all.");
+  }
+  const ask = parseStepAsk({ step: args.step.slice(0, 31), basis: args.basis, time: args.time, by: args.countedBy });
+  if (!ask) return bad("step must be a step's id, basis employment or family, and countedBy finished or started.");
+  return keep(`timelines:step:${ask.step}:${ask.basis}:${timeFrameKey(ask.time)}:${ask.by}`, async () => {
+    const [choices, got] = await Promise.all([getStepChoices(), getStepTimes(ask.step, ask.basis, ask.time, ask.by)]);
+    if (!choices) return notLoaded("The steps' own cases");
+    const step = choices.steps.find((s) => s.id === ask.step);
+    if (!step || !got) {
+      return { ok: false, status: 404, code: "not_found", message: `No ${ask.basis}-based case reports that step. The ids are in steps.`, url: `${SITE_URL}/green-card-timelines` };
+    }
+    return {
+      ok: true,
+      data: {
+        scope: "all",
+        place: null,
+        basis: ask.basis,
+        asOf: got.asOf,
+        cases: got.n,
+        steps: [
+          {
+            id: step.id,
+            label: step.label,
+            stage: step.group,
+            verified: step.verified,
+            cases: got.n,
+            windowDays: daysBetween(got.from, got.to) + 1,
+            medianDays: got.median,
+            p25Days: got.p25,
+            p75Days: got.p75,
+            averageDays: got.mean ?? null,
+            nineInTenDays: got.p90 ?? null,
+            withinMonths: got.within ? got.within.map(([months, cases]) => ({ months, cases })) : null,
+            before: null,
+            allTime: got.allTime,
+            months: [],
+          },
+        ],
+        timeFrame: { from: got.from, to: got.to, countedBy: ask.by },
+        lastWeek: null,
+        waiting: null,
+        i140: null,
+        overview: null,
+        unreadable: [],
+      },
+      meta: { source: TIMELINE_SOURCE, asOf: got.asOf, url: `${SITE_URL}/green-card-timelines` },
+    };
+  });
+}
+
 /**
  * The timelines people reported: every case together, one consulate, or one USCIS office. An office's figures are its
  * employment-based cases by default, or its family-based cases with basis=family, never mixed, exactly as the hourly
  * build stores them (scripts/lib_reported_summary.py office_summaries: "office:<code>" and "office-family:<code>").
  */
 export async function readTimelines(
-  args: { office?: string | null; consulate?: string | null; basis?: string | null } = {},
+  args: { office?: string | null; consulate?: string | null; basis?: string | null; step?: string | null; time?: string | null; countedBy?: string | null } = {},
 ): Promise<ReadResult<Record<string, unknown>>> {
+  if (args.step || args.time || args.countedBy) return readStepOverTime(args);
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
   const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
