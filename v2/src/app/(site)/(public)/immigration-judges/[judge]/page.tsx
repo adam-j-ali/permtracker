@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
@@ -16,12 +17,14 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { courtHref, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
-import { judgeHref, judgesAt, judgeShares, judgeYears, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
+import { judgeAllYears, judgeAsylum, judgeHref, judgesAt, judgeShares, judgeYears, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
 import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { SITE_URL } from "@/lib/constants/site";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { courtYearHref } from "@/lib/search/periodLinks";
@@ -98,12 +101,23 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
   }));
   // Each year's shares, read by the same rule as the newest year's (judgeYears); empty until the load keeps the years.
   const yearShares = judgeYears(j);
+  const allYears = judgeAllYears(j);
+  const asylum = judgeAsylum(j);
+  const asylumDecided = asylum[0]?.decided ?? 0;
   const colleagues = judgesAt(judges, j.court).filter((x) => x.slug !== j.slug).slice(0, 8);
   const name = `Immigration Judge ${j.display}`;
+  const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
+    name: `Immigration Judge ${j.display}: decisions and outcomes by fiscal year`,
+    description: `How many removal cases Immigration Judge ${j.display} decided each fiscal year and how they ended, counted from EOIR's monthly case file.`,
+    url: `${SITE_URL}${judgeHref(j)}`,
+    dateModified: doc.as_of,
+    variableMeasured: ["Decisions in removal cases", "Decision outcome", "Removal orders in absentia"],
+  });
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
@@ -198,6 +212,16 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
                 </tr>
               </thead>
               <tbody className="tabular-nums">
+                {allYears ? (
+                  <tr className="border-b-2 border-border bg-tint font-bold">
+                    <th scope="row" className="px-3 py-2">All these years{" "}</th>
+                    <td className="px-3 py-2 text-right font-mono">{formatInt(allYears.decisions)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.removed)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.reliefOrProtection)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.voluntaryDeparture)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.inAbsentia)}{" "}</td>
+                  </tr>
+                ) : null}
                 {yearShares.map((y) => (
                   <tr key={y.fy} className="border-b border-border last:border-b-0">
                     <th scope="row" className="px-3 py-2 font-normal">{`FY${y.fy}`}{" "}</th>
@@ -206,6 +230,40 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
                     <td className="px-3 py-2 text-right font-mono">{shareCell(y.reliefOrProtection)}{" "}</td>
                     <td className="px-3 py-2 text-right font-mono">{shareCell(y.voluntaryDeparture)}{" "}</td>
                     <td className="px-3 py-2 text-right font-mono">{shareCell(y.inAbsentia)}{" "}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollBox>
+        </FigurePlate>
+      ) : null}{" "}
+      {asylumDecided > 0 ? (
+        <FigurePlate
+          title="Asylum applications in the judge's cases"
+          subject={`${formatInt(asylumDecided)} asylum applications decided, by the fiscal year of the decision`}
+          caption={`Other relief means the asylum application was denied but the same decision gave another kind of relief or protection, such as withholding of removal. Withdrawn and abandoned applications aren't counted. Fewer than ${MIN_SHARE_DECISIONS} in a year gives no share; the years together count them all.`}
+          source="Justice Department, EOIR case data"
+          className="mt-10"
+        >
+          <ScrollBox cue label={`Asylum applications decided by Judge ${j.display}, by fiscal year`} className="border-t-2 border-[var(--object-border)] bg-card">
+            <table className="w-full min-w-[520px] text-left text-base">
+              <thead className="border-b-2 border-border bg-sage">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-bold">Fiscal year{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Decided{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Asylum granted{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Other relief{" "}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Denied{" "}</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {asylum.map((y) => (
+                  <tr key={y.fy} className={y.fy === "all" ? "border-b-2 border-border bg-tint font-bold" : "border-b border-border last:border-b-0"}>
+                    <th scope="row" className={y.fy === "all" ? "px-3 py-2" : "px-3 py-2 font-normal"}>{y.fy === "all" ? "All these years" : `FY${y.fy}`}{" "}</th>
+                    <td className="px-3 py-2 text-right font-mono">{formatInt(y.decided)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.granted)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.otherRelief)}{" "}</td>
+                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.denied)}{" "}</td>
                   </tr>
                 ))}
               </tbody>

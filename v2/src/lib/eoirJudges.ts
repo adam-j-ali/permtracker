@@ -23,6 +23,8 @@ export interface EoirJudge {
   decisions_by_fy: Record<string, number>;
   /** Each fiscal year the judge decided in, oldest first: decisions, outcomes and the in absentia share (Dec 14 2026). */
   by_fy?: EoirJudgeYear[];
+  /** Asylum applications decided in the judge's cases each fiscal year, oldest first (from the load after Dec 22 2026). */
+  asylum_by_fy?: { fy: number; granted: number; other_relief: number; denied: number }[];
 }
 
 export interface EoirJudgeYear {
@@ -30,6 +32,8 @@ export interface EoirJudgeYear {
   decisions: number;
   outcomes: EoirOutcomes;
   in_absentia: number | null;
+  /** The removal orders in absentia behind the share (from the load after Dec 22 2026). */
+  absentia?: number;
 }
 
 export interface EoirJudgesDoc {
@@ -169,6 +173,45 @@ export function judgeYears(j: Pick<EoirJudge, "by_fy">): JudgeYearRow[] {
         inAbsentia: s ? y.in_absentia : null,
       };
     });
+}
+
+/** All of a judge's years as one row, its shares over every decision in them; null until each year holds its count. */
+export function judgeAllYears(j: Pick<EoirJudge, "by_fy">): Omit<JudgeYearRow, "fy"> | null {
+  const years = j.by_fy ?? [];
+  if (years.length < 2 || years.some((y) => y.absentia === undefined)) return null;
+  const outcomes = { removal: 0, protection: 0, relief: 0, voluntary_departure: 0, terminated: 0, other: 0 };
+  for (const y of years) for (const k of Object.keys(outcomes) as (keyof EoirOutcomes)[]) outcomes[k] += y.outcomes[k];
+  const decisions = years.reduce((a, y) => a + y.decisions, 0);
+  const s = judgeShares({ decisions, outcomes });
+  return {
+    decisions,
+    removed: s ? s.removed : null,
+    reliefOrProtection: s ? s.reliefOrProtection : null,
+    voluntaryDeparture: s ? outcomes.voluntary_departure / decisions : null,
+    inAbsentia: s ? years.reduce((a, y) => a + y.absentia!, 0) / decisions : null,
+  };
+}
+
+/** Asylum applications decided in a judge's cases: how many, and each outcome's share (null under the floor). */
+export interface AsylumRow {
+  fy: number | "all";
+  decided: number;
+  granted: number | null;
+  otherRelief: number | null;
+  denied: number | null;
+}
+
+/** The asylum table: every year together first when there's more than one, then each year, newest first. */
+export function judgeAsylum(j: Pick<EoirJudge, "asylum_by_fy">): AsylumRow[] {
+  const row = (fy: AsylumRow["fy"], granted: number, other: number, denied: number): AsylumRow => {
+    const decided = granted + other + denied;
+    const of = (n: number) => (decided < MIN_SHARE_DECISIONS ? null : n / decided);
+    return { fy, decided, granted: of(granted), otherRelief: of(other), denied: of(denied) };
+  };
+  const years = [...(j.asylum_by_fy ?? [])].sort((a, b) => b.fy - a.fy);
+  const total = (k: "granted" | "other_relief" | "denied") => years.reduce((a, y) => a + y[k], 0);
+  const rows = years.map((y) => row(y.fy, y.granted, y.other_relief, y.denied));
+  return years.length > 1 ? [row("all", total("granted"), total("other_relief"), total("denied")), ...rows] : rows;
 }
 
 /**

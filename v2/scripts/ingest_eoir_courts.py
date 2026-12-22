@@ -54,6 +54,8 @@ are read from the zip's own lookup tables at every run, since the key predates c
 - Asylum: applications for asylum (tbl_Court_Appln APPL_CODE "ASYL", key 151) on proceedings decided in the newest
   full fiscal year (the table has no decision date of its own), decided when APPL_DEC (key 153) is a grant or a
   denial; withdrawn, abandoned and not adjudicated applications aren't decisions.
+  A judge's are counted the same way for every year of the series, by the judge and the year of the proceeding's
+  decision: granted; denied where the same decision gave other relief or protection ("other_relief"); denied.
 - The series and the courts cover the ten fiscal years ending with the newest full one (FY2026 for a file dated Nov 1
   2026). A median or share over fewer than MIN_CELL cases isn't printed; the counts are.
 
@@ -539,6 +541,8 @@ class Judge:
         # Each year's outcomes and in absentia removals, so a judge's shares can be read year by year (Dec 14 2026).
         self.outcomes_by_year = {y: Counter() for y in years}
         self.absentia_by_year = dict.fromkeys(years, 0)
+        # Asylum applications decided on the judge's proceedings, by year: granted, denied beside other relief, denied.
+        self.asylum_by_year = {y: [0, 0, 0] for y in years}
 
 
 class Tally:
@@ -562,6 +566,11 @@ class Tally:
         # are built.
         self.done_case, self.done_day, self.done_court = array("i"), array("i"), array("H")
         self.proc_court = array("H")       # by IDNPROCEEDING: the court of a proceeding decided in the newest year, +1
+        # By IDNPROCEEDING, for every year of the series: whose decision it was, the year and whether it gave relief or
+        # protection (asylum_key), so an application's outcome can be counted under its judge.
+        self.proc_judge = array("I")
+        self.judge_codes: list[str] = []
+        self.judge_slot: dict[str, int] = {}
         # By IDNCASE: the day (ordinal) of the person's first court-level EOIR-28, 0 for none; read before the
         # proceedings, so each decision can say whether the person was represented on its day.
         self.first_e28 = array("i")
@@ -576,6 +585,13 @@ class Tally:
         if got is None:
             got = self.judges[code] = Judge(self.years)
         return got
+
+    def asylum_key(self, code: str, year: int, helped: bool) -> int:
+        slot = self.judge_slot.get(code)
+        if slot is None:
+            slot = self.judge_slot[code] = len(self.judge_codes)
+            self.judge_codes.append(code)
+        return 1 + (slot * YEARS + year - self.years[0]) * 2 + helped
 
     def court(self, code: str) -> int:
         got = self.index.get(code)
@@ -663,6 +679,8 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
                     court.rep_yes += represented
         cube[(year, court.code, ij.strip(), cat, int(in_absentia), represented, custody.strip(), kind,
               nat.strip())] += 1
+        if five and ij.strip():
+            put(t.proc_judge, pid, t.asylum_key(ij.strip(), year, cat in ("relief", "protection")))
         if five and year == fy:
             t.done_case.append(case)
             t.done_day.append(comp[0])
@@ -694,8 +712,8 @@ def count_waits(t: Tally) -> None:
 
 
 def count_applications(t: Tally, rows: Iterator[tuple]) -> None:
-    """Asylum applications on proceedings decided in the newest fiscal year."""
-    pc = t.proc_court
+    """Asylum applications on decided proceedings: the courts' in the newest fiscal year, the judges' in every year."""
+    pc, pj = t.proc_court, t.proc_judge
     for pid_s, code, dec in rows:
         if code.strip() != ASYLUM_CODE:
             continue
@@ -703,10 +721,16 @@ def count_applications(t: Tally, rows: Iterator[tuple]) -> None:
             pid = int(pid_s)
         except ValueError:
             continue
+        dec = dec.strip()
+        key = pj[pid] if 0 < pid < len(pj) else 0
+        if key and (dec in ASYLUM_GRANTED or dec in ASYLUM_DENIED):
+            at, helped = divmod(key - 1, 2)
+            slot, year = divmod(at, YEARS)
+            t.judge(t.judge_codes[slot]).asylum_by_year[t.years[year]][
+                0 if dec in ASYLUM_GRANTED else 1 if helped else 2] += 1
         c = pc[pid] if 0 < pid < len(pc) else 0
         if not c:
             continue
-        dec = dec.strip()
         court = t.courts[c - 1]
         if dec in ASYLUM_GRANTED:
             court.asylum_decided += 1
@@ -949,6 +973,7 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     count_applications(t, table(zf, paths["applications"], ["IDNPROCEEDING", "APPL_CODE", "APPL_DEC"], counts,
                                 max_rows))
     t.proc_court = array("H")
+    t.proc_judge = array("I")
     national, courts, series = figures(t, places)
     doc = {"as_of": as_of, "source": source, "fy": t.fy, "national": national, "courts": courts, "series": series}
     checks = reconcile(doc, published, applied=max_rows is None)
@@ -997,7 +1022,10 @@ def judge_figures(t: Tally, names: dict[str, tuple[str, bool]]) -> list[dict]:
             "decisions": judge.decisions, "outcomes": outcome_counts(judge.outcomes),
             "in_absentia": share(judge.absentia, judge.decisions), "decisions_by_fy": by_year(judge.by_year),
             "by_fy": [{"fy": y, "decisions": n, "outcomes": outcome_counts(judge.outcomes_by_year[y]),
-                       "in_absentia": share(judge.absentia_by_year[y], n)} for y, n in sorted(judge.by_year.items()) if n],
+                       "in_absentia": share(judge.absentia_by_year[y], n), "absentia": judge.absentia_by_year[y]}
+                      for y, n in sorted(judge.by_year.items()) if n],
+            "asylum_by_fy": [{"fy": y, "granted": a[0], "other_relief": a[1], "denied": a[2]}
+                             for y, a in sorted(judge.asylum_by_year.items()) if any(a)],
         })
     out.sort(key=lambda j: (-j["decisions"], j["code"]))
     return out

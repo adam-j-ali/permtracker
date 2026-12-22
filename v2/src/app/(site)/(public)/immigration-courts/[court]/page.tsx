@@ -16,6 +16,9 @@ import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ListPages } from "@/components/ui/list-pages";
@@ -122,8 +125,17 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const nationalities = named ? nationalityChoices(named.names) : [];
   const hearingCourts = hearingCourtsFor(hearings, c.code);
 
+  const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
+    name: `${heading(c)}: cases waiting, decisions and outcomes`,
+    description: `Cases waiting at the ${heading(c)}, the cases it received and decided each fiscal year, its median wait and how its decisions ended, counted from EOIR's monthly case file.`,
+    url: `${SITE_URL}${courtHref(c)}`,
+    dateModified: doc.as_of,
+    variableMeasured: ["Pending cases", "Cases received", "Cases decided", "Median days to a decision", "Decision outcome"],
+  });
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <JsonLdScript schema={dataset} />
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
