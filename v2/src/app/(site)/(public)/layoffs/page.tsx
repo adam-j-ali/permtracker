@@ -8,6 +8,8 @@ import { matchedWarn, warnIndustries, warnTotals } from "@/lib/db/warn";
 import { WarnByIndustry } from "@/components/warn/WarnByIndustry";
 import { WarnTable } from "@/components/warn/WarnTable";
 import { WarnOverview } from "@/components/warn/WarnOverview";
+import { easternDay } from "@convex/lib/time";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -79,7 +81,11 @@ export default async function LayoffsPage() {
         </div>
       </section>
 
-      {matched.length > 0 ? <WarnOverview rows={matched} /> : null}{" "}
+      {matched.length > 0 ? (
+        <SearchParamsBoundary>
+          <WarnOverview rows={matched} held={totals.matched} thisMonth={easternDay().slice(0, 7)} />
+        </SearchParamsBoundary>
+      ) : null}{" "}
 
       <section className="mt-10">
         {matched.length === 0 ? (
