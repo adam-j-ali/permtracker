@@ -173,7 +173,7 @@ export function DecisionPaceChart({
             <span>{keepWhole(s.label)}</span>
           </li>
         ))}
-      </ul>
+      </ul>{" "}
       <p className="mb-2 text-sm text-muted-foreground sm:hidden">The weekly average, a point a quarter.</p>{" "}
       <ChartTips label="Decisions per week" scroll="-mx-1 px-1">
         <svg
