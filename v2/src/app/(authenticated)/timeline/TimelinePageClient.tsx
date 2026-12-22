@@ -2,6 +2,7 @@
 "use client";
 
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { whoseCaseTitle } from "@convex/lib/caseLabel";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { ownRoadShortName } from "@/lib/caseRoadView";
 import { ownVisaTimeline } from "@/lib/myCase/timeline";
@@ -110,7 +111,9 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   const visa = visaCaseOf(rows);
   // A TPS or DACA case of the person's own beside a green card road (myRoad.add): each its own timeline under the road's.
   const beside = rows.filter((c) => c !== own && hasNoGreenCard(c) && c.ownCase === true && c.isSample !== true && !c.householdRole && !c.duplicateOf);
-  if (!own && !visa) return <CaseManagerTimeline />;
+  // Each family member's road under the person's own, titled as theirs.
+  const family = rows.filter((c) => c.householdRole && c.isSample !== true && !c.duplicateOf);
+  if (!own && !visa && family.length === 0) return <CaseManagerTimeline />;
   const today = readerToday();
   return (
     <div className="space-y-12">
@@ -120,7 +123,20 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
         : null}{" "}
       {visa ? (
         <MyTimeline caseData={visa} today={today} timeline={ownVisaTimeline(visa, today)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
-      ) : null}
+      ) : null}{" "}
+      {family.map((c, i) => {
+        const first = !own && !visa && i === 0;
+        return (
+          <MyTimeline
+            key={String(c._id)}
+            caseData={withAccountUpdates(c, saved)}
+            today={today}
+            heading={first ? "h1" : "h2"}
+            title={whoseCaseTitle(c as Parameters<typeof whoseCaseTitle>[0]) ?? "Your family's case"}
+            onShowAll={first ? onShowAll : undefined}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -169,7 +185,7 @@ function CaseManagerTimeline() {
     return allCasesRaw.map((c) => ({
       _id: c._id,
       employerName: c.employerName,
-      ...(c.roadName ? { roadName: c.roadName } : {}),
+      ...(c.householdRole ? { roadName: whoseCaseTitle(c) ?? "" } : c.roadName ? { roadName: c.roadName } : {}),
       positionTitle: c.positionTitle,
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,

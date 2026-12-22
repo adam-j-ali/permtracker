@@ -37,6 +37,7 @@ import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
+import { ClientRoad } from "@/components/cases/detail/ClientRoad";
 import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
 import { SavedAccountSection } from "@/components/cases/detail/SavedAccountSection";
 import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
@@ -63,7 +64,8 @@ import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
-import { CASE_TYPE_LABELS, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { CASE_TYPE_LABELS, caseBasisOf, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { Ac21Card } from "@/components/cases/detail/Ac21Card";
@@ -773,6 +775,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               />
               {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
               <HouseholdCard caseId={caseId} own />
+            </div>
+          ) : PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
+            <div className="space-y-6">
+              <ClientRoad caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
+              {/* Each saved receipt: its status, its email alert and its block. */}
+              <CaseReceiptsCard caseId={caseId} />
             </div>
           ) : (
           <OverviewTab

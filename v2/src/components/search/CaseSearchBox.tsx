@@ -8,6 +8,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_PATH, targetFor } from "@/lib/search/address";
+import { namesHref, namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 import { TEXT_MAX } from "@/lib/search/query";
 import { formText } from "@/lib/forms/formText";
@@ -31,7 +32,7 @@ import { SubmitSpinner } from "@/components/ui/submit-spinner";
 /** What the box says it searches, and the line under it, where a page doesn't name its own. */
 export const BOX_LABEL = "Search by case number, employer, law firm or job title";
 export const BOX_NOTE =
-  "A case number opens its case, and a receipt number the USCIS lookup. Paste a list of case numbers to see them all at once.";
+  "A case number opens its case, and a receipt number the USCIS lookup. Paste a list of case numbers, or of employers, to see them all at once.";
 
 export function CaseSearchBox({
   value,
@@ -67,6 +68,12 @@ export function CaseSearchBox({
     const line = formText(e.currentTarget, "q", text).trim();
     // A list goes whole to the search, which reads it as one (parseSearch); its chip stands for it, so the box empties.
     const listed = batchOf(line) !== null;
+    // A list of employer names: the route finds each one's page and opens the search of exactly those.
+    if (!listed && namesIn(line)) {
+      trackSiteSearch("case-search", "employer names");
+      window.location.assign(namesHref(line));
+      return;
+    }
     const words = listed ? line : line.slice(0, TEXT_MAX);
     setText(listed ? "" : words);
     // Recorded by its shape only (a case number, a month, a name), never the words.
@@ -106,6 +113,7 @@ export function CaseSearchBox({
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => onPasteLines(e, setText)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             maxLength={NUMBERS_TEXT_MAX}

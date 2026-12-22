@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { caseRoadOf, isSelfPetition, type CaseRoad, type CaseStatus } from "@/lib/perm";
+import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { caseRoadOf, isSelfPetition, type CaseBasis, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useBasicInfoSection, type BasicInfoValues } from "@/components/forms/useCaseFormSection";
@@ -185,7 +186,8 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
   // case whose category needs no labor certification has no DOL number, and a self-petition (EB-1A, the national
   // interest waiver) needs no employer (convex/lib/perm/greenCard.ts).
   const road = caseRoadOf(values);
-  const family = road === "family";
+  // Nor does an asylum, TPS, DACA, naturalization, I-751 or H-4 case; an O-1 and an OPT keep the employer alone.
+  const personOnly = road === "family" || PERSONAL_ONLY_BASES.has(road as CaseBasis);
   const selfPetition = isSelfPetition(values);
   const CASE_STATUS_OPTIONS = caseStatusOptions(road);
 
@@ -200,7 +202,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
         {/* ========== PRIMARY FIELDS ========== */}
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
           {/* The preference category first: it decides whether a PERM comes before the petition. */}
-          {family ? null : (
+          {personOnly ? null : (
             <PreferenceCategoryField
               values={values}
               errors={errors}
@@ -210,7 +212,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           )}
 
           {/* Employer Name (Full Width) */}
-          {family ? null : (
+          {personOnly && road !== "o1" && road !== "opt" ? null : (
           <FormField
             label="Employer name"
             name="employerName"
@@ -235,7 +237,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
 
           {/* Foreign Worker ID | DOL case number (side by side) */}
           <FormField
-            label={family ? "Person's name or initials" : "Foreign worker ID"}
+            label={personOnly ? "Person's name or initials" : "Foreign worker ID"}
             name="beneficiaryIdentifier"
             error={errors?.beneficiaryIdentifier}
           >
@@ -302,7 +304,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           </FormField>
 
           {/* Position Title (Full Width) and its SOC code: a PERM's job, so a family case has neither */}
-          {family ? null : (
+          {personOnly ? null : (
           <>
           <FormField
             label="Position title"

@@ -82,6 +82,8 @@ export interface MyReceiptsPayload {
   unreadable: ("sample" | "blocks" | "reached")[];
   /** Each receipt's road (every status the sample saw it hold), for receipts the sample has seen. */
   roads?: Record<string, ReceiptVisits>;
+  /** How the 1,000 numbers around each receipt stand, counted by status, for receipts with any neighbour checked. */
+  around?: Record<string, { grp: string; n: number }[]>;
   /** How long each next step usually takes, from the sample, for every road at once. */
   steps?: StepTimesDoc | null;
 }

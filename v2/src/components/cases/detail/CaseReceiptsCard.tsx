@@ -56,6 +56,9 @@ export function CaseReceiptsCard({ caseId }: { caseId: Id<"cases"> }) {
             state={state}
             sampleUnreadable={sampleUnreadable}
             canWatch={list.canWatch}
+            road={data?.roads?.[item.receipt]}
+            steps={data?.steps ?? null}
+            around={data?.around?.[item.receipt]}
           />
         ))}
         {[...blocks].map(([block, at]) => (

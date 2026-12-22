@@ -21,6 +21,7 @@
  * and the wage went in as cents. Each is fixed below, with a test.
  */
 
+import { BULK_CHANGE_BATCH, BULK_DELETE_BATCH, inBatches } from '@/lib/cases/bulkBatches';
 import { createHash } from 'node:crypto';
 import {
   EB_CATEGORY_LABELS,
@@ -1040,7 +1041,7 @@ interface MinimalCase {
   calendarSyncEnabled?: boolean;
 }
 
-/** Most a bulk card can change at once. */
+/** Most a bulk card can change at once: its case ids travel in the card, whose arguments hold 20,000 characters (CHAT_LIMITS). */
 export const BULK_MAX = 500;
 
 async function resolveBulk(
@@ -1352,10 +1353,12 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
     case 'bulkUpdateStatus':
     case 'bulkArchiveCases': {
       const ids = args.ids as Id<'cases'>[];
-      const r = await fetchMutation(
-        api.cases.bulkUpdateStatus,
-        { ids, status: args.status as 'closed', ...(args.closureReason ? { closureReason: args.closureReason as 'manual' } : {}) },
-        { token },
+      const r = await inBatches(ids, BULK_CHANGE_BATCH, (batch) =>
+        fetchMutation(
+          api.cases.bulkUpdateStatus,
+          { ids: batch, status: args.status as 'closed', ...(args.closureReason ? { closureReason: args.closureReason as 'manual' } : {}) },
+          { token },
+        ),
       );
       const verb = args.status === 'closed' ? 'Closed' : 'Changed';
       if (toolName === 'archiveCase') {
@@ -1370,7 +1373,7 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
           stage: after ? stageWords(after.caseStatus, after.progressStatus) : undefined,
         });
       }
-      const stages = (r.results ?? []).map((x) => stageWords(x.caseStatus, x.progressStatus));
+      const stages = r.answers.flatMap((x) => x.results ?? []).map((x) => stageWords(x.caseStatus, x.progressStatus));
       return outcome(r.failedCount === 0, bulkMessage(verb, r, ids.length), {
         action: toolName === 'bulkArchiveCases' ? 'bulk_closed' : 'bulk_status_updated',
         successCount: r.successCount,
@@ -1426,7 +1429,7 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
     case 'bulkCalendarSync': {
       const ids = args.ids as Id<'cases'>[];
       const enabled = Boolean(args.calendarSyncEnabled);
-      const r = await fetchMutation(api.cases.bulkUpdateCalendarSync, { ids, calendarSyncEnabled: enabled }, { token });
+      const r = await inBatches(ids, BULK_CHANGE_BATCH, (batch) => fetchMutation(api.cases.bulkUpdateCalendarSync, { ids: batch, calendarSyncEnabled: enabled }, { token }));
       return outcome(r.failedCount === 0, bulkMessage(enabled ? 'Turned on calendar sync for' : 'Turned off calendar sync for', r, ids.length), {
         action: enabled ? 'bulk_calendar_sync_enabled' : 'bulk_calendar_sync_disabled',
         successCount: r.successCount,
@@ -1435,7 +1438,7 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
     }
     case 'bulkDeleteCases': {
       const ids = args.ids as Id<'cases'>[];
-      const r = await fetchMutation(api.cases.bulkRemove, { ids }, { token });
+      const r = await inBatches(ids, BULK_DELETE_BATCH, (batch) => fetchMutation(api.cases.bulkRemove, { ids: batch }, { token }));
       const restorable = r.successCount > 0 ? ` ${caseRestoreLine(r.successCount)}` : '';
       return outcome(r.failedCount === 0, `${bulkMessage('Deleted', r, ids.length)}${restorable}`, {
         action: 'bulk_permanently_deleted',

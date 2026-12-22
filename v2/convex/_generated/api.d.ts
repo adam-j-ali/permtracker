@@ -206,6 +206,7 @@ import type * as lib_extensionSession from "../lib/extensionSession.js";
 import type * as lib_fillGuard from "../lib/fillGuard.js";
 import type * as lib_firmClaimPages from "../lib/firmClaimPages.js";
 import type * as lib_firmFollow from "../lib/firmFollow.js";
+import type * as lib_firmRoads from "../lib/firmRoads.js";
 import type * as lib_formCheck from "../lib/formCheck.js";
 import type * as lib_format from "../lib/format.js";
 import type * as lib_formatDate from "../lib/formatDate.js";
@@ -266,6 +267,7 @@ import type * as lib_perm_calculators_index from "../lib/perm/calculators/index.
 import type * as lib_perm_calculators_jobChange from "../lib/perm/calculators/jobChange.js";
 import type * as lib_perm_calculators_jobChangeRules from "../lib/perm/calculators/jobChangeRules.js";
 import type * as lib_perm_calculators_k1Marriage from "../lib/perm/calculators/k1Marriage.js";
+import type * as lib_perm_calculators_motionDeadline from "../lib/perm/calculators/motionDeadline.js";
 import type * as lib_perm_calculators_naturalization from "../lib/perm/calculators/naturalization.js";
 import type * as lib_perm_calculators_naturalizationTrips from "../lib/perm/calculators/naturalizationTrips.js";
 import type * as lib_perm_calculators_premiumClock from "../lib/perm/calculators/premiumClock.js";
@@ -712,6 +714,7 @@ declare const fullApi: ApiFromModules<{
   "lib/fillGuard": typeof lib_fillGuard;
   "lib/firmClaimPages": typeof lib_firmClaimPages;
   "lib/firmFollow": typeof lib_firmFollow;
+  "lib/firmRoads": typeof lib_firmRoads;
   "lib/formCheck": typeof lib_formCheck;
   "lib/format": typeof lib_format;
   "lib/formatDate": typeof lib_formatDate;
@@ -772,6 +775,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/jobChange": typeof lib_perm_calculators_jobChange;
   "lib/perm/calculators/jobChangeRules": typeof lib_perm_calculators_jobChangeRules;
   "lib/perm/calculators/k1Marriage": typeof lib_perm_calculators_k1Marriage;
+  "lib/perm/calculators/motionDeadline": typeof lib_perm_calculators_motionDeadline;
   "lib/perm/calculators/naturalization": typeof lib_perm_calculators_naturalization;
   "lib/perm/calculators/naturalizationTrips": typeof lib_perm_calculators_naturalizationTrips;
   "lib/perm/calculators/premiumClock": typeof lib_perm_calculators_premiumClock;

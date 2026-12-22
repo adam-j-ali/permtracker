@@ -28,6 +28,7 @@ import {
 } from "@dnd-kit/sortable";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { analytics } from "@/lib/analytics";
+import { BULK_CHANGE_BATCH, BULK_DELETE_BATCH, inBatches } from "@/lib/cases/bulkBatches";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
@@ -723,10 +724,7 @@ function CaseManagerCases() {
       const ids = Array.from(selectedCaseIds) as import("@convex/_generated/dataModel").Id<"cases">[];
 
       try {
-        const result = await bulkUpdateCalendarSyncMutation({
-          ids,
-          calendarSyncEnabled: enable,
-        });
+        const result = await inBatches(ids, BULK_CHANGE_BATCH, (batch) => bulkUpdateCalendarSyncMutation({ ids: batch, calendarSyncEnabled: enable }));
 
         const action = enable ? "synced" : "unsynced";
         if (result.successCount > 0) {
@@ -762,21 +760,21 @@ function CaseManagerCases() {
 
     try {
       if (confirmDialog.type === "delete") {
-        const result = await bulkRemoveMutation({ ids });
+        const result = await inBatches(ids, BULK_DELETE_BATCH, (batch) => bulkRemoveMutation({ ids: batch }));
         if (result.successCount > 0) {
           analytics.capture("case_deleted", { count: result.successCount, bulk: true });
-          sayDeleted(result.deletedIds);
+          sayDeleted(result.answers.flatMap((r) => r.deletedIds));
         }
         if (result.failedCount > 0) {
           toast.error(`Couldn’t delete ${result.failedCount} case${result.failedCount !== 1 ? "s" : ""}. Try again.`);
         }
       } else if (confirmDialog.type === "archive") {
-        const result = await bulkUpdateStatusMutation({ ids, status: "closed" });
+        const result = await inBatches(ids, BULK_CHANGE_BATCH, (batch) => bulkUpdateStatusMutation({ ids: batch, status: "closed" }));
         if (result.successCount > 0) {
           analytics.capture("case_archived", { count: result.successCount, bulk: true });
           toast.success(`Closed ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
         }
-        if (result.unchangedCount > 0) {
+        if (result.unchangedCount) {
           toast.info(`${result.unchangedCount} case${result.unchangedCount !== 1 ? "s were" : " was"} already closed`);
         }
         if (result.failedCount > 0) {
@@ -785,7 +783,7 @@ function CaseManagerCases() {
       } else if (confirmDialog.type === "reopen") {
         // Reopening puts each case at the stage its dates support (the server
         // reads "pwd" on a closed case as "reopen"), as reopening one case does.
-        const result = await bulkUpdateStatusMutation({ ids, status: "pwd" });
+        const result = await inBatches(ids, BULK_CHANGE_BATCH, (batch) => bulkUpdateStatusMutation({ ids: batch, status: "pwd" }));
         if (result.successCount > 0) {
           toast.success(`Reopened ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
         }

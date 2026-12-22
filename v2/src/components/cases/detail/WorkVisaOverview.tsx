@@ -28,6 +28,7 @@ import { PREMIUM_START_LABELS, type PremiumStartField } from "@convex/lib/premiu
 import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "@convex/lib/workVisaDetails";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
+import { LcaClosedNote } from "./LcaClosedNote";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
@@ -74,6 +75,7 @@ function LcaPetition({ caseId, c }: { caseId: string; c: WorkVisaDeadlineCase })
         : null;
   return (
     <div className="mt-2 text-sm">
+      <LcaClosedNote status={(c as { liveStatus?: string }).liveStatus} className="mb-2" />{" "}
       {lcaPage ? (
         <p>
           <NewTabLink href={lcaPage} className="link inline-flex min-h-11 items-center">

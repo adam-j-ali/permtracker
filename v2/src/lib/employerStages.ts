@@ -357,6 +357,9 @@ export function holdAnswer(pick: { slug: string | null; name: string }, lookup: 
 /** Said beside every hold answer, on the page and its picture: DOL gives none, so neither does the site. */
 export const HOLD_NO_REASON = "DOL gives no reason with a hold.";
 
+/** What the check can't see: DOL prints an on-hold status for PERM cases alone. */
+export const HOLD_PERM_ONLY = "This covers PERM only: DOL shows no hold status for wage requests or LCAs.";
+
 /** The day an answer stands on, in the words the check, its line and its picture all print. */
 export function holdRecordLine(asOf: string): string {
   return `DOL's case record, as of ${longDate(asOf)}.`;

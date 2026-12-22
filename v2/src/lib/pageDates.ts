@@ -229,6 +229,9 @@ export const OWN_DATE: ReadonlySet<string> = new Set([
   "/perm-updates/[day]",
 ]);
 
+/** Pages whose own heading states the date their text took effect: the breadcrumb prints no second one beside it. */
+export const STATES_ITS_DATE: ReadonlySet<string> = new Set(["/privacy", "/terms", "/api-terms", "/accessibility"]);
+
 /**
  * Routes whose pages write their own page node (`<url>#webpage`) with its `dateModified`: the breadcrumb bar still
  * shows the day, and leaves the node to the page, so the page carries one node with that @id, never two. /about's is

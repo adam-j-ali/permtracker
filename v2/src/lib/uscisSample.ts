@@ -355,10 +355,14 @@ export const SAMPLE_GROUP_TINT: Record<string, CaseStatusTint> = {
 export function groupCounts(rows: readonly { grp: string }[]): { grp: string; n: number }[] {
   const n = new Map<string, number>();
   for (const r of rows) n.set(r.grp, (n.get(r.grp) ?? 0) + 1);
-  return Object.keys(SAMPLE_GROUP_WORD)
-    .filter((g) => n.get(g))
-    .map((g) => ({ grp: g, n: n.get(g) ?? 0 }))
-    .concat([...n].filter(([g]) => !(g in SAMPLE_GROUP_WORD)).map(([g, k]) => ({ grp: g, n: k })));
+  return orderGroups([...n].map(([grp, k]) => ({ grp, n: k })));
+}
+
+/** Counted groups in the order every page lists them, one the site has no word for last. */
+export function orderGroups(counts: readonly { grp: string; n: number }[]): { grp: string; n: number }[] {
+  const order = Object.keys(SAMPLE_GROUP_WORD);
+  const place = (g: string) => (order.includes(g) ? order.indexOf(g) : order.length);
+  return counts.filter((c) => c.n > 0).sort((a, b) => place(a.grp) - place(b.grp));
 }
 
 /** What a block's cases changed to, after their count ("12 approved", "40 to a waiting step"). */

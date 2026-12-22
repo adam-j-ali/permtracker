@@ -249,4 +249,17 @@ describe("findTarget", () => {
     // The earlier search has no list of numbers, so a list goes as its words, as before.
     await expect(go("G-100-26125-868956 G-100-26125-868957", readsOf(NAMES), off)).resolves.not.toMatchObject({ reason: "batch" });
   });
+
+  it("opens a pasted list of employer names as the search of exactly those employers, naming the ones it can't place", async () => {
+    await expect(go("Microsoft\nTexas Instruments Incorporated\n1. Amazon Web Services, Inc.")).resolves.toEqual({
+      href: "/case-search?employer=microsoft-corporation%2Ctexas-instruments%2Camazon-web-services",
+      reason: "names",
+    });
+    const some = await go("Microsoft; Deloitte; No Such Company LLC");
+    expect(some.href).toBe("/case-search?employer=microsoft-corporation&left=Deloitte&left=No+Such+Company+LLC");
+    // A law firm is no employer of a list, and a name with commas is one name.
+    await expect(go("Fragomen, Del Rey, Bernsen & Loewy, LLP")).resolves.toMatchObject({ reason: "name" });
+    // None of it an employer: read as words.
+    await expect(go("nobody here; nor here")).resolves.toMatchObject({ reason: "search" });
+  });
 });

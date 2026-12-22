@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "rea
 import { FileTextIcon, FolderOpenIcon, IdentificationCardIcon, NoteIcon as StickyNote, ScalesIcon as Scale, SquaresFourIcon as LayoutDashboard, UsersIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
-import type { CaseRoad, CaseType } from "@/lib/perm";
+import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import type { CaseBasis, CaseRoad, CaseType } from "@/lib/perm";
 
 export type TabId =
   | "overview"
@@ -46,6 +47,8 @@ const GREEN_CARD_TABS: readonly TabId[] = ["recruitment", "eta9089", "i140", "gr
  */
 export function tabsHiddenFor(road: CaseRoad, kind: CaseType = "green-card"): readonly TabId[] | undefined {
   if (kind !== "green-card") return GREEN_CARD_TABS;
+  // A client's asylum, TPS or other personal kind of case: its overview holds every step (ClientRoad).
+  if (PERSONAL_ONLY_BASES.has(road as CaseBasis)) return GREEN_CARD_TABS;
   return road === "family" ? PERM_ONLY_TABS : road === "petition" ? LABOR_CERTIFICATION_TABS : undefined;
 }
 

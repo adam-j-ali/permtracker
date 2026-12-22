@@ -19,6 +19,7 @@ import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCar
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
+import { I485DeniedNote } from "./I485DeniedNote";
 import { I751WindowNote } from "./I751Note";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
@@ -359,7 +360,7 @@ function refocus(field: string) {
   requestAnimationFrame(() => document.getElementById(tileId(field))?.focus());
 }
 
-function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void }) {
+export function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void }) {
   const onDone = () => {
     close();
     refocus(f.field);
@@ -1553,9 +1554,11 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const href = code ? officeHref(code) : null;
     const office = code ? officeByCode(code) : undefined;
     const pending = step.state === "now" && caseData;
-    if (!pending && (!href || !office)) return null;
+    const denied = Boolean(caseData?.i485DenialDate) && !caseData?.i485ApprovalDate;
+    if (!pending && !denied && (!href || !office)) return null;
     return (
       <div className="mt-3 space-y-2">
+        {denied && caseData ? <I485DeniedNote caseData={caseData} /> : null}{" "}
         {pending ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
         {pending ? (
           <details className="border-2 border-border">
@@ -1581,7 +1584,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
 }
 
 /** A saved fact as a tile (its label small, its value large), or, missing, a dashed tile that adds it. */
-function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: MyCaseField; onOpen: () => void; mono?: boolean; short?: boolean; waiting?: boolean }) {
+export function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: MyCaseField; onOpen: () => void; mono?: boolean; short?: boolean; waiting?: boolean }) {
   const value = f.value ? (short && f.kind === "date" ? shortDate(f.value) ?? f.value : shown(f)) : null;
   return (
     <button

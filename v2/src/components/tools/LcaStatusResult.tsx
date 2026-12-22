@@ -11,6 +11,7 @@ import { AnswerPanel } from "@/components/tools/Insight";
 import { PageSection } from "@/components/data/PageSection";
 import { RecordList } from "@/components/data/RecordList";
 import { lcaOutcome } from "@/lib/lcaBoard";
+import { lcaClosed } from "@/lib/lcaClosed";
 import { h1bPetitionFilingOpens } from "@convex/lib/perm/calculators/h1b";
 import { nextStepsFor } from "@convex/lib/alertNextSteps";
 import { isLookupGap } from "@/lib/dolMiss";
@@ -40,9 +41,8 @@ function statusMeaning(status: string): string {
   const u = status.toUpperCase();
   if (u === "IN PROCESS") return "DOL is reviewing it. Its target is seven business days from filing, and most LCAs are certified within that.";
   if (lcaOutcome(u) === "certified") return "DOL has certified the wage and working-condition attestations.";
-  if (u.startsWith("CERTIFIED") && lcaOutcome(u) === "withdrawn") return "DOL certified it and the employer withdrew it afterwards, so no new petition can rest on it.";
-  if (u === "WITHDRAWN") return "The employer withdrew it before a decision. A withdrawal isn't a denial, and employers often refile with corrected details.";
-  if (u === "DENIED") return "DOL found a problem with the attestations. Employers usually correct and refile. The employer or attorney knows what happens next.";
+  const closed = lcaClosed(u);
+  if (closed) return `${closed.meaning} ${closed.next}`;
   return "DOL's status for this case, as shown on its own case status page.";
 }
 

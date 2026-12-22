@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ownH1bPace, KIND_LABELS, bestWindow, officialWindow, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
+import { ownH1bPace, KIND_LABELS, bestWindow, officialWindow, stepDayRows, stepEstimates, type EstimateCaseDates, type ReportedStep, type StepFiguresPayload } from "../caseStepEstimates";
 
 /**
  * The green card tab's per-step estimates, worked out in the browser from the case's own dates and the three kinds of
@@ -339,5 +339,36 @@ describe("an H-1B petition's own pace from people's reports", () => {
     expect(ownH1bPace({ ...waiting, rfeEntries: [{ form: "I-129" }] }, H1B, true)).toBeNull();
     expect(ownH1bPace({ ...waiting, h1bApprovalDate: "2026-12-10" }, H1B, true)).toBeNull();
     expect(ownH1bPace({ ...waiting, h1bDenialDate: "2026-12-10" }, H1B, true)).toBeNull();
+  });
+});
+
+describe("the days table under a pending step", () => {
+  const people = (median: number, p75: number, n = 40): ReportedStep => ({ median, p25: 10, p75, n, windowDays: 365 });
+  const figures = {
+    steps: {
+      i485: { official: null, measured: null, community: people(200, 300) },
+      ead: { official: null, measured: null, community: people(60, 90) },
+      i130: { official: null, measured: null, community: people(400, 500, 5) },
+    },
+    unreadable: [],
+  } as unknown as StepFiguresPayload;
+  const rows = (c: Record<string, unknown>, steps: Parameters<typeof stepDayRows>[0] = ["i485", "ead", "ap"]) => stepDayRows(steps, figures, c as EstimateCaseDates, "2026-12-22");
+
+  it("counts the person's days from the day the reports count from, beside the typical and the slower quarter", () => {
+    expect(rows({ i485FilingDate: "2026-12-02", eadFilingDate: "2026-12-10" }).map((r) => [r.name.slice(0, 6), r.days, r.median, r.p75])).toEqual([
+      ["I-485", 20, 200, 300],
+      ["Work p", 20, 60, 90],
+    ]);
+  });
+
+  it("leaves out a step that's decided, never filed, filed ahead of today, or reported by too few people", () => {
+    expect(rows({ i485FilingDate: "2026-12-02", i485ApprovalDate: "2026-12-20" })).toEqual([]);
+    expect(rows({ i485FilingDate: "2026-12-30" })).toEqual([]);
+    expect(rows({ i130FilingDate: "2026-12-02" }, ["i130"])).toEqual([]);
+  });
+
+  it("reads the field office's own reports once enough people gave them", () => {
+    const at = { ...figures, office: { name: "Newark", i485: people(150, 220, 9), interview: null, transfer: null } } as unknown as StepFiguresPayload;
+    expect(stepDayRows(["i485"], at, { i485FilingDate: "2026-12-02" } as EstimateCaseDates, "2026-12-22")[0]).toMatchObject({ median: 150, who: "I-485s at Newark" });
   });
 });

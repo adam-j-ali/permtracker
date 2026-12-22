@@ -10,7 +10,7 @@ import { breadcrumbSchema, breadcrumbTrail, trailEndsAtPage, trailNamesPage } fr
 import { isDataPath } from "@/lib/siteMap";
 import { SITE_URL } from "@/lib/constants/site";
 import { SCHEMA_IDS } from "@/lib/structuredData";
-import { OWN_DATE, OWN_PAGE_NODE, pageDate, routeOf, type DateSources } from "@/lib/pageDates";
+import { OWN_DATE, OWN_PAGE_NODE, pageDate, routeOf, STATES_ITS_DATE, type DateSources } from "@/lib/pageDates";
 import { cn } from "@/lib/utils";
 import { longDate, monthDay } from "@convex/lib/months";
 
@@ -66,7 +66,7 @@ export function SiteBreadcrumbs({
   if (trail.length === 0) return page;
   const endsAtPage = Boolean(pageName) || trailEndsAtPage(pathname);
   const emitsList = !pageName && trailNamesPage(pathname);
-  const day = updated ? longDate(updated) : null;
+  const day = updated && !(route && STATES_ITS_DATE.has(route)) ? longDate(updated) : null;
   // The page one step up the trail: the phone's whole trail.
   const up = trail.length > 1 ? trail[endsAtPage ? trail.length - 2 : trail.length - 1]! : null;
   // A page's own copy sits where the layout's would: in the content column
