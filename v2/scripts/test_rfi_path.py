@@ -114,6 +114,23 @@ def main() -> int:
     empty.conn.execute(EVENTS_DDL)
     check("no events, no path", core.rfi_path(empty) is None)
 
+    # Holds: each case by its newest hold, so one released and put back is on hold; and no median from one employer.
+    hold, rev = core.HOLD_STATUS, "ANALYST REVIEW"
+    day = lambda n: ts("2026-09-10") + n * 86_400_000  # noqa: E731
+    batch = [(f"H-{i}", "One Employer", day(0), rev, hold) for i in range(200)]
+    off = [(c, e, day(1), hold, rev) for c, e, *_ in batch]
+    back = [(c, e, day(14), rev, hold) for c, e, *_ in batch]
+    s = core.hold_stays(batch + off, day(60))
+    check("one employer's batch gives no median", s["released"] == 200 and s["employers"] == 1 and "p50" not in s, str(s))
+    s = core.hold_stays(batch + off + back, day(60))
+    check("released and put back is on hold", (s["watched"], s["released"]) == (200, 0), str(s))
+    many = [(f"M-{i}", f"Employer {i % 10}", day(0), rev, hold) for i in range(100)]
+    s = core.hold_stays(many + [(f"M-{i}", "", day(30 + i % 5), hold, rev) for i in range(60)], day(60))
+    check("the median counts the holds still running", s["p50"] == 34, str(s))
+    check("holds still running for most give no median", "p50" not in core.hold_stays(
+        many + [(f"X-{i}", f"Employer {i % 10}", day(0), rev, hold) for i in range(100)]
+        + [(f"M-{i}", "", day(30), hold, rev) for i in range(60)], day(60)))
+
     print(f"\n{'FAILED: ' + ', '.join(FAILS) if FAILS else 'all passed'}")
     return 1 if FAILS else 0
 

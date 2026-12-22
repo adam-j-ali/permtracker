@@ -54,6 +54,7 @@ import {
   getStageStats,
   ageByStatusFrom,
   exitMixFor,
+  holdLine,
   stageDurationFor,
 } from "@/lib/db/stageStats";
 import { getLiveBacklog, getLiveMirrorSize } from "@/lib/db/publicData";
@@ -484,6 +485,7 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       rangeCoverage={rangeCoverage}
       estimateTrack={estimateTrack}
       lateBar={lateBar}
+      holdNote={holdLine(stageStats?.holds)}
       rfi={{ enteredOn: rfiEntered, clock: rfiClock }}
       sweepAgeDays={sweepAgeDays}
       measuredStageAges={ageByStatusFrom(stageStats)}

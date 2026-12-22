@@ -714,6 +714,7 @@ describe("exportFullCasesCSV", () => {
         eadExpirationDate: "2027-09-30",
         apApprovalDate: "2025-10-01",
         apExpirationDate: "2026-09-30",
+        i485FieldOffice: "ZZZ",
       } as typeof mockFullCaseData,
     ]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
@@ -734,9 +735,11 @@ describe("exportFullCasesCSV", () => {
       "pwdRfiReceivedDate",
       "pwdRfiDueDate",
       "pwdRfiSubmittedDate",
+      "i485FieldOffice",
     ]);
     expect(cells[columns.indexOf("eadExpirationDate")]).toBe("2027-09-30");
     expect(cells[columns.indexOf("apExpirationDate")]).toBe("2026-09-30");
+    expect(cells[columns.indexOf("i485FieldOffice")]).toBe("ZZZ");
     expect(cells).toHaveLength(columns.length);
   });
 

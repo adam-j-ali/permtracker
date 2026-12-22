@@ -3216,13 +3216,13 @@ export default defineSchema({
 
   /**
    * Someone following USCIS's posted processing time by email (convex/postedAlerts.ts, Dec 21 2026): a form's, from
-   * its page, or a field office's family-based I-485 time, from the office's page. An email when USCIS posts a figure
+   * its page, or a field office's family-based I-485 or N-400 time, from its page. An email when USCIS posts a figure
    * that differs from its last, until the follow is stopped. One row per address and target; double opt-in like the
    * other follows, `pending` staged by the unauthenticated POST and made live only by a confirm click.
    */
   postedAlerts: defineTable({
     email: v.string(),
-    /** The form, "I-485". A field office's follow is always the I-485. */
+    /** The form, "I-485". With an office, one of OFFICE_ROWS (convex/lib/postedAlerts.ts). */
     form: v.string(),
     /** A field office's code, "HOU"; absent for the form's own follow. */
     office: v.optional(v.string()),
@@ -3296,7 +3296,7 @@ export default defineSchema({
 
   /**
    * USCIS's newest posted figure for each thing a follow can name (POST /posted-update, convex/postedAlerts.ts): a
-   * form's category at every office together, or one office's family-based I-485 row. One row a figure, overwritten
+   * form's category at every office together, or one office's family-based I-485 or N-400 row. One row a figure, overwritten
    * by each posting, with the figure before its last change.
    */
   postedReadings: defineTable({

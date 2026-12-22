@@ -82,6 +82,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `firstSeenDecided` (the day our daily check first saw the decision, for a case no file dates yet), and the cases
 > export ends with `decision_first_seen`. The case index keeps both in `decided_on`, told apart by `decided_seen`.
 
+> **Wage request estimates (1.9.0).** `/v1/estimate?case=P-100-...` answers through the rule the request's own page uses
+> (`src/lib/pwdCaseEstimate.ts`): `kind: "date"` with a range, or `kind: "month"` with `estimatedMonth`.
+
 ### Function Summary
 
 Counted on 2026-11-25 as the lines of the form `export const <name> = <kind>(` in the 14 modules listed under

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import {
   ageByStatusFrom,
   exitMixFor,
+  holdLine,
   stageDurationFor,
   type StageStats,
 } from "../db/stageStats";
@@ -130,6 +131,20 @@ describe("exit mix", () => {
     expect(exitMixFor(STATS, "NORD ISSUED")).toBeNull();
     expect(exitMixFor(STATS, "APPLICATION ON HOLD")).toBeNull();
     expect(exitMixFor(null, "RFI ISSUED")).toBeNull();
+  });
+});
+
+describe("holds", () => {
+  const holds = { since: "2026-08-30", watched: 1043, released: 1, employers: 1 };
+  it("says how many holds were watched and held back a length too few releases can carry", () => {
+    expect(holdLine(holds)).toBe(
+      "Since August 30, 2026, our daily checks have watched DOL put 1,043 cases on hold. 1 has come off, too few to say how long a hold lasts.",
+    );
+    expect(holdLine({ ...holds, released: 700, employers: 12, p50: 64 })).toMatch(/700 have come off, at 12 employers, and the typical hold lasted about 64 days\.$/);
+    expect(holdLine(undefined)).toBeNull();
+    // One employer's batch once read as the median hold.
+    const curve = [{ days: 75, eligible: 229, left: 215 }];
+    expect(stageDurationFor({ ...STATS, durations: [{ stage: "APPLICATION ON HOLD", entered: 1058, observedDays: 102, curve }] }, "APPLICATION ON HOLD")).toBeNull();
   });
 });
 

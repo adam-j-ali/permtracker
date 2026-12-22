@@ -26,6 +26,9 @@ import { LOOKS_YEARLY_NOTE, looksYearly } from "@/lib/wageFormat";
 import { pwd } from "@/lib/db/pwdCases";
 import { lca } from "@/lib/db/lcaCases";
 import { lookupSeasonalPosting, lookupSeasonalRecord, seasonal } from "@/lib/db/seasonalCases";
+import { getPwdEstimatorData } from "@/lib/db/estimate";
+import { getPwdDayData } from "@/lib/db/pwdDayQueue";
+import { isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { rfiEnteredOn } from "@/lib/db/rfiClock";
 import { softFail } from "@/lib/softRead";
@@ -462,6 +465,69 @@ export async function searchEntities(
 /* Estimate                                                            */
 /* ------------------------------------------------------------------ */
 
+/** One wage request's date, as its own page gives it (src/lib/pwdCaseEstimate.ts): a day with a range, or a month. */
+async function readWageRequestEstimate(caseNumber: string, today: string): Promise<ReadResult<Record<string, unknown>>> {
+  const url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
+  const [row, disclosed] = await Promise.all([
+    pwd.lookup(caseNumber, { discover: false }),
+    pwd.lookupDisclosed(caseNumber),
+  ]);
+  if (!row && !disclosed) {
+    return { ok: false, status: 404, code: "not_found", message: "No record of this wage request yet, so no estimate. Try again tomorrow.", url };
+  }
+  if (row ? row.isFinal : true) {
+    return {
+      ok: true,
+      data: { kind: "decided", status: row?.status ?? disclosed?.status ?? null, decisionDate: disclosed?.decisionDate ?? null },
+      meta: { source: DOL_SOURCE, asOf: day(row?.lastCheckedAt) ?? disclosed?.decisionDate ?? null, url },
+    };
+  }
+  const request = row!;
+  if (isOtherVisaRequest(request)) return bad("Wage request estimates cover PERM jobs only. DOL works the other visas' requests in lines of their own.");
+  // DOL's table unread throws, never "no date"; our daily count unread leaves the table's month, as on the page.
+  const [est, dayData] = await Promise.all([getPwdEstimatorData(), getPwdDayData()]);
+  const got = pwdCaseDetermination(request, { est, dayData, today });
+  const filingDate = day(request.filingDate);
+  const status = request.status;
+  const meta: ApiMeta = {
+    source: "PERM Tracker's estimate, from the wage requests waiting in our daily check and DOL's pace. An estimate, not a promise.",
+    asOf: today,
+    url,
+  };
+  if (got?.day) {
+    return {
+      ok: true,
+      data: {
+        kind: "date",
+        filingDate,
+        status,
+        estimatedDate: got.day.date,
+        earliest: got.day.earliest,
+        latest: got.day.latest,
+        basis: "The PERM wage requests filed before it and still in process, over how many DOL finishes each day it works.",
+        pendingCasesAhead: got.day.requestsAhead,
+        caveats: ["It assumes DOL keeps clearing requests at its recent rate."],
+      },
+      meta,
+    };
+  }
+  if (got?.fallbackMonth) {
+    return {
+      ok: true,
+      data: {
+        kind: "month",
+        filingDate,
+        status,
+        estimatedMonth: got.fallbackMonth,
+        basis: "DOL's own table of wage requests waiting by month, at the rate it has been clearing them.",
+        caveats: ["It assumes DOL keeps clearing requests at its recent rate."],
+      },
+      meta,
+    };
+  }
+  return { ok: true, data: { kind: "none", filingDate, status, note: "Nothing we hold gives this request a defensible date." }, meta };
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function readEstimate(args: { caseNumber?: string | null; filed?: string | null }): Promise<
@@ -476,7 +542,8 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
   if (args.caseNumber) {
     const ref = normaliseFlagCaseNumber(args.caseNumber.slice(0, 40));
     if (!ref) return bad("That isn't a case number.");
-    if (ref.program !== "perm") return bad("Decision estimates cover PERM cases (G-100-...). Use /v1/queue for the wage-request queue.");
+    if (ref.program === "pwd") return readWageRequestEstimate(ref.caseNumber, today);
+    if (ref.program !== "perm") return bad("Decision estimates cover PERM cases (G-100-...) and PERM wage requests (P-100-...).");
     url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(ref.caseNumber)}`;
     const r = await lookupCase(ref.caseNumber, { discover: false });
     if (!r || (!r.live && !r.decided)) {
@@ -501,7 +568,7 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
     if (args.filed > today) return bad("filed can't be in the future.");
     filingDate = args.filed;
   } else {
-    return bad("Pass case=G-100-... or filed=YYYY-MM-DD.");
+    return bad("Pass case=G-100-..., case=P-100-... or filed=YYYY-MM-DD.");
   }
   if (!filingDate) return { ok: false, status: 404, code: "not_found", message: "This case has no filing date on record, so no estimate.", url };
 

@@ -2,7 +2,7 @@
 
 /**
  * Follow USCIS's posted processing time by email (convex/postedAlerts.ts): a form's, on its own page beside the posted
- * times, or a field office's family-based I-485 time, on the office's page beside its line. An email when USCIS posts
+ * times, or a field office's family-based I-485 or N-400 time, on the office's page. An email when USCIS posts
  * a figure that differs from the one before, until the follow is stopped. Same posture as the other alert forms: a
  * plain POST to the backend's route, double opt-in, the server's own reply shown as it came.
  */
@@ -28,7 +28,7 @@ export function PostedFollowForm({
 }: {
   /** The form as USCIS posts it, "I-485". */
   form: string;
-  /** A field office's code and name, on its page: the follow is that office's family-based I-485 time. */
+  /** A field office's code and name, on its page: the follow is that office's own time for the form (OFFICE_ROWS). */
   office?: { code: string; name: string };
   source: string;
   className?: string;
@@ -47,7 +47,7 @@ export function PostedFollowForm({
   const title = office
     ? `Email me when USCIS posts a new ${form} time for ${office.name}`
     : `Email me when USCIS posts a new time for the ${form}`;
-  const what = office ? `the family-based ${form} time for ${office.name}` : `the ${form} time`;
+  const what = office ? `the ${form === "I-485" ? "family-based I-485" : form} time for ${office.name}` : `the ${form} time`;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

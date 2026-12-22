@@ -1302,6 +1302,55 @@ def rfi_path(db) -> dict | None:
             "repliedWaiting": replied_waiting, "decided": decided, "afterReply": after_reply}
 
 
+# A hold's length is said only from this many cases released, at this many employers: DOL holds and releases an
+# employer's cases together, so 200 released cases can be one decision.
+HOLD_RELEASED_MIN = 60
+HOLD_EMPLOYERS_MIN = 5
+
+
+def hold_stays(events, now_ms: int) -> dict | None:
+    """How long the holds our sweep watched begin have lasted. Pure, for the test.
+
+    `events` are (case_number, employer, changed_at, from_status, to_status), any order. Each case is counted once, by
+    its newest hold: a case released and put back the next week is on hold. `p50` is the Kaplan-Meier median, so holds
+    still running count for as long as they've run, and it's left out until the releases can carry it."""
+    newest: dict[str, tuple[str, int, int | None]] = {}
+    for case, employer, t, was, now in sorted(events, key=lambda e: int(e[2])):
+        if now == HOLD_STATUS and was != HOLD_STATUS:
+            newest[case] = (_norm_name(employer or ""), int(t), None)
+        elif was == HOLD_STATUS and now != HOLD_STATUS and case in newest and newest[case][2] is None:
+            newest[case] = (newest[case][0], newest[case][1], int(t))
+    if not newest:
+        return None
+    ended = [(e, t1 - t0) for e, t0, t1 in newest.values() if t1 is not None]
+    out = {"since": WATCHED_FROM, "watched": len(newest), "released": len(ended),
+           "employers": len({e for e, _ in ended})}
+    if len(ended) >= HOLD_RELEASED_MIN and out["employers"] >= HOLD_EMPLOYERS_MIN:
+        spans = [((t1 if t1 is not None else now_ms) - t0, t1 is not None) for _, t0, t1 in newest.values()]
+        left, still = len(spans), 1.0
+        for ms in sorted({s for s, _ in spans}):
+            gone = sum(1 for s, done in spans if s == ms and done)
+            still *= 1 - gone / left
+            left -= sum(1 for s, _ in spans if s == ms)
+            if still <= 0.5:
+                out["p50"] = max(1, round(ms / 86_400_000))
+                break
+    return out
+
+
+def watched_holds(db) -> dict | None:
+    rows = query_rows(db, """
+        SELECT e.case_number, s.employer_name, e.changed_at, e.from_status, e.to_status
+          FROM perm_case_events e LEFT JOIN perm_case_status s ON s.case_number = e.case_number
+         WHERE e.source = ? AND e.changed_at >= ? AND e.to_status = ?
+        UNION ALL
+        SELECT e.case_number, s.employer_name, e.changed_at, e.from_status, e.to_status
+          FROM perm_case_events e LEFT JOIN perm_case_status s ON s.case_number = e.case_number
+         WHERE e.source = ? AND e.changed_at >= ? AND e.from_status = ?""",
+        [SOURCE, WATCHED_FROM_MS, HOLD_STATUS] * 2)
+    return hold_stays(rows, int(time.time() * 1000))
+
+
 def write_stage_stats(db) -> None:
     """Precompute what each review stage looks like right now.
 
@@ -1414,6 +1463,12 @@ def write_stage_stats(db) -> None:
             doc["rfiPath"] = path
     except Exception as e:  # noqa: BLE001
         log(f"  stage_stats: RFI path not computed ({type(e).__name__})")
+    try:
+        holds = watched_holds(db)
+        if holds:
+            doc["holds"] = holds
+    except Exception as e:  # noqa: BLE001
+        log(f"  stage_stats: holds not computed ({type(e).__name__})")
     payload = json.dumps(doc, separators=(",", ":"))
     db.execute("""CREATE TABLE IF NOT EXISTS perm_docs (
         key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)""")

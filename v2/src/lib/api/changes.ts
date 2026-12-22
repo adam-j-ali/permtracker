@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-22",
+    changes: [
+      "/estimate takes a PERM wage request's number (P-100-...) too, and gives the date the request's own page shows: a day with its range, or a new kind, month, with estimatedMonth when only a month can be given. Assistants get it through estimate_decision.",
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-22",
     changes: [
