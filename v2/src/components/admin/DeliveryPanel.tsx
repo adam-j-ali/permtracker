@@ -9,6 +9,7 @@
  * last week says yes, loudly, at the top.
  */
 
+import { firmOfFollow } from "@convex/lib/firmFollow";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -308,7 +309,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
         {data.follows.top.length > 0 ? (
           <PagedList as="ol" listClassName="mt-4 divide-y divide-border border-y-2 border-border" items={data.follows.top} noun="employers" label="Most followed employers" render={(f) => (
               <li key={f.slug} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                <Link href={entityHref("employer", f.slug)} className="link min-w-0 [overflow-wrap:anywhere]">
+                <Link href={entityHref(firmOfFollow(f.slug) === null ? "employer" : "attorney", firmOfFollow(f.slug) ?? f.slug)} className="link min-w-0 [overflow-wrap:anywhere]">
                   {f.name}
                 </Link>{" "}
                 {/* The count keeps its line; a long employer name is what wraps. */}

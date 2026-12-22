@@ -16,6 +16,7 @@
  * email addresses and belongs behind it.
  */
 
+import { firmOfFollow } from "./lib/firmFollow";
 import { v } from "convex/values";
 import { monthLabel } from "./lib/newsletterCompose";
 import { summarizeNewsletter } from "./lib/newsletterSummary";
@@ -216,7 +217,7 @@ export const getSignals = query({
     const employerAlerts = (await ctx.db.query("employerAlerts").order("desc").take(SUBSCRIPTIONS_SHOWN)).map(
       (r): SignalSub => ({
         email: r.email,
-        subject: r.scope === "each" ? `${r.employerName} (every case)` : r.employerName,
+        subject: firmOfFollow(r.slug) !== null ? `${r.employerName} (law firm)` : r.scope === "each" ? `${r.employerName} (every case)` : r.employerName,
         status: status(r),
         createdAt: r._creationTime,
         lastNotifiedAt: r.lastAlertSentAt ?? null,

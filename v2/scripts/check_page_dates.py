@@ -6,7 +6,7 @@ moves. A refresh that misses (a list that never named the page, a job that asked
 leaves the page printing older figures under an older date, and nothing turned red: every check read either the
 database or the page, never one against the other (Dec 2 2026).
 
-WHAT IT DOES. It reads a page for each dataset (PAGES, one request at a time) through nginx on the server
+WHAT IT DOES. It reads every public page (pages(), one request at a time) through nginx on the server
 (127.0.0.1:8081 with the site's own Host, the way scripts/site_audit.py reads the site), takes the stamps
 DataProvenance writes beside every source line (`data-dataset`, `data-as-of`: the date that render printed), and
 compares each with `data_freshness.as_of`. Dates are compared at the source's own grain, a month or a quarter by its
@@ -34,37 +34,19 @@ from check_ingest_health import parse_as_of  # noqa: E402 - one reading of a dat
 from site_audit import BASE, Upstream, fetch_page  # noqa: E402 - the site's own front door, as the audit reads it
 
 SCRIPT = "check_page_dates.py"
-# One page for each dataset it shows (DataProvenance's datasets, read from each page's source, Dec 2 2026), and the
-# pages people open most. A dataset no page here shows is named in the run's note as unchecked.
-PAGES = [
+# Every public page of known-routes.json is read (Dec 22 2026: until then only a list by hand, so a page nobody had listed
+# could fall behind unseen), and these, which it doesn't hold: the homepage
+# and one page of each family.
+# A dataset no page shows is named in the run's note as unchecked.
+ROUTES = pathlib.Path(__file__).resolve().parent / "known-routes.json"
+SAMPLES = [
     "/",
-    "/perm-queue",
-    "/visa-bulletin",
-    "/methodology",
-    "/policy-changes",
-    "/green-card-timelines",
-    "/consular-posts",
-    "/tools/eb2-vs-eb3",
-    "/perm-by-the-numbers",
-    "/bright-outlook-jobs",
-    "/tools/i140-calculator",
-    "/debarments",
-    "/perm-wages",
-    "/visa-refusals",
-    "/opt-employers",
-    "/perm-rfi-audit",
-    "/visa-wait-times",
-    "/uscis-rfe-rates",
-    "/wage-violations",
-    "/nvc-waiting-list",
-    "/estimate-scorecard",
-    "/uscis-receipt-blocks",
-    "/i485-by-field-office",
-    "/h1b-cap-exempt-employers",
-    "/tools/green-card-timeline",
-    "/tools/perm-timeline-calculator",
-    "/layoffs",
+    "/changelog/corrections",
     "/perm-employers/google-llc",
+    "/uscis-processing-times/i-140",
+    "/uscis-processing-times/i-485",
+    "/i485-by-field-office/houston-texas",
+    "/consular-posts/new-delhi",
 ]
 # A page this many days or more behind the database is named. One day's lag is every page's own window: a page
 # re-renders within a day, and a daily "checked" date (debarments, 3:16 AM) or the morning sweep's (perm-case-status,
@@ -73,6 +55,12 @@ PAGES = [
 BEHIND_DAYS = 2
 # Between two pages, so the check never takes the site's load at once.
 PAUSE_S = 0.5
+
+
+def pages() -> list[str]:
+    """Every public page the routes file names, then the samples, each once."""
+    routes = [r for r in json.loads(ROUTES.read_text()) if isinstance(r, str) and "[" not in r]
+    return list(dict.fromkeys([*routes, *SAMPLES]))
 
 
 class Stamps(HTMLParser):
@@ -107,8 +95,13 @@ def compare(read: dict[str, list[tuple[str, str]]], held: dict[str, str]) -> tup
     late: list[dict] = []
     seen: set[str] = set()
     for path, stamps in read.items():
-        for dataset, as_of in dict(stamps).items():
+        oldest: dict[str, str] = {}  # a page that stamps a dataset twice is as current as its older stamp
+        for dataset, as_of in stamps:
             seen.add(dataset)
+            gap, known = behind(as_of, held.get(dataset, "")), behind(oldest.get(dataset, ""), held.get(dataset, ""))
+            if dataset not in oldest or (gap is not None and (known is None or gap > known)):
+                oldest[dataset] = as_of
+        for dataset, as_of in oldest.items():
             days = behind(as_of, held.get(dataset, ""))
             if days is not None and days >= BEHIND_DAYS:
                 late.append({"path": path, "dataset": dataset, "page": as_of, "db": held[dataset], "days": days})
@@ -164,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     if not held:
         print("FAIL: data_freshness read empty; nothing to compare a page against")
         return 2
-    read, unread = read_pages(Upstream(args.base), args.pages or PAGES)
+    read, unread = read_pages(Upstream(args.base), args.pages or pages())
     late, seen = compare(read, held)
     for path, stamps in read.items():
         print(f"{path}: {len(stamps)} stamp(s)")

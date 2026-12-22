@@ -57,6 +57,20 @@ def main() -> int:
     months = br.recruitment_months(many("2025-03", "2025-06-01") + many("2025-04", "2025-07-01") + last)
     check("a month counts once its cases could all be decided", [m["month"] for m in months], ["2025-03"])
     check("its first step to filing and its outcomes", (months[0]["to_filing_p50"], months[0]["certified"], months[0]["to_decision_p50"]), (90, 100, 400))
+    # The write itself: the old rows go and the new ones come in one transaction, so a reader never sees the table empty.
+    sent: list[list[str]] = []
+
+    class Db:
+        def execute(self, sql, args=()):
+            return None
+
+        def pipeline(self, requests, **_):
+            sent.append([r["stmt"]["sql"].split()[0] if r["type"] == "execute" else r["type"] for r in requests])
+            return {"results": [{"type": "ok"} for _ in requests]}
+
+    br.write_months(Db(), months * 250)
+    check("250 months replace the old ones in one transaction",
+          [(s[:2], s.count("INSERT"), s[-2:]) for s in sent], [(["BEGIN", "DELETE"], 250, ["COMMIT", "close"])])
     print(f"{len(FAILED)} failure(s)")
     return 1 if FAILED else 0
 

@@ -54,7 +54,7 @@ const DB_REMAINING: Record<string, number> = {
  * The rest of src/lib (the sitemap, the badges, the public API, the chat's tools): a body that isn't JSON read as
  * none (a request's or USCIS's answer), and the employer lookup's cache dropping a check that failed. The server-paged
  * lists' cache (src/lib/lists/listCache.ts) drops a read that failed in the same way: the caller still gets the failure.
- * The chat's two close a model's stream that has already failed or run out of time: nothing is read from them.
+ * The chat's two (src/lib/ai) let go of a model's stream after its failure or time limit has already been told.
  */
 const LIB_ALLOWED: Record<string, number> = {
   "src/lib/ai/answerDeadline.ts": 1,
