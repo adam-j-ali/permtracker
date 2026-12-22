@@ -254,7 +254,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
               <thead className="bg-tint">
                 <tr>
                   <th scope="col" className="px-4 py-2">Form{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">Checked{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">{complete ? "Cases" : "Checked"}{" "}</th>
                   <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
                   <th scope="col" className="px-4 py-2 text-right">Denied{" "}</th>
                   <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
