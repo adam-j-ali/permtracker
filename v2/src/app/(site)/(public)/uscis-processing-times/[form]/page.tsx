@@ -42,6 +42,12 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-130": ["i130", "i130-nvc"],
 };
 
+/** The reported step for a form filed without premium processing, and how its filers are named. */
+const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
+  "I-140": { step: "i140-regular", who: "a PERM-based EB-2 or EB-3 I-140" },
+  "I-129": { step: "h1b-regular", who: "an H-1B petition" },
+};
+
 /** The forms whose reported steps are family-based people's own (the build's "family" summary). */
 const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
 import { getPostedHistory, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
@@ -372,32 +378,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The I-140's question by receipt month, answered under the lead as well as in the sample's section below.
   const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
   const waitedLong = sample ? longWaits(sample, page.form) : null;
-  const sampleSection =
-    sample && sampleShown ? (
-      <PageSection
-        id="sample"
-        title={`How far USCIS has got with online ${page.form}s`}
-      >
-        <SampleMonthProgress
-          doc={sample}
-          form={page.form}
-          share={{ slug: page.slug }}
-          marked={marked ?? null}
-          mix={sampleMix({ page, rows, posted, today: easternDay() })}
-        />{" "}
-        <FinePrint summary="Where this comes from" className="mt-3">
-          <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
-        </FinePrint>{" "}
-        {waitedLong ? <LongWaits form={page.form} waits={waitedLong} /> : null}{" "}
-        {followMonths.length > 0 ? (
-          <MonthFollowForm
-            forms={[{ form: page.form, name: page.form, months: followMonths }]}
-            source="uscis-form-page"
-            className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
-          />
-        ) : null}
-      </PageSection>
-    ) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const month = leadLine(monthly, page.form);
   const monthRows = month && monthly ? recentMonths(monthly, month, 12) : [];
@@ -451,6 +431,54 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           .then((r) => officeMove(officeTimes(r.readings, r.newest)))
           .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
       : null;
+  // What someone who filed the marked month reads under its count: whether premium cases are in it, what people who
+  // filed without premium reported, and where to work out their own day to ask.
+  const regular = REGULAR_STEP[page.form];
+  const regularFigure = regular ? reportedSteps.find((st) => st.id === regular.step) : undefined;
+  const markedNote = marked ? (
+    <>
+      {isPremiumForm(page.form) ? <p>Premium cases are counted too.</p> : null}{" "}
+      {regular && regularFigure && regularFigure.median !== null && regularFigure.windowDays ? (
+        <p>
+          <KeepWhole>{`People who filed ${regular.who} without premium reported a median of ${formatInt(regularFigure.median)} days, over ${formatInt(regularFigure.n)} cases that finished in the last ${regularFigure.windowDays > 200 ? 12 : 6} months. Self-reported.`}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {categories.length > 0 && posted ? (
+        <p>
+          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link inline-flex min-h-11 items-center font-bold">
+            When you can ask USCIS about yours
+          </Link>
+        </p>
+      ) : null}
+    </>
+  ) : null;
+  const sampleSection =
+    sample && sampleShown ? (
+      <PageSection
+        id="sample"
+        title={`How far USCIS has got with online ${page.form}s`}
+      >
+        <SampleMonthProgress
+          doc={sample}
+          form={page.form}
+          share={{ slug: page.slug }}
+          marked={marked ?? null}
+          markedNote={markedNote}
+          mix={sampleMix({ page, rows, posted, today: easternDay() })}
+        />{" "}
+        <FinePrint summary="Where this comes from" className="mt-3">
+          <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
+        </FinePrint>{" "}
+        {waitedLong ? <LongWaits form={page.form} waits={waitedLong} /> : null}{" "}
+        {followMonths.length > 0 ? (
+          <MonthFollowForm
+            forms={[{ form: page.form, name: page.form, months: followMonths }]}
+            source="uscis-form-page"
+            className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
+          />
+        ) : null}
+      </PageSection>
+    ) : null;
   const slots = quarterSlots(rows);
   const lines = page.lines
     .map((line) => ({ line, points: lineSeries(rows, line, slots) }))

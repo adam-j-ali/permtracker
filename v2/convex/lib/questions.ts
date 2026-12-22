@@ -9,6 +9,7 @@
  * search boxes, the assistant and the Telegram bot all read this one list.
  */
 import { normalizeText } from "./fuzzy";
+import { MONTH_NAMES } from "./months";
 import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
 
 import questionMap from "../../scripts/data/question_map.json";
@@ -59,16 +60,64 @@ function officeIn(text: string): UscisOffice | null {
 const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred"]);
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
 
+/** The forms whose every ended receipt month since MONTH_PAGES_FROM has a page of its own, and the step each is on. */
+const MONTH_STEPS: Readonly<Record<string, string>> = {
+  "140": "i-140",
+  "485": "i-485",
+  "765": "i-485",
+  "131": "i-485",
+  "130": "family",
+  "129": "status",
+};
+const MONTH_PAGES_FROM = "2024-01";
+const FORM_NAMED = / i(140|485|765|131|130|129)s? /g;
+const MONTH = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+/** A month said as when something was filed, so "may i file" and "march on" never read as one. */
+const FILED_IN = new RegExp(
+  ` (?:(?:in|of|filed|since|early|mid|late) ${MONTH}(?: (20\\d\\d))?|${MONTH}(?: (20\\d\\d))?(?: i\\d{3}s?)? (?:filers?|filing|filed|batch|receipts?|cases?|applicants?)) `,
+);
+const ABOUT_WAITING = / (filed|filers?|applied|submitted|receipts?|still (?:waiting|pending|open)|waiting|pending) /;
+const OTHER_MATTER = / (premium|upgrade|bulletin|priority date|pd) /;
+/** A month counts as ended, with its page, three days in: the sample's file for a new month is a day or two behind. */
+const PAGE_LAG_MS = 3 * 86_400_000;
+
+/** The filing month page a line asks about ("i140 filed in july still waiting"), or null. A month with no year is the newest one that has ended. */
+function monthQuestion(text: string, now: Date): TypedQuestion | null {
+  const forms = new Set([...text.matchAll(FORM_NAMED)].map((m) => m[1]!));
+  const said = FILED_IN.exec(text);
+  if (forms.size !== 1 || !said || !ABOUT_WAITING.test(text) || OTHER_MATTER.test(text)) return null;
+  const digits = [...forms][0]!;
+  const word = (said[1] ?? said[3])!;
+  const month = MONTH_NAMES.findIndex((n) => n.toLowerCase().startsWith(word.slice(0, 3))) + 1;
+  const current = new Date(now.getTime() - PAGE_LAG_MS).toISOString().slice(0, 7);
+  const thisYear = Number(current.slice(0, 4));
+  const at = (year: number) => `${year}-${String(month).padStart(2, "0")}`;
+  const named = said[2] ?? said[4];
+  const day = named ? at(Number(named)) : at(thisYear) < current ? at(thisYear) : at(thisYear - 1);
+  if (day < MONTH_PAGES_FROM || day >= current) return null;
+  return {
+    id: "filing-month",
+    step: MONTH_STEPS[digits]!,
+    question: `Are I-${digits}s filed in ${MONTH_NAMES[month - 1]} ${day.slice(0, 4)} still waiting?`,
+    page: `/uscis-processing-times/i-${digits}/${day}`,
+    asks: [],
+  };
+}
+
+/** The questions a filing month's own page answers better than the form's: none fits, or the form's wait. */
+const WAIT_ANSWERS = /-wait$|^case-over-a-year$/;
+
 /**
  * The question a line asks, or null when no wording fits it whole. One about an office's wait that names the office
- * opens that office's own page, with the office in the question.
+ * opens that office's own page, with the office in the question; one naming a form and the month it was filed opens
+ * that month's page.
  */
-export function questionFor(line: string): TypedQuestion | null {
+export function questionFor(line: string, now: Date = new Date()): TypedQuestion | null {
   const text = wordsOf(line);
   const asked = listedQuestion(text);
   const forOffice = asked ? OFFICE_ANSWERS.has(asked.id) : / (field office|fo) /.test(text);
   const office = forOffice && HOW_LONG.test(text) ? officeIn(text) : null;
-  if (!office) return asked;
+  if (!office) return (!asked || WAIT_ANSWERS.test(asked.id) ? monthQuestion(text, now) : null) ?? asked;
   const base = asked ?? TYPED_QUESTIONS.find((q) => q.id === "i485-wait")!;
   return { ...base, question: `How long does the I-485 take at the ${office.name} field office?`, page: `/i485-by-field-office/${office.slug}` };
 }

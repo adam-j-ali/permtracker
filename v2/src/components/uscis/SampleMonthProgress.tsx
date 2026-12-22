@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -31,6 +32,12 @@ const PARTS = [
   { key: "withdrawn", fill: "bg-data-purple-ink" },
 ] as const;
 
+/** How many filed that month are still open, in words: a count where every number was checked, else the share of those checked. */
+const stillOpen = (r: MonthProgress, form: string, dated: string) =>
+  r.counts
+    ? `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)}, ${formatInt(r.counts.open)} (${shareOf(r.open, r.counted)}) were still open on ${dated}. We checked every one.`
+    : `Of the ${formatInt(r.counted)} online ${form}s filed in ${monthWords(r.month)} that we checked, ${shareOf(r.open, r.counted)} were still open on ${dated}.`;
+
 const tip = (r: MonthProgress) =>
   [
     `Filed in ${monthWords(r.month)}`,
@@ -57,6 +64,7 @@ export function SampleMonthProgress({
   share,
   marked,
   mix = null,
+  markedNote,
 }: {
   doc: SampleMonthsDoc;
   form: string;
@@ -67,6 +75,8 @@ export function SampleMonthProgress({
   marked?: string | null;
   /** For a form whose months mix kinds: that they do, and the page's own figures for one kind (`sampleMix`). */
   mix?: SampleMix | null;
+  /** What the marked month's row says under its count: the page's own facts for someone who filed that month. */
+  markedNote?: ReactNode;
 }) {
   const rows = monthProgress(doc, form);
   if (rows.length === 0) return null;
@@ -145,11 +155,19 @@ export function SampleMonthProgress({
                 <p className={cn("font-mono text-base font-bold sm:text-right", shared && "col-span-2 sm:col-span-1")}>
                   {`${shareOf(r.approved, r.counted)} approved`}
                 </p>{" "}
-                <p className={cn("text-sm text-soft", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
-                  {r.full
-                    ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
-                    : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}
-                </p>{" "}
+                {on ? (
+                  <div className={cn("space-y-2 text-base leading-relaxed", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
+                    <p className="font-semibold">{keepWhole(stillOpen(r, form, dated ?? doc.as_of))}</p>{" "}
+                    {markedNote}
+                  </div>
+                ) : null}{" "}
+                {on && r.full ? null : (
+                  <p className={cn("text-sm text-soft", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
+                    {r.full
+                      ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
+                      : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. `}Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}
+                  </p>
+                )}{" "}
                 {/* After the text, so the fold opens under it; the button itself sits at the row's top right. */}
                 {shared ? <ReceiptMonthShare share={shared} className="col-start-2 row-start-1 justify-self-end sm:col-start-4" /> : null}
               </li>

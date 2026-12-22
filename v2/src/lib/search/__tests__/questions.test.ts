@@ -62,6 +62,30 @@ describe("questionFor", () => {
     expect(questionFor(line)?.page).toBe(page);
   });
 
+  const today = new Date("2026-12-22T17:00:00Z");
+
+  it.each([
+    ["i140 filed in july still waiting", "/uscis-processing-times/i-140/2026-07"],
+    ["I-140 regular, filed July 2026, anyone else still pending?", "/uscis-processing-times/i-140/2026-07"],
+    ["any july i485 filers still waiting", "/uscis-processing-times/i-485/2026-07"],
+    ["my I-765 was filed in Sept and is still pending", "/uscis-processing-times/i-765/2026-09"],
+    ["i130 filed december 2025 still waiting", "/uscis-processing-times/i-130/2025-12"],
+    ["filed i-140 in december, still pending", "/uscis-processing-times/i-140/2025-12"],
+  ])("%s opens %s", (line, page) => {
+    expect(questionFor(line, today)?.page).toBe(page);
+  });
+
+  it.each([
+    "can i file i485 in january",
+    "may i file the i-140 while waiting",
+    "i485 filing dates for march bulletin",
+    "i140 premium filed in july still pending",
+    "i539 filed in july still waiting",
+    "i140 filed in july 2019 still waiting",
+  ])("opens no month page for: %s", (line) => {
+    expect(questionFor(line, today)?.page ?? "").not.toMatch(/\/\d{4}-\d{2}$/);
+  });
+
   it.each(["software engineer texas 2025", "Texas Instruments", "Fragomen", "Card Factory LLC", "h1b california", "green card", "Premium Water Co"])(
     "leaves a plain search alone: %s",
     (line) => {
