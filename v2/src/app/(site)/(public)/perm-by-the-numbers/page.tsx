@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
+import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
 import { BulletinCalendar } from "@/components/numbers/BulletinCalendar";
@@ -570,8 +571,9 @@ export default async function PermByTheNumbersPage() {
             How we count it
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            Every night our sweep asks DOL&rsquo;s case-status search about each case still waiting, 50 numbers at a time,
-            and files each one by the status DOL gives back. Every count on this page adds up those answers.
+            Our sweep asks DOL&rsquo;s case-status search about each case still waiting {caseChecksPerDay()}, 50 numbers
+            at a time, and every {DAYTIME_CHECKS.everyMinutes} minutes in the day about the cases DOL is deciding. It
+            files each one by the status DOL gives back, and every count on this page adds up those answers.
           </p>{" "}
           <div className="mt-6">
             <CardSorterFigure run={sorter} />
