@@ -15,18 +15,14 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, type MutationCtx } from "./_generated/server";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
-import { blockFollowName } from "./lib/blockUpdate";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { actionUrl } from "./lib/links";
-import { seriesLabel } from "./lib/mailKinds";
-import { longDate, monthYear } from "./lib/months";
-import { groupWords } from "./lib/policyAlerts";
-import { followWords } from "./lib/postedAlerts";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { easternDay, MS_PER_DAY } from "./lib/time";
-import { makeUnsubscribeToken, type TokenPurpose } from "./lib/unsubscribeToken";
+import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
+import { CONFIRM_ROUTES, SIGNUP_WORDS } from "./lib/waitingSignups";
 
 /** Sign-ups read a table a run. Far past a day's worth; the rest of a flood goes without a reminder. */
 const PER_TABLE = 400;
@@ -35,17 +31,17 @@ const NAMED = 6;
 
 /** Each kind of alert: its confirm link's address and the purpose that link is signed for. */
 export const REMINDER_KINDS = {
-  case: { path: "/case-alert/confirm", purpose: "case-confirm" },
-  receipt: { path: "/uscis-alert/confirm", purpose: "uscis-confirm" },
-  queue: { path: "/queue-alert/confirm", purpose: "queue-confirm" },
-  bulletin: { path: "/bulletin-alert/confirm", purpose: "bulletin-confirm" },
-  employer: { path: "/employer-alert/confirm", purpose: "employer-confirm" },
-  block: { path: "/block-alert/confirm", purpose: "block-confirm" },
-  month: { path: "/month-alert/confirm", purpose: "month-confirm" },
-  posted: { path: "/posted-alert/confirm", purpose: "posted-confirm" },
-  policy: { path: "/policy-alert/confirm", purpose: "policy-confirm" },
-  digest: { path: "/digest/confirm", purpose: "digest-confirm" },
-} as const satisfies Record<string, { path: string; purpose: TokenPurpose }>;
+  case: CONFIRM_ROUTES.case,
+  receipt: CONFIRM_ROUTES.uscis,
+  queue: CONFIRM_ROUTES.queue,
+  bulletin: CONFIRM_ROUTES.bulletin,
+  employer: CONFIRM_ROUTES.employer,
+  block: CONFIRM_ROUTES.block,
+  month: CONFIRM_ROUTES.month,
+  posted: CONFIRM_ROUTES.posted,
+  policy: CONFIRM_ROUTES.policy,
+  digest: CONFIRM_ROUTES.newsletter,
+} as const;
 export type ReminderKind = keyof typeof REMINDER_KINDS;
 
 const kindValidator = v.union(
@@ -74,8 +70,6 @@ async function stagedLists(ctx: MutationCtx, email: string): Promise<string[]> {
   ];
 }
 
-const inMonth = (month: string): string => monthYear(month) ?? month;
-
 /** Yesterday's unconfirmed sign-ups of every kind, stamped as reminded and grouped by address. */
 export const claimDue = internalMutation({
   args: { now: v.optional(v.number()) },
@@ -103,29 +97,21 @@ export const claimDue = internalMutation({
       .query("caseStatusAlerts")
       .withIndex("by_created", (q) => q.gte("createdAt", since))
       .take(PER_TABLE * 4);
-    await claim("case", cases.filter((r) => r.confirmedAt === undefined), (r) => `Changes to case ${r.pendingCaseNumber ?? r.caseNumber}`);
+    await claim("case", cases.filter((r) => r.confirmedAt === undefined), SIGNUP_WORDS.case);
     // A receipt number is never written out here: the first email named it to the same address.
     await claim("receipt", await unconfirmed(ctx, "uscisWatches", since), () => "Changes to your USCIS receipt");
-    await claim("queue", await unconfirmed(ctx, "dolQueueAlerts", since), (r) =>
-      `When DOL reaches ${(r.queue ?? "perm") === "perm" ? "PERM cases" : "wage requests"} filed in ${inMonth(r.pendingFilingMonth ?? r.filingMonth)}`);
-    await claim("bulletin", await unconfirmed(ctx, "bulletinAlerts", since), (r) => {
-      const own = longDate(r.pendingPriorityDate);
-      return `When the visa bulletin moves ${seriesLabel(r.category, r.country)}${own ? `, read against the priority date ${own}` : ""}`;
-    });
-    await claim("employer", await unconfirmed(ctx, "employerAlerts", since), (r) => `Case updates at ${r.pendingName ?? r.employerName}`);
-    await claim("block", await unconfirmed(ctx, "blockAlerts", since), (r) => {
-      const form = r.pendingBlock !== undefined ? r.pendingForm : r.form;
-      return `Moves in ${blockFollowName(r.pendingBlock ?? r.block)}${form ? `, ${form} cases` : ""}`;
-    });
-    await claim("month", await unconfirmed(ctx, "monthAlerts", since), (r) =>
-      `When USCIS reaches ${r.form}s filed in ${inMonth(r.pendingMonth ?? r.month)}`);
-    await claim("posted", await unconfirmed(ctx, "postedAlerts", since), (r) => `New USCIS times for ${followWords(r)}`);
-    await claim("policy", await unconfirmed(ctx, "policyAlerts", since), (r) => `New ${groupWords(r.pendingGroups ?? r.groups)}`);
+    await claim("queue", await unconfirmed(ctx, "dolQueueAlerts", since), SIGNUP_WORDS.queue);
+    await claim("bulletin", await unconfirmed(ctx, "bulletinAlerts", since), SIGNUP_WORDS.bulletin);
+    await claim("employer", await unconfirmed(ctx, "employerAlerts", since), SIGNUP_WORDS.employer);
+    await claim("block", await unconfirmed(ctx, "blockAlerts", since), SIGNUP_WORDS.block);
+    await claim("month", await unconfirmed(ctx, "monthAlerts", since), SIGNUP_WORDS.month);
+    await claim("posted", await unconfirmed(ctx, "postedAlerts", since), SIGNUP_WORDS.posted);
+    await claim("policy", await unconfirmed(ctx, "policyAlerts", since), SIGNUP_WORDS.policy);
     // A digest ticked beside another alert is confirmed by that alert's own link, which names it.
     await claim(
       "digest",
       (await unconfirmed(ctx, "newsletterSubscribers", since)).filter((r) => r.lastConfirmationSentAt !== undefined),
-      () => "The weekly digest",
+      () => SIGNUP_WORDS.newsletter,
     );
 
     const due: { email: string; asked: { kind: ReminderKind; what: string[] }[]; also: string[] }[] = [];

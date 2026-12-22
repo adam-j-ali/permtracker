@@ -256,6 +256,19 @@ export interface SubscriptionState {
   newsletter: boolean;
   /** Null when no account exists for the address. */
   weeklyDigest: boolean | null;
+  /** Sign-ups waiting for a confirmation: only on the page an emailed link opens, never for a signed-in list. */
+  waiting?: WaitingSignups[];
+}
+
+/** The kinds a sign-up can wait for a confirmation in: every subscriber kind. */
+export type WaitingKind = SubscriberKind;
+
+/** One kind's sign-ups still waiting for the address's confirmation (convex/lib/waitingSignups.ts). */
+export interface WaitingSignups {
+  kind: WaitingKind;
+  /** The kind's confirm link on this host, which confirms every one listed; null for product news, confirmed beside an alert. */
+  confirm: string | null;
+  items: { id?: string; detail: string }[];
 }
 
 export interface SubscriptionRow {
