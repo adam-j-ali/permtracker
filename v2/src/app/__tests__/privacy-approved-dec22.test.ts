@@ -61,6 +61,10 @@ describe("the privacy lines approved on December 22 2026", () => {
     expect(PAGE).not.toMatch(/newest 8 nightly|about two months/);
   });
 
+  it("names the shared case's visa answer where it says what the country of birth is used for", () => {
+    expect(under("Case Data")).toContain("on a case you share, to say whether a visa number is available (see below), and nowhere else");
+  });
+
   it("is dated for them, or later", () => {
     const m = /Last Updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(PAGE);
     expect(Date.parse(m![1]!)).toBeGreaterThanOrEqual(Date.parse("December 22, 2026"));

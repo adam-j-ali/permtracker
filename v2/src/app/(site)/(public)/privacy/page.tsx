@@ -224,7 +224,8 @@ export default function PrivacyPage() {
                 The country of birth and, when it differs, the country the case is charged to. We store each as a
                 two-letter country code. We use them to name the visa bulletin line your case is in and, on a case
                 through a consulate, to show a caution when a presidential proclamation restricts visas for people
-                from that country, and nowhere else. They&apos;re deleted with the case or your account
+                from that country, and, on a case you share, to say whether a visa number is available (see below), and
+                nowhere else. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
                 If you enter it, your country of citizenship, stored as a two-letter country code. We use it only to
