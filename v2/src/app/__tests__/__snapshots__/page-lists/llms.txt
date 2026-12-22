@@ -37,6 +37,8 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### Your USCIS case
 
 - [How long do I have to tell USCIS I moved?](https://permtracker.app/guides/which-uscis-office-has-your-case#if-you-move)
+- [USCIS told me two different places for my case. Which is right?](https://permtracker.app/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers)
+- [Where do I send a demand letter to USCIS?](https://permtracker.app/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer)
 - [How many people have waited over a year for their case?](https://permtracker.app/uscis-processing-times/i-485#over-a-year)
 - [How soon does the USCIS receipt notice arrive?](https://permtracker.app/guides/uscis-receipt-number#how-soon-the-notice-arrives)
 - [What does my USCIS case status mean?](https://permtracker.app/uscis-case-statuses)

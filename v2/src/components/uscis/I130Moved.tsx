@@ -49,6 +49,9 @@ export function I130Moved({ move }: { move: I130Move }) {
           <Link href="#offices" className="link inline-flex min-h-11 items-center">Find your office&apos;s count</Link>{" "}
         </li>{" "}
         <li>
+          <Link href="/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers" className="link inline-flex min-h-11 items-center">USCIS told me two different places</Link>{" "}
+        </li>{" "}
+        <li>
           <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Get an email when your case changes</Link>{" "}
         </li>
       </ul>
