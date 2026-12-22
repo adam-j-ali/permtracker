@@ -10,6 +10,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { CitedBy } from "@/components/press/CitedBy";
 import { EmployerStagesTable } from "@/components/employers/EmployerStagesTable";
 import { HoldCheck } from "@/components/employers/HoldCheck";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { ChartTips } from "@/components/data/ChartTips";
 import { StatusRibbon, ribbonLegend, ribbonParts } from "@/components/employers/StatusRibbon";
 import { stageMeta, stageSlug, hasStagePage } from "@/components/rfi/stageMeta";
@@ -294,8 +295,19 @@ export default async function EmployersUnderReviewPage() {
                 </Link>{" "}
                 <Link href="/guides/employer-suspended-from-perm" className={QUIET_BUTTON}>
                   If your employer was suspended
+                </Link>{" "}
+                <Link href="/sponsor-finder" className={QUIET_BUTTON}>
+                  Find other sponsors
                 </Link>
-              </div>
+              </div>{" "}
+              {/* The newest move as one line for a group chat, its day and this page typed out. */}
+              <ShareLine
+                className="mt-5"
+                quiet
+                line={`${longDate(newest.date)}: ${dayHoldSentence(newest)} permtracker.app/perm-employers/under-review`}
+                day={newest.date}
+                event="hold_line_shared"
+              />
             </section>
           ) : null}{" "}
 
