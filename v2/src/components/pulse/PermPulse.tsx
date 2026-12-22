@@ -5,6 +5,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import type { ActivityDay } from "@/lib/activityStats";
 import type { DecisionViews } from "@/lib/decisionPeriods";
+import { packViews } from "@/lib/decisionPeriodsPack";
 import { type ClosedDay, certifiedShare, pulseHeadline, pulseSummary } from "@/lib/pulseStats";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
@@ -161,7 +162,7 @@ export function PermPulse({ days, checkedAt, showLink = true, variant = "band", 
           </Fragment>
         ))}
       </dl>{" "}
-      <DecisionPeriods id={table ? "over-time" : undefined} views={views} highlightDay={day.date} table={table} className="mt-8" />{" "}
+      <DecisionPeriods id={table ? "over-time" : undefined} views={packViews(views)} highlightDay={day.date} table={table} className="mt-8" />{" "}
 
       {showLink ? (
         <p className="mt-2">

@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LATER_DATES_VERSION, SAVED_FACTS_VERSION } from "../lib/policyConsent";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { createAuthenticatedContext } from "../../test-utils/convex";
@@ -611,9 +612,15 @@ describe("the shared case in the client's account", () => {
       });
     const id = await claim("a", "pending_review");
     vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "on");
+    const accept = (v: string) => t.run((ctx) => ctx.db.patch(owner.userId, { policyAcceptedVersion: v }));
+    await accept(SAVED_FACTS_VERSION);
     expect(await firm()).toBeNull();
     await t.run((ctx) => ctx.db.patch(id, { status: "verified" }));
     expect(await firm()).toEqual({ name: "Firm a", slug: "a" });
+    // The firm's account hasn't accepted the policy that names this use: its claim stays off its clients' pages.
+    await accept(LATER_DATES_VERSION);
+    expect(await firm()).toBeNull();
+    await accept(SAVED_FACTS_VERSION);
     vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "");
     expect(await firm()).toBeNull();
     vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "on");
@@ -629,13 +636,17 @@ describe("the shared case in the client's account", () => {
   });
 
   it("says only whether a visa number is available, never the country, and nothing while its switch is off", async () => {
-    const { t, client, other, caseId, linkId } = await accepted();
+    const { t, owner, client, other, caseId, linkId } = await accepted();
     await t.run((ctx) => ctx.db.patch(caseId, { ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2012-01-05" } as never));
     const finalAction = JSON.stringify({ EB2: { india: "01JUN13" } });
     const read = (who: typeof client, chart?: string) => who.query(internal.clientCaseLinks.visaForLink, { linkId, ...(chart ? { finalAction: chart } : {}) });
     vi.stubEnv("SHARED_VISA_STEP_OPEN", "");
     expect(await read(client, finalAction)).toBeNull();
     vi.stubEnv("SHARED_VISA_STEP_OPEN", "on");
+    // Only once the account that gave the country has accepted the policy that names this use.
+    await t.run((ctx) => ctx.db.patch(owner.userId, { policyAcceptedVersion: LATER_DATES_VERSION }));
+    expect(await read(client, finalAction)).toBeNull();
+    await t.run((ctx) => ctx.db.patch(owner.userId, { policyAcceptedVersion: SAVED_FACTS_VERSION }));
     expect(await read(client)).toBe("unread");
     expect(await read(client, finalAction)).toBe(true);
     await t.run((ctx) => ctx.db.patch(caseId, { eta9089FilingDate: "2020-01-05" }));
@@ -830,7 +841,7 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
   const sharing = (on: boolean) => vi.stubEnv("OWN_CASE_SHARING_OPEN", on ? "on" : "");
 
   /** What a person's own road keeps for their own use alone: none of it may reach the person they invite. */
-  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE", "CITIZEN-PRIVATE", "2031-01-13", "987654"];
+  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE", "CITIZEN-PRIVATE", "2031-01-13", "987654", "2031-01-14", "2031-01-15", "2031-01-16", "8A-venue"];
 
   /** The setup's owner on the waiting side, sharing their own road, which holds what stays theirs. */
   async function waiting() {
@@ -846,6 +857,9 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
         passportExpirationDate: "2029-06-30",
         countryOfBirth: "COUNTRY-PRIVATE",
         citizenshipCountry: "CITIZEN-PRIVATE",
+        asylumJudgeDecisionDate: "2031-01-14",
+        asylumRemandDate: "2031-01-15",
+        courtHearings: [{ id: "hearing-1-a", date: "2031-01-16", kind: "master", adjournment: "8A-venue" }],
         premiumStartDate: "2031-01-13",
         offeredWageAmount: 987654,
       });

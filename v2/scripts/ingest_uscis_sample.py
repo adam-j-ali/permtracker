@@ -890,6 +890,14 @@ MONTH_SQL = ("SELECT receipt, form, to_grp FROM uscis_sample_events WHERE decide
 CASE_MONTH_AT = CASE_FIELDS.index("month")
 
 
+# The same days kept for good, one document a form (DAYS_KEY + the form, "all" for every form), so a page can count any
+# time frame without a scan. The first is WHOLE_MONTHS_FROM: before it the sample watched too few cases for a day's count
+# to mean anything (0 approvals dated Nov 20 2026, 855 on Nov 23, 23,466 on Nov 30), and USCIS's own monthly report has
+# those months.
+DAYS_KEY = "uscis_decision_days:"
+FORM_NAME = re.compile(r"^[A-Z]{1,3}-[0-9A-Z]{1,8}$")
+
+
 def month_so_far(days: list[str], by_day: dict[str, list[tuple[str, str, str]]], filed: dict[str, str]) -> dict[str, dict]:
     """{form: {"days": [[approved, denied] a day], "filed": {filing month: approved}, "undated": approved with no filing
     month}}, "" for every form. A case decided twice in the month counts once, on its first day."""
@@ -909,13 +917,41 @@ def month_so_far(days: list[str], by_day: dict[str, list[tuple[str, str, str]]],
                         f["filed"][month] = f["filed"].get(month, 0) + 1
                     else:
                         f["undated"] += 1
-    return {k: {**v, "filed": dict(sorted(v["filed"].items()))} for k, v in sorted(forms.items())
-            if k == "" or sum(d[0] for d in v["days"]) >= MONTH_FORM_FLOOR}
+    return {k: {**v, "filed": dict(sorted(v["filed"].items()))} for k, v in sorted(forms.items())}
+
+
+def busy_forms(forms: dict[str, dict]) -> dict[str, dict]:
+    """The forms with enough approvals in the month to show on their own."""
+    return {k: v for k, v in forms.items() if k == "" or sum(d[0] for d in v["days"]) >= MONTH_FORM_FLOOR}
+
+
+def write_decision_days(db, months: list[dict]) -> int:
+    """Put each whole-or-running month of `months` ({"month", "to", "forms"}, from month_so_far) into every form's
+    'uscis_decision_days:' document: {"form", "from", "to", "months": {"2026-12": [[approved, denied] a day]}}. A month is
+    replaced whole, so a day that grew is right again, and a form with nothing decided in it gets its zeros, so its count
+    runs to the same day as the rest. One read by a key range and one write a form. Returns the documents written."""
+    from lib_db import query_rows, write_doc
+
+    held = {str(k)[len(DAYS_KEY):]: json.loads(str(j)) for k, j in
+            query_rows(db, "SELECT key, json FROM perm_docs WHERE key >= ? AND key < ?", [DAYS_KEY, DAYS_KEY[:-1] + ";"])}
+    seen = {f or "all" for m in months for f in m["forms"] if not f or FORM_NAME.match(f)}
+    for form in sorted(seen | set(held)):
+        by_month = dict((held.get(form) or {}).get("months") or {})
+        for m in months:
+            got = m["forms"].get("" if form == "all" else form)
+            length = len(m["forms"][""]["days"])
+            by_month[m["month"]] = got["days"] if got else [[0, 0] for _ in range(length)]
+        kept = dict(sorted(by_month.items()))
+        newest = max(kept)
+        write_doc(db, DAYS_KEY + form, {"form": form, "from": min(kept) + "-01",
+                                        "to": f"{newest}-{len(kept[newest]):02d}", "months": kept})
+    return len(seen | set(held))
 
 
 def write_month_so_far(db, cases_path: str | None, today: dt.date) -> int:
     """Write 'uscis_sample_month_so_far' for the newest day's month, keeping the finished month before it under
-    'before' (from the last write, so nothing is counted twice). Returns the month's approvals, every form."""
+    'before' (from the last write, so nothing is counted twice), and the same days in each form's own document
+    (write_decision_days). Returns the month's approvals, every form."""
     from lib_db import query_rows, read_doc, write_doc
     from lib_holidays import is_federal_holiday
 
@@ -937,12 +973,17 @@ def write_month_so_far(db, cases_path: str | None, today: dt.date) -> int:
     now = counted(first, end)
     if "" not in now["forms"]:
         return 0
+    fresh = [now]
     last_month = first - dt.timedelta(days=1)
     # The month before is read again while its last days can still grow, then kept as it was written.
     held = (read_doc(db, "uscis_sample_month_so_far") or {}).get("before") or {}
     before = held if held.get("month") == last_month.isoformat()[:7] and end.day > 7 else None
     if before is None and last_month.replace(day=1).isoformat() >= WHOLE_MONTHS_FROM:
         before = counted(last_month.replace(day=1), last_month)
+        fresh.insert(0, before)
+    write_decision_days(db, [m for m in fresh if "" in m["forms"]])
+    before = before and {**before, "forms": busy_forms(before["forms"])}
+    now["forms"] = busy_forms(now["forms"])
     write_doc(db, "uscis_sample_month_so_far", {**now, "before": before})
     return sum(d[0] for d in now["forms"][""]["days"])
 

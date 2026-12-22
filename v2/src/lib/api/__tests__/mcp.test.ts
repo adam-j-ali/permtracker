@@ -54,6 +54,7 @@ const figures = vi.hoisted(() => ({
   readLcaWages: vi.fn(),
   readUscisFilingCharts: vi.fn(),
   readUscisMonthSoFar: vi.fn(),
+  readUscisDecisions: vi.fn(),
   readUscisPremium: vi.fn(),
   readWageLevels: vi.fn(),
 }));
@@ -158,9 +159,9 @@ describe("the MCP server at /mcp", () => {
     await rpc("tools/call", { name: "get_receipt_months", arguments: { form: "I-765" } });
     expect(figures.readReceiptMonths).toHaveBeenCalledExactlyOnceWith("I-765");
     await rpc("tools/call", { name: "get_timelines", arguments: { office: "SFV" } });
-    expect(figures.readTimelines).toHaveBeenCalledExactlyOnceWith({ office: "SFV", consulate: null, basis: null });
+    expect(figures.readTimelines).toHaveBeenCalledExactlyOnceWith({ office: "SFV", consulate: null, basis: null, step: null, time: null, countedBy: null });
     await rpc("tools/call", { name: "get_timelines", arguments: { office: "SFV", basis: "family" } });
-    expect(figures.readTimelines).toHaveBeenLastCalledWith({ office: "SFV", consulate: null, basis: "family" });
+    expect(figures.readTimelines).toHaveBeenLastCalledWith({ office: "SFV", consulate: null, basis: "family", step: null, time: null, countedBy: null });
     await rpc("tools/call", { name: "get_uscis_step_times", arguments: { form: "I-485" } });
     expect(figures.readStepTimes).toHaveBeenCalledExactlyOnceWith({ form: "I-485", office: null });
     await rpc("tools/call", { name: "get_consulate", arguments: { slug: "mumbai" } });
@@ -297,6 +298,8 @@ describe("the tools are the API's read operations", () => {
       ["get_uscis_figures", { about: "step_times", form: "I-485", office: "NBC" }, figures.readStepTimes, [{ form: "I-485", office: "NBC" }]],
       ["get_uscis_figures", { about: "i130" }, figures.readUscisI130, []],
       ["get_uscis_figures", { about: "month_so_far", form: "I-485" }, figures.readUscisMonthSoFar, ["I-485"]],
+      ["get_timelines", { step: "i485-ap", time: "2026-10", countedBy: "started" }, figures.readTimelines, [{ office: null, consulate: null, basis: null, step: "i485-ap", time: "2026-10", countedBy: "started" }]],
+      ["get_uscis_figures", { about: "decisions", form: "I-485", time: "2026-11" }, figures.readUscisDecisions, ["I-485", "2026-11"]],
       ["get_uscis_figures", { about: "premium", form: "I-140" }, figures.readUscisPremium, ["I-140"]],
       ["get_uscis_figures", { about: "filing_charts" }, figures.readUscisFilingCharts, []],
       ["get_consulates", {}, figures.readConsulates, []],
@@ -393,6 +396,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       ..."list_consulates get_consulate list_courts get_court list_judges get_judge get_timelines get_accuracy lookup_employer lookup_soc lookup_answer".split(" "),
       // An endpoint added since answers under its own name too, though no list ever printed it.
       "get_uscis_month_so_far",
+      "get_uscis_decisions",
       "get_uscis_relatives",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));

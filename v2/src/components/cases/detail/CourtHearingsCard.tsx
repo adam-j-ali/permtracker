@@ -11,6 +11,7 @@ import { useCourts, type CourtRef } from "@/lib/courtList";
 import { formatInt, formatShareOf } from "@convex/lib/format";
 import { COURTS_PATH } from "@/lib/eoirCourts";
 import { daysBetween } from "@/lib/time";
+import { adjournmentCode } from "@convex/lib/asylumCourt";
 import { HEARING_DATES_OPEN, HEARING_KIND_LABELS, upcomingHearings, type CourtHearing } from "@convex/lib/courtHearings";
 
 import type { CaseDetailData } from "./case-detail-types";
@@ -24,13 +25,18 @@ function whenWords(today: string, day: string): string {
   return `In ${n.toLocaleString("en-US")} days`;
 }
 
+/** What a hearing's adjournment code did to the asylum work permit clock (convex/lib/asylumCourt.ts). */
+const CLOCK_EFFECT = { runs: "clock runs", stops: "clock stopped", neutral: "clock unchanged" } as const;
+
 /** One hearing's line: the day, its kind and, for one ahead, how far off it is. */
 function HearingRow({ hearing, today, ahead }: { hearing: CourtHearing; today: string; ahead: boolean }) {
+  const code = adjournmentCode(hearing.adjournment);
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-3 first:border-t-0">
       <span className="min-w-0">
         <span className="font-semibold">{fmtISODate(hearing.date)}</span>{" "}
-        <span className="text-soft">{HEARING_KIND_LABELS[hearing.kind]}</span>
+        <span className="text-soft">{HEARING_KIND_LABELS[hearing.kind]}</span>{" "}
+        {code ? <span className="block text-soft">{`${code.code}: ${code.name} (${CLOCK_EFFECT[code.effect]})`}</span> : null}
       </span>{" "}
       {ahead ? <span className="text-sm font-semibold">{whenWords(today, hearing.date)}</span> : null}
     </li>

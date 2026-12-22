@@ -328,16 +328,18 @@ export const recordMyLogin = mutation({
      */
     analyticsOff: v.optional(v.boolean()),
   },
+  /** Whether this was the account's first sign-in with its email verified, so the browser can count a new account. */
+  returns: v.union(v.null(), v.object({ newAccount: v.boolean() })),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId) return;
+    if (!userId) return null;
 
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
 
-    if (!profile) return;
+    if (!profile) return null;
 
     await ctx.db.patch(profile._id, {
       loginCount: (profile.loginCount ?? 0) + 1,
@@ -355,7 +357,8 @@ export const recordMyLogin = mutation({
     // Fire the welcome email, signup-burst tripwire, and signup analytics event
     // ONCE per account here. This defeats signup-spam: unverified attackers never
     // reach this mutation, so only real, verified accounts are counted/emailed.
-    if (!profile.postSignupEmailsSent) {
+    const newAccount = !profile.postSignupEmailsSent;
+    if (newAccount) {
       // Mark immediately (idempotency — concurrent logins won't double-send)
       await ctx.db.patch(profile._id, { postSignupEmailsSent: true });
 
@@ -421,6 +424,7 @@ export const recordMyLogin = mutation({
         await recordError(ctx, "mutation", "users.recordMyLogin.analytics", analyticsError, { userId });
       }
     }
+    return { newAccount };
   },
 });
 

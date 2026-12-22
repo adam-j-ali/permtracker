@@ -6,6 +6,7 @@
  * - the account that keeps the case (a person waiting, or the attorney or HR person managing it), with a proved
  *   address, not deleted or suspended, with email and deadline reminders on; an I-140's follows its own switch in
  *   Settings, and a work permit's or travel document's follows theirs;
+ * - an account that accepted the policy naming this use (lib/policyConsent.ts SAVED_FACTS_VERSION);
  * - live cases only: never the sample, a closed case, a deleted one or a duplicate;
  * - one email an account a day, naming every step that reached its day that morning;
  * - once per step: `cases.inquiryReminders` keeps, for each, the receipt date and whether it's waiting or told, set in
@@ -45,6 +46,7 @@ import { createLogger } from "./lib/logging";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
 import { buildUserNotificationPrefs, shouldSendEmail } from "./lib/notificationHelpers";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { acceptsSavedFacts } from "./lib/policyConsent";
 import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
 import { easternDay } from "./lib/time";
@@ -88,8 +90,11 @@ export const accountsPage = internalQuery({
 /** Claim one account's email for `today` (Eastern): every rule above, the pool charged, the cases marked, the send scheduled. */
 export const claimFor = internalMutation({
   args: { userId: v.id("users"), posting: inquiryPostingValidator, today: v.string(), delayMs: v.number() },
-  returns: v.union(v.literal("scheduled"), v.literal("marked"), v.literal("refused")),
+  returns: v.union(v.literal("scheduled"), v.literal("marked"), v.literal("refused"), v.literal("waiting")),
   handler: async (ctx, { userId, posting, today, delayMs }) => {
+    // Its receipt dates aren't used this way, not even to keep a mark, until the account accepts the policy naming it.
+    const user = await ctx.db.get(userId);
+    if (!acceptsSavedFacts(user)) return "waiting";
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
@@ -100,7 +105,6 @@ export const claimFor = internalMutation({
       for (const j of changed) await ctx.db.patch(j.c._id, { inquiryReminders: j.marks });
     };
 
-    const user = await ctx.db.get(userId);
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
@@ -145,9 +149,9 @@ export const claimFor = internalMutation({
 /** Daily (convex/crons.ts): every account with a step whose mark today changes, each claimed in its own transaction. */
 export const runInquiryReminders = internalAction({
   args: {},
-  returns: v.object({ scheduled: v.number(), marked: v.number(), refused: v.number() }),
+  returns: v.object({ scheduled: v.number(), marked: v.number(), refused: v.number(), waiting: v.number() }),
   handler: async (ctx) => {
-    const out = { scheduled: 0, marked: 0, refused: 0 };
+    const out = { scheduled: 0, marked: 0, refused: 0, waiting: 0 };
     // Off until its Privacy Policy line is live (a line ships with its feature, never after it): INQUIRY_REMINDER_EMAIL=on.
     if (!inquiryRemindersOn()) return out;
     // Without USCIS's posting no step can be judged. A failed read throws, so the run shows as failed, never as "none".
@@ -168,7 +172,7 @@ export const runInquiryReminders = internalAction({
     for (const userId of accounts) {
       if (out.refused > 0) break;
       try {
-        const r: "scheduled" | "marked" | "refused" = await ctx.runMutation(internal.inquiryReminders.claimFor, {
+        const r: "scheduled" | "marked" | "refused" | "waiting" = await ctx.runMutation(internal.inquiryReminders.claimFor, {
           userId,
           posting,
           today,

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { easternDay, MS_PER_DAY } from "@convex/lib/time";
+import { EVERY_FORM, formDaysOf, formMonthsOf, type FormDays, type FormDecisions } from "@/lib/decisionsOverTime";
 import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 import type { BlockFigures } from "@/lib/uscisSample";
@@ -11,6 +12,7 @@ import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
 
 import { one, rows } from "./client";
+import { getUscisMonthly } from "./uscisMonthly";
 import { getBlockReceivedSpans } from "./uscisSample";
 
 /**
@@ -111,10 +113,42 @@ export async function getMonthSoFar(): Promise<MonthSoFarDoc | null> {
   return got;
 }
 
+// Each form's own document (scripts/ingest_uscis_sample.py write_decision_days), written with the month so far.
+const DAYS_KEY = "uscis_decision_days:";
+const FORM_DAYS = new ListCache<FormDays | null>(30 * 60_000, 24);
+const FORM_NAMES = new ListCache<string[]>(30 * 60_000, 1);
+
+/** One form's approvals and denials by the day, and USCIS's own by the month; throws when either can't be read. */
+export async function getFormDecisions(form: string): Promise<FormDecisions> {
+  const [days, monthly] = await Promise.all([
+    FORM_DAYS.get(form, async () => {
+      const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = ?", [`${DAYS_KEY}${form}`]);
+      return formDaysOf(row ? String(row.json) : null);
+    }),
+    getUscisMonthly(),
+  ]);
+  if (!days) FORM_DAYS.delete(form);
+  return { form, days, official: formMonthsOf(monthly, form) };
+}
+
+/** Every form with a daily count, A to Z, from the documents' own names. */
+export async function getDecisionForms(): Promise<string[]> {
+  const got = await FORM_NAMES.get("forms", async () =>
+    (await rows<{ key: string }>("SELECT key FROM perm_docs WHERE key >= ? AND key < ?", [DAYS_KEY, "uscis_decision_days;"]))
+      .map((r) => String(r.key).slice(DAYS_KEY.length))
+      .filter((f) => f !== EVERY_FORM)
+      .sort((a, b) => a.localeCompare(b, "en-US", { numeric: true })),
+  );
+  if (got.length === 0) FORM_NAMES.delete("forms");
+  return got;
+}
+
 /** Test hook: forget what this copy keeps. */
 export function resetDecisionReadsForTests(): void {
   DAY_LIST.clear();
   TWO_WEEKS.clear();
+  FORM_DAYS.clear();
+  FORM_NAMES.clear();
   MONTH_SO_FAR.clear();
   SPANS.clear();
   DAYS.clear();

@@ -442,6 +442,34 @@ export const UscisMonthSoFarSchema = z
   })
   .describe("One form's approvals and denials this month by day, its pace, and the filing months being approved.");
 
+export const UscisDecisionsSchema = z
+  .looseObject({
+    form: z.string().describe("The form counted, e.g. I-485, or all for every form together."),
+    time: z.string().describe("The time frame answered, as it was asked for: 3, 2026-11, 2026-12-01..2026-12-15 or all."),
+    dailyCount: z
+      .looseObject({
+        from: day("The first day counted"),
+        to: day("The last day counted"),
+        approved: count("Online cases our sample saw approved, by the date on USCIS's notice. Paper cases aren't here."),
+        denied: count("Online cases our sample saw denied."),
+        stillBeingCounted: z.boolean().describe("True when the newest two days are in it: their decisions are still turning up."),
+      })
+      .nullable()
+      .describe("Our own daily count, over the days of the time frame it covers. Null when it covers none. Never add it to uscisReport: the two count different cases."),
+    uscisReport: z
+      .looseObject({
+        from: month("The first month counted"),
+        to: month("The last month counted"),
+        approved: count("Every case USCIS says it approved, paper included."),
+        denied: count("Every case USCIS says it denied."),
+        monthsMissing: z.array(z.string()).describe("Months of the time frame that USCIS's report leaves out, as YYYY-MM. They aren't counted."),
+      })
+      .nullable()
+      .describe("USCIS's own monthly report, whole months only, for the months before our daily count starts or for the one month asked for. Null where it covers none of the time or not the form."),
+    dailyCountStarts: day("The first day our daily count holds").nullable(),
+  })
+  .describe("One form's approvals and denials over a time frame, from two counts kept apart.");
+
 export const UscisI130Schema = z
   .looseObject({
     whereTheyWait: z

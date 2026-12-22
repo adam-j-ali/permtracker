@@ -53,6 +53,7 @@ for call, want in [
     (lambda: figures.lca_wages("15-1252", state="CA"), "/v1/wages/lca?soc=15-1252&state=CA"),
     (lambda: figures.rfe_rates("h1b"), "/v1/uscis/rfe-rates?visa=h1b"),
     (lambda: figures.receipt_months("I-485"), "/v1/uscis/receipt-months?form=I-485"),
+    (lambda: figures.decisions("I-485", "2026-11"), "/v1/uscis/decisions?form=I-485&time=2026-11"),
     (lambda: figures.i140_figures(), "/v1/uscis/i140"),
     (lambda: figures.i485_figures(), "/v1/uscis/i485"),
     (lambda: figures.consulates(), "/v1/consulates"),

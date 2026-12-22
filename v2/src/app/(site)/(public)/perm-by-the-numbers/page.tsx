@@ -40,6 +40,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { packDecided } from "@/lib/decidedDaysPack";
 import { getActivitySeries } from "@/lib/db/activity";
 import { decisionViews } from "@/lib/decisionPeriods";
+import { packViews } from "@/lib/decisionPeriodsPack";
 import { getObservedDays } from "@/lib/db/pulse";
 import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
@@ -346,7 +347,7 @@ export default async function PermByTheNumbersPage() {
                 <DecidedWindow standing={summary} days={decidedDays} />
               </SearchParamsBoundary>
             ) : null}{" "}
-            <DecisionPeriods views={views} bare grow />
+            <DecisionPeriods views={packViews(views)} bare grow />
           </Tile>
         ) : null}{" "}
 

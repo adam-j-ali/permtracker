@@ -38,7 +38,8 @@ import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepTimes } from "@/lib/db/reportedSummary";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
-import { getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { getFormDecisions, getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { wageLevelsInState } from "@/lib/db/reference";
@@ -526,6 +527,37 @@ export async function readUscisMonthSoFar(formInput?: string | null): Promise<Re
         unreadable,
       },
       meta: { source: SAMPLE_SOURCE, asOf: pace.to, url },
+    });
+  });
+}
+
+const TIME_WORDS = "time must be 1, 2, 3, 6 or 12 (the last so many months), a month like 2026-11, two days like 2026-07-01..2026-09-30, or all.";
+
+/**
+ * A form's approvals and denials over the time frame asked for, the last three months unless `time` says: our daily
+ * count and USCIS's monthly one, each with the days or months it covers, never added (src/lib/decisionsOverTime.ts).
+ */
+export async function readUscisDecisions(formInput?: string | null, timeInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const form = formInput ? (formInput.trim().toLowerCase() === EVERY_FORM ? EVERY_FORM : formName(formInput)) : "I-485";
+  if (!form) return bad("form must be a USCIS form, like I-485 or I-765, or all.");
+  const time = parseTimeFrame(timeInput || "3");
+  if (!time) return bad(TIME_WORDS);
+  return keep(`decisions:${form}:${timeFrameKey(time)}`, async () => {
+    const held = await getFormDecisions(form);
+    const got = decisionsOver(held, time);
+    if (!got) {
+      return { ok: false, status: 404, code: "not_found", message: `There's no count of ${form} decisions yet.`, url: `${SITE_URL}/uscis-decisions` };
+    }
+    return noReceipts({
+      ok: true,
+      data: {
+        form,
+        time: timeFrameKey(time),
+        dailyCount: got.daily && { from: got.daily.from, to: got.daily.to, approved: got.daily.approved, denied: got.daily.denied, stillBeingCounted: got.daily.filling },
+        uscisReport: got.monthly && { from: got.monthly.from, to: got.monthly.to, approved: got.monthly.approved, denied: got.monthly.denied, monthsMissing: got.monthly.missing },
+        dailyCountStarts: held.days?.from ?? null,
+      },
+      meta: { source: SAMPLE_SOURCE, asOf: held.days?.to ?? null, url: `${SITE_URL}/uscis-decisions${isMonthForm(form) ? `/${form.toLowerCase()}` : ""}#any-time` },
     });
   });
 }
@@ -1165,7 +1197,7 @@ async function readStepOverTime(args: { office?: string | null; consulate?: stri
   if (args.office || args.consulate) return bad("step and time cover every office and consulate together: leave out office and consulate.");
   if (!args.step) return bad("time and countedBy go with step: a step's id, from steps in this endpoint's answer.");
   if (args.time && !parseTimeFrame(args.time)) {
-    return bad("time must be 1, 2, 3, 6 or 12 (the last so many months), a month like 2026-11, two days like 2026-07-01..2026-09-30, or all.");
+    return bad(TIME_WORDS);
   }
   const ask = parseStepAsk({ step: args.step.slice(0, 31), basis: args.basis, time: args.time, by: args.countedBy });
   if (!ask) return bad("step must be a step's id, basis employment or family, and countedBy finished or started.");

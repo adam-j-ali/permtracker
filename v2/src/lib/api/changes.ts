@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.16.0",
+    date: "2026-12-22",
+    changes: [
+      "A new endpoint, /uscis/decisions: how many of a form's cases USCIS approved and denied over any time frame, with our daily count and USCIS's own monthly report kept apart. Assistants get it from get_uscis_figures with about: decisions.",
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2026-12-22",
     changes: [

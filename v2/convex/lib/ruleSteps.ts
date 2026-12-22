@@ -299,6 +299,9 @@ export function isActiveRule(r: RuleRecord, today: string): boolean {
   return steps.some((d) => d <= today && daysBetween(d, today) <= ACTIVE_DAYS);
 }
 
+/** "a proposed rule", "an interim final rule", "an advance notice". */
+const withArticle = (words: string): string => `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
+
 /** The seven steps, each with its date or what's known about it. */
 export function buildTrack(r: RuleRecord, today: string): TrackStep[] {
   const finalOnly = isFinalOnly(r);
@@ -336,7 +339,7 @@ export function buildTrack(r: RuleRecord, today: string): TrackStep[] {
       key: "review",
       label: "In review at OIRA",
       date: received,
-      note: stage ? `Sent as a ${stage.toLowerCase()}` : null,
+      note: stage ? `Sent as ${withArticle(stage.toLowerCase())}` : null,
     },
     {
       key: "cleared",

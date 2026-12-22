@@ -1,4 +1,5 @@
 import { analytics } from "@/lib/analytics";
+import { countInGoogle } from "@/lib/ga4Counts";
 
 /**
  * One event per alert form submit, so the funnel from a case lookup to an
@@ -14,4 +15,6 @@ export function trackAlertSignup(
   extra: Record<string, string | number | boolean | undefined> = {},
 ): void {
   analytics.capture("alert_signup", { kind, outcome, ...extra });
+  // Google is told only that someone asked for one: not the kind, not the page.
+  if (outcome === "accepted") countInGoogle("alert_sign_up");
 }

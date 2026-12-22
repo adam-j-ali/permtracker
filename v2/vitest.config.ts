@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The two counts Google Analytics gets, its switch and the off flag mocked (Dec 22 2026).
+  "src/lib/__tests__/ga4Counts.test.ts",
   // The name list kept while it reloads, read through a mocked client (Dec 22 2026).
   "src/lib/db/__tests__/nameSuggestReload.test.ts",
   // The other sources' marks on a step's bar, read through mocked readers (Dec 22 2026).

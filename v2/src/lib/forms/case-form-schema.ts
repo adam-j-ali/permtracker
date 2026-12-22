@@ -19,6 +19,7 @@ import {
   needsLaborCertification,
 } from '@convex/lib/perm/greenCard';
 import { POST_SLUG } from '@convex/lib/consularReport';
+import { adjournmentCode } from '@convex/lib/asylumCourt';
 import { COURT_SLUG, HEARINGS_MAX, HEARING_KINDS } from '@convex/lib/courtHearings';
 import {
   CASE_TYPES,
@@ -191,6 +192,8 @@ const courtHearingSchema = z.object({
   // A plain string while it's typed (a new hearing starts with no day), refused on save until it's a real day.
   date: z.string().refine((d): boolean => isISODateString(d), { message: 'Pick the day of the hearing.' }),
   kind: z.enum(HEARING_KINDS),
+  // How it ended, by EOIR's code (convex/lib/asylumCourt.ts), offered only on an asylum case while its switch is on.
+  adjournment: z.string().refine((c) => !c || adjournmentCode(c) !== null, 'Pick the code from the list').optional(),
 });
 
 export type CourtHearingEntry = z.infer<typeof courtHearingSchema>;
@@ -358,6 +361,9 @@ export const caseFormSchema = z
     consularPost: z.string().refine((p) => !p || POST_SLUG.test(p), 'Pick a consulate from the list').optional(),
     // An immigration court case (HEARING_DATES_OPEN): the form shows them only while it's on.
     immigrationCourt: z.string().refine((c) => !c || COURT_SLUG.test(c), 'Pick the court from the list').optional(),
+    // An asylum case's judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN, convex/lib/asylumCourt.ts).
+    asylumJudgeDecisionDate: optionalIsoDateSchema,
+    asylumRemandDate: optionalIsoDateSchema,
     courtHearings: z.array(courtHearingSchema).max(HEARINGS_MAX, `A case keeps at most ${HEARINGS_MAX} hearings`).optional(),
     // An H-1B or H-2 case (convex/lib/perm/workVisa.ts): the form offers them only while WORK_VISA_CASES_OPEN is on.
     caseType: z.enum(CASE_TYPES).optional(),
