@@ -252,7 +252,7 @@ def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
     return [{**e, "key": owner.get(e["key"], e["key"])} for e in events]
 
 
-APP_CATEGORIES = {"EB-1": "EB-1", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}
+APP_CATEGORIES = {"EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}
 
 
 def app_record(row: dict) -> dict:

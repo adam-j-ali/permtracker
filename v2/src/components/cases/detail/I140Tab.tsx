@@ -74,7 +74,7 @@ export function I140Tab({ caseData }: I140TabProps) {
           I-360 or an EB-5's I-526, which people's I-140 reports say nothing about. */}
       {form === "I-140" ? (
         <ReportedI140ForCase
-          category={caseData.i140Category}
+          category={caseData.ebCategory?.startsWith("EB-1") ? caseData.ebCategory : caseData.i140Category}
           premium={caseData.i140PremiumProcessing}
           filedOn={caseData.i140FilingDate}
           decidedOn={caseData.i140ApprovalDate || caseData.i140DenialDate}
