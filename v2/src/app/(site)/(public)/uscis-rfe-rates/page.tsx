@@ -33,6 +33,7 @@ import { getSampleRfe, getSampleSteps } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { RfeVisaPick } from "@/components/uscis/RfeVisaPick";
 import { RfeByMonthAnswer } from "@/components/uscis/RfeByMonthAnswer";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SampleRfe } from "@/components/uscis/SampleRfe";
@@ -350,6 +351,15 @@ export default async function UscisRfeRatesPage() {
           The share of each visa&apos;s decisions that had an RFE, FY{fys[0]} to FY{fys[fys.length - 1]}, every card on the
           same scale.
         </p>{" "}
+        <SearchParamsBoundary>
+          <RfeVisaPick
+            months={series.map((p) => p.key)}
+            visas={visas.map((v) => {
+              const by = new Map(monthSeries(months, v.key).map((p) => [p.key, p]));
+              return [v.label, series.flatMap((p) => [by.get(p.key)?.completions ?? 0, by.get(p.key)?.rfeCompletions ?? 0])];
+            })}
+          />
+        </SearchParamsBoundary>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {visas.map((v) => {
             const latest = v.years[v.years.length - 1]!;
