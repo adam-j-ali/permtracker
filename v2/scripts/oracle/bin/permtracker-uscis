@@ -32,15 +32,24 @@ site_refresh_env(){
 # something new writes a line to the file $PAGES_CHANGED names (lib_db.note_pages_changed), and the job asks the site
 # afterwards. A change the pages don't show is a failure someone hears about, never a quiet one (Dec 2 2026: the
 # quarterly, I-140 and H-1B hub pages waited out their week-long windows).
+refresh_pages(){  # refresh_pages <route> <script the failure is recorded under>
+  site_refresh_env
+  local code try
+  for try in 1 2; do
+    # A busy moment or a release changing the site's copies answers 000 or a 5xx: asked once more, 20 s later.
+    code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \
+      -H "x-revalidate-secret: $REVALIDATE_SECRET" "http://127.0.0.1:8081/api/$1") || code=000
+    [ "$code" = 200 ] && break
+    [ "$try" = 1 ] && sleep "${REFRESH_RETRY_S:-20}"
+  done
+  echo "$1: refresh $code"
+  [ "$code" = 200 ] || { rc=1; fail "$2" "the figures changed but their pages refused the refresh ($code)"; }
+}
 watch_pages(){ PAGES_CHANGED="$(mktemp)"; export PAGES_CHANGED; }
 refresh_if_changed(){  # refresh_if_changed <route> <script the failure is recorded under>
   if [ -s "$PAGES_CHANGED" ]; then
-    site_refresh_env
-    local code
-    code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \
-      -H "x-revalidate-secret: $REVALIDATE_SECRET" "http://127.0.0.1:8081/api/$1" || echo 000)
-    echo "$1: refresh $code after $(wc -l < "$PAGES_CHANGED" | tr -d ' ') change(s)"
-    [ "$code" = 200 ] || { rc=1; fail "$2" "the figures changed but their pages refused the refresh ($code)"; }
+    echo "$1: $(wc -l < "$PAGES_CHANGED" | tr -d ' ') change(s)"
+    refresh_pages "$1" "$2"
   else
     echo "$1: nothing changed, no refresh"
   fi
@@ -134,10 +143,7 @@ case "$job" in
     f="${2:-}"; m="${3:-}"
     if [ -z "$f" ] || [ -z "$m" ]; then echo "usage: permtracker-uscis bulletin-tables <file> <YYYY-MM>"; exit 2; fi
     if python3 scripts/ingest_visa_bulletin.py --from-tables "$f" --month "$m"; then
-      REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
-      [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
-        -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
-        http://127.0.0.1:8081/api/revalidate-bulletin || true
+      refresh_pages revalidate-bulletin ingest_visa_bulletin.py
     else
       rc=1; fail ingest_visa_bulletin.py "the $m bulletin copied from a browser was refused"
     fi ;;
@@ -151,10 +157,7 @@ case "$job" in
     if [ -z "$f" ]; then echo "usage: permtracker-uscis iv-tool <file|archive>"; exit 2; fi
     if [ "$f" = archive ]; then args=(--archive); else args=(--from-file "$f"); fi
     if timeout 30m python3 scripts/ingest_iv_scheduling.py "${args[@]}"; then
-      REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
-      [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
-        -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
-        http://127.0.0.1:8081/api/revalidate-consular || true
+      refresh_pages revalidate-consular ingest_iv_scheduling.py
       # The people following a consulate's month hear when the table reaches it (convex/monthAlerts.ts).
       if ( convex_export_env && timeout 3m python3 scripts/consulate_update.py ); then
         ok consulate_update.py "State's scheduling table to Convex"
@@ -321,17 +324,11 @@ case "$job" in
     # ("isn't out yet: State's page didn't list it when we last checked ...") carries this read (Nov 19 2026).
     case "$name:$note" in
       bulletin-read:loaded*)
-        REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
-        [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
-          -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
-          http://127.0.0.1:8081/api/revalidate-bulletin || true ;;
+        refresh_pages revalidate-bulletin ingest_visa_bulletin.py ;;
     esac ;;
   posted-times)
     if timeout 20m nice -n 10 python3 scripts/ingest_uscis_posted_times.py; then
-      REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
-      [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
-        -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
-        http://127.0.0.1:8081/api/revalidate-uscis-times || true
+      refresh_pages revalidate-uscis-times ingest_uscis_posted_times.py
       # Then USCIS's newest posting goes to Convex, which emails the people following a form's or a field office's
       # posted time when USCIS posted a different figure (scripts/posted_update.py, convex/postedAlerts.ts). Sent after
       # every run: a posting Convex holds tells nobody twice, and the repeat sends what a spent pool held back. A failed
@@ -418,9 +415,7 @@ case "$job" in
   # it runs in the night window.
   quarter-report) site_refresh_env
     if timeout 30m nice -n 10 python3 scripts/build_quarter_report.py; then
-      [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
-        -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
-        http://127.0.0.1:8081/api/revalidate-disclosure || true
+      refresh_pages revalidate-disclosure build_quarter_report.py
     else
       rc=1; fail build_quarter_report.py "the quarter's report wasn't rebuilt"
     fi ;;
@@ -612,10 +607,7 @@ case "$job" in
       # pages are expired below.
       timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py blocks /srv/permtracker/inbox/uscis-sample-blocks --after-load \
         || { rc=1; fail "ingest_uscis_sample.py:blocks" "the asked blocks' newer readings weren't put back after the sample load"; }
-      REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
-      [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
-        -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
-        http://127.0.0.1:8081/api/revalidate-uscis-sample || true
+      refresh_pages revalidate-uscis-sample ingest_uscis_sample.py
       # Then Cloudflare drops its copies of those pages (purge_edge.py, by each page's tag), or it serves the last
       # load's figures for up to 10 more minutes. A refused purge only delays the pages.
       pages="$(mktemp)"
