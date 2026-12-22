@@ -206,8 +206,8 @@ import type * as lib_format from "../lib/format.js";
 import type * as lib_formatDate from "../lib/formatDate.js";
 import type * as lib_fuzzy from "../lib/fuzzy.js";
 import type * as lib_googleHelpers from "../lib/googleHelpers.js";
-import type * as lib_i485jReceipts from "../lib/i485jReceipts.js";
 import type * as lib_h4Road from "../lib/h4Road.js";
+import type * as lib_i485jReceipts from "../lib/i485jReceipts.js";
 import type * as lib_i539 from "../lib/i539.js";
 import type * as lib_i751Road from "../lib/i751Road.js";
 import type * as lib_ics from "../lib/ics.js";
@@ -289,6 +289,7 @@ import type * as lib_perm_deadlines_isDeadlineActive from "../lib/perm/deadlines
 import type * as lib_perm_deadlines_n400Deadlines from "../lib/perm/deadlines/n400Deadlines.js";
 import type * as lib_perm_deadlines_optDeadlines from "../lib/perm/deadlines/optDeadlines.js";
 import type * as lib_perm_deadlines_personalDocDeadlines from "../lib/perm/deadlines/personalDocDeadlines.js";
+import type * as lib_perm_deadlines_pwdRfi from "../lib/perm/deadlines/pwdRfi.js";
 import type * as lib_perm_deadlines_renewalDeadlines from "../lib/perm/deadlines/renewalDeadlines.js";
 import type * as lib_perm_deadlines_timezones from "../lib/perm/deadlines/timezones.js";
 import type * as lib_perm_deadlines_types from "../lib/perm/deadlines/types.js";
@@ -701,8 +702,8 @@ declare const fullApi: ApiFromModules<{
   "lib/formatDate": typeof lib_formatDate;
   "lib/fuzzy": typeof lib_fuzzy;
   "lib/googleHelpers": typeof lib_googleHelpers;
-  "lib/i485jReceipts": typeof lib_i485jReceipts;
   "lib/h4Road": typeof lib_h4Road;
+  "lib/i485jReceipts": typeof lib_i485jReceipts;
   "lib/i539": typeof lib_i539;
   "lib/i751Road": typeof lib_i751Road;
   "lib/ics": typeof lib_ics;
@@ -784,6 +785,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/deadlines/n400Deadlines": typeof lib_perm_deadlines_n400Deadlines;
   "lib/perm/deadlines/optDeadlines": typeof lib_perm_deadlines_optDeadlines;
   "lib/perm/deadlines/personalDocDeadlines": typeof lib_perm_deadlines_personalDocDeadlines;
+  "lib/perm/deadlines/pwdRfi": typeof lib_perm_deadlines_pwdRfi;
   "lib/perm/deadlines/renewalDeadlines": typeof lib_perm_deadlines_renewalDeadlines;
   "lib/perm/deadlines/timezones": typeof lib_perm_deadlines_timezones;
   "lib/perm/deadlines/types": typeof lib_perm_deadlines_types;
