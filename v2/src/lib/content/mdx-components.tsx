@@ -41,6 +41,7 @@ import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { I485LineNow } from "@/components/content/I485LineNow";
 import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
 import { RuleCompare } from "@/components/policy/RuleCompare";
 import { RuleStatus } from "@/components/policy/RuleStatus";
@@ -205,6 +206,7 @@ export const mdxComponents: MDXComponents = {
   Step,
   ComparisonTable,
   I485ReleasesNow,
+  I485LineNow,
   VideoPlayer,
   ScreenshotFigure,
   VideoFigure,

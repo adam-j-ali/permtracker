@@ -545,12 +545,14 @@ def live_only_rows(live: list[dict], published_slugs: set[str]) -> list[list]:
     return out
 
 
-def published_last_changed(live: list[dict], published_slugs: set[str]) -> dict[str, str]:
+def published_last_changed(live: list[dict], published_slugs: set[str], wage_requests: dict[str, str] | None = None) -> dict[str, str]:
     """Pure: for each published employer, the newest day any of its live cases changed as its page shows it (the
     case's `changed_on`, falling back to its filing day): the live-only index's `last_changed` rule, for the employers
     with a page of their own. Their page and their sitemap entry both read it (`perm_entities.live_changed`), so the two
-    dates move together; before Dec 21 2026 the page said "Nov 30" over filings it printed to Dec 18."""
-    out: dict[str, str] = {}
+    dates move together; before Dec 21 2026 the page said "Nov 30" over filings it printed to Dec 18. `wage_requests`:
+    each employer's newest wage request, which its page prints too (Dec 22 2026: Microsoft's said "Nov 30" over one
+    filed that day)."""
+    out: dict[str, str] = {s: d[:10] for s, d in (wage_requests or {}).items() if s in published_slugs and d}
     for row in live:
         slug = row.get("employer_slug")
         if not slug or slug not in published_slugs:
@@ -569,7 +571,11 @@ def write_live_changed(db: Database, live: list[dict], maps) -> bool:
     if add_missing_columns(db, "perm_entities", {"live_changed": "TEXT"}):
         log("  added column perm_entities.live_changed")
     published = {v[0] for v in maps["employer"].values()}
-    want = published_last_changed(live, published)
+    # Read from the index alone (employer_slug, filing_date).
+    wage_requests = {str(r[0]): str(r[1]) for r in rows_of(db.execute(
+        "SELECT employer_slug, MAX(filing_date) FROM pwd_case_status INDEXED BY pwd_case_status_emp "
+        "WHERE employer_slug IS NOT NULL GROUP BY employer_slug")) if r[1]}
+    want = published_last_changed(live, published, wage_requests)
     stored = {str(r[0]): str(r[1]) for r in rows_of(db.execute(
         "SELECT slug, live_changed FROM perm_entities WHERE kind = 'employer' AND live_changed IS NOT NULL"))}
     moves = [(s, d) for s, d in want.items() if stored.get(s) != d] + [(s, None) for s in stored if s not in want]

@@ -42,7 +42,7 @@ It counts every pending employment-based I-485 USCIS holds, by country, category
 
 It leaves out anyone who hasn't filed an I-485, people getting their visa abroad, and exact counts for cells of 1 to 10 applications.
 
-- It leaves out anyone who hasn't filed an I-485. Approved I-140s waiting for a visa number aren't in it. For EB-2 India that group is far larger: 426,158 approved petitions waiting as of September 2026, against about 27,500 pending I-485s in the October 5, 2026 release. [I-140s awaiting a visa](/i140-awaiting-visa) shows USCIS's separate count.
+- It leaves out anyone who hasn't filed an I-485. Approved I-140s waiting for a visa number aren't in it. For EB-2 India that group is far larger: <I485LineNow part="awaiting" />, against <I485LineNow part="total" />. [I-140s awaiting a visa](/i140-awaiting-visa) shows USCIS's separate count.
 - It leaves out people getting their visa abroad, because consular cases belong to the State Department.
 - It has no exact small counts. USCIS prints the letter D in place of any cell holding 1 to 10 applications, so totals come as a range: every D counted as 1 at the low end and as 10 at the high end.
 
@@ -55,7 +55,7 @@ Open Your place in the green card line and read the range ahead of you. Then che
 Choose your category, country of birth and priority date at the top of [Your place in the green card line](/tools/i485-queue-position).
 </Step>
 <Step number={2} title="Read the range ahead of you">
-It counts the pending applications with an earlier priority date in your category and country. For India, EB-2, January 2013, the October 5, 2026 release put 418 to 877 ahead and 26,886 behind.
+It counts the pending applications with an earlier priority date in your category and country. <I485LineNow part="example" />
 </Step>
 <Step number={3} title="Check whether your date is current">
 The count says how many are ahead. The [visa bulletin](/visa-bulletin) decides when the line moves, and the same page says whether this month's final action date has already passed your date.
@@ -67,16 +67,9 @@ For the whole line, including approved petitions that can't file and family memb
 
 ## Who's already current and still waiting
 
-Some applicants have priority dates earlier than this month's final action date and are only waiting for USCIS to decide. Set against the November 2026 final action dates, the October 5, 2026 inventory held:
+Some applicants have priority dates earlier than this month's final action date and are only waiting for USCIS to decide.
 
-| Line | Final action date, November 2026 | Pending I-485s with an earlier priority date |
-|---|---|---|
-| EB-2 India | Nov 1, 2013 | 3,340 to 3,799 |
-| EB-3 India | Jan 22, 2014 | 1,877 to 2,426 |
-| EB-2 China | Oct 1, 2021 | 2,975 to 3,200 |
-| EB-3 China | Jan 22, 2022 | 2,778 to 3,120 |
-| EB-2 rest of world | Apr 1, 2025 | 31,162 to 31,387 |
-| EB-3 rest of world | Jun 15, 2024 | 18,309 to 18,606 |
+<I485LineNow part="current" />
 
 Each count takes the months before the cutoff's own month, so applicants whose date falls earlier in that same month aren't in it.
 
@@ -84,7 +77,7 @@ Those applications are ahead of anyone with a later date in the same line, whate
 
 ## How fast USCIS is deciding them
 
-The inventory is a monthly snapshot. USCIS's quarterly performance data shows the flow. In the quarter to June 30, 2026, its offices approved 42,076 employment-based I-485s and denied 3,160, and 268,408 were pending at the end of it: about 5.9 quarters of work at that quarter's pace. The [I-485 by field office page](/i485-by-field-office) breaks that down by office, and the two reports count on different dates, which is why their totals differ.
+The inventory is a monthly snapshot. USCIS's quarterly performance data shows the flow. <I485LineNow part="flow" /> The [I-485 by field office page](/i485-by-field-office) breaks that down by office, and the two reports count on different dates, which is why their totals differ.
 
 ## What this can't tell you
 
