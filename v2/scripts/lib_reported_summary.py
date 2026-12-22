@@ -672,6 +672,7 @@ def prepared(cases: list[dict]) -> list[dict]:
 REPORT_FLOOR = 3          # a figure, a breakdown, a week or a median shows from this many reports (MIN_REPORTS in TS)
 REPORT_WINDOWS = (30, 90)  # the windows the reports are counted in, by the day of each one's newest step
 REPORT_WEEKS = 12          # weeks of interviews held, the newest holding today
+REPORT_MONTHS = 12         # calendar months a reader can pick among, ending with today's
 WAIT_WINDOW = 180          # NVC to the interview, and the interview to the visa, read appointments in this many days
 RESULT_WINDOW = 90         # the share that ended in 221(g) reads results in this many days
 MOVED_WINDOW = 90
@@ -751,6 +752,22 @@ def _counts(rows: list[dict], field: str) -> dict[str, int]:
     return out
 
 
+def report_months(reports: list[dict], today: dt.date) -> list[dict]:
+    """Each calendar month's reports by the day of each one's newest step, oldest first: how many, how each went, and
+    the results with the 221(g) among them. A month under REPORT_FLOOR reports is left out entirely."""
+    at = today.year * 12 + today.month - 1
+    out = []
+    for i in range(at - REPORT_MONTHS + 1, at + 1):
+        month = f"{i // 12}-{i % 12 + 1:02d}"
+        rows = [r for r in reports if report_day(r)[:7] == month]
+        if len(rows) < REPORT_FLOOR:
+            continue
+        decided = [r for r in rows if r.get("outcome") in DECIDED_OUTCOMES]
+        out.append({"month": month, "total": len(rows), "byOutcome": _counts(rows, "outcome"),
+                    "decided": len(decided), "g221": sum(1 for r in decided if r["outcome"] == "221g")})
+    return out
+
+
 def report_view(reports: list[dict], today: dt.date) -> dict:
     """The figures for one set of reports (one consulate's, or every one's). Only what a page may print: every
     breakdown, cell, week and median under REPORT_FLOOR comes back empty or None, so no page can print one by mistake.
@@ -800,7 +817,7 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
     waits = waits_of(reports)
     return {
         "today": today.isoformat(), "total": len(reports), "floor": REPORT_FLOOR, "windows": windows,
-        "categories": categories, "weeks": weeks,
+        "categories": categories, "weeks": weeks, "months": report_months(reports, today),
         "results": {"days": RESULT_WINDOW, "n": len(decided) if results_open else None,
                     "g221": len(holds) if results_open else None,
                     "share": len(holds) / len(decided) if results_open else None,
@@ -878,7 +895,11 @@ def report_summaries(reports: list[dict], today: dt.date) -> dict[str, dict]:
             busiest.append({"post": post, "reports30": v["windows"][0]["total"], "results": v["results"]["n"],
                             "g221": v["results"]["g221"], "share": v["results"]["share"]})
     busiest.sort(key=lambda b: (-b["reports30"], b["post"]))
-    out["reports:all"] = {**report_view(reports, today), "busiest": busiest[:BUSIEST]}
+    # Every consulate with a month of its own past the floor, for the index page's month pick: [month, reports,
+    # results, 221(g)] per month.
+    post_months = {post: [[m["month"], m["total"], m["decided"], m["g221"]] for m in out[f"reports:{post}"]["months"]]
+                   for post in sorted(by_post) if out[f"reports:{post}"]["months"]}
+    out["reports:all"] = {**report_view(reports, today), "busiest": busiest[:BUSIEST], "postMonths": post_months}
     out[f"reports:{NO_REPORTS}"] = report_view([], today)
     return out
 

@@ -28,6 +28,18 @@ export interface ReportWindow {
   open: boolean;
   byOutcome: ReportCount[];
 }
+/** A calendar month's reports, by the day of each one's newest step; only months past the floor are stored. */
+export interface ReportMonth {
+  month: string;
+  total: number;
+  byOutcome: ReportCount[];
+  decided: number;
+  g221: number;
+}
+
+/** A consulate's months for the index's pick: [month, reports, results, 221(g)]. */
+export type PostReportMonths = Readonly<Record<string, [month: string, total: number, decided: number, g221: number][]>>;
+
 /**
  * After the interview or drop box: how many finished and how many still wait. The pair comes from the floor, and the
  * median only from the floor of finished, so a median of the finished never shows without the count still waiting.
@@ -66,6 +78,8 @@ export interface ReportView {
   windows: ReportWindow[];
   categories: ReportCategoryCell[];
   weeks: ReportWeek[];
+  /** Empty for a view stored before months were counted. */
+  months: ReportMonth[];
   /** Interviews with a result, and how many were a 221(g); null under the floor. */
   results: { days: number; n: number | null; g221: number | null; share: number | null; holdReasons: ReportCount[] };
   /** Interviews cancelled or moved, and who did it among the reports that say; empty under the floor. */
@@ -140,6 +154,8 @@ export interface StoredReportView {
   windows: { days: number; total: number; open: boolean; byOutcome: Counts }[];
   categories: Readonly<Record<string, Omit<ReportCategoryCell, "id" | "label" | "byOutcome" | "byLine"> & { byOutcome: Counts; byLine: Counts }>>;
   weeks: ReportWeek[];
+  months?: (Omit<ReportMonth, "byOutcome"> & { byOutcome: Counts })[];
+  postMonths?: PostReportMonths;
   results: Omit<ReportView["results"], "holdReasons"> & { holdReasons: Counts };
   moved: Omit<ReportView["moved"], "byWho"> & { byWho: Counts };
   wait: ReportView["wait"];
@@ -182,6 +198,7 @@ export function reportView(s: StoredReportView): ReportView {
         : { ...NOBODY, id: c.id, label: c.label };
     }),
     weeks: s.weeks,
+    months: (s.months ?? []).map((m) => ({ ...m, byOutcome: labelled(m.byOutcome, REPORT_OUTCOMES) })),
     results: { ...s.results, holdReasons: labelled(s.results.holdReasons, HOLD_REASONS) },
     moved: { ...s.moved, byWho: labelled(s.moved.byWho, CANCELLED_BY) },
     wait: s.wait,
