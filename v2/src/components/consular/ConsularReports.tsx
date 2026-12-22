@@ -139,6 +139,7 @@ export function ConsularReports({
   view,
   all,
   extrasOpen = false,
+  immigrant = true,
   className,
 }: {
   name: string;
@@ -150,6 +151,8 @@ export function ConsularReports({
   all: ReportView | null;
   /** Whether the form offers an open slot seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN). */
   extrasOpen?: boolean;
+  /** Whether the consulate issues immigrant visas: one that doesn't has no NVC wait and no green card in its form. */
+  immigrant?: boolean;
   className?: string;
 }) {
   const w30 = view?.windows.find((w) => w.days === 30);
@@ -191,7 +194,7 @@ export function ConsularReports({
                   : `${TOO_FEW}: it shows once ${MIN_REPORTS} people report a result. ${SELF_REPORTED}.`
               }
             />{" "}
-            <Figure kind="community"
+            {immigrant ? <Figure kind="community"
               icon={<ClockCountdownIcon weight="bold" />}
               label="NVC complete to interview, in reports here"
               value={view.wait.median !== null ? `${formatInt(view.wait.median)} days` : "Not yet"}
@@ -200,7 +203,7 @@ export function ConsularReports({
                   ? `Median of ${plural(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}. ${SELF_REPORTED}.`
                   : `${TOO_FEW}: it shows once ${MIN_REPORTS} people give both dates. ${SELF_REPORTED}.`
               }
-            />
+            /> : null}
           </FigureRow>
 
           {view.slots || view.expedites ? (
@@ -384,7 +387,7 @@ export function ConsularReports({
         </NoteBanner>
       )}
 
-      <ConsularReportForm post={post} name={name} extrasOpen={extrasOpen} className="mt-10" />
+      <ConsularReportForm post={post} name={name} extrasOpen={extrasOpen} immigrant={immigrant} className="mt-10" />
 
       <FinePrint summary="What these reports can't tell you" className="mt-8">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">

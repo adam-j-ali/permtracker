@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: vi.fn() }));
+vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: vi.fn(), getWorkPosts: vi.fn(async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }]) }));
 
 import { getConsularIndex } from "@/lib/db/consularPosts";
 
@@ -28,7 +28,7 @@ describe("/consulates.json", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
     const list = (await res.json()) as { label: string; href: string; keywords: string }[];
-    expect(list.map((c) => c.href)).toEqual(["/consular-posts/mumbai", "/consular-posts/montreal", "/consular-posts/ciudad-juarez"]);
+    expect(list.map((c) => c.href)).toEqual(["/consular-posts/mumbai", "/consular-posts/montreal", "/consular-posts/ciudad-juarez", "/consular-posts/hyderabad"]);
     expect(list[0]!.label).toBe("Mumbai: immigrant visas");
     expect(list[0]!.keywords).toMatch(/consulate/);
     expect(list[0]!.keywords).toMatch(/embassy/);
@@ -41,6 +41,9 @@ describe("/consulates.json", () => {
     });
     const list = (await (await route.GET()).json()) as { slug: string; name: string }[];
     expect(list[0]).toMatchObject({ slug: "mumbai", name: "Mumbai" });
+    // A consulate that holds no green card interviews is marked, so the case form leaves it out.
+    expect(list[0]).not.toHaveProperty("work");
+    expect(list[1]).toMatchObject({ slug: "hyderabad", work: true, label: "Hyderabad: work, student and visitor visas" });
   });
 
   it("answers 503 when the consulates can't be read, never an empty list", async () => {
