@@ -15,6 +15,7 @@
  * Pure: no server-only import. Answers' shapes live in ./schemas.ts and the
  * error codes in ./errors.ts.
  */
+import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import { z } from "zod";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
@@ -58,6 +59,7 @@ import {
   LcaWagesSchema,
   WageLevelsSchema,
   UscisRfeRatesSchema,
+  UscisQuarterlyFiguresSchema,
 } from "./figureSchemas";
 import { sandboxAnswer } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -834,6 +836,21 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: UscisRfeRatesSchema, schemaName: "UscisRfeRates", ...sample("/uscis/rfe-rates?visa=h1b") },
     tool: { title: "Get USCIS's request for evidence rates" },
+  },
+  {
+    id: "getUscisQuarterlyFigures",
+    tag: "USCIS",
+    path: "/uscis/figures",
+    summary: "Get USCIS's DACA, TPS, humanitarian, waiver and EB-5 figures",
+    description:
+      "USCIS's quarterly reports, one family a call: people with DACA (daca_active) and DACA requests (daca_requests), TPS applications (tps), U visa (u_visa), T visa (t_visa), VAWA (vawa) and juvenile (sij) petitions, how long juvenile ones have waited (sij_timing), waivers (waivers), and EB-5 petitions received (eb5_i526, eb5_i526e; countries by year only). USCIS withholds small counts: those have a null value and a mark, never zero. A petition count printed once says early.",
+    example: "/uscis/figures?family=u_visa",
+    params: [
+      { name: "family", in: "query", required: true, description: `Which figures: ${QUARTERLY_FAMILIES.join(", ")}.`, example: "u_visa", minLength: 3, maxLength: 30 },
+    ],
+    counted: true,
+    response: { schema: UscisQuarterlyFiguresSchema, schemaName: "UscisQuarterlyFigures", ...sample("/uscis/figures?family=u_visa") },
+    tool: { title: "Get USCIS's quarterly DACA, TPS, humanitarian, waiver and EB-5 figures" },
   },
   {
     id: "listConsulates",

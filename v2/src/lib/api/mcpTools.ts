@@ -8,6 +8,7 @@
  * EVERY READ OPERATION IS IN EXACTLY ONE TOOL (openapi.test.ts), and every name a tool ever had is still answered
  * (`currentToolCall`), so an assistant or a script that learned an older list keeps working.
  */
+import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import type { EndpointDoc, ParamDoc } from "./openapi";
 
 export type ToolArgs = Record<string, string | number | undefined>;
@@ -44,6 +45,7 @@ const USCIS_ABOUT = {
   decisions: "getUscisDecisions",
   premium: "getUscisPremium",
   rfe_rates: "getUscisRfeRates",
+  quarterly: "getUscisQuarterlyFigures",
 } as const;
 
 const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lookupAnswer" } as const;
@@ -173,7 +175,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      "about picks the figures. processing_times: what USCIS posts by form and office, and whether it went up or down. step_times: how long each step took in our sample. month_so_far: a form's approvals this month by day, its pace, this week against last, and which filing months are being approved. decisions: a form's approvals and denials over any time, our daily count and USCIS's own report kept apart. i130: where USCIS holds the waiting petitions, and each field office's pace. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. Each part carries its own date.",
+      "about picks the figures. processing_times: what USCIS posts by form and office, and whether it went up or down. step_times: how long each step took in our sample. month_so_far: a form's approvals this month by day, its pace, this week against last, and which filing months are being approved. decisions: a form's approvals and denials over any time, our daily count and USCIS's own report kept apart. i130: where USCIS holds the waiting petitions, and each field office's pace. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. quarterly: DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures, by family. Each part carries its own date.",
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
@@ -182,6 +184,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       time: "For decisions, and for rfe_rates by whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
       office: "An office's code like NBC, for processing_times or step_times.",
       visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates.",
+      family: `${QUARTERLY_FAMILIES.join(", ")}, for quarterly.`,
     },
     example: { about: "processing_times", form: "I-485", office: "NBC" },
   },

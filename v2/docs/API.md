@@ -82,6 +82,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Request for evidence rates (1.7.0).** `/v1/uscis/rfe-rates` reads `uscis_i129_rfe` through the RFE page's own reads
 > and sums (`src/lib/db/uscisRfe.ts`, `src/lib/uscisRfe.ts`): each visa's fiscal years, and with `visa=` its months.
 >
+> **USCIS's quarterly figures (1.16.0).** `/v1/uscis/figures?family=` reads `uscis_quarterly_figures` through the readers
+> the DACA, TPS and processing-time pages draw (`src/lib/db/uscisFigures.ts`): one family a call, a withheld count as
+> null with its `mark`, a petition count printed once as `early`, EB-5 by country by fiscal year only.
+>
 > **Prevailing wage levels (1.10.0).** `/v1/wages/levels` reads `oflc_wage_levels` through the wage-levels tool's state
 > read (`wageLevelsInState`, `src/lib/db/reference.ts`): all industries, the newest wage year.
 >

@@ -11,6 +11,7 @@
  * @module tools
  */
 
+import { QUARTERLY_FAMILIES } from '@/lib/api/quarterlyFamilies';
 import { tool } from 'ai';
 import { z } from 'zod';
 import { CASE_STATUSES, PROGRESS_STATUSES } from '@convex/lib/perm/statusTypes';
@@ -2233,6 +2234,7 @@ export const UscisFiguresInputSchema = z.object({
   time: z.string().max(22).optional().describe('How many of the form were approved and denied over a time: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all. It answers with our daily count and USCIS\'s own monthly report: say which is which, and never add them. With the I-129, its evidence requests over those whole months instead.'),
   premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
+  family: z.enum(QUARTERLY_FAMILIES).optional().describe("USCIS's quarterly figures instead: people with DACA or DACA requests, TPS, U visa, T visa, VAWA or juvenile (SIJ) petitions, waivers, or EB-5 petitions (I-526, I-526E). A withheld count is null, never zero."),
 });
 export const ReceiptSampleInputSchema = z.object({
   block: z
