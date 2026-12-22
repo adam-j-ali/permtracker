@@ -31,6 +31,7 @@ import { stateName } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatShareOf } from "@convex/lib/format";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -144,7 +145,7 @@ export default async function PermByStatePage() {
                   ? "Awaiting the next quarterly ingest."
                   : topBeatsSmallHalf
                     ? `${formatInt(top.total)} filings, more than the ${smallHalf.length} smallest states put together.`
-                    : `${formatInt(top.total)} filings, ${((top.total / (uniqueCases || 1)) * 100).toFixed(0)}% of the window.`}
+                    : `${formatInt(top.total)} filings, ${formatShareOf(top.total, uniqueCases || top.total)} of the window.`}
               </p>
             </div>
             <div className="bg-tint p-6 border-2 shadow-hard-sm border-border">

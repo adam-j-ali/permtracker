@@ -55,6 +55,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatShareOf } from "@convex/lib/format";
 
 const TITLE = "Approved I-140s Waiting for a Visa Number";
 const DESCRIPTION =
@@ -315,7 +316,7 @@ export default async function I140AwaitingVisaPage() {
                   label: `FY${y.fy}`,
                   sub: `${n(y.approved)} approved, ${n(y.denied)} denied, ${n(y.pending)} pending${y.denialRate !== null ? `, ${(y.denialRate * 100).toFixed(1)}% of decided denied` : ""}`,
                   value: y.total,
-                  text: all && all.total > 0 ? `${n(y.total)} (${Math.round((y.total / all.total) * 100)}%)` : n(y.total),
+                  text: all && all.total > 0 ? `${n(y.total)} (${formatShareOf(y.total, all.total)})` : n(y.total),
                   tone: "blue" as const,
                 };
               })}

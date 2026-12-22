@@ -36,6 +36,18 @@
     "n": null
    }
   },
+  "months": [
+   {
+    "byOutcome": {
+     "approved": 3,
+     "waiting": 1
+    },
+    "decided": 3,
+    "g221": 0,
+    "month": "2026-11",
+    "total": 4
+   }
+  ],
   "moved": {
    "byWho": {},
    "days": 90,
@@ -180,6 +192,18 @@
     "n": null
    }
   },
+  "months": [
+   {
+    "byOutcome": {
+     "221g": 1,
+     "issued": 2
+    },
+    "decided": 3,
+    "g221": 1,
+    "month": "2026-11",
+    "total": 3
+   }
+  ],
   "moved": {
    "byWho": {},
    "days": 90,
@@ -321,6 +345,7 @@
     "n": null
    }
   },
+  "months": [],
   "moved": {
    "byWho": {},
    "days": 90,

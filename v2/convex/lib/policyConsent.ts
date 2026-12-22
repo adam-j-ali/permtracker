@@ -38,11 +38,16 @@ export const LATER_DATES_VERSION = "2026-12-02";
  */
 export const SAVED_FACTS_VERSION = "2026-12-22";
 
-/** The text a new account agrees to when it signs up. Deploy it only after /privacy carries that text. */
-export const SIGNUP_POLICY_VERSION = SAVED_FACTS_VERSION;
-
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
+
+/**
+ * The text a new account agrees to when it signs up. SAVED_FACTS_TEXT_LIVE is set only once /privacy carries the text
+ * naming the new uses, so nobody is recorded as agreeing to words the site doesn't show yet.
+ */
+export function signupPolicyVersion(): string {
+  return process.env.SAVED_FACTS_TEXT_LIVE === "on" ? SAVED_FACTS_VERSION : POLICY_CONSENT_VERSION;
+}
 
 /**
  * What each version above the baseline changes, in one plain sentence. The banner, the accept page and the change

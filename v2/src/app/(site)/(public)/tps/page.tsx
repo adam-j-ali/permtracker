@@ -22,6 +22,7 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
+import { NewTabLink } from "@/components/ui/new-tab-link";
 import { courtOrderGroups, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
 import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
@@ -334,6 +335,16 @@ export default async function TpsPage() {
               <KeepWhole>{`USCIS's posted time for a TPS work permit (I-765): ${listed(eadTimes)}, posted ${day(posted!.published)}.`}</KeepWhole>
             </p>
           ) : null}{" "}
+          {/* A bill, and said to be one. Read on congress.gov December 22, 2026. */}
+          <p>
+            <KeepWhole>{"A bill would change how a TPS work permit is extended. "}</KeepWhole>
+            <NewTabLink href="https://www.congress.gov/bill/119th-congress/house-bill/11343">H.R. 11343</NewTabLink>
+            <KeepWhole>
+              {", the Work Permit Reform Act, was introduced on December 10, 2026 and sent to the House Judiciary Committee. It would keep a TPS work permit valid for as long as the person has TPS, and extend it automatically when the country's designation is extended and the renewal is filed in time. It isn't law. ("}
+            </KeepWhole>
+            <NewTabLink href="https://www.congress.gov/119/bills/hr11343/BILLS-119hr11343ih.pdf">Bill text</NewTabLink>
+            {", read December 22, 2026.)"}
+          </p>{" "}
           <p>
             <Link href="/uscis-processing-times/i-821" className="link inline-flex min-h-11 items-center">
               <KeepWhole>Every quarter of I-821 processing time and backlog</KeepWhole>

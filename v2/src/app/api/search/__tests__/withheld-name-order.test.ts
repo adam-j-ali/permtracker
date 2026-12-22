@@ -69,6 +69,7 @@ vi.mock("@/lib/db/client", async () => {
 });
 
 const { GET } = await import("../route");
+const { clearSearchAnswers } = await import("@/lib/search/answerCache");
 const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
 const { HIDDEN } = await import("@/lib/db/records");
 
@@ -110,6 +111,7 @@ describe("a withheld name in the master search", () => {
   beforeEach(() => {
     vi.stubEnv("SEARCH_API", "on");
     resetListPagingForTests();
+    clearSearchAnswers();
   });
 
   it("keeps its rows masked in a view with no words, no first letter and no sort on the name", async () => {

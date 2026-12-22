@@ -12,7 +12,7 @@ import { validateUserName } from "./lib/nameValidation";
 import { guardCodeFlows, requireSignupPass } from "./lib/turnstilePass";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
-import { POLICY_CONSENT_VERSION, SIGNUP_POLICY_VERSION } from "./lib/policyConsent";
+import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
 import { hashPassword, verifyPassword } from "./lib/passwordHash";
@@ -161,7 +161,7 @@ export const authCallbacks = {
       email,
       policyAcceptedVersion: POLICY_CONSENT_VERSION,
       policyAcceptedAt: Date.now(),
-      signupPolicyVersion: SIGNUP_POLICY_VERSION,
+      signupPolicyVersion: signupPolicyVersion(),
     });
 
     await onAuthEvent(ctx, newUserId);

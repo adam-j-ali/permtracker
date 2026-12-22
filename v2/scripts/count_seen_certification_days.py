@@ -75,11 +75,11 @@ def main() -> int:
         part = numbers[i:i + CHUNK]
         marks = ",".join("?" * len(part))
         for n, d in query_rows(db, f"SELECT case_number, decision_date FROM perm_cases "
-                                   f"WHERE case_number IN ({marks}) AND status = 'certified'", part):
+                                   f"WHERE case_number IN ({marks}) AND +status = 'certified'", part):
             if d:
                 dol[str(n)] = str(d)[:10]
         for n, at in query_rows(db, f"SELECT case_number, MIN(changed_at) FROM perm_case_events "
-                                    f"WHERE case_number IN ({marks}) AND to_status = 'CERTIFIED' GROUP BY case_number", part):
+                                    f"WHERE case_number IN ({marks}) AND +to_status = 'CERTIFIED' GROUP BY case_number", part):
             seen[str(n)] = et_date(int(at))
     t = tally(saved, dol, seen)
     print(f"Saved PERM cases with a certification day: {t['withDay']:,}")

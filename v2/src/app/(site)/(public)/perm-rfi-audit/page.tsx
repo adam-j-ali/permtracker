@@ -65,6 +65,7 @@ import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
+import { formatShareOf } from "@convex/lib/format";
 
 const TITLE = "PERM RFI, Audits and Appeals";
 // 148 characters unescaped. Measure the UNESCAPED text: house style is
@@ -637,7 +638,7 @@ function Concentration({
           Most concentrated
         </p>{" "}
         <p className="mt-2 font-heading text-xl font-bold leading-snug">
-          {pctInt(most.topEmployerCases, most.cases)} of the{" "}
+          {share(most.topEmployerCases, most.cases)} of the{" "}
           {stageMeta(most.status).phrase} are one employer
         </p>{" "}
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -769,13 +770,7 @@ function EmptyState({ what }: { what: string }) {
 }
 
 function share(n: number, total: number): string {
-  if (total <= 0) return "0%";
-  const p = (n / total) * 100;
-  return `${p >= 10 ? p.toFixed(0) : p.toFixed(1)}%`;
-}
-
-function pctInt(n: number, total: number): string {
-  return total > 0 ? `${((n / total) * 100).toFixed(0)}%` : "0%";
+  return total > 0 ? formatShareOf(n, total) : "0%";
 }
 
 /** `2025-09` to `September 2025`. */

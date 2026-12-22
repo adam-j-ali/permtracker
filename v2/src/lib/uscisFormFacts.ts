@@ -38,6 +38,8 @@ export interface FormFacts {
     edition: string;
     read: string;
   };
+  /** A recent USCIS change a filer should know before filing, in a few plain sentences. */
+  change?: { words: string; source: string; label: string; read: string };
   /** USCIS's own page saying where to file, as the form's page links it. */
   whereToFile?: { href: string; label: string; source: string; read: string };
 }
@@ -170,6 +172,13 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     fee: fee(97259, [{ paper: S.i90Paper, online: S.i90Online }]),
     // USCIS prints the I-90's addresses on the form's own page, under Where to File.
     whereToFile: filing("i-90", "/i-90", "Where to File, on USCIS's I-90 page"),
+    change: {
+      words:
+        "On December 9, 2026 USCIS updated its guidance on replacing the documents it issues, green cards included, for requests pending or filed from that day on. A document with wrong information generally has to go back before USCIS issues a new one. Tell USCIS within 10 days of a change of address.",
+      source: `${USCIS}/sites/default/files/document/policy-manual-updates/20261209-SecureDocs.pdf`,
+      label: "USCIS policy alert PA-2026-20",
+      read: "2026-12-22",
+    },
   },
   "I-129F": {
     page: page("i-129f"),

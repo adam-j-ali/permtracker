@@ -5,6 +5,7 @@ import { cache } from "react";
 import { rows } from "@/lib/db/client";
 import { sectorTotals, type WarnSectorTotals } from "@/lib/warnIndustry";
 import { beforeFirstLoad } from "./firstLoad";
+import type { WarnGroup } from "@/lib/warnPack";
 
 /**
  * WARN notices, as the states publish them, matched to PERM sponsors by the
@@ -144,4 +145,24 @@ export const warnIndustries = cache(async (): Promise<WarnSectorTotals> => {
        FROM warn_notices WHERE industry IS NOT NULL AND industry != '' GROUP BY industry, state`,
   ).catch(beforeFirstLoad<{ industry: string; state: string; notices: number; workers: number }[]>([]));
   return sectorTotals(r.map((x) => ({ industry: x.industry, state: x.state, notices: Number(x.notices), workers: Number(x.workers) })));
+});
+
+/**
+ * Every sponsor-matched notice, counted by month, state and sponsor, for the layoffs drawings. Counted in the
+ * database, so the drawings cover all of them while the page carries no row per notice.
+ */
+export const warnSponsorGroups = cache(async (): Promise<WarnGroup[]> => {
+  const r = await rows<{ month: string; state: string; employer_slug: string; company: string; notices: number | string; employees: number | string }>(
+    `SELECT substr(notice_date, 1, 7) AS month, state, employer_slug, company, COUNT(*) AS notices,
+            COALESCE(SUM(employees), 0) AS employees
+       FROM warn_notices WHERE employer_slug IS NOT NULL GROUP BY 1, 2, 3, 4`,
+  ).catch(beforeFirstLoad<{ month: string; state: string; employer_slug: string; company: string; notices: number; employees: number }[]>([]));
+  return r.map((x) => ({
+    month: x.month,
+    state: x.state,
+    slug: x.employer_slug,
+    company: x.company,
+    notices: Number(x.notices),
+    employees: Number(x.employees),
+  }));
 });

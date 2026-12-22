@@ -9,6 +9,7 @@ import {
   stageSlug,
   type StageGroup,
 } from "./stageMeta";
+import { formatShareOf } from "@convex/lib/format";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -182,20 +183,8 @@ function StageRow({
   );
 }
 
-/**
- * A share, floored at the smallest figure that is still true.
- *
- * `toFixed(1)` turns four cases in 97,647 into "0.0%", which reads as none.
- * Anything under a twentieth of a percent gets "under 0.1%" instead, because
- * a rare stage rounding to zero on a page about rare stages is the failure
- * this whole component is arranged to avoid.
- */
-function pct(n: number, total: number): string {
-  if (total <= 0) return "0%";
-  const p = (n / total) * 100;
-  if (p > 0 && p < 0.05) return "under 0.1%";
-  return `${p >= 10 ? p.toFixed(0) : p.toFixed(1)}%`;
-}
+/** A share of the total. A rare stage reads "under 0.1%", never a rounded zero. */
+const pct = (n: number, total: number) => (total > 0 ? formatShareOf(n, total) : "0%");
 
 /** One date, or a range when the stage was not all read on one day. */
 function fmtDate(from: string | null, to: string | null): string {

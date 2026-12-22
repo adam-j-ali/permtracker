@@ -547,6 +547,8 @@ PRECOMPUTED_DOCS = {
     "perm_wait_trend": (3, "the processing-times page's \"Is PERM getting faster?\" chart"),
     # Rewritten after each case-status pass (build_filings_by_day.py): /filings-by-day and the day pages' counts.
     "filings_by_day": (2, "the daily filings page, /filings-by-day"),
+    # The month counts a reader picks on /perm-by-the-numbers, rebuilt on each Eastern day's first pass.
+    "filing_months": (2, "the month picker on /perm-by-the-numbers"),
     "pwd_wait_trend": (3, "the wage-request page's monthly wait"),
     "h2b_group_timing": (3, "the H-2B lookup's assignment-group timing"),
     "estimator_backtest": (3, "the case page's measured range and the estimate scorecard's backtest, nightly"),
@@ -571,10 +573,10 @@ PRECOMPUTED_DOCS = {
 MIN_DOC_BYTES = 100
 # Docs small by design say their own floor, still above "{}". The EB split is five
 # counts and two dates (93 bytes); the quarter report is a pointer (47 bytes).
-DOC_FLOORS = {"eb_split": 40, "quarter_report": 30}
+DOC_FLOORS = {"eb_split": 40, "quarter_report": 30, "filing_months": 40}
 # A pointer doc names, in this field, the doc that holds its figures. A pointer to a
 # missing or empty doc is the same slow page as a missing doc.
-POINTER_DOCS = {"quarter_report": "key"}
+POINTER_DOCS = {"quarter_report": "key", "filing_months": "key"}
 
 
 def check_precomputed_docs(db) -> int:
