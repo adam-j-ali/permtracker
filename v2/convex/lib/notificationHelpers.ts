@@ -147,6 +147,8 @@ export interface UserNotificationPrefs {
    * person's own passport, I-94 and visa stamp end.
    */
   emailDeadlineReminderEadAp?: boolean;
+  /** An I-751 case's 90 days to file and the day its conditional card ends: never the work permit's switch. */
+  emailDeadlineReminderI751?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -158,7 +160,8 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderI140"
   | "emailDeadlineReminderRfi"
   | "emailDeadlineReminderWorkVisa"
-  | "emailDeadlineReminderEadAp";
+  | "emailDeadlineReminderEadAp"
+  | "emailDeadlineReminderI751";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
@@ -206,9 +209,10 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   passport_expiration: "emailDeadlineReminderEadAp",
   i94_expiration: "emailDeadlineReminderEadAp",
   visa_stamp_expiration: "emailDeadlineReminderEadAp",
-  // An I-751 case's 90 days to file and its conditional card's end: a card's days too, so the same switch.
-  i751_window_opens: "emailDeadlineReminderEadAp",
-  conditional_card_ends: "emailDeadlineReminderEadAp",
+  // An I-751 case's 90 days to file and its conditional card's end: a switch of their own, since missing them ends the
+  // status (8 CFR 216.4(a)(6)) and nobody turning off the work permit's reminders means to turn these off.
+  i751_window_opens: "emailDeadlineReminderI751",
+  conditional_card_ends: "emailDeadlineReminderI751",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -312,6 +316,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderRfe: userProfile?.emailDeadlineReminderRfe,
     emailDeadlineReminderWorkVisa: userProfile?.emailDeadlineReminderWorkVisa,
     emailDeadlineReminderEadAp: userProfile?.emailDeadlineReminderEadAp,
+    emailDeadlineReminderI751: userProfile?.emailDeadlineReminderI751,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }

@@ -159,6 +159,8 @@ export default defineSchema({
     // A green card case's work permit and travel document ends (lib/notificationHelpers.ts DEADLINE_REMINDER_SWITCH):
     // absent means on.
     emailDeadlineReminderEadAp: v.optional(v.boolean()),
+    // An I-751 case's 90 days to file and its conditional card's end, their own switch: absent means on.
+    emailDeadlineReminderI751: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on

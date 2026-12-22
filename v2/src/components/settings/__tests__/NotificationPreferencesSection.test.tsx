@@ -110,6 +110,7 @@ const defaultProfile = {
   emailDeadlineReminderRfi: true,
   emailDeadlineReminderWorkVisa: undefined,
   emailDeadlineReminderEadAp: undefined,
+  emailDeadlineReminderI751: undefined,
   emailStatusUpdates: true,
   emailRfeAlerts: true,
   pushNotificationsEnabled: false,
@@ -387,6 +388,19 @@ describe("NotificationPreferencesSection", () => {
       );
       await user.click(screen.getByText("Deadline reminders").closest("button")!);
       expect(await screen.findByLabelText("Work permit and travel document")).not.toBeChecked();
+    });
+
+    it("has a switch of its own for the I-751, which leaves the work permit's alone", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <NotificationPreferencesSection profile={{ ...defaultProfile, emailDeadlineReminderEadAp: false }} userEmail={TEST_EMAIL} />,
+      );
+      await user.click(screen.getByText("Deadline reminders").closest("button")!);
+      const i751 = await screen.findByLabelText("I-751");
+      expect(i751.id).toBe("emailDeadlineReminderI751");
+      expect(i751).toBeChecked();
+      await user.click(i751);
+      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ emailDeadlineReminderI751: false }));
     });
 
     it("collapses deadline types when clicked again", async () => {

@@ -146,6 +146,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderRfi: profile?.emailDeadlineReminderRfi,
               emailDeadlineReminderWorkVisa: profile?.emailDeadlineReminderWorkVisa,
               emailDeadlineReminderEadAp: profile?.emailDeadlineReminderEadAp,
+              emailDeadlineReminderI751: profile?.emailDeadlineReminderI751,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,

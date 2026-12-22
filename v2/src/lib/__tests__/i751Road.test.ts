@@ -4,6 +4,7 @@ import { i751WeekLines, i751WindowEvents, i751WindowLines } from "@convex/lib/i7
 import { extractActiveDeadlines, extractReminderDeadlines, mapToValidatorFormat, validateCase } from "@convex/lib/perm";
 import { caseRoadView, i751StepStates, nowStepLabel, restingLabel } from "@convex/lib/road/caseRoadView";
 import { I751_ROAD } from "@convex/lib/road/steps";
+import { buildUserNotificationPrefs, emailsDeadlineReminder } from "@convex/lib/notificationHelpers";
 import { closedRoadMessage, switchedDetailsRefused } from "@convex/lib/roadSwitches";
 import { myCaseRoad } from "@/lib/myCase/road";
 
@@ -73,6 +74,19 @@ describe("the 90 days to file (8 CFR 216.4(a)(1))", () => {
       "conditional_card_ends",
       "i751_window_opens",
     ]);
+  });
+
+  it("is reminded by its own switch, never the work permit's, on until it's switched off", () => {
+    const days = ["i751_window_opens", "conditional_card_ends"];
+    const emails = (prefs: Record<string, unknown>) => days.map((d) => emailsDeadlineReminder(d, buildUserNotificationPrefs(prefs)));
+    expect(emails({})).toEqual([true, true]);
+    expect(emails({ emailDeadlineReminderEadAp: false })).toEqual([true, true]);
+    expect(emails({ emailDeadlineReminderI751: false })).toEqual([false, false]);
+    // The switch covers nothing else.
+    const off = buildUserNotificationPrefs({ emailDeadlineReminderI751: false });
+    expect(["ead_expiration", "i94_expiration", "rfe_due"].every((d) => emailsDeadlineReminder(d, off))).toBe(true);
+    // The two switches over all of them still turn it off.
+    expect(emails({ emailDeadlineReminders: false })).toEqual([false, false]);
   });
 });
 

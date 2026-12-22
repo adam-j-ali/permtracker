@@ -65,19 +65,26 @@ const DEADLINE_TYPES = [
     label: "Work permit and travel document",
     description: "The day the work permit card or the travel document expires, while the I-485 is pending",
   },
+  // An I-751 case's two days, their own switch (DEADLINE_REMINDER_SWITCH).
+  {
+    key: "emailDeadlineReminderI751",
+    label: "I-751",
+    description: "The day the 90 days to file the I-751 open, and the day the conditional green card ends",
+  },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
 
 /**
- * The deadlines someone waiting on their own case has: the I-140's filing window, their own H-1B's end, and the work
- * permit and travel document. The wage request, recruitment, the ETA 9089 and an RFI are the employer's and the
+ * The deadlines someone waiting on their own case has: the I-140's filing window, their own H-1B's end, the work
+ * permit and travel document, and the I-751. The wage request, recruitment, the ETA 9089 and an RFI are the employer's and the
  * attorney's work, so the waiting side doesn't see those switches (their stored values stay as they are).
  */
 const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
   "emailDeadlineReminderI140",
   "emailDeadlineReminderWorkVisa",
   "emailDeadlineReminderEadAp",
+  "emailDeadlineReminderI751",
 ]);
 
 /** The deadline switches a side sees (WAITING_DEADLINE_KEYS for the waiting side, every one for a case manager). */
@@ -103,6 +110,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderRfi: boolean | undefined;
     emailDeadlineReminderWorkVisa: boolean | undefined;
     emailDeadlineReminderEadAp: boolean | undefined;
+    emailDeadlineReminderI751: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -255,6 +263,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderRfi: profile.emailDeadlineReminderRfi ?? true,
     emailDeadlineReminderWorkVisa: profile.emailDeadlineReminderWorkVisa ?? true,
     emailDeadlineReminderEadAp: profile.emailDeadlineReminderEadAp ?? true,
+    emailDeadlineReminderI751: profile.emailDeadlineReminderI751 ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.
