@@ -576,7 +576,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     // The lookups, then the road's front doors in its order, then the hubs that list every page (crawlers find the
     // whole site from these: the menus render only when opened).
     title: "Cases and data",
-    pages: named("/perm-case-status", "/perm-case-alerts", "/case-search", "/pwd-cases", "/perm-queue", "/after-perm", "/visa-bulletin", "/perm-employers", "/perm-attorneys", OVERVIEW.href, "/calculators"),
+    pages: named("/perm-case-status", "/perm-case-alerts", "/case-search", "/pwd-cases", "/perm-queue", "/perm-queue#wait", "/after-perm", "/visa-bulletin", "/perm-employers", "/perm-attorneys", OVERVIEW.href, "/calculators"),
   },
   {
     // The Learn menu, less About (the next column has it), with the corrections log
