@@ -4,6 +4,7 @@ import {
   isBasicRecruitmentComplete,
   isProfessionalRecruitmentComplete,
   hasRecruitmentStep,
+  additionalStepsTaken,
   type RecruitmentCheckInput,
 } from './isRecruitmentComplete';
 
@@ -174,5 +175,31 @@ describe('isRecruitmentComplete', () => {
         { method: 'C', date: '2024-01-15' },
       ],
     })).toBe(true);
+  });
+});
+
+// 20 CFR 656.17(e)(1)(ii): "three additional recruitment steps from the alternatives listed in paragraphs
+// (e)(1)(ii)(A)-(J)", and (J) is "Radio and television advertisements": one alternative.
+describe("a professional job's three additional steps", () => {
+  const BASIC = {
+    jobOrderStartDate: "2026-01-01", jobOrderEndDate: "2026-01-30",
+    sundayAdFirstDate: "2026-01-04", sundayAdSecondDate: "2026-01-11",
+    noticeOfFilingStartDate: "2026-01-05", noticeOfFilingEndDate: "2026-01-20",
+    isProfessionalOccupation: true,
+  };
+  const radio = { method: "radio_ad", date: "", subEntries: [{ date: "2026-01-12" }] };
+  const tv = { method: "tv_ad", date: "", subEntries: [{ date: "2026-01-13" }] };
+  const fair = { method: "job_fair", date: "2026-01-14" };
+  const site = { method: "employer_website", date: "", startDate: "2026-01-15" };
+
+  it("counts a radio ad and a television ad as one step", () => {
+    expect(additionalStepsTaken([radio, tv, fair])).toBe(2);
+    expect(isRecruitmentComplete({ ...BASIC, additionalRecruitmentMethods: [radio, tv, fair] })).toBe(false);
+    expect(isRecruitmentComplete({ ...BASIC, additionalRecruitmentMethods: [radio, tv, fair, site] })).toBe(true);
+  });
+
+  it("counts a method listed twice once, and one with no date not at all", () => {
+    expect(additionalStepsTaken([fair, { ...fair, date: "2026-01-20" }, site])).toBe(2);
+    expect(additionalStepsTaken([{ method: "radio_ad", date: "", subEntries: [{ date: "" }] }, { method: "job_fair", date: "" }])).toBe(0);
   });
 });

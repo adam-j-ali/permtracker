@@ -9,7 +9,7 @@
 import { differenceInDays, parseISO, format } from "date-fns";
 import { daysBetween } from "@convex/lib/time";
 import { readerToday } from "../readerToday";
-import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, isProfessionalRecruitmentComplete } from "../perm";
+import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -240,7 +240,7 @@ export function calculateRecruitmentStatus(
   const professionalMethods: ProfessionalMethodsStatus = {
     required: data.isProfessionalOccupation,
     // A method counts once it has a date, as in the engine's own rule below: one only picked hasn't been run.
-    completedCount: (data.additionalRecruitmentMethods ?? []).filter((m) => m.date || m.startDate || m.subEntries?.length).length,
+    completedCount: additionalStepsTaken(data.additionalRecruitmentMethods),
     requiredCount: data.isProfessionalOccupation ? 3 : 0,
     methods: data.additionalRecruitmentMethods ?? [],
     allComplete: false,

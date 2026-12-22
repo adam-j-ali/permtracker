@@ -109,13 +109,13 @@ export function FormHelpPanel() {
             </p>{" "}
             <h5 className="font-bold text-sm mt-3 mb-1">Basic requirements</h5>
             <FieldList items={[
-              { field: "Job order", desc: "Start date triggers auto-calculated end (30 calendar days inclusive per 20 CFR § 656.17(d))" },
+              { field: "Job order", desc: "Start date triggers auto-calculated end (30 calendar days inclusive per 20 CFR § 656.17(e)(1)(i)(A))" },
               { field: "Sunday ads", desc: "Two newspaper ads on different Sundays, at least 7 days apart" },
               { field: "Notice of Filing", desc: "Start date triggers auto-calculated end (10 business days, skipping federal holidays)" },
             ]} />
             <h5 className="font-bold text-sm mt-3 mb-1">Professional occupations</h5>{" "}
             <p className="text-muted-foreground">
-              Check &ldquo;Professional Occupation&rdquo; if the position requires a Bachelor&rsquo;s degree or higher. You must then add 3+ additional recruitment methods (from 11 options: campus placement, job fairs, trade publications, employer website, etc.).
+              Check &ldquo;Professional Occupation&rdquo; if the position requires a Bachelor&rsquo;s degree or higher. You must then add 3 additional recruitment methods from the rule&rsquo;s ten (campus placement, job fairs, trade publications, the employer&rsquo;s website and others; radio and TV ads count as one).
             </p>
             <Example>Each method needs dates to count. Two methods isn’t enough, the section stays incomplete until you have three with valid dates.</Example>
           </section>
@@ -198,7 +198,7 @@ export function FormHelpPanel() {
           <section>
             <SectionHeading>Key regulations</SectionHeading>
             <ul className="space-y-1 text-muted-foreground list-disc pl-4">
-              <li><strong className="text-foreground">20 CFR § 656.17(d)</strong>: Job order: 30 calendar days minimum</li>{" "}
+              <li><strong className="text-foreground">20 CFR § 656.17(e)(1)(i)(A)</strong>: Job order: 30 calendar days minimum</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.10(d)</strong>: Notice of filing: 10 business days</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.17(e)</strong>: 30-day quiet period, 180-day filing window</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.40</strong>: PWD validity: 90 days, or the next June 30, depending on the determination date. Recruitment has to begin inside it</li>
