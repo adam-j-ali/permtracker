@@ -44,6 +44,8 @@ import {
   StageCohortsTable,
 } from "@/components/rfi/StageCohorts";
 import { StageGlossary } from "@/components/rfi/StageGlossary";
+import { HISTORY_STATUSES, StageHistory } from "@/components/rfi/StageHistory";
+import { getStatusesByDay } from "@/lib/db/backlog";
 import { StageLadder, StageLadderTable } from "@/components/rfi/StageLadder";
 import { isReviewStage, reviewStages, stageMeta } from "@/components/rfi/stageMeta";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -94,7 +96,7 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 86400;
 
 export default async function PermRfiAuditPage() {
-  const [stages, funnel, cohortsRaw, occupations, smallRecords, dol, stageStats, rfiClock, observedDays, permLine] =
+  const [stages, funnel, cohortsRaw, occupations, smallRecords, dol, stageStats, rfiClock, observedDays, permLine, history] =
     await Promise.all([
       getReviewStages(),
       getBlendedRfiFunnel(),
@@ -108,7 +110,10 @@ export default async function PermRfiAuditPage() {
       getObservedDays(150).catch(softFail("perm-rfi-audit/page.getObservedDays", [])),
       // Where DOL is by our own daily check; DOL's table can sit weeks old (lib/permLine.ts).
       getPermLine().catch(softFail("perm-rfi-audit/page.getPermLine", null)),
+      // The daily counts since the replay began; without them the page carries no chart of them.
+      getStatusesByDay(HISTORY_STATUSES).catch(softFail<Awaited<ReturnType<typeof getStatusesByDay>>>("perm-rfi-audit/page.getStatusesByDay", {})),
     ]);
+  const firstCountedDay = history[HISTORY_STATUSES[0]]?.[0]?.date ?? null;
 
   const pending = stages.reduce((n, s) => n + s.cases, 0);
   // The glossary explained each stage and printed no number, while this page
@@ -376,6 +381,16 @@ export default async function PermRfiAuditPage() {
               </Link>
               .
             </p>
+          </Section>
+        ) : null}
+
+        {firstCountedDay ? (
+          <Section
+            id="over-time"
+            title="Audit, deficiency and reconsideration counts over time"
+            lede={`PERM cases at each of these statuses at the end of every day since ${longDate(firstCountedDay) ?? firstCountedDay}, counted by us from DOL's own case status. Each chart has its own scale.`}
+          >
+            <StageHistory series={history} />
           </Section>
         ) : null}
 

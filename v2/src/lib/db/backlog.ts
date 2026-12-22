@@ -169,6 +169,26 @@ export async function getStatusByDay(status: string): Promise<{ date: string; va
   }
 }
 
+/**
+ * The pending cases in each of `statuses` at the end of each replayed day, oldest first, in one grouped read. A day the
+ * replay holds with none in a status counts 0 for it; a day it doesn't hold has no point at all. Empty before the table
+ * exists; any other failure throws.
+ */
+export async function getStatusesByDay(statuses: readonly string[]): Promise<Record<string, { date: string; value: number }[]>> {
+  try {
+    const got = await rows<{ day: string; status: string; n: number | string }>(
+      `SELECT day, status, SUM(n) AS n FROM perm_census_days WHERE is_final = 0 AND status IN (${statuses.map(() => "?").join(",")}) GROUP BY day, status ORDER BY day`,
+      [...statuses],
+    );
+    const counts = new Map(got.map((r) => [`${r.day}|${r.status}`, Number(r.n) || 0]));
+    const days = [...new Set(got.map((r) => String(r.day)))];
+    return Object.fromEntries(statuses.map((s) => [s, days.map((date) => ({ date, value: counts.get(`${date}|${s}`) ?? 0 }))]));
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return {};
+    throw e;
+  }
+}
+
 /** The whole live population, in one shape. */
 export interface BacklogCensus {
   /** Every status in the mirror, largest first. */
