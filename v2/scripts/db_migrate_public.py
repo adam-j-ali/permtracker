@@ -17,6 +17,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from entity_identity import entity_key  # noqa: E402
+from ingest_perm_disclosure import merge_state_months  # noqa: E402
 from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, insert_rows, missing_table, query_rows, stamp_freshness  # noqa: E402
 from lib_soc import canonical_soc, official_titles  # noqa: E402
 from lib_slugs import carry_vanished, plan_aliases, plan_sticky_slugs, with_aliases  # noqa: E402
@@ -367,7 +368,7 @@ def main() -> int:
     # perm_entities in full, and a truncated copy here would become a second,
     # wrong source of truth.
     stats = {k: v for k, v in payload.items()
-             if k not in ("topEmployers", "topAttorneys", "topOccupations", "keyAliases")}
+             if k not in ("topEmployers", "topAttorneys", "topOccupations", "keyAliases", "stateMonths")}
     docs = [
         ("disclosure_stats", json.dumps(stats), stamp),
         ("cases_meta", json.dumps(meta), stamp),
@@ -378,6 +379,11 @@ def main() -> int:
     # employer map, the history and WARN loaders.
     if payload.get("keyAliases"):
         docs.append(("key_aliases", json.dumps(payload["keyAliases"]), stamp))
+    # The map's counts by decision month: this run's months over the held ones, never in place of them.
+    if payload.get("stateMonths"):
+        held = query_rows(db, "SELECT json FROM perm_docs WHERE key = 'state_months'")
+        merged = merge_state_months(json.loads(held[0][0]) if held else None, payload["stateMonths"])
+        docs.append(("state_months", json.dumps(merged, separators=(",", ":")), stamp))
     nd = insert_rows(db, "perm_docs", ["key", "json", "computed_at"], docs, per_stmt=1)
     log(f"    documents   {nd:>6,}")
 
