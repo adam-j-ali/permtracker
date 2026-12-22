@@ -163,6 +163,7 @@ export default async function DebarmentsPage() {
       <DataProvenance datasets={["debarments"]} />
 
       <ToolPageFooter
+        guide={{ href: "/guides/employer-barred-from-perm", label: "My employer can't file PERM: what it means for my green card" }}
         currentHref="/debarments"
         reading={[
           { href: "/perm-employers/under-review", label: "Employers under review", note: "whose PERM cases are on hold, at RFI or under appeal" },

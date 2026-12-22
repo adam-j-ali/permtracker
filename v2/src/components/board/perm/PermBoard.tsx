@@ -707,6 +707,8 @@ export async function PermBoard({
           <StepBothSources here="/perm-queue" groups={["perm"]} />{" "}
           <DataProvenance
             datasets={ALL_DATASETS}
+            limits="These counts don't say when your case will be decided or how it will end. A filing month is when DOL received the case, and DOL doesn't decide strictly in that order."
+            download={{ href: "/open-data/dol-processing-times.csv", label: "Download DOL's processing times (CSV)" }}
             className="mt-8 border-t-2 border-border pt-4"
           />
         </>

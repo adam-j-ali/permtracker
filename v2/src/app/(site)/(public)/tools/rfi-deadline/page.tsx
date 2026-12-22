@@ -73,6 +73,7 @@ export default function RfiDeadlinePage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/perm-rfi-response-time", label: "PERM RFI response time and what happens next" }}
         currentHref="/tools/rfi-deadline"
         reading={[
           { href: "/perm-rfi-audit", label: "RFI and audit rates", note: "how often cases leave filing order, and how long they wait" },

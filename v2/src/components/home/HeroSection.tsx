@@ -246,7 +246,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
             <>The whole PERM process, tracked</>
           )}
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-base text-soft sm:text-lg">
+        <p className="mt-4 max-w-2xl text-base text-soft sm:text-lg lg:text-base">
           From the Department of Labor&apos;s own records
           {board?.checks ? <>, {checkedPhrase(board.checks)}</> : null}.
         </p>{" "}
@@ -254,7 +254,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         <div className="lg:[grid-area:box]">
         {/* The data rail's "Check my case" lands here (/#wheres-my-case). */}
         <div id="wheres-my-case" className="object scroll-mt-24 p-5 sm:p-6">
-          <p className="font-heading text-lg font-bold">Where&apos;s my case?</p>{" "}
+          <p className="font-heading text-lg font-bold lg:text-base">Where&apos;s my case?</p>{" "}
           {/* What the number gets: the two reasons people come (owner, Oct 15). */}
           <CasePromises compact anyNumber className="mt-3" />{" "}
           {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
@@ -333,7 +333,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         {approval ? <ApprovalBar parts={approval.parts} /> : null}{" "}
         {/* What the site is, both halves, after the figures: search engines still read it in the first section. */}
         <div className="mt-8 max-w-3xl border-t-2 border-border pt-6">
-          <p className="text-base leading-normal text-soft sm:text-lg">{ABOUT_ONE_LINER}</p>{" "}
+          <p className="text-base leading-normal text-soft sm:text-lg lg:text-base">{ABOUT_ONE_LINER}</p>{" "}
           <ul aria-label="Free on both sides" className="mt-3 flex flex-col gap-2 text-base">
             {WHAT_IT_DOES.map(({ Icon, text, link }) => (
               <li key={text} className="flex items-start gap-2.5">

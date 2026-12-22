@@ -51,7 +51,7 @@ describe("the agenda on the policy page", () => {
     const out = html([AC29]);
     expect(out).toContain("Listed in the Unified Agenda");
     // The step's date line names the edition, never a day the agency acted on.
-    expect(out).toMatch(/<span class="block font-mono text-sm text-soft">2026 agenda<\/span>/);
+    expect(out).toMatch(/<span class="rule-date">2026 agenda<\/span>/);
     expect(out).toContain("DOL&#x27;s 2026 agenda lists the proposal for July 2026");
     expect(out).toContain(">The 2026 agenda entry<");
     expect(out.indexOf("Listed in the Unified Agenda")).toBeLessThan(out.indexOf("In review at OIRA"));

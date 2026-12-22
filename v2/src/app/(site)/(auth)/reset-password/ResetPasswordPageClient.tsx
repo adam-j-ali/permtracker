@@ -297,7 +297,7 @@ export function ResetPasswordPageClient() {
               />
             ) : null}
             <div className="space-y-2">
-              <Label htmlFor="code" className="text-sm mono font-bold">
+              <Label htmlFor="code" className="text-sm font-bold">
                 Reset Code
               </Label>
               <Input
@@ -427,7 +427,7 @@ export function ResetPasswordPageClient() {
             {turnstileError && (
               <p
                 role="alert"
-                className="mono text-center text-sm font-bold text-destructive"
+                className="text-center text-sm font-bold text-destructive"
               >
                 Verification check failed. Refresh the page and try again.
               </p>

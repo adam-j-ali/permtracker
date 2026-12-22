@@ -39,6 +39,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 
 /**
  * Every status word FLAG can show, with what it means, what the regulation
@@ -624,6 +625,8 @@ export default async function PermCaseStatusesPage() {
           status changes. You confirm the address first, and the link in each email stops the alerts.
         </p>
       </section>
+      {/* The shared end of a data page: an email or a free account. */}
+      <StageClosingBox stage="perm" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }

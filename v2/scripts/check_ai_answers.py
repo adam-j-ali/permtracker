@@ -7,6 +7,11 @@ permtracker.app among them, and which sites are. It stands in for AI answers in 
 the nearest thing to an AI Overview that an API answers. perm_docs['ai_answer_checks'] holds the newest week and the
 morning report prints it. No question names the site, which would lead the answer.
 
+Each row also keeps the other sites the answer cites, and, where the answer leans on this site, whether the figures in
+those sentences are on the live page it cites ("yes", or the ones that aren't). A figure the answer rounded or worked
+out reads as not on the page, so a "no" is a sentence to read, never a proven error. Other sites' names stay in the
+stored row and this job's log, never on the site.
+
 The key is read from the app's environment file by name and never printed. Grounded requests are free up to 500 a day
 on the free tier (Google's pricing page, read Nov 25 2026); this asks ten a week. It exits 1, so the alarm emails, only
 when no question got an answer.
@@ -16,8 +21,10 @@ when no question got an answer.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -72,6 +79,74 @@ def sources_of(response: dict) -> list[str]:
 
 def cited(domains: list[str]) -> bool:
     return any(d == SITE or d.endswith("." + SITE) for d in domains)
+
+
+def others(domains: list[str]) -> list[str]:
+    """The cited sites that aren't this one."""
+    return [d for d in domains if not (d == SITE or d.endswith("." + SITE))]
+
+
+MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+# A dated month first (so "May 1, 2024" is one figure), then a number of two or more digits or with a decimal point.
+FIGURE = re.compile(rf"{MONTHS}(?: \d{{1,2}},)? \d{{4}}|\d+\.\d+|\d{{1,3}}(?:,\d{{3}})+|\d{{2,}}")
+# Form and case numbers are names, not figures: I-485, ETA-9089, G-100-24001.
+NAMES = re.compile(r"\b[A-Z]{1,4}-\d+(?:-\d+)*\b")
+
+
+def figures_in(text: str) -> list[str]:
+    return list(dict.fromkeys(FIGURE.findall(NAMES.sub(" ", text))))
+
+
+def site_claims(response: dict) -> list[tuple[str, str]]:
+    """(source address, sentence) for each sentence of the answer that Google says rests on this site."""
+    out: list[tuple[str, str]] = []
+    for cand in response.get("candidates") or []:
+        meta = cand.get("groundingMetadata") or {}
+        chunks = meta.get("groundingChunks") or []
+        for support in meta.get("groundingSupports") or []:
+            text = str((support.get("segment") or {}).get("text") or "")
+            for i in support.get("groundingChunkIndices") or []:
+                web = (chunks[i].get("web") or {}) if 0 <= i < len(chunks) else {}
+                uri, title = str(web.get("uri") or ""), str(web.get("title") or "")
+                if text and uri and (cited([_domain(uri)]) or cited([_domain(title)])):
+                    out.append((uri, text))
+    return out
+
+
+def page_text(url: str) -> str | None:
+    """The words of the page at `url` (redirects followed), or None when it isn't this site's or can't be read."""
+    req = urllib.request.Request(url, headers={"User-Agent": "permtracker-ai-answers/1"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            if not cited([_domain(r.geturl())]):
+                return None
+            body = r.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return None
+    body = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", body)
+    return " ".join(html.unescape(re.sub(r"(?s)<[^>]+>", " ", body)).split())
+
+
+def figure_check(claims: list[tuple[str, str]], read=page_text) -> str | None:
+    """"yes" when every figure in the sentences resting on this site is on the page each cites, else the ones that
+    aren't; None when there was nothing to check or no page could be read."""
+    missing: list[str] = []
+    checked = 0
+    pages: dict[str, str | None] = {}
+    for url, sentence in claims:
+        figures = figures_in(sentence)
+        if not figures:
+            continue
+        if url not in pages:
+            pages[url] = read(url)
+        page = pages[url]
+        if page is None:
+            continue
+        checked += len(figures)
+        missing += [f for f in figures if f not in page and f not in missing]
+    if not checked:
+        return None
+    return "yes" if not missing else "not on the page: " + ", ".join(missing[:5])
 
 
 def ask(question: str, key: str, model: str) -> tuple[str, dict]:
@@ -131,9 +206,12 @@ def main() -> int:
     for i, q in enumerate(QUESTIONS):
         status, resp = first if i == 0 else ask(q, key, model)
         domains = sources_of(resp) if status == "ok" else []
-        rows.append({"q": q, "status": status, "cited": cited(domains), "sources": domains[:8]})
+        rows.append({"q": q, "status": status, "cited": cited(domains), "sources": domains[:8],
+                     "others": others(domains)[:8], "figure": figure_check(site_claims(resp))})
         time.sleep(2)
     doc = make_doc(rows, day=today_et().isoformat(), model=model)
+    for r in rows:
+        print(f"{r['q']} | others: {', '.join(r['others']) or '-'} | our figure: {r['figure'] or '-'}")
     print(f"{doc['cited']} of {doc['asked']} answers cite {SITE}" + (f"; {doc['failed']} failed" if doc["failed"] else ""))
     if all_failed(rows):
         return _finish(None, "failed", f"no question got an answer ({rows[0]['status']})", started, args.dry_run)

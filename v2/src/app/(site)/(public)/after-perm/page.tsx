@@ -18,6 +18,7 @@ import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages, type AfterPermStep
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 
 /**
  * USCIS and visas (named After PERM until Dec 2 2026): the hub for the steps past PERM (U1, Dec 1 2026). Two thirds of the questions people ask each other are
@@ -175,6 +176,8 @@ export default async function AfterPermPage() {
           <StepBand key={step.id} step={step} />
         ))}
       </div>
+      {/* The shared end of a data page: an email or a free account. */}
+      <StageClosingBox stage="i140" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }

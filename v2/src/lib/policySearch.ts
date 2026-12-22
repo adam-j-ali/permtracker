@@ -1,4 +1,4 @@
-import { typeLabel } from "@/components/policy/DocRow";
+import { typeLabel } from "@/components/policy/docText";
 import { commentWindow, type PolicyFeed } from "@/lib/policyFeed";
 
 /**

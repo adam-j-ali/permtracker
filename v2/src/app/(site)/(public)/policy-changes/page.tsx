@@ -25,6 +25,7 @@ import { getRulePipeline } from "@/lib/db/rulePipeline";
 import { easternDay } from "@/lib/time";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 
 /**
  * Policy changes, from the record itself.
@@ -340,6 +341,8 @@ export default async function PolicyChangesPage() {
           { href: "/guides/three-180-day-clocks", label: "The three 180-day clocks", note: "the rules a rule change usually touches" },
         ]}
       />
+      {/* The shared end of a data page: an email or a free account. */}
+      <StageClosingBox stage="road" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }

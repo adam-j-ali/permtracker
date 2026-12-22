@@ -98,6 +98,7 @@ export default async function CompareMyOfferPage() {
       <DataProvenance datasets={["lca-disclosure", "perm-cases"]} />
 
       <ToolPageFooter
+        guide={{ href: "/guides/salary-high-enough-perm-h1b", label: "Is your salary high enough for PERM or H-1B? The wage levels" }}
         currentHref="/tools/compare-my-offer"
         reading={[
           {
