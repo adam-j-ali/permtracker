@@ -838,6 +838,16 @@ def test_nothing_prints_a_secret() -> None:
     assert "print(cfg" not in src and "print(key" not in src
 
 
+def test_a_night_that_read_almost_nothing_failed():
+    base = {"stoppedBy": "deadline", "read": 500, "noAnswer": 3, "planned": 14_000, "behind": 200}
+    assert not sa.night_failed(base)
+    assert sa.night_failed({**base, "read": 90}), "90 of 14,200 is under 1%"
+    assert sa.night_failed({**base, "read": 0}), "and so is none at all"
+    assert sa.night_failed({**base, "read": 40, "noAnswer": 40, "planned": 40, "behind": 0}), "no page answered"
+    assert sa.night_failed({**base, "stoppedBy": "the front door stopped answering"})
+    assert not sa.night_failed({"stoppedBy": "done", "read": 0, "noAnswer": 0, "planned": 0, "behind": 0}), "nothing was due"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 
@@ -852,16 +862,6 @@ def main() -> int:
             print(f"  FAIL {t.__name__}: {type(e).__name__}: {e}")
     print(f"{len(TESTS) - failed} passed, {failed} failed")
     return 1 if failed else 0
-
-
-def test_a_night_that_read_almost_nothing_failed():
-    base = {"stoppedBy": "deadline", "read": 500, "noAnswer": 3, "planned": 14_000, "behind": 200}
-    assert not sa.night_failed(base)
-    assert sa.night_failed({**base, "read": 90}), "90 of 14,200 is under 1%"
-    assert sa.night_failed({**base, "read": 0}), "and so is none at all"
-    assert sa.night_failed({**base, "read": 40, "noAnswer": 40, "planned": 40, "behind": 0}), "no page answered"
-    assert sa.night_failed({**base, "stoppedBy": "the front door stopped answering"})
-    assert not sa.night_failed({"stoppedBy": "done", "read": 0, "noAnswer": 0, "planned": 0, "behind": 0}), "nothing was due"
 
 
 if __name__ == "__main__":
