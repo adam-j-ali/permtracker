@@ -24,7 +24,7 @@ for (const k of RECORD_SET_KEYS) {
 const SHOWN = 3;
 
 const BUTTON =
-  "inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex min-h-11 items-center text-left text-sm font-semibold underline underline-offset-4 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The employers and law firms whose names hold a search's words (Dec 14 2026), under the box: each opens its own page,
