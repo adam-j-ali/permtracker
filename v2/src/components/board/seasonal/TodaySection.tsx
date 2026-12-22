@@ -86,7 +86,7 @@ export function SeasonalTodaySection({
       { value: d.wage, fill: "bg-chart-green border-data-good-ink", label: "Wage set" },
       { value: d.denied, fill: "bg-chart-red border-data-bad-ink", label: "Denied" },
       { value: d.withdrawn, fill: "bg-chart-purple border-data-purple-ink", label: "Withdrawn" },
-      { value: d.other, fill: "bg-muted-foreground/40", label: "Ended another way" },
+      { value: d.other, fill: "bg-chart-sage border-foreground", label: "Ended another way" },
     ],
   }));
   // Filings each day, the newest four weeks to the newest day read: the line's in, beside the day chart's out.

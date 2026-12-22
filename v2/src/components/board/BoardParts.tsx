@@ -354,7 +354,7 @@ const DECIDED_FILL: Record<string, string> = {
   WITHDRAWN: "bg-data-purple-ink",
   "DETERMINATION ISSUED": "bg-data-good-ink",
   "WAGE SET": "bg-chart-green border-x-2 border-data-good-ink",
-  OTHER: "bg-muted-foreground",
+  OTHER: "bg-chart-sage border-x-2 border-foreground",
 };
 const DECIDED_WORDS: Record<string, string> = {
   CERTIFIED: "certified",
