@@ -164,15 +164,11 @@ describe("computeWindowStatus", () => {
     expect(result!.label).toBe("ETA 9089 filed Apr 2, 2026");
   });
 
-  it("reads 'Begun' past the PWD's end when recruitment began inside it, and counts days while it runs", () => {
+  it("reads 'Complete' once what the window was for is done, even past its end", () => {
     vi.setSystemTime(new Date("2025-09-01T00:00:00Z"));
-    const past = computeWindowStatus("2025-01-01", "2025-06-30", { begunInside: true });
-    expect(past!.chip).toBe("Begun");
+    const past = computeWindowStatus("2025-01-01", "2025-06-30", { done: "Last step ended May 19, 2025" });
+    expect(past!.chip).toBe("Complete");
     expect(past!.days).toBeNull();
-    vi.setSystemTime(new Date("2025-03-15T00:00:00Z"));
-    const running = computeWindowStatus("2025-01-01", "2025-06-30", { begunInside: true });
-    expect(running!.chip).toBe("Active");
-    expect(running!.days).toBeGreaterThan(100);
   });
 
   it("handles zero-length window in the past", () => {

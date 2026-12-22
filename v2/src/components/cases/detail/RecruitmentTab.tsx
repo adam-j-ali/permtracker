@@ -13,7 +13,7 @@ import { format, parseISO, differenceInDays, addDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, InfoIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, FILING_WINDOW_WAIT_DAYS, pwdBearingFromCase } from "@/lib/perm";
+import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, FILING_WINDOW_WAIT_DAYS, calculateRecruitmentWindowFromCase, pwdBearingFromCase } from "@/lib/perm";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import type { CaseDetailData } from "./case-detail-types";
@@ -147,16 +147,6 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const report = useMemo(() => recruitmentReport(caseData, applicants ?? []), [caseData, applicants]);
   // The log's count once it has entries; the number typed in the case form before the log existed otherwise.
   const applicantCount = applicants?.length ? applicants.length : caseData.recruitmentApplicantsCount;
-  // PWD validity period (determination -> expiration). Once the ETA 9089 is
-  // filed, or recruitment began inside it, its end no longer limits the case.
-  const windowStart = caseData.pwdDeterminationDate;
-  const windowEnd = caseData.pwdExpirationDate;
-  const ws = computeWindowStatus(windowStart, windowEnd, {
-    filed: !!caseData.eta9089FilingDate,
-    filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}`,
-    begunInside: pwdBearingFromCase(caseData) === "began-inside",
-  });
-
   const hasJobOrder = !!caseData.jobOrderStartDate;
   const hasSundayAds = !!caseData.sundayAdFirstDate;
   const hasNOF = !!caseData.noticeOfFilingStartDate;
@@ -166,6 +156,19 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const recruitStartDate = getFirstRecruitmentDate(caseData);
   const recruitEndDate = getLastRecruitmentDate(caseData, caseData.isProfessionalOccupation ?? false);
   const recruitmentComplete = isBasicRecruitmentComplete(caseData) && (!caseData.isProfessionalOccupation || isProfessionalRecruitmentComplete(caseData));
+
+  // The window the edit page counts (RecruitmentDeadlineIndicator), from the same rules: before the first step, the wage
+  // determination's own days, which recruitment has to begin inside; after it, the first step to the day recruitment
+  // has to be complete by.
+  const recruitWindow = calculateRecruitmentWindowFromCase(caseData);
+  const begun = !!recruitWindow && !!recruitStartDate && pwdBearingFromCase(caseData) !== "not-begun";
+  const windowStart = begun ? recruitStartDate : caseData.pwdDeterminationDate;
+  const windowEnd = begun ? recruitWindow.closes : caseData.pwdExpirationDate;
+  const ws = computeWindowStatus(windowStart, windowEnd, {
+    filed: !!caseData.eta9089FilingDate,
+    filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}`,
+    done: begun && recruitmentComplete && recruitEndDate ? `Last step ended ${fmtISODate(recruitEndDate)}` : undefined,
+  });
 
   const quietPeriodEndDate = useMemo(() => {
     if (!recruitEndDate) return null;
@@ -182,7 +185,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
       {ws && (
         <WindowCard
           ws={ws}
-          title="Recruitment window"
+          title={begun ? "Recruitment window" : "Time to begin recruitment"}
           stageColor="var(--stage-recruitment)"
           startDate={windowStart}
           endDate={windowEnd}

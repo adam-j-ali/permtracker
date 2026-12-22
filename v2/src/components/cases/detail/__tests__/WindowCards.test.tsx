@@ -68,7 +68,7 @@ describe("the case page's window cards", () => {
     const begun = { ...FILED, eta9089FilingDate: undefined } as unknown as CaseDetailData;
     renderWithProviders(<RecruitmentTab caseData={begun} />);
     expect(screen.queryByText("Expired")).not.toBeInTheDocument();
-    expect(screen.getByText("Begun")).toBeInTheDocument();
+    expect(screen.getByText("Complete")).toBeInTheDocument();
   });
 
   it("still says expired when nothing was done inside the PWD", () => {

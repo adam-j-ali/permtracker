@@ -1,0 +1,62 @@
+/**
+ * The case page's window is the edit page's: before the first step, the wage determination's own days (the time to
+ * begin); after it, the first step to the day recruitment has to be complete by. It once showed the determination's
+ * days under the name "Recruitment window", so the two pages gave one case two windows.
+ */
+import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { calculateRecruitmentWindowFromCase } from "@/lib/perm";
+import { fmtISODate, fmtISOShort } from "../case-detail-utils";
+import type { CaseDetailData } from "../case-detail-types";
+import { RecruitmentTab } from "../RecruitmentTab";
+
+vi.mock("convex/react", () => ({ useQuery: () => [], useMutation: () => vi.fn(), useAction: () => vi.fn() }));
+vi.mock("../recruitment/ApplicantLog", () => ({ ApplicantLog: () => null }));
+vi.mock("../recruitment/RecruitmentProof", () => ({ RecruitmentProof: () => null }));
+vi.mock("../recruitment/RecruitmentReportCard", () => ({ RecruitmentReportCard: () => null }));
+vi.mock("../recruitment/ShareWithClient", () => ({ ShareWithClient: () => null }));
+
+const PWD = { _id: "c1", pwdDeterminationDate: "2026-03-02", pwdExpirationDate: "2027-02-26" };
+const BEGUN = { ...PWD, jobOrderStartDate: "2026-05-04" };
+const DONE = {
+  ...BEGUN,
+  jobOrderEndDate: "2026-06-05",
+  sundayAdFirstDate: "2026-05-10",
+  sundayAdSecondDate: "2026-05-17",
+  noticeOfFilingStartDate: "2026-05-04",
+  noticeOfFilingEndDate: "2026-05-19",
+  isProfessionalOccupation: false,
+};
+const show = (c: object) => render(<RecruitmentTab caseData={c as unknown as CaseDetailData} />);
+
+describe("the recruitment window on the case page", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-15T16:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("before the first step, shows the days recruitment has to begin inside", () => {
+    show(PWD);
+    expect(screen.getByText("Time to begin recruitment")).toBeInTheDocument();
+    expect(screen.queryByText("Recruitment window")).toBeNull();
+    expect(document.body.textContent).toContain(fmtISODate("2027-02-26"));
+  });
+
+  it("after it, runs from the first step to the day the edit page counts", () => {
+    show(BEGUN);
+    const closes = calculateRecruitmentWindowFromCase(BEGUN)!.closes;
+    expect(screen.getByText("Recruitment window")).toBeInTheDocument();
+    expect(document.body.textContent).toContain(fmtISOShort(closes));
+    expect(document.body.textContent).toContain(fmtISOShort("2026-05-04"));
+    expect(document.body.textContent).not.toContain(fmtISODate("2027-02-26"));
+  });
+
+  it("says complete once every step is done, even past the window's end", () => {
+    vi.setSystemTime(new Date("2026-12-15T17:00:00Z"));
+    show(DONE);
+    expect(screen.getByText("Complete")).toBeInTheDocument();
+    expect(screen.queryByText("Expired")).toBeNull();
+  });
+});

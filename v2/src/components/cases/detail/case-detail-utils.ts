@@ -40,7 +40,7 @@ export interface WindowStatus {
   days: number | null;
   label: string;
   pct: number;
-  chip: "Filed" | "Begun" | "Upcoming" | "Active" | "Expired";
+  chip: "Filed" | "Complete" | "Upcoming" | "Active" | "Expired";
   chipStyle: React.CSSProperties;
 }
 
@@ -52,14 +52,12 @@ export interface WindowStatus {
  * @param options.filed  The window's filing is in: a "Filed" chip at 100%,
  *   whatever the dates say. A filed case's window never reads "Expired".
  * @param options.filedLabel  What was filed, under the chip ("ETA 9089 filed").
- * @param options.begunInside  For the PWD's validity period: recruitment began
- *   inside it, so its passing no longer limits the case (20 CFR 656.40(c),
- *   `pwdBearing` in @/lib/perm). Past the end it reads "Begun", never "Expired".
+ * @param options.done  What the window was for is finished, before anything was filed: a "Complete" chip at 100%.
  */
 export function computeWindowStatus(
   startDate: string | undefined | null,
   endDate: string | undefined | null,
-  options?: { filed?: boolean; filedLabel?: string; begunInside?: boolean },
+  options?: { filed?: boolean; filedLabel?: string; done?: string },
 ): WindowStatus | null {
   if (!startDate || !endDate) return null;
 
@@ -77,6 +75,16 @@ export function computeWindowStatus(
       label: options.filedLabel ?? "Filed",
       pct: 100,
       chip: "Filed",
+      chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
+    };
+  }
+
+  if (options?.done) {
+    return {
+      days: null,
+      label: options.done,
+      pct: 100,
+      chip: "Complete",
       chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
     };
   }
@@ -99,16 +107,6 @@ export function computeWindowStatus(
       label: remaining === 0 ? "Today is the last day of this window" : "remaining in window",
       pct: total > 0 ? Math.min(100, Math.max(0, (elapsed / total) * 100)) : 0,
       chip: "Active",
-      chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
-    };
-  }
-
-  if (options?.begunInside) {
-    return {
-      days: null,
-      label: "Recruitment began inside it, so its end no longer limits the case",
-      pct: 100,
-      chip: "Begun",
       chipStyle: { background: "var(--primary)", color: "var(--primary-foreground)" },
     };
   }
