@@ -159,6 +159,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If premium processing was asked for on your own O-1, H-1B or H-2B petition or OPT work permit, the day its " +
+                    "premium clock started, if you enter it, to count the days USCIS has to act, remind you on the last " +
+                    "one, and tell you when the fee may be owed back"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The green card's own steps, if you enter them: whether the case goes through adjustment of " +
                     "status in the US or a visa at a consulate, the preference category and its kind (such as EB-2 " +
                     "or EB-3 other worker), and the dates of the I-485, the work permit, the travel document, the " +
@@ -249,8 +256,14 @@ export default function PrivacyPage() {
                     "filed, the dates of your biometrics, interview and decision, the day you took the oath, the " +
                     "Resident since date on your green card, which rule you’re filing under, and, on the three-year " +
                     "rule, the day you married and the day your spouse became a citizen. We use them only to show " +
-                    "your case’s steps, to work out the first day you can file, and to email you when USCIS moves " +
+                    "your case’s steps, to work out the first day you can file and remind you of it, and to email you when USCIS moves " +
                     "your N-400. We never ask for your A-number, and none of this shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"On your own naturalization case, the first day you can file the N-400, worked out from the dates you " +
+                    "entered, to remind you of it by email and on any calendar you connect"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -689,7 +702,9 @@ export default function PrivacyPage() {
                 we approve it, the rating can show on the reviews page as
                 &quot;Case alert reader&quot; with the month, never with your
                 name, address or case. If you also write a review, it takes the
-                rating&apos;s place, so you&apos;re counted once
+                rating&apos;s place, so you&apos;re counted once. The same rating tapped
+                in a USCIS receipt&apos;s last alert email is kept with your address and that it was about a receipt, never
+                the receipt number
               </li>
             </ul>{" "}
 
@@ -1752,7 +1767,7 @@ export default function PrivacyPage() {
               <KeepWhole>
                 {"You may optionally connect your Google Calendar to sync your cases' deadlines (a green card " +
                   "case's, or an H-1B or H-2 case's), and the green card appointments you enter, as calendar " +
-                  "events."}
+                  "events. If you gave a case a name, that name is in the titles of the events we add to your calendar."}
               </KeepWhole>
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
