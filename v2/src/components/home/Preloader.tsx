@@ -79,8 +79,11 @@ html[data-pre="leaving"] .pre{transform:translateY(-101%);pointer-events:none}
 .pre-name{font-family:var(--font-heading),system-ui,-apple-system,sans-serif;font-weight:900;
 font-size:clamp(1.6rem,4vw,2.1rem);letter-spacing:-.02em;line-height:1;color:var(--_pf)}
 .pre-name b{color:var(--_pp);font-weight:900}
-.pre-sub{font-family:var(--font-mono),ui-monospace,SFMono-Regular,monospace;font-size:.875rem;
+.pre-sub{display:flex;align-items:center;gap:10px;font-family:var(--font-mono),ui-monospace,SFMono-Regular,monospace;font-size:.875rem;
 font-weight:700;color:var(--_pf);opacity:.8}
+.pre-spin{flex:none;box-sizing:border-box;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;
+border-radius:50%;animation:pre-turn .8s linear infinite}
+@keyframes pre-turn{to{transform:rotate(360deg)}}
 .pre-track{width:min(260px,60vw);height:6px;border:2px solid var(--_pbd);
 background:var(--_pc);overflow:hidden}
 .pre-bar{display:block;height:100%;background:var(--_pp);transform-origin:left;
@@ -88,6 +91,7 @@ animation:pre-fill 1.2s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes pre-fill{from{transform:scaleX(0)}to{transform:scaleX(.92)}}
 @media (prefers-reduced-motion:reduce){
 .pre-bar{animation:none;transform:scaleX(.92)}
+.pre-spin{animation:none}
 .pre{transition:opacity .25s ease}
 html[data-pre="leaving"] .pre{transform:none;opacity:0}
 }
@@ -223,7 +227,10 @@ export function Preloader() {
         <div className="pre-name">
           <b>PERM</b> Tracker
         </div>{" "}
-        <div className="pre-sub">Live DOL data and automatic deadlines</div>{" "}
+        <div className="pre-sub">
+          <span className="pre-spin" aria-hidden="true" />{" "}
+          <span>Live DOL data and automatic deadlines</span>
+        </div>{" "}
         <div className="pre-track">
           <i className="pre-bar" />
         </div>
