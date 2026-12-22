@@ -91,6 +91,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Which USCIS office has my case?](https://permtracker.app/guides/which-uscis-office-has-your-case)
 - [What does a silent update mean?](https://permtracker.app/guides/uscis-silent-updates)
 - [What do FTA0, FTA1, H008 and IAF mean in my USCIS account?](https://permtracker.app/uscis-account-reader#codes)
+- [Did the work permit (I-765) processing time go up or down?](https://permtracker.app/uscis-processing-times/i-765#went-up-or-down)
 - [How long does the I-485's work permit (EAD) take?](https://permtracker.app/uscis-processing-times/i-765)
 - [My spouse's work permit was approved and mine wasn't. Is that normal?](https://permtracker.app/uscis-processing-times/i-765#waits)
 - [How long does advance parole (I-131) take?](https://permtracker.app/uscis-processing-times/i-131)
@@ -122,10 +123,12 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Why was my I-130 transferred to a field office, and how long until the next step?](https://permtracker.app/uscis-processing-times/i-130#moved-to-field-office)
 - [Did family reunification parole end?](https://permtracker.app/uscis-processing-times/i-130#family-reunification-parole)
 - [How many I-130s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-130#over-a-year)
+- [Did the I-130 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-130#went-up-or-down)
 - [How long does an I-130 take?](https://permtracker.app/uscis-processing-times/i-130)
 - [Does it matter if I'm an IR or F2A?](https://permtracker.app/uscis-processing-times/i-130#ir-or-f2a)
 - [Marrying a US citizen: which visa or form, and how long?](https://permtracker.app/guides/marrying-a-us-citizen)
 - [By what day do we have to marry on a K-1?](https://permtracker.app/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1)
+- [How many I-751s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-751#over-a-year)
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)
 
 ### H-1B and H-4
@@ -148,6 +151,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 - [How many N-400s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/n-400#over-a-year)
 - [When can I apply for citizenship?](https://permtracker.app/tools/n400-early-filing)
+- [Did the N-400 processing time go up or down?](https://permtracker.app/uscis-processing-times/n-400#went-up-or-down)
 - [How long does the N-400 take?](https://permtracker.app/uscis-processing-times/n-400)
 
 ## Data and calculators

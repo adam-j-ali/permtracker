@@ -23,6 +23,7 @@ import { EstimateChecksNow } from "@/components/content/EstimateChecksNow";
 import { EbApprovalsNow } from "@/components/content/EbApprovalsNow";
 import { EbSplitNow } from "@/components/content/EbSplitNow";
 import { JourneyNow } from "@/components/content/JourneyNow";
+import { FieldOfficeRankingNow } from "@/components/content/FieldOfficeRankingNow";
 import { QuarterName, QuarterNow } from "@/components/content/QuarterNow";
 import { UscisMonthNow } from "@/components/content/UscisMonthNow";
 import { TravelBanList } from "@/components/content/TravelBanList";
@@ -40,6 +41,8 @@ import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { I485LineNow } from "@/components/content/I485LineNow";
+import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
 import { RuleCompare } from "@/components/policy/RuleCompare";
 import { RuleStatus } from "@/components/policy/RuleStatus";
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
@@ -202,6 +205,8 @@ export const mdxComponents: MDXComponents = {
   StepByStep,
   Step,
   ComparisonTable,
+  I485ReleasesNow,
+  I485LineNow,
   VideoPlayer,
   ScreenshotFigure,
   VideoFigure,
@@ -256,6 +261,7 @@ export const mdxComponents: MDXComponents = {
   JourneyNow,
   // A quarter's PERM file, every figure from its own report (async server components).
   QuarterNow,
+  FieldOfficeRankingNow,
   QuarterName,
   // A month of USCIS's report to Congress, every figure from the report (async server component).
   UscisMonthNow,

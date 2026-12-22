@@ -48,6 +48,7 @@ import {
   StepTimesSchema,
   TimelinesSchema,
   UscisFilingChartsSchema,
+  UscisI130Schema,
   UscisI140Schema,
   UscisI485Schema,
   UscisMonthSoFarSchema,
@@ -698,7 +699,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/processing-times",
     summary: "Get USCIS's posted processing times by form and office",
     description:
-      "USCIS's processing times as its own page posts them: for each form, kind of filing and office, the time in months, the time as printed, and the receipt date before which a case may ask USCIS about itself. Send form for one form and office for one office; with an office, each time carries every posting of it since March 2022. USCIS's figures, never an estimate of ours.",
+      "USCIS's processing times as its own page posts them: for each form, kind of filing and office, the time in months, the time as printed, the same time in the posting before (previousMonths, so you can say whether it went up or down), and the receipt date before which a case may ask USCIS about itself. Send form for one form and office for one office; with an office, each time carries every posting of it since March 2022. USCIS's figures, never an estimate of ours.",
     example: "/uscis/processing-times?form=I-485&office=NBC",
     params: [
       { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765, I-130 or I-140. Every form when left out.", example: "I-485", minLength: 4, maxLength: 12 },
@@ -727,12 +728,24 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/month-so-far",
     summary: "Get a form's approvals this month, by day",
     description:
-      "For one of the busy forms (I-485 unless asked), how many online cases USCIS has approved and denied this month, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, and the months the approved cases were filed in.",
+      "For one of the busy forms (I-485 unless asked), how many online cases USCIS has approved and denied this month, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, the months the approved cases were filed in, and this week's approvals against last week's.",
     example: "/uscis/month-so-far?form=I-485",
     params: [FORM],
     counted: true,
     response: { schema: UscisMonthSoFarSchema, schemaName: "UscisMonthSoFar", ...sample("/uscis/month-so-far") },
     tool: { title: "Get a form's approvals this month" },
+  },
+  {
+    id: "getUscisRelatives",
+    tag: "USCIS",
+    path: "/uscis/i130",
+    summary: "Get USCIS's I-130 counts by office",
+    description:
+      "USCIS's own I-130 counts. Where the waiting petitions were held at each of the last four quarter ends, service centers against field offices (USCIS moved nearly all of them to field offices in 2026), and each office's newest quarter: received, approved, denied, waiting, and how many it decided for every 100 waiting.",
+    example: "/uscis/i130",
+    counted: true,
+    response: { schema: UscisI130Schema, schemaName: "UscisI130", ...sample("/uscis/i130") },
+    tool: { title: "Get USCIS's I-130 counts by office" },
   },
   {
     id: "getUscisPetitions",
@@ -794,7 +807,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/consulates",
     summary: "List the consulates' interview lines",
     description:
-      "Every consulate that schedules or issues immigrant visas. For each category (employment, family preference and immediate relative), the month of documentarily complete cases it's scheduling and how many months behind that is. Also the visas it issued in the newest 12 published months. Each carries the slug the consulate endpoint takes. refusalsWorldwide is State's count of visa refusals by ground for its newest fiscal year, for every post together. interviewPause is the worldwide pause on immigrant visa interviews, with its sources and the day they were last read. workVisaPosts lists the consulates with work, student and visitor visas alone, such as Hyderabad. administrativeProcessing is how long a 221(g) lasted as people reported it, null until enough have.",
+      "Every consulate that schedules or issues immigrant visas. For each category (employment, family preference and immediate relative), the month of documentarily complete cases it's scheduling and how many months behind that is. Also the visas it issued in the newest 12 published months. Each carries the slug the consulate endpoint takes. refusalsWorldwide is State's count of visa refusals by ground for its newest fiscal year, for every post together. interviewPause is the worldwide pause on immigrant visa interviews, with its sources and the day they were last read. workVisaPosts lists the consulates with work, student and visitor visas alone, such as Hyderabad. administrativeProcessing is how long a 221(g) lasted as people reported it, null until enough have. nationalVisaCenter is the step before: the day NVC is working through for new cases and for documents, and how many days behind each is.",
     example: "/consulates",
     counted: true,
     response: { schema: ConsulatesSchema, schemaName: "Consulates", ...sample("/consulates") },

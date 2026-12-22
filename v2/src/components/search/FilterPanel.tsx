@@ -22,7 +22,7 @@ import {
 import { EMPTY_COURT } from "@/lib/search/courts";
 import { EMPTY_RECORDS, RECORD_SHELVES, recordSet, startRecords } from "@/lib/search/records";
 import type { FacetField } from "@/lib/search/plan";
-import { DEFAULT_SORT, dolAsked, LIST_MAX, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
+import { dolAsked, LIST_MAX, sortFor, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
@@ -76,7 +76,7 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
     case "records":
       return Object.keys(q.records.filters).length > 0;
     case "sort":
-      return q.sort !== DEFAULT_SORT;
+      return q.sort !== sortFor(q);
     case "program":
       return q.programs.length > 0 || q.court.on || !!q.records.set;
     case "status":

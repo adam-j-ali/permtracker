@@ -120,6 +120,12 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > consulates State's nonimmigrant tables list and its immigrant ones don't) and `/v1/consulates/{slug}` answers for each
 > of them, `issuesImmigrantVisas` false. `nextInterviews` is State's wait table (`visa_wait_times`).
 > `administrativeProcessing` is `perm_docs['visa_holds']`, self-reported, null until it's loaded and under 5 people.
+>
+> **Posted moves, I-130s by office and the week (1.15.0).** `/v1/uscis/processing-times` answers `previousMonths` from
+> the posting before (`getPostedBefore`). `/v1/uscis/i130` reads `uscis_i130_offices` (`getI130Where`,
+> `getI130Offices`, the pace by `officePace`). `/v1/uscis/month-so-far` answers `weekAgainstLast` from
+> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`).
+> `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`.
 
 ### Function Summary
 

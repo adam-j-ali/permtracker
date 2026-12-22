@@ -1,5 +1,6 @@
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import type { ActivityDay } from "@/lib/activityStats";
+import { formatShareOf } from "@/lib/format";
 import { Fragment, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, HourglassMediumIcon, SealCheckIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
@@ -33,7 +34,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * rather than the RFI alone. Each figure names its count and window.
  */
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+const pct = (x: number) => formatShareOf(x, 1);
 const int = (n: number) => n.toLocaleString("en-US");
 
 /** The stages a case can be diverted into, in the order the process runs. */

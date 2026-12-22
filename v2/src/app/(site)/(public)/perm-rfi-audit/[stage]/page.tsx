@@ -50,7 +50,7 @@ import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
 import { getStageStats } from "@/lib/db/stageStats";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
@@ -73,6 +73,9 @@ export const dynamicParams = false;
 const MAX_ROWS = 250;
 /** The answered list seeds less: it opens on the second tab, and its rows arrive with the first search or page. */
 const ANSWERED_SEED = 100;
+
+/** The appeal stages a case is still waiting at: an email when DOL moves it is the next step. */
+const OPEN_APPEALS = new Set(["RECONSIDERATION APPEALS", "REQUEST FOR REVIEW", "BALCA APPEALS"]);
 
 /** The guide that explains each stage, for the one next step at the foot of the page. */
 const GUIDE: Record<string, { href: string; label: string }> = {
@@ -270,7 +273,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                   <b className="font-bold">Deadline.</b> {entry.deadline}
                 </p>
               ) : null}{" "}
-              {isRecon ? (
+              {OPEN_APPEALS.has(status) ? (
                 <Link href="/perm-case-status" className={`${buttonVariants()} mt-3`}>
                   Email me when DOL moves my case
                 </Link>
@@ -422,7 +425,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             {recon ? (
               <p className="max-w-3xl text-base leading-relaxed">
                 <b className="font-bold">
-                  {Math.round(recon.certifiedShare * 100)}% of decided requests ended in certification
+                  {formatShareOf(recon.certifiedShare, 1)} of decided requests ended in certification
                 </b>{" "}
                 ({formatInt(recon.certified)} of {formatInt(recon.decided)}). Another {formatInt(recon.reopened)} were sent
                 back for review or put on hold, and {formatInt(recon.refused)} were refused with a NORD or a denial.

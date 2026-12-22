@@ -11,6 +11,7 @@
  */
 
 import type { Metadata } from "next";
+import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
@@ -330,6 +331,9 @@ const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n
  */
 /** The forms whose step has a headline answer (src/lib/db/officialHeadlines.ts), drawn under the lead. */
 const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-485": "i485", "I-129": "h1b" };
+
+/** The forms whose receipt box starts below a phone's first screen, so a button above the figures jumps to it. */
+const RECEIPT_JUMP = new Set(["I-140", "I-485", "I-129"]);
 
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
   const { form, month: marked } = await params;
@@ -730,6 +734,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       answer={
         answerStep ? (
           <>
+            {RECEIPT_JUMP.has(page.form) ? (
+              <a href="#your-receipt" className={`${buttonVariants()} justify-self-start lg:col-span-2`}>
+                Check my receipt
+              </a>
+            ) : null}{" "}
             <StepAnswer step={answerStep} h={heads[answerStep]} />{" "}
             {byMonth && sample ? (
               <div className="object p-4 sm:p-5">
@@ -762,7 +771,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       chapters={chapters}
       yourCase={
         <>
-          <div className="border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
+          <div id="your-receipt" className="scroll-mt-24 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
             <UscisReceiptForm compact />
           </div>{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">

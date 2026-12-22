@@ -26,6 +26,7 @@ import { getVisaHolds } from "@/lib/db/visaHolds";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { holdAnswer } from "@/lib/visaHolds";
 import { fyLabel, MISSING_DOCUMENTS, series } from "@/lib/visaRefusals";
@@ -42,12 +43,12 @@ const STATE_SOCIAL =
   "https://travel.state.gov/content/travel/en/News/visas-news/announcement-of-expanded-screening-and-vetting-for-h-1b-and-dependent-h-4-visa-applicants.html";
 const CEAC = "https://ceac.state.gov/CEACStatTracker/Status.aspx";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialCard({
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PATH },
   openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
-};
+}, "221g-administrative-processing");
 
 const NO_STATE_TIME =
   "The State Department gives no time for administrative processing. It says only that it varies with each case.";

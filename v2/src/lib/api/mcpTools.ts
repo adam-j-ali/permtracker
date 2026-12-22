@@ -37,6 +37,7 @@ const USCIS_ABOUT = {
   processing_times: "getUscisProcessingTimes",
   step_times: "getUscisStepTimes",
   filing_charts: "getUscisFilingCharts",
+  i130: "getUscisRelatives",
   i140: "getUscisPetitions",
   i485: "getUscisAdjustments",
   month_so_far: "getUscisMonthSoFar",
@@ -168,7 +169,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      "about picks the figures. processing_times: what USCIS posts by form and office. step_times: how long each step took in our sample. month_so_far: a form's approvals this month by day, its pace, and which filing months are being approved. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. Each part carries its own date.",
+      "about picks the figures. processing_times: what USCIS posts by form and office, and whether it went up or down. step_times: how long each step took in our sample. month_so_far: a form's approvals this month by day, its pace, this week against last, and which filing months are being approved. i130: where USCIS holds the waiting petitions, and each field office's pace. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. Each part carries its own date.",
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
@@ -183,7 +184,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_consulates",
     title: "Get the consulates' interview lines",
     description:
-      "Immigrant visa interview lines from the State Department: every consulate, or one with its history and the visas it issued each month (K-1 too) when slug is sent. interviewPause is the worldwide pause on immigrant visa interviews.",
+      "Immigrant visa interview lines from the State Department: every consulate, or one with its history and the visas it issued each month (K-1 too) when slug is sent. interviewPause is the worldwide pause on immigrant visa interviews. The list also says how far behind the National Visa Center is (nationalVisaCenter).",
     ops: { listConsulates: {}, getConsulate: {} },
     pick: (a) => (a.slug ? "getConsulate" : "listConsulates"),
     words: { slug: "One consulate, by its slug in the list." },

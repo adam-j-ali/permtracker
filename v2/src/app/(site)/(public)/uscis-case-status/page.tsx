@@ -349,6 +349,12 @@ export default async function UscisCaseStatusPage({
             </div>{" "}
             <ReceiptDigitsRows digits={decoded.digits} />
           </dl>{" "}
+          <p className="mt-3 text-base leading-relaxed">
+            The letters don&apos;t say where your file is now.{" "}
+            <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center">
+              Which office has my case?
+            </Link>
+          </p>{" "}
           <FinePrint summary="Where these readings come from" className="mt-2">
             <p>
               USCIS publishes what the letters mean. It doesn&apos;t publish what the digits mean,
@@ -377,7 +383,11 @@ export default async function UscisCaseStatusPage({
             notices from the Potomac Service Center and is listed here as seen on
             notices. USCIS doesn&apos;t define it. Any three letters
             are accepted by USCIS&apos;s own validation, so a new one would still
-            look up.
+            look up. None of them says where your file is now:{" "}
+            <Link href="/guides/which-uscis-office-has-your-case" className="link">
+              how to check which office has your case
+            </Link>
+            .
           </p>{" "}
           <dl className="mt-4 divide-y divide-border border-y-2 border-border bg-tint">
             {prefixes.map(([code, p]) => (

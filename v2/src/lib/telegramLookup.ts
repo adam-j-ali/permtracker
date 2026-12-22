@@ -29,6 +29,11 @@ import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
+import { longWaits, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
+import { officePace } from "@/lib/i130Moved";
+import { longWaitsAnswer } from "@/lib/longWaits";
+import { movesSentence, postedMoves, type PostedPair } from "@/lib/postedMoves";
+import { weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { windowText } from "@/lib/reportedSummary";
@@ -36,7 +41,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
 import { i140Figures, i140ReadIsNewer, isCurrent, leadRowsWords, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { FORM_PAGES, type FormPage } from "@/lib/uscisForms";
-import { monthsPhrase, officeYear, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
+import { monthsPhrase, officeYear, quarterMonths, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
 import { isCenter, officePlace, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -212,6 +217,17 @@ export interface OfficeReadings {
   quarters: readonly OfficeQuarter[];
   /** USCIS's quarterly citizenship (N-400) file for this office (getN400OfficeQuarters); null when it has none. */
   n400: OfficeFormRows | null;
+  /** USCIS's quarterly I-130 file for this office (getI130OfficeQuarters); null when it has none. */
+  i130?: OfficeFormRows | null;
+}
+
+/** An office's I-130s in one line: what it decided in USCIS's newest quarter against what it had waiting. */
+function i130Line(o: UscisOffice, r: OfficeReadings): string | null {
+  const here = r.i130 && !isCenter(o) ? officeFormHere(r.i130) : null;
+  const pace = here ? officePace(here.now) : null;
+  return here && pace
+    ? `I-130s here: ${formatInt(pace.decided)} decided in ${quarterMonths(here.now.fy, here.now.quarter)}, and ${formatInt(pace.pending)} waiting at the end.`
+    : null;
 }
 
 /** Citizenship here, in one line: USCIS's posted time at this office and the applications pending, what it prints. */
@@ -262,11 +278,11 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     );
   }
   const answer = lines.length ? lines.slice(0, 2) : [`USCIS's newest files have no I-485 figure for ${theOffice(o)} yet.`];
-  const citizenship = n400Line(o, r);
+  const others = [i130Line(o, r), n400Line(o, r)].filter((x): x is string => x !== null);
   return {
     found: true,
     title: officePlace(o),
-    lines: citizenship ? [...answer, citizenship] : answer,
+    lines: [...answer, ...others],
     link: { label: `I-485s at ${theOffice(o)}`, path: `${OFFICE_INDEX.path}/${o.slug}` },
   };
 }
@@ -287,16 +303,34 @@ export function formAsked(words: string): FormPage | null {
 }
 
 /**
+ * What changed lately for a form, in the sentences its page prints: the posting's moves, how many have waited over a
+ * year, and this week's approvals against last week's. A part with nothing to say, or that couldn't be read, is left out.
+ */
+export function formLately(form: string, r: { pair: PostedPair | null; sample: SampleMonthsDoc | null; weeks: TwoWeeksDoc | null }): string[] {
+  const day = (iso: string) => formatAsOf(iso) ?? iso;
+  const moves = postedMoves(r.pair);
+  const waits = r.sample ? longWaits(r.sample, form) : null;
+  const week = weekPair(r.weeks, form);
+  return [
+    moves && moves.moved.length > 0 ? movesSentence(form, moves, day) : null,
+    waits ? longWaitsAnswer(form, waits) : null,
+    week && r.weeks ? weekSentence(week, day(r.weeks.to)) : null,
+  ].filter((x): x is string => x !== null);
+}
+
+/**
  * The time USCIS posts for one form, in the words and from the posting its page reads, with the day. A posting too old
  * to stand for "now" is never quoted, as the page leaves its section out.
  */
-export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: string): LookupFound {
+export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: string, lately: readonly string[] = []): LookupFound {
   const found = (lines: string[]): LookupFound => ({
     found: true,
     title: `${page.form} processing time`,
     lines,
     link: { label: `${page.form} processing time`, path: `/uscis-processing-times/${page.slug}` },
   });
+  // What changed lately goes under a current time only.
+  const now = (lines: string[]): LookupFound => found([...lines, ...lately]);
   const day = (iso: string) => formatAsOf(iso) ?? iso;
   if (!isCurrent(posted, today)) {
     return found([`The newest USCIS posting we hold is from ${day(posted.published)}, too old to quote as today's ${page.form} time.`]);
@@ -320,9 +354,9 @@ export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: strin
   const asked = leadRowsWords(posted, today, page.form);
   const papers = waitPapers(posted);
   const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
-  if (key) return found([`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${day(posted.published)} posting.`, ...lines, ...rows.slice(0, CATEGORIES_SHOWN - 1), ...more(rows.length - (CATEGORIES_SHOWN - 1))]);
-  if (asked) return found([`USCIS posts ${asked.words}, as of its ${day(asked.published)} posting.`, "Each is the time within which it decided 8 cases in 10."]);
-  return found([...lines, ...rows.slice(0, CATEGORIES_SHOWN), ...more(rows.length - CATEGORIES_SHOWN)]);
+  if (key) return now([`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${day(posted.published)} posting.`, ...lines, ...rows.slice(0, CATEGORIES_SHOWN - 1), ...more(rows.length - (CATEGORIES_SHOWN - 1))]);
+  if (asked) return now([`USCIS posts ${asked.words}, as of its ${day(asked.published)} posting.`, "Each is the time within which it decided 8 cases in 10."]);
+  return now([...lines, ...rows.slice(0, CATEGORIES_SHOWN), ...more(rows.length - CATEGORIES_SHOWN)]);
 }
 
 const more = (n: number) => (n > 0 ? [`${formatInt(n)} more ${n === 1 ? "category is" : "categories are"} on the page.`] : []);

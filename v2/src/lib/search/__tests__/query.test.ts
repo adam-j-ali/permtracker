@@ -11,22 +11,22 @@ const p = (s: string) => new URLSearchParams(s);
 
 describe("a whole year, month or day as one parameter", () => {
   it("writes a whole month, year or day as `decided` or `filed`, and reads it back the same", () => {
-    const month = { ...EMPTY_QUERY, decidedFrom: "2026-11-01", decidedTo: "2026-11-30" };
+    const month = { ...EMPTY_QUERY, decidedFrom: "2026-11-01", decidedTo: "2026-11-30", sort: "decided-desc" as const };
     expect(searchToParams(month).toString()).toBe("decided=2026-11");
     expect(parseSearch(searchToParams(month)).query).toMatchObject({ decidedFrom: "2026-11-01", decidedTo: "2026-11-30" });
     const feb = { ...EMPTY_QUERY, filedFrom: "2028-02-01", filedTo: "2028-02-29" };
     expect(searchToParams(feb).toString()).toBe("filed=2028-02");
     const year = { ...EMPTY_QUERY, filedFrom: "2025-01-01", filedTo: "2025-12-31" };
     expect(searchToParams(year).toString()).toBe("filed=2025");
-    const day = { ...EMPTY_QUERY, decidedFrom: "2026-12-01", decidedTo: "2026-12-01" };
+    const day = { ...EMPTY_QUERY, decidedFrom: "2026-12-01", decidedTo: "2026-12-01", sort: "decided-desc" as const };
     expect(searchToParams(day).toString()).toBe("decided=2026-12-01");
     expect(parseSearch(searchToParams(day)).query).toMatchObject({ decidedFrom: "2026-12-01", decidedTo: "2026-12-01" });
   });
 
   it("keeps two parameters for any other range, and an end given alone wins over the short form", () => {
-    const part = { ...EMPTY_QUERY, decidedFrom: "2026-11-02", decidedTo: "2026-11-30" };
+    const part = { ...EMPTY_QUERY, decidedFrom: "2026-11-02", decidedTo: "2026-11-30", sort: "decided-desc" as const };
     expect(searchToParams(part).toString()).toBe("decided_from=2026-11-02&decided_to=2026-11-30");
-    const open = { ...EMPTY_QUERY, decidedFrom: "2026-11-01", decidedTo: null };
+    const open = { ...EMPTY_QUERY, decidedFrom: "2026-11-01", decidedTo: null, sort: "decided-desc" as const };
     expect(searchToParams(open).toString()).toBe("decided_from=2026-11-01");
     expect(parseSearch(new URLSearchParams("decided=2026-11&decided_to=2026-11-15")).query).toMatchObject({
       decidedFrom: "2026-11-01",

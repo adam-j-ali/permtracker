@@ -49,8 +49,8 @@ describe('prepareUpdatePayload', () => {
     expect(result).not.toHaveProperty('showOnTimeline');
     expect(result).not.toHaveProperty('i140PremiumProcessing');
     expect(result).not.toHaveProperty('progressStatusOverride');
-    expect(result).not.toHaveProperty('recruitmentApplicantsCount');
-    expect(result).not.toHaveProperty('pwdWageAmount');
+    expect(result.recruitmentApplicantsCount).toBe(0); // an emptied box is none
+    expect(result.pwdWageAmount).toBeNull(); // an emptied wage is cleared, never kept
     expect(result).not.toHaveProperty('caseStatus');
     expect(result).not.toHaveProperty('priorityLevel');
     expect(result).not.toHaveProperty('tags');
@@ -154,7 +154,7 @@ describe('prepareUpdatePayload', () => {
     expect(result).not.toHaveProperty('isFavorite');
     expect(result).not.toHaveProperty('isProfessionalOccupation');
     expect(result.isPinned).toBe(false);
-    expect(result).not.toHaveProperty('pwdWageAmount');
+    expect(result.pwdWageAmount).toBeNull(); // an emptied wage is cleared, never kept
   });
 
   // ============================================================================
@@ -183,7 +183,7 @@ describe('prepareUpdatePayload', () => {
     const nonNullableFields = [
       'isFavorite', 'isPinned', 'isProfessionalOccupation',
       'calendarSyncEnabled', 'showOnTimeline', 'i140PremiumProcessing',
-      'progressStatusOverride', 'recruitmentApplicantsCount', 'pwdWageAmount',
+      'progressStatusOverride', 'recruitmentApplicantsCount',
       'tags', 'documents', 'notes', 'rfiEntries', 'rfeEntries',
       'employerName', 'beneficiaryIdentifier', 'positionTitle',
     ];
@@ -197,5 +197,14 @@ describe('an H-1B or H-2 case', () => {
   it('sends a cleared date, number or count of days abroad as a clear, and leaves the kind alone', () => {
     const payload = prepareUpdatePayload({ h1bStartDate: undefined, lcaCaseNumber: undefined, h1bRecapturedDays: undefined, caseType: undefined });
     expect(payload).toEqual({ h1bStartDate: null, lcaCaseNumber: null, h1bRecapturedDays: null });
+  });
+});
+
+describe('an emptied number', () => {
+  it('clears the prevailing wage and counts no applicants, where both kept the old figure', () => {
+    expect(prepareUpdatePayload({ pwdWageAmount: undefined, recruitmentApplicantsCount: undefined })).toEqual({
+      pwdWageAmount: null,
+      recruitmentApplicantsCount: 0,
+    });
   });
 });

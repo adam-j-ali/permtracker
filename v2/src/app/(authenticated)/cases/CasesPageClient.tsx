@@ -1095,7 +1095,7 @@ function CaseManagerCases() {
       {managing && caseListData.pagination.totalUnfilteredCount < 5 ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-border bg-card p-4">
           <p className="min-w-0 flex-1 basis-64 text-base">
-            Have more cases? Paste their PERM or wage request numbers and each one fills in from DOL&apos;s record.
+            Have more cases? Paste their DOL case numbers and each one fills in from DOL&apos;s record.
           </p>{" "}
           <Button variant="outline" className="h-11" onClick={() => setByNumberOpen(true)}>
             <ListNumbersIcon className="max-sm:hidden" aria-hidden="true" />

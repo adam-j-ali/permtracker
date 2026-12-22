@@ -72,7 +72,7 @@ export const BULLETIN_PAGES = [
  * The article parts that print the bulletin (its rows, the newest release, the cutoff drawing, EB-2 against EB-3, every
  * step's length). Every article using one is expired too, read from the articles each run (`postsUsing`).
  */
-export const BULLETIN_PARTS = ["BulletinFigure", "BulletinReleaseNow", "BulletinRowsNow", "EbLinesNow", "JourneyNow"] as const;
+export const BULLETIN_PARTS = ["BulletinFigure", "BulletinReleaseNow", "BulletinRowsNow", "EbLinesNow", "I485LineNow", "JourneyNow"] as const;
 
 export const BULLETIN_PAGE_FAMILIES = [
   "/(site)/(public)/visa-bulletin/[month]",

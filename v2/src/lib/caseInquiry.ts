@@ -16,6 +16,7 @@
 import { longDate } from "../../convex/lib/months";
 import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "../../convex/lib/receiptReconcile";
 import { caseRoadOf, type FamilyCategory } from "../../convex/lib/perm";
+import type { LongWaits } from "../../convex/lib/sampleMonths";
 import { inquiryAnswer, type InquiryAnswer } from "./uscisInquiry";
 import { officeByCode, officePlace } from "./uscisOffices";
 import type { UscisPosted } from "./uscisPosted";
@@ -54,6 +55,23 @@ export interface InquiryAsk {
   office: string | null;
   /** The day USCIS received it, "YYYY-MM-DD". Kept here: the route is never told it. */
   receipt: string;
+  /** An I-130's saved field office, whose own pace comes along. */
+  fieldOffice?: string;
+}
+
+/**
+ * What changed for a form lately, sent beside its cutoff: figures about everyone's cases, none about this one. Each part
+ * is null or left out when there's nothing to say or it couldn't be read. The words are src/lib/caseStepNews.ts.
+ */
+export interface StepNews {
+  /** The posted times that moved since USCIS's posting before (`was`), at the offices asked about. */
+  moved?: { was: string; rows: { office: string; label: string | null; before: number; now: number }[] } | null;
+  /** The form's online cases waiting over a year (convex/lib/sampleMonths.ts longWaits). */
+  over?: LongWaits | null;
+  /** Approvals in the sample's newest seven days and the seven before, to the day `through`. */
+  week?: { now: number; before: number; through: string } | null;
+  /** The field office's I-130s in USCIS's newest quarter. */
+  office?: { code: string; fy: number; quarter: number; decided: number; pending: number; share: number } | null;
 }
 
 /** What /api/uscis-inquiry answers for one ask: the posting's day and, for each office, its cutoff. */
@@ -64,6 +82,7 @@ export interface PostedCutoffs {
   /** Whether USCIS posts any time for the form at all. */
   posted: boolean;
   rows: { office: string; officeLabel: string | null; requestDate: string | null }[];
+  news?: StepNews;
 }
 
 /** An office a posting's row names: its code and USCIS's name for it. */
@@ -73,9 +92,9 @@ export interface PostedOffice {
 }
 
 export type StepInquiry =
-  | { step: InquiryStep; form: string; kind: "answer"; answer: InquiryAnswer; offices: PostedOffice[]; published: string }
+  | { step: InquiryStep; form: string; kind: "answer"; answer: InquiryAnswer; offices: PostedOffice[]; published: string; news?: StepNews; overYear?: boolean }
   /** The office isn't known, and the offices USCIS posts the category under don't agree. */
-  | { step: InquiryStep; form: string; kind: "byOffice"; parts: { office: PostedOffice; answer: InquiryAnswer }[]; published: string }
+  | { step: InquiryStep; form: string; kind: "byOffice"; parts: { office: PostedOffice; answer: InquiryAnswer }[]; published: string; news?: StepNews; overYear?: boolean }
   /** The posting couldn't be read: said as that, never as "no posting". */
   | { step: InquiryStep; form: string; kind: "unreadable" };
 
@@ -205,10 +224,10 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
     return null;
   };
   const asks: InquiryAsk[] = [];
-  const add = (step: InquiryStep, form: string, category: string | null, office: string | null, dates: (string | undefined)[], closers: string[]) => {
+  const add = (step: InquiryStep, form: string, category: string | null, office: string | null, dates: (string | undefined)[], closers: string[], fieldOffice?: string | null) => {
     if (closers.some((f) => val(f))) return;
     const receipt = dayOf(dates);
-    if (receipt) asks.push({ step, form, category, office, receipt });
+    if (receipt) asks.push({ step, form, category, office, receipt, ...(fieldOffice ? { fieldOffice } : {}) });
   };
 
   // No line for an I-589: whether USCIS's case inquiry takes one, and from when, couldn't be read in USCIS's own words
@@ -216,7 +235,7 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
   const petition = petitionPostedRow(c);
   if (petition?.step === "i130") {
     const dates = RECEIPT_DATE_FIELDS.i130ReceiptNumber;
-    add("i130", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"]);
+    add("i130", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"], i485PostedRow(c).office);
   } else if (petition?.step === "i140" && c.i140PremiumProcessing !== true) {
     const dates = RECEIPT_DATE_FIELDS.i140ReceiptNumber;
     add("i140", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i140ApprovalDate", "i140DenialDate"]);
@@ -252,6 +271,9 @@ export function cutoffsFrom(doc: UscisPosted, q: Pick<InquiryAsk, "form" | "cate
   };
 }
 
+/** Whether a case received that day has waited more than a year. */
+const overAYear = (receipt: string, today: string): boolean => receipt < `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+
 /**
  * One step's answer: null while the posting is on its way, or when the form is posted but not the case's category
  * or office. A form USCIS posts no time for takes its six-month default; a failed read says so.
@@ -262,11 +284,12 @@ export function stepInquiry(ask: InquiryAsk, got: PostedCutoffs | "unreadable" |
   if (got === "unreadable") return { ...base, kind: "unreadable" };
   if (!got.posted) return { ...base, kind: "answer", answer: inquiryAnswer(ask.receipt, null, got.published, today), offices: [], published: got.published };
   if (got.rows.length === 0) return null;
+  const news = got.news ? { news: got.news, overYear: overAYear(ask.receipt, today) } : {};
   const parts = got.rows.map((r) => ({ office: { office: r.office, label: r.officeLabel }, answer: inquiryAnswer(ask.receipt, r.requestDate, got.published, today) }));
   if (parts.length === 1 || parts.every((p) => p.answer.kind === "now")) {
-    return { ...base, kind: "answer", answer: parts[0]!.answer, offices: parts.map((p) => p.office), published: got.published };
+    return { ...base, kind: "answer", answer: parts[0]!.answer, offices: parts.map((p) => p.office), published: got.published, ...news };
   }
-  return { ...base, kind: "byOffice", parts, published: got.published };
+  return { ...base, kind: "byOffice", parts, published: got.published, ...news };
 }
 
 /** Whether the answer says the case can be asked about today, at least at one office. */
@@ -290,6 +313,9 @@ function formWords(s: Pick<StepInquiry, "step" | "form">): string {
   return s.form;
 }
 
+/** "your I-485", "this work permit (I-765)". */
+export const stepWords = (s: Pick<StepInquiry, "step" | "form">, whose: "your" | "this"): string => `${whose} ${formWords(s)}`;
+
 /** A posting's office inside parentheses: all field offices together, a field office by its place, else USCIS's name. */
 function officeName(o: PostedOffice): string {
   if (o.office === ALL_FIELD_OFFICES) return "all field offices";
@@ -299,7 +325,7 @@ function officeName(o: PostedOffice): string {
 }
 
 /** An office after "at". */
-function officeAt(o: PostedOffice): string {
+export function inquiryOfficeAt(o: PostedOffice): string {
   if (o.office === ALL_FIELD_OFFICES) return "a field office";
   if (o.office === "NBC" || o.office === "IPO") return `the ${officeName(o)}`;
   return officeName(o);
@@ -318,13 +344,13 @@ function partWords(a: InquiryAnswer): string {
  * "this" on the case manager's page.
  */
 export function inquirySegments(s: StepInquiry, whose: "your" | "this"): Segment[] {
-  const what = `${whose} ${formWords(s)}`;
+  const what = stepWords(s, whose);
   if (s.kind === "unreadable") return [{ text: `USCIS's cutoff for asking about ${what} couldn't be read just now.` }];
   const posted = `, posted ${day(s.published)})`;
   if (s.kind === "byOffice") {
     const parts: Segment[] = [{ text: `When you can ask USCIS about ${what} depends on the office that has it (posted ${day(s.published)}): ` }];
     s.parts.forEach((p, i) => {
-      parts.push({ text: `at ${officeAt(p.office)}, ${partWords(p.answer)}`, private: true });
+      parts.push({ text: `at ${inquiryOfficeAt(p.office)}, ${partWords(p.answer)}`, private: true });
       parts.push({ text: i === s.parts.length - 1 ? "." : "; " });
     });
     return parts;

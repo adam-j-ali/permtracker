@@ -8,7 +8,7 @@
  * an employer, never Texas). Pure: no reads.
  */
 import { idOf } from "./plan";
-import { EMPTY_QUERY, TEXT_MAX, type Program, type SearchQuery, type StatusGroup } from "./query";
+import { EMPTY_QUERY, sortFor, TEXT_MAX, type Program, type SearchQuery, type StatusGroup } from "./query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 
 export type Understood =
@@ -175,5 +175,6 @@ export function understand(line: string, { states: readStates = true }: { states
     decidedFrom: decided ? decided[0] : null,
     decidedTo: decided ? decided[1] : null,
   };
+  query.sort = sortFor(query);
   return { kind: "search", query, taken: taken.sort((a, b) => a.at - b.at).map((t) => t.text) };
 }

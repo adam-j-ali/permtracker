@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Add cases by number, on the case manager's side: paste PERM case numbers or wage request numbers (or pick a file that
- * holds them), read each one's DOL record (/api/my-road/record, the record "Fill in from DOL's record" uses in the case
+ * Add cases by number, on the case manager's side: paste PERM, wage request, H-1B LCA, H-2A or H-2B numbers (or pick a
+ * file that holds them; an LCA opens an H-1B case and an application its own kind, workVisaCaseFor), read each one's DOL record (/api/my-road/record, the record "Fill in from DOL's record" uses in the case
  * form), look at what was found, then add them as cases, each through the same save and rules as a case typed by hand
  * (cases.create). A number already on one of the person's cases, or one DOL hasn't listed yet, is shown and left out.
  *
@@ -16,24 +16,33 @@ import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { analytics } from "@/lib/analytics";
-import { carriesToMyCases, dolCarriedFields, type DolCarried, type DolCarriedFields } from "@/lib/dolCarried";
+import { carriesToMyCases, dolCarriedFields, workVisaCaseFor, type DolCarried, type DolCarriedFields } from "@/lib/dolCarried";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 import { toast } from "@/lib/toast";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 export const MAX_NUMBERS = 50;
 const AT_ONCE = 3;
 /** The most of a picked file that's read: a spreadsheet of case numbers is far smaller. */
 const FILE_MAX_BYTES = 1_000_000;
 
-/** The numbers a paste holds: PERM case and wage request numbers, each once, the first 50 (`all`: every one). */
-export function numbersIn(text: string): { numbers: string[]; over: number; others: number; all: string[] } {
+/** A number a case can start from: a PERM case, a wage request, an H-1B's LCA, or an H-2A, H-2B or (once open) CW-1 application. */
+const startsACase = (n: string, cw1: boolean): boolean => {
+  if (carriesToMyCases(n)) return true;
+  const kind = workVisaCaseFor(n)?.caseType;
+  return kind !== undefined && (kind !== "cw1" || cw1);
+};
+
+/** The numbers a paste holds that a case can start from, each once, the first 50 (`all`: every one). */
+export function numbersIn(text: string, cw1 = false): { numbers: string[]; over: number; others: number; all: string[] } {
   const seen = new Set<string>();
   let others = 0;
   for (const raw of text.split(/[\s,;|]+/)) {
     if (!raw) continue;
     const n = tidyCaseNumber(raw).toUpperCase();
-    if (carriesToMyCases(n)) seen.add(n);
+    if (startsACase(n, cw1)) seen.add(n);
     else if (/\d{3,}/.test(raw)) others += 1;
   }
   const all = [...seen];
@@ -97,7 +106,8 @@ export function useAddByNumber(active: boolean, where: "cases" | "setup") {
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const parsed = numbersIn(text);
+  const cw1 = useCw1CasesOpen();
+  const parsed = numbersIn(text, cw1);
   const ready = rows?.filter((r) => r.state === "found").length ?? 0;
   const reading = rows?.some((r) => r.state === "reading") ?? false;
 
@@ -133,7 +143,7 @@ export function useAddByNumber(active: boolean, where: "cases" | "setup") {
       if (r.state !== "found") continue;
       const { employerName, positionTitle, ...rest } = r.fields;
       try {
-        await createPaced(() => create({ ...rest, employerName: employerName ?? "", positionTitle: positionTitle ?? "" }));
+        await createPaced(() => create({ ...rest, ...workVisaCaseFor(r.number), employerName: employerName ?? "", positionTitle: positionTitle ?? "" }));
         done[i] = { ...r, state: "added" };
         added += 1;
         first = first ?? r.fields;
@@ -148,7 +158,7 @@ export function useAddByNumber(active: boolean, where: "cases" | "setup") {
     return { added, refused: done.filter((r) => r.state === "refused").length, first };
   }
 
-  return { held, text, setText, rows, setRows, busy, parsed, ready, reading, reset, readAll, addAll };
+  return { held, cw1, text, setText, rows, setRows, busy, parsed, ready, reading, reset, readAll, addAll };
 }
 
 export type AddByNumberState = ReturnType<typeof useAddByNumber>;
@@ -158,7 +168,7 @@ export type AddByNumberState = ReturnType<typeof useAddByNumber>;
  * record holds. Client details are marked for the screen-sharing mask.
  */
 export function AddByNumberFields({ state, label = "Case numbers" }: { state: AddByNumberState; label?: string }) {
-  const { text, setText, rows, parsed } = state;
+  const { text, setText, rows, parsed, cw1 } = state;
   const boxId = useId();
   const hintId = useId();
   const fileId = useId();
@@ -171,9 +181,9 @@ export function AddByNumberFields({ state, label = "Case numbers" }: { state: Ad
       return;
     }
     try {
-      const found = numbersIn(await file.text()).all;
+      const found = numbersIn(await file.text(), cw1).all;
       if (found.length === 0) {
-        setFileNote(`No PERM case or wage request numbers in ${file.name}.`);
+        setFileNote(`No case numbers from DOL in ${file.name}.`);
         return;
       }
       setText((t) => [t.trim(), ...found].filter(Boolean).join("\n"));
@@ -218,7 +228,7 @@ export function AddByNumberFields({ state, label = "Case numbers" }: { state: Ad
         autoComplete="off"
         spellCheck={false}
         aria-describedby={hintId}
-        placeholder={"G-100-25324-425560\nP-100-25198-123456"}
+        placeholder={"G-100-25324-425560\nP-100-25198-123456\nI-200-26001-123456"}
         className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />{" "}
       <p id={hintId} className="mt-2 text-sm text-muted-foreground">
@@ -226,8 +236,8 @@ export function AddByNumberFields({ state, label = "Case numbers" }: { state: Ad
           ? `One per line or separated by commas, up to ${MAX_NUMBERS} at a time.`
           : `${parsed.numbers.length} ${parsed.numbers.length === 1 ? "number" : "numbers"} found` +
             (parsed.over > 0 ? `; the ${parsed.over} after the first ${MAX_NUMBERS} wait for the next paste` : "") +
-            (parsed.others === 1 ? "; 1 that isn't a PERM or wage request number is left out" : "") +
-            (parsed.others > 1 ? `; ${parsed.others} that aren't PERM or wage request numbers are left out` : "") +
+            (parsed.others === 1 ? "; 1 that isn't one of these DOL numbers is left out" : "") +
+            (parsed.others > 1 ? `; ${parsed.others} that aren't one of these DOL numbers are left out` : "") +
             "."}
       </p>{" "}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -276,8 +286,10 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
         <DialogHeader>
           <DialogTitle>Add cases by number</DialogTitle>
           <DialogDescription>
-            Paste PERM case numbers or wage request numbers. We read each one&apos;s DOL record and fill in the employer, the job,
-            the dates and DOL&apos;s decision.
+            <KeepWhole>
+              {"Paste DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We read each one's DOL record " +
+                "and fill in the employer, the job, the dates and DOL's decision."}
+            </KeepWhole>
           </DialogDescription>
         </DialogHeader>
         <AddByNumberFields state={state} />

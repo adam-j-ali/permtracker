@@ -1,3 +1,7 @@
+import { getI485Trend } from "@/lib/db/publicData";
+import { getI485Offices, getUscisFormMedian } from "@/lib/db/uscisQuarterly";
+import { rankByBacklog } from "@/lib/fieldOfficeRanking";
+import { monthsPhrase, quarterMonths } from "@/lib/uscisQuarterlyShape";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -17,12 +21,14 @@ import { longDate } from "@convex/lib/months";
  * already shows, never typed, and a line with no figure to read isn't drawn.
  */
 
-function Answer({ line, more, href, label, box }: { line: ReactNode; more?: ReactNode; href?: string; label?: string; box?: boolean }) {
+function Answer({ line, more, href, label, box }: { line?: ReactNode; more?: ReactNode; href?: string; label?: string; box?: boolean }) {
   return (
     <div className="mt-4 max-w-2xl">
-      <p className="text-lg leading-relaxed text-foreground" data-answer="">
-        {line}
-      </p>{" "}
+      {line ? (
+        <p className="text-lg leading-relaxed text-foreground" data-answer="">
+          {line}
+        </p>
+      ) : null}{" "}
       {more ? <p className="mt-2 text-base leading-relaxed text-soft">{more}</p> : null}{" "}
       {href ? (
         <Link href={href} className={`${buttonVariants()} mt-3`}>
@@ -88,6 +94,52 @@ async function interviewAnswer() {
   );
 }
 
+async function i140Answer() {
+  const times = await getUscisFormMedian("I-140").catch(softFail("ArticleAnswer.i140", null));
+  if (!times) return null;
+  return (
+    <Answer
+      line={keepWhole(
+        `USCIS decided half its I-140s within ${monthsPhrase(times.medianMonths)} (${quarterMonths(times.fy, times.quarter)}). Premium processing means action within 15 or 45 business days.`,
+      )}
+      href="/uscis-case-status"
+      label="Check my receipt"
+    />
+  );
+}
+
+async function fieldOfficeAnswer() {
+  const data = await getI485Offices().catch(softFail("ArticleAnswer.fieldOffice", null));
+  if (!data) return null;
+  const ranked = rankByBacklog(data.offices).filter((x) => !x.serviceCenter);
+  const [a, b] = ranked;
+  const c = ranked.at(-1);
+  if (!a || !b || !c) return null;
+  return (
+    <Answer
+      line={keepWhole(
+        `${a.name} and ${b.name} held the smallest employment-based I-485 backlog per decision, ${quarterMonths(data.fy, data.quarter)}. ${c.name} held the largest.`,
+      )}
+      href="/i485-by-field-office"
+      label="Find your office"
+    />
+  );
+}
+
+async function inventoryAnswer() {
+  const latest = (await getI485Trend().catch(softFail("ArticleAnswer.inventory", []))).at(-1);
+  if (!latest) return null;
+  return (
+    <Answer
+      line={keepWhole(
+        `USCIS's ${longDate(latest.asOf)} release counted ${formatInt(latest.total)} pending employment-based I-485s. Enter your priority date to see who's ahead.`,
+      )}
+      href="/tools/i485-queue-position"
+      label="See my place in line"
+    />
+  );
+}
+
 /** "Still" is said with the day the record was last checked, and nothing once the pause has ended. */
 function pauseAnswer() {
   if (!pauseActive(CONSULAR_PAUSE)) return null;
@@ -121,6 +173,24 @@ const ANSWERS: Record<string, () => ReactNode | Promise<ReactNode>> = {
   "guides/i485-interview-to-green-card": interviewAnswer,
   "guides/look-up-an-lca-by-number": () => (
     <Answer line={keepWhole("Paste your I-200 or I-203 number below to see DOL's status. No number? Search your employer's name.")} box />
+  ),
+  "guides/i140-processing-times-and-premium": i140Answer,
+  "guides/fastest-field-office-eb-i485": fieldOfficeAnswer,
+  "guides/i485-inventory-month-by-month": inventoryAnswer,
+  "guides/uscis-congressional-inquiry": () => (
+    <Answer
+      line={keepWhole("Ask once your case is past USCIS's normal processing time. Try USCIS's online inquiry first, then your representative or senator.")}
+      href="/tools/uscis-case-inquiry"
+      label="See when I can ask"
+    />
+  ),
+  "blog/final-h1b-perm-wage-rule": () => <Answer href="/tools/wage-levels" label="Check my job's wage level" />,
+  "guides/perm-appeal-reconsideration-balca": () => (
+    <Answer
+      line={keepWhole("The employer has 30 days from a PERM denial to ask for reconsideration or BALCA review, one or the other.")}
+      href="/perm-case-status"
+      label="Email me when DOL moves my case"
+    />
   ),
   "guides/find-your-dol-case-number": () => (
     <Answer line={keepWhole("Type your employer's name to find your PERM, wage request or LCA number. No lawyer needed.")} box />

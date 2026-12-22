@@ -1,5 +1,6 @@
 import type { TimingView } from "@/lib/seasonalTiming";
 import { formatAsOf, formatMonthDay } from "@/lib/dolFormat";
+import { formatShareOf } from "@/lib/format";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -133,7 +134,7 @@ export function SeasonalTimingPanel({
       {checked ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           Tested on {checked.cases.toLocaleString("en-US")} later {view.visa} decisions,{" "}
-          {Math.round(checked.share * 100)}% landed inside the middle half drawn this way. A perfect estimate puts half there.
+          {formatShareOf(checked.share, 1)} landed inside the middle half drawn this way. A perfect estimate puts half there.
         </p>
       ) : null}{" "}
       {view.group ? (

@@ -78,3 +78,15 @@ describe("once the policy names them", () => {
     flag.open = false;
   });
 });
+
+describe("a case added by its DOL number", () => {
+  it("saves an H-1B case from its LCA and an H-2A case from its application, and says both numbers are held", async () => {
+    flag.open = true;
+    const { t, me } = await owner();
+    const base = { employerName: "Acme", positionTitle: "Engineer" };
+    await me.mutation(api.cases.create, { ...base, caseType: "h1b", lcaCaseNumber: "I-200-26001-123456", lcaFilingDate: "2026-01-02", lcaCertificationDate: "2026-01-09" });
+    await me.mutation(api.cases.create, { ...base, caseType: "h2a", h2CaseNumber: "H-300-26001-123456", h2ApplicationDate: "2026-01-02" });
+    expect((await me.query(api.cases.numbersHeld, {})).sort()).toEqual(["H-300-26001-123456", "I-200-26001-123456"]);
+    await finishScheduledFunctions(t);
+  });
+});

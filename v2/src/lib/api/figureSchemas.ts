@@ -278,6 +278,8 @@ export const UscisProcessingTimesSchema = z
     form: z.string().nullable().describe("The form asked for, or null for every form."),
     office: z.string().nullable().describe("The office asked for, or null for every office."),
     postedOn: day("The day USCIS posted its newest times"),
+    previousPostedOn: z.string().regex(DAY_RE).nullable().describe("The day of USCIS's posting before the newest, as YYYY-MM-DD, that previousMonths is from."),
+    unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
     firstPosting: z.string().regex(DAY_RE).nullable().describe("The earliest posting held (March 2022), as YYYY-MM-DD."),
     postings: count("How many postings are held since then."),
     forms: z.array(z.string()).describe("Every form USCIS's newest posting has a time for."),
@@ -291,6 +293,7 @@ export const UscisProcessingTimesSchema = z
             office: z.string().describe("The office code USCIS posts the time under."),
             officeLabel: z.string().nullable().describe("The office in words."),
             months: z.number().nullable().describe("USCIS's posted time in months. Null where USCIS prints a note instead."),
+            previousMonths: z.number().nullable().describe("The same time in USCIS's posting before, on previousPostedOn: against months, it says whether the time went up or down. Null when that posting had none."),
             asPrinted: z.string().nullable().describe("The time as USCIS printed it."),
             inquiryFrom: z.string().nullable().describe("The receipt date before which USCIS lets a case ask about itself, as posted."),
             history: z
@@ -413,6 +416,18 @@ export const UscisMonthSoFarSchema = z
     days: z
       .array(z.looseObject({ day: z.string().describe("The date on USCIS's notice, as YYYY-MM-DD."), approved: count("Approved that day."), denied: count("Denied that day."), stillBeingCounted: z.boolean().describe("True while the day's decisions are still turning up.") }).describe("One day."))
       .describe("Every day of the month so far, oldest first."),
+    weekAgainstLast: z
+      .looseObject({
+        from: z.string().describe("The first of the newest seven whole days, as YYYY-MM-DD."),
+        to: z.string().describe("The last of them, as YYYY-MM-DD."),
+        approved: count("Online cases our sample saw approved in those seven days."),
+        approvedWeekBefore: count("Approved in the seven days before, counted only as far as the sample had seen them a week ago, so the two compare."),
+        denied: count("Denied in the seven days."),
+        deniedWeekBefore: count("Denied in the seven days before, counted the same way."),
+        federalHolidays: z.array(z.string()).describe("Federal holidays inside either week, as YYYY-MM-DD."),
+      })
+      .nullable()
+      .describe("This week's approvals against last week's. Our own checking varies by about 10% from week to week, so a smaller change isn't one. Null when too few cases were approved to compare."),
     filedIn: z
       .looseObject({
         halfFiledSince: z.string().describe("Half the approved cases were filed in this month or later, as YYYY-MM."),
@@ -426,6 +441,48 @@ export const UscisMonthSoFarSchema = z
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
   })
   .describe("One form's approvals and denials this month by day, its pace, and the filing months being approved.");
+
+export const UscisI130Schema = z
+  .looseObject({
+    whereTheyWait: z
+      .array(
+        z
+          .looseObject({
+            quarterEnd: day("The quarter's last day"),
+            serviceCenters: count("Waiting I-130s held by USCIS's service centers."),
+            fieldOffices: count("Waiting I-130s held by its field offices."),
+            all: count("Every waiting I-130, the National Benefits Center's and withheld small counts included."),
+          })
+          .describe("One quarter's end."),
+      )
+      .describe("Where the waiting I-130s were at the last four quarter ends, oldest first. A petition moved to a field office shows here as a drop at the service centers."),
+    byOffice: z
+      .looseObject({
+        quarterEnd: day("The newest quarter's last day"),
+        sourceFile: z.string().describe("USCIS's file the counts are from."),
+        totalPending: count("Every I-130 waiting at the quarter's end."),
+        offices: z
+          .array(
+            z
+              .looseObject({
+                code: z.string().describe("USCIS's office code."),
+                office: z.string().describe("The office as USCIS names it."),
+                received: count("Received in the quarter.").nullable(),
+                approved: count("Approved in the quarter.").nullable(),
+                denied: count("Denied in the quarter.").nullable(),
+                pending: count("Waiting at the quarter's end.").nullable(),
+                decidedPer100Pending: z.number().nullable().describe("Approved and denied in the quarter for every 100 waiting at its end: the office's own pace. Field offices only; null when a count is withheld."),
+                url: z.string().nullable().describe("The office's page."),
+              })
+              .describe("One office. A count USCIS withholds (one to nine cases) is null."),
+          )
+          .describe("Every office in the file, most waiting first."),
+      })
+      .nullable()
+      .describe("Each office's newest quarter. Null when it couldn't be read."),
+    unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
+  })
+  .describe("USCIS's I-130 counts: where the waiting petitions are held, and each office's quarter.");
 
 export const UscisPremiumSchema = z
   .looseObject({
@@ -704,6 +761,17 @@ export const ConsulatesSchema = z
       .nullable()
       .describe("The posts that issue work, student and visitor visas and no immigrant ones, such as Hyderabad. Null when the list couldn't be read."),
     administrativeProcessing: holdTimes.nullable().describe("Every consulate together. Null when not enough people have reported one."),
+    nationalVisaCenter: z
+      .looseObject({
+        asOf: day("The day State's NVC Timeframes page gives"),
+        creatingCasesSentOn: day("NVC is creating the cases USCIS sent it on this day"),
+        creatingDaysBehind: z.number().nullable().describe("Days from then to asOf: about how long a new case waits to be created."),
+        reviewingDocumentsSentOn: day("NVC is reviewing the documents sent to it on this day"),
+        reviewingDaysBehind: z.number().nullable().describe("Days from then to asOf: about how long documents wait for review."),
+        url: z.string().describe("The page that shows it."),
+      })
+      .nullable()
+      .describe("The step before the consulate: how far behind the National Visa Center is, from State's weekly page. Null when no reading could be read."),
   })
   .describe("Every consulate's immigrant visa interview line, from State's IV Scheduling Status Tool, and the visas each issued in the newest 12 months.");
 

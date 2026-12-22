@@ -1065,6 +1065,9 @@ export const CLEARABLE_CASE_FIELDS = [
   'pwdDeterminationDate',
   'pwdExpirationDate',
   'pwdWageLevel',
+  'pwdWageAmount',
+  'jobDescription',
+  'jobDescriptionPositionTitle',
   'jobOrderStartDate',
   'jobOrderEndDate',
   'jobOrderState',
@@ -2211,8 +2214,8 @@ export const FindSocCodeInputSchema = z.object({
   query: z.string().min(2).max(80).describe('A job title or a SOC code.'),
 });
 export const UscisFiguresInputSchema = z.object({
-  form: z.enum(['I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
-  thisMonth: z.boolean().optional().describe('True for the I-140 or I-485 this month so far: approvals and denials by day, the pace, and which filing months are being approved.'),
+  form: z.enum(['I-130', 'I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, I-130 for where the waiting petitions are held and each field office\'s pace, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
+  thisMonth: z.boolean().optional().describe('True for the I-140 or I-485 this month so far: approvals and denials by day, the pace, this week against last, and which filing months are being approved.'),
   premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
 });
@@ -2315,7 +2318,7 @@ Use for: "how long after biometrics does a decision take?". It sits beside repor
   inputSchema: UscisStepTimesInputSchema,
 });
 export const uscisProcessingTimesTool = tool({
-  description: `USCIS's processing times as its own page posts them, for any form, kind of filing and office, with the receipt date before which a case may ask USCIS about itself. With an office, every posting of each time since March 2022.
+  description: `USCIS's processing times as its own page posts them, for any form, kind of filing and office, with the same time in the posting before (previousMonths: say whether it went up or down) and the receipt date before which a case may ask USCIS about itself. With an office, every posting of each time since March 2022.
 Use for: "what's USCIS's posted time for an I-130 at my office?". These are USCIS's figures; uscisStepTimes is what the sample measured.`,
   inputSchema: UscisProcessingTimesInputSchema,
 });
@@ -2330,7 +2333,7 @@ Use for: "can I file my I-485 this month?" beside visaBulletin's dates.`,
   inputSchema: UscisFilingChartsInputSchema,
 });
 export const consulatesTool = tool({
-  description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug, with its next work, student and visitor visa interviews and how long a 221(g) lasted there as people report it (consulates like Hyderabad and Chennai are under workVisaPosts).`,
+  description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug, with its next work, student and visitor visa interviews and how long a 221(g) lasted there as people report it (consulates like Hyderabad and Chennai are under workVisaPosts). Without a slug it also says how far behind the National Visa Center (NVC) is on new cases and on documents, under nationalVisaCenter.`,
   inputSchema: ConsulatesInputSchema,
 });
 export const immigrationCourtsTool = tool({

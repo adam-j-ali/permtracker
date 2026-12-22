@@ -44,6 +44,7 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     pwdRfiSubmittedDate: pick("pwdRfiSubmittedDate"),
     pwdCaseNumber: pick("pwdCaseNumber"),
     pwdWageAmount: pick("pwdWageAmount"),
+    offeredWageAmount: pick("offeredWageAmount"),
     pwdWageLevel: pick("pwdWageLevel"),
     // Recruitment
     jobOrderStartDate: dates?.recruitmentStart || pick("jobOrderStartDate"),

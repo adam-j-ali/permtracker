@@ -1203,11 +1203,10 @@ export function ImportModal({
                     <AlertTriangle className="h-5 w-5 text-data-warn-ink flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="font-medium text-data-warn-ink">
-                        {importSummary.validationWarnings.length} Case{importSummary.validationWarnings.length !== 1 ? "s" : ""} with Validation Issues
+                        {importSummary.validationWarnings.length} {importSummary.validationWarnings.length === 1 ? "case has" : "cases have"} something to check
                       </p>{" "}
                       <p className="text-sm text-data-warn-ink mt-1">
-                        These cases were imported but have data that doesn&apos;t meet PERM regulatory requirements.
-                        Review and update them to ensure compliance.
+                        They were imported. Each line below says what doesn&apos;t fit PERM&apos;s rules or couldn&apos;t be kept.
                       </p>
                     </div>
                   </div>

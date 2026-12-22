@@ -9,6 +9,7 @@ import { Spark as Trend } from "@/components/data/FigureVisual";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 
 import { ChartHit } from "@/components/data/ChartHit";
@@ -34,14 +35,14 @@ import { CaveatFold } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { NvcNow } from "@/components/consular/NvcNow";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 export const revalidate = 86400;
 
 const TITLE = "NVC Immigrant Visa Waiting List";
 const DESCRIPTION =
-  "The State Department's count of immigrant visa applicants waiting at the National Visa Center, by family and employment category, each November since 2016.";
+  "State's yearly count of people waiting for an immigrant visa at NVC, by category. For when interviews are scheduled, pick your consulate.";
 const PATH = "/nvc-waiting-list";
 
 export const metadata: Metadata = withSocialCard({
@@ -158,6 +159,12 @@ export default async function NvcWaitingListPage() {
       <header>
         <h1 className={PAGE_TITLE}>The NVC waiting list for immigrant visas</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          <KeepWhole>{"This is State's yearly head count, not a wait time. For your interview's scheduling month, pick your consulate."}</KeepWhole>
+        </p>{" "}
+        <Link href="/consular-posts" className={`${buttonVariants()} mt-4`}>
+          Pick your consulate
+        </Link>{" "}
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           The State Department&apos;s yearly count of people with approved petitions waiting for an immigrant visa at the
           National Visa Center, by category.
         </p>

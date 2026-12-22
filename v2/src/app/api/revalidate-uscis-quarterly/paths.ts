@@ -31,6 +31,8 @@ export const USCIS_QUARTERLY_PAGES = [
   // Approved family petitions waiting behind the family cutoffs.
   "/visa-bulletin/family",
   "/i485-by-field-office",
+  // The line under its title states the I-140 median of the newest quarter.
+  "/guides/i140-processing-times-and-premium",
   "/uscis-processing-times",
   "/uscis-rfe-rates",
   "/h1b-employers",
@@ -75,4 +77,4 @@ export const USCIS_QUARTERLY_PAGE_FAMILIES = [
 ] as const;
 
 /** The article parts that print these figures; every article using one is expired too, read from the articles. */
-export const USCIS_QUARTERLY_PARTS = ["EbApprovalsNow", "EbLinesNow", "JourneyNow"] as const;
+export const USCIS_QUARTERLY_PARTS = ["EbApprovalsNow", "EbLinesNow", "FieldOfficeRankingNow", "I485LineNow", "JourneyNow"] as const;

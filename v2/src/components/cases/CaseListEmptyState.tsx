@@ -53,7 +53,7 @@ export function CaseListEmptyState({
         <h2 className="font-heading text-2xl font-bold mb-2">No cases yet</h2>{" "}
         <p className="text-muted-foreground max-w-md mb-6">
           {onAddByNumber
-            ? "Paste PERM or wage request numbers and each case fills in from DOL’s record. Its deadlines then show here, on your calendar and in your reminders."
+            ? "Paste their DOL case numbers and each case fills in from DOL’s record. Its deadlines then show here, on your calendar and in your reminders."
             : "Add a case and its deadlines appear here, on your calendar and in your reminders."}
         </p>{" "}
         {/* Full width and stacked on a phone, one row from sm up. */}

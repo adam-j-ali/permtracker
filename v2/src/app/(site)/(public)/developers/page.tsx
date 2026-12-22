@@ -10,6 +10,7 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 import { API_LIVE_DAILY_CAP, API_PLANS, GRANTABLE_SCOPES, SCOPE_LABELS } from "@convex/lib/apiPlans";
 import { RETRY_DELAYS_MS, WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS } from "@convex/lib/webhookSign";
@@ -163,7 +164,10 @@ export default function DevelopersPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           The federal records behind this site and the figures we build from them, as JSON and as tools for Claude,
           Cursor and other assistants.
-        </p>
+        </p>{" "}
+        <Link href="/settings?tab=api-keys" className={`${buttonVariants()} mt-4`}>
+          Get a free key
+        </Link>
       </header>
     </div>{" "}
     {/* One request and the answer it got: for a developer, the answer is the picture. */}

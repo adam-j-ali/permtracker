@@ -30,7 +30,7 @@ import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { dolPwdQueue } from "@/lib/dolNow";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { h2bCapYears } from "@/lib/h2bCap";
 import { filingMonthDays } from "@/lib/pwdBoardMonths";
 import { lineFromDays, waitPhrase, type PwdLine } from "@/lib/pwdLine";
@@ -358,10 +358,10 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
                       { value: Math.round(v.line.filed * v.line.decidedShare), tone: "good" as const },
                       { value: v.line.filed - Math.round(v.line.filed * v.line.decidedShare), tone: "wait" as const },
                     ],
-                    label: `${Math.round(v.line.decidedShare * 100)}% of the ${formatInt(v.line.filed)} wage requests filed that day are decided.`,
+                    label: `${formatShareOf(v.line.decidedShare, 1)} of the ${formatInt(v.line.filed)} wage requests filed that day are decided.`,
                   },
                   // No link on the lime card: a link's colour on lime falls under the contrast floor.
-                  note: `${Math.round(v.line.decidedShare * 100)}% of that day's ${formatInt(v.line.filed)} decided, our check of ${longDate(v.line.asOf)}.`,
+                  note: `${formatShareOf(v.line.decidedShare, 1)} of that day's ${formatInt(v.line.filed)} decided, our check of ${longDate(v.line.asOf)}.`,
                 }
               : null
           }

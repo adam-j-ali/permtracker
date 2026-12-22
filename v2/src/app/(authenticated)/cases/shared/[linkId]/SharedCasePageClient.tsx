@@ -16,6 +16,7 @@ import { BellIcon, ListNumbersIcon, SignOutIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { entityHref } from "@/lib/entityPayload";
 import { inviterAtStart } from "@convex/lib/clientCaseLinks";
 import { longDate, shortDate } from "@convex/lib/months";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
@@ -250,7 +251,15 @@ function SharedCase({ shared }: { shared: Shared }) {
             {keepWhole(
               `Shared with you by ${shared.sharedBy} on ${longDate(easternDay(shared.acceptedAt))}. It's read-only: only they can change it.`,
             )}
-          </p>
+          </p>{" "}
+          {shared.firm ? (
+            <p className="mt-1 text-base [overflow-wrap:anywhere]">
+              Law firm:{" "}
+              <a href={entityHref("attorney", shared.firm.slug)} target="_blank" rel="noopener" className="link font-semibold">
+                {shared.firm.name}
+              </a>
+            </p>
+          ) : null}
         </div>{" "}
         <div className="flex flex-wrap items-center gap-2">
           {dolNumber ? (

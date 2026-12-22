@@ -42,6 +42,10 @@ def main() -> int:
         any("isn't shown" in f for f in ap.check_dates("/x", WEBPAGE, None)),
         "a structured date the page doesn't show is caught",
     )
+    ran = WEBPAGE + SHOWN + "<p>Per-case statuses through Dec 22, 2026.</p>"
+    check(any("figures run to" in f for f in ap.check_dates("/x", ran, None)), "figures newer than the page's day are reported")
+    check(ap.check_dates("/perm-employers/acme", ran, None) == [], "an employer's page is dated by its own cases")
+    check(any("figures run to" in f for f in ap.check_dates("/perm-employers/browse/a", ran, None)), "a list of employers isn't")
     check(ap.check_dates("/", WEBPAGE, None) == [], "the home page may carry its date in structured data alone")
     check(
         any("sitemap says" in f for f in ap.check_dates("/x", WEBPAGE + SHOWN, "2026-06-30")),

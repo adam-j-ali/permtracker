@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -111,5 +111,46 @@ describe("the household view", () => {
     const chained = await as(t, me).mutation(api.households.link, { mainCaseId: spouse, caseId: child, role: "child" });
     expect(chained).toEqual({ ok: false, message: "Link it to the main applicant's case instead." });
     expect(await as(t, other).query(api.households.forCase, { caseId: main })).toBeNull();
+  });
+
+  it("names an H-1B and its spouse's H-4 work permit by their own steps and numbers, never a PERM stage", async () => {
+    const t = createTestContext();
+    const me = await user(t, "h1b@example.com");
+    const main = await caseFor(t, me, "", {
+      caseType: "h1b", ownVisa: true, caseStatus: "pwd", lcaCaseNumber: "I-200-26001-123456", lcaCertificationDate: "2026-01-09",
+      h1bReceiptNumber: "WAC2690000001", h1bFilingDate: "2026-02-02",
+    });
+    const spouse = await caseFor(t, me, "Spouse", { caseBasis: "h4", caseStatus: "pwd", h4ReceiptNumber: "IOE0000000034", h4FilingDate: "2026-03-02" });
+    const road = await caseFor(t, me, "Me", { ownRoad: true });
+    const before = await as(t, me).query(api.households.forCase, { caseId: main });
+    // Their own green card case is never offered as a spouse's or a child's.
+    expect(before?.candidates.map((c) => c.caseId)).toEqual([spouse]);
+    expect(before?.candidates.map((c) => c.caseId)).not.toContain(road);
+    await as(t, me).mutation(api.households.link, { mainCaseId: main, caseId: spouse, role: "spouse" });
+    const view = await as(t, me).query(api.households.forCase, { caseId: main });
+    expect(view?.main).toMatchObject({
+      name: "Your H-1B",
+      stepOnly: true,
+      step: "H-1B, I-129 petition: Filed February 2, 2026",
+      receipts: [{ form: "LCA", receipt: "I-200-26001-123456" }, { form: "I-129", receipt: "WAC2690000001" }],
+    });
+    expect(view?.members[0]).toMatchObject({ stepOnly: true, receipts: [{ form: "Work permit", receipt: "IOE0000000034" }] });
+    expect(view?.members[0]?.step).toMatch(/^Now: /);
+  });
+
+  it("starts a spouse's H-4 work permit beside an H-1B only while that kind is open, and never one riding on a petition", async () => {
+    const t = createTestContext();
+    const me = await user(t, "h4@example.com");
+    const main = await caseFor(t, me, "", { caseType: "h1b", ownVisa: true });
+    const start = (whose: "spouse" | "child") => as(t, me).mutation(api.myRoad.start, { whose, mainCaseId: main, derivative: true });
+    vi.stubEnv("H4_ROAD", "");
+    await expect(start("spouse")).rejects.toThrow(/H-4 work permit cases aren't open yet/);
+    vi.stubEnv("H4_ROAD", "on");
+    await expect(start("child")).rejects.toThrow(/Add your child's case from Your cases/);
+    const { caseId } = await start("spouse");
+    const made = await t.run((ctx) => ctx.db.get("cases", caseId));
+    expect(made).toMatchObject({ caseBasis: "h4", householdOf: main, householdRole: "spouse" });
+    expect(made?.derivative).toBeUndefined();
+    vi.unstubAllEnvs();
   });
 });
