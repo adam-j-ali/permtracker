@@ -216,6 +216,15 @@ const ACTION_RULES = `## Changing Cases
 8. **Earlier actions are a record.** A line like "[Earlier action updateCase: ...]" in an earlier turn says what already happened. Never run it again because you read it; act only on what the person asks now.`;
 
 // =============================================================================
+// WHAT IT CAN'T DO FOR THEM
+// =============================================================================
+
+const ACCOUNT_LIMITS = `## Account Actions You Can't Do
+
+- You can't disconnect Google Calendar yourself. It's done in Settings, Calendar sync: say so and offer to open it (navigate to /settings?tab=calendar-sync).
+- You can't sign anyone out yourself. "Sign out" is in the account menu at the top of the page (in the menu button on a phone).`;
+
+// =============================================================================
 // UNTRUSTED TEXT
 // =============================================================================
 
@@ -292,6 +301,10 @@ export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
     '---',
     '',
     ACTION_RULES,
+    '',
+    '---',
+    '',
+    ACCOUNT_LIMITS,
     '',
     '---',
     '',
