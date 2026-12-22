@@ -10,6 +10,7 @@
  * and the reached rule (monthReached) are src/lib/uscisSample.ts's.
  */
 
+import { toCsv } from "@/lib/lists/csv";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
 import type { PackedBlocks, PackedForm, PackedLine, PackedMonth } from "@/lib/uscisMonthBars";
 import {
@@ -97,6 +98,25 @@ export function monthLines(v: FormView, n = TABLE_MONTHS): PackedLine[] {
     const head = [r.month, r.counted, share4(r.approved), share4(r.closed + r.withdrawn), share4(r.open)] as const;
     return r.full ? head : [...head, share4(r.approvedLow), share4(r.approvedHigh)];
   });
+}
+
+/** The most rows a download holds, as every Download CSV on the site does. */
+export const MONTHS_CSV_MAX = 1000;
+
+/**
+ * The month table as a file: one row a form and receipt month, the same months and shares the table prints (shares
+ * from 0 to 1). The approved range is filled only for a month the sample drew from.
+ */
+export function monthsCsv(views: readonly FormView[]): string {
+  const rows = views.flatMap((v) => monthLines(v).map((line) => [v.form, ...line] as const)).slice(0, MONTHS_CSV_MAX);
+  return toCsv(
+    {
+      filename: "uscis-receipt-months.csv",
+      header: ["form", "receipt_month", "cases_counted", "approved_share", "denied_closed_withdrawn_share", "waiting_share", "approved_low", "approved_high"],
+      row: (r: (typeof rows)[number]) => [r[0], r[1], r[2], r[3], r[4], r[5], r[6] ?? "", r[7] ?? ""],
+    },
+    rows,
+  );
 }
 
 /**

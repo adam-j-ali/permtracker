@@ -19,6 +19,7 @@
  * number shows here (the Privacy Policy, "Our sample of USCIS cases": each block's own page lists its checked numbers).
  */
 
+import { CsvLink } from "@/components/ui/csv-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -59,7 +60,7 @@ import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkLi
 import { WholeBlockCards, type WholeBlockRow } from "@/components/uscis/WholeBlockCards";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { checkedLabel, easternDay } from "@/lib/time";
-import { BOARD_FORMS, formView, monthLines, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
+import { BOARD_FORMS, formView, monthLines, monthsCsv, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { issuedWeek } from "@/lib/uscisIssued";
 import { formMonthPath, mixNote } from "@/lib/uscisMonthShare";
@@ -320,6 +321,7 @@ export default async function UscisReceiptBlocksPage() {
               <div className="mt-6">
                 <ReceiptMonths forms={packed} blocks={packedBlocks} table={table} today={today} />
               </div>{" "}
+              <CsvLink csv={monthsCsv(views)} filename="uscis-receipt-months.csv" className="mt-4" />{" "}
               {/* How a month is counted sits under the months, folded. */}
               <FinePrint summary="How a case's month is counted" className="mt-4">
                 <p>
