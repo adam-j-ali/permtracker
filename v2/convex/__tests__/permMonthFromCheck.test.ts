@@ -11,7 +11,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const one = vi.fn();
 vi.mock("../lib/publicMirror", () => ({ one, rows: vi.fn(), query: vi.fn(), placeholders: vi.fn() }));
 
-const { createTestContext } = await import("../../test-utils/convex");
 const { settleScheduled, trackedTestContext } = await import("../../test-utils/convexSettle");
 const { internal } = await import("../_generated/api");
 const { easternDay } = await import("../lib/time");
@@ -42,7 +41,7 @@ const census = (asOf: string) => ({
   }),
 });
 
-async function seed(t: ReturnType<typeof createTestContext>, permQueues: { queue: string; priorityDate: string | null; raw: string }[]) {
+async function seed(t: ReturnType<typeof trackedTestContext>, permQueues: { queue: string; priorityDate: string | null; raw: string }[]) {
   await t.run(async (ctx) => {
     await ctx.db.insert("dolProcessingTimes", {
       permAsOf: "2026-10-31",
